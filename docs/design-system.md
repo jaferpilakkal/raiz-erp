@@ -18,7 +18,7 @@ the brand sits in the frame and the type, and the working area stays white, quie
 Five rules decide everything else:
 
 1. **The brand book's four colours, exactly, each with one job.** Nothing is "a purple like Raiz's".
-2. **One typeface, Poppins, in the two weights the brand prints.** Figures are all one width, so money lines up.
+2. **One typeface, Poppins, in the two weights the brand prints.** Amounts have digits of one width, so money lines up.
 3. **Lines and space, not boxes.** A part of a page is a purple label with a line running on from it, as the brand book
    sets its own pages. A box means one thing only: this is open for changes, or this floats.
 4. **One thing stands out on a page.** One primary button; one dark tile, and it is always "Pending now".
@@ -47,8 +47,10 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 - **Poppins**, Regular (400) and SemiBold (600), nothing else; `font-medium` and `font-bold` fail the build. SemiBold is for
   titles, part labels, the current tab, a student's name in a list, and the figure that matters. Not for a table's
   header, which is Regular in secondary text.
-- **Figures.** Staff screens read their digits from a digits-only cut of Poppins Tabular (`app/fonts`, the same figures the
-  receipts print), so columns line up with no class to remember.
+- **Figures.** Amounts and number columns (`Money`, a table's `money` and `numeric` columns) have digits of one width, so
+  they line up: the class `tabular-nums` reads them from a digits-only cut of Poppins Tabular (`app/fonts`, the same
+  figures the receipts print). Every other number keeps Poppins' own digits: equal ones leave a gap at each "1"
+  ("+97 1").
 - Sizes: the six steps, set per density.
 
 | Step | Staff (dense) | Parent form, sign-in (comfortable) | For |
@@ -85,7 +87,8 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 - **An empty list says why**, and when filters emptied it, has the button that clears them (`EmptyList`).
 - **What cannot be used yet is not drawn greyed out on every row**: it appears once it can be used (Allocate, once a
   division is chosen; the bar of selected rows, once one is ticked).
-- **Same content, any width.** Nothing scrolls sideways on a 375 px phone; a wide table scrolls inside its own box.
+- **Same content, any width.** Nothing scrolls sideways on a 375 px phone; a wide table scrolls inside its own box
+  (`ScrollBox`), whose edge fades while there is more to the right. Filters stand two to a row there (`FilterBar`).
 - **Everything can be reached, any height.** Whatever is pinned to the window (`sticky`, `fixed`, `h-screen`: the sidebar,
   a side panel, a dialog) is capped at the window's height and scrolls itself (`max-h-[calc(100dvh-…)]` or `h-screen`
   with `overflow-y-auto`), so its last control (Sign out, Save, Confirm) is never cut off on a short window. No
@@ -101,7 +104,7 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 | What | File |
 |---|---|
 | Colours, type steps, densities, radius, shadows, base styles for inputs, focus, tables | `app/globals.css` |
-| Typefaces: Poppins through `next/font`, and its equal-width digits for the staff screens | `app/layout.tsx`, `app/fonts/` (made as `lib/documents/pdf/fonts/README.md` says) |
+| Typefaces: Poppins through `next/font`, and its equal-width digits for amounts | `app/layout.tsx`, `app/fonts/` (made as `lib/documents/pdf/fonts/README.md` says) |
 | Density: `data-density="dense"` on the staff frame, `"comfortable"` on the parent pages and sign-in | `app/(staff)/layout.tsx`, `app/(public)/layout.tsx`, `components/AuthShell.tsx` |
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
 | Sign in, Forgot password, Set password frame: the brand purple with the logo, the tagline "Get Rooted with Raiz!", the pupils and the ribbon (on a phone a band above the form) | `components/AuthShell.tsx`, `components/Ribbon.tsx`, `lib/ribbon.ts`, `public/brand/pupils.webp` |
@@ -125,7 +128,7 @@ the component set:
 |---|---|---|
 | `LockSection` | `components/LockSection.tsx` | the lock switch's section (the product rule): a label with its line and the switch at the line's end; a box appears round it only while it is unlocked |
 | `Ribbon` | `components/Ribbon.tsx` | the ribbon (Shapes, above) |
-| `Dialog` | `components/Dialog.tsx` | a modal shown from the URL |
+| `Dialog` | `components/Dialog.tsx` | a modal shown from the URL. One that informs ends in Close, with another action at the other end of that line (`footer`); one with a form has no Close (`closeButton={false}`): its button and its way out stand side by side |
 | `Disclosure` | `components/Disclosure.tsx` | a button that shows a panel under it (Request info, Reject, New division) |
 | `PickerForm` | `components/PickerForm.tsx` | the form round `ScopeBar` and `FilterBar` that reloads on change |
 | `ReloadOnChange` | `components/ReloadOnChange.tsx` | wraps a `FilterBar`: a dropdown or date applies when chosen (the owner, 9 Dec 2026), the search box `q` as it is typed, without a reload (the owner, 12 Dec 2026) |
@@ -134,7 +137,7 @@ the component set:
 ## The five page templates
 
 Every staff route declares one. Width is the template's, not one value for all, but every template starts at the
-same left edge: a narrower page is left-aligned in the content column, never centred (13a.2). Built in stages 5 to 11.
+same left edge: a narrower page is left-aligned in the content column, never centred (13a.2).
 
 | Template | Structure | Width | Routes |
 |---|---|---|---|
@@ -147,7 +150,7 @@ same left edge: a narrower page is left-aligned in the content column, never cen
 Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the parent pages (`/apply`, `/apply/done`)
 and the print pages. A document preview (letter, cards, statement) is a Record tab with a sheet.
 
-### Charts (PR 6, Q31 A)
+### Charts
 
 Plain SVG and CSS from the tokens, no chart library, no script. Every chart is **a figure with its numbers as text**: the
 bars and arcs are `aria-hidden`, the label, number and percent are real text (a table for the columns), so a screen
@@ -188,6 +191,9 @@ skip link to it.
 - A title is a noun phrase and is said once per level. A count is a `Count`, never part of the title.
 - The middle dot appears only inside `MetaList`, between short facts of one kind. Nowhere else: not in a title, a
   label, a control or a value.
+- Two figures of one kind that differ say why beside them ("Not counting AED 660 overpaid"), and one thing has one name
+  on every screen.
+- A choice that is hard to take back (a status, a division) starts at "Choose…", never with an answer already there.
 - A label names one thing; two fields are two labels. A filter has a visible label and plain options: "All
   institutions", never "Institution · all mine".
 - Product voice, not build voice: no "screen 10", "step 3 queue", "switch on", "is refused".
@@ -254,32 +260,50 @@ Both run in `pnpm lint` (the `lint` script in `package.json`), beside `scripts/n
 
 ## New portal checklist
 
-Each of the eight portals after admissions and fee collection starts from this list, so it looks like the rest of
-RAIZ ERP.
+For every portal after admissions and fee collection (Accounts first). A parent, a teacher or an accountant should not be
+able to tell which portal was built first. Follow it from the first drawing: **a wireframe is drawn in this look too**, so
+the owner approves what will be built.
 
-1. Wireframe first (ADR-018): build what is drawn; this file decides how it looks.
-2. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`), which sets `data-density="dense"`. Add the
-   portal's links to the sidebar under the portal's group, not a second navigation, one `lucide-react` icon each.
-3. Pick one of the five templates (List, Record, Form, Settings, Dashboard) for every route, with its width and its
-   `PageHeader`: breadcrumb, noun title, `Count` or `Badge`, meta line, one primary action.
-4. Colours from the tokens only; both lint guards must pass, with `design-scale: allow` only where a line must break a rule and says why.
-   A status is a `Badge` with one of the five roles, added to the status table above; a fact is a `Tag`; a count a
-   `Count`; a note an `Alert`.
-5. Build from the house parts (The component set): `Section`, `Table`, `DescriptionList`, `Field` with `Input`, `Select`,
-   `DateField`, `Checkbox`, `Radio`, `Button`, `Tabs`, `Dialog` or `ConfirmDialog`, `Toast`, `EmptyState`. Before a
-   part exists (the stage that builds it is in the table), use today's part named under "Parts that exist today".
-6. Saved records are a `LockSection` behind the unlabelled lock switch; workflow actions are ordinary buttons. The
-   word "edit" appears nowhere.
-7. Every value through the format layer: `Money`, `DateText`, `formatClass`, `formatGrade`, `formatPhone` and the rest;
-   an empty value is `Empty`. No `toLocaleString(`, no typed dash or dot.
-8. Type from the six steps only; spacing from 4, 8, 12, 16, 24, 32, 48; radius 4, 6, 8; shadows only on what floats.
-9. Every table is a `Table` in a `ScrollBox` with `overflow-x-auto` (it takes a Tab stop while it scrolls); a list sits straight on the page; money columns are headed
-   "(AED)" with figures only, right-aligned.
-10. Copy follows the Copy section: noun titles, one term per concept, a required mark that follows the rule, no
-    build-voice strings.
-11. Printed output is a document: it follows the Documents section, never the screen styles.
-12. Check each screen at 1440 and 375 px (Checking a change): no sideways scrolling, nothing too faint to read; and at
-    a short window (1536 × 600, 1024 × 500): every pinned part and dialog scrolls, its last control reachable.
+**Before you build**
+1. Read "The idea" above and open the sample pages in `docs/design/brand-audit/samples/` beside the live app. They are the
+   look; this file is the rule.
+2. The wireframe decides what is on a screen (ADR-018); this file decides how it looks.
+
+**The frame**
+3. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`), dense. The portal adds its group and links to
+   the sidebar, one `lucide-react` icon each; never a second navigation, never its own colour or logo. A portal for
+   parents, teachers on a phone or drivers is comfortable, as the parent form is, under `ParentHeader`.
+4. Every route is one of the five templates (`Page`) with a `PageHeader`: breadcrumb, a noun for a title, `Count` or
+   `Badge`, a meta line, one primary button.
+
+**The page**
+5. Parts are a `Section` (a purple label on its line), never a card round each. A box means open for changes
+   (`LockSection` while unlocked) or floating (a dialog, a menu).
+6. One dark tile at most (`OwedTile`), and it is always money a family owes today. Other figures are `Figures`.
+7. An institution is always `InstitutionName`: its colour and its name. A third institution gets its colour in
+   `lib/institutions.ts` and its row under Colours.
+8. A status is a `Badge`: a dot and a word, its role added to `components/ui/status-roles.ts`. A fact is a `Tag`, a count a
+   `Count`, a note an `Alert`.
+9. A list is a `Table` straight on the page, in a `ScrollBox`; money columns are headed "(AED)", right-aligned, figures
+   only. What can be done with ticked rows is the bar at the foot (`SelectAll`). An empty list says why (`EmptyList`).
+10. Charts are the parts under "Charts": an institution's colour or the status colours, the numbers as text.
+11. Build from `components/ui/` and nothing else. A part that is missing is added there, with its row here, not inside a
+    page.
+
+**The words**
+12. The Copy section: one term per concept (a new concept adds its row), sentence case, plain words, the next step as the
+    button's own words. The word "edit" appears nowhere; saved records are behind the unlabelled switch.
+13. Every value goes through the format layer: `Money`, `DateText`, `formatClass`, `formatGrade`, `formatPhone` and the
+    rest; an empty value is `Empty`.
+
+**The paper**
+14. What is printed, emailed or exported follows "Documents (PDFs)": the same four colours, the same typeface.
+
+**Before it merges**
+15. `pnpm lint` and `pnpm test` hold what a program can see: colours, sizes, weights, corners and shadows outside the
+    tokens, the word "edit", a staff page with no template, a second dark tile, brand yellow or green inside a page.
+16. Look at every screen as "Checking a screen" says, beside the sample pages, and ask: would a parent holding the
+    brochure know this is Raiz? Is one thing clearly first on this page?
 
 ## Documents (PDFs)
 
@@ -333,6 +357,15 @@ clean (WCAG 2.0 to 2.2 A/AA), beside the sample pages; then at a short window (1
 pinned (sidebar, side panel, dialog) taller than the window without its own scroll, and no `overflow-hidden` box that cuts
 its content off.
 
-`docs/ui-audit/tools/capture.sh` photographs every screen at both widths, on a local database the e2e suite has filled with
-fictional data. A new screen adds its line to `docs/ui-audit/tools/shots.mjs`. If a style change seems to have no effect after `pnpm
+GitHub takes the pictures (`.github/workflows/captures.yml`): it builds the commit, fills a fresh local database with
+fictional data by running the e2e suite, and photographs every screen at both widths (`docs/ui-audit/tools/capture.sh`,
+which a PC with the local stack can run too).
+
+```sh
+git push origin HEAD:refs/heads/shots/<name>     # starts it, about 10 minutes
+gh run download <run id> -n captures             # the pictures, and e2e.log
+git push origin --delete shots/<name>            # when done
+```
+
+A new screen adds its line to `docs/ui-audit/tools/shots.mjs`. If a style change seems to have no effect after `pnpm
 build`, delete `.next` and build again: Turbopack once kept an older compiled `globals.css`.

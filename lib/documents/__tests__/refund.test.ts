@@ -13,6 +13,7 @@ import {
 const institution = {
   name: "Raiz Global",
   address: "Example Street, Abu Dhabi",
+  phone: "+971500000101",
   trn: "100000000000003",
   logoPath: null,
 };
@@ -75,7 +76,12 @@ describe("buildCreditNoteSnapshot", () => {
       creditNoteNo: "RZG-CN-2027-0004",
       date: "16 Nov 2027",
       reverses: "Refund of Term 2 overpaid",
-      institution: { name: "Raiz Global", address: "Example Street, Abu Dhabi", trn: "100000000000003" },
+      institution: {
+        name: "Raiz Global",
+        address: "Example Street, Abu Dhabi",
+        phone: "+971 50 000 0101",
+        trn: "100000000000003",
+      },
       student: { name: "Daniel Joseph", grade: "KG-1 · A", parent: "Thomas Joseph" },
       vat: { before: "723.81", vat: "36.19", total: "760.00" },
     });

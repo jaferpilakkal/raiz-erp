@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { admissionNoFormat, creditNoteFormat, receiptNoFormat } from "@/lib/applications/admission-no";
+import { phoneDigits } from "./application";
 
 /**
  * FormData → nested object: field "amount.<feeTypeId>.<gradeId>" becomes { amount: { [feeTypeId]: { [gradeId]: v } } }.
@@ -125,6 +126,18 @@ const firstNumber = z.coerce
   .min(1, "The first number is at least 1")
   .max(999999, "The first number is at most 999999");
 
+/** The number parents call: a UAE mobile or a landline with its area code, typed without +971, stored with it. */
+const schoolPhone = z
+  .preprocess(
+    (v) => (typeof v === "string" ? phoneDigits(v) || null : (v ?? null)),
+    z
+      .string()
+      .regex(/^(5\d{8}|[2-46-9]\d{7})$/, "Enter the UAE phone number, like 50 000 0000 or 2 000 0000")
+      .transform((d) => `+971${d}`)
+      .nullable(),
+  )
+  .default(null);
+
 export const institutionInput = z.object({
   id: id.optional(),
   name,
@@ -135,6 +148,7 @@ export const institutionInput = z.object({
     .regex(/^[A-Z]{2,6}$/, "Short code: 2–6 letters"),
   tradeLicenceNo: optText,
   address: optText,
+  phone: schoolPhone,
   admissionNoFormat,
   admissionNoStart: firstNumber,
   programs: ids,

@@ -1,7 +1,7 @@
 // What each mail says (ADR-029, widened 8 Dec 2026): the student's name, the step, and the one figure or note that
 // step needs. Nothing else about the family goes into a mail; documents are attached, never linked.
 import type { emailKind } from "@/lib/db/schema";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPhone } from "@/lib/format";
 
 export type EmailKind = (typeof emailKind.enumValues)[number];
 
@@ -9,6 +9,8 @@ export type EmailKind = (typeof emailKind.enumValues)[number];
 export type MailFacts = {
   student: string;
   institution: string;
+  /** The institution's number (Masters), under its name at the foot of the parents' mails. */
+  phone?: string | null;
   /** form_received: the form's reference number. */
   reference?: string;
   /** needs_info: the officer's note to the parent; cancelled: what the credit note says it reverses. */
@@ -102,8 +104,13 @@ export function uniqueAddresses(list: (string | null | undefined)[]) {
   });
 }
 
-/** The subject and the plain-text body of one kind, signed with the institution's name. */
+/** The subject and the plain-text body of one kind, signed with the institution's name and the number to call. */
 export function message(kind: EmailKind, facts: MailFacts) {
   const { subject, lines } = BODY[kind](facts);
-  return { subject, text: [...lines.filter(Boolean), "", facts.institution].join("\n") };
+  return {
+    subject,
+    text: [...lines.filter(Boolean), "", facts.institution, ...(facts.phone ? [formatPhone(facts.phone)] : [])].join(
+      "\n",
+    ),
+  };
 }

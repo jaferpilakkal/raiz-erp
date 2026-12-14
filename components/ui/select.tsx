@@ -19,7 +19,7 @@ function Select({
       data-slot="select"
       className={cn(
         inputVariants({ size }),
-        "appearance-none bg-[position:right_0.5rem_center] bg-no-repeat pr-8",
+        "appearance-none bg-[position:right_0.5rem_center] bg-no-repeat pr-8 text-ellipsis",
         className,
       )}
       style={{ backgroundImage: ARROW, ...style }}

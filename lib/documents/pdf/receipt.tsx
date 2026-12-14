@@ -54,7 +54,7 @@ export function ReceiptDocument({
   return (
     <Document title={`Tax invoice ${snap.invoiceNo}`} author={i.name}>
       <Page size="A4" style={f.page}>
-        <Head name={i.name} lines={[i.address, i.trn && `TRN ${i.trn}`]} logo={logo} />
+        <Head name={i.name} lines={[i.address, i.phone, i.trn && `TRN ${i.trn}`]} logo={logo} />
         <TitleRow
           title={snap.title}
           meta={[

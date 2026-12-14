@@ -1,6 +1,6 @@
 // The refund letter and the credit note (plan M14 decision 6, wireframe F5). Pure like the receipt's builder: facts in,
 // the formatted page out; stored snapshots never change (ADR-026). Money is whole dirhams, the VAT split in fils (ADR-025).
-import { dirhamsInWords, formatAed, formatDate, formatFils } from "@/lib/format";
+import { dirhamsInWords, formatAed, formatDate, formatFils, printedPhone } from "@/lib/format";
 import { modeLine, plain, type PaymentMode, type Text } from "./receipt";
 
 export const REFUND_LETTER_TEMPLATE = "refund-letter-v2"; // the documents' frame (plan doc-redesign), 1 Dec 2026
@@ -9,7 +9,7 @@ export const CREDIT_NOTE_TEMPLATE = "credit-note-v2";
 export const REFUND_LETTER_TEMPLATES = ["refund-letter-v1", REFUND_LETTER_TEMPLATE];
 export const CREDIT_NOTE_TEMPLATES = ["credit-note-v1", CREDIT_NOTE_TEMPLATE];
 
-type Institution = { name: string; address: Text; trn: Text; logoPath: Text };
+type Institution = { name: string; address: Text; phone: Text; trn: Text; logoPath: Text };
 type Student = {
   fullName: string;
   admissionNo: string;
@@ -80,7 +80,7 @@ export type CreditNoteFacts = {
 
 export type CreditNoteSnapshot = {
   title: "CREDIT NOTE";
-  institution: { name: string; address: string; trn: string; logo: Text };
+  institution: { name: string; address: string; phone?: string; trn: string; logo: Text };
   creditNoteNo: string;
   date: string;
   reverses: string;
@@ -92,7 +92,13 @@ export function buildCreditNoteSnapshot(f: CreditNoteFacts): CreditNoteSnapshot 
   const { creditNote: c, student: s, institution: i, source } = f;
   return {
     title: "CREDIT NOTE",
-    institution: { name: i.name, address: plain(i.address), trn: plain(i.trn), logo: i.logoPath },
+    institution: {
+      name: i.name,
+      address: plain(i.address),
+      ...printedPhone(i.phone),
+      trn: plain(i.trn),
+      logo: i.logoPath,
+    },
     creditNoteNo: c.no,
     date: formatDate(c.issuedOn),
     reverses:

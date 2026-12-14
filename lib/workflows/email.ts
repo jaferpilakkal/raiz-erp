@@ -44,7 +44,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
     case "rejected": {
       const a = await formMail(job.applicationId);
       if (!a) return null;
-      const facts = { student: a.student, institution: a.institution, reference: a.reference };
+      const facts = { student: a.student, institution: a.institution, phone: a.phone, reference: a.reference };
       return {
         to: a.to,
         applicationId: job.applicationId,
@@ -61,14 +61,14 @@ async function plan(job: EmailJob): Promise<Plan | null> {
         applicationId: job.applicationId,
         enrolmentId: e.enrolmentId,
         documents: [letter],
-        facts: { student: e.student, institution: e.institution },
+        facts: { student: e.student, institution: e.institution, phone: e.phone },
       };
     }
     case "allocated":
     case "fee_reminder": {
       const e = await enrolmentMail({ enrolmentId: job.enrolmentId });
       if (!e) return null;
-      const facts = { student: e.student, institution: e.institution };
+      const facts = { student: e.student, institution: e.institution, phone: e.phone };
       return {
         to: e.to,
         enrolmentId: e.enrolmentId,
@@ -100,6 +100,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
         facts: {
           student: e.student,
           institution: e.institution,
+          phone: e.phone,
           receiptNo: (documents.find((d) => d.kind === "receipt")?.snapshot as ReceiptSnapshot | undefined)?.invoiceNo,
           creditNoteNo: snap("credit_note")?.creditNoteNo,
           note: job.kind === "cancelled" ? snap("credit_note")?.reverses : undefined,

@@ -58,9 +58,14 @@ permission or the database: **no migration**.
 
 ## Left out, with why
 
-- **A contact number on the parent form** (audit P3): the school must say which number parents should call. Asked of the owner.
-- **"Learning Centre" in the logo for Raiz Global's parents** (audit P3): the brand has no separate Raiz Global logo. The
-  owner can ask the designer, with the original white-and-green logo and one confirmed purple.
+- ~~A contact number on the parent form~~ (audit P3): the owner chose the school's number, 14 Dec 2026; built
+  (`app/(public)/layout.tsx`), then one per institution from Masters.
+- **"Learning Centre" in the logo for Raiz Global's parents** (audit P3): the designer's folder has no separate Raiz Global
+  logo, so both institutions' parents see the one logo.
+- **The dark logo and the purple: settled** (the owner, 14 Dec 2026: "You can take the logo from design"). `logo-deep.png`
+  is the designer's own version on purple (the bag, the mug, the brand book's page 5): green mark, white "Raiz", green
+  "Learning Centre", the mark's shape equal to the one in the Illustrator banner. The purple stays the brand book's
+  `#743c9d`; the banner and the brochure print `#6e4098`, a difference nobody sees.
 
 ## Pull requests
 
@@ -92,8 +97,8 @@ Each merges and reaches the live site on its own. Tick a task in the commit that
 - Check: as PR 2 at 375 px first; the draft survives a reload, is gone after sending, and never holds a file.
 
 ### PR 6: finalise
-- [ ] 6.1 Live check: every changed screen on the live site, desktop and phone.
-- [ ] 6.2 The audit again with the same two methods, beside 14 / 28, 25 / 40 and 18 / 20; what it finds is fixed.
-- [ ] 6.3 The design rules packaged for every new portal: `docs/design-system.md` (philosophy, colours, type, shapes, voice,
+- [x] 6.1 Live check: every changed screen on the live site, desktop and phone.
+- [x] 6.2 The audit again with the same two methods, beside 14 / 28, 25 / 40 and 18 / 20; what it finds is fixed.
+- [x] 6.3 The design rules packaged for every new portal: `docs/design-system.md` (philosophy, colours, type, shapes, voice,
   institution identity, the new portal checklist), `DESIGN.md` at the root pointing to it for design tools, `PRODUCT.md`,
   `CLAUDE.md`, `docs/blueprint.md`; every rule a program can check is in a guard that fails the build.

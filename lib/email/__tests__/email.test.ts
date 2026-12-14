@@ -92,6 +92,7 @@ describe("message (ADR-029: the mail says little)", () => {
   const facts: MailFacts = {
     student: "Aisha Example",
     institution: "Raiz Learning Centre",
+    phone: "+97125550102",
     reference: "REF-7K2M",
     note: "Please bring the passport copy",
     className: "Grade 3 3-A",
@@ -112,7 +113,8 @@ describe("message (ADR-029: the mail says little)", () => {
     // the form's own mail is set off by whoever sends the public form: its reference, and nothing they typed
     if (kind === "form_received") expect(`${m.subject}${m.text}`).not.toContain("Aisha");
     expect(m.subject).toContain(kind === "form_received" ? "REF-7K2M" : "Aisha Example");
-    expect(m.text.endsWith("\nRaiz Learning Centre")).toBe(true);
+    expect(m.text.endsWith("\nRaiz Learning Centre\n+971 2 555 0102")).toBe(true);
+    expect(message(kind, { ...facts, phone: null }).text.endsWith("\nRaiz Learning Centre")).toBe(true);
     expect(`${m.subject}${m.text}`).not.toMatch(/https?:|www\./);
     expect(`${m.subject}${m.text}`).not.toContain("undefined");
   });

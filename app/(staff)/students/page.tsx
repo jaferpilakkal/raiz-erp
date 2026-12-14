@@ -165,7 +165,7 @@ export default async function StudentsPage({
           {multi && (
             <Field label="Institution">
               <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
-                <option value="">All my institutions</option>
+                <option value="">All institutions</option>
                 {institutions.map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.name}
@@ -214,6 +214,7 @@ export default async function StudentsPage({
           label="Students"
           rows={rows}
           rowId={(r) => r.id}
+          rowCurrent={(r) => r.id === opened?.enrolment.id}
           empty={
             <EmptyList what="students" none="No students in this year yet." applied={applied} clearHref={clearHref} />
           }
@@ -239,15 +240,7 @@ export default async function StudentsPage({
                   {
                     key: "inst",
                     header: "Institution",
-                    cell: (r: Row) => (
-                      <Tooltip content={r.institutionName}>
-                        <span tabIndex={0} className="cursor-help">
-                          <InstitutionName name={r.institutionName}>
-                            {r.institutionName.replace(/^Raiz\s+/, "")}
-                          </InstitutionName>
-                        </span>
-                      </Tooltip>
-                    ),
+                    cell: (r: Row) => <InstitutionName name={r.institutionName} />,
                   },
                 ]
               : []),
@@ -399,8 +392,10 @@ async function Opened({
                   <Field label="Current">
                     <span className="py-1 font-normal">{STATUS_LABEL[o.enrolment.status]}</span>
                   </Field>
-                  <Field label="New status">
-                    <Select name="status">
+                  <Field label="New status" required>
+                    <Select name="status" required>
+                      {/* two ways on: neither is chosen for you, also after a refusal, which resets the form */}
+                      {choices.length > 1 && <option value="">Choose…</option>}
                       {choices.map((s) => (
                         <option key={s} value={s}>
                           {STATUS_LABEL[s]}

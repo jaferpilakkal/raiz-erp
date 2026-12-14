@@ -79,9 +79,9 @@ describe("Tag, Count", () => {
     for (const c of ["border", "rounded-sm", "text-xs"]) expect(html).toContain(c);
     expect(text(html)).toBe("Current");
   });
-  it("Count is tabular", () => {
+  it("Count keeps the typeface's own digits: it stands alone, not in a column", () => {
     const html = renderToStaticMarkup(createElement(Count, { children: 3 }));
-    expect(html).toContain("tabular-nums");
+    expect(html).not.toContain("tabular-nums");
     expect(text(html)).toBe("3");
   });
 });

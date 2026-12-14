@@ -108,7 +108,7 @@ export function LetterDocument({ snap, images }: { snap: LetterSnapshot; images:
         <Backdrop />
         <Head
           name={snap.institution.name}
-          lines={[snap.institution.address]}
+          lines={[snap.institution.address, snap.institution.phone]}
           logo={images.logo}
           letterhead={images.letterhead}
         />

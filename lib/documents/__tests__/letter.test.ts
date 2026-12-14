@@ -11,6 +11,7 @@ const facts = (over: Partial<LetterFacts> = {}): LetterFacts => ({
   institution: {
     name: "Raiz Learning Centre",
     address: "Example Avenue, Abu Dhabi",
+    phone: "+97125550102",
     logoPath: null,
     letterheadPath: "institutions/x/letterhead-abc.png",
   },
@@ -79,9 +80,13 @@ describe("buildLetterSnapshot (wireframe screen 7, requirements §4.7)", () => {
     expect(buildLetterSnapshot(facts({ institution: plainHead })).institution).toEqual({
       name: "Raiz Learning Centre",
       address: "Example Avenue, Abu Dhabi",
+      phone: "+971 2 555 0102",
       letterhead: null,
       logo: "institutions/x/logo-abc.png",
     });
+    // no number in Masters: no key, so letters made before there was one keep their hash
+    const bare = buildLetterSnapshot(facts({ institution: { ...plainHead, phone: null } }));
+    expect(bare.institution).not.toHaveProperty("phone");
     expect(s.photo).toBe("applications/a/photo.jpg");
     expect(s.sections.map((x) => x.title)).toEqual([
       "Admission details",

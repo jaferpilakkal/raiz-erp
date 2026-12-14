@@ -221,6 +221,7 @@ describe("the form's mails (before approval: the form's Email ID and the mother'
       subject: `Admission form received · ${a.reference}`,
     });
     expect(taken[0]!.text).toContain(a.reference);
+    expect(taken[0]!.text).toContain("+971 2 555 0102"); // the seed's number of that institution
     // set off by whoever sends the public form: nothing they typed is passed on
     expect(taken[0]!.text).not.toContain(a.studentName);
     expect(taken[0]!.attachments).toBeUndefined();

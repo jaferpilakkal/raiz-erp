@@ -58,9 +58,8 @@ permission or the database: **no migration**.
 
 ## Left out, with why
 
-- **A contact number on the parent form** (audit P3): the school must say which number parents should call. Asked of the
-  owner; the first answer (14 Dec 2026, "student phone number, if not father's") is about the family's numbers, so it is
-  asked again, with the number on the letterhead and the banner as the suggestion.
+- ~~A contact number on the parent form~~ (audit P3): the owner chose the school's number, 14 Dec 2026; built
+  (`app/(public)/layout.tsx`).
 - **"Learning Centre" in the logo for Raiz Global's parents** (audit P3): the designer's folder has no separate Raiz Global
   logo, so both institutions' parents see the one logo.
 - **The dark logo and the purple: settled** (the owner, 14 Dec 2026: "You can take the logo from design"). `logo-deep.png`

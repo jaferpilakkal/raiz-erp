@@ -31,7 +31,9 @@ test.describe("parent form on a phone", () => {
     page,
   }) => {
     const name = nextName("Phone");
+    const call = page.getByRole("link", { name: "+971 50 902 8343" }); // the school's number, on both parent pages
     await page.goto("/apply");
+    await expect(call).toHaveAttribute("href", "tel:+971509028343");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await fillForm(page, name, "Raiz Global");
 
@@ -72,6 +74,7 @@ test.describe("parent form on a phone", () => {
     await page.setInputFiles('input[name="photo"]', { name: "ok.png", mimeType: "image/png", buffer: await png() });
     await sendForm(page);
     await expect(page.getByTestId("reference")).toHaveText(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    await expect(call).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });

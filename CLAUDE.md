@@ -119,7 +119,7 @@ Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
 | Accounts portal (built on the branch `accounts`, merged when finished, ADR-045): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |
 | HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what) | `docs/wireframes/raiz-hr-wireframe.html` |
-| Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v0.1 of 14 Dec 2026, not yet approved by the owner | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
+| Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v1.0, approved by the owner on 14 Dec 2026 | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
 | What the five portals besides Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |

@@ -35,7 +35,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   format); both are made up.
 - **Checked**: every changed screen looked at; a script opened all 68 screens at 1280 and 375 px: nothing wider than the
   screen, no cut table, no dead link, no page error.
-- **PR**: #247, waits for the owner's approval before the label `approved`.
+- **Review**: Codex, one finding on the first version (CLAUDE.md's rule that portals wait for Release 1): the rule was the
+  owner's own decision of 13 Dec 2026 (ADR-045) and reached `main` with another PR. The merged version had no findings.
+- **Approved**: the owner, 14 Dec 2026: "Approve all", to the question "Do you approve the five drawings?". Teachers,
+  Transportation, Parents and Re-registration and year end are v1.0; HR stays v1.1.
+- **PR**: #247, label `approved` after that answer.
 
 ### Teachers, Transportation and Parents wireframes v0.1, branch `claude/portal-wireframes`
 - **Asked**: the owner, 14 Dec 2026, answering seven questions on the summary of the four portals: no lesson updates (no

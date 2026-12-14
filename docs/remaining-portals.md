@@ -38,8 +38,8 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   The Accounts wireframe was approved by the owner on 13 Dec 2026, who then asked for building to start at once
   (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v1.0, has their answers (§3.10 to §3.13); they
   approved it on 14 Dec 2026 (v1.1 corrects what the check of all the drawings found). Teachers, Transportation, Parents,
-  and Re-registration and year end are drawn (v0.1, 14 Dec 2026) and wait for the owner's approval; what was settled
-  while drawing them is in §11. How a change in one portal reaches the others is `docs/blueprint.md` §5.
+  and Re-registration and year end (v1.0) were drawn and approved on 14 Dec 2026 too; what was settled while drawing them
+  is in §11. How a change in one portal reaches the others is `docs/blueprint.md` §5.
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -968,7 +968,7 @@ before the first year end on 31 March 2028.
 - **Unpaid fees do not stop a child moving up.** They stay under the old year, where the parent still sees and pays them.
 
 **The plan** (worked out and confirmed by the owner on 14 Dec 2026; drawn in `docs/wireframes/raiz-year-end-wireframe.html`
-v0.1, which waits for approval):
+v1.0, approved the same day):
 1. **Open it.** The super admin sets next year's fees in Masters, starting from a copy of this year's. The institution
    admin opens re-registration with a first and a last day, per institution.
 2. **Mark who stays.** Every child goes to the next grade unless the coordinator marks "Stays in the same grade".
@@ -1003,8 +1003,8 @@ The client does not need marks (the owner, 14 Dec 2026). The class teacher uploa
 
 ## 11. Settled while drawing Teachers, Transportation, Parents and the year end (14 Dec 2026)
 
-These fill gaps the drawings showed. Each stands on its drawing's last screen for the owner to accept or change; they are
-final once the owner approves the drawings.
+These fill gaps the drawings showed. Each stands on its drawing's last screen. The owner approved them with the drawings
+on 14 Dec 2026.
 
 | Where | What was settled |
 |---|---|

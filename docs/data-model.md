@@ -619,3 +619,35 @@ per term, the whole total once the month is past the term's last month, 0 before
 its lines up to the month plus its one-time lines (from the term's first billed month: its first month, or for a pupil
 who joins mid-term the first month any line is ticked), capped at the term's total. Due to a month = Σ terms max(owed − paid,
 0).
+
+## 13. The Accounts portal (M17; ADR-042, ADR-043; plan `docs/plans/M17.md`)
+Full double-entry books per institution, in integer fils. In a line, plus is where the money or value went and minus
+where it came from. Every table is audited and has RLS on with no policy.
+
+- **books**: one row per institution from its go-live date on. No row: nothing posts.
+- **book_account**: the accounts list. `type`, in the reports' order: `cash`, `bank`, `petty_cash`, `waiting`,
+  `to_check`, `owed_to`, `owed_by`, `own`, `income`, `expense`. Raiz's own accounts are made with the institution (trigger) and found
+  by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
+  changes; its name, its holder and whether it is in use do.
+- **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
+  institution take their name from their own record.
+- **book_item**: one thing still open (a bill, a debt, a deposit, a payment on its way to the bank, an amount to check, a cash
+  difference). Its balance is the sum of its lines. Only `note` changes.
+- **book_entry** and **book_line**: one event and its sides. A mistake is a new entry of the kind `reversal`. `late`: its own
+  day was closed already. `pair_id` joins the two halves of an event between the institutions. A payment, its cancel,
+  the choice of its account and a refund each post once (partial unique indexes).
+- **day_close**, **day_close_box**, **day_close_collector**: a closed day, what each box should have held and what was
+  counted, what each collector handed over. **receipt_flag**: a receipt that is not right, until a note settles it.
+- **bank_match**, **bank_match_line**: a bank account's month against its statement; a line is ticked once, and what is
+  not ticked stays for the next month. **month_close**: a closed month.
+
+**What the database refuses** (triggers; the message is the name the workflows turn into a sentence): an entry whose
+lines do not add up to zero, checked at commit (`books_not_balanced`); a line added to an entry of an earlier
+transaction (`books_entry_sealed`); a date before the go-live (`books_before_go_live`) or in a closed month
+(`books_month_closed`); cash dated in a closed day (`books_day_closed`); an open item past zero (`books_item_passed`);
+any change to an entry, a line, a close, a finished match or a settled flag. An entry and a close take locks on the same `books`
+row, so neither can miss the other.
+
+**Who writes what**: `lib/workflows/books` writes these tables and nothing else. Fee collection calls its `fees` functions,
+and HR will call its `people` functions, inside their own transactions. Balances and reports are worked out on
+every read (`lib/books`, no I/O); none is stored.

@@ -18,6 +18,34 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 tasks 16 to 18, the whole portal looked at, reviewed and recorded, branch `claude/accounts-finish` into `accounts`
+- **Asked**: plan M17, tasks 16, 17 and 18.
+- **The owner, 14 Dec 2026**: "Yes, for all tasks", asked after three review rounds on
+  [#231](https://github.com/jaferpilakkal/raiz-erp/pull/231): the Accounts tasks are fixed and reviewed until nothing is
+  found, without stopping to ask (the answer came through the session that started this one). The rule of three rounds (`docs/workflow.md` §10) stays for every other PR, and the owner
+  still approves the finished portal.
+- **Looked at**: all tasks together on a trial branch (PR #225, never merged), seeded with the fictional month by the real
+  workflows; 39 screens, each at 1440 and 375 px and at 1536 × 600, 117 pictures, against the wireframe. Every figure
+  that it draws was the same. Looked at once more on 14 Dec with the brand redesign of `main` in it: nothing to put right.
+- **Put right**: a closed day was wider than a phone; Details shrank to a word a line on a phone; the bank match's first
+  label wrapped; a menu longer than the window hid the page one was on; a supplier's book named the bank accounts of
+  the opening list as if it were theirs; a book marked Accounts dashboard in the menu, so it lives under
+  `/accounts/money/book` now.
+- **Found by the browser tests of all tasks together**: Collect fee did not open with Cheque as its sixth way to pay; a
+  chosen report was forgotten when the institution shown first had no books yet. Three tests were wrong, not the pages.
+- **Reviews**: `/code-review high` found four points; a read-only pass on security, the closes and the Fee collection hooks
+  found six. Codex found 14 in the pull requests, each written in its task's entry: one in #213, two in #226, three in
+  #231, one in #232, four in #236 and one each in #237, #238 and #240. No way into another institution's books, and no
+  way to write into a closed day or month. All fixed, with tests except the lock order of "Choose account". Of the
+  passes: cash taken in the evening after the count is not set against that day's surplus; the opening list stays once
+  a bank month is matched; only the super admin reverses an adjustment entry; a payout is not dated before a payment it
+  covers. One is text only: `docs/remaining-portals.md` §2 still says salary counts when it is paid, and PR #217 brings
+  the new text.
+- **Not done, for the day it goes live**: the six migrations on production, Supabase's advisors after them, and a live
+  check. Nobody has used the portal by hand yet: what is checked is its tests, its browser tests and its pictures.
+- **For HR's build**: `payOutAdvance` and `paySalaries` take the account they are given; HR's workflow checks that it is
+  one of the institution's money accounts in use.
+
 ### The brand redesign taken into the Accounts portal, branch `claude/accounts-main-redesign` into `accounts`
 - **Asked**: ADR-043: what `main` gets reaches `accounts` the same day. `main` at `dc24a7e` holds the finished redesign (#233,
   #239) and the "New portal checklist" (`docs/design-system.md`).

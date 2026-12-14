@@ -35,6 +35,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Once a day was closed, the account of such a payment could only be given by a plain transfer, which keeps no link to
   its receipt: Sort out on Money on its way now asks "Choose its account", and the Add forms no longer offer that money.
 - **Staging**: none. The owner asked about it first, then for the live site; production holds test data only (ADR-045).
+- **Merged**: #249 as `a1052ea`, 14 Dec 2026, 23:04 UAE: `check` and `e2e` green and nothing found by Codex on the last
+  commit, after one finding in each of three rounds, all fixed (above). CI on `main` green (run 49367846316).
+- **Migrations**: `db-push` from `main`: a dry run listing exactly the six (run 49367896831), applied (49368119500), and a
+  last dry run, "Remote database is up to date" (49368315396). Security advisors: nothing new (row security on and no
+  policy on every table, as intended; leaked-password protection as before). Performance: notes on indexes only.
+- **Live check** (the owner's signed-in browser, looked at, nothing saved): the ten Accounts screens of Raiz Global,
+  dashboard, submissions, one form, students, fee accounts, one student's fees, Collect fee and Payments, at 1280 px;
+  Accounts, Setup, the dashboard and one student's fees also at 375 px, where every screen of both institutions was opened and measured: none is wider.
+  No page errors. Collect fee offers Cheque only once the books have started, as planned. **Not seen live**: the screens
+  with books in them, since starting an institution's books cannot be undone and is the owner's.
 
 ### Re-registration and year end drawn, all drawings and portal links checked, branch `claude/portal-wireframes`
 - **Asked**: the owner, 14 Dec 2026: "Draw it. and along with that, Again check the new drawings inclduing HR are consistent

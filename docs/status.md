@@ -1,4 +1,6 @@
-_Last updated: 14 Dec 2026, 18:25 UAE (the owner's session on the school's phone number, #246, live; the lease stays with the Accounts session, also the owner's): **each institution has its own phone number in Masters**, shown on the parent pages, emails to parents, ID cards, letters, receipts and credit notes; one migration, `20261213120000_institution_phone`, applied to production; **for the owner**: type each institution's real number in Masters (both start with the one shown until now); the UAT (Next 3) and go-live; the portals stand as in the entry below)._
+_Last updated: 14 Dec 2026, 21:55 UAE (the HR build session, branch `claude/m18-hr-plan-e83ecc`; the lease stays with the Accounts session): **HR's build plan is written** (`docs/plans/M18.md`, 16 tasks on a new branch `hr`, ADR-046 and ADR-047); next: its task 1; **for the owner, from the client**: the bank's name and its empty salary (WPS) file, and the sample staff file: only tasks 15 and 16 wait for them)._
+
+_Earlier: 14 Dec 2026, 18:25 UAE (the owner's session on the school's phone number, #246, live; the lease stays with the Accounts session, also the owner's): **each institution has its own phone number in Masters**, shown on the parent pages, emails to parents, ID cards, letters, receipts and credit notes; one migration, `20261213120000_institution_phone`, applied to production; **for the owner**: type each institution's real number in Masters (both start with the one shown until now); the UAT (Next 3) and go-live; the portals stand as in the entry below)._
 
 _Earlier: 14 Dec 2026, 18:00 UAE (the owner's session on the portals, branch `claude/hr-wireframe`; the lease is with the Accounts session, also the owner's: **the HR wireframe is approved (v1.0)**; the owner chose to have **Teachers, Transportation, Parents and year end drawn before HR is built**, checked against each other, then built one by one; **Store waits for the client's details; no marks, only report-card files**; next: the owner confirms one summary of the four, then they are drawn)._
 
@@ -1047,8 +1049,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 0d. **The five portals besides Release 1** (the owner, 9–11 Dec 2026): requirements final in
    `docs/remaining-portals.md` (Accounts, HR, Teachers, Transportation then live tracking, Parents; circulars; a bell).
    **One handover by 3 January 2027, no portal waits** (ADR-045). Accounts is being built on the branch `accounts` (plan
-   `docs/plans/M17.md` there, wireframe v1.1) and is merged into `main` when finished. HR: wireframe v1.0, has the
-   owner's approval, then its plan. Next to draw: Teachers, once the owner has confirmed its summary.
+   `docs/plans/M17.md` there, wireframe v1.1) and is merged into `main` when finished. HR: wireframe v1.1, approved;
+   plan `docs/plans/M18.md`, built on the branch `hr`. Next to draw: Teachers, once the owner has confirmed its summary.
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

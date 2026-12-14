@@ -20,7 +20,7 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
             <p>Your reference. Please keep it.</p>
             <strong
               data-testid="reference"
-              className="rounded-lg bg-brand-yellow px-4 py-2 text-2xl font-semibold text-brand-deep tabular-nums"
+              className="rounded-lg bg-brand-yellow px-4 py-2 text-2xl font-semibold text-brand-deep"
             >
               {ref}
             </strong>

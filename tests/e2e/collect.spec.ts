@@ -275,6 +275,7 @@ test("Collect fee opens with no method chosen and refuses to save until one is p
   await signIn(page, "officer.lc@raiz.test");
   await page.goto(`/fee-collection/${id}/collect`);
   await expect(page.getByRole("button", { name: "Save payment" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("Raiz Learning Centre"); // whose money it is
   const method = page.getByRole("group", { name: "Payment method" });
   await expect(method.getByRole("radio", { checked: true })).toHaveCount(0);
   await page.getByLabel("Amount (AED)").fill("100");

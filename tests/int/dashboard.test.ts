@@ -36,6 +36,7 @@ const diff = (a: Awaited<ReturnType<typeof fees>>, b: Awaited<ReturnType<typeof 
     collected: a.year.collected - b.year.collected,
     pending: a.year.pending - b.year.pending,
     notYetDue: a.year.notYetDue - b.year.notYetDue,
+    overpaid: a.year.overpaid - b.year.overpaid,
   },
   // by label: a "Before Apr" column exists only while there is money before the year
   month: (label: string) =>
@@ -162,7 +163,7 @@ describe("the dashboard's fee figures", () => {
     const d = diff(await fees(RLC_OFFICER), before.rlc!);
     // A, B and D: 3 × 6,800. Collected 1,940 + 3,000 + 2,040: D's Term 3 holds 2,100, and the 60 over is not collected.
     // Pending 100 + 2,720, 1,760 and 2,040 + 2,720; not yet due 2,040 + 2,040 and none for D's paid Term 3.
-    expect(d.year).toEqual({ total: 20_400, collected: 6_980, pending: 9_340, notYetDue: 4_080 });
+    expect(d.year).toEqual({ total: 20_400, collected: 6_980, pending: 9_340, notYetDue: 4_080, overpaid: 60 });
     expect(d.year.collected + d.year.pending + d.year.notYetDue).toBe(d.year.total);
     // A's cancelled 700 in cash is in no figure
     expect(d.mode("cash")).toBe(2_040);
@@ -186,7 +187,7 @@ describe("the dashboard's fee figures", () => {
   it("an officer of Raiz Global sees only its own pupil", async () => {
     const d = diff(await fees(RZG_OFFICER), before.rzg!);
     // C and E: 2 × 6,800; collected 500 + 300; pending 1,540 + 2,720 and 1,740 + 2,720; not yet due 2 × 2,040
-    expect(d.year).toEqual({ total: 13_600, collected: 800, pending: 8_720, notYetDue: 4_080 });
+    expect(d.year).toEqual({ total: 13_600, collected: 800, pending: 8_720, notYetDue: 4_080, overpaid: 0 });
     expect(d.mode("cash")).toBe(800);
     expect(d.mode("pos")).toBe(0);
     // E's 300 was received before the year starts: its own leading column, not lost and not in April
@@ -200,7 +201,7 @@ describe("the dashboard's fee figures", () => {
 
   it("the super admin sees both, and the institution filter narrows to one and cannot widen the scope", async () => {
     const all = diff(await fees(ADMIN), before.admin!);
-    expect(all.year).toEqual({ total: 34_000, collected: 7_780, pending: 18_060, notYetDue: 8_160 });
+    expect(all.year).toEqual({ total: 34_000, collected: 7_780, pending: 18_060, notYetDue: 8_160, overpaid: 60 });
     const rzg = diff(await fees(ADMIN, RZG), before.rzg!);
     expect(rzg.year.total).toBe(13_600);
     // an officer of one institution asking for the other gets nothing of it

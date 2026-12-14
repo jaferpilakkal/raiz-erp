@@ -193,7 +193,7 @@ export default async function PaymentsLogPage({
         <div>
           <dt className="text-xs text-muted-foreground">Refunds</dt>
           <dd className="font-semibold">
-            <Money value={totals.refunds} />
+            <Money value={0 - totals.refunds} />
           </dd>
         </div>
         <div>

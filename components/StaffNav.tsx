@@ -58,7 +58,8 @@ export function StaffNav({
   role: string;
   signOut: ReactNode;
 }) {
-  const path = usePathname();
+  // a form is opened from Submissions, so its pages are part of it
+  const path = usePathname().replace(/^\/applications(?=\/)/, "/submissions");
   const [open, setOpen] = useState(false);
   // the longest matching link is the current one, so /masters/fees marks Fees, not Masters
   const current = links

@@ -18,6 +18,52 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Pictures of every screen from GitHub, branch `claude/captures`
+- **Why**: the brand redesign was checked with pictures of every screen that this PC is too small to make (the local
+  stack, the build and the browser tests together). The workflow made them from throwaway branches; it stays for the
+  portals to come.
+- **What**: `.github/workflows/captures.yml`. It runs only on a push to `shots/**`, may only read the repository, holds no
+  secret and works on a local database with fictional data. Nothing merges from such a branch.
+- **For the owner to read** ([#235](https://github.com/jaferpilakkal/raiz-erp/pull/235)), as it adds a workflow
+  (`AGENTS.md`); no `approved` label until then.
+
+### Brand redesign, the close: the live check and the last two faults, branch `claude/brand-records`
+- **PR 6** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)) merged as `904fb1a`, 14 Dec 2026. Codex gave six
+  remarks in four rounds, all P2 and all "this has no test" (the fifth round was clean): each got one, and the branch was
+  swept for the rest
+  (the open row, the closed box that ticks all, the fading edge, the menu's mark and role line, "Not counting").
+- **Live check** (the production site, read only, 1440 and 375 px): dashboard, submissions, a form and its letter,
+  divisions, students, a student's fees, Collect fee, Staff access, sign-in and the parent form. No page wider than the
+  screen. Two faults, fixed here: two scroll bars under a wide list on a phone (hidden texts for screen readers stretched the
+  outer box; `Table`'s own box holds them now), and "Grade 4" broken over two lines in Officer confirms.
+- **Scores, before and after**: brand 14 to 23 of 28, ease of use 25 to 29 of 40, build 18 to 19 of 20
+  (`docs/ui-audit/08-second-brand-audit.md`).
+- **Not checked live**: anything that writes (unlocking, approving, a payment, a mail); the browser tests do those on
+  fictional data.
+
+### Brand redesign, PR 6: the second audit and the rules for new portals, branch `claude/brand-final`
+- **Asked**: the owner, 13 Dec 2026: "test live, audit again and finalize", then every new portal follows the same design
+  (the approved plan, `docs/plans/brand-redesign.md`, 6.1 to 6.3).
+- **The second audit**: pictures of 63 screens at 1440 and 375 px, judged by a reviewer who had not built them: brand
+  21 / 28 (it was 14), ease of use 28 / 40 (25). 22 findings fixed, 6 left with their reasons:
+  `docs/ui-audit/08-second-brand-audit.md`. No right, figure or stored value changes; no migration. The fee notes in a
+  student's Activity are drawn as the other lines (`noteLines`), the dashboard also reads the year's overpaid money.
+- **The rules**: `DESIGN.md` (the summary a design tool reads), the sixteen-point "New portal checklist" in
+  `docs/design-system.md`, named from `CLAUDE.md`, `docs/workflow.md`, `docs/blueprint.md` and
+  `docs/remaining-portals.md`; rows in both wireframes' decision logs; three tests in `guards.test.ts` that fail when a
+  staff page has no template, a second dark tile, or brand yellow or green of its own.
+- **Also**: institutions by their full name on Students; "Super Admin" under the name in the menu.
+- **Seen on the live site** (14 Dec 2026, #216 to #224 live; sign-in, the parent form and the staff lists at 1440 and 375
+  px): admission numbers and grades broken over two lines, gaps at each "1" in plain text, a date's text too small on the
+  parent form. Fixed here: equal-width digits are now for amounts and number columns only (`tabular-nums`), and the
+  `--font-ui` variable is gone. Sign-in and the parent form: axe finds nothing, the largest picture shows after 0.3 to
+  0.7 s (4 s on the first load after a quiet spell, while the server wakes).
+- **Pictures**: 62 screens at both widths from the Captures run of this branch, 105 browser tests passed there.
+- **The last look** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)): a fresh reviewer on new pictures: brand
+  **23 / 28**, ease of use **29 / 40**, nothing that blocks or misleads. Eight small faults fixed, the rest left with their
+  reasons (`docs/ui-audit/08-second-brand-audit.md`). The dashboard's waiting list is six rows, as in the approved sample.
+- **Review**: Codex, one P2, agreed: the dashboard's overpaid figure had no test; `tests/int/dashboard.test.ts` has it.
+
 ### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
 - **Asked**: Codex's review of the merge of `main` into `accounts`
   ([#223](https://github.com/jaferpilakkal/raiz-erp/pull/223)), one finding on `main`'s code, agreed: after one child's

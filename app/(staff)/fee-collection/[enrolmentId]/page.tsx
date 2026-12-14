@@ -345,7 +345,7 @@ export default async function StudentFeesPage({
             <dd>
               <Money value={year.paid} />
             </dd>
-            <dt>Still to come</dt>
+            <dt>Not yet due</dt>
             <dd data-testid="year-to-come">
               <Money value={year.toCome} />
             </dd>
@@ -639,19 +639,24 @@ export default async function StudentFeesPage({
               <ol className="grid gap-3 text-sm">
                 {activity.map((a, i) => (
                   <li key={i}>
-                    {a.text ? (
-                      <p data-testid="fee-note">{a.text}</p>
-                    ) : (
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <span className="inline-block font-semibold first-letter:uppercase">
-                          {a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}
-                        </span>
-                        <span className="text-muted-foreground">
-                          <MetaList>
-                            {a.actorName ?? "System"}
-                            <DateText value={a.at} />
-                          </MetaList>
-                        </span>
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="inline-block font-semibold first-letter:uppercase">
+                        {a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}
+                      </span>
+                      <span className="text-muted-foreground">
+                        <MetaList>
+                          {a.actorName ?? "System"}
+                          <DateText value={a.at} />
+                        </MetaList>
+                      </span>
+                    </div>
+                    {a.notes.length > 0 && (
+                      <div className="text-muted-foreground" data-testid="fee-note">
+                        {a.notes.map((n, j) => (
+                          <p key={j} className="first-letter:uppercase">
+                            {n}
+                          </p>
+                        ))}
                       </div>
                     )}
                     {a.changes.map((c) => (
@@ -679,7 +684,7 @@ export default async function StudentFeesPage({
         </div>
       </div>
       {refundTerm && refundTerm.overpaid > 0 && (
-        <Dialog title={`Refund for ${h.studentName}, Term ${refundTerm.n}`} closeHref={back}>
+        <Dialog title={`Refund for ${h.studentName}, Term ${refundTerm.n}`} closeHref={back} closeButton={false}>
           <RefundForm
             enrolmentId={enrolmentId}
             term={refundTerm.n}
@@ -691,7 +696,11 @@ export default async function StudentFeesPage({
         </Dialog>
       )}
       {requestTerm && requestTerm.overpaid > 0 && (
-        <Dialog title={`Request a refund for ${h.studentName}, Term ${requestTerm.n}`} closeHref={back}>
+        <Dialog
+          title={`Request a refund for ${h.studentName}, Term ${requestTerm.n}`}
+          closeHref={back}
+          closeButton={false}
+        >
           <p className="mb-3 text-sm text-muted-foreground">
             Whoever approves it records how the money was paid back. Nothing changes until then.
           </p>
@@ -729,12 +738,27 @@ export default async function StudentFeesPage({
         </Dialog>
       )}
       {shown?.documentId && (
-        <Dialog title={view ? "Receipt" : "Payment saved"} closeHref={back}>
+        <Dialog
+          title={view ? "Receipt" : "Payment saved"}
+          closeHref={back}
+          footer={
+            canCancel && (
+              <Link
+                href={`${back}?cancel=${shown.id}`}
+                className={buttonVariants({ variant: "ghost-danger", className: "-ml-3" })}
+                data-testid="cancel-receipt"
+              >
+                Cancel receipt
+              </Link>
+            )
+          }
+        >
           <p className="text-2xl font-semibold" data-testid="receipt-no">
             {shown.receiptNo}
           </p>
           <div className="mt-1 text-sm">
             <MetaList>
+              {h.studentName}
               <Money value={shown.amount} />
               {MODE[shown.mode]}
               <DateText value={shown.receivedOn} />
@@ -766,24 +790,13 @@ export default async function StudentFeesPage({
               Download
             </a>
           </div>
-          <div className="mt-4 grid gap-2 border-t pt-3" data-testid="receipt-email">
+          <div className="mt-4 grid gap-2" data-testid="receipt-email">
             <EmailState on={mailOn} to={mailTo} state={mailed} waiting={!view} />
             {/* straight after a save the mail is on its way: the button comes once its outcome is known */}
             {mailOn && mailTo.length > 0 && (mailed || view) && (
               <ActionForm action={sendReceiptAction.bind(null, shown.documentId)} submit="Send again" />
             )}
           </div>
-          {canCancel && (
-            <div className="mt-4 border-t pt-3">
-              <Link
-                href={`${back}?cancel=${shown.id}`}
-                className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
-                data-testid="cancel-receipt"
-              >
-                Cancel receipt
-              </Link>
-            </div>
-          )}
         </Dialog>
       )}
     </Page>

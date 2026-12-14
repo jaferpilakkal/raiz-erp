@@ -176,7 +176,9 @@ function Unlocked({
 
   return (
     <div className="grid gap-4">
-      <ScrollBox className="overflow-x-auto">
+      {/* tighter cells than a list's, so the eleven months and the year fit beside each other at 1440 px */}
+      {/* below 1024 px it scrolls sideways: the fee's name stays in place, so nobody changes the wrong one */}
+      <ScrollBox className="overflow-x-auto max-lg:scroll-pl-28 [&_td]:px-1 [&_th]:px-1 max-lg:[&_tbody_tr>:first-child]:bg-background max-lg:[&_tr>:first-child]:sticky max-lg:[&_tr>:first-child]:left-0 max-lg:[&_tr>:first-child]:z-20 max-lg:[&_tr>:first-child]:max-w-28 max-lg:[&_tr>:first-child]:whitespace-normal">
         <Table
           label="Fee lines"
           rows={plan.rows.map((r, n) => ({ r, n }))}
@@ -214,7 +216,7 @@ function Unlocked({
                       inputMode="numeric"
                       disabled={s.removed}
                       onChange={(e) => set(r.id, { amount: e.target.value })}
-                      className="w-20 px-2 py-1"
+                      className="w-16 px-2 py-1"
                     />
                     {std !== null && (
                       <span className={small}>
@@ -276,7 +278,7 @@ function Unlocked({
                         onChange={(e) =>
                           set(r.id, { figures: s.figures.map((f, j) => (j === i ? e.target.value : f)) })
                         }
-                        className="w-16 px-1 py-1 text-right text-xs"
+                        className="w-12 px-1 py-1 text-right text-xs"
                       />
                     )}
                   </div>

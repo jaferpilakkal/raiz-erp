@@ -143,7 +143,7 @@ export default async function LastSalaryPage({
             <Part what="Advance still owed" fils={0} />
           )}
           <li className="flex justify-between gap-4 py-2 font-semibold">
-            To receive
+            Net pay
             <Money fils bare value={line.net} />
           </li>
         </ul>

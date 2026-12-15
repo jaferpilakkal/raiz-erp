@@ -161,8 +161,11 @@ export function letterFileName(snap: LetterSnapshot, version: number) {
 }
 
 /** Salary slips (H8) of one institution's month, a page each. */
-export const slipsPdf = async (slips: SlipLine[]) =>
-  renderSlipsPdf(slips, await image("institution-assets", slips[0].snapshot.institution.logo));
+export async function slipsPdf(slips: SlipLine[]) {
+  const { letterhead, logo } = slips[0].snapshot.institution;
+  const [head, mark] = await Promise.all([image("institution-assets", letterhead ?? null), image("institution-assets", logo)]); // prettier-ignore
+  return renderSlipsPdf(slips, { letterhead: head, logo: mark });
+}
 
 /** A finished appraisal's PDF (H10). */
 export const appraisalPdf = async (snap: AppraisalSnapshot) =>

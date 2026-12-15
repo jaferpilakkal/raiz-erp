@@ -65,6 +65,8 @@ export type Line = Record<Column, number> & {
   net: number;
   /** Below 0: what the next month takes off first. */
   carried: number;
+  /** Days worked, of 30: the days employed less unpaid leave (the slip's "Worked days"). */
+  days: number;
   items: Item[];
   parts: Part[];
   advances: { id: string; fils: number }[];
@@ -118,6 +120,7 @@ function leaveIn(month: string, leave: Leave, p: Person, holidays: readonly Holi
   const unpaid = !leave.removed && off !== null;
   return {
     days,
+    unpaid,
     fils: unpaid ? share(base * 100 * (leave.half ? 1 : 2 * days), 60) : 0,
     how: unpaid ? `off ${UNPAID_FROM[off]}: ${aed(base)} ÷ ${leave.half ? 60 : 30}${leave.half || days === 1 ? "" : ` × ${days}`}` : "", // prettier-ignore
   };
@@ -136,8 +139,10 @@ export function salaryLine(p: Person, { month, first, holidays, last }: Month): 
   for (const a of pay.allowances) items.push({ column: "allowances", what: a.name, fils: a.fils });
   parts.push({ month, leaveId: null, fils: pay.basic + sum(pay.allowances) });
 
+  let days = pay.days;
   for (const leave of p.leaves) {
     const l = leaveIn(month, leave, p, holidays);
+    if (l?.unpaid) days -= leave.half ? 0.5 : l.days; // also when the part it is off is 0
     if (!l?.fils) continue;
     items.push({ column: "leave", what: `Unpaid leave, ${daysText(leave, l.days)}`, how: l.how, fils: -l.fils, ref: leave.id }); // prettier-ignore
     parts.push({ month, leaveId: leave.id, fils: -l.fils });
@@ -192,7 +197,10 @@ export function salaryLine(p: Person, { month, first, holidays, last }: Month): 
     if (!fils) continue;
     room -= fils;
     advances.push({ id: a.id, fils });
-    items.push({ column: "advance", what: `Advance of ${formatDate(a.on)}`, how: `part ${turn} of ${a.months}`, fils: -fils, ref: a.id }); // prettier-ignore
+    // an advance over more months is a loan (H9); the owner's words, 15 Dec 2026
+    const what = a.months > 1 ? "Loan repayment" : "Advance repayment";
+    const how = `advance of ${formatDate(a.on)}${a.months > 1 ? `, part ${turn} of ${a.months}` : ""}`;
+    items.push({ column: "advance", what, how, fils: -fils, ref: a.id });
   }
 
   return {
@@ -206,6 +214,7 @@ export function salaryLine(p: Person, { month, first, holidays, last }: Month): 
     pay: total,
     net: room,
     carried: Math.min(0, raw),
+    days: Math.max(0, days),
     items,
     parts,
     advances,
@@ -223,7 +232,7 @@ export const FIGURES = [
   ["bonus", "Bonus", "bonus"],
   ["deduction", "Deduction", "deduction"],
   ["arrears", "Arrears", "arrears"],
-  ["pay", "Month's pay", "month's pay"],
-  ["advance", "Advance", "advance"],
-  ["net", "To receive", "to receive"],
+  ["pay", "Gross pay", "gross pay"],
+  ["advance", "Advance repayment", "advance repayment"],
+  ["net", "Net pay", "net pay"],
 ] as const satisfies readonly [keyof Line, string, string][];

@@ -458,7 +458,7 @@ export default async function StaffProfilePage({
             rowId={(s) => s.lineId}
             columns={[
               { key: "month", header: "Month", type: "date", cell: (s) => formatMonth(s.month) },
-              { key: "net", header: "Received", type: "fils", cell: (s) => s.net },
+              { key: "net", header: "Net pay", type: "fils", cell: (s) => s.net },
               { key: "paid", header: "Paid", type: "date", cell: (s) => (s.paidOn ? <DateText value={s.paidOn} /> : "Not paid yet") }, // prettier-ignore
               {
                 key: "open",

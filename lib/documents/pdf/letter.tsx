@@ -41,9 +41,12 @@ const RIBBON_HEIGHT = 46; // its foot 5 mm above the paper's edge, inside an off
 
 const PHOTO = { width: 0.8 * 5 * ROW, height: 5 * ROW }; // 4:5, as tall as the five admission rows
 
+/** A letterhead page's padding: what it prints ends above the ribbon. */
+export const LETTERHEAD_PAGE = { paddingBottom: RIBBON_HEIGHT + 20 };
+
 const s = StyleSheet.create({
   photo: { ...PHOTO, objectFit: "cover" },
-  page: { paddingBottom: RIBBON_HEIGHT + 20 }, // the signatures end above the ribbon
+  page: LETTERHEAD_PAGE,
   mark: { position: "absolute", width: MARK, height: MARK, left: (A4.width - MARK) / 2, top: 360, opacity: 0.07 },
   ribbon: {
     position: "absolute",
@@ -88,7 +91,7 @@ const FeeHead = () => (
 );
 
 /** The letterhead page's own marks, behind everything else: the pale root mark and the ribbon at the foot. */
-const Backdrop = () => (
+export const Backdrop = () => (
   <>
     <Image fixed src={watermarkPng()} style={s.mark} />
     <Svg fixed style={s.ribbon} viewBox={RIBBON.viewBox} preserveAspectRatio="none">

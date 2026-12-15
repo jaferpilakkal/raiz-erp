@@ -1,5 +1,6 @@
 // The month's salaries (H7), its advances (H9), and what Finalize and the last salary are worked out from. The draft is
 // never stored: it is worked out on each read, by the function Finalize uses (plan M18, decision 3).
+import { alias } from "drizzle-orm/pg-core";
 import { and, asc, between, desc, eq, gt, gte, inArray, isNull, lte, min, or, sql, sum } from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
@@ -110,6 +111,8 @@ export async function advancesOf(staffIds: string[], q: Db | Tx = db()) {
 }
 export type AdvanceRow = Awaited<ReturnType<typeof advancesOf>>[number];
 
+const department = alias(hrListItem, "department");
+
 /** Everyone in a month's draft: employed to its end and beyond. Whoever leaves during it has a last salary of their own (`only`). */
 export async function draftOf(
   institutionId: string,
@@ -123,6 +126,7 @@ export async function draftOf(
       id: staffMember.id,
       name: staffMember.fullName,
       jobTitle: hrListItem.name,
+      department: department.name,
       joinedOn: sql<string>`${staffMember.joinedOn}`,
       lastDay: staffMember.lastDay,
       ministryNo: staffMember.ministryNo,
@@ -131,6 +135,7 @@ export async function draftOf(
     })
     .from(staffMember)
     .innerJoin(hrListItem, eq(hrListItem.id, staffMember.jobTitleId))
+    .innerJoin(department, eq(department.id, staffMember.departmentId))
     .where(
       only
         ? and(eq(staffMember.id, only), eq(staffMember.institutionId, institutionId), lte(staffMember.joinedOn, end))

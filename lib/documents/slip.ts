@@ -1,17 +1,25 @@
 // A salary slip (H8): what one finalized line prints. The facts are fixed at Finalize, inside the line itself, so a new
 // job title, bank or name later never reaches a slip already made.
-import { formatDate, formatFils, formatIban, formatMonth } from "@/lib/format";
+import { filsInWords, formatDate, formatFils, formatMonth } from "@/lib/format";
 import type { Item } from "@/lib/payroll";
 
-export const SLIP_TEMPLATE = "slip-v1";
+/** slip-v2: the owner's payslip layout on the letterhead, 15 Dec 2026 (earnings beside deductions, net pay in words). */
+export const SLIP_TEMPLATE = "slip-v2";
+/** Every template a stored slip may carry; each prints in the current layout, as the letters do (slip-v1: no letterhead,
+ * department or worked days in its snapshot). */
+export const SLIP_TEMPLATES = ["slip-v1", SLIP_TEMPLATE];
 
 export type SlipSnapshot = {
   template: string;
-  institution: { name: string; logo: string | null };
+  /** Storage paths; a letterhead replaces the printed name and logo. */
+  institution: { name: string; logo: string | null; letterhead?: string | null };
   month: string;
   name: string;
   jobTitle: string;
+  department?: string;
   joined: string;
+  /** Days worked of 30: employed less unpaid leave. */
+  days?: number;
   bank: string;
   iban: string;
   /** Null: paid by hand, left out of the bank's file. */
@@ -19,33 +27,52 @@ export type SlipSnapshot = {
   items: Item[];
 };
 export type SlipLine = { snapshot: SlipSnapshot; pay: number; net: number; carried: number };
+export type SlipRow = { label: string; note: string | null; value: string };
 
-const signed = (fils: number) => (fils < 0 ? `−${formatFils(-fils)}` : formatFils(fils));
+/** An arrear's short reason, as payroll slips print it (the owner, 15 Dec 2026): the month or day it corrects. */
+const arrearNote = (what: string) =>
+  what.startsWith("Salary of ")
+    ? `Salary correction, ${what.slice(10)}`
+    : what.startsWith("Leave of ")
+      ? `Leave correction, ${what.slice(9)}`
+      : what === "Left over from the month before"
+        ? "Balance from last month"
+        : what; // one HR added: its own words
 
-/** The slip's own words: the pay with everything in it, what is taken off it, and what is received. */
-export function slipOf({ snapshot: s, pay, net, carried }: SlipLine) {
-  // the short list says "Housing"; the slip spells it out
-  const name = (i: Item) => (i.column === "allowances" && !/allowance$/i.test(i.what) ? `${i.what} allowance` : i.what);
-  const line = (i: Item) => ({ label: name(i), note: i.how ?? null, value: signed(i.fils) });
-  const iban = formatIban(s.iban).split(" ");
+/** The slip's own words (the owner's, 15 Dec 2026): earnings and gross pay, deductions, and the net pay. */
+export function slipOf({ snapshot: s, net, carried }: SlipLine) {
+  const label = (i: Item) =>
+    i.column === "allowances" && !/allowance$/i.test(i.what) // the short list says "Housing"; the slip spells it out
+      ? { label: `${i.what} allowance`, note: i.how ?? null }
+      : i.column === "bonus" || i.column === "deduction"
+        ? { label: i.column === "bonus" ? "Bonus" : "Deduction", note: i.what }
+        : i.column === "arrears"
+          ? { label: "Arrears", note: arrearNote(i.what) }
+          : { label: i.what, note: i.how ?? null };
+  const row = (i: Item): SlipRow => ({ ...label(i), value: formatFils(Math.abs(i.fils)) });
+  const earned = s.items.filter((i) => i.fils > 0);
+  const taken = s.items.filter((i) => i.fils < 0);
+  // a pay below 0 comes off next month: on this slip it is made up to 0, so the columns still add up to the net pay
+  const over = carried < 0 ? [{ label: "Carried to next month", note: "the deductions came to more", value: formatFils(-carried) }] : []; // prettier-ignore
+  const add = (list: Item[]) => list.reduce((n, i) => n + Math.abs(i.fils), 0);
   return {
-    title: "SALARY SLIP",
-    month: formatMonth(s.month),
-    facts: [
-      ["Name", s.name],
-      ["Job title", s.jobTitle],
-      ["Joined", formatDate(s.joined)],
-      ["Paid to", s.ministryNo ? `${iban[0]} … ${s.iban.slice(-4)}` : "by hand"],
+    title: "PAYSLIP",
+    left: [
+      ["Date of joining", formatDate(s.joined)],
+      ["Pay period", formatMonth(s.month)],
+      ...(s.days === undefined ? [] : [["Worked days", String(s.days)]]),
     ] as [string, string][],
-    pay: [
-      ...s.items.filter((i) => i.column !== "advance").map(line),
-      ...(carried < 0
-        ? [{ label: "More than the pay: comes off next month", note: null, value: signed(-carried) }]
-        : []),
-    ],
-    total: signed(pay),
-    off: s.items.filter((i) => i.column === "advance").map(line),
-    net: signed(net),
+    right: [
+      ["Employee name", s.name],
+      ["Designation", s.jobTitle],
+      ...(s.department === undefined ? [] : [["Department", s.department]]),
+    ] as [string, string][],
+    earnings: [...earned.map(row), ...over],
+    deductions: taken.map(row),
+    gross: formatFils(add(earned) - Math.min(0, carried)),
+    totalDeductions: formatFils(add(taken)),
+    net: formatFils(net),
+    words: filsInWords(net),
   };
 }
 

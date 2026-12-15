@@ -16,6 +16,8 @@ import { renderCardsPdf } from "@/lib/documents/pdf/cards";
 import { renderLetterPdf } from "@/lib/documents/pdf/letter";
 import { renderReceiptPdf } from "@/lib/documents/pdf/receipt";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "@/lib/documents/pdf/refund";
+import { renderSlipsPdf } from "@/lib/documents/pdf/slip";
+import { SLIP_TEMPLATE } from "@/lib/documents/slip";
 import { aisha } from "../../../tests/factories";
 
 const out = process.env.DOC_SAMPLES ?? "";
@@ -229,6 +231,30 @@ it.runIf(out)("renders every document with fictional data", async () => {
     },
   });
   save("letter-letterhead-long", await renderLetterPdf(long, { letterhead, logo, photo: null }, LETTER_TEMPLATE));
+  // a payslip as the owner laid it out (15 Dec 2026), on the printed head and on a letterhead
+  const slip = {
+    pay: 5103_33,
+    net: 4603_33,
+    carried: 0,
+    snapshot: {
+      template: SLIP_TEMPLATE,
+      institution: { name: lc.name, logo: "logo", letterhead: null },
+      ...{ month: "2027-10", name: "Omar Example", jobTitle: "Teacher, Science", department: "Junior Scholar" },
+      ...{ joined: "2025-01-15", days: 29, bank: "Example Bank", iban: "AE000000000000000000001", ministryNo: "1" },
+      items: [
+        { column: "basic", what: "Basic salary", fils: 3400_00 },
+        { column: "allowances", what: "Housing", fils: 1000_00 },
+        { column: "allowances", what: "Transport allowance", fils: 600_00 },
+        { column: "bonus", what: "Open day", fils: 300_00 },
+        { column: "leave", what: "Unpaid leave, 1 day", how: "off basic salary: 3,400 ÷ 30", fils: -113_33 },
+        { column: "arrears", what: "Salary of Sep 2027", how: "30 days, finalized without them", fils: -83_34 },
+        { column: "advance", what: "Loan repayment", how: "advance of 14 Sep 2027, part 2 of 5", fils: -500_00 },
+      ],
+    },
+  } as const;
+  const payslip = { ...slip, snapshot: { ...slip.snapshot, items: [...slip.snapshot.items] } };
+  save("payslip", await renderSlipsPdf([payslip], { letterhead: null, logo }));
+  save("payslip-letterhead", await renderSlipsPdf([payslip], { letterhead, logo }));
   for (const [kind, build] of [
     ["id", buildIdCard],
     ["ot", buildOtCard],

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   captures:
-    runs-on: avrea-ubuntu-latest # read-only, like check and e2e (ADR-032)
+    runs-on: ubuntu-latest # GitHub's free runners for a public repository (ADR-032)
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

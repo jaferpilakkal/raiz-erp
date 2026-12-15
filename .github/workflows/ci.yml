@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: avrea-ubuntu-latest
+    runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:44322/postgres
       SUPABASE_URL: http://127.0.0.1:44321
@@ -43,7 +43,7 @@ jobs:
     # Every PR (it gates the merge) and main; plain branch pushes skip it, the PR run covers them.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: check
-    runs-on: avrea-ubuntu-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

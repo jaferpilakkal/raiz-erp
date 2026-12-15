@@ -130,6 +130,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   "Accounts has not started here yet", and Setup shows its Go-live, Money accounts (Cash in hand), Directors and Expense
   categories sections, each behind its 🔒. The screens with books in them are **still not seen live**: they can be checked
   once the owner has practised Setup (status, 15 Dec 23:30).
+- **Practice Setup and the live check with books, 16 Dec 2026, about 00:30 UAE** (the owner: "Set up with fake
+  details"; done in the owner's signed-in browser on production, made-up details only). Both institutions: a bank account
+  "Practice Bank", a petty-cash box "Practice petty cash" (held by Sara Test at Raiz Global, Ravi Test at Raiz Learning
+  Centre), a director (Omar Example, Layla Sample), books started on **1 Dec 2026** with opening balances cash 5,000,
+  petty cash 500, bank 100,000 (Raiz Global) and 3,000, 300, 60,000 (Raiz Learning Centre); nothing else was added. The
+  test fee payments, cancels and refunds since 1 Dec came in by themselves (5 entries at Raiz Global, 23 at Raiz Learning
+  Centre). **Checked**: every Accounts screen of both institutions with books in it, at 1024 and 1280 px and 375 px (none
+  wider at 375 or 1280); the balances add up (Raiz Global cash 5,000 + 1,100 fees − 600 refund = 5,500; Raiz Learning
+  Centre cash 3,000 + 12,040 = 15,040, bank 60,000 − 2 × 330 = 59,340), and P&L takes the 5% VAT out of fees and refunds
+  (1,100 → 1,047.62). **Found, small, not fixed**: Entries is 23 px wider than a 1024 px window (its table needs 768 px
+  in 713), fine from about 1100 px; the payment row of a cancelled receipt still shows "Cancel in Fee collection". Once
+  during the setup a save failed with 409 just as #259's deploy went live; a reload and the same save worked. After the
+  go-live wipe, Setup is done again with the real details and the two practice accounts are switched off or renamed
+  (runbook, day step 9).
 
 ### Re-registration and year end drawn, all drawings and portal links checked, branch `claude/portal-wireframes`
 - **Asked**: the owner, 14 Dec 2026: "Draw it. and along with that, Again check the new drawings inclduing HR are consistent

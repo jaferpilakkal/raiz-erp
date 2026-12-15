@@ -35,6 +35,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Codex, round 1** (on `5557d67`): a slip finalized as `slip-v1` must still open (it prints in the new layout without
   the facts its snapshot lacks, as the letters do); an unpaid day counts against the worked days also when the part it is
   off is 0. Both fixed with tests.
+- **The owner, 15 Dec 2026**: an arrear prints as "Arrears" with a short reason, as payroll slips do (Zoho Payroll:
+  one Arrears line, the reason and month): "Salary correction, Sep 2027", "Leave correction, 3 Oct 2027", "Balance
+  from last month", or the words HR typed. The screens keep the full detail.
 
 ### HR portal (M18): built, branch `claude/hr-staff` into `hr`
 - **Plan**: `docs/plans/M18.md`, tasks 1 to 13, in one PR (#252) instead of one each: they build on each other within hours,

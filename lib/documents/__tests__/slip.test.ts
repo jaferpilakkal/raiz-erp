@@ -60,15 +60,21 @@ describe("slipOf", () => {
       { column: "basic", what: "Basic salary", fils: 500_00 },
       { column: "bonus", what: "Open day", fils: 50_50 },
       { column: "deduction", what: "Lost key", fils: -650_50 },
+      { column: "arrears", what: "Salary of Sep 2027", how: "30 days, finalized without them", fils: 10_00 },
+      { column: "arrears", what: "Leave of 3 Oct 2027", how: "paid after all", fils: -10_00 },
     ] as const;
     const s = slipOf({ ...omar, pay: 0, net: 0, carried: -100_00, snapshot: { ...omar.snapshot, items: [...items] } });
     expect(s.earnings.map((l) => [l.label, l.note, l.value])).toEqual([
       ["Basic salary", null, "500.00"],
       ["Bonus", "Open day", "50.50"],
+      ["Arrears", "Salary correction, Sep 2027", "10.00"],
       ["Carried to next month", "the deductions came to more", "100.00"],
     ]);
-    expect(s.deductions).toEqual([{ label: "Deduction", note: "Lost key", value: "650.50" }]);
-    expect([s.gross, s.totalDeductions, s.net, s.words]).toEqual(["650.50", "650.50", "0.00", "Zero dirhams only"]);
+    expect(s.deductions).toEqual([
+      { label: "Deduction", note: "Lost key", value: "650.50" },
+      { label: "Arrears", note: "Leave correction, 3 Oct 2027", value: "10.00" },
+    ]);
+    expect([s.gross, s.totalDeductions, s.net, s.words]).toEqual(["660.50", "660.50", "0.00", "Zero dirhams only"]);
   });
 });
 

@@ -29,6 +29,16 @@ export type SlipSnapshot = {
 export type SlipLine = { snapshot: SlipSnapshot; pay: number; net: number; carried: number };
 export type SlipRow = { label: string; note: string | null; value: string };
 
+/** An arrear's short reason, as payroll slips print it (the owner, 15 Dec 2026): the month or day it corrects. */
+const arrearNote = (what: string) =>
+  what.startsWith("Salary of ")
+    ? `Salary correction, ${what.slice(10)}`
+    : what.startsWith("Leave of ")
+      ? `Leave correction, ${what.slice(9)}`
+      : what === "Left over from the month before"
+        ? "Balance from last month"
+        : what; // one HR added: its own words
+
 /** The slip's own words (the owner's, 15 Dec 2026): earnings and gross pay, deductions, and the net pay. */
 export function slipOf({ snapshot: s, net, carried }: SlipLine) {
   const label = (i: Item) =>
@@ -36,7 +46,9 @@ export function slipOf({ snapshot: s, net, carried }: SlipLine) {
       ? { label: `${i.what} allowance`, note: i.how ?? null }
       : i.column === "bonus" || i.column === "deduction"
         ? { label: i.column === "bonus" ? "Bonus" : "Deduction", note: i.what }
-        : { label: i.what, note: i.how ?? null };
+        : i.column === "arrears"
+          ? { label: "Arrears", note: arrearNote(i.what) }
+          : { label: i.what, note: i.how ?? null };
   const row = (i: Item): SlipRow => ({ ...label(i), value: formatFils(Math.abs(i.fils)) });
   const earned = s.items.filter((i) => i.fils > 0);
   const taken = s.items.filter((i) => i.fils < 0);

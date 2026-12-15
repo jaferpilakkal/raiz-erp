@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### HR goes live: `hr` into `main`, branch `claude/hr-live`
+- **Asked**: the owner, 15 Dec 2026: "take hr portal live" (their approval of M18, ADR-045).
+- **Branch**: `claude/hr-live` from `hr` (`c4db841`, the payslip PR #254 merged), with `main` (`327876b`) merged in:
+  `ci.yml` taken from `main` (CI on GitHub's runners, PR #255); the records keep both sides.
+- **After merge**: the nine `m18_*` migrations through `db-push`; the owner makes `CRON_SECRET` with
+  `node scripts/ops/cron-secret.mjs`; the live check (screenshots).
+
 ### HR: the payslip in the owner's layout, branch `claude/hr-slip` into `hr`
 - **Asked** (the owner, 15 Dec 2026, in this session, with a sample payslip): "use this format"; net pay instead of
   receive, deduction instead of taken, advance repayment and loan repayment for what a month takes back, gross pay for
@@ -31,13 +38,44 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   advance over more months). The screens say Gross pay, Advance repayment and Net pay (H7, H3, H5, H12), and a leave's
   unpaid part is "Deducted from". Bank details are no longer printed, as in the sample.
 - **Checked**: unit tests (payroll days and labels, the slip's words, `filsInWords`), both samples looked at
-  (`DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts`). CI waits for Avrea credit.
+  (`DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts`).
 - **Codex, round 1** (on `5557d67`): a slip finalized as `slip-v1` must still open (it prints in the new layout without
   the facts its snapshot lacks, as the letters do); an unpaid day counts against the worked days also when the part it is
   off is 0. Both fixed with tests.
 - **The owner, 15 Dec 2026**: an arrear prints as "Arrears" with a short reason, as payroll slips do (Zoho Payroll:
   one Arrears line, the reason and month): "Salary correction, Sep 2027", "Leave correction, 3 Oct 2027", "Balance
   from last month", or the words HR typed. The screens keep the full detail.
+- **CI**: on GitHub's runners (the `runs-on` lines of PR #255), green on `45a6d30`; Codex without findings on `cd87423`,
+  and on `45a6d30` only the notice that `.github/` changed (told to the owner). Merged into `hr` as `c4db841`.
+### Go-live: Accounts set up again after the wipe, branch `claude/golive-accounts-setup`
+- **Asked**: the owner, 15 Dec 2026: try Accounts > Setup with made-up details before the client's real ones, for the UAT.
+- **Plan**: no code; checked `scripts/ops/wipe-test-data.ts` and `tests/int/wipe-test-data.test.ts`: the wipe deletes `books` (the start date), every entry and line, the parties, day and month closes; `book_account` stays. So the go-live runbook gains one step after the wipe: Setup again, practice accounts renamed or switched off.
+- **Branch**: `claude/golive-accounts-setup` from `main` (`2034c84`).
+- **Commits**: the runbook step (day step 9, B9) with these records.
+
+### CI minutes: cancel old runs, docs-only PRs, no second run on `main`, branch `claude/ci-waste`
+- **Asked**: the owner, 15 Dec 2026: Avrea's 3,000 and GitHub's 2,000 minutes both ran out by mid-month; list the ways
+  to self-host or find free runners, then cut the waste first while an AWS runner waits for the account's verification.
+- **Measured** (1 to 15 Dec, `gh run list`): CI 479 runs, about 3,200 minutes (317 PR runs, 162 started by Auto-merge on
+  `main`); 28 of the last 60 merged PRs changed only docs; Auto-merge, smoke, backup and `db-push` about 260 minutes, of
+  which about 160 on GitHub's runners.
+- **Plan**: ADR-032 amended. `ci.yml`: `concurrency` cancels a PR's running CI on a newer push; a `Docs only?` step
+  (the merge commit's diff against its first parent) turns off the type check, integration tests, build and every e2e
+  step for a PR touching only `docs/` and top-level `.md` (lint and unit tests still run; `e2e` still passes, so the
+  gate is unchanged). `auto-merge.yml`: no CI dispatch on the base when the merge commit's first parent is in the head.
+- **Checked**: the docs-only filter on four sample file lists; both workflow files parse;
+  `scripts/__tests__/auto-merge.test.ts` runs the merge step with a stub `gh`: 6 tests, two new (no second run when the
+  head contained `main`; a second run when the merge commit cannot be read).
+- **Review**: Codex round 1 (P1): the docs-only gate had no committed test. Added `scripts/__tests__/ci-docs-only.test.ts`
+  (7 tests): the step's script as written on a scratch repository for docs-only, code, mixed, nested `.md` and non-PR
+  runs, and the check and e2e steps it turns off read from `ci.yml`; breaking the filter fails 3 of them. It changes
+  `.github/`, so the owner reads it (AGENTS.md).
+- **Public repository**: the owner, 15 Dec 2026: the repository is public, use GitHub's free runners. Every
+  `avrea-ubuntu-latest` (CI's `check` and `e2e`, smoke, Captures) is now `ubuntu-latest`; ADR-032, `CLAUDE.md`,
+  architecture §11, workflow, standards and the development guide follow. The AWS runner is dropped and its SSH key
+  deleted from the PC. Checked: no `.env` or key file was ever committed (only `.env.example`).
+- **AWS runner**: an SSH key `raiz-ci-runner` on the PC; nothing created in AWS (CloudShell: account verification in
+  progress; EC2 pages do not load, in the app's browser and in Chrome alike).
 
 ### HR portal (M18): built, branch `claude/hr-staff` into `hr`
 - **Plan**: `docs/plans/M18.md`, tasks 1 to 13, in one PR (#252) instead of one each: they build on each other within hours,
@@ -71,6 +109,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Codex, round 2** (on `e6096f9`): two saves of the holidays at the same moment could undo each other (fixed with a test:
   one at a time, the second is refused). The browser test found that the address of a whole month's slips opened for the one
   person in it; it is now HR's alone, whoever is in it.
+- **Merged into `hr`** as `03082e3` (15 Dec 2026, 02:24 UAE): CI green on `4ee6532`, Codex's third round without findings.
+  The pictures went to the owner in the app; `hr` waits for their yes.
 - **Pictures**: `docs/ui-audit/tools/capture-hr.sh` fills a local database with the drawing's people through HR's own
   workflows and sets the app's clock to 25 and 29 October 2027, so each figure can be held against the drawing. A push to
   `shots/hr<anything>` takes them at 1440, 375 and 1536 × 600.

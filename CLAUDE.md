@@ -81,7 +81,7 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 ## Stack (decided — see `docs/decisions.md` for why)
 Next.js (App Router, TypeScript strict, server actions) · Supabase (Postgres 17, Auth, Storage; local stack via the
 Supabase CLI) · Drizzle ORM + postgres.js · zod · Tailwind CSS + shadcn/ui · @react-pdf/renderer + qrcode · write-excel-file · nodemailer · Vitest ·
-Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032) · Vercel. Region: Supabase `ap-south-1` (Mumbai), the nearest region to the UAE.
+Playwright · GitHub Actions (every job on GitHub's own runners, free since the repository is public, ADR-032) · Vercel. Region: Supabase `ap-south-1` (Mumbai), the nearest region to the UAE.
 
 ## Repository map (created at milestone M0 — keep current)
 - `app/(public)/apply` parent admission form, no login · `app/(staff)/…` authenticated portal (dashboard, submissions,

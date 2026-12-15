@@ -31,6 +31,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checked**: the docs-only filter on four sample file lists; both workflow files parse;
   `scripts/__tests__/auto-merge.test.ts` runs the merge step with a stub `gh`: 6 tests, two new (no second run when the
   head contained `main`; a second run when the merge commit cannot be read).
+- **Review**: Codex round 1 (P1): the docs-only gate had no committed test. Added `scripts/__tests__/ci-docs-only.test.ts`
+  (7 tests): the step's script as written on a scratch repository for docs-only, code, mixed, nested `.md` and non-PR
+  runs, and the check and e2e steps it turns off read from `ci.yml`; breaking the filter fails 3 of them. It changes
+  `.github/`, so the owner reads it (AGENTS.md).
 - **AWS runner**: an SSH key `raiz-ci-runner` on the PC; nothing created in AWS (CloudShell: account verification in
   progress; EC2 pages do not load, in the app's browser and in Chrome alike).
 

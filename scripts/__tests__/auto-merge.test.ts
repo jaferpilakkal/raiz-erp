@@ -21,12 +21,16 @@ const step = () => {
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "auto-merge-"));
-  // gh: logs its arguments; `pr merge` exits with $MERGE_EXIT, `pr view` prints $BASE or $STATE. sleep: returns at once.
-  // Both executable, or Linux falls through to the real gh on PATH (as on CI's runners).
+  // gh: logs its arguments; `pr merge` exits with $MERGE_EXIT, `pr view` prints $BASE, the merge commit and head, or
+  // $STATE; `api` prints the merge commit's first parent ($PARENT, failing when empty) or how far the head is behind it
+  // ($BEHIND). sleep: returns at once. Both executable, or Linux falls through to the real gh on PATH (as on CI's runners).
   writeFileSync(
     join(dir, "gh"),
     '#!/bin/bash\necho "$*" >> "$LOG"\n' +
-      'case "$1 $2" in\n  "pr merge") exit "${MERGE_EXIT:-0}" ;;\n  "pr view") case "$*" in *baseRefName*) echo "$BASE" ;; *) echo "$STATE" ;; esac ;;\nesac\n',
+      'case "$1 $2" in\n  "pr merge") exit "${MERGE_EXIT:-0}" ;;\n' +
+      '  "pr view") case "$*" in *baseRefName*) echo "$BASE" ;; *mergeCommit*) echo "m1 h1" ;; *) echo "$STATE" ;; esac ;;\n' +
+      '  "api repos/o/r/commits/m1") [ -n "$PARENT" ] || exit 1; echo "$PARENT" ;;\n' +
+      '  "api repos/o/r/compare/p1...h1") echo "$BEHIND" ;;\nesac\n',
     { mode: 0o755 },
   );
   writeFileSync(join(dir, "sleep"), "#!/bin/bash\nexit 0\n", { mode: 0o755 });
@@ -35,7 +39,12 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const VIEW_BASE = "pr view 9 --json baseRefName --jq .baseRefName";
-const run = (env: { MERGE_EXIT: string; STATE: string; BASE?: string }) => {
+const CHECK_TREE = [
+  'pr view 9 --json mergeCommit,headRefOid --jq "\\(.mergeCommit.oid) \\(.headRefOid)"',
+  "api repos/o/r/commits/m1 --jq .parents[0].sha",
+  "api repos/o/r/compare/p1...h1 --jq .behind_by",
+];
+const run = (env: { MERGE_EXIT: string; STATE: string; BASE?: string; PARENT?: string; BEHIND?: string }) => {
   const log = join(dir, "gh.log");
   writeFileSync(log, "");
   // No GitHub credentials reach the step: if a stub were ever missed, a real gh could not act on a real PR.
@@ -45,6 +54,9 @@ const run = (env: { MERGE_EXIT: string; STATE: string; BASE?: string }) => {
     env: {
       ...clean,
       BASE: "main",
+      PARENT: "p1",
+      BEHIND: "2",
+      GH_REPO: "o/r",
       ...env,
       PR: "9",
       LOG: log,
@@ -57,16 +69,28 @@ const run = (env: { MERGE_EXIT: string; STATE: string; BASE?: string }) => {
 };
 
 describe("auto-merge.yml merge step", { timeout: 30_000 }, () => {
-  it("merges, then starts CI on main", () => {
+  it("merges, then starts CI on main when main had moved past the PR", () => {
     const r = run({ MERGE_EXIT: "0", STATE: "OPEN" });
     expect(r.status).toBe(0);
-    expect(r.calls).toEqual(["pr merge 9 --merge", VIEW_BASE, "workflow run ci.yml --ref main"]);
+    expect(r.calls).toEqual(["pr merge 9 --merge", VIEW_BASE, ...CHECK_TREE, "workflow run ci.yml --ref main"]);
   });
 
   it("a PR into a long-lived branch starts CI on that branch, not on main (ADR-043)", () => {
     const r = run({ MERGE_EXIT: "0", STATE: "OPEN", BASE: "accounts" });
     expect(r.status).toBe(0);
-    expect(r.calls).toEqual(["pr merge 9 --merge", VIEW_BASE, "workflow run ci.yml --ref accounts"]);
+    expect(r.calls).toEqual(["pr merge 9 --merge", VIEW_BASE, ...CHECK_TREE, "workflow run ci.yml --ref accounts"]);
+  });
+
+  it("merges without a second CI run when the head already contained main (ADR-032)", () => {
+    const r = run({ MERGE_EXIT: "0", STATE: "OPEN", BEHIND: "0" });
+    expect(r.status).toBe(0);
+    expect(r.calls).toEqual(["pr merge 9 --merge", VIEW_BASE, ...CHECK_TREE]);
+  });
+
+  it("still starts CI on main when the merge commit cannot be read", () => {
+    const r = run({ MERGE_EXIT: "0", STATE: "OPEN", PARENT: "", BEHIND: "0" });
+    expect(r.status).toBe(0);
+    expect(r.calls.at(-1)).toBe("workflow run ci.yml --ref main");
   });
 
   it("a merge refused because another run merged it first succeeds, and leaves CI on main to that run", () => {

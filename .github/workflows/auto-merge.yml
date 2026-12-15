@@ -89,6 +89,14 @@ jobs:
             exit 1
           fi
           # A merge made with GITHUB_TOKEN triggers no push workflows, so run CI on the branch it merged into:
-          # main, or a long-lived branch such as `accounts` (ADR-043).
+          # main, or a long-lived branch such as `accounts` (ADR-043). Not when the PR's head already contained that
+          # branch's tip: the merge commit then has the head's own tree, which this PR's CI has just passed (ADR-032).
           base=$(gh pr view "$PR" --json baseRefName --jq .baseRefName)
+          read -r merged head <<<"$(gh pr view "$PR" --json mergeCommit,headRefOid --jq '"\(.mergeCommit.oid) \(.headRefOid)"')"
+          parent=$(gh api "repos/$GH_REPO/commits/$merged" --jq '.parents[0].sha' || true)
+          behind=$(gh api "repos/$GH_REPO/compare/$parent...$head" --jq .behind_by || true)
+          if [ -n "$parent" ] && [ "$behind" = 0 ]; then
+            echo "The head contained $base's tip; CI already passed this tree, so $base needs no second run."
+            exit 0
+          fi
           gh workflow run ci.yml --ref "$base"

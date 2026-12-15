@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch: # Auto-merge runs CI on the branch it merged into
+  workflow_dispatch: # Auto-merge runs CI on the branch it merged into, when that branch had moved on (ADR-032)
 
 # check and e2e run on Avrea's runners (ADR-032): GitHub's included minutes for this private repo ran out in two weeks.
 # Same image as GitHub's ubuntu-latest (Docker included), billed to Avrea's monthly credit, not to GitHub's minutes.
@@ -14,9 +14,16 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels that PR's run still going: only the newest commit can merge. Runs on main never cancel.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: avrea-ubuntu-latest
+    outputs:
+      docs: ${{ steps.scope.outputs.docs }}
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:44322/postgres
       SUPABASE_URL: http://127.0.0.1:44321
@@ -24,6 +31,18 @@ jobs:
       SUPABASE_SECRET_KEY: ci-placeholder
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # a PR's checkout is its merge commit: HEAD^1 is the base, so the diff is the PR's own files
+      - name: Docs only?
+        # A PR that changes only docs/ and top-level .md files runs lint and the unit tests (one of them reads a
+        # runbook), not the type check, integration tests, build or e2e: no code changed. Main always runs it all.
+        id: scope
+        run: |
+          docs=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qvE '^docs/|^[^/]+\.md$'; then
+            docs=true
+          fi
+          echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -32,28 +51,40 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+        if: steps.scope.outputs.docs != 'true'
       - run: pnpm test
       - name: Start local Supabase and run integration tests
+        if: steps.scope.outputs.docs != 'true'
         run: |
           pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit
           pnpm test:int
       - run: pnpm build
+        if: steps.scope.outputs.docs != 'true'
 
   e2e:
     # Every PR (it gates the merge) and main; plain branch pushes skip it, the PR run covers them.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: check
     runs-on: avrea-ubuntu-latest
+    # A docs-only PR still gets a passing e2e (Auto-merge's gate needs it to pass, not be skipped), with every step off.
+    env:
+      DOCS: ${{ needs.check.outputs.docs }}
     steps:
       - uses: actions/checkout@v4
+        if: env.DOCS != 'true'
       - uses: pnpm/action-setup@v4
+        if: env.DOCS != 'true'
       - uses: actions/setup-node@v4
+        if: env.DOCS != 'true'
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: env.DOCS != 'true'
       - run: pnpm exec playwright install --with-deps chromium
+        if: env.DOCS != 'true'
       - name: Start local Supabase and export its keys
+        if: env.DOCS != 'true'
         run: |
           pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector # mailpit stays: the staff invite sends a mail
           pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
@@ -65,6 +96,7 @@ jobs:
             echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY"
           } > .env.local
       - run: pnpm e2e
+        if: env.DOCS != 'true'
 
   main-guard:
     # Auto-merge merges with GITHUB_TOKEN, which fires no push event, so a push event on main means a person or an

@@ -18,6 +18,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Go-live: Accounts set up again after the wipe, branch `claude/golive-accounts-setup`
+- **Asked**: the owner, 15 Dec 2026: try Accounts > Setup with made-up details before the client's real ones, for the UAT.
+- **Plan**: no code; checked `scripts/ops/wipe-test-data.ts` and `tests/int/wipe-test-data.test.ts`: the wipe deletes `books` (the start date), every entry and line, the parties, day and month closes; `book_account` stays. So the go-live runbook gains one step after the wipe: Setup again, practice accounts renamed or switched off.
+- **Branch**: `claude/golive-accounts-setup` from `main` (`2034c84`).
+- **Commits**: the runbook step (day step 9, B9) with these records.
+
 ### CI minutes: cancel old runs, docs-only PRs, no second run on `main`, branch `claude/ci-waste`
 - **Asked**: the owner, 15 Dec 2026: Avrea's 3,000 and GitHub's 2,000 minutes both ran out by mid-month; list the ways
   to self-host or find free runners, then cut the waste first while an AWS runner waits for the account's verification.

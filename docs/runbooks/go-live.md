@@ -23,6 +23,7 @@ with its one-time link (B10), "Forgot password?" waits for SMTP, and receipts an
    pass on the live site first (B9, `docs/plans/uat-e2e.md`).
 9. **Owner, the wipe (B9)** with the client's OK at the time. Before it the autopilot is switched off (issue #52
    closed) until staging exists, so no run's live check writes test data to real production; the test accounts deleted; the agent reads the advisors.
+   Then Accounts > Setup again for each institution with the real details (B9).
 10. **Client, the carry-over's applications (B12)** by manual entry. The payments import may follow go-live, before
     the first real receipt.
 11. **Owner, the real staff accounts (B10)**, one link each, sent only to that person.
@@ -193,6 +194,10 @@ Previews must never reach production: set these for the Production environment o
       the values as in B10. Test staff accounts are not touched: they are deleted in Authentication → Users (B10). The same wipe removes
       the UAT's payments, receipts, refunds, term entries and receipt and credit-note counters (the count line lists
       each). Owner runs it; the client gives the OK.
+- [ ] Accounts set up again with the real details, by each institution's super admin. The wipe deletes the books'
+      start date, opening balances and every entry, so Setup asks for them again; it keeps the accounts list, so the
+      practice bank accounts and petty-cash boxes are renamed to the real ones or switched off in Setup, before the
+      carry-over (B12).
 
 ## B10. People — client's super admin
 - [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in. The owner's

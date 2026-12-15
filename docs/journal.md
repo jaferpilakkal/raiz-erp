@@ -18,6 +18,30 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### CI minutes: cancel old runs, docs-only PRs, no second run on `main`, branch `claude/ci-waste`
+- **Asked**: the owner, 15 Dec 2026: Avrea's 3,000 and GitHub's 2,000 minutes both ran out by mid-month; list the ways
+  to self-host or find free runners, then cut the waste first while an AWS runner waits for the account's verification.
+- **Measured** (1 to 15 Dec, `gh run list`): CI 479 runs, about 3,200 minutes (317 PR runs, 162 started by Auto-merge on
+  `main`); 28 of the last 60 merged PRs changed only docs; Auto-merge, smoke, backup and `db-push` about 260 minutes, of
+  which about 160 on GitHub's runners.
+- **Plan**: ADR-032 amended. `ci.yml`: `concurrency` cancels a PR's running CI on a newer push; a `Docs only?` step
+  (the merge commit's diff against its first parent) turns off the type check, integration tests, build and every e2e
+  step for a PR touching only `docs/` and top-level `.md` (lint and unit tests still run; `e2e` still passes, so the
+  gate is unchanged). `auto-merge.yml`: no CI dispatch on the base when the merge commit's first parent is in the head.
+- **Checked**: the docs-only filter on four sample file lists; both workflow files parse;
+  `scripts/__tests__/auto-merge.test.ts` runs the merge step with a stub `gh`: 6 tests, two new (no second run when the
+  head contained `main`; a second run when the merge commit cannot be read).
+- **Review**: Codex round 1 (P1): the docs-only gate had no committed test. Added `scripts/__tests__/ci-docs-only.test.ts`
+  (7 tests): the step's script as written on a scratch repository for docs-only, code, mixed, nested `.md` and non-PR
+  runs, and the check and e2e steps it turns off read from `ci.yml`; breaking the filter fails 3 of them. It changes
+  `.github/`, so the owner reads it (AGENTS.md).
+- **Public repository**: the owner, 15 Dec 2026: the repository is public, use GitHub's free runners. Every
+  `avrea-ubuntu-latest` (CI's `check` and `e2e`, smoke, Captures) is now `ubuntu-latest`; ADR-032, `CLAUDE.md`,
+  architecture §11, workflow, standards and the development guide follow. The AWS runner is dropped and its SSH key
+  deleted from the PC. Checked: no `.env` or key file was ever committed (only `.env.example`).
+- **AWS runner**: an SSH key `raiz-ci-runner` on the PC; nothing created in AWS (CloudShell: account verification in
+  progress; EC2 pages do not load, in the app's browser and in Chrome alike).
+
 ### HR portal (M18): the build plan, branch `claude/m18-hr-plan-e83ecc`
 - **Asked**: the owner, 14 Dec 2026, through the portals session: HR's drawing v1.1 is approved; write its build plan, build
   it, show pictures of the finished portal and wait for their approval before it is live.

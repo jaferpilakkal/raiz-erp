@@ -877,6 +877,20 @@ the same one-line `runs-on` change moves the jobs back. When the monthly credit 
 its rate; the owner watches the console. For the days left before GitHub's minutes reset, the owner set a US$1
 GitHub budget (26 Nov 2026), so the jobs on GitHub's runners (Auto-merge, `db-push`) run meanwhile.
 
+**Amended 15 Dec 2026 (the owner: both allowances ran out by mid-month).** From 1 to 15 Dec CI ran 479 times
+(about 3,200 minutes, past Avrea's 3,000): 317 PR runs and 162 runs on `main` that Auto-merge started after each
+merge; 28 of the last 60 merged PRs changed only docs. Three cuts, none weakening the merge gate: a new push to a PR
+cancels that PR's run still going (CI's `concurrency`; runs on `main` never cancel); a PR that changes only `docs/`
+and top-level `.md` files runs lint and the unit tests but not the type check, integration tests, build or e2e (its
+`e2e` job still passes, with every step off, so Auto-merge's gate is unchanged); and Auto-merge starts CI on the base
+after a merge only when the base had moved past what the PR contained, since otherwise the merge commit has the PR
+head's own tree, which its CI has just passed. The jobs on GitHub's runners used about 160 minutes in the same
+fortnight, so GitHub's 2,000 are being spent elsewhere on the account (other repositories share them). Then the owner made
+the repository public (15 Dec 2026), which makes GitHub's standard runners free with no monthly limit: every job,
+CI's `check` and `e2e`, the smoke test and Captures included, moves back to `ubuntu-latest`, and Avrea is no longer
+used. The always-on AWS runner first planned is dropped: on a public repository a self-hosted runner would run
+whatever a fork's PR pushes. The three cuts stay, since they shorten every PR's wait.
+
 **Alternatives.** Paying GitHub for extra minutes (US$0.006 each, about US$12–15 a month at this pace); a
 self-hosted runner on a free Oracle server (free, but a server to keep up); this PC as the runner (overloaded, must
 stay on); moving the repository to the client's organization (another 2,000 minutes, still too few); making the

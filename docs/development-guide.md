@@ -36,7 +36,7 @@ reviewer from another company finds no serious problem, and **you** approve.
 | **Codex** | An AI reviewer from OpenAI, a different company | Reads every change and reports serious problems. It never writes the code it reviews |
 | **GitHub** | The website where the code lives (`jaferpilakkal/raiz-erp`) | Keeps every version, hosts pull requests, runs the robots |
 | **GitHub Actions** | GitHub's robot that runs scripts | Runs the checks (CI) and the Auto-merge workflow |
-| **Runner** | The machine a GitHub Actions job runs on | CI's checks run on Avrea's machines (free credit); Auto-merge and the production jobs on GitHub's (ADR-032) |
+| **Runner** | The machine a GitHub Actions job runs on | Every job runs on GitHub's machines, free for a public repository (ADR-032) |
 | **Vercel** | A hosting service | Builds a preview website for each pull request; later hosts the live site |
 | **Supabase** | The database service | Stores the school's data. During development a private copy runs on the developer's machine |
 
@@ -188,8 +188,7 @@ counts, screenshots), and what was not checked. The pre-push hook makes sure not
 ### Step 9: CI runs the checks (robot)
 
 GitHub Actions starts automatically: `check` (lint, typecheck, unit and integration tests with a fresh database,
-build) and `e2e` (browser tests), on Avrea's machines since 26 Nov 2026, because GitHub's free minutes ran out
-(ADR-032). Vercel builds a preview of the site. Results appear on the PR as ticks or crosses,
+build) and `e2e` (browser tests), on GitHub's machines, free since the repository is public (ADR-032). Vercel builds a preview of the site. Results appear on the PR as ticks or crosses,
 usually within a few minutes.
 
 ### Step 10: Codex reviews (independent reviewer)

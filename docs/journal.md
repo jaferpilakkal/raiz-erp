@@ -125,6 +125,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Accounts, Setup, the dashboard and one student's fees also at 375 px, where every screen of both institutions was opened and measured: none is wider.
   No page errors. Collect fee offers Cheque only once the books have started, as planned. **Not seen live**: the screens
   with books in them, since starting an institution's books cannot be undone and is the owner's.
+- **Live check again, 15 Dec 2026, 23:45 UAE** (the owner asked; the owner's signed-in browser, nothing saved): the ten
+  Accounts screens open with no page errors. Neither institution's books are started yet, so nine of them show
+  "Accounts has not started here yet", and Setup shows its Go-live, Money accounts (Cash in hand), Directors and Expense
+  categories sections, each behind its 🔒. The screens with books in them are **still not seen live**: they can be checked
+  once the owner has practised Setup (status, 15 Dec 23:30).
 
 ### Re-registration and year end drawn, all drawings and portal links checked, branch `claude/portal-wireframes`
 - **Asked**: the owner, 14 Dec 2026: "Draw it. and along with that, Again check the new drawings inclduing HR are consistent

@@ -1,0 +1,122 @@
+// Leave (H6, remaining-portals §1.4) and the holidays (H13): the only writer of staff_leave and holiday. Whoever heard of
+// a leave enters it; HR verifies how it is paid. What a late change does to a finalized month comes out by itself, as an
+// arrear, so nothing here looks at salaries.
+import { and, eq, exists, gte, isNull, lte, sql } from "drizzle-orm";
+import { authorize, type AuthUser } from "@/lib/authz";
+import { stamp } from "@/lib/books/seen";
+import type { Tx } from "@/lib/db/client";
+import { holidaysOf, leaveStamp } from "@/lib/db/hr/leave";
+import { teachesAt } from "@/lib/db/hr/staff";
+import { holiday, staffLeave, staffMember } from "@/lib/db/schema";
+import { formatDate } from "@/lib/format";
+import { workingDays } from "@/lib/hr/days";
+import type { HolidaysInput, LeaveInput, VerifyInput } from "@/lib/validators/hr";
+import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
+import { lockStaff, NOT_THERE, STALE } from "./staff";
+
+/** HR enters anyone's leave, the coordinator and the institution admin a teacher's. Locking the person keeps two leaves from overlapping. */
+export function addLeave(actor: AuthUser, input: LeaveInput): Promise<BooksResult> {
+  const { staffId, from, to, half, long } = input;
+  return run(actor.id, "leave", async (tx) => {
+    const m = await lockStaff(tx, staffId);
+    if (!m) return NOT_THERE;
+    const teacher = await tx
+      .select({ id: staffMember.id })
+      .from(staffMember)
+      .where(and(eq(staffMember.id, staffId), exists(teachesAt(m.institutionId))));
+    if (!teacher.length && !authorize(actor, "hr.manage", m).ok)
+      return fail("not_a_teacher", "You can enter leave for teachers. HR enters it for other staff.");
+    if (!teacher.length && long) return fail("not_a_teacher", "Long leave is for teachers.");
+    if (from < m.joinedOn || (m.lastDay && to > m.lastDay))
+      return fail(
+        "not_employed",
+        m.lastDay && to > m.lastDay
+          ? `Their last working day is ${formatDate(m.lastDay)}.`
+          : `They joined on ${formatDate(m.joinedOn)}.`,
+      );
+    if (!workingDays(from, to, await holidaysOf(m.institutionId, { from, to }, tx)))
+      return fail("no_working_day", "There is no working day in it. Weekends and holidays are never leave.");
+    const [clash] = await tx
+      .select({ from: staffLeave.fromDate, to: staffLeave.toDate })
+      .from(staffLeave)
+      .where(
+        and(
+          eq(staffLeave.staffId, staffId),
+          isNull(staffLeave.removedAt),
+          lte(staffLeave.fromDate, to),
+          gte(staffLeave.toDate, from),
+        ),
+      )
+      .limit(1);
+    if (clash)
+      return fail(
+        "overlap",
+        `They have leave already ${clash.from === clash.to ? `on ${formatDate(clash.from)}` : `from ${formatDate(clash.from)} to ${formatDate(clash.to)}`}.`,
+      );
+    await tx
+      .insert(staffLeave)
+      .values({ staffId, fromDate: from, toDate: to, halfDay: half, longLeave: long, enteredBy: actor.id });
+    return done;
+  });
+}
+
+/** A leave with its person locked first, as Finalize locks them; null when it is not there or was removed. */
+async function lockLeave(tx: Tx, id: string) {
+  const [at] = await tx.select({ staffId: staffLeave.staffId }).from(staffLeave).where(eq(staffLeave.id, id));
+  if (!at || !(await lockStaff(tx, at.staffId))) return null;
+  const [l] = await tx
+    .select()
+    .from(staffLeave)
+    .where(and(eq(staffLeave.id, id), isNull(staffLeave.removedAt)));
+  return l ?? null;
+}
+
+/** How a leave is paid, decided, changed or taken back (§1.4.4, §1.4.6); who and when are kept. */
+export function verifyLeave(actorId: string, id: string, input: VerifyInput): Promise<BooksResult> {
+  return run(actorId, "verify_leave", async (tx) => {
+    const l = await lockLeave(tx, id);
+    if (!l) return NOT_THERE;
+    if (input.seen !== leaveStamp(l)) return STALE;
+    const { decision, unpaidFrom, reason } = input;
+    await tx
+      .update(staffLeave)
+      .set({
+        decision,
+        unpaidFrom,
+        reason,
+        verifiedBy: decision && actorId,
+        verifiedAt: decision && new Date(),
+      })
+      .where(eq(staffLeave.id, id));
+    return done;
+  });
+}
+
+/** Entered by mistake: out of the list and of the salary, kept in the log. */
+export function removeLeave(actorId: string, id: string): Promise<BooksResult> {
+  return run(actorId, "remove_leave", async (tx) => {
+    if (!(await lockLeave(tx, id))) return NOT_THERE;
+    await tx.update(staffLeave).set({ removedAt: new Date() }).where(eq(staffLeave.id, id));
+    return done;
+  });
+}
+
+/** A school year's holidays, all in one form (H13). */
+export function saveHolidays(actorId: string, input: HolidaysInput): Promise<BooksResult> {
+  const { institutionId, year, rows, removed, added, seen } = input;
+  return run(actorId, "unlock", async (tx) => {
+    // one save at a time, so the second of two sees what the first changed
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`holidays:${institutionId}`}))`);
+    const own = await holidaysOf(institutionId, year, tx);
+    if (seen !== stamp(own)) return STALE;
+    for (const h of own) {
+      const set = rows[h.id];
+      if (removed.includes(h.id)) await tx.delete(holiday).where(eq(holiday.id, h.id));
+      else if (set && stamp([h.from, h.to, h.name]) !== stamp([set.from, set.to, set.name]))
+        await tx.update(holiday).set({ fromDate: set.from, toDate: set.to, name: set.name }).where(eq(holiday.id, h.id)); // prettier-ignore
+    }
+    if (added)
+      await tx.insert(holiday).values({ institutionId, fromDate: added.from, toDate: added.to, name: added.name });
+    return done;
+  });
+}

@@ -358,6 +358,9 @@ staff asking for leave, gratuity (`docs/remaining-portals.md` §3.8); the coordi
 **Done means.** The drawing's October 2027 comes out to the fils; a finalized month never changes and a late leave comes
 out right in the next; Finalize and Paid post their two entries, and Accounts closes a month only after its salaries;
 every login belongs to a staff record; nobody sees a salary they may not see; the clock run twice sends one email.
+**Built 14 and 15 Dec 2026** on `hr` (PR #252), tasks 1 to 14. Learned: the arithmetic written first and alone, held by the
+drawing's own month, kept every later task simple; pictures of every screen beside the drawing found what no test could (a
+jumbled form on one role's screen); a check must use the value that is saved, not the form's own field.
 
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,

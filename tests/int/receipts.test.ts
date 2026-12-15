@@ -25,6 +25,7 @@ const as = (id: string, role: Role, ...institutionIds: string[]) => {
     institutionIds,
     fullName: "Test",
     email: null,
+    staffId: null,
   } satisfies SessionUser;
 };
 const formOf = (fields: Record<string, string>) => {

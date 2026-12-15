@@ -15,6 +15,7 @@ describe("no unguarded action (ADR-003)", () => {
   // / a reset request has no session and answers the same for any email / a staff member sets only their own password,
   // with the session an invite or reset link opened (requireUser; M9b) / a parent form's document file is only staged
   // under a random token (ADR-038: rate limit, its bytes checked; the save that uses it authorizes its own record)
+  // / the bell opens and marks read only what it lists for the signed-in user themselves (requireUser; M18)
   const PUBLIC = new Set([
     "loginAction",
     "logoutAction",
@@ -22,6 +23,7 @@ describe("no unguarded action (ADR-003)", () => {
     "uploadPartAction",
     "forgotPasswordAction",
     "setPasswordAction",
+    "openBellItemAction",
   ]);
   /** A top-level function's own body: from its declaration to the next top-level declaration. */
   const body = (src: string, name: string) => {
@@ -134,6 +136,30 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "bank_match",
     "bank_match_line",
   ];
+  // the HR portal's own tables: lib/workflows/hr/ writes these, and what it shares (plan M18)
+  const HR = [
+    "staff_member",
+    "hr_list_item",
+    "staff_salary",
+    "staff_salary_allowance",
+    "staff_file",
+    "hr_setting",
+    "hr_start",
+    "holiday",
+    "staff_leave",
+    "appraisal",
+    "staff_warning",
+    "salary_adjustment",
+    "salary_advance",
+    "salary_run",
+    "salary_line",
+    "salary_part",
+    "salary_advance_part",
+    "salary_paid",
+    "staff_expiry_mail",
+  ];
+  // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
+  const HR_TOO = new Set(["lib/workflows/masters.ts staff_member"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
   const TABLES = new Map(
     Object.entries(schema)
@@ -168,13 +194,15 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
             : [`${path}: writes email_send, which only lib/workflows/email.ts may`]
           : t !== "export_log" && path.startsWith("lib/workflows/books/") !== BOOKS.includes(t)
             ? [`${path}: writes ${t}; the books' tables and lib/workflows/books/ belong together`]
-            : path.startsWith("lib/workflows/collection/")
-              ? COLLECTION_MAY.has(t)
-                ? []
-                : [`${path}: fee collection writes ${t}, a table it does not own`]
-              : MONEY.includes(t)
-                ? [`${path}: writes ${t}, a fee collection table`]
-                : [],
+            : HR.includes(t) && !path.startsWith("lib/workflows/hr/") && !HR_TOO.has(`${path} ${t}`)
+              ? [`${path}: writes ${t}, an HR table`]
+              : path.startsWith("lib/workflows/collection/")
+                ? COLLECTION_MAY.has(t)
+                  ? []
+                  : [`${path}: fee collection writes ${t}, a table it does not own`]
+                : MONEY.includes(t)
+                  ? [`${path}: writes ${t}, a fee collection table`]
+                  : [],
     );
   const tree = ["lib", "app"].flatMap((dir) =>
     readdirSync(dir, { recursive: true, encoding: "utf8" })
@@ -225,6 +253,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
       "await tx.execute(sql`insert into payment (id) values (1)`);",
     ],
     ["fee collection writing the books", "lib/workflows/collection/pay.ts", "await tx.insert(bookEntry).values(v);"],
+    ["a Phase 1 workflow writing a salary", "lib/workflows/masters.ts", "await tx.insert(staffSalary).values(v);"],
     ["the books writing a payment", "lib/workflows/books/post.ts", "await tx.insert(payment).values(v);"],
     ["a target that is not a table", "lib/workflows/review.ts", "await tx.delete(notATable).where(w);"],
     ["fee collection writing the mail log", "lib/workflows/collection/pay.ts", "await tx.insert(emailSend).values(v);"],

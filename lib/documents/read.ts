@@ -12,6 +12,9 @@ import { LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "./pdf/refund";
 import { renderReceiptPdf } from "./pdf/receipt";
+import { renderSlipsPdf } from "./pdf/slip";
+import { renderAppraisalPdf } from "./pdf/appraisal";
+import type { AppraisalSnapshot } from "./appraisal";
 import {
   CREDIT_NOTE_TEMPLATES,
   REFUND_LETTER_TEMPLATES,
@@ -20,6 +23,7 @@ import {
 } from "./refund";
 import { RECEIPT_TEMPLATES, type ReceiptSnapshot } from "./receipt";
 import { LETTER_TEMPLATES, renderLetterPdf } from "./pdf/letter";
+import type { SlipLine } from "./slip";
 
 /** Money documents are read under fee collection's rule (ADR-028), never under `document.read`. */
 export const MONEY_KINDS = ["receipt", "credit_note", "refund_letter"];
@@ -61,7 +65,7 @@ async function image(bucket: "photos" | "institution-assets", path: string | nul
 
 /** A 5-minute signed URL for a private file (standards §1.5): a photo, a logo, a form's or a student's document. */
 export async function signedUrl(
-  bucket: "photos" | "institution-assets" | "documents",
+  bucket: "photos" | "institution-assets" | "documents" | "staff-files",
   path: string | null,
   seconds = 300,
 ) {
@@ -155,3 +159,14 @@ export function letterFileName(snap: LetterSnapshot, version: number) {
   const no = snap.sections.flatMap((x) => x.rows).find((r) => r.label === "Admission number")?.value ?? "";
   return `admission-letter-${no.replace(/[^A-Za-z0-9-]+/g, "-")}-v${version}.pdf`;
 }
+
+/** Salary slips (H8) of one institution's month, a page each. */
+export async function slipsPdf(slips: SlipLine[]) {
+  const { letterhead, logo } = slips[0].snapshot.institution;
+  const [head, mark] = await Promise.all([image("institution-assets", letterhead ?? null), image("institution-assets", logo)]); // prettier-ignore
+  return renderSlipsPdf(slips, { letterhead: head, logo: mark });
+}
+
+/** A finished appraisal's PDF (H10). */
+export const appraisalPdf = async (snap: AppraisalSnapshot) =>
+  renderAppraisalPdf(snap, await image("institution-assets", snap.institution.logo));

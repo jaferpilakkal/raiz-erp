@@ -27,6 +27,7 @@ const as = (id: string, role: Role, ...institutionIds: string[]) => {
     institutionIds,
     fullName: "Test",
     email: null,
+    staffId: null,
   } satisfies SessionUser;
 };
 const events = (recordId: string) => db().select().from(unlockEvent).where(eq(unlockEvent.recordId, recordId));
@@ -150,6 +151,7 @@ describe("turning a lock switch on records who unlocked", () => {
       institutionIds: [],
       fullName: "T",
       email: null,
+      staffId: null,
     };
     session.user = inactive;
     expect(code(await unlockAction("masters", "years"))).toBe("not_found");

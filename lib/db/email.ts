@@ -1,10 +1,11 @@
 // What a mail needs to know, and what the screens say about the mails already sent (ADR-029; the owner's changes of
 // 8 Dec 2026, PR 5). Reads only: `lib/workflows/email.ts` is the one writer of `email_send`.
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
-import { can, ROLES } from "@/lib/authz";
+import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { db } from "./client";
+import { slipsOf } from "./hr/salaries";
 import {
   application,
   division,
@@ -14,7 +15,10 @@ import {
   guardian,
   institution,
   refundRequest,
+  salaryLine,
+  salaryPaid,
   staffAccess,
+  staffMember,
   student,
   userProfile,
 } from "./schema";
@@ -92,6 +96,18 @@ export async function parentAddresses(enrolmentIds: string[]) {
   return out;
 }
 
+/** The staff of an institution with a role there that may do `action`; a Super Admin holds no grant row and is not mailed. */
+async function staffWho(action: Action, institutionId: string) {
+  const roles = ROLES.filter((role) => role !== "super_admin" && can[role].has(action));
+  const staff = await db()
+    .select({ email: authUsers.email })
+    .from(staffAccess)
+    .innerJoin(userProfile, eq(userProfile.userId, staffAccess.userId))
+    .innerJoin(authUsers, eq(authUsers.id, staffAccess.userId))
+    .where(and(eq(staffAccess.institutionId, institutionId), inArray(staffAccess.role, roles), userProfile.isActive));
+  return staff.map((s) => s.email);
+}
+
 /** A refund request with who asked, and the staff who decide it: active, with a role there that may refund. */
 export async function requestMail(requestId: string) {
   const [r] = await db()
@@ -111,16 +127,36 @@ export async function requestMail(requestId: string) {
     .innerJoin(userProfile, eq(userProfile.userId, refundRequest.requestedBy))
     .where(eq(refundRequest.id, requestId));
   if (!r) return null;
-  // a Super Admin holds no grant row and is not mailed: the request waits on the page for whoever decides there
-  const roles = ROLES.filter((role) => role !== "super_admin" && can[role].has("fee.refund"));
-  const staff = await db()
-    .select({ email: authUsers.email })
-    .from(staffAccess)
-    .innerJoin(userProfile, eq(userProfile.userId, staffAccess.userId))
-    .innerJoin(authUsers, eq(authUsers.id, staffAccess.userId))
-    .where(and(eq(staffAccess.institutionId, r.institutionId), inArray(staffAccess.role, roles), userProfile.isActive));
-  return { ...r, to: staff.map((s) => s.email) };
+  return { ...r, to: await staffWho("fee.refund", r.institutionId) };
 }
+
+/** An institution and its HR, for the daily mail about staff documents. */
+export async function hrMail(institutionId: string) {
+  const [i] = await db().select({ institution: institution.name }).from(institution).where(eq(institution.id, institutionId)); // prettier-ignore
+  return i && { ...i, to: await staffWho("hr.manage", institutionId) };
+}
+
+/** One person's paid salary slip and the email on their record. */
+export async function slipMail(lineId: string) {
+  const found = await slipsOf(lineId);
+  const [l] = await db()
+    .select({ email: staffMember.email, month: salaryLine.month })
+    .from(salaryLine)
+    .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
+    .innerJoin(staffMember, eq(staffMember.id, salaryLine.staffId))
+    .where(eq(salaryLine.id, lineId));
+  if (!found || !l) return null;
+  return { to: [l.email], month: l.month, institution: found.slips[0].snapshot.institution.name, slips: found.slips };
+}
+/** Everyone in a run who has an email, one mail each. */
+export const slipLines = async (runId: string) =>
+  (
+    await db()
+      .select({ id: salaryLine.id })
+      .from(salaryLine)
+      .innerJoin(staffMember, eq(staffMember.id, salaryLine.staffId))
+      .where(and(eq(salaryLine.runId, runId), isNotNull(staffMember.email)))
+  ).map((l) => l.id);
 
 /** What the screen says about a document's mail: the newest attempt, who it reached and who it did not. */
 export type SendState = { at: Date; sent: string[]; failed: string[] };

@@ -158,6 +158,16 @@ export type InstitutionInput = z.input<typeof institutionInput>;
 /** ISO 13616 check digits: the first four characters moved to the end, letters as 10…35, the whole mod 97 is 1. */
 const ibanChecks = (iban: string) =>
   [...(iban.slice(4) + iban.slice(0, 4))].reduce((r, c) => Number(`${r}${parseInt(c, 36)}`) % 97, 0) === 1;
+/** A UAE IBAN, typed with or without its spaces and stored without. */
+export const uaeIban = z
+  .string({ error: "IBAN is required" })
+  .transform((v) => v.replace(/\s+/g, "").toUpperCase())
+  .pipe(
+    z
+      .string()
+      .regex(/^AE\d{21}$/, "The IBAN is AE and 21 digits")
+      .refine(ibanChecks, "The IBAN's check digits do not match: look for a mistyped digit"),
+  );
 /** Typed with spaces, stored without; blank is nothing. */
 const compact = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, "").toUpperCase() || null : (v ?? null));
 
@@ -180,16 +190,7 @@ export const receiptSettingsInput = z.object({
   bankName: optText,
   bankAccountName: optText,
   bankAccountNo: optText,
-  iban: z
-    .preprocess(
-      compact,
-      z
-        .string()
-        .regex(/^AE\d{21}$/, "The IBAN is AE and 21 digits")
-        .refine(ibanChecks, "The IBAN's check digits do not match: look for a mistyped digit")
-        .nullable(),
-    )
-    .default(null),
+  iban: z.preprocess(compact, uaeIban.nullable()).default(null),
 });
 export type ReceiptSettingsInput = z.input<typeof receiptSettingsInput>;
 
@@ -232,7 +233,14 @@ export const yearsInput = z.object({
 export type YearsInput = z.input<typeof yearsInput>;
 
 /** The roles ticked per institution on the Staff screen; Super Admin is the separate tick, not a grant. */
-export const GRANT_ROLES = ["institution_admin", "admission_officer", "academic_coordinator", "accountant"] as const;
+export const GRANT_ROLES = [
+  "institution_admin",
+  "admission_officer",
+  "academic_coordinator",
+  "accountant",
+  "hr",
+  "teacher",
+] as const;
 export type GrantRole = (typeof GRANT_ROLES)[number];
 
 /** "grants.<institutionId>.<role>" = "on" from the form → one { institutionId, role } per tick. */

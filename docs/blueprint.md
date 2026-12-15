@@ -133,10 +133,10 @@ milestone plan of that portal starts from this table.
 
 | Today | Why it does not hold | Change | With |
 |---|---|---|---|
-| In the books a staff member who owes is a **login** (`book_party.user_id`) | HR's staff can have no login, so no advance could be booked for them | point it to the staff record; join the ones that exist | HR |
-| `staff_member` is a list of names; logins are separate | One person, two records | the staff record of HR, with an optional login; every login has one | HR |
-| Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR, Teachers, Transportation, Parents |
-| `document`, `email_send` and `unlock_event` accept fixed kinds, and a document belongs to an enrolment | A salary slip or appraisal belongs to a staff member; certificates, reminders and invitations are new | staff documents in a table of their own; new kinds for the rest, with a number series for the certificate | HR, Parents, Year end |
+| In the books a staff member who owes is a **login** (`book_party.user_id`) | HR's staff can have no login, so no advance could be booked for them | point it to the staff record; join the ones that exist | HR (done, M18) |
+| `staff_member` is a list of names; logins are separate | One person, two records | the staff record of HR, with an optional login; every login has one | HR (done, M18) |
+| Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation, Parents |
+| `document`, `email_send` and `unlock_event` accept fixed kinds, and a document belongs to an enrolment | A salary slip or appraisal belongs to a staff member; certificates, reminders and invitations are new | staff documents in a table of their own; new kinds for the rest, with a number series for the certificate | HR (done, M18: its own files, slips and appraisals, and two kinds of email), Parents, Year end |
 | Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher and year | Teachers |
 | The **area sits on the student for life**; only the pick-up point and "wants transport" are on the year's place | Approving next year's answer in February would change this year's OT card and bus area | the area moves to the enrolment, beside the pick-up point | Transportation |
 | The area can be changed on the student's page, on F2 and in corrections | Two portals would write the same thing | only Transportation, for a child with transport | Transportation |
@@ -147,7 +147,7 @@ milestone plan of that portal starts from this table.
 | Alumni cannot be entered again | A child may come back | allow it, with the same number | Year end |
 | Fees can be copied between institutions, not between years | Next year starts from this year's fees | a copy to the next year | Year end |
 | A sibling only has to be active today | A sibling who leaves in March would still give next year's discount | the sibling must have a place in that year | Year end |
-| No job runs by the clock | Reminder on the 28th, expiry emails, invitations in batches, 30-day positions, 31 March | one scheduled runner for all, safe to run twice | HR (the first one needs it) |
+| No job runs by the clock | Reminder on the 28th, expiry emails, invitations in batches, 30-day positions, 31 March | one scheduled runner for all, safe to run twice | HR (done, M18: `lib/jobs`, a new portal adds its job there) |
 
 ## 6. Decisions to settle before they get expensive
 

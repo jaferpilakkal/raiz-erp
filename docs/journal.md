@@ -18,6 +18,38 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### HR goes live: `hr` into `main`, branch `claude/hr-live`
+- **Asked**: the owner, 15 Dec 2026: "take hr portal live" (their approval of M18, ADR-045).
+- **Branch**: `claude/hr-live` from `hr` (`c4db841`, the payslip PR #254 merged), with `main` (`327876b`) merged in:
+  `ci.yml` taken from `main` (CI on GitHub's runners, PR #255); the records keep both sides.
+- **After merge**: the nine `m18_*` migrations through `db-push`; the owner makes `CRON_SECRET` with
+  `node scripts/ops/cron-secret.mjs`; the live check (screenshots).
+- **Codex, round 1** (on `0643f03`): the salary sheet's file had no bank details, though the plan has HR pay from it
+  (every IBAN and amount) until the bank's file (task 15). It now has Bank and IBAN as finalized, empty for whoever is
+  paid by hand; the test that said no IBAN is on it is turned round.
+
+### HR: the payslip in the owner's layout, branch `claude/hr-slip` into `hr`
+- **Asked** (the owner, 15 Dec 2026, in this session, with a sample payslip): "use this format"; net pay instead of
+  receive, deduction instead of taken, advance repayment and loan repayment for what a month takes back, gross pay for
+  the month's pay, and the Raiz letterhead.
+- **Done**: template `slip-v2` on the admission letter's letterhead page (an uploaded letterhead, else the printed head,
+  with the pale mark and the ribbon): Date of joining, Pay period, Worked days beside Employee name, Designation,
+  Department; Earnings and Deductions side by side with Gross pay, Total deductions and Net pay; the net pay in words
+  (`filsInWords`); Employer and Employee signature; "This is a system-generated payslip." The snapshot gains the
+  letterhead, the department and the worked days (of 30: days employed less unpaid leave, a half day is half). An
+  advance over one month comes off as "Advance repayment", over more months as "Loan repayment" (H9: a loan is an
+  advance over more months). The screens say Gross pay, Advance repayment and Net pay (H7, H3, H5, H12), and a leave's
+  unpaid part is "Deducted from". Bank details are no longer printed, as in the sample.
+- **Checked**: unit tests (payroll days and labels, the slip's words, `filsInWords`), both samples looked at
+  (`DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts`).
+- **Codex, round 1** (on `5557d67`): a slip finalized as `slip-v1` must still open (it prints in the new layout without
+  the facts its snapshot lacks, as the letters do); an unpaid day counts against the worked days also when the part it is
+  off is 0. Both fixed with tests.
+- **The owner, 15 Dec 2026**: an arrear prints as "Arrears" with a short reason, as payroll slips do (Zoho Payroll:
+  one Arrears line, the reason and month): "Salary correction, Sep 2027", "Leave correction, 3 Oct 2027", "Balance
+  from last month", or the words HR typed. The screens keep the full detail.
+- **CI**: on GitHub's runners (the `runs-on` lines of PR #255), green on `45a6d30`; Codex without findings on `cd87423`,
+  and on `45a6d30` only the notice that `.github/` changed (told to the owner). Merged into `hr` as `c4db841`.
 ### Go-live: Accounts set up again after the wipe, branch `claude/golive-accounts-setup`
 - **Asked**: the owner, 15 Dec 2026: try Accounts > Setup with made-up details before the client's real ones, for the UAT.
 - **Plan**: no code; checked `scripts/ops/wipe-test-data.ts` and `tests/int/wipe-test-data.test.ts`: the wipe deletes `books` (the start date), every entry and line, the parties, day and month closes; `book_account` stays. So the go-live runbook gains one step after the wipe: Setup again, practice accounts renamed or switched off.

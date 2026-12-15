@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export default async function DashboardPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
+  if (!DASHBOARD_SCOPE.some((a) => may(user, a))) redirect(may(user, "hr.read") ? "/hr" : "/my"); // HR, and teachers
   // every institution a figure here can come from: an officer of one who reads fees at another chooses between both
   const institutions = await visibleInstitutions(user, DASHBOARD_SCOPE);
   const multi = institutions.length > 1;

@@ -1,6 +1,6 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
@@ -9,10 +9,12 @@ import {
   bookItem,
   bookLine,
   changeLog,
+  division,
   institution,
   numberCounter,
   refund,
   refundRequest,
+  staffMember,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
@@ -27,7 +29,8 @@ import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
 import { cleanBooks, testBooks, type TestBooks } from "./books";
-import { code, fixtures, OFFICER, RLC, YEAR } from "./forms";
+import { code, fixtures, gradeId, JUNIOR, OFFICER, RLC, YEAR } from "./forms";
+import { cleanStaff, testStaff } from "./staff";
 
 // The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
 // and the audit log stay. The wipe itself runs in a transaction that is rolled back, so other tests keep their data.
@@ -56,8 +59,8 @@ const KEPT = [
   "transport_rate",
   "fee_type",
   "fee_type_amount",
-  "staff_member",
   "division",
+  "hr_list_item",
   "user_profile",
   "staff_access",
   "export_log",
@@ -86,6 +89,7 @@ const COLLECTOR: AuthUser = {
 };
 let trn: string | null;
 let enrolmentId: string;
+let classOf: string;
 let accounts: TestBooks; // another institution's started books, with a bill in them
 const setTrn = (v: string | null) =>
   withActor(OFFICER, "test", (tx) => tx.update(institution).set({ trn: v }).where(eq(institution.id, RLC)));
@@ -187,6 +191,20 @@ beforeAll(async () => {
   );
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
   accounts = await testBooks("BKW", "2027-05-01");
+  const teacher = await testStaff(accounts.id); // a staff record, with a division
+  await withActor(OFFICER, "test", (tx) =>
+    tx.insert(staffMember).values({ institutionId: accounts.id, fullName: "Ms. Wipe Example" }),
+  );
+  classOf = await withActor(OFFICER, "test", async (tx) => {
+    const at = {
+      institutionId: accounts.id,
+      academicYearId: YEAR,
+      programId: JUNIOR,
+      gradeId: await gradeId("GRADE-7"),
+    };
+    const [d] = await tx.insert(division).values({ ...at, name: "WIPE", capacity: 10, classTeacherId: teacher }).returning({ id: division.id }); // prettier-ignore
+    return d.id;
+  });
   await withActor(OFFICER, "test", async (tx) => {
     const own = { institutionId: accounts.id };
     const [bill] = await tx
@@ -204,6 +222,8 @@ beforeAll(async () => {
   });
 }, 30_000);
 afterAll(async () => {
+  await withActor(OFFICER, "cleanup", (tx) => tx.delete(division).where(eq(division.id, classOf)));
+  await cleanStaff([accounts.id]);
   await cleanBooks([accounts.id]);
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // money rows are insert-only by trigger
@@ -256,6 +276,8 @@ describe("wiping the test data before go-live", () => {
     expect(before.feeNotes).toBeGreaterThanOrEqual(1);
     expect(before.emails).toBeGreaterThanOrEqual(1);
     expect(before.bookEntries).toBeGreaterThanOrEqual(1);
+    expect(before.staffRecords).toBeGreaterThanOrEqual(1);
+    const names = await db().$count(staffMember, isNull(staffMember.joinedOn));
     const [{ n: audit }] = await earlierAudit(db());
 
     await expect(
@@ -276,12 +298,18 @@ describe("wiping the test data before go-live", () => {
           prints: 0,
           emails: 0,
           bookEntries: 0,
+          staffRecords: 0,
           counters: 0,
         });
         expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the first number
         expect(await keptCounts(tx)).toEqual(kept);
+        expect(await tx.$count(staffMember)).toBe(names); // the bare names alone; their division stays without one
+        expect((await tx.select().from(division).where(eq(division.id, classOf)))[0].classTeacherId).toBeNull();
         for (const t of [
           "fee_plan_line",
+          "staff_salary",
+          "staff_salary_allowance",
+          "staff_file",
           "discount",
           "refund_request",
           "books",
@@ -334,7 +362,7 @@ describe("wiping the test data before go-live", () => {
         );
         const listed = (
           await tx.execute<{ name: string }>(
-            sql`select name from storage.objects where bucket_id in ('photos', 'documents', 'uploads')`,
+            sql`select name from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files')`,
           )
         ).map((r) => r.name);
         expect(await removeFiles(tx)).toBe(listed.length);

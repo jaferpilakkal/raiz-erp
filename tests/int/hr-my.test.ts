@@ -1,0 +1,235 @@
+import "./setup";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { loadAuthUser } from "@/lib/auth/profile";
+import type { AuthUser, Role } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
+import { bell, type BellItem } from "@/lib/db/bell";
+import { db } from "@/lib/db/client";
+import { slipLines } from "@/lib/db/email";
+import { appraisalsOf, pointsOf } from "@/lib/db/hr/appraisals";
+import { draftOf, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
+import { emailSend, staffAccess, staffExpiryMail, staffFile, staffMember, userProfile } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { useTransport } from "@/lib/email/mailer";
+import { formatDate, formatMonth } from "@/lib/format";
+import { daysAfter, monthBefore } from "@/lib/hr/days";
+import {
+  addWarningInput,
+  fillAppraisalInput,
+  finalizeInput,
+  paidInput,
+  payAdvanceInput,
+  startAppraisalInput,
+} from "@/lib/validators/hr";
+import { readBellTo } from "@/lib/workflows/bell";
+import { sendEmail } from "@/lib/workflows/email";
+import { fillAppraisal, sendBackAppraisal, startAppraisal } from "@/lib/workflows/hr/appraisals";
+import { mailEndingPapers } from "@/lib/workflows/hr/expiry";
+import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
+import { endLeavers } from "@/lib/workflows/hr/leaving";
+import { addWarning } from "@/lib/workflows/hr/warnings";
+import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { code } from "./forms";
+import { advance } from "./october";
+import { cleanStaff, testStaff } from "./staff";
+import { authUserFor } from "./users";
+
+// M18 tasks 10 and 11: a person's own slips, the slip's email, the bell, and the daily run (H12; remaining-portals §1.6,
+// §3.7, §3.13; plan decisions 12 and 13).
+const RUN = Date.now();
+const address = (label: string) => `${label}-${RUN}@example.test`;
+const month = monthBefore(today().slice(0, 7));
+let a: TestBooks;
+let omar: string;
+let lina: string;
+const login = {} as Record<"omar" | "coordinator" | "hr" | "accountant", string>;
+
+type Taken = { to: string; subject: string; text: string; attachments?: { filename: string; content: Buffer }[] };
+const taken: Taken[] = [];
+let refuse = false;
+const to = (label: string) => taken.filter((m) => m.to === address(label));
+
+const ok = async (r: Promise<unknown>) => expect(code((await r) as never)).toBe("ok");
+const as = (who: keyof typeof login, role: Role): AuthUser & { staffId: string | null } => ({
+  ...authUserFor(login[who], role, a.id),
+  staffId: who === "omar" ? omar : null,
+});
+const texts = (items: BellItem[]) => items.map((i) => i.text);
+
+beforeAll(async () => {
+  useTransport({
+    sendMail: async (mail: object) => {
+      if (refuse) throw new Error("550 mailbox unavailable");
+      taken.push(mail as Taken);
+    },
+  });
+  a = await testBooks("HMA", null);
+  for (const [who, role] of [["omar", "teacher"], ["coordinator", "academic_coordinator"], ["hr", "hr"], ["accountant", "accountant"]] as const) {
+    const [u] = await db().execute<{ id: string }>(
+      sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${address(who)}, 'authenticated', 'authenticated') returning id`,
+    );
+    login[who] = u.id;
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.insert(userProfile).values({ userId: u.id, fullName: `${who} login` }).onConflictDoNothing();
+      await tx.insert(staffAccess).values({ userId: u.id, institutionId: a.id, role });
+    });
+  } // prettier-ignore
+  omar = await testStaff(a.id, { fullName: "Omar Example", userId: login.omar, email: address("omar") });
+  lina = await testStaff(a.id, { fullName: "Lina Example" }); // neither login nor email
+});
+beforeEach(() => {
+  taken.length = 0;
+  refuse = false;
+});
+afterAll(async () => {
+  useTransport(null);
+  await db().delete(staffAccess).where(eq(staffAccess.institutionId, a.id));
+  await cleanStaff([a.id]);
+  await db().execute(sql`delete from auth.users where email like ${`%-${RUN}@example.test`}`);
+  await cleanBooks([a.id]);
+});
+
+describe("a salary slip (H12)", () => {
+  it("is its owner's once the month is Paid, not before, and nobody else's", async () => {
+    expect(await loadAuthUser(login.omar)).toMatchObject({ staffId: omar });
+    const seen = seenIn(await draftOf(a.id, month));
+    await ok(finalizeMonth(SUPER, finalizeInput.parse({ institutionId: a.id, month, seen })));
+    const [{ id: run }] = (await salaryMonths(a.id, today())).runs;
+    const [slip] = await personSlips(omar);
+    expect(await slipsOf(slip.lineId)).toMatchObject({ ownerId: null });
+    expect(await sendEmail({ kind: "salary_slip", lineId: slip.lineId }, { id: SUPER })).toEqual({ state: "gone" });
+    expect(texts(await bell(as("omar", "teacher")))).toEqual([]);
+    expect(texts(await bell(as("hr", "hr")))).toContain(`Not paid: The salaries of ${formatMonth(month)} are not marked Paid yet`); // prettier-ignore
+
+    await ok(markPaid(SUPER, run, paidInput.parse({ paidOn: today() })));
+    expect(await slipsOf(slip.lineId)).toMatchObject({ ownerId: login.omar });
+    expect(await slipsOf((await personSlips(lina))[0].lineId)).toMatchObject({ ownerId: null }); // she has no login
+    expect(await slipsOf(run)).toMatchObject({ ownerId: null }); // everybody's
+    expect(await bell(as("omar", "teacher"))).toMatchObject([{ text: `Your salary slip of ${formatMonth(month)}`, href: "/my", fresh: true }]); // prettier-ignore
+    expect(texts(await bell(as("hr", "hr"))).filter((t) => t.startsWith("Not paid"))).toEqual([]);
+  });
+
+  it("goes to whoever has an email, the slip attached, and the mail is on record", async () => {
+    const [{ id: run }] = (await salaryMonths(a.id, today())).runs;
+    const lineIds = await slipLines(run);
+    expect(lineIds).toEqual([(await personSlips(omar))[0].lineId]);
+    expect(await sendEmail({ kind: "salary_slip", lineId: lineIds[0] }, { id: SUPER })).toMatchObject({
+      state: "sent",
+    });
+    expect(to("omar")).toMatchObject([
+      {
+        subject: `Salary slip · ${formatMonth(month)}`,
+        attachments: [{ filename: `Salary-slip-Omar-Example-${month}.pdf` }],
+      },
+    ]);
+    expect(to("omar")[0].attachments![0].content.subarray(0, 5).toString()).toBe("%PDF-");
+    const rows = await db().select().from(emailSend).where(eq(emailSend.salaryLineId, lineIds[0]));
+    expect(rows).toMatchObject([{ kind: "salary_slip", toAddress: address("omar"), status: "sent", sentBy: SUPER }]);
+  });
+});
+
+describe("the bell (§1.6)", () => {
+  it("is read up to the item opened; something newer is new again", async () => {
+    const me = as("omar", "teacher");
+    const [slip] = await bell(me);
+    await readBellTo(me.id, slip.at);
+    expect((await bell(me)).map((i) => i.fresh)).toEqual([false]);
+    const warning = addWarningInput.parse({ staffId: omar, givenOn: today(), reason: "Late three times" });
+    await ok(addWarning(SUPER, warning));
+    expect((await bell(me)).map((i) => [i.text, i.fresh])).toEqual([
+      [`A warning of ${formatDate(today())}`, true],
+      [slip.text, false],
+    ]);
+    await readBellTo(me.id, (await bell(me))[0].at);
+    await readBellTo(me.id, slip.at); // an older one opened after it
+    expect((await bell(me)).map((i) => i.fresh)).toEqual([false, false]);
+  });
+
+  it("asks whoever fills in an appraisal, then HR, then them again when it comes back", async () => {
+    const months = { from: `${month}`, to: `${month}` };
+    await ok(startAppraisal(SUPER, startAppraisalInput.parse({ staffId: omar, ...months })));
+    const coordinator = as("coordinator", "academic_coordinator");
+    expect(await bell(coordinator)).toMatchObject([{ text: "Fill in Omar Example's appraisal" }]);
+    expect(texts(await bell(as("hr", "hr"))).join()).not.toContain("Omar Example's appraisal");
+    const [x] = await appraisalsOf(omar);
+    expect((await bell(coordinator))[0].href).toBe(`/hr/appraisals/${x.id}`);
+    const points = await pointsOf(a.id, x.held);
+    const marks = fillAppraisalInput.parse({
+      marks: Object.fromEntries(points.map((p) => [p.id, 4])),
+      wentWell: "Calm in class.",
+      improve: "Plans on time.",
+    });
+    await ok(fillAppraisal(coordinator, x.id, marks));
+    expect(await bell(coordinator)).toEqual([]);
+    expect(texts(await bell(as("hr", "hr")))).toContain("To finish: Omar Example's appraisal, filled in by coordinator login"); // prettier-ignore
+    await ok(sendBackAppraisal(SUPER, x.id, { note: "Say more." }));
+    expect(texts(await bell(coordinator))).toEqual(["Omar Example's appraisal came back to you"]);
+    expect(texts(await bell(as("omar", "teacher"))).join()).not.toContain("appraisal"); // not finished yet
+  });
+
+  it("tells the accountant of an advance to pay out, and HR once it is paid", async () => {
+    const id = await advance(a.id, omar, "500", 1, today().slice(0, 7));
+    const [item] = await bell(as("accountant", "accountant"));
+    expect(item).toMatchObject({ text: "Salary advance to pay out: Omar Example, 500.00", href: `/accounts/owed?institution=${a.id}&pay=${id}` }); // prettier-ignore
+    const paidOut = "The advance of 500.00 to Omar Example is paid out";
+    expect(texts(await bell(as("hr", "hr")))).not.toContain(paidOut);
+    await ok(payAdvance(SUPER, id, payAdvanceInput.parse({ date: today() })));
+    expect(await bell(as("accountant", "accountant"))).toEqual([]);
+    expect(texts(await bell(as("hr", "hr")))).toContain(paidOut);
+  });
+});
+
+describe("the daily run (ADR-047)", () => {
+  const told = () =>
+    db()
+      .select()
+      .from(staffExpiryMail)
+      .where(inArray(staffExpiryMail.staffId, [omar, lina]));
+  it("writes to HR once for each step a document reaches, and again the next day when the mail failed", async () => {
+    const [ends, over] = [daysAfter(today(), 45), daysAfter(today(), -1)];
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.insert(staffFile).values({ staffId: omar, kind: "visa", expiresOn: ends });
+      await tx.update(staffMember).set({ contractEnds: over }).where(eq(staffMember.id, lina));
+    });
+    refuse = true;
+    await mailEndingPapers(today());
+    expect([to("hr"), await told()]).toEqual([[], []]);
+    refuse = false;
+    await mailEndingPapers(today());
+    expect(to("hr")).toHaveLength(1);
+    expect(to("hr")[0].text).toContain(`Lina Example's contract ended on ${formatDate(over)}.\nOmar Example's visa ends on ${formatDate(ends)}.`); // prettier-ignore
+    await mailEndingPapers(today()); // twice on one day
+    await mailEndingPapers(daysAfter(today(), 1));
+    expect(to("hr")).toHaveLength(1);
+    await mailEndingPapers(daysAfter(today(), 20)); // days were missed: 25 left
+    expect(to("hr")).toHaveLength(2);
+    expect(to("hr")[1].text).not.toContain("Lina");
+    expect((await told()).map((t) => [t.paper, t.step]).sort()).toEqual([["contract", "expired"], ["visa", "30"], ["visa", "60"]]); // prettier-ignore
+    const here = and(eq(emailSend.kind, "staff_expiry"), eq(emailSend.institutionId, a.id));
+    expect((await db().select().from(emailSend).where(here)).map((m) => m.status).sort()).toEqual(["failed", "sent", "sent"]); // prettier-ignore
+  });
+
+  it("ends a leaver's work the day after the last one, and only theirs", async () => {
+    const last = (id: string, lastDay: string) =>
+      withActor(SUPER, "test", (tx) =>
+        tx.update(staffMember).set({ lastDay, leavingReason: "resigned" }).where(eq(staffMember.id, id)),
+      );
+    await last(omar, today());
+    await last(lina, today());
+    await endLeavers(today()); // it is still their last day
+    const active = async () =>
+      (
+        await db()
+          .select()
+          .from(staffMember)
+          .where(inArray(staffMember.id, [omar, lina]))
+      ).map((m) => m.isActive);
+    expect(await active()).toEqual([true, true]);
+    await endLeavers(daysAfter(today(), 1));
+    await endLeavers(daysAfter(today(), 1));
+    expect(await active()).toEqual([false, false]);
+    expect(await db().select().from(staffAccess).where(eq(staffAccess.userId, login.omar))).toEqual([]);
+    expect(await db().select().from(staffAccess).where(eq(staffAccess.userId, login.hr))).toHaveLength(1);
+  });
+});

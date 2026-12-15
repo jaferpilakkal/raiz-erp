@@ -4,7 +4,8 @@ import type { AuthUser } from "@/lib/authz";
 import { loadAuthUser } from "./profile";
 import { supabaseServer } from "./supabase";
 
-export type SessionUser = AuthUser & { fullName: string; email: string | null };
+/** `staffId` is their own staff record: what My page and the bell show (M18). */
+export type SessionUser = AuthUser & { fullName: string; email: string | null; staffId: string | null };
 
 /**
  * Returns the signed-in, active staff member or null. Verifies the token with Supabase (getUser, not getSession).

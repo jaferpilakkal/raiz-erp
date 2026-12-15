@@ -2,7 +2,7 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { bookAccount, bookEntry, bookItem, bookLine, bookParty, books, dayClose, userProfile } from "@/lib/db/schema";
+import { bookAccount, bookEntry, bookItem, bookLine, bookParty, books, dayClose, staffMember } from "@/lib/db/schema";
 
 /** The opening entry that stands: not one a later save has reversed. */
 export async function currentOpening(q: Db | Tx, institutionId: string): Promise<string | null> {
@@ -36,7 +36,7 @@ export async function booksSetup(institutionId: string) {
           key: bookAccount.key,
           account: bookAccount.name,
           fils: bookLine.amountFils,
-          who: sql<string | null>`coalesce(${bookParty.name}, ${userProfile.fullName})`,
+          who: sql<string | null>`coalesce(${bookParty.name}, ${staffMember.fullName})`,
           what: bookItem.what,
           dueOn: bookItem.dueOn,
         })
@@ -44,7 +44,7 @@ export async function booksSetup(institutionId: string) {
         .innerJoin(bookAccount, eq(bookAccount.id, bookLine.accountId))
         .leftJoin(bookItem, eq(bookItem.id, bookLine.itemId))
         .leftJoin(bookParty, eq(bookParty.id, bookItem.partyId))
-        .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+        .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
         .where(eq(bookLine.entryId, openingId))
         .orderBy(asc(bookAccount.sort), asc(bookParty.name), asc(bookItem.what))
     : [];

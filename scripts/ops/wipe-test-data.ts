@@ -5,11 +5,12 @@
 // Flags: [--confirm <project ref>] (required for a Supabase project) [--wipe <the number of applications counted>]
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { sql } from "drizzle-orm";
+import { inArray, isNotNull, sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   application,
+  appraisal,
   bankMatch,
   bankMatchLine,
   bookEntry,
@@ -20,18 +21,33 @@ import {
   dayClose,
   dayCloseBox,
   dayCloseCollector,
+  division,
   document,
   documentPrint,
   emailSend,
   enrolment,
   feeChangeNote,
   feePlan,
+  hrStart,
   monthClose,
   numberCounter,
   payment,
   receiptFlag,
   refund,
   refundRequest,
+  salaryAdjustment,
+  salaryAdvance,
+  salaryAdvancePart,
+  salaryLine,
+  salaryPaid,
+  salaryPart,
+  salaryRun,
+  staffExpiryMail,
+  staffFile,
+  staffLeave,
+  staffMember,
+  staffSalary,
+  staffWarning,
   student,
   termEntry,
 } from "@/lib/db/schema";
@@ -56,14 +72,16 @@ export type Counts = {
   emails: number;
   /** Entries of the Accounts portal, in books started on test data. */
   bookEntries: number;
+  /** HR's staff records. A class teacher's bare name, from Masters, is no record and stays. */
+  staffRecords: number;
   /** Objects in the form's buckets: photos, documents and staged document files (ADR-038). */
   files: number;
   counters: number;
 };
 
 /**
- * Everything a form and its processing made, and the receipt and credit-note counters. Masters, divisions, staff,
- * exports and the audit log are not counted.
+ * Everything a form and its processing made, the staff records, and the receipt and credit-note counters. Masters,
+ * divisions, staff logins, exports and the audit log are not counted.
  */
 export async function countTestData(exec: Db | Tx): Promise<Counts> {
   const [c] = await exec.execute<Counts>(sql`select
@@ -80,10 +98,21 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from document_print)::int as prints,
     (select count(*) from email_send)::int as emails,
     (select count(*) from book_entry)::int as "bookEntries",
-    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads'))::int as files,
+    (select count(*) from staff_member where joined_on is not null)::int as "staffRecords",
+    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files'))::int as files,
     (select count(*) from number_counter)::int as counters`);
   return c;
 }
+
+/** What keeps a finalized month as it is (m18_salaries), switched off only to wipe test data. */
+export const SALARY_GUARDS = [
+  ["salary_paid", "salary_paid_no_change"],
+  ["salary_advance_part", "salary_advance_part_no_change"],
+  ["salary_part", "salary_part_no_change"],
+  ["salary_line", "salary_line_no_change"],
+  ["salary_run", "salary_run_no_change"],
+  ["salary_advance", "salary_advance_guard"],
+] as const;
 
 /**
  * Deletes every form and what it made, in one transaction (the caller's, with the actor set): the audit trigger
@@ -123,10 +152,22 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["fee_change_note", "fee_change_note_no_change"],
     ["refund", "refund_no_change"],
     ["payment", "payment_guard"],
+    ["appraisal", "appraisal_guard"],
+    ...SALARY_GUARDS,
   ] as const;
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} disable trigger ${sql.identifier(g)}`);
   for (const t of [
+    emailSend, // a mail names its slip, document, form or student
+    // the salaries name their items in the books, so they go first; adjustments once no month is finalized
+    salaryPaid,
+    salaryAdvancePart,
+    salaryPart,
+    salaryLine,
+    salaryRun,
+    salaryAdjustment,
+    salaryAdvance,
+    appraisal,
     receiptFlag,
     bankMatchLine,
     bankMatch,
@@ -141,7 +182,6 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     books,
   ])
     await tx.delete(t).where(sql`true`);
-  await tx.delete(emailSend).where(sql`true`);
   await tx.delete(documentPrint).where(sql`true`);
   await tx.delete(document).where(sql`true`);
   await tx.delete(termEntry).where(sql`true`);
@@ -156,12 +196,22 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   // (NO ACTION) are checked at the statement's end, when both are gone. Guardians cascade.
   await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
   await tx.delete(feePlan).where(sql`true`); // lines and discounts cascade
+  // the staff records: the logins, the class teachers' bare names and HR's lists stay, as the other masters
+  const records = tx.select({ id: staffMember.id }).from(staffMember).where(isNotNull(staffMember.joinedOn));
+  await tx.update(division).set({ classTeacherId: null }).where(inArray(division.classTeacherId, records));
+  await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
+  await tx.delete(staffLeave).where(sql`true`); // the holidays stay, as HR's other lists
+  await tx.delete(staffFile).where(sql`true`);
+  await tx.delete(staffExpiryMail).where(sql`true`);
+  await tx.delete(staffWarning).where(sql`true`);
+  await tx.delete(staffSalary).where(sql`true`); // allowances cascade
+  await tx.delete(staffMember).where(isNotNull(staffMember.joinedOn));
   await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each institution's first number (M10)
   return before;
 }
 
-/** The buckets that hold only what forms and students sent: photos, documents and staged document files. */
-export const FORM_BUCKETS = ["photos", "documents", "uploads"] as const;
+/** The buckets that hold only what forms, students and staff records have: photos, documents and staged files. */
+export const FORM_BUCKETS = ["photos", "documents", "uploads", "staff-files"] as const;
 
 /**
  * Every object in the form's buckets (every photo version a document printed, every document, every staged file).
@@ -187,7 +237,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.files} files (photos and documents), ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

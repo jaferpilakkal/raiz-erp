@@ -69,7 +69,7 @@ export type OpeningInput = z.output<typeof openingInput>;
 
 const name = text(80, "Enter each name");
 /** Rows of one list behind the switch: names by id, and the ids whose box is ticked. */
-const list = {
+export const list = {
   institutionId: id,
   name: z.record(id, name).default({}),
   active: z.record(id, z.literal("on")).default({}),

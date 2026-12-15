@@ -8,9 +8,8 @@ on:
   pull_request:
   workflow_dispatch: # Auto-merge runs CI on the branch it merged into, when that branch had moved on (ADR-032)
 
-# check and e2e run on Avrea's runners (ADR-032): GitHub's included minutes for this private repo ran out in two weeks.
-# Same image as GitHub's ubuntu-latest (Docker included), billed to Avrea's monthly credit, not to GitHub's minutes.
-# Their token can only read; the one job that writes (main-guard opens an issue) stays on GitHub's own runner.
+# Every job runs on GitHub's own runners, free and without a minute limit since the repository is public (ADR-032,
+# amended 15 Dec 2026). The token can only read, except main-guard's, which opens an issue.
 permissions:
   contents: read
 
@@ -21,7 +20,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: avrea-ubuntu-latest
+    runs-on: ubuntu-latest
     outputs:
       docs: ${{ steps.scope.outputs.docs }}
     env:
@@ -65,7 +64,7 @@ jobs:
     # Every PR (it gates the merge) and main; plain branch pushes skip it, the PR run covers them.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: check
-    runs-on: avrea-ubuntu-latest
+    runs-on: ubuntu-latest
     # A docs-only PR still gets a passing e2e (Auto-merge's gate needs it to pass, not be skipped), with every step off.
     env:
       DOCS: ${{ needs.check.outputs.docs }}

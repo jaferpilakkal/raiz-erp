@@ -35,6 +35,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (7 tests): the step's script as written on a scratch repository for docs-only, code, mixed, nested `.md` and non-PR
   runs, and the check and e2e steps it turns off read from `ci.yml`; breaking the filter fails 3 of them. It changes
   `.github/`, so the owner reads it (AGENTS.md).
+- **Public repository**: the owner, 15 Dec 2026: the repository is public, use GitHub's free runners. Every
+  `avrea-ubuntu-latest` (CI's `check` and `e2e`, smoke, Captures) is now `ubuntu-latest`; ADR-032, `CLAUDE.md`,
+  architecture §11, workflow, standards and the development guide follow. The AWS runner is dropped and its SSH key
+  deleted from the PC. Checked: no `.env` or key file was ever committed (only `.env.example`).
 - **AWS runner**: an SSH key `raiz-ci-runner` on the PC; nothing created in AWS (CloudShell: account verification in
   progress; EC2 pages do not load, in the app's browser and in Chrome alike).
 

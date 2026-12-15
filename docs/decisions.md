@@ -885,8 +885,11 @@ and top-level `.md` files runs lint and the unit tests but not the type check, i
 `e2e` job still passes, with every step off, so Auto-merge's gate is unchanged); and Auto-merge starts CI on the base
 after a merge only when the base had moved past what the PR contained, since otherwise the merge commit has the PR
 head's own tree, which its CI has just passed. The jobs on GitHub's runners used about 160 minutes in the same
-fortnight, so GitHub's 2,000 are being spent elsewhere on the account (other repositories share them). An always-on
-self-hosted runner on the owner's AWS credits is planned for the heavy jobs.
+fortnight, so GitHub's 2,000 are being spent elsewhere on the account (other repositories share them). Then the owner made
+the repository public (15 Dec 2026), which makes GitHub's standard runners free with no monthly limit: every job,
+CI's `check` and `e2e`, the smoke test and Captures included, moves back to `ubuntu-latest`, and Avrea is no longer
+used. The always-on AWS runner first planned is dropped: on a public repository a self-hosted runner would run
+whatever a fork's PR pushes. The three cuts stay, since they shorten every PR's wait.
 
 **Alternatives.** Paying GitHub for extra minutes (US$0.006 each, about US$12–15 a month at this pace); a
 self-hosted runner on a free Oracle server (free, but a server to keep up); this PC as the runner (overloaded, must

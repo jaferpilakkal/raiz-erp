@@ -157,7 +157,8 @@ describe("October 2027 (H8)", () => {
     const csv = (await exportSheet(SUPER, of, "2027-10", "csv"))!.toString("utf8");
     expect(csv).toContain("Khadija Example");
     expect(csv).toContain("55313.34");
-    expect(csv).not.toMatch(/AE\d{21}/); // an account number is not on it
+    expect(csv).toMatch(/Bank,IBAN/); // HR pays from it until the bank's file (M18 plan)
+    expect(csv).toMatch(/AE\d{21}/);
     expect(await exportSheet(SUPER, of, "2027-11", "csv")).toBeNull();
     const logged = await db().select().from(exportLog).where(eq(exportLog.what, "salaries"));
     expect(logged.some((l) => (l.filters as { institutionId: string }).institutionId === a.id)).toBe(true);

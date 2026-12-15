@@ -281,6 +281,9 @@ export type SheetRow = Pick<
   line: Pick<DraftRow["line"], (typeof FIGURES)[number][0] | "carried" | "items">;
   /** The finalized line, whose slip this is. */
   lineId?: string;
+  /** As finalized: what the salary sheet's file pays to (M18 plan: HR pays from it until the bank's file, task 15). */
+  bank?: string;
+  iban?: string;
 };
 
 /** A finalized run as it was fixed: from its lines, never from what the records say now. */
@@ -288,8 +291,8 @@ export async function sheetOf(runId: string, q: Db | Tx = db()): Promise<SheetRo
   const lines = await q.select().from(salaryLine).where(eq(salaryLine.runId, runId));
   return lines
     .map(({ snapshot, ...l }) => {
-      const { name, jobTitle, joined, items } = snapshot as SlipSnapshot;
-      const about = { id: l.staffId, lineId: l.id, name, jobTitle, joinedOn: joined, byHand: l.byHand };
+      const { name, jobTitle, joined, items, bank, iban } = snapshot as SlipSnapshot;
+      const about = { id: l.staffId, lineId: l.id, name, jobTitle, joinedOn: joined, byHand: l.byHand, bank, iban };
       return { ...about, line: { ...l, items }, added: [], unverified: [], waiting: [] };
     })
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));

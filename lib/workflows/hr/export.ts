@@ -28,10 +28,10 @@ export async function exportSheet(
       `Finalized on ${formatDate(run.finalizedOn)}`,
       run.paidOn ? `Paid on ${formatDate(run.paidOn)}` : "Not paid yet",
     ],
-    columns: ["Who", "Job title", "Joined", ...FIGURES.map(([, header]) => header), "Paid by"],
+    columns: ["Who", "Job title", "Joined", ...FIGURES.map(([, header]) => header), "Paid by", "Bank", "IBAN"],
     rows: [
-      ...rows.map((r) => [r.name, r.jobTitle, date(r.joinedOn), ...cells((k) => r.line[k]), r.byHand ? "By hand" : "Bank file"]), // prettier-ignore
-      [`${rows.length} ${rows.length === 1 ? "person" : "people"}`, "", "", ...cells((k) => rows.reduce((s, r) => s + r.line[k], 0)), ""], // prettier-ignore
+      ...rows.map((r) => [r.name, r.jobTitle, date(r.joinedOn), ...cells((k) => r.line[k]), ...(r.byHand ? ["By hand", "", ""] : ["Bank file", r.bank ?? "", r.iban ?? ""])]), // prettier-ignore
+      [`${rows.length} ${rows.length === 1 ? "person" : "people"}`, "", "", ...cells((k) => rows.reduce((s, r) => s + r.line[k], 0)), "", "", ""], // prettier-ignore
     ],
   });
   await withActor(actorId, "export", (tx) =>

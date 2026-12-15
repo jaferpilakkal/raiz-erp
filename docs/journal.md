@@ -24,6 +24,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `ci.yml` taken from `main` (CI on GitHub's runners, PR #255); the records keep both sides.
 - **After merge**: the nine `m18_*` migrations through `db-push`; the owner makes `CRON_SECRET` with
   `node scripts/ops/cron-secret.mjs`; the live check (screenshots).
+- **Codex, round 1** (on `0643f03`): the salary sheet's file had no bank details, though the plan has HR pay from it
+  (every IBAN and amount) until the bank's file (task 15). It now has Bank and IBAN as finalized, empty for whoever is
+  paid by hand; the test that said no IBAN is on it is turned round.
 
 ### HR: the payslip in the owner's layout, branch `claude/hr-slip` into `hr`
 - **Asked** (the owner, 15 Dec 2026, in this session, with a sample payslip): "use this format"; net pay instead of

@@ -120,6 +120,8 @@ describe("October 2027 as drawn (H7)", () => {
     const days = (n: string) => lines[n].days;
     expect([days("Omar"), days("Noor"), days("Bilal"), days("Khadija")]).toEqual([30, 28, 29.5, 14]);
     expect(lines.Omar.items.at(-1)).toMatchObject({ what: "Advance repayment", how: "advance of 10 Oct 2027" });
+    const none = person(3000, 0, { leaves: [leave("z", "2027-10-07", "2027-10-07", unpaid("allowances"))] });
+    expect(salaryLine(none, OCT)).toMatchObject({ days: 29, leave: 0 }); // unpaid, though nothing comes off
   });
 
   it("only Omar receives less than 85%", () => {

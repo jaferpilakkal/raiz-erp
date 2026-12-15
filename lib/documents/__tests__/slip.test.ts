@@ -79,6 +79,13 @@ describe("renderSlipsPdf", () => {
     expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
     expect(() => renderSlipsPdf([{ ...omar, snapshot: { ...omar.snapshot, template: "slip-v9" } }], NONE)).toThrow("slip-v9"); // prettier-ignore
   });
+  it("still prints a slip finalized before the owner's layout (slip-v1)", async () => {
+    const institution = { name: omar.snapshot.institution.name, logo: null }; // no letterhead, department or days
+    const old = { ...omar, snapshot: { ...omar.snapshot, template: "slip-v1", institution, department: undefined, days: undefined } }; // prettier-ignore
+    expect(slipOf(old).left.map(([k]) => k)).toEqual(["Date of joining", "Pay period"]);
+    expect(slipOf(old).right.map(([k]) => k)).toEqual(["Employee name", "Designation"]);
+    expect((await renderSlipsPdf([old], NONE)).toString("latin1").startsWith("%PDF")).toBe(true);
+  });
   it("names the file after the person, or the month", () => {
     expect(slipFileName([omar])).toBe("Salary-slip-Omar-Example-2027-10.pdf");
     expect(slipFileName([omar, omar])).toBe("Salary-slips-2027-10.pdf");

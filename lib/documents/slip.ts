@@ -5,18 +5,21 @@ import type { Item } from "@/lib/payroll";
 
 /** slip-v2: the owner's payslip layout on the letterhead, 15 Dec 2026 (earnings beside deductions, net pay in words). */
 export const SLIP_TEMPLATE = "slip-v2";
+/** Every template a stored slip may carry; each prints in the current layout, as the letters do (slip-v1: no letterhead,
+ * department or worked days in its snapshot). */
+export const SLIP_TEMPLATES = ["slip-v1", SLIP_TEMPLATE];
 
 export type SlipSnapshot = {
   template: string;
   /** Storage paths; a letterhead replaces the printed name and logo. */
-  institution: { name: string; logo: string | null; letterhead: string | null };
+  institution: { name: string; logo: string | null; letterhead?: string | null };
   month: string;
   name: string;
   jobTitle: string;
-  department: string;
+  department?: string;
   joined: string;
   /** Days worked of 30: employed less unpaid leave. */
-  days: number;
+  days?: number;
   bank: string;
   iban: string;
   /** Null: paid by hand, left out of the bank's file. */
@@ -45,12 +48,12 @@ export function slipOf({ snapshot: s, net, carried }: SlipLine) {
     left: [
       ["Date of joining", formatDate(s.joined)],
       ["Pay period", formatMonth(s.month)],
-      ["Worked days", String(s.days)],
+      ...(s.days === undefined ? [] : [["Worked days", String(s.days)]]),
     ] as [string, string][],
     right: [
       ["Employee name", s.name],
       ["Designation", s.jobTitle],
-      ["Department", s.department],
+      ...(s.department === undefined ? [] : [["Department", s.department]]),
     ] as [string, string][],
     earnings: [...earned.map(row), ...over],
     deductions: taken.map(row),

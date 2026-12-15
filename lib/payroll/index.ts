@@ -120,6 +120,7 @@ function leaveIn(month: string, leave: Leave, p: Person, holidays: readonly Holi
   const unpaid = !leave.removed && off !== null;
   return {
     days,
+    unpaid,
     fils: unpaid ? share(base * 100 * (leave.half ? 1 : 2 * days), 60) : 0,
     how: unpaid ? `off ${UNPAID_FROM[off]}: ${aed(base)} ÷ ${leave.half ? 60 : 30}${leave.half || days === 1 ? "" : ` × ${days}`}` : "", // prettier-ignore
   };
@@ -141,8 +142,8 @@ export function salaryLine(p: Person, { month, first, holidays, last }: Month): 
   let days = pay.days;
   for (const leave of p.leaves) {
     const l = leaveIn(month, leave, p, holidays);
+    if (l?.unpaid) days -= leave.half ? 0.5 : l.days; // also when the part it is off is 0
     if (!l?.fils) continue;
-    days -= leave.half ? 0.5 : l.days;
     items.push({ column: "leave", what: `Unpaid leave, ${daysText(leave, l.days)}`, how: l.how, fils: -l.fils, ref: leave.id }); // prettier-ignore
     parts.push({ month, leaveId: leave.id, fils: -l.fils });
   }

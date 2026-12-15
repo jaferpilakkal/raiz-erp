@@ -32,6 +32,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   unpaid part is "Deducted from". Bank details are no longer printed, as in the sample.
 - **Checked**: unit tests (payroll days and labels, the slip's words, `filsInWords`), both samples looked at
   (`DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts`). CI waits for Avrea credit.
+- **Codex, round 1** (on `5557d67`): a slip finalized as `slip-v1` must still open (it prints in the new layout without
+  the facts its snapshot lacks, as the letters do); an unpaid day counts against the worked days also when the part it is
+  off is 0. Both fixed with tests.
 
 ### HR portal (M18): built, branch `claude/hr-staff` into `hr`
 - **Plan**: `docs/plans/M18.md`, tasks 1 to 13, in one PR (#252) instead of one each: they build on each other within hours,

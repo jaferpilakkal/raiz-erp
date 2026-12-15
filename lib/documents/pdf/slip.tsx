@@ -1,7 +1,7 @@
 // Salary slips as A4 PDFs (H8), one page a person, in the owner's payslip layout (15 Dec 2026) on the Raiz letterhead
 // page (the admission letter's). Every value comes from the line.
 import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { slipOf, SLIP_TEMPLATE, type SlipLine, type SlipRow } from "../slip";
+import { slipOf, SLIP_TEMPLATES, type SlipLine, type SlipRow } from "../slip";
 import { BRAND, FIGURES, FIGURES_BOLD, POPPINS_BOLD, SIZE } from "./brand";
 import { AMOUNT, f, Field, GUTTER, HALF, Head, Signs } from "./frame";
 import { Backdrop, LETTERHEAD_PAGE } from "./letter";
@@ -29,7 +29,7 @@ const Pair = ({ r, bold = false }: { r?: Partial<SlipRow>; bold?: boolean }) => 
 );
 
 export function renderSlipsPdf(slips: SlipLine[], images: { letterhead: Buffer | null; logo: Buffer | null }) {
-  const unknown = slips.find((x) => x.snapshot.template !== SLIP_TEMPLATE);
+  const unknown = slips.find((x) => !SLIP_TEMPLATES.includes(x.snapshot.template));
   if (unknown) throw new Error(`No renderer for template ${unknown.snapshot.template}`);
   const school = slips[0].snapshot.institution.name;
   return renderToBuffer(

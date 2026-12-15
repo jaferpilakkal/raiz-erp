@@ -163,7 +163,7 @@ export function letterFileName(snap: LetterSnapshot, version: number) {
 /** Salary slips (H8) of one institution's month, a page each. */
 export async function slipsPdf(slips: SlipLine[]) {
   const { letterhead, logo } = slips[0].snapshot.institution;
-  const [head, mark] = await Promise.all([image("institution-assets", letterhead), image("institution-assets", logo)]);
+  const [head, mark] = await Promise.all([image("institution-assets", letterhead ?? null), image("institution-assets", logo)]); // prettier-ignore
   return renderSlipsPdf(slips, { letterhead: head, logo: mark });
 }
 

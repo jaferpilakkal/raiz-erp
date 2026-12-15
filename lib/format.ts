@@ -35,6 +35,14 @@ export function dirhamsInWords(n: number): string {
   return `${words[0]!.toUpperCase()}${words.slice(1)} ${n === 1 ? "dirham" : "dirhams"} only`;
 }
 
+/** A salary in words: 167667 fils is "One thousand six hundred seventy-six dirhams and sixty-seven fils only". */
+export function filsInWords(fils: number): string {
+  const [d, f] = [Math.floor(fils / 100), fils % 100];
+  const words = (n: number) => dirhamsInWords(n).replace(/ dirhams? only$/, "");
+  const head = d ? `${words(d)} ${d === 1 ? "dirham" : "dirhams"}` : "Zero dirhams";
+  return `${head}${f ? ` and ${words(f).toLowerCase()} fils` : ""} only`;
+}
+
 /** "2027-12-01" → "1 Dec 2027". A calendar date has no time zone, so it is read as UTC midnight. */
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2027-09-07" → "7 Sep 2027". A fixed table: the runtime's en-GB says "Sept" on one Node and "Sep" on another. */

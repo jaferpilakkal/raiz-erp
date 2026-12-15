@@ -115,7 +115,7 @@ async function fix(
     gross > 0 ? await postSalaryMonth(tx, { institutionId, createdBy: actorId, month, what, gross, recovered }, today()) : null; // prettier-ignore
 
   const [school] = await tx
-    .select({ name: institution.name, logo: institution.logoPath })
+    .select({ name: institution.name, logo: institution.logoPath, letterhead: institution.letterheadPath })
     .from(institution)
     .where(eq(institution.id, institutionId));
   const first = `${month}-01`;
@@ -139,7 +139,9 @@ async function fix(
           month,
           name: r.name,
           jobTitle: r.jobTitle,
+          department: r.department,
           joined: r.joinedOn,
+          days: l.days,
           bank: r.bank,
           iban: r.iban,
           ministryNo: r.ministryNo,

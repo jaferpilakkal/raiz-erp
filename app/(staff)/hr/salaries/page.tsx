@@ -300,7 +300,8 @@ function WhereFrom({
       </ul>
       {line.carried < 0 && (of === "pay" || of === "net") && (
         <p className="text-muted-foreground">
-          More is taken off than the pay comes to. The rest, <Money fils value={-line.carried} />, comes off next month.
+          The deductions come to more than the gross pay. The rest, <Money fils value={-line.carried} />, comes off next
+          month.
         </p>
       )}
       {slip && row.lineId && of === "net" && (
@@ -359,8 +360,8 @@ function Finalize({
               ))}
               {less.map((r) => (
                 <li key={`l${r.id}`}>
-                  {r.name} receives {Math.floor((r.line.net * 100) / r.line.pay)}% of the pay, because of an advance.
-                  The law counts less than 85% as not paid.
+                  {r.name}&apos;s net pay is {Math.floor((r.line.net * 100) / r.line.pay)}% of the gross pay, because of
+                  an advance repayment. The law counts less than 85% as not paid.
                 </li>
               ))}
               {byHand.map((r) => (

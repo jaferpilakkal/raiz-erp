@@ -113,7 +113,7 @@ export function VerifyFields({
       {choice("unpaid", "Unpaid")}
       {chosen === "unpaid" && (
         <fieldset className="ml-6 flex flex-wrap gap-x-6">
-          <legend className="mb-1 text-sm text-muted-foreground">Taken off</legend>
+          <legend className="mb-1 text-sm text-muted-foreground">Deducted from</legend>
           {Object.entries(UNPAID_FROM).map(([value, label]) => (
             <Radio
               key={value}

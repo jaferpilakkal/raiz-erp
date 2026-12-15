@@ -116,6 +116,12 @@ describe("October 2027 as drawn (H7)", () => {
     });
   });
 
+  it("the days worked of 30: unpaid leave comes off, a half day is half", () => {
+    const days = (n: string) => lines[n].days;
+    expect([days("Omar"), days("Noor"), days("Bilal"), days("Khadija")]).toEqual([30, 28, 29.5, 14]);
+    expect(lines.Omar.items.at(-1)).toMatchObject({ what: "Advance repayment", how: "advance of 10 Oct 2027" });
+  });
+
   it("only Omar receives less than 85%", () => {
     expect(Object.keys(lines).filter((n) => below85(lines[n]))).toEqual(["Omar"]);
   });

@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### HR: the payslip in the owner's layout, branch `claude/hr-slip` into `hr`
+- **Asked** (the owner, 15 Dec 2026, in this session, with a sample payslip): "use this format"; net pay instead of
+  receive, deduction instead of taken, advance repayment and loan repayment for what a month takes back, gross pay for
+  the month's pay, and the Raiz letterhead.
+- **Done**: template `slip-v2` on the admission letter's letterhead page (an uploaded letterhead, else the printed head,
+  with the pale mark and the ribbon): Date of joining, Pay period, Worked days beside Employee name, Designation,
+  Department; Earnings and Deductions side by side with Gross pay, Total deductions and Net pay; the net pay in words
+  (`filsInWords`); Employer and Employee signature; "This is a system-generated payslip." The snapshot gains the
+  letterhead, the department and the worked days (of 30: days employed less unpaid leave, a half day is half). An
+  advance over one month comes off as "Advance repayment", over more months as "Loan repayment" (H9: a loan is an
+  advance over more months). The screens say Gross pay, Advance repayment and Net pay (H7, H3, H5, H12), and a leave's
+  unpaid part is "Deducted from". Bank details are no longer printed, as in the sample.
+- **Checked**: unit tests (payroll days and labels, the slip's words, `filsInWords`), both samples looked at
+  (`DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts`). CI waits for Avrea credit.
+
 ### HR portal (M18): built, branch `claude/hr-staff` into `hr`
 - **Plan**: `docs/plans/M18.md`, tasks 1 to 13, in one PR (#252) instead of one each: they build on each other within hours,
   and each push runs the whole suite.

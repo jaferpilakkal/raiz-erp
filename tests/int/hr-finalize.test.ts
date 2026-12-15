@@ -143,8 +143,12 @@ describe("October 2027 (H8)", () => {
     const [mine] = await personSlips(s.Omar);
     expect(mine).toMatchObject({ month: "2027-10", net: 4200_00, paidOn: null });
     const [slip] = (await slipsOf(mine.lineId))!.slips;
-    expect(slipOf(slip)).toMatchObject({ month: "Oct 2027", total: "5,000.00", net: "4,200.00" });
-    expect(slipOf(slip).off).toEqual([{ label: expect.stringContaining("14 Oct 2027"), note: expect.any(String), value: "−800.00" }]); // prettier-ignore
+    const p = slipOf(slip);
+    expect(p).toMatchObject({ gross: "5,000.00", net: "4,200.00", words: "Four thousand two hundred dirhams only" });
+    expect(p.left).toContainEqual(["Pay period", "Oct 2027"]);
+    expect(p.left).toContainEqual(["Worked days", "30"]);
+    expect(p.right.map(([k]) => k)).toEqual(["Employee name", "Designation", "Department"]);
+    expect(p.deductions).toEqual([{ label: "Advance repayment", note: "advance of 14 Oct 2027", value: "800.00" }]);
     expect(await slipsOf(crypto.randomUUID())).toBeNull();
   });
 

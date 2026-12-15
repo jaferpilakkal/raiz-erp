@@ -4,6 +4,7 @@ vi.mock("@/lib/env", () => ({ env: () => ({ APP_TIMEZONE: "Asia/Dubai" }) }));
 import {
   EMPTY,
   dirhamsInWords,
+  filsInWords,
   formatAdmissionType,
   formatClass,
   formatDate,
@@ -36,6 +37,16 @@ describe("dirhamsInWords", () => {
   ])("%i", (n, words) => expect(dirhamsInWords(n)).toBe(words));
 
   it.each([0, -1, 1.5, 10_000_000])("refuses %s", (n) => expect(() => dirhamsInWords(n)).toThrow());
+});
+
+describe("filsInWords", () => {
+  it.each([
+    [167667, "One thousand six hundred seventy-six dirhams and sixty-seven fils only"],
+    [950000, "Nine thousand five hundred dirhams only"],
+    [100, "One dirham only"],
+    [5, "Zero dirhams and five fils only"],
+    [0, "Zero dirhams only"],
+  ])("%i", (n, words) => expect(filsInWords(n)).toBe(words));
 });
 
 describe("formatFils", () => {

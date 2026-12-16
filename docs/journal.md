@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### 16 Dec 15:15 UAE: the live site's hangs, found in Supabase's logs and fixed in the settings, branch `claude/records-16dec-db-pooler`
+- **Asked**: the owner, "the Raiz app is down, it is not logging in", then "find the exact reason first, then fix".
+- **Found**: sign-in itself worked (Auth 200); the page after it hung 300 s (Vercel `FUNCTION_INVOCATION_TIMEOUT`). In Postgres: backends of Supavisor (transaction mode, port 6543) stuck `active / ClientRead` for minutes, their log line a `PARSE` with session line 1 or 2, then `canceling statement due to statement timeout`. Statement timeouts: 0 (12 Dec), 0 (14 Dec), 2 (15 Dec), 20+ (16 Dec). Tables empty (0 staff, 0 salary runs): not data, locks or HR's month loops. A burst theory (the bell's ~25 queries per page) was tried in #280 and **refuted**: a single `/apply` query stalled on that build too.
+- **Changes**: #277 (`dc8421e`, pool options: idle and lifetime timeouts) and #280 (`10af667`, `max: 3`), both merged, CI green, Codex no findings; harmless, not the cure.
+- **Fix**: the owner set Vercel `DATABASE_URL` to the session pooler (port 5432), with a new database password also put in GitHub's `SUPABASE_DB_URL`. Afterwards: no stuck connections, no new timeouts, `/login` 200 in 0.5 s.
+- **Open**: signed-in pages are tried only by the owner; re-try after an idle hour. If a hang returns, look at session-pooler client limits ("max clients").
+
 ### PC run 16 Dec 02:13 UAE: HR's migrations found applied, the live site times out, branch `claude/records-16dec-pc-0215`
 - **Found**: `main` at `8874c36` (#258, HR). `db-push` 49653752874 (01:38 UAE) pushed exactly the nine `m18_*` migrations and applied them; 49655384308 (01:46 UAE) says "Remote database is up to date". CI on `main` and the smoke test were green (21:06 UTC).
 - **Live check, 02:20 to 02:42 UAE: not passed.** `/hr` and `/dashboard` (signed in as super admin) gave "504 FUNCTION_INVOCATION_TIMEOUT" (`bom1`) after 5 minutes; at 02:33 `/hr` loaded (HR dashboard, Raiz Global: nothing waits, nobody away, salaries of Dec 2026 a draft with 0 people, 0 active staff), the staff list loaded next, `/hr/staff/new` timed out again. Signed-out `/dashboard` and `/hr` redirect to `/login` at once; `/apply` 200 at 02:25, then 500, 200, 200 at 02:39. Nothing was written on production. At 02:47 `/hr/staff` showed "Staff 0" with its empty list while the tab kept loading; the console held the earlier 504s and "Minified React error #412". First suspect: the bell, the layout's only streamed part (`lib/db/bell.ts`: for a super admin about twenty parallel reads per page, against at most 10 connections per instance).

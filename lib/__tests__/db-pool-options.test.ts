@@ -7,6 +7,6 @@ describe("database pool options", () => {
     expect(POOL_OPTIONS.idle_timeout).toBeGreaterThan(0);
     expect(POOL_OPTIONS.max_lifetime).toBeGreaterThan(0);
     expect(POOL_OPTIONS.connect_timeout).toBeGreaterThan(0);
-    expect(POOL_OPTIONS.max).toBeLessThanOrEqual(10);
+    expect(POOL_OPTIONS.max).toBeLessThanOrEqual(3);
   });
 });

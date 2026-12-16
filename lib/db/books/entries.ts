@@ -45,6 +45,8 @@ export type EntryRow = {
   /** The entry this one reverses, and the day this one was reversed. */
   reverses: { kind: EntryKind; date: string } | null;
   reversedOn: string | null;
+  /** The receipt of a fee entry is cancelled. */
+  cancelled: boolean;
 };
 
 const HOLDS_MONEY = ["cash", "bank", "petty_cash", "waiting", "to_check"];
@@ -106,6 +108,7 @@ export async function entriesList(
       reversesKind: original.kind,
       reversesDate: original.entryDate,
       reversedOn: undo.entryDate,
+      cancelledAt: payment.cancelledAt,
     })
     .from(bookEntry)
     .innerJoin(userProfile, eq(userProfile.userId, bookEntry.createdBy))
@@ -189,6 +192,7 @@ export async function entriesList(
       savedAt: e.createdAt,
       reverses: reverses || null,
       reversedOn: r.reversedOn,
+      cancelled: r.cancelledAt !== null,
     };
   });
 }

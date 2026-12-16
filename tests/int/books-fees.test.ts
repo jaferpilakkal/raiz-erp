@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { nextDay } from "@/lib/books/dates";
 import { ACCOUNT_KEYS, settle, type Line } from "@/lib/books/rules";
+import { entriesList } from "@/lib/db/books/entries";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookItem } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -107,6 +108,15 @@ describe("startBooks (plan M17, decision 6)", () => {
   it("starts once", async () => {
     expect(await start(b.id)).toBe(false);
     expect(await entries(b.id)).toHaveLength(6);
+  });
+
+  it("Entries knows which payment's receipt is cancelled", async () => {
+    const fees = (await entriesList(db(), b.id, { month: null })).filter((e) => e.kind === "fee");
+    expect(fees.map((e) => [e.fils, e.cancelled]).sort()).toEqual([
+      [105000, false],
+      [126000, false],
+      [210000, true],
+    ]);
   });
 
   it("a second bank account leaves old payments where they were and sends new ones to To check", async () => {

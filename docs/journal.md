@@ -31,6 +31,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Codex, round 1** (on `0643f03`): the salary sheet's file had no bank details, though the plan has HR pay from it
   (every IBAN and amount) until the bank's file (task 15). It now has Bank and IBAN as finalized, empty for whoever is
   paid by hand; the test that said no IBAN is on it is turned round.
+- **Merged** as `8874c36` (16 Dec 2026, 01:05 UAE). The nine migrations went in by `db-push` 49653752874 (01:38 UAE).
+  Signed-in pages then timed out on the live site; #277 and #280 (the database pool) fixed it.
+- **Live check** (16 Dec 2026, 15:10 to 15:20 UAE, super admin, the app's browser): every HR page loads in both
+  institutions, with the bell, Dashboard and Accounts; no console error; nothing added. `db-push` 49783199982: up to date.
 
 ### HR: the payslip in the owner's layout, branch `claude/hr-slip` into `hr`
 - **Asked** (the owner, 15 Dec 2026, in this session, with a sample payslip): "use this format"; net pay instead of

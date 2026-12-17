@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Data relations audit, the whole project, branch `claude/data-relations-audit`
+- **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole
+  project, built and yet to build: a staff member is a person and a teacher a role, salary belongs to the person,
+  entities tied to the right scope (common, institution, academic year), changes reaching every place they must, so
+  that a new institution or the next year cannot break it. "I dont want you to edit the code."
+- **Plan**: the prompt was refined twice with the owner (scope: Admission, Fee collection, Accounts, HR, the four approved
+  drawings, Store). Six read-only reviewers in parallel (foundations; Admission and Fee collection; Accounts; HR and the
+  person/role model; the four drawings; database enforcement, hard-coding and documents), then a cross-check by the
+  lead, who re-read the code behind every High finding.
+- **Result**: `docs/audits/data-relations-2026-12.md`: entity register, one diagram, a change matrix, twelve scenarios,
+  61 findings (0 Critical, 18 High, 31 Medium, 12 Low), the documents that disagree with the code, 16 questions for the
+  owner and a work order in six stages. The Accounts reviewer's one Critical (a salary month paid after the books'
+  go-live posts nothing) was graded High: the bank match catches it.
+- **Not done**: no database queried, no test run, no code changed. Teachers (M19) is not planned until the owner has
+  read the audit and answered Q1, Q2 and Q13.
+
 ### PC run 16 Dec 02:13 UAE: HR's migrations found applied, the live site times out, branch `claude/records-16dec-pc-0215`
 - **Found**: `main` at `8874c36` (#258, HR). `db-push` 49653752874 (01:38 UAE) pushed exactly the nine `m18_*` migrations and applied them; 49655384308 (01:46 UAE) says "Remote database is up to date". CI on `main` and the smoke test were green (21:06 UTC).
 - **Live check, 02:20 to 02:42 UAE: not passed.** `/hr` and `/dashboard` (signed in as super admin) gave "504 FUNCTION_INVOCATION_TIMEOUT" (`bom1`) after 5 minutes; at 02:33 `/hr` loaded (HR dashboard, Raiz Global: nothing waits, nobody away, salaries of Dec 2026 a draft with 0 people, 0 active staff), the staff list loaded next, `/hr/staff/new` timed out again. Signed-out `/dashboard` and `/hr` redirect to `/login` at once; `/apply` 200 at 02:25, then 500, 200, 200 at 02:39. Nothing was written on production. At 02:47 `/hr/staff` showed "Staff 0" with its empty list while the tab kept loading; the console held the earlier 504s and "Minified React error #412". First suspect: the bell, the layout's only streamed part (`lib/db/bell.ts`: for a super admin about twenty parallel reads per page, against at most 10 connections per instance).

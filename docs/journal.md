@@ -33,6 +33,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   go-live posts nothing) was graded High: the bank match catches it.
 - **Not done**: no database queried, no test run, no code changed. Teachers (M19) is not planned until the owner has
   read the audit and answered Q1, Q2 and Q13.
+- **Codex (18 Dec)**: one P2 on DR-32: its fix (refresh open years only) would narrow the CLAUDE.md rule that a changed
+  printed detail versions every affected document. Accepted: the fix now keeps the rule and moves the refresh after the
+  save, in batches; narrowing it is the owner's new question Q17 (stage 5).
 
 ### PC run 16 Dec 02:13 UAE: HR's migrations found applied, the live site times out, branch `claude/records-16dec-pc-0215`
 - **Found**: `main` at `8874c36` (#258, HR). `db-push` 49653752874 (01:38 UAE) pushed exactly the nine `m18_*` migrations and applied them; 49655384308 (01:46 UAE) says "Remote database is up to date". CI on `main` and the smoke test were green (21:06 UTC).

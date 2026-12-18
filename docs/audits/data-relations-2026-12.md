@@ -44,7 +44,7 @@ and Fee collection were built on "one student, one enrolment" and that is where 
    whichever sorts first; salary months and imported payments either side of the books' go-live date are never
    posted (DR-12 to DR-15).
 
-**Counts:** 61 findings, after merging duplicates: **0 Critical, 18 High, 31 Medium, 12 Low.** 16 business questions
+**Counts:** 61 findings, after merging duplicates: **0 Critical, 18 High, 31 Medium, 12 Low.** 17 business questions
 for the owner (§10).
 
 **The one thing to know about timing.** Production holds **test data only** until the go-live wipe. Every schema change
@@ -642,9 +642,11 @@ no.
 transaction.** `refreshDocuments` has no year filter (`lib/documents/refresh.ts:107-128`, "fine for a few hundred");
 an officer of one institution saving a student re-issues the other institution's letter and cards (`students.ts:249`,
 `approve.ts:145`). *Goes wrong:* a new letterhead in 2029 writes new 2027-28 letters, including for withdrawn and
-completed students; with thousands of enrolments the save times out and rolls back. *Fix:* refresh only open years'
-approved or enrolled enrolments, in batches; record the decision for the other institution's documents. Data
-migration: no.
+completed students; with thousands of enrolments the save times out and rolls back. *Fix:* keep the rule (CLAUDE.md:
+a changed printed detail gives every affected document a new version, the old ones kept) but take the refresh out of
+the save: the save records what changed, and the refresh runs afterwards in batches (the daily run or a queue), so no
+save times out. Leaving closed years or the other institution's documents unrefreshed would narrow that rule, so it is
+the owner's decision (**Q17**), not a recommendation. Data migration: no.
 
 **DR-33 · Money the system posted (advances, salaries paid, refunds) can be put right only by an adjustment entry.**
 Reverse refuses these kinds and says "put right in HR" (`lib/books/kinds.ts:29-42`), but HR cannot undo a paid-out
@@ -844,6 +846,7 @@ Business decisions the audit cannot make. Each names the finding it settles.
 | Q14 | One Nomod account for both institutions, or one each? (One payout mixing both institutions' money would need splitting.) | drawings §8, P13 |
 | Q15 | The parent's map shows a pick-up pin: who sets it for each child, or does the pin go? | DR-57 |
 | Q16 | (For the client) Do Raiz Global's and Raiz Learning Centre's receipt sheets use overlapping numbers? | DR-23 |
+| Q17 | When a printed detail changes (a new letterhead, a child's name), should letters and cards of closed years and of the other institution get a new version too, as the rule says today, or only open years' documents of the institution that changed? | DR-32 |
 
 ---
 
@@ -875,10 +878,10 @@ wipe, so schema changes are cheap now.
 **Stage 4 — Before Parents.** Ask Q12, Q14.
 - DR-05 (family), DR-29 (family login), DR-42 (rule for acting on a family), DR-57 (health fields, read state).
 
-**Stage 5 — Before Re-registration and year end (and before the first 1 April, 2028).** Ask Q7, Q8, Q9, Q10, Q11.
+**Stage 5 — Before Re-registration and year end (and before the first 1 April, 2028).** Ask Q7, Q8, Q9, Q10, Q11, Q17.
 - DR-06 (withdrawal across years), DR-08 (year per institution), DR-09 (copy fees forward), DR-10 (old debts in sight),
   DR-11 (next-grade map), DR-22 (year dates), DR-30 (same-year return), DR-43 (Approved at year end), DR-46 (number
-  series), DR-49 (year end's records in §5.1), DR-32 (document refresh limited to open years), DR-31 (switch-off).
+  series), DR-49 (year end's records in §5.1), DR-32 (document refresh in batches after the save; Q17), DR-31 (switch-off).
 
 **Stage 6 — The documents (§9)**, in one pass, so the next plans start from documents that match the code. DR-12
 (Accounts with a third institution), DR-47, DR-48 and the Lows can follow when a third institution or Store is planned.

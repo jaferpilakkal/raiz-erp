@@ -417,7 +417,10 @@ zero, and every debt is an open item paid off by its own form, as today; what th
    change. The lines: VAT owed down by what those months owe, VAT to reclaim down by what they hold, the money
    account by the amount typed, and the gap to VAT difference, a new account Raiz sets up for each institution (it can
    be renamed, never switched off). The opening VAT from Setup counts in the first month. The VAT summary leaves out
-   settlement lines and shows which entry settled each month.
+   settlement lines and shows which entry settled each month. The gap is settled there and then (the owner, 18 Dec 2026:
+   no separate income for what is reclaimed, no adjustment entry for the gap). A cause found later, such as a bill
+   never entered, is entered in an open month with its VAT tick off, since the VAT difference already holds its VAT;
+   ticked, its VAT would be reclaimed twice.
 
 ### 2.6 What Raiz posts by itself ⚙
 | Event | Entry |

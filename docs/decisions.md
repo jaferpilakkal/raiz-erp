@@ -1502,7 +1502,8 @@ today" breaks once the two differ (DR-08, DR-22, DR-23, DR-45, DR-67).
    changing one never changes the other. A change made in one institution re-versions only that institution's documents
    of open years (Q17).
 3. **A human stays one person.** People are shared: a student keeps one admission number for life, a family and its
-   guardians are people too, and a staff member is one person; under
+   guardians are people too (so a sibling at either institution counts for the sibling discount, Q22), and a staff
+   member is one person; under
    that person each institution has its own record (an enrolment, an employment), and a person may be employed and paid
    by both (Q1). A login is the person's, never an institution's; roles are given per institution.
 4. **Money never crosses.** A payment, a payout and a salary belong to one institution; work done for the other is charged

@@ -40,6 +40,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   years; the books' entry for the other institution; the policy constants) and added DR-77 to DR-82, a *Decided* note on
   35 findings, the lead's decisions (§10.4), Q21 and Q22 (§10.5) and a new work order. A third reviewer aligned
   `blueprint.md` and `remaining-portals.md` with the decisions; the lead read its diff.
+- **Q21 and Q22 (18 Dec, evening)**: Q21 no, Q22 a sibling at either institution counts (§10.5, ADR-048 point 3). The
+  owner asked whether two employers per person is worth its complexity (the client wants one); the lead's view is in the chat.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

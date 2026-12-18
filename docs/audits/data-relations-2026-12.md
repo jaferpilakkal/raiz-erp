@@ -59,7 +59,7 @@ and Fee collection were built on "one student, one enrolment" and that is where 
 22 Low**, and 2 closed by the owner's answers (DR-45, DR-70). The owner answered all 20 questions on 18 Dec 2026
 (§10.1) and set two decisions: the two institutions are separate in everything (ADR-048), and staff are a person with
 an employment per institution (ADR-049). The lead settled what a builder would otherwise guess (§10.4); two new
-questions remain (§10.5).
+questions were answered the same day (§10.5).
 
 **The one thing to know about timing.** Production holds **test data only** until the go-live wipe. Every schema change
 here is cheap now and expensive once real families, receipts and salaries are in it. The work order (§11) puts the
@@ -666,7 +666,7 @@ refuses once started (`lib/workflows/hr/start.ts:19`) although `login.ts:47` tel
 in HR setup"; the trigger only checks a record with that login exists (`m18_start.sql:13`). *Goes wrong:* a super admin
 who is also an employee, or an orphan login, never gets a My page or slips; a login whose only record is a bare name
 passes as "has a record". *Fix:* a super-admin "link login to record" workflow; the trigger requires `joined_on is not
-null`. Data migration: trigger only. *Second pass:* `saveStaffAccess` checks only that a record exists, not the last day (`masters.ts:466`), and `endLeavers` skips records already inactive (`leaving.ts:84`), so a leaver given roles again in Masters keeps them. *Decided (18 Dec 2026):* a role needs a person with a current employment at either institution (Q21 asks about people employed by neither); a login with no role passes and opens My page.
+null`. Data migration: trigger only. *Second pass:* `saveStaffAccess` checks only that a record exists, not the last day (`masters.ts:466`), and `endLeavers` skips records already inactive (`leaving.ts:84`), so a leaver given roles again in Masters keeps them. *Decided (18 Dec 2026):* a role needs a person with a current employment at either institution (Q21: nobody signs in who is employed by neither institution, the super admin aside); a login with no role passes and opens My page.
 
 **DR-29 · A staff member who is also a parent has no design.** One email is one Supabase login; `staff_member` email is
 unique (`hr.ts:103`); `loadAuthUser` refuses a login with no role or past the last day (`lib/auth/profile.ts:35-36`);
@@ -1142,6 +1142,11 @@ What the answers left for a builder to guess, settled here so the plan does not 
 | Q21 | Will anyone sign in who is employed by neither institution (an outside accountant, a director)? Today only the super admin works without a staff record; if yes, they hold roles with no employment. | DR-28, DR-73 |
 | Q22 | Does a brother or sister at the **other** institution still give the 10% sibling discount? Today it does ("an active student at any Raiz institution", requirements §4.6); the rule that the institutions are separate could change that. | DR-06, DR-81 |
 
+**Answered 18 Dec 2026.** Q21: no. Nobody signs in who is employed by neither institution, the super admin aside, so
+a role needs a person with a current employment (DR-28) and the super admin stays outside that rule (DR-73). Q22: a
+sibling at either institution counts for the 10% discount, as today; siblings are a family fact, and families are
+shared like the student (ADR-048 point 3).
+
 ---
 
 ## 11. Work order
@@ -1150,8 +1155,8 @@ In the order the portals need it, after the owner's answers. "Before real data" 
 only until the go-live wipe, so schema changes are cheap now. The staff split and the per-institution keys moved into
 stage 1 on 18 Dec 2026 for that reason.
 
-**Stage 1 — Now, before real data goes in (built portals: Admission, Fee collection, Accounts, HR).** Ask Q21 and Q22
-first.
+**Stage 1 — Now, before real data goes in (built portals: Admission, Fee collection, Accounts, HR).** Q21 and Q22
+are answered (§10.5).
 - Institutions apart (ADR-048): DR-79 (years per institution and their keys), DR-78 (programs, grades, areas per
   institution), DR-32 (documents re-versioned only for the changing institution's open years), DR-81 (admission formats).
 - HR, the staff split (ADR-049), before real staff are entered: DR-01 with DR-02, DR-19, DR-28, DR-73, DR-77 and DR-82;
@@ -1237,5 +1242,5 @@ shared between the institutions. The first found fixes written before the answer
 findings closed (DR-45, DR-70) and DR-42 dropped to Low; the stale parts of §0, §2.2, §3, §4, §6, §9 and §11 were
 corrected, and the blueprint and the portals' requirements were brought in line. The second found six gaps the rule
 creates, which the lead read in the code before taking them in: DR-77 (High), DR-78 to DR-80 (Medium), DR-81 and DR-82
-(Low). Where a builder would still have guessed, the lead decided (§10.4); two business questions remain (§10.5). The
+(Low). Where a builder would still have guessed, the lead decided (§10.4); two business questions were asked and answered (§10.5). The
 admission number series, "not verified" above, is now verified and is part of DR-81.

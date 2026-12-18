@@ -31,10 +31,14 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
   Switching on asks once, records who unlocked, relocks on save, cancel or leaving. The word "edit" (Edit, editable,
   edit mode) never appears in UI text, labels, routes or component names. Workflow actions (approve, request info,
   reject, verify, allocate, update status) are ordinary buttons, not behind the switch.
+- **The two institutions are separate in everything** (the owner, 18 Dec 2026, ADR-048). Masters, years, prices, number
+  series, books, payment providers, documents and staff employment belong to one institution; never make a thing common
+  because it is the same today. A human is one person (a student, a staff member) with a record under each institution.
 - **Documents come from completing a step**, never from a "generate" button: admission letter on approval, ID card +
   OT card on allocation; in Phase 2 the receipt on payment, the refund letter and credit notes on refund or
   cancellation. A change to any printed detail of a letter or card creates a new version; old versions are kept
-  (after a family's first payment the letter keeps its fees, requirements P2.11). Money documents never change or
+  (after a family's first payment the letter keeps its fees, requirements P2.11); a change made in one institution
+  re-versions only that institution's documents (Q17, ADR-048). Money documents never change or
   get versions (ADR-026); the term statement is a print view, not a stored document.
 - **Student ≠ Enrolment.** A student is a person with one admission number for life. Grade, division, fee plan and
   status belong to one academic year (the enrolment). Each enrolment has its **own fee plan**; changing one student's

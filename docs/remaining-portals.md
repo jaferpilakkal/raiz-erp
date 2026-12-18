@@ -10,6 +10,9 @@ Everything here is decided. What still needs the client is in §8; the last flag
 The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, Frappe and Odoo, are in §10. Accounts
 (§2) was rewritten the same day for full books, and its open points were settled by the owner on 13 Dec 2026 (§2.15).
 
+> **18 Dec 2026:** the owner's answers to the data relations audit (`docs/audits/data-relations-2026-12.md` §10.1) and
+> ADR-048 (the two institutions are separate in everything) override this file where they differ.
+
 ## 0. Ground rules
 
 - **When.** All are part of one handover, **by 3 January 2027** (the owner, 13 Dec 2026; ADR-045). None waits for Release

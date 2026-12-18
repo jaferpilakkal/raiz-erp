@@ -31,6 +31,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Also**: Codex's P2 on DR-32 answered (the fix keeps the versioning rule; narrowing it is Q17); PR #283 asked for a
   Codex re-review of its merge from `main` and merged at 15:18 UAE.
 - **Not done**: no database queried, no test run, no code changed.
+- **The owner's answers (18 Dec, 16:45 UAE)**: recorded in the audit's §10.1, with the rule that the two institutions are
+  separate in everything (ADR-048, CLAUDE.md, a pointer at the top of `remaining-portals.md` and `blueprint.md`). Q4, Q6,
+  Q9, Q15, Q19 and Q17's closed years asked again (§10.2).
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

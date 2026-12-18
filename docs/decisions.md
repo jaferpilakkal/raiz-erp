@@ -1484,3 +1484,32 @@ place for the mailbox's password). A queue service (a dependency and a cost noth
 
 **Consequences.** Work that needs more than one run a day, such as the invitations sent 40 an hour when the Parents portal
 starts, needs another trigger then. The owner sets the secret once in Vercel.
+
+---
+
+## ADR-048 — The two institutions are separate in everything
+**Status:** Accepted (the owner, 18 Dec 2026, with the answers to the data relations audit's questions) · **Date:** 18 Dec
+2026 · `docs/audits/data-relations-2026-12.md` §10.1
+
+**Context.** Raiz Global and Raiz Learning Centre share many things today: the same area prices, one Nomod account, the
+same April-to-March year, one current year, one receipt number space. The audit found that every place built on "the same
+today" breaks once the two differ (DR-08, DR-22, DR-23, DR-45, DR-67).
+
+**Decision.** *Treat both institutions as separate in the app* (the owner's rule of thumb).
+1. **Everything an institution keeps is its own:** masters, academic years and their dates, fee and price lists, number
+   series, books and accounts, payment providers, documents, holidays, circulars, and every staff employment.
+2. **Nothing is made common because it is the same today.** Where both use the same value, each holds its own copy, and
+   changing one never changes the other. A change made in one institution re-versions only that institution's documents
+   (Q17).
+3. **A human stays one person.** A student keeps one admission number for life and a staff member is one person; under
+   that person each institution has its own record (an enrolment, an employment), and a person may be employed and paid
+   by both (Q1). A login is the person's, never an institution's; roles are given per institution.
+4. **Money never crosses.** A payment, a payout and a salary belong to one institution; work done for the other is charged
+   by a planned entry in the books, never worked out from roles (Q20).
+
+**Alternatives.** Shared masters with per-institution overrides (less to enter today, but every override is a rule to get
+wrong, and the owner expects the two to differ).
+
+**Consequences.** Things common today become per institution when their portal or stage is built: the current year and
+the year's dates (DR-08, DR-22), receipt numbers (DR-23), area prices (DR-45), Nomod (DR-67), staff employment (DR-01).
+Values entered once today are entered once per institution.

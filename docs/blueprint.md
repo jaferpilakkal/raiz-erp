@@ -5,6 +5,9 @@ portal reuses, how portals affect each other, the order to build them, and the d
 expensive. **Read it before starting any phase; every phase's first step updates it.** It is deliberately not a
 design of each portal: each still gets its own wireframe, agreed with the client, when its turn comes.
 
+> **18 Dec 2026:** the owner's answers to the data relations audit (`docs/audits/data-relations-2026-12.md` §10.1) and
+> ADR-048 (the two institutions are separate in everything) override this file where they differ.
+
 Status: written 24 Nov 2026 (asked for by the owner); **checked against all the portals' drawings and the database on
 14 Dec 2026**, which rewrote §3, §5 and §6. Details live elsewhere: tables in `docs/data-model.md`, code structure in `docs/architecture.md`, reasons in
 `docs/decisions.md`, milestones in `docs/roadmap.md`.

@@ -56,7 +56,8 @@ and Fee collection were built on "one student, one enrolment" and that is where 
    recorded in one place only (DR-62, DR-65, DR-66).
 
 **Counts:** 76 findings, after merging duplicates and both passes: **0 Critical, 19 High, 37 Medium, 20 Low.** 20 business questions
-for the owner (§10).
+for the owner (§10); the owner answered most of them on 18 Dec 2026 (§10.1), and set the rule that
+the two institutions are separate in everything (ADR-048).
 
 **The one thing to know about timing.** Production holds **test data only** until the go-live wipe. Every schema change
 here is cheap now and expensive once real families, receipts and salaries are in it. The work order (§11) puts the
@@ -973,6 +974,42 @@ Business decisions the audit cannot make. Each names the finding it settles.
 | Q19 | One holiday list for staff and students, or separate ones (a training day: staff work, no school)? | DR-70 |
 | Q20 | If a person works for both institutions, should the other institution pay its share of the salary (a recharge between the books)? | DR-74, Q1 |
 
+### 10.1 The owner's answers, 18 Dec 2026
+
+**The rule that comes first (ADR-048).** The two institutions are separate in everything. They share many things today,
+but every master, year, price, number series, account, payment provider, document and staff employment belongs to one
+institution; nothing is made common because it is the same today, since what is common breaks later. A human stays one
+person (a student with one admission number, a staff member) with a separate record under each institution they belong
+to.
+
+| # | Answer | What it settles |
+|---|---|---|
+| Q1 | A person may be employed by both institutions, and paid by both. | DR-01: split the person from the employment; salary, leave, advances and slips hang on the employment. |
+| Q2 | Kept separate: the same email may be used, but the staff login and the parent login are two logins. | DR-29: the parent side never depends on staff roles or a last day. One email is one account in Supabase Auth, so the Parents plan gives the parent login its own identity (a technical choice, made then). |
+| Q3 | Outside staff. Some may be the school's own: they go on the staff list with no role and no login. | DR-38: drivers and supervisors are Transportation's records; a school employee among them is linked to the staff record. |
+| Q4 | Yes, one bus record shared by both institutions. | DR-16. **Open:** it sits against the rule above (§10.2). |
+| Q5 | The same today, but they may differ: kept separate. | DR-45: one area price list per institution; nothing copies one to the other. |
+| Q6 | Not clear. | **Open** (§10.2). |
+| Q7 | Yes: the other child loses the discount, and gains it if the sibling re-registers later. | DR-18. |
+| Q8 | Yes, a child may come back in the same year, on the same fee plan. | DR-30: the withdrawn enrolment is reopened, not a new person or plan. |
+| Q9 | Not clear. | **Open** (§10.2). |
+| Q10 | April to March today, but never assumed: any dates can be set, and changed. | DR-22: the year's dates are data and every month, term and due date is worked out from them; with the rule, each institution has its own years. |
+| Q11 | The receipt follows the year in which the money is received. | DR-46: a payment in May 2028 for a 2027-28 debt takes the 2028-29 series. |
+| Q12 | The student's email (the form's required email). | DR-05, DR-29: it is the family's login. |
+| Q13 | Yes: an acting class teacher may or may not have a class of their own. | DR-39. |
+| Q14 | One each: each institution adds its own Nomod account, even if one is used today. | DR-67: a payment never crosses the two institutions. |
+| Q15 | Not clear. | **Open** (§10.2). |
+| Q16 | Maybe; they are different institutions. | DR-23: receipt numbers unique per institution, by the rule. |
+| Q17 | No: only the institution whose detail changed gets new versions. While the app is built the owner may ask for both; in production one institution's change never touches the other's. | DR-32. Closed years: read as "no" too, **to confirm** (§10.2). |
+| Q18 | Yes. | DR-42: the first institution's office may still change the child's record after the move. |
+| Q19 | Asked back whether a holiday list is published. | **Open** (§10.2). |
+| Q20 | Yes, but never worked out from a role at the other institution: it is planned on its own. | DR-74: each employment is paid by its own institution (Q1); work done for the other institution is charged by a planned entry in Accounts. |
+
+### 10.2 Still open after 18 Dec 2026
+
+Asked again, more plainly, on 18 Dec 2026: Q4 (a shared bus against the rule), Q6, Q9, Q15, Q19, and whether Q17's "no"
+covers closed years.
+
 ---
 
 ## 11. Work order
@@ -984,7 +1021,7 @@ wipe, so schema changes are cheap now.
 - Accounts: DR-13 (paid salary with no item), DR-14 (HR money when books start late), DR-15 (imported payments after
   go-live), DR-34 (month close on its last day), DR-33 (wording or a correction path), DR-64 (people by id, not name),
   DR-65 (one record of an early advance), DR-66 (pre-go-live receipt cancelled later), DR-75 (runbook lines).
-- Fee collection: DR-23 (receipt number per institution; ask Q16 first), DR-24 (credit-note numbers across tables), DR-25
+- Fee collection: DR-23 (receipt number per institution, ADR-048), DR-24 (credit-note numbers across tables), DR-25
   (refund request decided once, its institution tied), DR-26 (correction needs a reason and a note), DR-69 (withdrawal's
   loose ends).
 - HR: DR-62 (a leaver's overpayment booked), DR-02 (one human, one record), DR-19 (name and email from the record), DR-28
@@ -992,23 +1029,23 @@ wipe, so schema changes are cheap now.
 - Database: DR-20 and DR-21 (composite FKs; validate rows on production first), DR-36 and DR-37 (guards, TRUNCATE,
   retention), DR-52, DR-53, DR-59, DR-72.
 
-**Stage 2 — Before Teachers (M19) is planned.** Ask Q1, Q2, Q13, Q19, Q20 first; they shape the model.
+**Stage 2 — Before Teachers (M19) is planned.** Q1, Q2, Q13 and Q20 are answered (§10.1); Q19 is open.
 - DR-01 (person vs employment; if Q1 says "both", this is the largest change in the audit), DR-03 (role taken ends the
   class), DR-04 (leave at the teaching institution), DR-27 (teacher role given at the teaching institution), DR-39
   (acting teacher table), DR-40 (division removed, not deleted), DR-17 (circulars with a year: Teachers posts them),
   DR-56 (leaving through the owners' functions), DR-70 (holidays for students), DR-74 (pay across institutions), DR-71
   (class teacher's "since").
 
-**Stage 3 — Before Transportation.** Ask Q3, Q4, Q5, Q6, Q15.
+**Stage 3 — Before Transportation.** Q3 and Q5 are answered; Q4, Q6 and Q15 are open.
 - DR-07 (area, pick-up point and transport on the enrolment, one writer), DR-16 (one bus record), DR-38 (crew records),
   DR-41 (bus place per enrolment), DR-45 (one price list), DR-18 (changes reaching next year), DR-68 (transport lines
   written only by Transportation).
 
-**Stage 4 — Before Parents.** Ask Q12, Q14, Q18.
+**Stage 4 — Before Parents.** Q12, Q14 and Q18 are answered.
 - DR-05 (family), DR-29 (family login), DR-42 (rule for acting on a family), DR-57 (health fields, read state), DR-67
   (one payment across institutions), DR-71 (the family on mail records).
 
-**Stage 5 — Before Re-registration and year end (and before the first 1 April, 2028).** Ask Q7, Q8, Q9, Q10, Q11, Q17.
+**Stage 5 — Before Re-registration and year end (and before the first 1 April, 2028).** Q7, Q8, Q10, Q11 and Q17 are answered; Q9 is open.
 - DR-06 (withdrawal across years), DR-08 (year per institution), DR-09 (copy fees forward), DR-10 (old debts in sight),
   DR-11 (next-grade map), DR-22 (year dates), DR-30 (same-year return), DR-43 (Approved at year end), DR-46 (number
   series), DR-49 (year end's records in §5.1), DR-32 (document refresh in batches after the save; Q17), DR-31 (switch-off),

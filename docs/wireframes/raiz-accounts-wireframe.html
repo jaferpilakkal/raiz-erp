@@ -225,7 +225,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
   <a data-s="scope" class="on">A0 · What it does &amp; who does it</a>
   <div class="grp">Every day</div>
   <a data-s="dash">A1 · Dashboard</a>
-  <a data-s="add">A2 · Add: the 17 forms</a>
+  <a data-s="add">A2 · Add: the 19 forms</a>
   <a data-s="entries">A3 · Entries</a>
   <a data-s="day">A4 · Day close</a>
   <a data-s="way">A5 · Money on its way</a>
@@ -311,13 +311,17 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
           <h4 style="margin-top:14px">On its way to the bank</h4><table>
           <tr><td>Card waiting <span class="small">3 days</span></td><td class="num">6,825.00</td></tr>
           <tr><td>Nomod waiting <span class="tag r">9 days</span></td><td class="num">10,500.00</td></tr>
-          <tr><td>Cheques waiting <span class="small">7 days</span></td><td class="num">2,100.00</td></tr></table></div>
+          <tr><td>Cheques waiting <span class="small">7 days</span></td><td class="num">2,100.00</td></tr></table>
+          <h4 style="margin-top:14px">VAT not settled yet <a class="lk r" data-go="add" data-f="vatpay">Pay VAT</a></h4><table>
+          <tr><td>VAT owed</td><td class="num">12,735.00</td></tr><tr><td>VAT to reclaim</td><td class="num">705.00</td></tr><tr class="tot"><td>To pay when filed</td><td class="num">12,030.00</td></tr></table></div>
       </div>
-      <div class="cols c3" style="margin-bottom:15px"><div class="kpi"><div class="l">Today</div><table><tr><td>Income</td><td class="num">1,200.00</td></tr><tr><td>Expenses</td><td class="num">960.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>240.00</b></td></tr></table></div><div class="kpi"><div class="l">October so far</div><table><tr><td>Income</td><td class="num">77,000.00</td></tr><tr><td>Expenses</td><td class="num">11,966.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>65,034.00</b></td></tr></table></div><div class="kpi"><div class="l">This year · since 1 Sep 2027</div><table><tr><td>Income</td><td class="num">218,200.00</td></tr><tr><td>Expenses</td><td class="num">85,928.50</td></tr><tr><td><b>Left</b></td><td class="num"><b>132,271.50</b></td></tr></table></div></div>
+      <div class="btns" style="margin-bottom:8px"><span class="pill">Income · Including VAT ▾</span><span class="pill">Expenses · Including VAT ▾</span><span class="pill">Left · Including VAT ▾</span><span class="small">each: Including VAT (the client's default) or Without VAT</span></div>
+      <div class="cols c3" style="margin-bottom:15px"><div class="kpi"><div class="l">Today</div><table><tr><td>Income</td><td class="num">1,260.00</td></tr><tr><td>Expenses</td><td class="num">1,010.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>250.00</b></td></tr></table></div><div class="kpi"><div class="l">October so far</div><table><tr><td>Income</td><td class="num">80,850.00</td></tr><tr><td>Expenses</td><td class="num">12,075.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>68,775.00</b></td></tr></table></div><div class="kpi"><div class="l">This year · since 1 Sep 2027</div><table><tr><td>Income</td><td class="num">229,110.00</td></tr><tr><td>Expenses</td><td class="num">86,308.50</td></tr><tr><td><b>Left</b></td><td class="num"><b>142,801.50</b></td></tr></table></div></div>
+      <p class="small" style="margin:-8px 0 15px">Including VAT: income is the money received and expenses the money spent, VAT and all. Without VAT, this year reads 218,200.00 − 85,928.50 = 132,271.50; the 10,530.00 between them is this year's VAT, not settled yet. Settling it with Pay VAT to the government brings the two together. The 12,030.00 above also holds the 1,500.00 of VAT brought in at Setup.</p>
       <div class="cols c3">
         <div class="box"><h4>Income and expenses by month</h4>
           <div class="bars"><div><i style="height:100%"></i><i class="x" style="height:52%"></i></div><div><i style="height:54%"></i><i class="x" style="height:8%"></i></div></div>
-          <div class="blab"><span>Sep<br>141,200.00<br>73,962.50</span><span>Oct so far<br>77,000.00<br>11,966.00</span></div><p class="small">Light = income, dark = expenses.</p></div>
+          <div class="blab"><span>Sep<br>148,260.00<br>74,233.50</span><span>Oct so far<br>80,850.00<br>12,075.00</span></div><p class="small">Light = income, dark = expenses, as the switches above say.</p></div>
         <div class="box"><h4>Owed to the school <a class="lk r" data-go="owed">All</a></h4><table>
           <tr><td>Raiz Global</td><td class="num">1,050.00</td></tr><tr><td>People</td><td class="num">1,000.00</td></tr><tr><td>Customers</td><td class="num">840.00</td></tr><tr><td>Deposits paid</td><td class="num">12,000.00</td></tr></table>
           <p class="small">Fees still owed are in Fee collection, not here.</p></div>
@@ -334,8 +338,8 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
 <!-- ============ A2 ============ -->
 <section class="screen" id="add">
   <div class="crumb">Every day</div>
-  <h2 class="shead">A2 · Add: the 17 forms</h2>
-  <p class="sdesc">One button, four groups by what the accountant means to do. Income and Expenses come first, then Other transactions; adjustments sit apart. Each form's name starts with a verb; Entries lists what it made under the name of what happened ("Pay a bill" makes "Bill paid"). Choose a form to see it. Under each form, Raiz shows both sides before saving; the accountant never types them.</p>
+  <h2 class="shead">A2 · Add: the 19 forms</h2>
+  <p class="sdesc">One button, five groups by what the accountant means to do. Income and Expenses come first, then Other transactions; VAT and adjustments sit apart. Each form's name starts with a verb; Entries lists what it made under the name of what happened ("Pay a bill" makes "Bill paid"). Choose a form to see it. Under each form, Raiz shows both sides before saving; the accountant never types them. Wherever VAT is ticked, the accountant types either the amount before VAT or the total with VAT, and Raiz works out the other (the total ÷ 1.05, to the fils); the VAT can still be corrected to match the bill.</p>
   <div class="cols addc">
     <div class="frame" id="menu"></div>
     <div id="form"></div>
@@ -348,7 +352,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
   <div class="crumb">Every day</div>
   <h2 class="shead">A3 · Entries</h2>
   <p class="sdesc">Everything in the books, newest first. ⚙ marks what Raiz posted by itself. Opening an entry shows both sides.</p>
-  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Entries</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="pill">Person or supplier ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p" data-go="add">+ Add</span></div>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Entries</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="pill">Person or supplier ▾</span><span class="pill">VAT on the expense: All ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p" data-go="add">+ Add</span></div>
     <div class="body scroll"><table>
       <tr><th>Date</th><th>What</th><th>Details</th><th class="num">Amount</th><th></th></tr>
       <tr><td>14 Oct</td><td>Expense</td><td>Printer toner · Example Office Supplies · from Bank</td><td class="num">1,010.00</td><td><span class="btn sm">Reverse</span></td></tr>
@@ -366,6 +370,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <div class="fld" style="margin-top:9px"><label>Reason</label><div class="inp">Entered twice</div></div>
     <p class="small">The opposite entry is added today; this one stays. Then add the right one.</p></div>
     <div class="df"><span class="btn">Cancel</span><span class="btn p">Reverse</span></div></div>
+  <p class="small"><b>VAT on the expense</b>: All, With VAT or No VAT. With VAT keeps the expenses whose VAT tick was on; No VAT those with it off, even when the bill showed VAT that cannot be reclaimed. Other entries leave the list while it is set, and the total of what is shown follows it. Amounts here are what moved, VAT and all.</p>
   <p class="small">Entries posted by Raiz have no Reverse here. They are put right where they came from: a receipt is cancelled in Fee collection, a salary mistake becomes an arrear in HR.</p>
 </section>
 
@@ -535,14 +540,15 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
   <h2 class="shead">A9 · Reports</h2>
   <p class="sdesc">Each report for any dates, with Export to Excel. All of them read the same books.</p>
   <div class="cols c2">
-    <div class="frame"><div class="topbar"><div class="logo">R</div><b>Profit and loss</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
+    <div class="frame"><div class="topbar"><div class="logo">R</div><b>Profit and loss</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">Including VAT ▾</span><span class="pill">VAT on the expense: All ▾</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
       <tr><th></th><th class="num">Sep</th><th class="num">1–14 Oct</th><th class="num">Year</th></tr>
-      <tr><td>Fees</td><td class="num">140,000.00</td><td class="num">76,200.00</td><td class="num">216,200.00</td></tr><tr><td>Others</td><td class="num">1,200.00</td><td class="num">800.00</td><td class="num">2,000.00</td></tr>
-      <tr class="tot"><td>Income</td><td class="num">141,200.00</td><td class="num">77,000.00</td><td class="num">218,200.00</td></tr><tr><td>Salary</td><td class="num">58,000.00</td><td class="num">0.00</td><td class="num">58,000.00</td></tr><tr><td>Rent</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">19,000.00</td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num">0.00</td><td class="num">2,200.00</td></tr><tr><td>Office Items</td><td class="num">860.00</td><td class="num">620.00</td><td class="num">1,480.00</td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num">0.00</td><td class="num">1,240.00</td></tr><tr><td>Refund</td><td class="num">1,000.00</td><td class="num">500.00</td><td class="num">1,500.00</td></tr><tr><td>Refreshments</td><td class="num">120.00</td><td class="num">80.00</td><td class="num">200.00</td></tr><tr><td>Car Fuel</td><td class="num">0.00</td><td class="num">180.00</td><td class="num">180.00</td></tr><tr><td>Utilities - Printer</td><td class="num">0.00</td><td class="num">960.00</td><td class="num">960.00</td></tr><tr><td>Card and Nomod fees</td><td class="num">997.50</td><td class="num">126.00</td><td class="num">1,123.50</td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num">0.00</td><td class="num">25.00</td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num">0.00</td><td class="num">20.00</td></tr><tr class="tot"><td>Expenses</td><td class="num">73,962.50</td><td class="num">11,966.00</td><td class="num">85,928.50</td></tr>
-      <tr class="tot"><td>Profit</td><td class="num">67,237.50</td><td class="num">65,034.00</td><td class="num">132,271.50</td></tr></table></div></div>
+      <tr><td>Fees</td><td class="num">147,000.00</td><td class="num">80,010.00</td><td class="num">227,010.00</td></tr><tr><td>Others</td><td class="num">1,260.00</td><td class="num">840.00</td><td class="num">2,100.00</td></tr>
+      <tr class="tot"><td>Income</td><td class="num">148,260.00</td><td class="num">80,850.00</td><td class="num">229,110.00</td></tr><tr><td>Salary</td><td class="num">58,000.00</td><td class="num">0.00</td><td class="num">58,000.00</td></tr><tr><td>Rent</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">19,000.00</td></tr><tr><td>Student Transportation</td><td class="num">2,310.00</td><td class="num">0.00</td><td class="num">2,310.00</td></tr><tr><td>Office Items</td><td class="num">903.00</td><td class="num">641.00</td><td class="num">1,544.00</td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,302.00</td><td class="num">0.00</td><td class="num">1,302.00</td></tr><tr><td>Refund</td><td class="num">1,050.00</td><td class="num">525.00</td><td class="num">1,575.00</td></tr><tr><td>Refreshments</td><td class="num">126.00</td><td class="num">84.00</td><td class="num">210.00</td></tr><tr><td>Car Fuel</td><td class="num">0.00</td><td class="num">189.00</td><td class="num">189.00</td></tr><tr><td>Utilities - Printer</td><td class="num">0.00</td><td class="num">1,010.00</td><td class="num">1,010.00</td></tr><tr><td>Card and Nomod fees</td><td class="num">997.50</td><td class="num">126.00</td><td class="num">1,123.50</td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num">0.00</td><td class="num">25.00</td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num">0.00</td><td class="num">20.00</td></tr><tr class="tot"><td>Expenses</td><td class="num">74,233.50</td><td class="num">12,075.00</td><td class="num">86,308.50</td></tr>
+      <tr class="tot"><td>Profit</td><td class="num">74,026.50</td><td class="num">68,775.00</td><td class="num">142,801.50</td></tr><tr><td class="small">VAT inside income</td><td class="num small">7,060.00</td><td class="num small">3,850.00</td><td class="num small">10,910.00</td></tr><tr><td class="small">VAT inside expenses</td><td class="num small">271.00</td><td class="num small">109.00</td><td class="num small">380.00</td></tr></table>
+      <p class="small">Including VAT is the client's default. Without VAT takes the two VAT rows out: Profit 67,237.50 · 65,034.00 · 132,271.50. A VAT payment counts as an expense here, a VAT refund as income; without VAT only their VAT difference does. With VAT or No VAT set, only those expenses are shown and Profit is left out.</p></div></div>
     <div class="frame"><div class="topbar"><div class="logo">R</div><b>Trial balance</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">14 Oct 2027 ▾</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
       <tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr><tr><td>Cash in hand</td><td class="num">15,913.00</td><td class="num"></td></tr><tr><td>Bank — Example Bank</td><td class="num">200,689.50</td><td class="num"></td></tr><tr><td>Card waiting</td><td class="num">6,825.00</td><td class="num"></td></tr><tr><td>Nomod waiting</td><td class="num">10,500.00</td><td class="num"></td></tr><tr><td>Cheques waiting</td><td class="num">2,100.00</td><td class="num"></td></tr><tr><td>To check</td><td class="num"></td><td class="num">315.00</td></tr><tr><td>Owed by customers</td><td class="num">840.00</td><td class="num"></td></tr><tr><td>Owed by people</td><td class="num">1,000.00</td><td class="num"></td></tr><tr><td>Owed by Raiz Global</td><td class="num">1,050.00</td><td class="num"></td></tr><tr><td>Deposits paid</td><td class="num">12,000.00</td><td class="num"></td></tr><tr><td>VAT to reclaim</td><td class="num">705.00</td><td class="num"></td></tr><tr><td>Bills owed</td><td class="num"></td><td class="num">2,751.00</td></tr><tr><td>Owed to people</td><td class="num"></td><td class="num">200.00</td></tr><tr><td>Deposits held</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>VAT owed</td><td class="num"></td><td class="num">12,735.00</td></tr><tr><td>Opening balances</td><td class="num"></td><td class="num">101,350.00</td></tr><tr><td>Fees</td><td class="num"></td><td class="num">216,200.00</td></tr><tr><td>Others</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>Salary</td><td class="num">58,000.00</td><td class="num"></td></tr><tr><td>Rent</td><td class="num">19,000.00</td><td class="num"></td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num"></td></tr><tr><td>Office Items</td><td class="num">1,480.00</td><td class="num"></td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num"></td></tr><tr><td>Refund</td><td class="num">1,500.00</td><td class="num"></td></tr><tr><td>Refreshments</td><td class="num">200.00</td><td class="num"></td></tr><tr><td>Car Fuel</td><td class="num">180.00</td><td class="num"></td></tr><tr><td>Utilities - Printer</td><td class="num">960.00</td><td class="num"></td></tr><tr><td>Card and Nomod fees</td><td class="num">1,123.50</td><td class="num"></td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num"></td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num"></td></tr><tr class="tot"><td>Total <span class="tag g">equal</span></td><td class="num">337,551.00</td><td class="num">337,551.00</td></tr></table>
-      <p class="small">For the outside accountant: the only report that uses their words.</p></div></div>
+      <p class="small">For the outside accountant: the only report that uses their words. The trial balance and the balance sheet are the books themselves: always without VAT, with VAT owed and VAT to reclaim as their own lines.</p></div></div>
   </div>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Balance sheet</b><span class="pill">14 Oct 2027 ▾</span><span class="pill">Both institutions ▾</span><span class="small">both together: super admin only</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
     <tr><th></th><th class="num">Raiz Learning Centre</th><th class="num">Raiz Global</th><th class="num">Owed to each other</th><th class="num">Together</th></tr>
@@ -558,8 +564,9 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <div class="box"><h4>VAT summary</h4><table><tr><th></th><th class="num">Sep</th><th class="num">1–14 Oct</th></tr>
       <tr><td>VAT owed, on fees and other income, less refunds</td><td class="num">7,010.00</td><td class="num">3,825.00</td></tr>
       <tr><td>VAT to reclaim, on bills</td><td class="num">221.00</td><td class="num">84.00</td></tr>
-      <tr class="tot"><td>Difference</td><td class="num">6,789.00</td><td class="num">3,741.00</td></tr></table>
-      <p class="small">For whoever files VAT. Filing stays outside Raiz.</p></div>
+      <tr class="tot"><td>Difference</td><td class="num">6,789.00</td><td class="num">3,741.00</td></tr>
+      <tr><td>Settled</td><td class="num"><a class="lk" data-go="add" data-f="vatpay">not yet</a></td><td class="num small">month open</td></tr></table>
+      <p class="small">For whoever files VAT. Filing stays outside Raiz; the payment or refund that follows is entered on Add → VAT, and the months it settles show here with that entry. September holds the 1,500.00 of VAT brought in at Setup (not in the rows above).</p></div>
     <div class="box scroll"><h4>Day close history</h4><table><tr><th>Day</th><th>Closed by</th><th>Difference</th><th>Reason</th></tr>
       <tr><td>12 Oct</td><td>Lina Example</td><td>0.00</td><td></td></tr><tr><td>11 Oct</td><td>Lina Example</td><td>0.00</td><td></td></tr>
       <tr><td>21 Sep</td><td>Lina Example</td><td><span class="tag r">Short 20.00</span></td><td>Not found after two counts</td></tr></table></div>
@@ -593,7 +600,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
   <div class="cols c21" style="margin-top:15px">
     <div class="box"><h4>Expense categories <span class="lock">🔒<span class="sw"></span></span></h4>
       <p style="margin:0 0 8px"><b>From the client's list (25):</b> Car Expenses · Car Fuel · Cleaning Items · Electronics - Assets · Finance &amp; Banking · Fitout &amp; Approval · Furniture - Assets · Marketing &amp; Digitalization · Mess · Minor Maintenance · Office Items · PRO Charges · Programs · Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer · Utilities - Recharges · Utilities - Water &amp; Electricity · Rent · Donation · Miscellaneous</p>
-      <p style="margin:0 0 8px"><b>Needed by the books (3):</b> Card and Nomod fees · Bank charges · Cash over/short</p>
+      <p style="margin:0 0 8px"><b>Needed by the books (4):</b> Card and Nomod fees · Bank charges · Cash over/short · VAT difference</p>
       <p class="small">Switch on to add, rename or switch off a category. One already used is switched off, never deleted. "Raiz Global Expenses" and "Raiz Learning Centre Expenses" are gone: use <b>Pay for the other institution</b>.</p></div>
     <div class="box"><h4>Income categories <span class="lock">🔒<span class="sw"></span></span></h4><table>
         <tr><td>Fees</td><td class="small">Raiz's own: can be renamed, never switched off. Fee collection posts here ⚙. On Receive income it means fees taken outside Raiz.</td></tr>
@@ -609,18 +616,23 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
   <h2 class="shead">A11 · Decisions</h2>
   <p class="sdesc">What the owner agreed. v1.1 was approved on 13 December 2026; the changes of 18 December below are to approve.</p>
   <div class="box am" style="margin-bottom:15px"><h4>Changed on 18 December 2026 · v1.2, to approve</h4><div class="scroll"><table>
-    <tr><td>Add menu</td><td>Four groups by what the accountant means to do: Income, Expenses, Other transactions, and Accounting adjustments set apart. They replace Money out, Money in and No money moving now. The owner modelled it on Zoho Books, Xero, QuickBooks and TallyPrime.</td></tr>
+    <tr><td>Add menu</td><td>Five groups by what the accountant means to do: Income, Expenses, Other transactions, then VAT and Accounting adjustments set apart. They replace Money out, Money in and No money moving now. The owner modelled it on Zoho Books, Xero, QuickBooks and TallyPrime.</td></tr>
     <tr><td>Form names</td><td>Every form starts with a verb (Record an expense, Repay a person). Entries keep the name of what happened (Expense, Person repaid).</td></tr>
     <tr><td>Record an expense</td><td>"Paid from" becomes "Paid by": a money account, or a person. What that person owes from Give money to a person comes off first; the rest is owed to them. A salary advance never comes off here.</td></tr>
     <tr><td>A person paid for the school</td><td>No longer a form: it is Record an expense, paid by a person.</td></tr>
     <tr><td>Get money back from a supplier</td><td>New form: the category and VAT to reclaim go down, into a money account or off an open bill of that supplier.</td></tr>
     <tr><td>Income categories</td><td>A list per institution, kept in Setup like the expense categories: Fees, Others and any added. Overrides the client's "no more are added" of 11 December.</td></tr>
     <tr><td>Pay for the other institution</td><td>The other institution's accountant sees it on their dashboard, "Entered by the other institution", to check.</td></tr>
-    <tr><td>Not on Add</td><td>Settle a payout, Bank match and Reverse stay on their own screens (A5, A8, A3). 17 forms in place of 20.</td></tr>
+    <tr><td>Not on Add</td><td>Settle a payout, Bank match and Reverse stay on their own screens (A5, A8, A3). 19 forms in place of 20.</td></tr>
+    <tr><td>VAT in income and expenses</td><td>The client, 18 December: income is the money received and expenses the money spent, VAT included, and profit follows. The books keep VAT owed and VAT to reclaim exactly as before; the figures add each entry's VAT back. The trial balance and balance sheet stay without VAT. Replaces "VAT kept out" below.</td></tr>
+    <tr><td>VAT switches</td><td>On the dashboard, Income, Expenses and Left each switch between Including VAT (default) and Without VAT; the profit and loss report has the same switch.</td></tr>
+    <tr><td>VAT on the expense</td><td>A filter on Entries and the profit and loss report: All, With VAT (the tick was on) or No VAT.</td></tr>
+    <tr><td>VAT tick both ways</td><td>Type the amount before VAT or the total with VAT; Raiz works out the other. The VAT can still be corrected to match the bill.</td></tr>
+    <tr><td>VAT group on Add</td><td>Pay VAT to the government and Receive a VAT refund, after the return is filed outside Raiz. Any closed months not settled yet are ticked, one or several quarters at once. The amount is typed as on the return; the ticked months are settled whole, and the gap is the VAT difference. Including VAT, the payment is an expense and the refund income.</td></tr>
   </table></div></div>
   <div class="box"><h4>Agreed · 9 to 13 December 2026</h4><div class="scroll"><table>
     <tr><td>Books</td><td>Full books, two sides to every entry, separate per institution; the accountant fills simple forms.</td></tr>
-    <tr><td>VAT</td><td>Kept out of both income and expenses. It waits in VAT owed and VAT to reclaim. If VAT on a purchase cannot be reclaimed, the tick is left off and the whole amount is the expense.</td></tr>
+    <tr><td>VAT</td><td><s>Kept out of both income and expenses.</s> Replaced on 18 December (above). It waits in VAT owed and VAT to reclaim. If VAT on a purchase cannot be reclaimed, the tick is left off and the whole amount is the expense.</td></tr>
     <tr><td>VAT on other income</td><td>A VAT tick, the same as on expenses. Ticked, the VAT goes to VAT owed.</td></tr>
     <tr><td>Fees recorded late</td><td>A fee recorded later, for a day already closed counts on the day it is recorded, marked "late".</td></tr>
     <tr><td>Salary</td><td>Counts in the month worked: September's salary is a September expense, even when it is paid on 1 October. Changed by the owner on 13 December, after the approval.</td></tr>
@@ -642,7 +654,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
 </div>
 
 <script>
-// The Add forms, in four groups: [name, what it is for, p (stands out) / s (second) / a (set apart), forms]. A form is
+// The Add forms, in five groups: [name, what it is for, p (stands out) / s (second) / a (set apart), forms]. A form is
 // [id, name, short hint, fields, where it went, where it came from, note, a second example in the same shape]. A field
 // is [label, value, kind]: sel (a picker), ro (filled by Raiz), ta (a long note), e (empty).
 var D = '14 Oct 2027', BANK = 'Bank — Example Bank', CASH = 'Cash in hand';
@@ -650,10 +662,10 @@ var CAT = 'Category · Fees, Others or one added in Setup';
 var GROUPS = [
   ['Income', 'Record money earned by the school', 'p', [
     ['income', 'Receive income', 'earned and paid to the school now',
-      [['Date', '16 Sep 2027'], [CAT, 'Others', 'sel'], ['Amount before VAT', '1,200.00'], ['☑ VAT applicable · 5%, can be corrected', '60.00'], ['Total received', '1,260.00', 'ro'], ['Received into', BANK, 'sel'], ['Note · required for Others', 'Hall hire for a community event', 'ta']],
+      [['Date', '16 Sep 2027'], [CAT, 'Others', 'sel'], ['Amount before VAT · or type the total', '1,200.00'], ['☑ VAT applicable · 5%, can be corrected', '60.00'], ['Total received, with VAT · or type this first', '1,260.00'], ['Received into', BANK, 'sel'], ['Note · required for Others', 'Hall hire for a community event', 'ta']],
       [[BANK, '1,260.00']], [['Others', '1,200.00'], ['VAT owed', '60.00']], 'Fees here means fees taken outside Raiz: they never reach a student’s fees in Fee collection.'],
     ['incomelater', 'Record income to collect later', 'earned, not yet paid to the school',
-      [['Customer', 'Community Club Example'], [CAT, 'Others', 'sel'], ['Date', '10 Oct 2027'], ['Due date', '25 Oct 2027'], ['Amount before VAT', '800.00'], ['☑ VAT applicable · 5%, can be corrected', '40.00'], ['Total to collect', '840.00', 'ro'], ['Note · required for Others', 'Hall hire, 10 October', 'ta']],
+      [['Customer', 'Community Club Example'], [CAT, 'Others', 'sel'], ['Date', '10 Oct 2027'], ['Due date', '25 Oct 2027'], ['Amount before VAT · or type the total', '800.00'], ['☑ VAT applicable · 5%, can be corrected', '40.00'], ['Total to collect, with VAT · or type this first', '840.00'], ['Note · required for Others', 'Hall hire, 10 October', 'ta']],
       [['Owed by Community Club Example', '840.00']], [['Others', '800.00'], ['VAT owed', '40.00']], 'Counts as income on its date. Not for fees a student owes: those stay in Fee collection.'],
     ['getowed', 'Receive income owed', 'a customer pays what they owe',
       [['Customer', 'Community Club Example', 'sel'], ['Open items', '☑ Hall hire, due 25 Oct · 840.00', 'ro'], ['Amount · all or part', '840.00'], ['Received into', BANK, 'sel'], ['Date', D]],
@@ -661,7 +673,7 @@ var GROUPS = [
   ['Expenses', 'Record school costs and purchases', 'p', [
     ['expense', 'Record an expense', 'bought now, paid by the school or by a person',
       [['Date', D], ['Category', 'Utilities - Printer', 'sel'], ['Particular', 'Printer toner'], ['Purchased from', 'Example Office Supplies'],
-       ['Paid by · a money account, or a person who used their own money', BANK, 'sel'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable · 5%, can be corrected to match the bill', '50.00'], ['Total', '1,050.00', 'ro'],
+       ['Paid by · a money account, or a person who used their own money', BANK, 'sel'], ['Amount before VAT · or type the total', '1,000.00'], ['☑ VAT applicable · 5%, can be corrected to match the bill', '50.00'], ['Total, with VAT · or type this first', '1,050.00'],
        ['Deduction · part of the bill not paid, with the reason', '50.00 · Discount at the till'], ['Extra charges · not on the bill, with the reason', '10.00 · Delivery'],
        ['Net expense · leaves the account', '1,010.00', 'ro'], ['Bill photo · optional, PDF, JPG or PNG under 2 MB', 'Choose file', 'e'], ['Note', '', 'ta']],
       [['Utilities - Printer', '960.00'], ['VAT to reclaim', '50.00']], [[BANK, '1,010.00']], '',
@@ -682,7 +694,7 @@ var GROUPS = [
       [['Person', 'Sara Example (staff)', 'sel'], ['The school owes them now ⚙', '200.00', 'ro'], ['Amount · not more than that', '200.00'], ['Paid from', CASH, 'sel'], ['Date', D]],
       [['Owed to Sara Example', '200.00']], [[CASH, '200.00']], 'The expense already counted on the day they bought it, with Record an expense, paid by them.'],
     ['supback', 'Get money back from a supplier', 'a refund or credit note from a supplier',
-      [['Supplier', 'Example Office Supplies', 'sel'], ['Expense category it comes off', 'Utilities - Printer', 'sel'], ['Amount before VAT', '200.00'], ['☑ VAT applicable · 5%', '10.00'], ['Total received', '210.00', 'ro'],
+      [['Supplier', 'Example Office Supplies', 'sel'], ['Expense category it comes off', 'Utilities - Printer', 'sel'], ['Amount before VAT · or type the total', '200.00'], ['☑ VAT applicable · 5%', '10.00'], ['Total received, with VAT · or type this first', '210.00'],
        ['Received into · a money account, or “Off an open bill of this supplier”', BANK, 'sel'], ['Date', D], ['Credit note photo · optional', 'Choose file', 'e'], ['Note', 'One toner returned unused', 'ta']],
       [[BANK, '210.00']], [['Utilities - Printer', '200.00'], ['VAT to reclaim', '10.00']], 'The opposite of Record an expense. Taken off an open bill, Bills owed: Example Office Supplies goes down in place of the bank, never by more than the bill has left.']]],
   ['Other transactions', 'Record transfers, deposits, and money lent and paid back', 's', [
@@ -710,6 +722,21 @@ var GROUPS = [
     ['forother', 'Pay for the other institution', 'one pays the other’s cost',
       [['For', 'Raiz Global', 'ro'], ['Their category', 'Cleaning Items', 'sel'], ['Particular', 'Cleaning items'], ['Purchased from', 'Example Cleaning Shop'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable', '50.00'], ['Paid from', BANK, 'sel'], ['Date', '11 Oct 2027']],
       [['Owed by Raiz Global', '1,050.00']], [[BANK, '1,050.00']], 'Raiz writes the other half in Raiz Global’s books ⚙: Cleaning Items 1,000.00 and VAT to reclaim 50.00, against Owed to Raiz Learning Centre 1,050.00. Raiz Global’s accountant sees it on their dashboard as “Entered by the other institution”, to check (A1). Refused if that month is closed in Raiz Global’s books.']]],
+  ['VAT', 'Settle VAT with the government, after the return is filed', 's', [
+    ['vatpay', 'Pay VAT to the government', 'the return says the school owes VAT',
+      [['Months it settles · tick any closed month not settled yet', '☑ Sep 2027   ☑ Oct 2027   ☑ Nov 2027   ☐ Dec 2027   · Jan 2028 is not closed yet', 'ta'],
+       ['VAT owed in those months ⚙', '21,960.00', 'ro'], ['VAT to reclaim in those months ⚙', '860.00', 'ro'], ['The books say to pay ⚙', '21,100.00', 'ro'],
+       ['Amount paid · typed as on the return', '21,150.00'], ['VAT difference ⚙ · paid more than the books say', '50.00', 'ro'],
+       ['Paid from', BANK, 'sel'], ['Date', '26 Jan 2028'], ['Return or payment receipt · optional', 'Choose file', 'e'], ['Note', 'Return for September to November 2027', 'ta']],
+      [['VAT owed · the three months, cleared', '21,960.00'], ['VAT difference', '50.00']], [['VAT to reclaim · the three months, cleared', '860.00'], [BANK, '21,150.00']],
+      'The ticked months are settled whole, whatever amount is typed: their VAT owed and VAT to reclaim go to 0.00, and each month can be settled only once. One month, a quarter or several quarters at once. The gap between the books and the amount typed is the <b>VAT difference</b>: an expense when more is paid, income when less. Including VAT, the whole 21,150.00 counts as an expense; without VAT only the 50.00 does. Only closed months can be ticked (A8), so nothing more with VAT can be dated in them. The opening VAT from Setup belongs to the first month.'],
+    ['vatback', 'Receive a VAT refund', 'the return says VAT comes back to the school',
+      [['Months it settles · tick any closed month not settled yet', '☑ Mar 2028   ☑ Apr 2028   ☑ May 2028   · Jun 2028 is not closed yet', 'ta'],
+       ['VAT owed in those months ⚙', '420.00', 'ro'], ['VAT to reclaim in those months ⚙', '1,570.00', 'ro'], ['The books say to receive ⚙', '1,150.00', 'ro'],
+       ['Amount received · typed as on the return', '1,150.00'], ['VAT difference ⚙', '0.00', 'ro'],
+       ['Received into', BANK, 'sel'], ['Date', '20 Jul 2028'], ['Return or bank advice · optional', 'Choose file', 'e'], ['Note', '', 'ta']],
+      [[BANK, '1,150.00'], ['VAT owed · the three months, cleared', '420.00']], [['VAT to reclaim · the three months, cleared', '1,570.00']],
+      'Including VAT, the 1,150.00 counts as income; without VAT it is not income, only VAT coming back. Typed more or less than the books say, the gap is the VAT difference, as on Pay VAT to the government. Reversing either entry on A3 frees its months to be settled again.']]],
   ['Accounting adjustments', 'Make manual changes to the books', 'a', [
     ['adjust', 'Make an adjustment entry', 'super admin only',
       [['Date · an open month only', D], ['Where it went', 'Furniture - Assets · 860.00', 'sel'], ['Where it came from', 'Office Items · 860.00', 'sel'], ['Note · required', 'September’s office items were a table; fixed for the outside accountant', 'ta']],

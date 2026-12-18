@@ -52,6 +52,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (v1.1) in parallel from the recorded decisions; the lead checked each report, fixed what they left (screens 0b and 11's
   shared programs and fixed months, HR's slips from before Raiz kept salaries, a move to complete on H1, Paid by in the
   requirements, My page's leave) and defined a term's start (audit §10.4 item 1).
+- **VAT in income and expenses (18 Dec, night)**: the client asked for income and expenses shown including VAT, with VAT
+  owed and VAT to reclaim kept as they are; the owner added a switch to Without VAT on each figure, a filter for expenses
+  with VAT, the VAT tick both ways, and the VAT payment or refund as its own group on Add, its months ticked one by one
+  and its amount typed as on the return. The lead checked it in the books' code (VAT lines sit apart today, the VAT
+  summary, a closed month refuses new entries) and wrote the engineering in remaining-portals §2.5 points 7 to 9:
+  the books stay without VAT and the figures add it back by entry; a settlement clears its months whole, the gap is a
+  VAT difference account; only closed months can be settled, once each. Drawn in Accounts v1.2 (A1, A2, A3, A9, A10, A11).
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

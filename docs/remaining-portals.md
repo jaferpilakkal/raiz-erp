@@ -306,7 +306,7 @@ are shown everywhere; the accounting group is shown only in the reports.
 | **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · Salaries to pay (one per salary run) · VAT owed |
 | **School's own money** | Opening balances · Profit kept from earlier years |
 | **Income** | Income categories, a list per institution like the expense categories: Fees and Others (a note is required) are Raiz's own, and more are added in Setup (the owner, 18 Dec 2026, overriding the client's "no more are added" of 11 Dec). Fees can be renamed but never switched off: Fee collection posts to it. |
-| **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short |
+| **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short · VAT difference (VAT paid or refunded, more or less than the books say, §2.5) |
 
 ### 2.4 Expense categories
 - **Per institution,** seeded from the client's list:
@@ -317,8 +317,8 @@ are shown everywhere; the accounting group is shown only in the reports.
   Utilities - Recharges · Utilities - Water & Electricity · Rent · Donation · Miscellaneous
 
 - **Raiz Global Expenses / Raiz Learning Centre Expenses** are replaced by "Owed by the other institution" (§2.7,
-  case 4; the owner, 13 Dec 2026). That leaves 25 categories from the client's list, plus the three Raiz needs: Card
-  and Nomod fees, Bank charges, Cash over/short.
+  case 4; the owner, 13 Dec 2026). That leaves 25 categories from the client's list, plus the four Raiz needs: Card
+  and Nomod fees, Bank charges, Cash over/short, VAT difference.
 - Electronics and Furniture stay expense categories: there is no fixed-asset register (§10). The outside accountant
   can spread a large one with an adjustment entry (§2.10).
 - The accountant can add and rename categories behind the 🔒 switch. One already used is switched off, never deleted.
@@ -328,17 +328,20 @@ Each is a plain form; the two sides Raiz writes are shown under it before saving
 
 The **Add** button groups the forms by what the accountant means to do (the owner, 18 Dec 2026, replacing Money out /
 Money in of 12 Dec; the way Zoho Books, Xero and QuickBooks put sales and expenses apart from other money). Income and
-Expenses come first and stand out; Other transactions are second; Accounting adjustments sit apart. Every form's name
+Expenses come first and stand out; Other transactions are second; VAT and Accounting adjustments sit apart (VAT in a
+group of its own, the client, 18 Dec 2026). Every form's name
 starts with a verb; its entries are listed under the name of what happened ("Pay a bill" makes "Bill paid"):
 Income received · Income to collect · Owed income received · Expense · Bill · Bill paid · Person repaid · Money back
 from supplier · Transfer · Money given to a person · Money back from a person · Deposit paid · Deposit back · Deposit
-taken · Deposit returned · Paid for the other institution · Adjustment entry, in the menu's order.
+taken · Deposit returned · Paid for the other institution · VAT paid · VAT refund received · Adjustment entry, in the
+menu's order.
 
 | Group | Forms |
 |---|---|
 | **Income** · money earned by the school | Receive income · Record income to collect later · Receive income owed |
 | **Expenses** · school costs and purchases | Record an expense · Record a bill to pay later · Pay a bill · Repay a person · Get money back from a supplier |
 | **Other transactions** · transfers, deposits, money lent and paid back | Transfer between accounts · Give money to a person · Get money back from a person · Pay a deposit · Get a deposit back · Take a deposit · Return a deposit · Pay for the other institution |
+| **VAT** · settling VAT with the government, after the return is filed | Pay VAT to the government · Receive a VAT refund |
 | **Accounting adjustments** · manual changes to the books | Make an adjustment entry (super admin only) |
 
 Not on Add, each on its own screen: settling a payout (On its way, §2.6), bank charges and interest (Month close, §2.9),
@@ -365,10 +368,17 @@ owner's drawings and owner's contribution; here it stays as Give money to a pers
 | **Take a deposit / Return a deposit** | A deposit the school is given by a vendor, a staff member or anyone else (the owner, 13 Dec 2026; none from parents): who gave it, what for, amount, account, date. Not income; sits in Deposits held until returned. Returning shows what is held, and the amount cannot be more. A deposit the school keeps is moved to Others by an adjustment entry (§2.10). |
 | **Pay for the other institution** | §2.7, case 4; the other institution's accountant sees it to check (audit DR-80). |
 | **Get money back from a supplier** | The supplier, the expense category it comes off, amount before VAT, VAT, a note and the credit note's photo; into a money account, or off an open bill of that supplier. The category and VAT to reclaim go down (the owner, 18 Dec 2026). |
+| **Pay VAT to the government / Receive a VAT refund** | After the return is filed outside Raiz (the client, 18 Dec 2026): the months it settles, ticked one by one from the closed months not settled yet (one month, a quarter, or several quarters at once); Raiz shows those months' VAT owed, VAT to reclaim and the difference; the amount paid or received is **typed as on the return**, whatever the books say; the account, the date, a note and the return's photo. The ticked months are settled whole: their VAT owed and VAT to reclaim go to nothing, and the gap between the books and the amount typed is the VAT difference (an expense when more is paid, income when less). Including VAT (§2.12), the payment counts as an expense and the refund as income; without VAT, only the VAT difference does. |
 | **Make an adjustment entry** | §2.10, super admin only. |
 
 Reverse (any entry made by hand: adds the opposite entry today, the original stays; entries made by Raiz are put right
 where they came from) is in Entries.
+
+**The VAT tick works both ways** (the client, 18 Dec 2026), on every form that has it (Record an expense, Record a bill to
+pay later, Receive income, Record income to collect later, Pay for the other institution, Get money back from a
+supplier): the accountant types the amount before VAT, and Raiz adds 5% for the total; or types the total with VAT, and
+Raiz works out the amount before VAT. The VAT can still be corrected to match the bill. On an expense the deduction and
+extra charges come after, as on the client's sheet.
 
 **How the build connects it (the lead, 18 Dec 2026, checked against the code).** Each form posts lines that add up to
 zero, and every debt is an open item paid off by its own form, as today; what the agreed menu changes underneath:
@@ -391,6 +401,23 @@ zero, and every debt is an open item paid off by its own form, as today; what th
    than the bill has left. It can be reversed like any form.
 6. **Unchanged:** Pay a bill, Repay a person, Receive income owed, the deposit and person forms, the transfer, Reverse
    (refused once something was paid against the entry), closed months, and who may make an adjustment entry.
+7. **Figures including VAT** (the client, 18 Dec 2026). The books stay as they are: each entry still puts its VAT in VAT
+   owed or VAT to reclaim, so both keep growing until a month is settled. The figures shown add the VAT back: an
+   entry's VAT lines count with that entry's one income or expense category (a fee with Fees, a refund with Refund, a
+   supplier's money back with its category). The sums read lines by entry, by category and month; the reports and
+   the dashboard sum by type today, and gain that join. An adjustment entry with VAT across several categories shows
+   its VAT on a line of its own; opening balances count in no income or expense. Including VAT, a VAT payment counts
+   as an expense and a VAT refund as income; without VAT, only their VAT difference does. The trial balance, the
+   balance sheet and the profit moved at year end are the books themselves: always without VAT.
+8. **The VAT tick both ways.** Typed from the total: before VAT = the total × 100 ÷ 105, rounded to the fils (halves up),
+   and VAT = the total less that, so the two always add up to the total typed. The server checks the same sum.
+9. **Settling VAT.** Two new kinds of entry and one table (a migration): each settlement names its months, and the
+   database lets a month be settled by one entry only, unless that entry is reversed (reversing frees its months). Only
+   closed months can be ticked, and a closed month takes nothing new (its trigger), so a settled month's VAT can never
+   change. The lines: VAT owed down by what those months owe, VAT to reclaim down by what they hold, the money
+   account by the amount typed, and the gap to VAT difference, a new account Raiz sets up for each institution (it can
+   be renamed, never switched off). The opening VAT from Setup counts in the first month. The VAT summary leaves out
+   settlement lines and shows which entry settled each month.
 
 ### 2.6 What Raiz posts by itself ⚙
 | Event | Entry |
@@ -497,20 +524,24 @@ after a set number of days (default 5).
 ### 2.12 Dashboard and reports
 - **Dashboard:** money in each account today; money on its way with days waiting; owed to and owed by the school
   (customers, suppliers, people, deposits, the other institution) with the late ones first; the day's, month's and year's
-  income and expenses with a chart; **Needs action:** advances to pay out, days not closed, To check items, payouts
+  income and expenses with a chart, each of income, expenses and what is left switched between **Including VAT** (the
+  default) and **Without VAT** (the client, 18 Dec 2026); VAT owed and VAT to reclaim not settled yet; **Needs action:** advances to pay out, days not closed, To check items, payouts
   waiting more than 5 days (in red), bills due within 7 days, people's balances open over 30 days, bank accounts not matched for last month, months not
   closed.
 - **Reports**, each for any dates and exported to Excel (recorded in the export log):
-  - profit and loss, by category and month;
+  - profit and loss, by category and month, including VAT by default or without VAT, with the VAT inside each shown
+    below it;
   - balance sheet (what the school has and owes on a date);
   - trial balance;
   - the book of any account (every line, with a running balance), including the cash book of each money account;
   - owed to and owed by the school, by age (under 30 days, 30–60, over 60);
-  - VAT summary: VAT owed on fees and other income against VAT to reclaim on bills, for whoever files the return;
+  - VAT summary: VAT owed on fees and other income against VAT to reclaim on bills, for whoever files the return, and
+    which months are settled;
   - day close history, with every difference and who closed the day.
 - **Combined:** the super admin can open every report for one institution or all together; combined figures leave
   out what the institutions owe each other.
-- **Filters:** dates, category, account, person, supplier.
+- **Filters:** dates, category, account, person, supplier; on Entries and the profit and loss, **VAT on the expense**:
+  All, With VAT (the tick was on) or No VAT (the client, 18 Dec 2026), the totals following it.
 
 ### 2.13 Who does what, setup and go-live
 - **Accountant and institution admin,** own institution: every form in §2.5 except adjustment entries; day close,
@@ -541,9 +572,10 @@ after a set number of days (default 5).
 5. **One institution paying for the other:** "Owed by the other institution", in place of the two categories (§2.4).
 6. **Waiting card or Nomod money** turns red after 5 days (§2.12).
 7. **Petty cash:** no box at the start; the super admin adds one when needed (§2.7, case 5).
-8. **VAT stays out of both income and expenses** (confirmed 13 Dec): fees count before VAT, expenses less the VAT that
-   can be reclaimed; the VAT sits in VAT owed and VAT to reclaim until it is settled with the government. Both
-   institutions are registered for VAT.
+8. **Income and expenses are shown including VAT** (the client, 18 Dec 2026, replacing "VAT stays out" of 13 Dec):
+   income is the money received and expenses the money spent, VAT included, and profit follows; each figure can be
+   switched to without VAT. The VAT still sits in VAT owed and VAT to reclaim until the months are settled with Pay
+   VAT to the government or Receive a VAT refund (§2.5). Both institutions are registered for VAT.
 9. **No check of the legal limit on salary deductions** (§3.6): Raiz does not warn HR above 50% of a month's pay and has
    no consent tick. HR watches both.
 10. **VAT on other income:** the same VAT tick as on expenses (§2.5).

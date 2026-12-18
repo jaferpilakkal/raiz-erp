@@ -87,11 +87,11 @@ super admin.
   employment and keeps the history (the client and the owner, 18 Dec 2026; ADR-049). They may hold roles in either institution or both.
 - **Adding someone to staff** is HR's or the super admin's, and asks for no role. Without a role a person has no login
   unless HR invites them to one, which opens only My page (ADR-049).
-- **A login belongs to the person,** never to an institution, and is shown in the staff record's Access part (ADR-049).
+- **A login belongs to the person,** never to an institution, and is shown in the staff record's Login and roles part (ADR-049).
   Roles are given there, per institution, by the same people who may give them today (ADR-040): the super admin, and the
   institution admin in their own institution. Many people can hold the same role, and one person can hold several.
   Giving a first role emails the person an invitation.
-- **Teacher is a role like the others.** It can be given in two places, with the same result: in the Access part, or by
+- **Teacher is a role like the others.** It can be given in two places, with the same result: in the Login and roles part, or by
   the coordinator adding the person to the teachers list (§4.1); either way the role is given in that institution. A job
   title such as "Teacher, Science" gives no role.
 - **Every login belongs to a staff record.** A database rule enforces it. The super admin (the developer's account)
@@ -354,11 +354,11 @@ owner's drawings and owner's contribution; here it stays as Give money to a pers
 
 | Form | What it records |
 |---|---|
-| **Record an expense** | Date · particular · purchased from · category · paid by (a money account, or a person who paid with their own money: what they owe the school is taken off first, the rest goes to Owed to that person; the owner, 18 Dec 2026) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
+| **Record an expense** | Date · particular · purchased from · category · paid by (a money account, or a person who paid with their own money: what they owe the school from Give money to a person is taken off first, never a salary advance or an opening debt, and the rest goes to Owed to that person; the owner, 18 Dec 2026) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
 | **Record a bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid by". The expense counts on the bill date; the bill sits in Bills owed. |
 | **Pay a bill** | One or more open bills of a supplier, the amount (all or part), the account and date. |
 | **Receive income** | Date · income category · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT owed) · received into · note (required for Others; Fees means fees taken outside Raiz, which never reach the student's fees). |
-| **Record income to collect later** | Customer, income category, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income, before VAT, on the date; the total with VAT sits in Owed by customers. |
+| **Record income to collect later** | Customer, income category, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income on its date; the total with VAT sits in Owed by customers. |
 | **Receive income owed** | One or more open items of a customer, the amount, the account and date. |
 | **Transfer between accounts** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. Also to the other institution, to settle what is owed between them (§2.7, case 4). |
 | **Give money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from and the date. An advance is never an expense: the expense is the month's pay before the advance comes off, when the month is paid. |
@@ -530,7 +530,7 @@ after a set number of days (default 5).
   income and expenses with a chart, each of income, expenses and what is left switched between **Including VAT** (the
   default) and **Without VAT** (the client, 18 Dec 2026); VAT owed and VAT to reclaim not settled yet; **Needs action:** advances to pay out, days not closed, To check items, payouts
   waiting more than 5 days (in red), bills due within 7 days, people's balances open over 30 days, bank accounts not matched for last month, months not
-  closed.
+  closed, and entries the other institution made in these books, to check.
 - **Reports**, each for any dates and exported to Excel (recorded in the export log):
   - profit and loss, by category and month, including VAT by default or without VAT, with the VAT inside each shown
     below it;
@@ -550,7 +550,7 @@ after a set number of days (default 5).
 - **Accountant and institution admin,** own institution: every form in §2.5 except adjustment entries; day close,
   bank match, month close; reports; add, rename and switch off categories, customers and suppliers.
 - **Super admin:** all of that in both institutions, plus setup (money accounts, petty-cash boxes, directors by name,
-  the go-live date, opening balances) and adjustment entries.
+  the go-live date, the financial year's start, opening balances) and adjustment entries.
 - **HR:** posts salary only through Finalize and Paid (§3.6). **Collectors** take fees in Fee collection as today and see their
   own flags. Others: no access.
 - **Go-live, per institution:** the super admin sets a go-live date and enters the opening balances on it: each money
@@ -600,12 +600,12 @@ HR's model, simplified.
 ### 3.2 The staff record
 
 > Since ADR-049 (18 Dec 2026) these details split between the person (name, Emirates ID, passport, photo, contact, IBAN)
-> and the employment at each institution (employer, job, contract, ministry number, visa, work permit, salary): audit
-> §10.4 item 4.
+> and the employment, one at a time (employer, job, contract, ministry number, visa, work permit, salary): audit
+> §10.4 item 4. The employer is the institution whose HR adds the employment, never chosen.
 
 | Detail | Required? |
 |---|---|
-| Full name, job title, department, employed by (institution), joining date | required |
+| Full name, job title, department, joining date (the employer is the institution whose HR adds them) | required |
 | Date of birth, gender, nationality, mobile | required |
 | Email | required for a login |
 | Emergency contact number | required |
@@ -632,7 +632,7 @@ records the leave taken; it does not apply the UAE sick-leave pay steps by itsel
 day is paid in full, probation included (owner, 13 Dec 2026).
 
 ### 3.5 Removing a staff member (leaving)
-- HR records the **last working day** and the **reason** (resigned, contract ended, terminated).
+- HR records the **last working day** and the **reason** (resigned, contract ended, terminated, moves to the other institution).
 - The employment ends after that day and the person becomes inactive, unless they move to the other institution, which
   starts a new employment (§1.2, ADR-049).
 - **Their last salary can be finalized on its own** (the owner, 13 Dec 2026), without waiting for the month: the days

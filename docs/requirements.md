@@ -46,6 +46,12 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 ## 4. Confirmed requirements by area
 
 ### 4.1 Organisation
+> **Changing (screen 10 v1.1, drawn 18 Dec 2026, to approve; ADR-048):** each institution keeps its own programs,
+> grades, academic years (dates, terms' starts, billed months, open to the parent form), next grade and transport areas.
+> Where this document says otherwise (a global program catalogue, "KG-1 means KG-1 everywhere", a fixed ten months,
+> April to March, one list of areas, one admission format to start), the drawing wins; the plan of stage 1 rewrites
+> these parts.
+
 - Hierarchy: Institution → Program → Grade → Division (class) → Student.
 - **Programs are a global catalogue** linked many-to-many to institutions. No "shared/specific" flag; the link decides.
   Today: Raiz Global ↔ Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) ↔ Raiz Junior Scholar (GRADE-1 … 9).

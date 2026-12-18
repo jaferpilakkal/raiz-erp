@@ -59,6 +59,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   summary, a closed month refuses new entries) and wrote the engineering in remaining-portals §2.5 points 7 to 9:
   the books stay without VAT and the figures add it back by entry; a settlement clears its months whole, the gap is a
   VAT difference account; only closed months can be settled, once each. Drawn in Accounts v1.2 (A1, A2, A3, A9, A10, A11).
+- **Final check of the three drawings (18 Dec, night)**: before approving, the owner asked for one. Three fresh reviewers
+  each held one drawing against the settled list and the docs; the lead checked every finding in the files. Fixed: the
+  admission drawing's screen 0b still showed one program catalogue and one role per user, the year rows tagged next year
+  current, the term-start rule and the year the parent form offers were not drawn, "× 10" read as a rule, the open-years
+  rule for new versions stopped at screen 10, and Raiz Global's numbers used Raiz Learning Centre's format; HR's Add staff
+  let HR choose the employer, leaving did not end roles, a teacher's leave entered where they teach was not drawn, the
+  slip was not in the 15 Dec layout, and H14 missed three changes; Accounts' bill and other-institution forms lacked the
+  VAT tick both ways, Setup lacked the financial year, and a few lines were stale. New, by the lead: each year has a tick
+  "open to the parent form" (audit §10.4 item 14); the financial year is a per-institution setting (DR-81). The docs
+  that disagreed were aligned; `requirements.md` §4.1 points at screen 10 v1.1 until stage 1 rewrites it.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

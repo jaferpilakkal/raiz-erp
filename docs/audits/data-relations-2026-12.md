@@ -946,7 +946,10 @@ institution (`lib/workflows/hr/start.ts:51`), and choosing "none" leaves the ina
 (`lib/fees/terms.ts:198-206`), the books' financial year from 1 April (`lib/books/dates.ts:15`), one mailbox and reply-to
 for both (`lib/env.ts:18`, `lib/email/mailer.ts:40-43`), and the same default admission number format, so both draw one
 series (`lib/db/review.ts:97-127`). *Fix:* per-institution settings when they first differ; refuse an identical admission
-format, as receipt formats are refused today; a second mailbox when the client has one.
+format, as receipt formats are refused today; a second mailbox when the client has one. *Decided (18 Dec 2026):* the
+books' financial year is a setting per institution in Accounts Setup, 1 April by default (§10.4 item 1); the admission
+format is each institution's own and an identical one is refused; the sibling discount, the VAT rate and the mailbox
+stay held once until the two first differ.
 
 **DR-82 · The ADR-049 split leaves some staff details unplaced.** The ministry number and IBAN (`hr.ts:120-121`), a visa and
 work permit (issued per employer, `staff_file`), the expiry mails (`staff_expiry_mail` is keyed on the staff record, so
@@ -1116,8 +1119,10 @@ What the answers left for a builder to guess, settled here so the plan does not 
    the next time its office saves that child.
 4. **Staff details (ADR-049, DR-02, DR-19, DR-82).** The person: name, Emirates ID, passport, photo, contact, IBAN (not
    unique). The employment: job, contract, ministry number, visa, work permit, salary, leave applied, warnings,
-   appraisals, expiry mails. Either employing HR may correct the person; the change log shows who. Add staff finds an
-   existing person by Emirates ID and adds an employment; the other institution's employment stays hidden.
+   appraisals, expiry mails. The HR of the person's current employment corrects the person; the change log shows who.
+   Add staff finds an existing person by Emirates ID or name: one employed now by the other institution is not added
+   (a move starts there, H5), one who has left gets a new employment. It shows only whether and where the person is
+   employed, or when they left; nothing else of the other institution's record.
 5. **Leave and appraisal across institutions (DR-04).** A leave belongs to the person's current employment and counts
    its institution's holidays; HR enters any leave and the coordinator or institution admin where the person
    teaches enters a teacher's, as drawn; the employing HR verifies it; a coordinator where the person teaches
@@ -1138,7 +1143,11 @@ What the answers left for a builder to guess, settled here so the plan does not 
     siblings with different emails have a login each, and the office can add a child to a login.
 12. **Pick-up pin (Q15, DR-57).** Until the coordinator verifies it, the bus list marks the pin not verified.
 13. **A move between the institutions (DR-01).** The login stays; the old institution's roles are taken off unless its
-    admin keeps them, so a teacher who moves does not stay the old institution's teacher by accident.
+    admin keeps them, so a teacher who moves does not stay the old institution's teacher by accident. Leaving Raiz ends
+    every role and the login.
+14. **The year the parent form offers (DR-08).** Each academic year has a tick, open to the parent form (screen 10, v1.1):
+    the form offers the chosen institution's open years, so a family applies for next year while this one runs; with
+    two open, the parent picks one. The dashboard and the lists read the year that contains today.
 
 ### 10.5 New questions, 18 Dec 2026
 

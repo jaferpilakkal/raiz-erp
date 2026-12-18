@@ -281,45 +281,46 @@ ul.tight li{margin-bottom:3px}
   Every section shows as a read-only record with a small <span class="lock" style="float:none">🔒<span class="sw"></span></span>
   switch in its corner. There are no “edit” buttons or wording anywhere. Switching it on asks once to confirm, records who
   unlocked it, and the section relocks on save or when you leave. Every change is logged, and any document that prints the
-  changed detail regenerates as a new version, keeping the old one.</div>
+  changed detail regenerates as a new version, keeping the old one: only that institution's documents of open years;
+  closed years stay as issued (v1.1, Q17).</div>
 </section>
 
 <!-- ============ 0b MODEL ============ -->
 <section class="screen" id="model">
   <div class="crumb">Overview</div>
   <h2 class="shead">Organisation hierarchy &amp; data model</h2>
-  <p class="sdesc">Institution → program → grade → class (division) → student, from <b>Raiz ERP Start</b>. Programs are
-  a global catalogue linked to any institution. <b>Fees belong to an institution and an academic year.</b></p>
+  <p class="sdesc">Institution → program → grade → class (division) → student, from <b>Raiz ERP Start</b>. Each institution
+  keeps its own programs, grades, academic years and areas (v1.1, ADR-048). <b>Fees belong to an institution and an academic year.</b></p>
 
   <div class="cols c21">
     <div>
-      <div class="box" style="margin-bottom:15px"><h4>Hierarchy <span class="r">program catalogue + per-centre links</span></h4>
-<pre class="tree">PROGRAM CATALOGUE          created once · link to any institution
-├── Raiz Buds ............. PRE-KG · KG-1 · KG-2
-└── Raiz Junior Scholar ... GRADE-1 … GRADE-9
-
-INSTITUTIONS               each with its own fees per academic year
+      <div class="box" style="margin-bottom:15px"><h4>Hierarchy <span class="r">each institution its own (v1.1)</span></h4>
+<pre class="tree">INSTITUTIONS               each with its own programs, grades, years,
+│                          areas and fees per academic year
 ├── Raiz Global
-│   └── ▸ Raiz Buds
+│   └── Raiz Buds ........ PRE-KG · KG-1 · KG-2
 │         └── Grade · KG-1 ──── Division ──── Student
 └── Raiz Learning Centre (main)
-    └── ▸ Raiz Junior Scholar
+    └── Raiz Junior Scholar ... GRADE-1 … GRADE-9
           └── Grade · GRADE-7 ── Division ── Student
 
-A new centre links ▸ existing programs, or a brand-new one.
-Nothing is marked "shared" or "specific". The link decides.</pre>
+A new centre adds its own programs; a name may repeat
+at the other. Changing one never touches the other.</pre>
       </div>
 
       <div class="box"><h4>Core entities</h4>
         <table>
           <tr><th>Entity</th><th>Key fields</th></tr>
           <tr><td><b>Institution</b></td><td>name, trade licence, logo, letterhead, address</td></tr>
-          <tr><td><b>Program</b></td><td>name, grade set: one institution's own (v1.1, ADR-048)</td></tr>
+          <tr><td><b>Program</b></td><td>institution, name, grade set: one institution's own (v1.1, ADR-048)</td></tr>
           <tr><td><b>InstitutionProgram</b></td><td>replaced in v1.1: each program belongs to one institution</td></tr>
           <tr><td><b>Grade</b></td><td>name, program, sequence</td></tr>
+          <tr><td><b>NextGrade</b></td><td>institution, grade → a grade at any institution, or leaves (Alumni) (v1.1)</td></tr>
+          <tr><td><b>AcademicYear</b></td><td>institution, label, first and last day, terms' start dates, billed months, open to the parent form (v1.1)</td></tr>
+          <tr><td><b>Area</b></td><td>institution, name; its price is a TransportZone (v1.1)</td></tr>
           <tr><td><b>Division</b></td><td>institution, grade, year, name (7-A), class teacher, capacity</td></tr>
-          <tr><td><b>User</b></td><td>name, login, <b>one role</b></td></tr>
-          <tr><td><b>StaffAccess</b></td><td>user × institution: one by default, super admin can add more</td></tr>
+          <tr><td><b>User</b></td><td>name, login: one optional login per person (ADR-049)</td></tr>
+          <tr><td><b>StaffAccess</b></td><td>user × institution → a role there (roles per institution, ADR-040, ADR-049)</td></tr>
           <tr><td><b>Application</b></td><td>the form fields + admission type (new / re-registration) + sibling claim + transport opt-in + status</td></tr>
           <tr><td><b>Student</b></td><td>admission no., name, DOB, Emirates ID, guardians, area, photo, status (Active / Withdrawn / Alumni)</td></tr>
           <tr><td><b>Enrolment</b></td><td>student × academic year → institution, program, grade, division, admission type, sibling discount (verified by, elder sibling), officer discount (type, percent, flat), fee plan, status</td></tr>
@@ -336,7 +337,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
     <div>
       <div class="box" style="margin-bottom:15px"><h4>Keyed by</h4>
         <table>
-          <tr><td>Grade list</td><td>Program: KG-1 means KG-1 everywhere</td></tr>
+          <tr><td>Programs, grades, years, areas, next grade</td><td><b>Institution</b>: a name may repeat at the other (v1.1)</td></tr>
           <tr><td>Tuition, fee types, transport</td><td><b>Institution + academic year</b> (+ grade)</td></tr>
           <tr><td>Divisions</td><td>Institution + grade + year</td></tr>
           <tr><td>Staff access</td><td>User × institution</td></tr>
@@ -348,7 +349,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
       <div class="box" style="margin-bottom:15px"><h4>Admission number</h4>
         <p class="small" style="margin:0">Entered by the officer. A re-registering student keeps the number they already
         have (e.g. <code>RZ-2024-118</code>); a new admission is offered the next free one
-        (<code>RZ-2027-NNN</code>). Duplicates are blocked, the one hard stop in Phase 1.</p>
+        in its institution's own format (<code>RZ-2027-NNN</code> at Raiz Learning Centre, <code>RZG-2027-NNN</code> at Raiz Global). Duplicates are blocked, the one hard stop in Phase 1.</p>
       </div>
 
       <div class="box"><h4>Why Student ≠ Enrolment</h4>
@@ -577,7 +578,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
   <div class="note"><b>Changes from the current Google Form, kept to the minimum.</b>
     <ul>
       <li><b>Added:</b> admission type, elder-sibling question, student photo (the letter and ID card both print one).</li>
-      <li><b>Area</b> is a dropdown of the priced zones, asked of everyone; the current form only asks it when transport is yes.</li>
+      <li><b>Area</b> is a dropdown of the chosen institution's priced zones, asked of everyone; the current form only asks it when transport is yes.</li>
       <li><b>Phone numbers</b> are typed fields with a country code. The current sheet has one stored as <code>569,678,607,055,511,000</code>.</li>
     </ul></div>
 </section>
@@ -614,7 +615,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
         <tr><td>☐</td><td>RZ-2024-118</td><td><b>Aisha Rahman</b></td><td>Raiz LC</td><td><span class="tag">Re-reg</span></td>
             <td>GRADE-7</td><td><span class="tag g">Verified</span></td><td>Baniyas · 330</td>
             <td><span class="tag g">Approved</span></td><td><button class="btn sm">Open</button></td></tr>
-        <tr><td>☐</td><td>RZ-2025-067</td><td><b>Riya Menon</b></td><td>Raiz Global</td><td><span class="tag">Re-reg</span></td>
+        <tr><td>☐</td><td>RZG-2025-067</td><td><b>Riya Menon</b></td><td>Raiz Global</td><td><span class="tag">Re-reg</span></td>
             <td>KG-2</td><td><span class="tag y">Claimed</span></td><td>—</td>
             <td><span class="tag">Submitted</span></td><td><button class="btn sm p">Review</button></td></tr>
         <tr><td>☐</td><td><span class="small">—</span></td><td><b>Mohammed Ayaan Khan</b></td><td>Raiz LC</td><td><span class="tag">New</span></td>
@@ -623,7 +624,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
         <tr><td>☐</td><td><span class="small">—</span></td><td><b>Sara Thomas</b></td><td>Raiz LC</td><td><span class="tag">New</span></td>
             <td>GRADE-1</td><td>—</td><td>—</td>
             <td><span class="tag">Submitted</span></td><td><button class="btn sm p">Review</button></td></tr>
-        <tr><td>☐</td><td>RZ-2027-007</td><td><b>Daniel Joseph</b></td><td>Raiz Global</td><td><span class="tag">New</span></td>
+        <tr><td>☐</td><td>RZG-2027-007</td><td><b>Daniel Joseph</b></td><td>Raiz Global</td><td><span class="tag">New</span></td>
             <td>KG-1</td><td>—</td><td>Al Wathba · 380</td>
             <td><span class="tag k">Enrolled</span></td><td><button class="btn sm">Open</button></td></tr>
       </table>
@@ -758,7 +759,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
           <li>No “edit” buttons or wording anywhere. The only sign is the small switch in a section's corner.</li>
           <li>Switching it on asks once: “Unlock this section? Changes are recorded with your name.”</li>
           <li>It relocks on Save, Cancel, or leaving the screen.</li>
-          <li>Every change is logged with old and new values; documents that print the detail regenerate.</li>
+          <li>Every change is logged with old and new values; documents that print the detail regenerate (that institution's open years only).</li>
         </ul>
       </div>
     </div>
@@ -814,7 +815,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
             </table>
             <p class="small" style="margin:9px 0 0">When switched on, each amount becomes a box (tuition included), a ✕ appears on
             every line except tuition, and <b>+ Add fee</b> appears for a fee type or a one-off, charged one-time or monthly
-            (× 10). A line that differs from the structure shows its standard amount in grey, for staff only; the letter just
+            (× the year's billed months). A line that differs from the structure shows its standard amount in grey, for staff only; the letter just
             prints the figure.</p>
           </div>
 
@@ -950,8 +951,8 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
         </ul>
       </div>
 
-      <div class="auto-b"><b>⚙ Regenerates itself.</b> If any printed detail or fee changes after approval, the letter
-      is regenerated as v2 and v1 is kept in the history.</div>
+      <div class="auto-b"><b>⚙ Regenerates itself.</b> If any printed detail or fee changes after approval, while its year is
+      open, the letter is regenerated as v2 and v1 is kept in the history.</div>
     </div>
   </div>
 </section>
@@ -1074,7 +1075,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
       </div>
       <div class="auto-b" style="margin:0"><b>⚙ Kept current automatically.</b> A card generated without a photo shows a
       placeholder and regenerates when the photo is uploaded. Changing a printed detail (name, division, parent, area)
-      regenerates the card too.</div>
+      regenerates the card too, while its year is open.</div>
     </div>
   </div>
 </section>
@@ -1108,12 +1109,14 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
           <div class="row r2">
             <div class="fld"><label>Short code</label><div class="val">RZG</div></div>
             <div class="fld"><label>Trade licence no.</label><div class="val">—</div></div></div>
-          <div class="fld"><label>Phone number</label><div class="val">+971 50 000 0101</div></div>
+          <div class="row r2">
+            <div class="fld"><label>Admission number format</label><div class="val">RZG-{YYYY}-{NNN} · starts at 001</div></div>
+            <div class="fld"><label>Phone number</label><div class="val">+971 50 000 0101</div></div></div>
           <div class="row r2">
             <div class="fld"><label>Logo</label><div class="ph" style="height:40px">logo</div></div>
             <div class="fld"><label>Letterhead</label><div class="ph" style="height:40px">letterhead</div></div></div>
           <p class="small" style="margin:0">Its numbers are its own: its admission number format, never the same as the
-          other institution's, and, with Fee collection, receipt and credit-note series by its own year.</p>
+          other institution's, and, with Fee collection, receipt and credit-note series by the year the money is received.</p>
         </div>
       </div>
 
@@ -1142,9 +1145,9 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
 
       <div class="box" style="margin-bottom:13px"><h4>Academic years · Raiz Global <span class="lock">🔒<span class="sw"></span></span></h4>
         <table>
-          <tr><th>Year</th><th>First day</th><th>Last day</th><th>Terms start</th><th>Billed months</th><th></th></tr>
-          <tr><td><b>2027–2028</b></td><td>1 Apr 2027</td><td>31 Mar 2028</td><td>1 Apr · 1 Sep · 1 Jan</td><td>10 · Apr–Jun, Sep–Mar</td><td><span class="tag g">Current</span></td></tr>
-          <tr><td><b>2028–2029</b></td><td>1 Apr 2028</td><td>31 Mar 2029</td><td>1 Apr · 1 Sep · 1 Jan</td><td>10 · Apr–Jun, Sep–Mar</td><td><span class="tag">Next</span></td></tr>
+          <tr><th>Year</th><th>First day</th><th>Last day</th><th>Terms start</th><th>Billed months</th><th>Parent form</th><th></th></tr>
+          <tr><td><b>2026–2027</b></td><td>1 Apr 2026</td><td>31 Mar 2027</td><td>1 Apr · 1 Sep · 1 Jan</td><td>10 · Apr–Jun, Sep–Mar</td><td class="small">closed</td><td><span class="tag g">Current</span></td></tr>
+          <tr><td><b>2027–2028</b></td><td>1 Apr 2027</td><td>31 Mar 2028</td><td>1 Apr · 1 Sep · 1 Jan</td><td>10 · Apr–Jun, Sep–Mar</td><td>☑ open</td><td><span class="tag">Next</span></td></tr>
         </table>
         <div class="fld" style="margin:11px 0 0"><label>Billed months · 2027–2028</label>
           <div class="val">☑ Apr &nbsp; ☑ May &nbsp; ☑ Jun &nbsp; ☐ Jul &nbsp; ☐ Aug &nbsp; ☑ Sep &nbsp; ☑ Oct &nbsp; ☑ Nov &nbsp; ☑ Dec &nbsp; ☑ Jan &nbsp; ☑ Feb &nbsp; ☑ Mar</div></div>
@@ -1154,6 +1157,10 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
           itself on its first day; nothing to switch.</li>
           <li>Any first and last day, any billed months; this institution's years never overlap. Months, terms, due dates
           and the receipt series come from them.</li>
+          <li>A term starts on its first billed month (Term 2 on 1 September here); the months between terms count to the
+          next term (July and August to Term 2).</li>
+          <li><b>Parent form:</b> the form offers this institution's years ticked open, so a family applies for next year
+          while this one runs; with two open, the parent picks one.</li>
           <li>A change is refused only when it would move a billed month that already has a payment or a tick.</li>
         </ul>
       </div>
@@ -1213,13 +1220,13 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
             <tr><td>Books &amp; activity</td><td class="small">One-time</td><td class="small">All students</td></tr>
             <tr><td>Uniform</td><td class="small">One-time</td><td class="small">All students</td></tr>
             <tr><td>Exam fee <span class="tag">example</span></td><td class="small">One-time</td><td class="small">All students in the grade</td></tr>
-            <tr><td>Robotics club <span class="tag">example</span></td><td class="small">Monthly × 10</td><td class="small">Selected students</td></tr>
+            <tr><td>Robotics club <span class="tag">example</span></td><td class="small">Monthly</td><td class="small">Selected students</td></tr>
             <tr><td><b>Tuition</b></td><td class="small">3 terms</td><td class="small">All · the only fee discounts touch</td></tr>
-            <tr><td><b>Transportation</b></td><td class="small">Monthly × 10</td><td class="small">Students who opt in</td></tr>
+            <tr><td><b>Transportation</b></td><td class="small">Monthly</td><td class="small">Students who opt in</td></tr>
           </table>
           <div class="box" style="margin-top:11px;background:var(--panel)"><h4>+ New fee type</h4>
             <div class="fld"><label>Name</label><div class="inp e">e.g. Lab fee</div></div>
-            <div class="fld"><label>Charged</label><div class="radio"><span class="on">One-time</span><span>Monthly (× 10)</span></div></div>
+            <div class="fld"><label>Charged</label><div class="radio"><span class="on">One-time</span><span>Monthly</span></div></div>
             <div class="fld"><label>Applies to</label><div class="radio"><span class="on">All students in the grade</span><span>Selected students only (officer adds it to a student's fees)</span></div></div>
             <p class="small" style="margin:0">It appears as a new column above; enter an amount for each grade it applies to.</p>
           </div>
@@ -1227,14 +1234,14 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
 
         <div class="box"><h4>Fee rules <span class="lock">🔒<span class="sw"></span></span></h4>
           <table>
-            <tr><td><b>Year</b></td><td>Its billed months, set per institution and year (screen 10, v1.1); today 10: Term 1 = 3, Term 2 = 4, Term 3 = 3</td></tr>
+            <tr><td><b>Year</b></td><td>Its billed months, set per institution and year (screen 10, v1.1); today 10: Term 1 = 3, Term 2 = 4, Term 3 = 3. A term starts on its first billed month; the months between terms count to the next (July and August to Term 2)</td></tr>
             <tr><td><b>Terms</b></td><td>30% · 40% · 30% of tuition. Terms 1 and 2 round to whole dirhams; Term 3 takes the remainder</td></tr>
             <tr><td><b>Registration</b></td><td>New admissions only; 0 for re-registration</td></tr>
             <tr><td><b>Discounts</b></td><td><b>Tuition only.</b> Every other fee is always the standard amount</td></tr>
             <tr><td><b>Sibling</b></td><td>10%, when an elder sibling is active at any Raiz institution; officer verifies</td></tr>
             <tr><td><b>Officer discount</b></td><td>Percent added to the sibling percent, then flat amount off tuition, split 30/40/30<br>
               <span class="small">6,300 × 85% − 100 = 5,255</span></td></tr>
-            <tr><td><b>Monthly fees</b></td><td>× 10: transport and monthly fee types</td></tr>
+            <tr><td><b>Monthly fees</b></td><td>× the year's billed months (10 today): transport and monthly fee types</td></tr>
             <tr><td><b>Rounding</b></td><td>Whole dirhams everywhere, no fils</td></tr>
             <tr><td><b>Changes</b></td><td>Apply to forms not yet approved, except lines an officer has changed for that student. Approved students keep their fee and letter</td></tr>
           </table>
@@ -1244,7 +1251,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
       <div class="cols c2">
         <div class="box"><h4>Transport zones · Raiz Learning Centre <span class="lock">🔒<span class="sw"></span></span></h4>
           <table>
-            <tr><th>Area</th><th class="n">Per month</th><th class="n">Per year (×10)</th></tr>
+            <tr><th>Area</th><th class="n">Per month</th><th class="n">Per year (× 10 billed months)</th></tr>
             <tr><td>Baniyas</td><td class="n">330</td><td class="n">3,300</td></tr>
             <tr><td>Al Wathba</td><td class="n">380</td><td class="n">3,800</td></tr>
             <tr><td>Shawamekh</td><td class="n">380</td><td class="n">3,800</td></tr>
@@ -1289,7 +1296,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
       <table>
         <tr><th>Adm. no.</th><th>Student</th><th>Institution</th><th>Grade · division</th><th>Type</th><th class="n">Fee</th><th>Enrolment</th><th>Student</th><th></th></tr>
         <tr><td>RZ-2024-118</td><td><b>Aisha Rahman</b></td><td>Raiz LC</td><td>GRADE-7 · 7-A</td><td>Re-reg</td><td class="n">9,655<span class="std">discount · differs from standard</span></td><td><span class="tag k">Enrolled</span></td><td><span class="tag g">Active</span></td><td><button class="btn sm">Open</button></td></tr>
-        <tr><td>RZ-2027-007</td><td><b>Daniel Joseph</b></td><td>Raiz Global</td><td>KG-1 · A</td><td>New</td><td class="n">10,700</td><td><span class="tag k">Enrolled</span></td><td><span class="tag g">Active</span></td><td><button class="btn sm">Open</button></td></tr>
+        <tr><td>RZG-2027-007</td><td><b>Daniel Joseph</b></td><td>Raiz Global</td><td>KG-1 · A</td><td>New</td><td class="n">10,700</td><td><span class="tag k">Enrolled</span></td><td><span class="tag g">Active</span></td><td><button class="btn sm">Open</button></td></tr>
         <tr><td>RZ-2024-102</td><td><b>Hannah George</b></td><td>Raiz LC</td><td>GRADE-7 · <span class="tag y">none</span></td><td>Re-reg</td><td class="n">7,250</td><td><span class="tag g">Approved</span></td><td><span class="tag g">Active</span></td><td><button class="btn sm">Open</button></td></tr>
       </table>
 
@@ -1330,7 +1337,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
 <section class="screen" id="slices">
   <div class="crumb">Build</div>
   <h2 class="shead">Decisions, slices &amp; assumptions</h2>
-  <p class="sdesc"><b>v1.0, final for Phase 1.</b> Everything agreed, and how Phase 1 gets built. Deferred items live in
+  <p class="sdesc"><b>v1.0, final for Phase 1; screen 10 v1.1 (18 Dec 2026) is to approve, its changes listed first.</b> Everything agreed, and how Phase 1 gets built. Deferred items live in
   <b>docs/deferred-items.md</b>, not here.</p>
 
   <div class="box am" style="margin-bottom:16px"><h4>Changed on 18 December 2026 · v1.1, to approve <span class="r">ADR-048: the two institutions are separate in everything</span></h4>
@@ -1339,10 +1346,10 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
       <tr><td><b>Institutions apart</b></td><td>Screen 10 shows one institution at a time, and all it keeps is its own. Where both hold the same today, each keeps a copy; changing one never changes the other.</td></tr>
       <tr><td><b>Programs &amp; grades</b></td><td>Each institution keeps its own (DR-78). Replaces “Programs: Global catalogue” in the decision log.</td></tr>
       <tr><td><b>Transport areas</b></td><td>Each institution keeps its own list; the parent form offers only the chosen institution's areas (DR-78).</td></tr>
-      <tr><td><b>Academic years</b></td><td>Per institution: any first and last day, terms' start dates and billed months (today Apr–Jun, Sep–Mar), changeable unless a billed month with a payment or a tick would move (Q10, DR-22). Replaces the “Months” assumption below.</td></tr>
-      <tr><td><b>Current year</b></td><td>One per institution: the year that contains today; the next becomes current by itself (DR-08, DR-79).</td></tr>
+      <tr><td><b>Academic years</b></td><td>Per institution: any first and last day, terms' start dates and billed months (today Apr–Jun, Sep–Mar), changeable unless a billed month with a payment or a tick would move (Q10, DR-22). A term starts on its first billed month; the months between terms count to the next. Monthly fees count the year's billed months. Replaces the “Months” assumption and every “× 10” below.</td></tr>
+      <tr><td><b>Current year</b></td><td>One per institution: the year that contains today; the next becomes current by itself (DR-08, DR-79). The parent form offers the years ticked open.</td></tr>
       <tr><td><b>Next grade</b></td><td>A setting per institution, behind the switch: KG-2 → GRADE-1 at Raiz Learning Centre, the same admission number; GRADE-9 → Alumni (Q9, DR-11).</td></tr>
-      <tr><td><b>Numbers</b></td><td>Each institution's admission number format is its own, never the same as the other's (DR-81); receipt series follow its own year (DR-46).</td></tr>
+      <tr><td><b>Numbers</b></td><td>Each institution's admission number format is its own, never the same as the other's (DR-81), shown in its box on screen 10; receipt series follow the year the money is received (DR-46).</td></tr>
       <tr><td><b>New versions</b></td><td>A saved change re-versions only that institution's documents of open years (Q17, DR-32). Narrows “affected documents regenerate” under Changing data.</td></tr>
     </table>
   </div>

@@ -44,6 +44,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   owner asked whether two employers per person is worth its complexity (the client wants one); the lead's view is in the chat.
 - **One employer at a time (18 Dec, evening)**: the owner followed the client after the lead's comparison; ADR-049, the
   audit (§10.3, §10.4, DR-77 closed), CLAUDE.md, the blueprint and the portals' requirements changed to match.
+- **Accounts' Add menu (18 Dec, night)**: the owner brought a menu modelled on Zoho Books, Xero, QuickBooks and Tally; the
+  lead checked it against the drawing and the code (four forms it left out kept, a supplier refund added under Expenses,
+  a person's expense folded into Record an expense, names made verbs, two names per form, income to collect later given
+  a category). Written in remaining-portals §2.3 and §2.5; the drawing follows.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

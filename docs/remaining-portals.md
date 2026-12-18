@@ -305,7 +305,7 @@ are shown everywhere; the accounting group is shown only in the reports.
 | **Owed to the school** | Owed by customers (one per customer) · Owed by people (one per person: a director's or staff member's personal use, salary advances) · Owed by the other institution · Deposits paid (Ejari, DEWA, a supplier's deposit) · Paid in advance (rent paid ahead) · VAT to reclaim |
 | **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · Salaries to pay (one per salary run) · VAT owed |
 | **School's own money** | Opening balances · Profit kept from earlier years |
-| **Income** | Fees · Others (a note is required). No more are added (the client, 11 Dec). |
+| **Income** | Income categories, a list per institution like the expense categories: Fees and Others (a note is required) are Raiz's own, and more are added in Setup (the owner, 18 Dec 2026, overriding the client's "no more are added" of 11 Dec). Fees can be renamed but never switched off: Fee collection posts to it. |
 | **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short |
 
 ### 2.4 Expense categories
@@ -326,39 +326,46 @@ are shown everywhere; the accounting group is shown only in the reports.
 ### 2.5 What the accountant enters
 Each is a plain form; the two sides Raiz writes are shown under it before saving.
 
-The **Add** button groups the forms by one question, is money leaving, coming in, or not moving now (owner, 12 Dec
-2026; the way Zoho Books splits its Add button into Money out and Money in):
+The **Add** button groups the forms by what the accountant means to do (the owner, 18 Dec 2026, replacing Money out /
+Money in of 12 Dec; the way Zoho Books, Xero and QuickBooks put sales and expenses apart from other money). Income and
+Expenses come first and stand out; Other transactions are second; Accounting adjustments sit apart. Every form's name
+starts with a verb; its entries are listed under the name of what happened ("Pay a bill" makes "Bill paid").
 
 | Group | Forms |
 |---|---|
-| **Money out** | Expense paid now · Pay a bill · Transfer · Money to a person · Repay a person · Deposit paid · Return a deposit · Paid for the other institution |
-| **Money in** | Other income received · Receive owed income · Money back from a person · Deposit back · Deposit taken · Settle a payout |
-| **No money moving now** | Bill to pay later · Income to collect later · A person paid for the school · Bank match · Reverse · Adjustment entry (super admin only) |
+| **Income** · money earned by the school | Receive income · Record income to collect later · Receive income owed |
+| **Expenses** · school costs and purchases | Record an expense · Record a bill to pay later · Pay a bill · Repay a person · Get money back from a supplier |
+| **Other transactions** · transfers, deposits, money lent and paid back | Transfer between accounts · Give money to a person · Get money back from a person · Pay a deposit · Get a deposit back · Take a deposit · Return a deposit · Pay for the other institution |
+| **Accounting adjustments** · manual changes to the books | Make an adjustment entry (super admin only) |
+
+Not on Add, each on its own screen: settling a payout (On its way, §2.6), bank charges and interest (Month close, §2.9),
+Reverse (Entries), opening balances (Setup). Rare cases with no form (paying a supplier in advance, giving back income
+other than a fee) are an adjustment entry.
 
 "A person" is a staff member or a director. Directors are on no other list, so the super admin adds each one once in
 setup, by name only, with no login (§2.13). A director taking money and paying it back is what Zoho Books calls
-owner's drawings and owner's contribution; here it stays as Money to a person and Money back from a person.
+owner's drawings and owner's contribution; here it stays as Give money to a person and Get money back from a person.
 
 | Form | What it records |
 |---|---|
-| **Expense paid now** | Date · particular · purchased from · category · paid from (a money account) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
-| **Bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid from". The expense counts on the bill date; the bill sits in Bills owed. |
+| **Record an expense** | Date · particular · purchased from · category · paid by (a money account, or a person who paid with their own money: what they owe the school is taken off first, the rest goes to Owed to that person; the owner, 18 Dec 2026) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
+| **Record a bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid from". The expense counts on the bill date; the bill sits in Bills owed. |
 | **Pay a bill** | One or more open bills of a supplier, the amount (all or part), the account and date. |
-| **Other income received** | Date · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT owed) · received into · note (category Others; Fees taken outside the ERP also allowed). |
-| **Income to collect later** | Customer, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income, before VAT, on the date; the total with VAT sits in Owed by customers. |
-| **Receive owed income** | One or more open items of a customer, the amount, the account and date. |
-| **Transfer** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. Also to the other institution, to settle what is owed between them (§2.7, case 4). |
-| **Money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from and the date. An advance is never an expense: the expense is the month's pay before the advance comes off, when the month is paid. |
-| **Money back from a person** | The person, amount, into which account. Picking the person shows what they owe now, and the amount cannot be more. Lowers what they owe, however it is paid back. There is no separate people page: who owes what is in the Owed report (§2.12) and on the dashboard (owner, 12 Dec 2026). |
-| **A person paid for the school** | The person and the expense (the fields of Expense paid now, without "paid from"). The expense counts that day; the school owes that person the amount. |
-| **Repay a person** | The person, amount, from which account, date. Picking the person shows what the school owes them, and the amount cannot be more. |
-| **Deposit paid / Deposit back** | A deposit the school gives: Ejari, DEWA, a supplier's. Not an expense; sits in Deposits paid until it comes back. |
-| **Deposit taken / Return a deposit** | A deposit the school is given by a vendor, a staff member or anyone else (the owner, 13 Dec 2026; none from parents): who gave it, what for, amount, account, date. Not income; sits in Deposits held until returned. Returning shows what is held, and the amount cannot be more. A deposit the school keeps is moved to Others by an adjustment entry (§2.10). |
-| **Paid for the other institution** | §2.7, case 4. |
-| **Settle a payout** | §2.6. |
-| **Bank match** | §2.9. |
-| **Reverse** | Any entry made by hand: adds the opposite entry today; the original stays. Entries made by Raiz are put right where they came from (a receipt cancelled in Fee collection, an arrear in HR). |
-| **Adjustment entry** | §2.10, super admin only. |
+| **Receive income** | Date · income category · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT owed) · received into · note (required for Others; Fees means fees taken outside Raiz, which never reach the student's fees). |
+| **Record income to collect later** | Customer, income category, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income, before VAT, on the date; the total with VAT sits in Owed by customers. |
+| **Receive income owed** | One or more open items of a customer, the amount, the account and date. |
+| **Transfer between accounts** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. Also to the other institution, to settle what is owed between them (§2.7, case 4). |
+| **Give money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from and the date. An advance is never an expense: the expense is the month's pay before the advance comes off, when the month is paid. |
+| **Get money back from a person** | The person, amount, into which account. Picking the person shows what they owe now, and the amount cannot be more. Lowers what they owe, however it is paid back. There is no separate people page: who owes what is in the Owed report (§2.12) and on the dashboard (owner, 12 Dec 2026). |
+| **Repay a person** | Pays back what the school owes a person who paid an expense (Record an expense, paid by a person): the person, amount, from which account, date. Picking the person shows what the school owes them, and the amount cannot be more. |
+| **Pay a deposit / Get a deposit back** | A deposit the school gives: Ejari, DEWA, a supplier's. Not an expense; sits in Deposits paid until it comes back. |
+| **Take a deposit / Return a deposit** | A deposit the school is given by a vendor, a staff member or anyone else (the owner, 13 Dec 2026; none from parents): who gave it, what for, amount, account, date. Not income; sits in Deposits held until returned. Returning shows what is held, and the amount cannot be more. A deposit the school keeps is moved to Others by an adjustment entry (§2.10). |
+| **Pay for the other institution** | §2.7, case 4; the other institution's accountant sees it to check (audit DR-80). |
+| **Get money back from a supplier** | The supplier, the expense category it comes off, amount before VAT, VAT, a note and the credit note's photo; into a money account, or off an open bill of that supplier. The category and VAT to reclaim go down (the owner, 18 Dec 2026). |
+| **Make an adjustment entry** | §2.10, super admin only. |
+
+Reverse (any entry made by hand: adds the opposite entry today, the original stays; entries made by Raiz are put right
+where they came from) is in Entries.
 
 ### 2.6 What Raiz posts by itself ⚙
 | Event | Entry |
@@ -397,14 +404,14 @@ after a set number of days (default 5).
    the account it reached; both balances go down. Combined reports leave out what they owe each other.
 5. **Petty cash:** a small box of cash for daily buying, held by one named person. Each box is its own money account:
    - topped up by a transfer from cash or the bank, which is not an expense;
-   - each purchase from it is entered as Expense paid now, paid from the box;
+   - each purchase from it is entered as Record an expense, paid by the box;
    - counted at its own close; a difference goes to Cash over/short with a reason.
 
    There is none at the start; the super admin adds a box, with its holder's name, when the school wants one.
 6. **A card chargeback, or money the provider holds back:** To check until sorted.
 7. **Bank interest or charges** seen only on the statement: added at the bank match (§2.9).
 8. **Wrong account picked** (entered as cash, but the bank paid): reversed and entered again.
-9. **Personal use by a director or staff member,** of cash or the company card: Money to a person; paid back by any
+9. **Personal use by a director or staff member,** of cash or the company card: Give money to a person; paid back by any
    means. Open balances show on the dashboard by person and age.
 
 ### 2.8 Day close (each day, per institution)

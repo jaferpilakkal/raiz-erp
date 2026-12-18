@@ -48,6 +48,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   lead checked it against the drawing and the code (four forms it left out kept, a supplier refund added under Expenses,
   a person's expense folded into Record an expense, names made verbs, two names per form, income to collect later given
   a category). Written in remaining-portals §2.3 and §2.5; the drawing follows.
+- **Three drawings (18 Dec, night)**: three agents drew Accounts v1.2, HR v1.2 and screen 10 of the admission drawing
+  (v1.1) in parallel from the recorded decisions; the lead checked each report, fixed what they left (screens 0b and 11's
+  shared programs and fixed months, HR's slips from before Raiz kept salaries, a move to complete on H1, Paid by in the
+  requirements, My page's leave) and defined a term's start (audit §10.4 item 1).
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

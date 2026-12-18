@@ -1106,6 +1106,8 @@ What the answers left for a builder to guess, settled here so the plan does not 
 1. **Year dates (Q10, DR-22).** Each institution's year holds its dates, its terms' start dates and the months it bills,
    filled with today's pattern and changeable. A change is refused only when it would move a billed month that already
    has a payment or a tick. The books' financial year is a separate setting per institution, 1 April by default.
+   A term starts on its first billed month (Term 2 on 1 September today); the months between terms count to the next
+   term, as `termOf` does today (Term 2 from 1 July).
 2. **Masters per institution (ADR-048, DR-78, DR-79).** Years, programs, grades and areas get an institution. A shared
    bus's stops are places on the bus; each child's place points at its own institution's area. Copy fees stays a one-off
    tool; the copies are independent.

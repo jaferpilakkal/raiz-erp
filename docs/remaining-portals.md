@@ -329,7 +329,10 @@ Each is a plain form; the two sides Raiz writes are shown under it before saving
 The **Add** button groups the forms by what the accountant means to do (the owner, 18 Dec 2026, replacing Money out /
 Money in of 12 Dec; the way Zoho Books, Xero and QuickBooks put sales and expenses apart from other money). Income and
 Expenses come first and stand out; Other transactions are second; Accounting adjustments sit apart. Every form's name
-starts with a verb; its entries are listed under the name of what happened ("Pay a bill" makes "Bill paid").
+starts with a verb; its entries are listed under the name of what happened ("Pay a bill" makes "Bill paid"):
+Income received · Income to collect · Owed income received · Expense · Bill · Bill paid · Person repaid · Money back
+from supplier · Transfer · Money given to a person · Money back from a person · Deposit paid · Deposit back · Deposit
+taken · Deposit returned · Paid for the other institution · Adjustment entry, in the menu's order.
 
 | Group | Forms |
 |---|---|
@@ -349,7 +352,7 @@ owner's drawings and owner's contribution; here it stays as Give money to a pers
 | Form | What it records |
 |---|---|
 | **Record an expense** | Date · particular · purchased from · category · paid by (a money account, or a person who paid with their own money: what they owe the school is taken off first, the rest goes to Owed to that person; the owner, 18 Dec 2026) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
-| **Record a bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid from". The expense counts on the bill date; the bill sits in Bills owed. |
+| **Record a bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid by". The expense counts on the bill date; the bill sits in Bills owed. |
 | **Pay a bill** | One or more open bills of a supplier, the amount (all or part), the account and date. |
 | **Receive income** | Date · income category · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT owed) · received into · note (required for Others; Fees means fees taken outside Raiz, which never reach the student's fees). |
 | **Record income to collect later** | Customer, income category, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income, before VAT, on the date; the total with VAT sits in Owed by customers. |
@@ -452,7 +455,7 @@ after a set number of days (default 5).
 - The open account choices (a second bank, mode Other) are made here.
 - **Closed** by the accountant or an admin; a closed day is read-only. Each petty-cash box has the same count.
 - **Nothing that moves cash can be dated in a closed day** (a database rule, like the month's). A cash purchase found
-  later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid from" offers
+  later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid by" offers
   **Cash difference, 13 Oct** in place of the cash box, up to the amount still open: the purchase takes the place of the
   shortage, and the cash book does not go down twice. **A cash fee recorded late is the same the other way round:** if
   the closed day it was received on booked a surplus, Raiz posts the fee against that surplus ⚙, up to the amount still
@@ -722,8 +725,8 @@ colleagues' feedback, targets and weights.
   Raiz emails it to whoever has an email address. HR prints it for the others. A last salary's slip is emailed or
   printed, because the login has ended by then (§1.2).
 - **My page**, for every staff member with a login: their own salary slips, finished appraisals and warnings, the earlier
-  employments' slips too (ADR-049). Nothing on it can be changed, and nobody sees another person's. Teachers' leave, remarks
-  and circulars (§4.7) join it with the Teachers portal.
+  employments' slips too, and the year's leave of the current employment (ADR-049, audit §10.3). Nothing on it can be
+  changed, and nobody sees another person's. Remarks and circulars (§4.7) join it with the Teachers portal.
 
 ---
 

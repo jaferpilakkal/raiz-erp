@@ -17,7 +17,7 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 3. `docs/workflow.md` — how work is done here: inspect → plan → tests → implement → verify → record.
 
 ## Product rules that never bend
-- **UI source of truth** is `docs/wireframes/raiz-admission-wireframe.html` v1.0 (15 screens) for what is on each
+- **UI source of truth** is `docs/wireframes/raiz-admission-wireframe.html` v1.0 (15 screens; v1.1 of screen 10, masters per institution, awaits approval) for what is on each
   screen: its fields, options, actions, their order and the flows. Screen 13 is the client-agreed decision log. Build
   what is drawn. Do not add features, fields or options the wireframe lacks. How it looks (type, colour, spacing,
   components, app shell) comes from the design system, not from the drawing's grey sketch style (ADR-018). For
@@ -126,8 +126,8 @@ Playwright · GitHub Actions (every job on GitHub's own runners, free since the 
 | The brand and design audit of 13 Dec 2026 with six sample pages, and the plan that builds them (ADR-044) | `docs/design/brand-audit/`, `docs/plans/brand-redesign.md` |
 | How all nine portals fit together: shared data and owners, which change affects which portal, what the tables must change for it, build order | `docs/blueprint.md` |
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
-| Accounts portal (M17, in `main` since 14 Dec 2026): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |
-| HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what) | `docs/wireframes/raiz-hr-wireframe.html` |
+| Accounts portal (M17, in `main` since 14 Dec 2026): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026; v1.2 (the Add menu by intent, income categories) drawn 18 Dec 2026, awaiting approval | `docs/wireframes/raiz-accounts-wireframe.html` |
+| HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what); v1.2 (person and employment, invited logins, moves) drawn 18 Dec 2026, awaiting approval | `docs/wireframes/raiz-hr-wireframe.html` |
 | Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v1.0, approved by the owner on 14 Dec 2026 | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
 | What the five portals besides Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |

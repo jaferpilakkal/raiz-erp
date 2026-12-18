@@ -177,7 +177,7 @@ ul.tight li{margin-bottom:3px}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Phase 1 wireframe — Admission Portal<br><b style="color:#fff">v1.0 · final</b> · 11 Nov 2026 · AY 2027–2028</div>
+  <div class="sub">Phase 1 wireframe — Admission Portal<br><b style="color:#fff">v1.1 · screen 10 changed, to approve</b> · 18 Dec 2026 · AY 2027–2028</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">0 · Scope &amp; journey</a>
@@ -314,8 +314,8 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
         <table>
           <tr><th>Entity</th><th>Key fields</th></tr>
           <tr><td><b>Institution</b></td><td>name, trade licence, logo, letterhead, address</td></tr>
-          <tr><td><b>Program</b></td><td>name, grade set: global, no owner</td></tr>
-          <tr><td><b>InstitutionProgram</b></td><td>institution × program: the only record of who runs what</td></tr>
+          <tr><td><b>Program</b></td><td>name, grade set: one institution's own (v1.1, ADR-048)</td></tr>
+          <tr><td><b>InstitutionProgram</b></td><td>replaced in v1.1: each program belongs to one institution</td></tr>
           <tr><td><b>Grade</b></td><td>name, program, sequence</td></tr>
           <tr><td><b>Division</b></td><td>institution, grade, year, name (7-A), class teacher, capacity</td></tr>
           <tr><td><b>User</b></td><td>name, login, <b>one role</b></td></tr>
@@ -1083,18 +1083,23 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
 <section class="screen" id="inst">
   <div class="crumb">Masters</div>
   <h2 class="shead">Institutions, programs &amp; grades</h2>
-  <p class="sdesc">Super admin only. Created first; everything else hangs off it. Shown as locked records, like everything else.</p>
+  <p class="sdesc">Super admin only. Created first; everything else hangs off it. Shown as locked records, like everything else.
+  Saving a change gives new versions only of this institution's letters and cards of open years (a year whose last day
+  has not passed); the other institution's stay as they are (Q17).</p>
+
+  <div class="note"><b>v1.1 · screen 10 changed, to approve · 18 Dec 2026.</b> The two institutions are separate in
+  everything (ADR-048). Pick an institution: the programs, grades, transport areas, academic years and next grades below
+  are its own. Where both hold the same today, each keeps its own copy; changing one never changes the other.</div>
 
   <div class="frame">
     <div class="topbar"><div class="logo">RZ</div><b>Masters</b><div class="spacer"></div><span class="pill">Super Admin</span></div>
-    <div class="tabs"><div class="tab on">Institutions</div><div class="tab">Programs</div><div class="tab">Grades</div>
-      <div class="tab">Academic years</div><div class="tab">Staff access</div></div>
+    <div class="tabs"><div class="tab on">Institutions</div><div class="tab">Staff access</div></div>
     <div class="body">
       <div class="cols c2" style="margin-bottom:13px">
         <div class="box"><h4>Institutions</h4>
           <table>
             <tr><th>Name</th><th>Programs</th></tr>
-            <tr><td><b>Raiz Global</b></td><td>Raiz Buds</td></tr>
+            <tr style="background:var(--panel)"><td><b>Raiz Global</b><br><span class="small">shown below</span></td><td>Raiz Buds</td></tr>
             <tr><td><b>Raiz Learning Centre</b><br><span class="small">main</span></td><td>Raiz Junior Scholar</td></tr>
           </table>
           <div class="btns" style="margin-top:10px"><button class="btn sm p">+ Institution</button></div>
@@ -1107,18 +1112,58 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
           <div class="row r2">
             <div class="fld"><label>Logo</label><div class="ph" style="height:40px">logo</div></div>
             <div class="fld"><label>Letterhead</label><div class="ph" style="height:40px">letterhead</div></div></div>
-          <div class="fld" style="margin:0"><label>Programs run here</label><div class="val">Raiz Buds</div>
-            <p class="small" style="margin:4px 0 0">When switched on: pick from the catalogue or create a new program here.</p></div>
+          <p class="small" style="margin:0">Its numbers are its own: its admission number format, never the same as the
+          other institution's, and, with Fee collection, receipt and credit-note series by its own year.</p>
         </div>
       </div>
 
-      <div class="box"><h4>Program catalogue <span class="lock">🔒<span class="sw"></span></span></h4>
+      <div class="cols c2" style="margin-bottom:13px">
+        <div class="box"><h4>Programs &amp; grades · Raiz Global <span class="lock">🔒<span class="sw"></span></span></h4>
+          <table>
+            <tr><th>Program</th><th>Grades, in order</th></tr>
+            <tr><td><b>Raiz Buds</b></td><td>PRE-KG, KG-1, KG-2</td></tr>
+          </table>
+          <div class="btns" style="margin-top:10px"><button class="btn sm p">+ Program</button></div>
+          <p class="small" style="margin:8px 0 0">Raiz Global's own. Raiz Learning Centre keeps Raiz Junior Scholar
+          (GRADE-1 … GRADE-9) on its own page. A name may be the same at both; renaming one never touches the other.</p>
+        </div>
+        <div class="box"><h4>Next grade · Raiz Global <span class="lock">🔒<span class="sw"></span></span></h4>
+          <table>
+            <tr><th>Grade</th><th>Next year</th></tr>
+            <tr><td>PRE-KG</td><td>KG-1</td></tr>
+            <tr><td>KG-1</td><td>KG-2</td></tr>
+            <tr><td>KG-2</td><td>GRADE-1 · Raiz Learning Centre<span class="std">moves institution, keeps the admission number for life</span></td></tr>
+          </table>
+          <p class="small" style="margin:8px 0 0">When switched on, each grade takes a grade at any institution, or
+          “Leaves (Alumni)”. Raiz Learning Centre's list: GRADE-1 → GRADE-2 … GRADE-8 → GRADE-9, GRADE-9 → Leaves
+          (Alumni). Year end reads it.</p>
+        </div>
+      </div>
+
+      <div class="box" style="margin-bottom:13px"><h4>Academic years · Raiz Global <span class="lock">🔒<span class="sw"></span></span></h4>
         <table>
-          <tr><th>Program</th><th>Grades</th><th>Run by</th></tr>
-          <tr><td><b>Raiz Buds</b></td><td>PRE-KG, KG-1, KG-2</td><td>Raiz Global</td></tr>
-          <tr><td><b>Raiz Junior Scholar</b></td><td>GRADE-1 … GRADE-9</td><td>Raiz Learning Centre</td></tr>
+          <tr><th>Year</th><th>First day</th><th>Last day</th><th>Terms start</th><th>Billed months</th><th></th></tr>
+          <tr><td><b>2027–2028</b></td><td>1 Apr 2027</td><td>31 Mar 2028</td><td>1 Apr · 1 Sep · 1 Jan</td><td>10 · Apr–Jun, Sep–Mar</td><td><span class="tag g">Current</span></td></tr>
+          <tr><td><b>2028–2029</b></td><td>1 Apr 2028</td><td>31 Mar 2029</td><td>1 Apr · 1 Sep · 1 Jan</td><td>10 · Apr–Jun, Sep–Mar</td><td><span class="tag">Next</span></td></tr>
         </table>
-        <div class="btns" style="margin-top:10px"><button class="btn sm p">+ Program</button><button class="btn sm">Link to institution</button></div>
+        <div class="fld" style="margin:11px 0 0"><label>Billed months · 2027–2028</label>
+          <div class="val">☑ Apr &nbsp; ☑ May &nbsp; ☑ Jun &nbsp; ☐ Jul &nbsp; ☐ Aug &nbsp; ☑ Sep &nbsp; ☑ Oct &nbsp; ☑ Nov &nbsp; ☑ Dec &nbsp; ☑ Jan &nbsp; ☑ Feb &nbsp; ☑ Mar</div></div>
+        <div class="btns" style="margin-top:10px"><button class="btn sm p">+ Academic year</button></div>
+        <ul class="tight small">
+          <li><b>Current</b> is the year that contains today, one per institution. The next year becomes current by
+          itself on its first day; nothing to switch.</li>
+          <li>Any first and last day, any billed months; this institution's years never overlap. Months, terms, due dates
+          and the receipt series come from them.</li>
+          <li>A change is refused only when it would move a billed month that already has a payment or a tick.</li>
+        </ul>
+      </div>
+
+      <div class="box"><h4>Transport areas · Raiz Global <span class="lock">🔒<span class="sw"></span></span></h4>
+        <div class="fld" style="margin:0"><label>Areas (8)</label>
+          <div class="val">Baniyas · Al Wathba · Shawamekh · Shamkha · Al Falah · Riyad City · MBZ / Shabiya · Samha / Shahama</div></div>
+        <p class="small" style="margin:8px 0 0">Raiz Global's own list: the same names as Raiz Learning Centre's today,
+        each a separate copy. The parent form offers only the chosen institution's areas. An area is added with its price
+        on screen 11; buses are in the Transport portal.</p>
       </div>
     </div>
   </div>
@@ -1182,7 +1227,7 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
 
         <div class="box"><h4>Fee rules <span class="lock">🔒<span class="sw"></span></span></h4>
           <table>
-            <tr><td><b>Year</b></td><td>10 billable months: Term 1 = 3, Term 2 = 4, Term 3 = 3</td></tr>
+            <tr><td><b>Year</b></td><td>Its billed months, set per institution and year (screen 10, v1.1); today 10: Term 1 = 3, Term 2 = 4, Term 3 = 3</td></tr>
             <tr><td><b>Terms</b></td><td>30% · 40% · 30% of tuition. Terms 1 and 2 round to whole dirhams; Term 3 takes the remainder</td></tr>
             <tr><td><b>Registration</b></td><td>New admissions only; 0 for re-registration</td></tr>
             <tr><td><b>Discounts</b></td><td><b>Tuition only.</b> Every other fee is always the standard amount</td></tr>
@@ -1287,6 +1332,20 @@ Nothing is marked "shared" or "specific". The link decides.</pre>
   <h2 class="shead">Decisions, slices &amp; assumptions</h2>
   <p class="sdesc"><b>v1.0, final for Phase 1.</b> Everything agreed, and how Phase 1 gets built. Deferred items live in
   <b>docs/deferred-items.md</b>, not here.</p>
+
+  <div class="box am" style="margin-bottom:16px"><h4>Changed on 18 December 2026 · v1.1, to approve <span class="r">ADR-048: the two institutions are separate in everything</span></h4>
+    <table style="background:#fff">
+      <tr><th>Topic</th><th>Change (screen 10)</th></tr>
+      <tr><td><b>Institutions apart</b></td><td>Screen 10 shows one institution at a time, and all it keeps is its own. Where both hold the same today, each keeps a copy; changing one never changes the other.</td></tr>
+      <tr><td><b>Programs &amp; grades</b></td><td>Each institution keeps its own (DR-78). Replaces “Programs: Global catalogue” in the decision log.</td></tr>
+      <tr><td><b>Transport areas</b></td><td>Each institution keeps its own list; the parent form offers only the chosen institution's areas (DR-78).</td></tr>
+      <tr><td><b>Academic years</b></td><td>Per institution: any first and last day, terms' start dates and billed months (today Apr–Jun, Sep–Mar), changeable unless a billed month with a payment or a tick would move (Q10, DR-22). Replaces the “Months” assumption below.</td></tr>
+      <tr><td><b>Current year</b></td><td>One per institution: the year that contains today; the next becomes current by itself (DR-08, DR-79).</td></tr>
+      <tr><td><b>Next grade</b></td><td>A setting per institution, behind the switch: KG-2 → GRADE-1 at Raiz Learning Centre, the same admission number; GRADE-9 → Alumni (Q9, DR-11).</td></tr>
+      <tr><td><b>Numbers</b></td><td>Each institution's admission number format is its own, never the same as the other's (DR-81); receipt series follow its own year (DR-46).</td></tr>
+      <tr><td><b>New versions</b></td><td>A saved change re-versions only that institution's documents of open years (Q17, DR-32). Narrows “affected documents regenerate” under Changing data.</td></tr>
+    </table>
+  </div>
 
   <div class="box ok" style="margin-bottom:16px"><h4>Decision log</h4>
     <table style="background:#fff">

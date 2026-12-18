@@ -221,7 +221,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">HR portal wireframe<br><b style="color:#fff">v1.1 · approved, then corrected (H14)</b><br>14 Dec 2026</div>
+  <div class="sub">HR portal wireframe<br><b style="color:#fff">v1.2 · to approve</b><br>18 Dec 2026 · v1.1 approved 14 Dec 2026</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">H0 · What it does &amp; who does it</a>
@@ -262,14 +262,14 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
   <h2 class="shead">H0 · What it does &amp; who does it</h2>
   <p class="sdesc">One record for each staff member, their leave, and one salary run a month for each institution. The month's salaries then arrive in Accounts by themselves.</p>
   <div class="cols c3" style="margin-bottom:16px">
-    <div class="box"><h4>1 · The staff record</h4>Details, salary, bank, documents and login in one place (H2 to H4). Someone who leaves is made inactive, never deleted (H5).</div>
+    <div class="box"><h4>1 · The staff record</h4>The person, kept once for both institutions, and their employment here: details, salary, bank, documents and login in one place (H2 to H4). Someone who leaves is made inactive, never deleted; a move or a re-hire starts a new employment (H5).</div>
     <div class="box"><h4>2 · Leave</h4>Entered on the day, then HR decides: paid or unpaid (H6). Unpaid days come off the salary by themselves.</div>
     <div class="box"><h4>3 · The month's salaries</h4>A draft fills itself all month (H7). HR finalizes it on the last working day, the bank pays, and HR presses Paid (H8).</div>
   </div>
   <div class="lane">
     <div class="hd">Role</div><div class="hd">Staff records</div><div class="hd">Leave</div><div class="hd">Salaries</div>
     <div class="role">HR<br><span class="small" style="font-weight:400">own institution</span></div>
-    <div class="act"><b>Adds, changes, removes staff</b><span>Documents too. Starts and finishes appraisals, adds warnings</span></div><div class="act"><b>Enters and verifies leave</b><span>Keeps the holiday list</span></div><div class="act"><b>Bonus, deduction, advance, Finalize, Paid</b></div>
+    <div class="act"><b>Adds, changes, removes staff</b><span>Documents too. Starts and finishes appraisals, adds warnings. Invites someone without a role to a login that opens only My page</span></div><div class="act"><b>Enters and verifies leave</b><span>Keeps the holiday list</span></div><div class="act"><b>Bonus, deduction, advance, Finalize, Paid</b></div>
     <div class="role">Super admin<br><span class="small" style="font-weight:400">both institutions</span></div>
     <div class="act"><b>All HR does</b><span>Gives logins and roles in both. Appraises HR and the coordinators</span></div><div class="act"><b>All HR does</b></div><div class="act"><b>All HR does</b></div>
     <div class="role">Institution admin<br><span class="small" style="font-weight:400">own institution</span></div>
@@ -283,7 +283,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
   </div>
   <div class="cols c2" style="margin-top:16px">
     <div class="box"><h4>Rules on every screen</h4><ul class="tight">
-      <li>Each person is employed, and paid, by one institution. They may hold roles in both.</li>
+      <li>Each person is employed, and paid, by one institution at a time. A move or a re-hire starts a new employment; each keeps its own history. They may hold roles in both.</li>
       <li>A salary change starts from a month. Past months keep the salary they were paid on.</li>
       <li>One day's pay is the salary ÷ 30, half a day ÷ 60, worked out in fils.</li>
       <li>A finalized month never changes. A mistake is put right next month as an <b>arrear</b>, plus or minus.</li>
@@ -314,7 +314,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
           <tr><td><span class="tag">54 days</span></td><td>Sara Example's contract ends 18 December</td><td><a class="lk" data-go="profile">Open</a></td></tr>
           <tr><td><span class="tag y">To finish</span></td><td>Salma Example's appraisal, filled in by Maryam</td><td><a class="lk" data-go="appr">Open</a></td></tr>
           <tr><td><span class="tag">Due</span></td><td>No appraisal for a year: Bilal Example (last one 20 October 2026), Noor Example (none since joining)</td><td><a class="lk" data-go="appr">Start</a></td></tr>
-        </table></div><p class="small">A document shows grey from 60 days before, amber from 30, red once expired. HR also gets one email at each step. After Finalize, "October is not marked Paid yet" stands here until HR presses Paid.</p></div>
+        </table></div><p class="small">A document shows grey from 60 days before, amber from 30, red once expired. HR also gets one email at each step. After Finalize, "October is not marked Paid yet" stands here until HR presses Paid. After a move from the other institution, "Complete the job and salary of" the person stands here until HR saves them.</p></div>
         <div><div class="box" style="margin-bottom:15px"><h4>Away today</h4><table><tr><td>Yusuf Example</td><td class="small">Teacher, Arabic</td><td><span class="tag y">To verify</span></td></tr></table></div>
           <div class="box"><h4>October's salaries <a class="lk r" data-go="pay">Open</a></h4><table>
             <tr><td>State</td><td class="num"><span class="tag">Draft</span></td></tr><tr><td>People in it</td><td class="num">12</td></tr><tr><td>Advances to take back</td><td class="num">1,300.00</td></tr></table>
@@ -333,10 +333,11 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 <section class="screen" id="staff">
   <div class="crumb">Staff</div>
   <h2 class="shead">H2 · Staff list</h2>
-  <p class="sdesc">Active staff by default. Someone who left is under "Inactive", with everything kept.</p>
+  <p class="sdesc">The people employed here: active by default. Someone who left is under "Inactive", with everything kept. Someone employed by the other institution is not on this list, even with a role here.</p>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Staff</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="btn p" data-go="new">+ Add staff</span></div>
     <div class="topbar" style="background:#fff"><span class="pill">Active ▾</span><span class="pill">All departments ▾</span><span class="pill">All job titles ▾</span><span class="small">12 people</span><span class="spacer"></span><span class="small">the super admin also picks the institution</span></div>
-    <div class="body scroll"><table><tr><th>Name</th><th>Job title</th><th>Department</th><th>Joined</th><th>Login role</th><th>Documents</th></tr><tr><td><a class="lk" data-go="profile">Maryam Example</a></td><td>Academic coordinator</td><td>Academic</td><td>1 Aug 2023</td><td>Academic coordinator</td><td></td></tr><tr><td><a class="lk" data-go="profile">Ahmed Example</a></td><td>Teacher, Maths</td><td>Academic</td><td>1 Sep 2024</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Omar Example</a></td><td>Teacher, Science</td><td>Academic</td><td>15 Jan 2025</td><td>Teacher</td><td><span class="tag y">Visa, 15 days</span></td></tr><tr><td><a class="lk" data-go="profile">Sara Example</a></td><td>Teacher, English</td><td>Academic</td><td>19 Dec 2025</td><td>Teacher</td><td><span class="tag">Contract, 54 days</span></td></tr><tr><td><a class="lk" data-go="profile">Salma Example</a></td><td>Teacher, Islamic</td><td>Academic</td><td>1 Sep 2025</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Yusuf Example</a></td><td>Teacher, Arabic</td><td>Academic</td><td>1 Sep 2024</td><td>Teacher</td><td><span class="small">no Emirates ID yet</span></td></tr><tr><td><a class="lk" data-go="profile">Noor Example</a></td><td>Class teacher, Grade 2</td><td>Academic</td><td>1 Apr 2026</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Bilal Example</a></td><td>Teacher, PE</td><td>Academic</td><td>1 Sep 2025</td><td>Teacher</td><td><span class="tag r">Emirates ID expired</span></td></tr><tr><td><a class="lk" data-go="profile">Rana Example</a></td><td>HR officer</td><td>Office</td><td>1 Feb 2024</td><td>HR</td><td></td></tr><tr><td><a class="lk" data-go="profile">Lina Example</a></td><td>Accountant</td><td>Office</td><td>1 Mar 2025</td><td>Accountant</td><td></td></tr><tr><td><a class="lk" data-go="profile">Hana Example</a></td><td>Admission officer</td><td>Office</td><td>1 Jun 2025</td><td>Admission officer</td><td></td></tr><tr><td><a class="lk" data-go="profile">Khadija Example</a></td><td>Office assistant</td><td>Office</td><td>18 Oct 2027</td><td>—</td><td><span class="small">no ministry number yet</span></td></tr></table></div></div>
+    <div class="body scroll"><table><tr><th>Name</th><th>Job title</th><th>Department</th><th>Joined</th><th>Login role</th><th>Documents</th></tr><tr><td><a class="lk" data-go="profile">Maryam Example</a></td><td>Academic coordinator</td><td>Academic</td><td>1 Aug 2023</td><td>Academic coordinator</td><td></td></tr><tr><td><a class="lk" data-go="profile">Ahmed Example</a></td><td>Teacher, Maths</td><td>Academic</td><td>1 Sep 2024</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Omar Example</a></td><td>Teacher, Science</td><td>Academic</td><td>15 Jan 2025</td><td>Teacher</td><td><span class="tag y">Visa, 15 days</span></td></tr><tr><td><a class="lk" data-go="profile">Sara Example</a></td><td>Teacher, English</td><td>Academic</td><td>19 Dec 2025</td><td>Teacher</td><td><span class="tag">Contract, 54 days</span></td></tr><tr><td><a class="lk" data-go="profile">Salma Example</a></td><td>Teacher, Islamic</td><td>Academic</td><td>1 Sep 2025</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Yusuf Example</a></td><td>Teacher, Arabic</td><td>Academic</td><td>1 Sep 2024</td><td>Teacher</td><td><span class="small">no Emirates ID yet</span></td></tr><tr><td><a class="lk" data-go="profile">Noor Example</a></td><td>Class teacher, Grade 2</td><td>Academic</td><td>1 Apr 2026</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Bilal Example</a></td><td>Teacher, PE</td><td>Academic</td><td>1 Sep 2025</td><td>Teacher</td><td><span class="tag r">Emirates ID expired</span></td></tr><tr><td><a class="lk" data-go="profile">Rana Example</a></td><td>HR officer</td><td>Office</td><td>1 Feb 2024</td><td>HR</td><td></td></tr><tr><td><a class="lk" data-go="profile">Lina Example</a></td><td>Accountant</td><td>Office</td><td>1 Mar 2025</td><td>Accountant</td><td></td></tr><tr><td><a class="lk" data-go="profile">Hana Example</a></td><td>Admission officer</td><td>Office</td><td>1 Jun 2025</td><td>Admission officer</td><td></td></tr><tr><td><a class="lk" data-go="profile">Khadija Example</a></td><td>Office assistant</td><td>Office</td><td>18 Oct 2027</td><td>No login</td><td><span class="small">no ministry number yet</span></td></tr></table>
+      <p class="small" style="margin-bottom:0">Login role shows a person's role here; <b>My page only</b> for someone HR invited to a login without a role (H3); <b>No login</b> for the rest. Khadija has no email yet, so no login.</p></div></div>
   <div class="frame"><div class="topbar" style="background:#fff"><span class="pill">Inactive ▾</span><span class="small">1 person</span></div>
     <div class="body scroll"><table><tr><th>Name</th><th>Job title</th><th>Joined</th><th>Last working day</th><th>Reason</th></tr><tr><td><a class="lk" data-go="remove">Ibrahim Example</a></td><td>Office assistant</td><td>1 Aug 2024</td><td>15 Oct 2027</td><td>Resigned</td></tr></table></div></div>
 </section>
@@ -345,29 +346,41 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 <section class="screen" id="profile">
   <div class="crumb">Staff</div>
   <h2 class="shead">H3 · A staff profile</h2>
-  <p class="sdesc">Everything about one person on one page. Each part is read-only until its switch is turned on; saving turns it off again.</p>
+  <p class="sdesc">Everything about one person on one page: first the person, kept once for both institutions; then his employment here, kept and paid by this institution. Each part is read-only until its switch is turned on; saving turns it off again.</p>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Omar Example</b><span class="pill">Raiz Learning Centre</span><span class="tag g">Active</span><span class="spacer"></span><span class="btn" data-go="remove">Remove staff member</span></div>
     <div class="body">
+      <div class="crumb" style="margin-bottom:8px">Person · one for both institutions</div>
+      <div class="cols c2" style="margin-bottom:16px">
+        <div class="box"><h4>Person <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Full name</label><div class="val">Omar Example</div></div><div class="fld"><label>Date of birth</label><div class="val">3 Mar 1992</div></div><div class="fld"><label>Gender</label><div class="val">Male</div></div><div class="fld"><label>Nationality</label><div class="val">Jordanian</div></div><div class="fld"><label>Mobile</label><div class="val">+971 50 000 0000</div></div><div class="fld"><label>Email</label><div class="val">omar@example.com</div></div><div class="fld"><label>Emergency contact number</label><div class="val">+971 50 000 0001</div></div><div class="fld"><label>Photo</label><div class="val">added</div></div></div>
+          <p class="small" style="margin-bottom:0">Kept once for the person: if he moved, the other institution would find the same details. The HR that employs him may correct them; the change log shows who.</p></div>
+        <div class="box"><h4>His documents <span class="lock">🔒<span class="sw"></span></span></h4><div class="scroll"><table><tr><th>Document</th><th>Number</th><th>Expires</th><th></th></tr>
+          <tr><td>Emirates ID</td><td>784-0000-0000000-0</td><td>2 Feb 2029</td><td><u>open</u></td></tr><tr><td>Passport</td><td></td><td>11 May 2031</td><td><u>open</u></td></tr>
+          <tr><td>Spouse's Emirates ID</td><td class="small" colspan="3">if applicable</td></tr></table></div>
+          <p class="small">One Emirates ID is one person, in both institutions.</p>
+          <h4 style="margin-top:16px">Bank <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Bank</label><div class="val">Example Bank</div></div><div class="fld"><label>IBAN</label><div class="val">AE00 0000 0000 0000 0000 001</div></div></div><p class="small">Needed for the bank's salary file.</p>
+          <h4 style="margin-top:16px">Login and roles <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Login</td><td>omar@example.com</td></tr><tr><td>Raiz Learning Centre</td><td>Teacher</td></tr><tr><td>Raiz Global</td><td class="small">none</td></tr></table><p class="small">The login is his, not an institution's: it stays through a move, and ends when he is employed by neither institution. Roles are given per institution by its admin, as today, and need no employment there: Raiz Global could give him Teacher and he would teach there too, still paid here. One person can have several roles, and many people the same one. The first role emails an invitation.<br><b>Teacher</b> is a role like the others. Giving it here, or the coordinator adding him to the teachers list, is the same thing: he is on that list while he has it. The job title gives no role.</p>
+          <div style="border-top:1px dashed var(--line);padding-top:10px"><span class="small">Someone with no role has this here instead:</span><div class="btns" style="margin-top:6px"><span class="btn sm">Invite to a login</span><span class="small">opens only My page</span></div><p class="small" style="margin-bottom:0">HR sends it to the person's email. A role given later opens their work too.</p></div></div>
+      </div>
+      <div class="crumb" style="margin-bottom:8px">Employment at Raiz Learning Centre · since 15 Jan 2025</div>
       <div class="cols c2">
-        <div class="box"><h4>Person <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Full name</label><div class="val">Omar Example</div></div><div class="fld"><label>Date of birth</label><div class="val">3 Mar 1992</div></div><div class="fld"><label>Gender</label><div class="val">Male</div></div><div class="fld"><label>Nationality</label><div class="val">Jordanian</div></div><div class="fld"><label>Mobile</label><div class="val">+971 50 000 0000</div></div><div class="fld"><label>Email</label><div class="val">omar@example.com</div></div><div class="fld"><label>Emergency contact number</label><div class="val">+971 50 000 0001</div></div><div class="fld"><label>Photo</label><div class="val">added</div></div></div></div>
-        <div class="box"><h4>Job <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Job title</label><div class="val">Teacher, Science</div></div><div class="fld"><label>Department</label><div class="val">Academic</div></div><div class="fld"><label>Employed by</label><div class="val">Raiz Learning Centre</div></div><div class="fld"><label>Joining date</label><div class="val">15 Jan 2025</div></div><div class="fld"><label>Contract type</label><div class="val">Full time</div></div><div class="fld"><label>Probation ends</label><div class="val">14 Jul 2025</div></div><div class="fld"><label>Contract ends</label><div class="val">—</div></div><div class="fld"><label>Ministry person number</label><div class="val">00000000000001</div></div></div></div>
+        <div class="box"><h4>Job <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Job title</label><div class="val">Teacher, Science</div></div><div class="fld"><label>Department</label><div class="val">Academic</div></div><div class="fld"><label>Joining date</label><div class="val">15 Jan 2025</div></div><div class="fld"><label>Contract type</label><div class="val">Full time</div></div><div class="fld"><label>Probation ends</label><div class="val">14 Jul 2025</div></div><div class="fld"><label>Contract ends</label><div class="val">—</div></div><div class="fld"><label>Ministry person number</label><div class="val">00000000000001</div></div></div></div>
         <div class="box"><h4>Salary <span class="lock on">🔓<span class="sw"></span></span></h4><div class="scroll"><table><tr><th>From</th><th class="num">Basic</th><th class="num">Housing</th><th class="num">Transport</th><th class="num">Total</th></tr>
           <tr><td>September 2027 <span class="tag g">now</span></td><td class="num">3,400</td><td class="num">1,000</td><td class="num">600</td><td class="num"><b>5,000</b></td></tr>
           <tr><td>January 2025</td><td class="num">3,100</td><td class="num">1,000</td><td class="num">600</td><td class="num">4,700</td></tr></table></div>
           <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px"><b>New salary</b><div class="row r4" style="margin-top:7px"><div class="fld"><label>From</label><div class="inp sel">Jan 2028</div></div><div class="fld"><label>Basic</label><div class="inp ">3,700</div></div><div class="fld"><label>Housing</label><div class="inp ">1,000</div></div><div class="fld"><label>Transport</label><div class="inp ">600</div></div></div>
           <div class="btns"><span class="btn sm">Add allowance</span><span class="spacer"></span><span class="btn sm">Cancel</span><span class="btn sm p">Save</span></div></div>
           <p class="small">The switch is on here, to show a raise. Months already finalized keep the old salary.</p></div>
-        <div class="box"><h4>Bank <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Bank</label><div class="val">Example Bank</div></div><div class="fld"><label>IBAN</label><div class="val">AE00 0000 0000 0000 0000 001</div></div></div><p class="small">Needed for the bank's salary file.</p>
-          <h4 style="margin-top:16px">Login and roles <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Raiz Learning Centre</td><td>Teacher</td></tr><tr><td>Raiz Global</td><td class="small">none</td></tr></table><p class="small">Given by an admin, as today. One person can have several roles, and many people the same one. The first role emails an invitation.<br><b>Teacher</b> is a role like the others. Giving it here, or the coordinator adding him to the teachers list, is the same thing: he is on that list while he has it. The job title gives no role.</p></div>
-        <div class="box"><h4>Documents <span class="lock">🔒<span class="sw"></span></span></h4><div class="scroll"><table><tr><th>Document</th><th>Number</th><th>Expires</th><th></th></tr>
-          <tr><td>Emirates ID</td><td>784-0000-0000000-0</td><td>2 Feb 2029</td><td><u>open</u></td></tr><tr><td>Visa</td><td></td><td>9 Nov 2027 <span class="tag y">15 days</span></td><td><u>open</u></td></tr><tr><td>Passport</td><td></td><td>11 May 2031</td><td><u>open</u></td></tr><tr><td>Work permit</td><td></td><td>30 Jan 2029</td><td><u>open</u></td></tr>
-          <tr><td>Spouse's Emirates ID</td><td class="small" colspan="3">if applicable</td></tr></table></div>
+        <div class="box"><h4>Documents of this employment <span class="lock">🔒<span class="sw"></span></span></h4><div class="scroll"><table><tr><th>Document</th><th>Number</th><th>Expires</th><th></th></tr>
+          <tr><td>Visa</td><td></td><td>9 Nov 2027 <span class="tag y">15 days</span></td><td><u>open</u></td></tr><tr><td>Work permit</td><td></td><td>30 Jan 2029</td><td><u>open</u></td></tr></table></div>
+          <p class="small">Issued for this employer, so a move needs new ones.</p>
           <h4 style="margin-top:16px">Appraisals <a class="lk r" data-go="appr">Open</a></h4><table><tr><td>January to December 2026, by Maryam Example</td><td class="num">4.4 of 5</td><td><u>open</u></td></tr></table>
           <h4 style="margin-top:16px">Warnings <span class="lock">🔒<span class="sw"></span></span></h4><p class="small">None.</p></div>
         <div class="box"><h4>Leave, April 2027 to March 2028 <a class="lk r" data-go="leave">All leave</a></h4><table><tr><td>Days off</td><td class="num">3</td></tr><tr><td>Paid</td><td class="num">2</td></tr><tr><td>Unpaid</td><td class="num">1</td></tr></table>
           <h4 style="margin-top:16px">Advances <a class="lk r" data-go="adv">Open</a></h4><table><tr><td>800.00, paid out 14 October</td><td>comes off October's salary</td></tr></table>
           <h4 style="margin-top:16px">Salary slips</h4><table><tr><td>September 2027</td><td class="num">5,000.00</td><td><u>open</u></td></tr></table></div>
       </div>
+      <div class="box" style="margin-top:16px"><h4>Earlier employments</h4><table><tr><td>Raiz Global</td><td>1 Sep 2023 to 14 Jan 2025</td><td class="small">moved to Raiz Learning Centre</td></tr></table>
+        <p class="small" style="margin-bottom:0">Each employment keeps its own salary, leave, advances, appraisals, warnings and slips. That one is Raiz Global's, from before Raiz kept salaries, so only its dates are entered; one kept in Raiz is opened by its own HR and the super admin, and this HR sees only the line. Omar sees an earlier employment's slips on My page (H12).</p></div>
     </div></div>
 </section>
 
@@ -375,9 +388,21 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 <section class="screen" id="new">
   <div class="crumb">Staff</div>
   <h2 class="shead">H4 · Add a staff member</h2>
-  <p class="sdesc">One form. Only what is needed to employ and pay someone is required; the rest can come later.</p>
+  <p class="sdesc">First find the person, in both institutions; then one form. Only what is needed to employ and pay someone is required; the rest can come later.</p>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Add a staff member</b><span class="pill">Raiz Learning Centre</span></div>
-    <div class="body"><div class="cols c2">
+    <div class="body">
+    <div class="box" style="margin-bottom:15px"><h4>1 · Find the person first</h4><div class="cols c2">
+      <div><div class="fld"><label>Emirates ID or name, searched in both institutions</label><div class="inp">784-0000-0000000-5</div><div class="sugg"><div><b>Hamza Example</b> · 784-0000-0000000-5 · left Raiz Global on 30 Jun 2027 <span class="btn sm">Start an employment here</span></div></div></div>
+        <div class="fld" style="margin-top:12px"><label>Emirates ID or name, searched in both institutions</label><div class="inp">Khadija Example</div><div class="sugg"><div>No one by this name in either institution <span class="btn sm">Add a new person</span></div></div></div></div>
+      <div><ul class="tight" style="margin-top:0">
+        <li><b>Found, employed by neither:</b> the form below starts a new employment of that same person. His person part, documents and bank come filled in, behind their 🔒 switch; only this employment's job, salary, visa and work permit are asked. Raiz Global's salary, leave and slips stay there, unseen here.</li>
+        <li><b>Found, employed by the other institution now:</b> he cannot be added here. Its HR records "Moves to the other institution" (H5), and he then shows here to complete.</li>
+        <li><b>Found, left this institution:</b> Make active again, on his profile (H5).</li>
+        <li><b>Not found:</b> a new person, as below.</li></ul>
+        <p class="small" style="margin-bottom:0">One Emirates ID is one person: a second person with the same number is refused.</p></div>
+    </div></div>
+    <div class="crumb" style="margin-bottom:8px">2 · The form · here a new person</div>
+    <div class="cols c2">
       <div class="box"><h4>Person</h4><div class="row r2"><div class="fld"><label>Full name <span style="color:var(--warn)">*</span></label><div class="inp ">Khadija Example</div></div><div class="fld"><label>Date of birth <span style="color:var(--warn)">*</span></label><div class="inp ">9 Jun 1996</div></div><div class="fld"><label>Gender <span style="color:var(--warn)">*</span></label><div class="inp sel">Female</div></div><div class="fld"><label>Nationality <span style="color:var(--warn)">*</span></label><div class="inp sel">Indian</div></div><div class="fld"><label>Mobile <span style="color:var(--warn)">*</span></label><div class="inp ">+971 50 000 0002</div></div><div class="fld"><label>Emergency contact number <span style="color:var(--warn)">*</span></label><div class="inp ">+971 50 000 0003</div></div><div class="fld"><label>Email</label><div class="inp e">needed only for a login</div></div><div class="fld"><label>Photo</label><div class="inp e">Choose a photo</div></div></div></div>
       <div class="box"><h4>Job</h4><div class="row r2"><div class="fld"><label>Job title <span style="color:var(--warn)">*</span></label><div class="inp sel">Office assistant</div></div><div class="fld"><label>Department <span style="color:var(--warn)">*</span></label><div class="inp sel">Office</div></div><div class="fld"><label>Employed by <span style="color:var(--warn)">*</span></label><div class="inp sel">Raiz Learning Centre</div></div><div class="fld"><label>Joining date <span style="color:var(--warn)">*</span></label><div class="inp ">18 Oct 2027</div></div><div class="fld"><label>Contract type</label><div class="inp sel e">Choose</div></div><div class="fld"><label>Probation ends</label><div class="inp e">Date</div></div><div class="fld"><label>Contract ends</label><div class="inp e">Date</div></div><div class="fld"><label>Ministry person number</label><div class="inp e">14 digits, once it arrives</div></div></div></div>
       <div class="box"><h4>Salary and bank</h4><div class="row r2"><div class="fld"><label>Basic salary <span style="color:var(--warn)">*</span></label><div class="inp ">2,200</div></div><div class="fld"><label>Housing allowance, 0 if none <span style="color:var(--warn)">*</span></label><div class="inp ">900</div></div><div class="fld"><label>Transport allowance, 0 if none <span style="color:var(--warn)">*</span></label><div class="inp ">400</div></div><div class="fld"><label>Total ⚙</label><div class="inp ro">3,500</div></div><div class="fld"><label>Bank <span style="color:var(--warn)">*</span></label><div class="inp sel">Example Bank</div></div><div class="fld"><label>IBAN <span style="color:var(--warn)">*</span></label><div class="inp ">AE00 0000 0000 0000 0000 002</div></div></div><span class="btn sm">Add allowance</span></div>
@@ -385,7 +410,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
         <tr><td>Emirates ID</td><td><span class="btn sm">Choose</span></td><td class="small">date, and the number</td></tr><tr><td>Passport</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Visa</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Work permit</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Spouse's Emirates ID</td><td><span class="btn sm">Choose</span></td><td class="small">if applicable</td></tr></table></div></div>
     </div>
     <p class="small"><span style="color:var(--warn)">*</span> required. She joined on 18 October, so October pays 14 days out of 30. A missing Emirates ID or ministry number only shows a quiet note on the staff list.</p>
-    <p class="small">No role is asked here. Without one she has no login; an admin gives roles later, on her profile (H3).</p>
+    <p class="small">No role is asked here. An admin gives roles later, on her profile (H3), or HR invites her to a login that opens only My page.</p>
     <div class="btns"><span class="spacer"></span><span class="btn">Cancel</span><span class="btn p">Add staff member</span></div></div></div>
 </section>
 
@@ -393,14 +418,19 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 <section class="screen" id="remove">
   <div class="crumb">Staff</div>
   <h2 class="shead">H5 · Remove a staff member</h2>
-  <p class="sdesc">When someone leaves, HR records the last working day and the reason. The person becomes inactive; nothing about them is deleted.</p>
+  <p class="sdesc">When someone leaves, HR records the last working day and the reason. The employment ends and the person becomes inactive here; nothing about them is deleted. A move to the other institution ends this employment and starts one there.</p>
   <div class="cols c2" style="align-items:start">
     <div><div class="dlg"><div class="dh">1 · Remove Ibrahim Example?</div><div class="db">
-      <div class="row r2"><div class="fld"><label>Last working day</label><div class="inp ">15 Oct 2027</div></div><div class="fld"><label>Reason</label><div class="inp sel">Resigned</div></div></div><p class="small" style="margin-top:0">Reasons: resigned, contract ended, terminated.</p>
-      <b>After 15 October, Raiz ⚙</b><ul class="tight"><li>moves him to "Inactive" and ends his login, if he has one;</li><li>takes a teacher off the teachers list and any class-teacher place;</li><li>takes him out of the month's draft: his last salary is worked out on its own, beside this.</li></ul>
-      <p class="small" style="margin-bottom:0">Stays for good: his record, documents, leave and salary slips.</p></div>
+      <div class="row r2"><div class="fld"><label>Last working day</label><div class="inp ">15 Oct 2027</div></div><div class="fld"><label>Reason</label><div class="inp sel">Resigned</div></div></div><p class="small" style="margin-top:0">Reasons: resigned, contract ended, terminated, moves to the other institution.</p>
+      <b>After 15 October, Raiz ⚙</b><ul class="tight"><li>ends his employment here, moves him to "Inactive" and ends his login, if he has one;</li><li>takes a teacher off the teachers list and any class-teacher place;</li><li>takes him out of the month's draft: his last salary is worked out on its own, beside this.</li></ul>
+      <p class="small" style="margin-bottom:0">Stays for good: the person, and this employment with its documents, leave and salary slips.</p></div>
       <div class="df"><span class="btn">Cancel</span><span class="btn p">Remove staff member</span></div></div>
-      <div class="box"><h4>Changed plans, or coming back</h4><ul class="tight"><li>Until the last working day, the same button reads <b>Take back the leaving</b>.</li><li>After it, the profile has <b>Make active again</b>: a new joining date on the same record, so the history stays together.</li></ul></div></div>
+      <div class="box" style="margin-bottom:15px"><h4>Reason: moves to the other institution</h4><p style="margin:0 0 6px">This employment ends after the last working day, and Raiz ⚙:</p><ul class="tight">
+        <li>starts one at the other institution from the next day, for the same person. Its HR completes the job and salary;</li>
+        <li>keeps the login. This institution's roles are taken off, and with Teacher the teachers list and any class place here, unless its admin keeps them;</li>
+        <li>works out the last salary here on its own, as for anyone leaving. The login stays, so the slip also shows on My page.</li></ul>
+        <p class="small" style="margin-bottom:0">This employment's salary, leave, advances, appraisals, warnings and slips stay here. Only the person goes on.</p></div>
+      <div class="box"><h4>Changed plans, or coming back</h4><ul class="tight"><li>Until the last working day, the same button reads <b>Take back the leaving</b>.</li><li>After it, the profile has <b>Make active again</b>: a new employment of the same person, with a new joining date. The old one keeps its history, under Earlier employments (H3). Refused while the person is employed by the other institution.</li></ul></div></div>
     <div class="frame"><div class="topbar"><div class="logo">R</div><b>2 · Last salary</b><span class="pill">Raiz Learning Centre</span><span class="tag y">Due by 29 Oct 2027</span></div><div class="body"><b>Ibrahim Example</b> · Office assistant · 3,500 a month
       <table style="margin-top:9px"><tr><td>1 to 15 October: 15 days of 30</td><td class="num">1,750.00</td></tr><tr><td>Unpaid leave: 1 day, off basic (2,200 ÷ 30)</td><td class="num">−73.33</td></tr><tr><td>Arrears from September</td><td class="num">0.00</td></tr><tr><td>Advance still owed</td><td class="num">0.00</td></tr><tr class="tot"><td>To receive</td><td class="num">1,676.67</td></tr></table>
       <div class="btns" style="margin-top:12px"><span class="btn sm">Add deduction</span><span class="btn sm">Add bonus</span><span class="spacer"></span><span class="btn p">Finalize last salary</span></div>
@@ -553,15 +583,18 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 <section class="screen" id="mine">
   <div class="crumb">Staff login</div>
   <h2 class="shead">H12 · My page</h2>
-  <p class="sdesc">What every staff member with a login sees about themselves. Nothing here can be changed, and nobody sees another person's.</p>
+  <p class="sdesc">What every staff member with a login sees about themselves: the current employment, and the slips of earlier ones. Nothing here can be changed, and nobody sees another person's. For someone HR invited without a role, this is the only page their login opens.</p>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>My page</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="pill">🔔 1</span><span class="pill">Teacher · Omar Example</span></div>
     <div class="body"><div class="cols c2">
-      <div class="box"><h4>My salary slips</h4><div class="scroll"><table><tr><th>Month</th><th>Paid on</th><th class="num">Received</th><th></th></tr>
-        <tr><td>September 2027</td><td>1 Oct 2027</td><td class="num">5,000.00</td><td><u>download</u></td></tr><tr><td>August 2027</td><td>1 Sep 2027</td><td class="num">4,700.00</td><td><u>download</u></td></tr></table></div><p class="small">Each slip appears once the salary is marked Paid. It also comes by email.</p></div>
-      <div><div class="box" style="margin-bottom:15px"><h4>My appraisals</h4><table><tr><td>January to December 2026</td><td class="num">4.4 of 5</td><td><u>open</u></td></tr></table></div>
+      <div class="box"><h4>My salary slips <span class="r">Raiz Learning Centre, since 15 Jan 2025</span></h4><div class="scroll"><table><tr><th>Month</th><th>Paid on</th><th class="num">Received</th><th></th></tr>
+        <tr><td>September 2027</td><td>1 Oct 2027</td><td class="num">5,000.00</td><td><u>download</u></td></tr><tr><td>August 2027</td><td>1 Sep 2027</td><td class="num">4,700.00</td><td><u>download</u></td></tr></table></div>
+        <h4 style="margin-top:16px">Earlier employment <span class="r">Raiz Global, 1 Sep 2023 to 14 Jan 2025</span></h4><p class="small">Before Raiz kept salaries, so it has no slips here. An employment kept in Raiz shows its slips in a list like the one above, under its institution.</p>
+        <p class="small">Each slip appears once the salary is marked Paid. It also comes by email. An earlier employment's slips stay, each under its institution.</p></div>
+      <div><div class="box" style="margin-bottom:15px"><h4>My leave, April 2027 to March 2028</h4><table><tr><td>Days off</td><td class="num">3</td></tr><tr><td>Paid</td><td class="num">2</td></tr><tr><td>Unpaid</td><td class="num">1</td></tr></table></div>
+        <div class="box" style="margin-bottom:15px"><h4>My appraisals</h4><table><tr><td>January to December 2026</td><td class="num">4.4 of 5</td><td><u>open</u></td></tr></table></div>
         <div class="box"><h4>My warnings</h4><p class="small">None.</p></div></div>
     </div></div></div>
-  <p class="small">A teacher's own leave, the remarks about them and teachers' circulars join this page with the Teachers portal. Someone without a login gets the slip by email, or printed by HR.</p>
+  <p class="small">The remarks about a teacher and teachers' circulars join this page with the Teachers portal. Someone without a login gets the slip by email, or printed by HR.</p>
 </section>
 
 <!-- ============ H13 ============ -->
@@ -581,9 +614,17 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 <section class="screen" id="decisions">
   <div class="crumb">For you</div>
   <h2 class="shead">H14 · Decisions</h2>
-  <p class="sdesc">What was settled while drawing, then what you already agreed. You approved the drawing on 14 December 2026.</p>
+  <p class="sdesc">What changed on 18 December, to approve; what was settled while drawing; then what you already agreed. You approved v1.1 on 14 December 2026.</p>
+  <div class="box am" style="margin-bottom:15px"><h4>Changed on 18 December 2026 · v1.2, to approve</h4><ul class="tight">
+    <li><b>One employer at a time</b>, the client's rule: a person has one employment, at one institution, kept and paid by its HR. A move or a re-hire starts a new one, and each keeps its own history (H3, H5).</li>
+    <li><b>The profile in two parts:</b> the person, kept once for both institutions, and the employment here (H3).</li>
+    <li><b>A login for staff without a role:</b> HR invites them, and it opens only My page (H2, H3, H12).</li>
+    <li><b>A move between the institutions:</b> a reason on Remove. The login stays; this institution's roles go unless its admin keeps them (H5).</li>
+    <li><b>Find the person before adding:</b> by Emirates ID or name, in both institutions (H4).</li>
+    <li><b>Roles per institution, without an employment there:</b> someone employed by one institution may teach at the other through a role. Salary never follows a role (H3).</li>
+    <li><b>My page</b> also shows the year's leave and the earlier employments' slips (H12).</li></ul></div>
   <div class="box" style="margin-bottom:15px"><h4>Settled while drawing · say if you disagree</h4><div class="scroll"><table>
-    <tr><td>Removing staff</td><td>Nothing is deleted. The leaving can be taken back until the last day; after it, "Make active again" continues the same record.</td></tr>
+    <tr><td>Removing staff</td><td>Nothing is deleted. The leaving can be taken back until the last day; after it, "Make active again" starts a new employment of the same person, with a new joining date.</td></tr>
     <tr><td>No ministry number yet</td><td>A new person's number can arrive late. They are left out of the bank file and paid by hand; Paid asks which account that money left.</td></tr>
     <tr><td>The year for leave and holidays</td><td>The school year, April to March, as everywhere in Raiz.</td></tr>
     <tr><td>Joining or leaving in the middle of a month</td><td>Pays the days employed, out of 30.</td></tr>

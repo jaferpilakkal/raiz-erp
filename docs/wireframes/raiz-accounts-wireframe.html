@@ -200,6 +200,10 @@ td.num{font-size:12px} th.num{font-size:inherit}
 .btn[data-go]{cursor:pointer}
 .addc{grid-template-columns:290px 1fr;align-items:start}
 .mg{padding:9px 13px 3px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:650}
+.mgd{padding:0 13px 4px;font-size:11px;color:var(--mut)}
+.mgrp.p .mg{color:var(--ink);font-size:11.5px}
+.mgrp.s{border-top:1px solid var(--line2);margin-top:6px} .mgrp.s button.mi{font-size:12px}
+.mgrp.a{border-top:1px solid var(--line);margin-top:10px;padding-bottom:8px;background:var(--panel)} .mgrp.a button.mi{color:var(--mut);font-size:11.5px}
 button.mi{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;border:0;background:none;padding:6px 13px;cursor:pointer;color:var(--ink);border-left:3px solid transparent}
 button.mi:hover{background:var(--panel)} button.mi.on{background:var(--panel);border-left-color:var(--ink);font-weight:600}
 button.mi:focus-visible,.side a:focus-visible,.lk:focus-visible,.btn:focus-visible{outline:2px solid #3b6fd4;outline-offset:-2px}
@@ -215,13 +219,13 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Accounts portal wireframe<br><b style="color:#fff">v1.1 · full books · approved</b><br>13 Dec 2026</div>
+  <div class="sub">Accounts portal wireframe<br><b style="color:#fff">v1.2 · to approve</b><br>18 Dec 2026</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">A0 · What it does &amp; who does it</a>
   <div class="grp">Every day</div>
   <a data-s="dash">A1 · Dashboard</a>
-  <a data-s="add">A2 · Add: the 20 forms</a>
+  <a data-s="add">A2 · Add: the 17 forms</a>
   <a data-s="entries">A3 · Entries</a>
   <a data-s="day">A4 · Day close</a>
   <a data-s="way">A5 · Money on its way</a>
@@ -322,17 +326,21 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       </div>
     </div>
   </div>
+  <div class="box am" style="max-width:660px"><h4>Needs action · on Raiz Global's dashboard <span class="r">the row the 11 Oct entry adds there</span></h4><table>
+    <tr><td><span class="tag y">Check</span></td><td>Entered by the other institution: Raiz Learning Centre paid for cleaning items, <b>1,050.00</b>, 11 Oct</td><td><a class="lk" data-go="entries">Look</a></td></tr></table>
+    <p class="small">What one institution enters in the other's books shows on the other's dashboard, to check. It is already in their books: the check changes no figure.</p></div>
 </section>
 
 <!-- ============ A2 ============ -->
 <section class="screen" id="add">
   <div class="crumb">Every day</div>
-  <h2 class="shead">A2 · Add: the 20 forms</h2>
-  <p class="sdesc">One button, three groups: is money leaving, coming in, or not moving now? Choose a form to see it. Under each form, Raiz shows both sides before saving; the accountant never types them.</p>
+  <h2 class="shead">A2 · Add: the 17 forms</h2>
+  <p class="sdesc">One button, four groups by what the accountant means to do. Income and Expenses come first, then Other transactions; adjustments sit apart. Each form's name starts with a verb; Entries lists what it made under the name of what happened ("Pay a bill" makes "Bill paid"). Choose a form to see it. Under each form, Raiz shows both sides before saving; the accountant never types them.</p>
   <div class="cols addc">
     <div class="frame" id="menu"></div>
     <div id="form"></div>
   </div>
+  <p class="small">Not on Add, each on its own screen: settling a payout on <a class="lk" data-go="way">Money on its way (A5)</a>, bank charges and interest on <a class="lk" data-go="month">Bank match (A8)</a>, Reverse on <a class="lk" data-go="entries">Entries (A3)</a>, opening balances in <a class="lk" data-go="setup">Setup (A10)</a>. A rare case with no form (paying a supplier in advance, giving back income other than a fee) is an adjustment entry.</p>
 </section>
 
 <!-- ============ A3 ============ -->
@@ -343,13 +351,13 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Entries</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="pill">Person or supplier ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p" data-go="add">+ Add</span></div>
     <div class="body scroll"><table>
       <tr><th>Date</th><th>What</th><th>Details</th><th class="num">Amount</th><th></th></tr>
-      <tr><td>14 Oct</td><td>Expense paid now</td><td>Printer toner · Example Office Supplies · from Bank</td><td class="num">1,010.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      <tr><td>14 Oct</td><td>Expense</td><td>Printer toner · Example Office Supplies · from Bank</td><td class="num">1,010.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr class="open"><td colspan="5"><div class="cols c2"><div><b>Where it went</b><table><tr><td>Utilities - Printer</td><td class="num">960.00</td></tr><tr><td>VAT to reclaim</td><td class="num">50.00</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Bank — Example Bank</td><td class="num">1,010.00</td></tr></table><span class="small">Bill photo · saved by Lina Example, 14 Oct, 10:12</span></div></div></td></tr>
       <tr><td>14 Oct</td><td>Fee payment ⚙</td><td>RLC-0415 · Huda Example · cash</td><td class="num">1,260.00</td><td class="small">cancel in Fee collection</td></tr>
       <tr><td>13 Oct</td><td>Refund ⚙</td><td>Nadia Example · from Bank</td><td class="num">525.00</td><td></td></tr>
-      <tr><td>13 Oct</td><td>Expense paid now</td><td>Drinking water · Example Grocery · Refreshments · from Cash in hand</td><td class="num">84.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      <tr><td>13 Oct</td><td>Expense</td><td>Drinking water · Example Grocery · Refreshments · from Cash in hand</td><td class="num">84.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>13 Oct</td><td>Transfer</td><td>Cash in hand → Bank</td><td class="num">20,000.00</td><td><span class="btn sm">Reverse</span></td></tr>
-      <tr><td>12 Oct</td><td>A person paid for the school</td><td>Printer ink · Sara Example · Office Items</td><td class="num">200.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      <tr><td>12 Oct</td><td>Expense</td><td>Printer ink · Office Items · paid by Sara Example, owed to her</td><td class="num">200.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>11 Oct</td><td>Paid for the other institution</td><td>Cleaning items for Raiz Global · from Bank</td><td class="num">1,050.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>1 Oct</td><td>Salaries paid · September ⚙</td><td>from Bank · no expense today, it was counted on 30 Sep</td><td class="num">57,500.00</td><td class="small">put right in HR</td></tr>
       <tr><td>30 Sep</td><td>Salary · September ⚙</td><td>12 staff · 57,500.00 to pay · <u>open the salary sheet</u> (read-only)</td><td class="num">58,000.00</td><td class="small">put right in HR</td></tr>
@@ -393,7 +401,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       </table></div>
       <div class="btns" style="margin-top:12px"><span class="btn">Flag…</span><span class="spacer"></span><span class="btn p">Close 13 October</span></div>
       <p class="small">Close opens once the cash is counted and every line is ticked or flagged. A flag stays with the collector and the admins until a note or a cancelled receipt settles it. Mode "Other", or a second bank account, asks for the account here. A petty-cash box, once there is one, gets the same count.</p>
-      <p class="small">After the close, nothing that moves cash can be dated 13 October. A cash purchase found later is entered on the day it is found, and "Paid from" offers <b>Cash difference, 13 Oct</b>, so the cash does not go down twice. A cash fee recorded late does the same by itself ⚙ when the day was over: it takes the place of the extra cash already booked.</p></div>
+      <p class="small">After the close, nothing that moves cash can be dated 13 October. A cash purchase found later is entered on the day it is found, and "Paid by" offers <b>Cash difference, 13 Oct</b>, so the cash does not go down twice. A cash fee recorded late does the same by itself ⚙ when the day was over: it takes the place of the extra cash already booked.</p></div>
     </div></div>
 </section>
 
@@ -582,17 +590,34 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       <div class="box" style="margin-top:15px"><h4>Directors <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Khalid Example</td><td class="small">name only, no login</td></tr></table>
         <div class="btns" style="margin-top:9px"><span class="btn sm">Add director</span></div></div></div>
   </div>
-  <div class="box" style="margin-top:15px"><h4>Expense categories <span class="lock">🔒<span class="sw"></span></span></h4>
-    <p style="margin:0 0 8px"><b>From the client's list (25):</b> Car Expenses · Car Fuel · Cleaning Items · Electronics - Assets · Finance &amp; Banking · Fitout &amp; Approval · Furniture - Assets · Marketing &amp; Digitalization · Mess · Minor Maintenance · Office Items · PRO Charges · Programs · Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer · Utilities - Recharges · Utilities - Water &amp; Electricity · Rent · Donation · Miscellaneous</p>
-    <p style="margin:0 0 8px"><b>Needed by the books (3):</b> Card and Nomod fees · Bank charges · Cash over/short</p>
-    <p class="small">Switch on to add, rename or switch off a category. One already used is switched off, never deleted. Income has two: Fees, and Others with a note. "Raiz Global Expenses" and "Raiz Learning Centre Expenses" are gone: use <b>Paid for the other institution</b>.</p></div>
+  <div class="cols c21" style="margin-top:15px">
+    <div class="box"><h4>Expense categories <span class="lock">🔒<span class="sw"></span></span></h4>
+      <p style="margin:0 0 8px"><b>From the client's list (25):</b> Car Expenses · Car Fuel · Cleaning Items · Electronics - Assets · Finance &amp; Banking · Fitout &amp; Approval · Furniture - Assets · Marketing &amp; Digitalization · Mess · Minor Maintenance · Office Items · PRO Charges · Programs · Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer · Utilities - Recharges · Utilities - Water &amp; Electricity · Rent · Donation · Miscellaneous</p>
+      <p style="margin:0 0 8px"><b>Needed by the books (3):</b> Card and Nomod fees · Bank charges · Cash over/short</p>
+      <p class="small">Switch on to add, rename or switch off a category. One already used is switched off, never deleted. "Raiz Global Expenses" and "Raiz Learning Centre Expenses" are gone: use <b>Pay for the other institution</b>.</p></div>
+    <div class="box"><h4>Income categories <span class="lock">🔒<span class="sw"></span></span></h4><table>
+        <tr><td>Fees</td><td class="small">Raiz's own: can be renamed, never switched off. Fee collection posts here ⚙. On Receive income it means fees taken outside Raiz.</td></tr>
+        <tr><td>Others</td><td class="small">Raiz's own. A note is required on each entry.</td></tr>
+        <tr><td>Uniforms</td><td class="small">added by the accountant · not used yet</td></tr></table>
+      <p class="small">Built like the expense categories: switch on to add, rename or switch off one. One already used is switched off, never deleted. A name has to be unique within its type only, so an income and an expense category may share one.</p></div>
+  </div>
 </section>
 
 <!-- ============ A11 ============ -->
 <section class="screen" id="decisions">
   <div class="crumb">Agreed</div>
   <h2 class="shead">A11 · Decisions</h2>
-  <p class="sdesc">What the owner agreed. This wireframe was approved on 13 December 2026.</p>
+  <p class="sdesc">What the owner agreed. v1.1 was approved on 13 December 2026; the changes of 18 December below are to approve.</p>
+  <div class="box am" style="margin-bottom:15px"><h4>Changed on 18 December 2026 · v1.2, to approve</h4><div class="scroll"><table>
+    <tr><td>Add menu</td><td>Four groups by what the accountant means to do: Income, Expenses, Other transactions, and Accounting adjustments set apart. They replace Money out, Money in and No money moving now. The owner modelled it on Zoho Books, Xero, QuickBooks and TallyPrime.</td></tr>
+    <tr><td>Form names</td><td>Every form starts with a verb (Record an expense, Repay a person). Entries keep the name of what happened (Expense, Person repaid).</td></tr>
+    <tr><td>Record an expense</td><td>"Paid from" becomes "Paid by": a money account, or a person. What that person owes from Give money to a person comes off first; the rest is owed to them. A salary advance never comes off here.</td></tr>
+    <tr><td>A person paid for the school</td><td>No longer a form: it is Record an expense, paid by a person.</td></tr>
+    <tr><td>Get money back from a supplier</td><td>New form: the category and VAT to reclaim go down, into a money account or off an open bill of that supplier.</td></tr>
+    <tr><td>Income categories</td><td>A list per institution, kept in Setup like the expense categories: Fees, Others and any added. Overrides the client's "no more are added" of 11 December.</td></tr>
+    <tr><td>Pay for the other institution</td><td>The other institution's accountant sees it on their dashboard, "Entered by the other institution", to check.</td></tr>
+    <tr><td>Not on Add</td><td>Settle a payout, Bank match and Reverse stay on their own screens (A5, A8, A3). 17 forms in place of 20.</td></tr>
+  </table></div></div>
   <div class="box"><h4>Agreed · 9 to 13 December 2026</h4><div class="scroll"><table>
     <tr><td>Books</td><td>Full books, two sides to every entry, separate per institution; the accountant fills simple forms.</td></tr>
     <tr><td>VAT</td><td>Kept out of both income and expenses. It waits in VAT owed and VAT to reclaim. If VAT on a purchase cannot be reclaimed, the tick is left off and the whole amount is the expense.</td></tr>
@@ -610,78 +635,83 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <tr><td>Advances and loans</td><td>Start in HR, paid out here, recovered through payroll. No separate loans.</td></tr>
     <tr><td>Adjustment entries</td><td>Super admin only.</td></tr>
   </table></div></div>
-  <div class="box" style="margin-top:15px"><h4>Next</h4><ul class="tight"><li>The build plan is written from this wireframe.</li><li>It is being built now, and joins the live site as soon as it is finished.</li></ul></div>
+  <div class="box" style="margin-top:15px"><h4>Next</h4><ul class="tight"><li>v1.1 is built and live since 14 December 2026.</li><li>Once v1.2 is approved, its changes go into the plan of stage 1 and join the live site when finished.</li></ul></div>
 </section>
 
 </main>
 </div>
 
 <script>
-// The Add forms: [id, name, short hint, fields, where it went, where it came from, note]; a string instead of the
-// fields names the screen that does the job. A field is [label, value, kind]: sel (a picker), ro (filled by Raiz),
-// ta (a long note), e (empty).
+// The Add forms, in four groups: [name, what it is for, p (stands out) / s (second) / a (set apart), forms]. A form is
+// [id, name, short hint, fields, where it went, where it came from, note, a second example in the same shape]. A field
+// is [label, value, kind]: sel (a picker), ro (filled by Raiz), ta (a long note), e (empty).
 var D = '14 Oct 2027', BANK = 'Bank — Example Bank', CASH = 'Cash in hand';
+var CAT = 'Category · Fees, Others or one added in Setup';
 var GROUPS = [
-  ['Money out', [
-    ['expense', 'Expense paid now', 'bought and paid',
+  ['Income', 'Record money earned by the school', 'p', [
+    ['income', 'Receive income', 'earned and paid to the school now',
+      [['Date', '16 Sep 2027'], [CAT, 'Others', 'sel'], ['Amount before VAT', '1,200.00'], ['☑ VAT applicable · 5%, can be corrected', '60.00'], ['Total received', '1,260.00', 'ro'], ['Received into', BANK, 'sel'], ['Note · required for Others', 'Hall hire for a community event', 'ta']],
+      [[BANK, '1,260.00']], [['Others', '1,200.00'], ['VAT owed', '60.00']], 'Fees here means fees taken outside Raiz: they never reach a student’s fees in Fee collection.'],
+    ['incomelater', 'Record income to collect later', 'earned, not yet paid to the school',
+      [['Customer', 'Community Club Example'], [CAT, 'Others', 'sel'], ['Date', '10 Oct 2027'], ['Due date', '25 Oct 2027'], ['Amount before VAT', '800.00'], ['☑ VAT applicable · 5%, can be corrected', '40.00'], ['Total to collect', '840.00', 'ro'], ['Note · required for Others', 'Hall hire, 10 October', 'ta']],
+      [['Owed by Community Club Example', '840.00']], [['Others', '800.00'], ['VAT owed', '40.00']], 'Counts as income on its date. Not for fees a student owes: those stay in Fee collection.'],
+    ['getowed', 'Receive income owed', 'a customer pays what they owe',
+      [['Customer', 'Community Club Example', 'sel'], ['Open items', '☑ Hall hire, due 25 Oct · 840.00', 'ro'], ['Amount · all or part', '840.00'], ['Received into', BANK, 'sel'], ['Date', D]],
+      [[BANK, '840.00']], [['Owed by Community Club Example', '840.00']], 'Not income now: it already counted on its own date.']]],
+  ['Expenses', 'Record school costs and purchases', 'p', [
+    ['expense', 'Record an expense', 'bought now, paid by the school or by a person',
       [['Date', D], ['Category', 'Utilities - Printer', 'sel'], ['Particular', 'Printer toner'], ['Purchased from', 'Example Office Supplies'],
-       ['Paid from', BANK, 'sel'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable · 5%, can be corrected to match the bill', '50.00'], ['Total', '1,050.00', 'ro'],
+       ['Paid by · a money account, or a person who used their own money', BANK, 'sel'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable · 5%, can be corrected to match the bill', '50.00'], ['Total', '1,050.00', 'ro'],
        ['Deduction · part of the bill not paid, with the reason', '50.00 · Discount at the till'], ['Extra charges · not on the bill, with the reason', '10.00 · Delivery'],
        ['Net expense · leaves the account', '1,010.00', 'ro'], ['Bill photo · optional, PDF, JPG or PNG under 2 MB', 'Choose file', 'e'], ['Note', '', 'ta']],
-      [['Utilities - Printer', '960.00'], ['VAT to reclaim', '50.00']], [[BANK, '1,010.00']]],
-    ['paybill', 'Pay a bill', 'a bill entered earlier',
-      [['Supplier', 'Example Bus Company', 'sel'], ['Open bills', '☑ September, due 15 Oct · 2,310.00', 'ro'], ['Amount · all or part', '2,310.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
-      [['Bills owed: Example Bus Company', '2,310.00']], [[BANK, '2,310.00']], 'Not an expense now: it already counted on the bill date.'],
-    ['transfer', 'Transfer', 'between two accounts of the school',
-      [['From', CASH, 'sel'], ['To', BANK, 'sel'], ['Amount', '20,000.00'], ['Date', '13 Oct 2027'], ['Note', 'Cash taken to the bank', 'ta']],
-      [[BANK, '20,000.00']], [[CASH, '20,000.00']], 'Also fills a petty-cash box. Choosing Raiz Global under "To" settles what the school owes it; the money waits in their To check until their accountant picks the account it reached.'],
-    ['toperson', 'Money to a person', 'personal use by a director or staff member',
-      [['Person · staff or director', 'Khalid Example (director)', 'sel'], ['Amount', '500.00'], ['Paid from', BANK, 'sel'], ['Date', '9 Oct 2027'], ['Reason', 'Personal purchase on the company card', 'ta']],
-      [['Owed by Khalid Example', '500.00']], [[BANK, '500.00']], 'Not an expense: they owe it back. A salary advance does not start here: HR adds it, and it waits on A6 to be paid out.'],
-    ['repay', 'Repay a person', 'give back what they paid for the school',
-      [['Person', 'Sara Example (staff)', 'sel'], ['The school owes them now ⚙', '200.00', 'ro'], ['Amount · not more than that', '200.00'], ['Paid from', CASH, 'sel'], ['Date', D]],
-      [['Owed to Sara Example', '200.00']], [[CASH, '200.00']], 'The expense already counted on the day they bought it.'],
-    ['deppaid', 'Deposit paid', 'a deposit the school gives',
-      [['Paid to', 'Example Landlord'], ['For', 'Ejari deposit, second classroom'], ['Amount', '1,500.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
-      [['Deposits paid: Example Landlord', '1,500.00']], [[BANK, '1,500.00']], 'Not an expense: it comes back.'],
-    ['depreturn', 'Return a deposit', 'give back a deposit the school holds',
-      [['Who gave it', 'Example Canteen Services (vendor)', 'sel'], ['The school holds now ⚙', '2,000.00', 'ro'], ['Amount · not more than that', '2,000.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
-      [['Deposits held: Example Canteen Services', '2,000.00']], [[BANK, '2,000.00']]],
-    ['forother', 'Paid for the other institution', 'one pays the other’s cost',
-      [['For', 'Raiz Global', 'ro'], ['Their category', 'Cleaning Items', 'sel'], ['Particular', 'Cleaning items'], ['Purchased from', 'Example Cleaning Shop'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable', '50.00'], ['Paid from', BANK, 'sel'], ['Date', '11 Oct 2027']],
-      [['Owed by Raiz Global', '1,050.00']], [[BANK, '1,050.00']], 'Raiz writes the other half in Raiz Global’s books ⚙: Cleaning Items 1,000.00 and VAT to reclaim 50.00, against Owed to Raiz Learning Centre 1,050.00.']]],
-  ['Money in', [
-    ['income', 'Other income received', 'not a fee taken in Raiz',
-      [['Date', '16 Sep 2027'], ['Category · Others, or Fees taken outside Raiz', 'Others', 'sel'], ['Amount before VAT', '1,200.00'], ['☑ VAT applicable · 5%, can be corrected', '60.00'], ['Total received', '1,260.00', 'ro'], ['Received into', BANK, 'sel'], ['Note · required for Others', 'Hall hire for a community event', 'ta']],
-      [[BANK, '1,260.00']], [['Others', '1,200.00'], ['VAT owed', '60.00']]],
-    ['getowed', 'Receive owed income', 'a customer pays what they owe',
-      [['Customer', 'Community Club Example', 'sel'], ['Open items', '☑ Hall hire, due 25 Oct · 840.00', 'ro'], ['Amount · all or part', '840.00'], ['Received into', BANK, 'sel'], ['Date', D]],
-      [[BANK, '840.00']], [['Owed by Community Club Example', '840.00']], 'Not income now: it already counted on its own date.'],
-    ['fromperson', 'Money back from a person', 'they return what they owe',
-      [['Person', 'Khalid Example (director)', 'sel'], ['They owe now ⚙', '500.00', 'ro'], ['Amount · not more than that', '500.00'], ['Received into', BANK, 'sel'], ['Date', D]],
-      [[BANK, '500.00']], [['Owed by Khalid Example', '500.00']], 'Any way of paying back goes here: cash, card or transfer.'],
-    ['depback', 'Deposit back', 'a deposit the school gave comes back',
-      [['From', 'DEWA', 'sel'], ['Paid earlier ⚙', '2,000.00', 'ro'], ['Amount', '2,000.00'], ['Received into', BANK, 'sel'], ['Date', D]],
-      [[BANK, '2,000.00']], [['Deposits paid: DEWA', '2,000.00']]],
-    ['deptaken', 'Deposit taken', 'a deposit given to the school',
-      [['From · a vendor, staff member or anyone else', 'Example Canteen Services (vendor)'], ['For', 'Canteen contract'], ['Amount', '2,000.00'], ['Received into', BANK, 'sel'], ['Date', '6 Oct 2027']],
-      [[BANK, '2,000.00']], [['Deposits held: Example Canteen Services', '2,000.00']], 'Not income: the school has to give it back. None are taken from parents.'],
-    ['settle', 'Settle a payout', '', 'way']]],
-  ['No money moving now', [
-    ['billlater', 'Bill to pay later', 'the bill is here, the payment is not',
+      [['Utilities - Printer', '960.00'], ['VAT to reclaim', '50.00']], [[BANK, '1,010.00']], '',
+      ['', 'Record an expense', 'a second example: paid by a person',
+        [['Date', D], ['Category', 'Office Items', 'sel'], ['Particular', 'Printer paper'], ['Purchased from', 'Example Stationers'],
+         ['Paid by', 'Khalid Example (director)', 'sel'], ['Owes the school now ⚙ · from Give money to a person only', '500.00', 'ro'],
+         ['Amount before VAT', '300.00'], ['☑ VAT applicable', '15.00'], ['Net expense', '315.00', 'ro'], ['Bill photo · optional', 'Choose file', 'e']],
+        [['Office Items', '300.00'], ['VAT to reclaim', '15.00']], [['Owed by Khalid Example · taken off first', '315.00']],
+        'He still owes 185.00. Had he spent more than the 500.00 he owes, the rest would go to <b>Owed to Khalid Example</b>, which Repay a person pays off. A salary advance is never taken off here: HR takes it back from salary.']],
+    ['billlater', 'Record a bill to pay later', 'the bill is here, the payment is not',
       [['Supplier', 'Example Stationers'], ['Bill number', '2291'], ['Bill date', '8 Oct 2027'], ['Due date', '20 Oct 2027'], ['Category', 'Office Items', 'sel'], ['Particular', 'Exercise books'], ['Amount before VAT', '420.00'], ['☑ VAT applicable', '21.00'],
        ['Deduction', '', 'e'], ['Extra charges', '', 'e'], ['Net expense', '441.00', 'ro'], ['Bill photo · optional', 'Choose file', 'e'], ['Note', '', 'ta']],
       [['Office Items', '420.00'], ['VAT to reclaim', '21.00']], [['Bills owed: Example Stationers', '441.00']], 'Counts as an expense on the bill date.'],
-    ['incomelater', 'Income to collect later', 'earned, not yet paid to the school',
-      [['Customer', 'Community Club Example'], ['Date', '10 Oct 2027'], ['Due date', '25 Oct 2027'], ['Amount before VAT', '800.00'], ['☑ VAT applicable · 5%, can be corrected', '40.00'], ['Total to collect', '840.00', 'ro'], ['Note', 'Hall hire, 10 October', 'ta']],
-      [['Owed by Community Club Example', '840.00']], [['Others', '800.00'], ['VAT owed', '40.00']], 'Not for school fees: those stay in Fee collection.'],
-    ['personpaid', 'A person paid for the school', 'they used their own money',
-      [['Person · staff or director', 'Sara Example (staff)', 'sel'], ['Date', '12 Oct 2027'], ['Category', 'Office Items', 'sel'], ['Particular', 'Printer ink'], ['Purchased from', 'Example Stationers'], ['Amount before VAT', '200.00'], ['☐ VAT applicable', '0.00'],
-       ['Deduction', '', 'e'], ['Extra charges', '', 'e'], ['Net expense', '200.00', 'ro'], ['Bill photo · optional', 'Choose file', 'e'], ['Note', '', 'ta']],
-      [['Office Items', '200.00']], [['Owed to Sara Example', '200.00']], 'Later, Repay a person gives the money back.'],
-    ['match', 'Bank match', '', 'month'],
-    ['reverse', 'Reverse', '', 'entries'],
-    ['adjust', 'Adjustment entry', 'super admin only',
+    ['paybill', 'Pay a bill', 'a bill entered earlier',
+      [['Supplier', 'Example Bus Company', 'sel'], ['Open bills', '☑ September, due 15 Oct · 2,310.00', 'ro'], ['Amount · all or part', '2,310.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
+      [['Bills owed: Example Bus Company', '2,310.00']], [[BANK, '2,310.00']], 'Not an expense now: it already counted on the bill date.'],
+    ['repay', 'Repay a person', 'give back what they paid for the school',
+      [['Person', 'Sara Example (staff)', 'sel'], ['The school owes them now ⚙', '200.00', 'ro'], ['Amount · not more than that', '200.00'], ['Paid from', CASH, 'sel'], ['Date', D]],
+      [['Owed to Sara Example', '200.00']], [[CASH, '200.00']], 'The expense already counted on the day they bought it, with Record an expense, paid by them.'],
+    ['supback', 'Get money back from a supplier', 'a refund or credit note from a supplier',
+      [['Supplier', 'Example Office Supplies', 'sel'], ['Expense category it comes off', 'Utilities - Printer', 'sel'], ['Amount before VAT', '200.00'], ['☑ VAT applicable · 5%', '10.00'], ['Total received', '210.00', 'ro'],
+       ['Received into · a money account, or “Off an open bill of this supplier”', BANK, 'sel'], ['Date', D], ['Credit note photo · optional', 'Choose file', 'e'], ['Note', 'One toner returned unused', 'ta']],
+      [[BANK, '210.00']], [['Utilities - Printer', '200.00'], ['VAT to reclaim', '10.00']], 'The opposite of Record an expense. Taken off an open bill, Bills owed: Example Office Supplies goes down in place of the bank, never by more than the bill has left.']]],
+  ['Other transactions', 'Record transfers, deposits, and money lent and paid back', 's', [
+    ['transfer', 'Transfer between accounts', 'between two accounts of the school',
+      [['From', CASH, 'sel'], ['To', BANK, 'sel'], ['Amount', '20,000.00'], ['Date', '13 Oct 2027'], ['Note', 'Cash taken to the bank', 'ta']],
+      [[BANK, '20,000.00']], [[CASH, '20,000.00']], 'Also fills a petty-cash box. Choosing Raiz Global under "To" settles what the school owes it; the money waits in their To check until their accountant picks the account it reached.'],
+    ['toperson', 'Give money to a person', 'personal use by a director or staff member',
+      [['Person · staff or director', 'Khalid Example (director)', 'sel'], ['Amount', '500.00'], ['Paid from', BANK, 'sel'], ['Date', '9 Oct 2027'], ['Reason', 'Personal purchase on the company card', 'ta']],
+      [['Owed by Khalid Example', '500.00']], [[BANK, '500.00']], 'Not an expense: they owe it back. A salary advance does not start here: HR adds it, and it waits on A6 to be paid out.'],
+    ['fromperson', 'Get money back from a person', 'they return what they owe',
+      [['Person', 'Khalid Example (director)', 'sel'], ['They owe now ⚙', '500.00', 'ro'], ['Amount · not more than that', '500.00'], ['Received into', BANK, 'sel'], ['Date', D]],
+      [[BANK, '500.00']], [['Owed by Khalid Example', '500.00']], 'Any way of paying back goes here: cash, card or transfer.'],
+    ['deppaid', 'Pay a deposit', 'a deposit the school gives',
+      [['Paid to', 'Example Landlord'], ['For', 'Ejari deposit, second classroom'], ['Amount', '1,500.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
+      [['Deposits paid: Example Landlord', '1,500.00']], [[BANK, '1,500.00']], 'Not an expense: it comes back.'],
+    ['depback', 'Get a deposit back', 'a deposit the school gave comes back',
+      [['From', 'DEWA', 'sel'], ['Paid earlier ⚙', '2,000.00', 'ro'], ['Amount', '2,000.00'], ['Received into', BANK, 'sel'], ['Date', D]],
+      [[BANK, '2,000.00']], [['Deposits paid: DEWA', '2,000.00']]],
+    ['deptaken', 'Take a deposit', 'a deposit given to the school',
+      [['From · a vendor, staff member or anyone else', 'Example Canteen Services (vendor)'], ['For', 'Canteen contract'], ['Amount', '2,000.00'], ['Received into', BANK, 'sel'], ['Date', '6 Oct 2027']],
+      [[BANK, '2,000.00']], [['Deposits held: Example Canteen Services', '2,000.00']], 'Not income: the school has to give it back. None are taken from parents.'],
+    ['depreturn', 'Return a deposit', 'give back a deposit the school holds',
+      [['Who gave it', 'Example Canteen Services (vendor)', 'sel'], ['The school holds now ⚙', '2,000.00', 'ro'], ['Amount · not more than that', '2,000.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
+      [['Deposits held: Example Canteen Services', '2,000.00']], [[BANK, '2,000.00']]],
+    ['forother', 'Pay for the other institution', 'one pays the other’s cost',
+      [['For', 'Raiz Global', 'ro'], ['Their category', 'Cleaning Items', 'sel'], ['Particular', 'Cleaning items'], ['Purchased from', 'Example Cleaning Shop'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable', '50.00'], ['Paid from', BANK, 'sel'], ['Date', '11 Oct 2027']],
+      [['Owed by Raiz Global', '1,050.00']], [[BANK, '1,050.00']], 'Raiz writes the other half in Raiz Global’s books ⚙: Cleaning Items 1,000.00 and VAT to reclaim 50.00, against Owed to Raiz Learning Centre 1,050.00. Raiz Global’s accountant sees it on their dashboard as “Entered by the other institution”, to check (A1). Refused if that month is closed in Raiz Global’s books.']]],
+  ['Accounting adjustments', 'Make manual changes to the books', 'a', [
+    ['adjust', 'Make an adjustment entry', 'super admin only',
       [['Date · an open month only', D], ['Where it went', 'Furniture - Assets · 860.00', 'sel'], ['Where it came from', 'Office Items · 860.00', 'sel'], ['Note · required', 'September’s office items were a table; fixed for the outside accountant', 'ta']],
       [['Furniture - Assets', '860.00']], [['Office Items', '860.00']], 'For a correction no form covers. Two or more accounts; saving is refused unless both sides are equal.']]]];
 
@@ -695,21 +725,25 @@ function go(id) {
   document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
   window.scrollTo(0, 0);
 }
+function card(f) {
+  return '<div class="dlg" style="max-width:640px"><div class="dh">' + f[1] + ' <span class="small" style="font-weight:400">· ' + f[2] + '</span></div><div class="db"><div class="row r2">' +
+    f[3].map(function (x) {
+      return '<div class="fld"' + (x[2] === 'ta' ? ' style="grid-column:1/-1"' : '') + '><label>' + esc(x[0]) + '</label><div class="inp ' + (x[2] || '') + '">' + esc(x[1]) + '</div></div>';
+    }).join('') + '</div>' + (f[6] ? '<p class="small" style="margin:4px 0 0">' + f[6] + '</p>' : '') + '</div><div class="sides">' +
+    side('Where it went', f[4]) + side('Where it came from', f[5]) + '</div><div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div></div>';
+}
 function show(id) {
-  GROUPS.forEach(function (g) { g[1].forEach(function (f) {
+  GROUPS.forEach(function (g) { g[3].forEach(function (f) {
     if (f[0] !== id) return;
-    if (typeof f[3] === 'string') return go(f[3]);
     document.querySelectorAll('.mi').forEach(function (b) { b.classList.toggle('on', b.dataset.f === id); });
-    $('form').innerHTML = '<div class="dlg" style="max-width:640px"><div class="dh">' + f[1] + ' <span class="small" style="font-weight:400">· ' + f[2] + '</span></div><div class="db"><div class="row r2">' +
-      f[3].map(function (x) {
-        return '<div class="fld"' + (x[2] === 'ta' ? ' style="grid-column:1/-1"' : '') + '><label>' + esc(x[0]) + '</label><div class="inp ' + (x[2] || '') + '">' + esc(x[1]) + '</div></div>';
-      }).join('') + '</div>' + (f[6] ? '<p class="small" style="margin:4px 0 0">' + f[6] + '</p>' : '') + '</div><div class="sides">' +
-      side('Where it went', f[4]) + side('Where it came from', f[5]) + '</div><div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div></div>';
+    $('form').innerHTML = card(f) + (f[7] ? card(f[7]) : '');
   }); });
 }
 $('menu').innerHTML = GROUPS.map(function (g) {
-  return '<div class="mg">' + g[0] + '</div>' + g[1].map(function (f) { return '<button class="mi" data-f="' + f[0] + '">' + f[1] + (typeof f[3] === 'string' ? ' →' : '') + '</button>'; }).join('');
-}).join('') + '<div style="height:8px"></div>';
+  return '<div class="mgrp ' + g[2] + '"><div class="mg">' + g[0] + '</div><div class="mgd">' + g[1] + '</div>' + g[3].map(function (f) {
+    return '<button class="mi" data-f="' + f[0] + '">' + f[1] + (f[0] === 'adjust' ? ' <span class="small">· super admin only</span>' : '') + '</button>';
+  }).join('') + '</div>';
+}).join('');
 show('expense');
 document.querySelectorAll('.side a, .lk, .btn[data-go]').forEach(function (a) {
   a.tabIndex = 0;

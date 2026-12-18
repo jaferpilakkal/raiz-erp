@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
+- **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match
+  the result with the report, and give the finalized report.
+- **Plan**: the approved prompt and the six reviewer briefs of 17 Dec, reused as they were, each told not to open
+  `docs/audits/`, the status or the journal; then the lead matched every finding and read the code behind each new one.
+- **Result**: `docs/audits/data-relations-2026-12.md` final: 76 findings (0 Critical, 19 High, 37 Medium, 20 Low), 20 owner
+  questions, the work order extended, and a new §12 comparing the passes. 55 of 61 first findings found again, none
+  contradicted; DR-30, DR-34, DR-45, DR-50, DR-51 and DR-60 re-checked by the lead and kept. 15 new (DR-62 to DR-76);
+  23 existing findings gained evidence. Not taken in: an "admin of every institution" claim (the check reads every
+  institution row), "refresh open years only" (left to the owner as Q17), an unverified admission-series claim.
+- **Also**: Codex's P2 on DR-32 answered (the fix keeps the versioning rule; narrowing it is Q17); PR #283 asked for a
+  Codex re-review of its merge from `main` and merged at 15:18 UAE.
+- **Not done**: no database queried, no test run, no code changed.
+
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole
   project, built and yet to build: a staff member is a person and a teacher a role, salary belongs to the person,

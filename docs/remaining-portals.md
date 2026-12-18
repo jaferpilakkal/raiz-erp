@@ -367,6 +367,28 @@ owner's drawings and owner's contribution; here it stays as Give money to a pers
 Reverse (any entry made by hand: adds the opposite entry today, the original stays; entries made by Raiz are put right
 where they came from) is in Entries.
 
+**How the build connects it (the lead, 18 Dec 2026, checked against the code).** Each form posts lines that add up to
+zero, and every debt is an open item paid off by its own form, as today; what the agreed menu changes underneath:
+1. **Direction is the form's own.** Each form says whether money comes in or goes out, no longer read from its group
+   (the code reads "in" from the group today, and Other transactions and Expenses now hold both ways).
+2. **Two names.** Each form has its verb for Add and the name of what happened for Entries, the dashboard and the
+   exports; an entry with nothing typed is named by the second, so it is never stored as "Pay a bill".
+3. **Income categories.** Setup keeps them as it keeps expense categories, by type. A name has to be unique only within
+   its type, so "Uniforms" can be income and an expense (the database's name rule is per institution today, across
+   types: it becomes per type). Receive income and Record income to collect later offer every active income category
+   (the second posts to Others today). Fee collection keeps posting to Fees by its key, and bank interest to Others;
+   reports and the dashboard already sum by type.
+4. **Record an expense, paid by a person.** The same lines as today's "A person paid for the school": the category and
+   VAT to reclaim on one side, the person on the other. What that person owes the school from Give money to a person is
+   taken off first; a salary advance, or a debt from the opening balances, never is, since HR takes those back from
+   salary by their item. The rest opens in Owed to that person, which Repay a person pays off. "A person paid for the
+   school" is no longer a form; its kind stays in the database for what was entered before.
+5. **Get money back from a supplier** is a new kind of entry (a migration adds it): the exact opposite of Record an
+   expense, the category and VAT to reclaim down, against a money account or an open bill of that supplier, never more
+   than the bill has left. It can be reversed like any form.
+6. **Unchanged:** Pay a bill, Repay a person, Receive income owed, the deposit and person forms, the transfer, Reverse
+   (refused once something was paid against the entry), closed months, and who may make an adjustment entry.
+
 ### 2.6 What Raiz posts by itself ⚙
 | Event | Entry |
 |---|---|

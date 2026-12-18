@@ -1500,12 +1500,15 @@ today" breaks once the two differ (DR-08, DR-22, DR-23, DR-45, DR-67).
    series, books and accounts, payment providers, documents, holidays, circulars, and every staff employment.
 2. **Nothing is made common because it is the same today.** Where both use the same value, each holds its own copy, and
    changing one never changes the other. A change made in one institution re-versions only that institution's documents
-   (Q17).
-3. **A human stays one person.** A student keeps one admission number for life and a staff member is one person; under
+   of open years (Q17).
+3. **A human stays one person.** People are shared: a student keeps one admission number for life, a family and its
+   guardians are people too, and a staff member is one person; under
    that person each institution has its own record (an enrolment, an employment), and a person may be employed and paid
    by both (Q1). A login is the person's, never an institution's; roles are given per institution.
 4. **Money never crosses.** A payment, a payout and a salary belong to one institution; work done for the other is charged
    by a planned entry in the books, never worked out from roles (Q20).
+5. **The one exception is a bus.** One bus record serves both institutions (Q4, asked twice); each institution keeps its
+   own children, places and fees on it.
 
 **Alternatives.** Shared masters with per-institution overrides (less to enter today, but every override is a rule to get
 wrong, and the owner expects the two to differ).
@@ -1513,3 +1516,30 @@ wrong, and the owner expects the two to differ).
 **Consequences.** Things common today become per institution when their portal or stage is built: the current year and
 the year's dates (DR-08, DR-22), receipt numbers (DR-23), area prices (DR-45), Nomod (DR-67), staff employment (DR-01).
 Values entered once today are entered once per institution.
+
+---
+
+## ADR-049 — Staff: a person, an employment per institution, one login, roles per institution
+**Status:** Accepted (the owner, 18 Dec 2026) · **Date:** 18 Dec 2026 · supersedes ADR-046 point 1 where they differ ·
+`docs/audits/data-relations-2026-12.md` §10.3
+
+**Context.** `staff_member` is one person employed by one institution, with the login on it, and a login exists only with a
+role (ADR-046). The owner answered that a person may be employed and paid by both institutions (Q1), that a person is paid
+as a person and not by role, and that some staff have no role.
+
+**Decision.**
+1. **A person** (one per human; one Emirates ID, one person) and **an employment** per institution, kept by that
+   institution's HR. Salary, allowances, leave, advances, appraisals, warnings and slips hang on the employment, paid by
+   that institution's books; each HR sees only its own employments.
+2. **The login is the person's,** optional, and separate from a parent login. Staff with a role sign in to their work and
+   My page; staff without a role are invited from the HR portal and see only My page. It ends with the last day of the
+   person's last employment.
+3. **Roles are per login and institution,** given at that institution by whoever may give them there (its admin in HR,
+   or the coordinator adding a person to the teachers list, as drawn), with no need for an employment there; they end with
+   the last employment (a Super Admin stays outside this rule, ADR-046). Salary never follows a role.
+
+**Alternatives.** A second staff record for the second institution (two records of one human: DR-02). A login only with a
+role (staff without one could not see their own slips).
+
+**Consequences.** The largest schema change of the audit (DR-01), made before the Teachers portal and before real staff are
+entered: every HR table moves from the staff record to the employment.

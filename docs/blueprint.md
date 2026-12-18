@@ -33,7 +33,7 @@ Status: written 24 Nov 2026 (asked for by the owner); **checked against all the 
 | Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list per bus, call and WhatsApp, live location that parents can see. No login and no bus attendance (14 Dec 2026) | Drawn with Transportation |
 | Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Needed; the client settles its details later (14 Dec 2026) |
 | Parents (6) | Parents (their own login) | Payment history, fees due, online payment, leave and transport requests, bus live location, remarks, report cards, circulars. No lesson updates, marks or complaint box (14 Dec 2026) | Drawn, approved |
-| Re-registration and year end (part of 1) | Parents, admission officer, academic coordinator, institution admin | Each parent says whether the child comes back; next year's places, classes and buses; the move on 31 March; the leaving certificate | Drawn, approved |
+| Re-registration and year end (part of 1) | Parents, admission officer, academic coordinator, institution admin | Each parent says whether the child comes back; next year's places, classes and buses; the move at each institution's year end (31 March today, Q10); the leaving certificate | Drawn, approved |
 
 ## 3. Shared data and its owner
 **The rule: every kind of data has exactly one owning portal, which writes it. Other portals read it, or ask the
@@ -41,20 +41,20 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 
 | Data | Owner (writes) | Read by | Today |
 |---|---|---|---|
-| Institutions, programs, grades, academic years, fee structure, transport areas and prices | Masters (super admin) | Every portal | Built |
-| Staff: every person employed (not drivers and bus supervisors) | HR | Every portal (class teacher, owed and advances, salaries) | Two separate lists: logins (`user_profile`) and class-teacher names (`staff_member`); D2 |
-| Logins and roles | The admins, on the staff record | Every portal | Built (`user_profile`, `staff_access`) |
-| Staff leave, holiday list | HR; the coordinator and institution admin enter teachers' leave | Teachers (who is away), Parents and class teachers (school days) | New |
+| Institutions, programs, grades, academic years, fee structure, transport areas and prices | Masters (super admin) | Every portal | Built; programs, grades, academic years (their dates and the current year) and areas become per institution, and so does which grade comes next (ADR-048; the owner, 18 Dec 2026, Q9, Q10) |
+| Staff: every person employed, one person with an employment per institution (drivers and bus supervisors are outside staff; a school employee among them is on the staff list with no role, Q3) | HR, each institution's for its own employments (ADR-049) | Every portal (class teacher, owed and advances, salaries) | Two separate lists: logins (`user_profile`) and class-teacher names (`staff_member`); D2 |
+| Logins and roles | The login is the person's; roles are given at each institution, by its admin or by the coordinator through the teachers list; HR invites a person with no role to a login that opens only My page (ADR-049) | Every portal | Built (`user_profile`, `staff_access`) |
+| Staff leave, holiday list | HR: a leave is recorded once on the person and applied to each employment, entered by HR, or for a teacher by the coordinator or institution admin where they teach, and verified by the employing HR (ADR-049); one holiday list per institution (Q19) | Teachers (who is away: the coordinator where the person teaches sees it), Parents and class teachers (school days) | New |
 | Salaries, advances, appraisals, warnings | HR | Accounts (posts them), My page | New |
 | Admission form | Admission | — | Built (`application`) |
 | Student: the person, one admission number for life; health | Admission officer and admins | Every portal | Built; health is one text field |
-| Family: one login, one set of phone numbers and one address | Admission officer and admins, either institution | Fee collection, Transportation, Teachers, Parents | One copy of each parent per child; D1 |
+| Family: one login per email (the student's email, Q12), one set of phone numbers and one address | Admission officer and admins, either institution | Fee collection, Transportation, Teachers, Parents | One copy of each parent per child; D1 |
 | Enrolment: year, grade, division, status | Admission | Every portal | Built |
 | Divisions and class teachers, per school year | Admission (coordinator) | Teachers, Parents | Built |
 | Re-registration answers | The parent, or the office for them | Admission, Transportation | New |
 | Fee plan: lines, discounts, month ticks | Admission until the first payment, then Fee collection | Parents, Accounts | Built |
 | Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Area on the student, pick-up point on the enrolment, months on the fee plan; D4 |
-| Buses, routes, positions | Transportation | Parents | New |
+| Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | New |
 | Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments are new |
 | Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents | New |
 | Circulars | Whoever posts them | Parents, teachers | New |
@@ -93,7 +93,7 @@ change log.
 |---|---|---|---|
 | A form is approved | Admission | freeze the fee plan, issue and email the letter (built); join or make the family and invite it; put a child with transport on the list | Fee collection, Parents, Transportation |
 | A student is placed in a division | Admission | issue the cards (built); show the child to the class teacher and the class to the parent | Teachers, Parents |
-| A phone number or address changes | Families, or the student's page | change it for every child of the family; new ID and OT cards for each, because the QR code holds the number; ask the transport coordinator for the new area | Admission, Transportation |
+| A phone number or address changes | Families, or the student's page | change it for every child of the family; new ID and OT cards, because the QR code holds the number, only for the changing institution's open years (the owner, 18 Dec 2026, Q17); the other institution's follow when its office next saves the child; ask the transport coordinator for the new area | Admission, Transportation |
 | The login email changes | Families | invite the new one; the old one can no longer sign in, and later emails go to the new one | Parents |
 | Health changes | The student's page | show at once to the class teacher and the parent | Teachers, Parents |
 | A student leaves (Withdrawn) | Admission | untick later months, refund what is overpaid (built); free the seat and the place in the order; close waiting requests; make and email the certificate; close the child in the login once nothing is owed | Fee collection, Transportation, Teachers, Parents |
@@ -103,9 +103,9 @@ change log.
 | When this happens | In | It must also | In |
 |---|---|---|---|
 | A payment is collected | Fee collection | issue the receipt (built); post it in the books by mode; show on the parent's Fees | Accounts, Parents |
-| A parent pays online | Parents | become one payment and one receipt per child, oldest debt first; wait under Nomod waiting until settled. If it cannot be placed, wait under Payments to match, outside the books | Fee collection, Accounts |
+| A parent pays online | Parents | become one online payment per institution (the owner, 18 Dec 2026, Q14), with one payment and one receipt per enrolment under it, oldest debt first; wait under Nomod waiting until settled. If it cannot be placed, wait under Payments to match, outside the books | Fee collection, Accounts |
 | Fees change after payments | Fee collection | show pending or overpaid | Parents |
-| Transport starts, stops, skips a month, or the area changes | Transportation | change the fee plan's months and amount, with the reason; a new OT card for a new area; before the first payment a new letter | Fee collection, Admission, Parents |
+| Transport starts, stops, skips a month, or the area changes | Transportation | change the fee plan's months and amount, with the reason; a new OT card for a new area; before the first payment a new letter; once the child has re-registered, next year's place follows by itself (the owner, 18 Dec 2026, Q6) | Fee collection, Admission, Parents |
 | An area's price changes | Masters | nothing for children already approved (their plan keeps its price); count for new placings and next year | Transportation |
 | A salary month is finalized, then Paid | HR | post the expense, take back advances; then take the money from the bank and show the slips | Accounts, My page |
 | An advance is added | HR | ask the accountant to pay it out; Finalize is refused until then | Accounts |
@@ -115,11 +115,11 @@ change log.
 
 | When this happens | In | It must also | In |
 |---|---|---|---|
-| A person is added to staff | HR | be choosable in Accounts (owed, advances); nothing else until a role is given | Accounts |
-| A role is given or taken | HR, or Teachers for the teacher role | open or close that portal; the teacher role puts them on the teachers list | Every portal |
-| A teacher is away | Teachers or HR | wait in HR to be verified, then change the salary; give the class's absences and requests to the coordinator for that day; a long leave: an acting class teacher | HR, Accounts, Teachers, Parents |
+| A person is added to staff | HR | be choosable in Accounts (owed, advances); nothing else until a role is given, or HR invites a login that opens only My page (ADR-049) | Accounts |
+| A role is given or taken | HR, by that institution's admin, or Teachers for the teacher role, by the coordinator through the teachers list (ADR-049) | open or close that portal; the teacher role puts them on the teachers list | Every portal |
+| A teacher is away | Teachers or HR | wait in the employing HR to be verified, then change the salary; give the class's absences and requests to the coordinator for that day; a long leave: an acting class teacher | HR, Accounts, Teachers, Parents |
 | A holiday is added | HR | not count for staff leave, student absences or parents' requests; a finalized month changes only by an arrear | HR, Teachers, Parents |
-| A person leaves | HR | end the login, the teachers list and the class; last salary on its own; what is still owed stays in Accounts | Teachers, Accounts |
+| A person leaves | HR | end that employment; the login, the roles, the teachers list and the class end only with the person's last employment (ADR-049); last salary on its own; what is still owed stays in Accounts | Teachers, Accounts |
 
 **The year end**
 
@@ -127,7 +127,7 @@ change log.
 |---|---|---|---|
 | Next year's fees are set and re-registration opens | Masters, Admission | email the parents; open the admission form for next year, while every list stays on this year | Parents, Fee collection |
 | An answer is approved | Admission | make next year's place, fee plan and letter; recheck the sibling discount; put the child on next year's list for a class and a bus. This year's place, seat and fees do not move | Fee collection, Transportation |
-| 1 April | By itself | complete the old year; open the new one on every page; start the new classes and bus places; keep the old year's debts in sight of the office, the reminder and the parent | Every portal |
+| The new year's first day, each institution on its own year's dates (1 April today; the owner, 18 Dec 2026, Q10) | By itself | complete the old year; open the new one on every page; start the new classes and bus places; keep the old year's debts in sight of the office, the reminder and the parent | Every portal |
 | Uniform or books are handed out | Store | check the fee line is paid (if the client wants that) | Fee collection |
 
 ### 5.1 What the database must change for these links
@@ -137,20 +137,20 @@ milestone plan of that portal starts from this table.
 | Today | Why it does not hold | Change | With |
 |---|---|---|---|
 | In the books a staff member who owes is a **login** (`book_party.user_id`) | HR's staff can have no login, so no advance could be booked for them | point it to the staff record; join the ones that exist | HR (done, M18) |
-| `staff_member` is a list of names; logins are separate | One person, two records | the staff record of HR, with an optional login; every login has one | HR (done, M18) |
+| `staff_member` is a list of names; logins are separate | One person, two records | a person with an employment per institution, the optional login on the person (ADR-049); every login has a person | HR (one record done, M18; the split, ADR-049, before real staff) |
 | Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation, Parents |
 | `document`, `email_send` and `unlock_event` accept fixed kinds, and a document belongs to an enrolment | A salary slip or appraisal belongs to a staff member; certificates, reminders and invitations are new | staff documents in a table of their own; new kinds for the rest, with a number series for the certificate | HR (done, M18: its own files, slips and appraisals, and two kinds of email), Parents, Year end |
-| Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher and year | Teachers |
+| Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher, institution and year, acting places left out (the owner, 18 Dec 2026, Q13) | Teachers |
 | The **area sits on the student for life**; only the pick-up point and "wants transport" are on the year's place | Approving next year's answer in February would change this year's OT card and bus area | the area moves to the enrolment, beside the pick-up point | Transportation |
 | The area can be changed on the student's page, on F2 and in corrections | Two portals would write the same thing | only Transportation, for a child with transport | Transportation |
 | Each child has their own copy of the parents | A new number would be changed for one child and stay old for the others | a family record above the children | Parents |
-| A payment is for one enrolment and names the staff member who took it | An online payment covers several children and nobody takes it | one record per online payment, unique by Nomod's number, with one payment per child under it | Parents |
-| One current year, switched by hand | Next year must open while this one runs, and last year's debts must stay visible | opening dates per institution; a year to choose on the form, divisions, allocation and buses; old debts shown beside the new year | Year end |
+| A payment is for one enrolment and names the staff member who took it | An online payment covers several children and nobody takes it | one record per online payment, one per institution (Q14), unique by Nomod's number, with one payment per enrolment under it | Parents |
+| One current year, switched by hand | Next year must open while this one runs, and last year's debts must stay visible | each institution's own academic years, with their dates and its current year (ADR-048); a year to choose on the form, divisions, allocation and buses; old debts shown beside the new year | Year end |
 | Withdrawing any enrolment withdraws the student | Giving up next year's place would end this year | look at the child's other years first | Year end |
 | Alumni cannot be entered again | A child may come back | allow it, with the same number | Year end |
 | Fees can be copied between institutions, not between years | Next year starts from this year's fees | a copy to the next year | Year end |
 | A sibling only has to be active today | A sibling who leaves in March would still give next year's discount | the sibling must have a place in that year | Year end |
-| No job runs by the clock | Reminder on the 28th, expiry emails, invitations in batches, 30-day positions, 31 March | one scheduled runner for all, safe to run twice | HR (done, M18: `lib/jobs`, a new portal adds its job there) |
+| No job runs by the clock | Reminder on the 28th, expiry emails, invitations in batches, 30-day positions, each institution's year end | one scheduled runner for all, safe to run twice | HR (done, M18: `lib/jobs`, a new portal adds its job there) |
 
 ## 6. Decisions to settle before they get expensive
 

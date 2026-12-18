@@ -34,6 +34,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **The owner's answers (18 Dec, 16:45 UAE)**: recorded in the audit's §10.1, with the rule that the two institutions are
   separate in everything (ADR-048, CLAUDE.md, a pointer at the top of `remaining-portals.md` and `blueprint.md`). Q4, Q6,
   Q9, Q15, Q19 and Q17's closed years asked again (§10.2).
+- **The rest of the answers and the final check (18 Dec, 18:30 UAE)**: Q4, Q6, Q9, Q15, Q19 answered, Q17's closed years
+  left to the lead (kept as issued); the staff model agreed (ADR-049). Two fresh reviewers checked every finding against the
+  answers and swept the code for shared data; the lead verified the new claims in the code (shared programs, areas and
+  years; the books' entry for the other institution; the policy constants) and added DR-77 to DR-82, a *Decided* note on
+  35 findings, the lead's decisions (§10.4), Q21 and Q22 (§10.5) and a new work order. A third reviewer aligned
+  `blueprint.md` and `remaining-portals.md` with the decisions; the lead read its diff.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

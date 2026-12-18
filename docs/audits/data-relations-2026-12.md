@@ -55,9 +55,11 @@ and Fee collection were built on "one student, one enrolment" and that is where 
    the books' go-live cancelled after it, and an advance held both by HR and by the books' opening list are each
    recorded in one place only (DR-62, DR-65, DR-66).
 
-**Counts:** 76 findings, after merging duplicates and both passes: **0 Critical, 19 High, 37 Medium, 20 Low.** 20 business questions
-for the owner (§10); the owner answered most of them on 18 Dec 2026 (§10.1), and set the rule that
-the two institutions are separate in everything (ADR-048).
+**Counts:** 82 findings, after merging duplicates, both passes and the final check: **0 Critical, 20 High, 38 Medium,
+22 Low**, and 2 closed by the owner's answers (DR-45, DR-70). The owner answered all 20 questions on 18 Dec 2026
+(§10.1) and set two decisions: the two institutions are separate in everything (ADR-048), and staff are a person with
+an employment per institution (ADR-049). The lead settled what a builder would otherwise guess (§10.4); two new
+questions remain (§10.5).
 
 **The one thing to know about timing.** Production holds **test data only** until the go-live wipe. Every schema change
 here is cheap now and expensive once real families, receipts and salaries are in it. The work order (§11) puts the
@@ -75,7 +77,7 @@ Every entity belongs to exactly one of these. The audit checked each against its
 
 | Scope | Means | Examples that are right today |
 |---|---|---|
-| **Common** | one row for the whole group, every institution and year | `academic_year`, `program`, `grade`, `area`, `student` (the person), `user_profile` (the login) |
+| **Common** | one row for the whole group, every institution and year (since ADR-048, only people and logins should be: `academic_year`, `program`, `grade` and `area` become per institution, DR-78, DR-79) | `academic_year`, `program`, `grade`, `area`, `student` (the person), `user_profile` (the login) |
 | **Institution** | belongs to one institution, not to a year | `institution`, `books`, `book_account`, `hr_list_item`, `holiday`, `staff_access` (a role there) |
 | **Institution × year** | one institution in one academic year | `division`, `tuition_rate`, `fee_type`, `transport_rate`, `number_counter` (also by kind) |
 | **Person × year** | one person in one year (and so one institution) | `enrolment`, its `fee_plan`, `payment`, `refund`, `term_entry`, `document` |
@@ -194,7 +196,7 @@ collection tables). Readers are the main ones.
 | Re-registration window | Year end | institution × year | academic_year, institution | yes |
 | Copy of fees to next year | Masters | institution × year | rates, fee types | yes |
 | "Stays in the same grade" mark (Y2), re-registration answer (Y3, Y5) | Year end | person × target year | student, application | **no** |
-| Which grade comes next (KG-2 → Grade 1 at the other institution) | Masters | common, across institutions | grade | **no** |
+| Which grade comes next (KG-2 → Grade 1 at the other institution) | Masters | per institution: each keeps its own setting (Q9) | grade | **no** |
 | Leaving certificate (Y10) | Year end | enrolment; number per institution | document, number_counter | yes |
 | Store: catalogue, stock movements, sizes, distribution | Store | institution; sizes per enrolment | enrolment, fee type | later (blueprint §2) |
 
@@ -270,6 +272,9 @@ flowchart LR
   classDef planned stroke-dasharray: 5 5
 ```
 
+_Since ADR-048 (18 Dec 2026) the years, programs, grades, areas and the next-grade map drawn as common above become
+per institution (DR-78, DR-79); only people, families, logins and the bus stay shared._
+
 ---
 
 ## 4. A person and what the person does
@@ -297,7 +302,8 @@ Drivers and bus supervisors: no table (planned as text on the bus).
 ```
 
 What this means against the owner's rule:
-- **Salary, leave, advances, appraisals and warnings belong to the person.** ✔ They hang on `staff_member`.
+- **Salary, leave, advances, appraisals and warnings belong to the person.** ✔ They hang on `staff_member`. *Since ADR-049
+  (18 Dec 2026) they belong to the employment, one per institution; one absence must still reach both (DR-77).*
 - **Roles belong to the person, per institution.** ✔ in principle, but they hang on the *login*: a person with no email
   has no login, so cannot hold a role, so cannot be a teacher or class teacher (DR-27).
 - **The person and the employment are one row.** ✘ A person has one employer for life; there is no employment record,
@@ -308,7 +314,7 @@ What this means against the owner's rule:
 - **A role and the class it allows do not follow each other** (DR-03), and a teacher's leave is entered only at the
   employer (DR-04).
 - **A staff member who is also a parent** has one email and so one login, which the parent side has no design for
-  (DR-29).
+  (DR-29). *Decided: two logins, the staff one and the parent one (Q2).*
 
 ---
 
@@ -378,6 +384,12 @@ plan or drawing, not built; **MISSING** = neither.
 | 11 | **Go-live wipe and payments import** | The wipe is one transaction and leaves no orphans (log rows point at deleted ids, no FKs). Import: matches by admission number to 2027-28; refuses a receipt number used by the other institution; never posts to the books | — | DR-15, DR-23 |
 | 12 | **Store arrives later** | Nothing blocks it; but fee-plan line ids are not stable (deleted and re-inserted), fee types are known only by name, and the money ledger is per term, not per line | — | DR-48 |
 
+**After the owner's answers (18 Dec 2026).** Scenario 1: per-institution prices are now the rule, so DR-45 is no longer
+a break; one April-to-March year for all still is (DR-79). Scenario 4: Q18 says which office may act. Scenario 5: the
+coordinator gives Teacher through the teachers list, as drawn (§10.4). Scenario 6: two logins (Q2), the student's email
+(Q12). Scenario 9: drop DR-45. New for the staff model: scenario 8's leaver may still work for the other institution,
+so only that employment ends (ADR-049), and one absence must reach both employments (DR-77).
+
 **Second pass additions.** Scenario 7: a child who finishes is never marked Alumni, and an alumnus who comes back is
 refused (DR-63). Scenario 8: a last day entered inside a paid month leaves an overpayment nobody records (DR-62).
 Scenario 11: a receipt from before go-live cancelled after it posts nothing (DR-66), and the wipe deletes the books'
@@ -430,7 +442,7 @@ be moved; a second record for them cannot reuse the email or the login (`email_e
 both institutions cannot be expressed; a teacher employed by Raiz Learning Centre who also teaches at Raiz Global loses
 both when they leave Raiz Learning Centre. *Fix:* split the person from the employment: an employment (stint) record
 (person, institution, joined, last day, reason, job, contract) under which salary, runs and leave hang; or, at the
-least, a super-admin transfer workflow. **Owner question Q1.** Data migration: yes (schema). *Second pass:* M18's answer to a change of employer ("Remove, then Make active again", `docs/plans/M18.md:32`) cannot work: Make active again keeps the same employer (`leaving.ts:74-77`).
+least, a super-admin transfer workflow. **Owner question Q1.** Data migration: yes (schema). *Second pass:* M18's answer to a change of employer ("Remove, then Make active again", `docs/plans/M18.md:32`) cannot work: Make active again keeps the same employer (`leaving.ts:74-77`). *Decided (18 Dec 2026):* Q1 and ADR-049: a person, and an employment per institution; salary, allowances, leave, advances, appraisals, warnings and slips hang on the employment; a move or a re-hire is a new employment; the login and roles end with the last employment. The transfer workflow is dropped.
 
 **DR-02 · Nothing in the database stops one human becoming two staff records, with two salaries.**
 Only `lower(email)` and `user_id` are unique (`hr.ts:76-78, 103`); ministry number and IBAN are format checks only
@@ -438,7 +450,7 @@ Only `lower(email)` and `user_id` are unique (`hr.ts:76-78, 103`); ministry numb
 per human (400). *Goes wrong:* Raiz Learning Centre's HR adds a person Raiz Global already employs, with no email or
 another one; both drafts include them and both pay. *Fix:* partial unique indexes on ministry number, on the Emirates ID
 in `staff_file`, probably on IBAN; a group-wide check on Add staff. Data migration: yes (indexes; check for duplicates
-first). *Second pass:* Add staff searches nothing first (`hr/staff.ts:115-155`), each HR officer sees only their own institution's staff, and two records can never be merged once a salary line is finalized.
+first). *Second pass:* Add staff searches nothing first (`hr/staff.ts:115-155`), each HR officer sees only their own institution's staff, and two records can never be merged once a salary line is finalized. *Final check:* under ADR-049 `salary_line` is unique per employment and month, not per human: a person employed by both has two lines in a month by design; what stops a duplicate is one person per Emirates ID. *Decided (18 Dec 2026):* one person per Emirates ID (unique on the person); IBAN is not unique, since one account may be paid by both; Add staff finds the person by Emirates ID and adds an employment without showing the other institution's; each HR seeing only its own staff is the rule.
 
 **DR-03 · Taking the Teacher role away leaves the person as class teacher.**
 `saveStaffAccess` deletes the role only (`lib/workflows/masters.ts:480-493`); the rule "a class teacher holds the
@@ -447,7 +459,7 @@ Teacher role there" is checked only when a division is saved (`divisions.ts:28-3
 *Goes wrong:* Grade 2 A still shows Noor; Teachers would route leave requests and absence alerts to someone without the
 role. *Fix:* when a Teacher grant goes, clear that institution's current and later classes in the same transaction (as
 `endWork` does), and add the composite FK `(class_teacher_id, institution_id)` → `staff_member` only if teaching across
-institutions is ruled out (it is not: see DR-01). Data migration: no.
+institutions is ruled out (it is not: see DR-01). Data migration: no. *Decided (18 Dec 2026):* no composite foreign key: a class teacher is a person holding Teacher at the division's institution, employed by either (ADR-049).
 
 **DR-04 · A teacher's leave can be entered only by their employer, and counts the employer's holidays.**
 `addLeaveAction` is scoped to the employer (`lib/actions/hr.ts:193-196`, `employerNamed`); the workflow counts the
@@ -455,14 +467,14 @@ employer's holidays (`lib/workflows/hr/leave.ts:23-37`); appraisals already hand
 (`lib/hr/appraisal.ts:22-31`). remaining-portals §1.4.2 says the coordinator enters leave for teachers of their
 institution. *Goes wrong:* the absence of a Raiz Learning Centre employee teaching at Raiz Global never reaches HR; a
 full salary is paid for unpaid days; Teachers' "who is away" is wrong. *Fix:* authorize leave entry at the employer or
-any institution where the person teaches; decide whose holidays count. Data migration: no.
+any institution where the person teaches; decide whose holidays count. Data migration: no. *Decided (18 Dec 2026):* the employing institution's holidays count (Q19); the coordinator or the institution admin where the person teaches enters a teacher's leave, as drawn, and the employing HR verifies it (§10.4).
 
 **DR-05 · Guardians are copied per child; there is no family.**
 `guardian` belongs to one student, unique per relation, deleted with the student (`lib/db/schema/admission.ts:191-206`).
 *Goes wrong:* a mother with children at both institutions is two rows; her phone change updates one child, and the
 other child's card QR keeps the old number; the Parents portal's one login per family has nothing to hang on.
 *Fix:* a family record (blueprint D1) with guardians under it, joined by the office from matching phone or email;
-decide which email is the family's login (**Q12**). Data migration: yes. *Second pass:* the family has three sources today: a sibling verified by hand stores no `sibling_student_id` (`approve.ts:83`), the login email is copied into every `student.email` (`to-student.ts:13`), and the drawn family has one address while the area is per child and year; the family record should own all three.
+decide which email is the family's login (**Q12**). Data migration: yes. *Second pass:* the family has three sources today: a sibling verified by hand stores no `sibling_student_id` (`approve.ts:83`), the login email is copied into every `student.email` (`to-student.ts:13`), and the drawn family has one address while the area is per child and year; the family record should own all three. *Decided (18 Dec 2026):* the family login is the student's email (Q12); families and guardians are people, shared like the student (§10.4).
 
 **DR-06 · Withdrawing one year withdraws the person, and leaves their other years open.**
 Withdrawing an enrolment sets `student.status = 'withdrawn'` whatever the student's other years
@@ -484,7 +496,7 @@ other institution's documents (`approve.ts:114-129, 145`); the OT card reads the
 (`lib/db/documents.ts:74, 315`). *Goes wrong:* a February approval for next year's new area re-issues this year's OT
 card with next year's area; the card shows one area while the fees charge another's rate. *Fix:* the area, pick-up
 point and transport live on the enrolment, written only by Transportation (blueprint §5.1, D4); next year's contact and
-address changes wait on the re-registration until 1 April (DR-49). Data migration: yes. *Second pass:* the home address (`villa_details`) is overwritten the same way (`to-student.ts:27-28`), and blueprint §5.1 plans a next-year area but no next-year home.
+address changes wait on the re-registration until 1 April (DR-49). Data migration: yes. *Second pass:* the home address (`villa_details`) is overwritten the same way (`to-student.ts:27-28`), and blueprint §5.1 plans a next-year area but no next-year home. *Decided (18 Dec 2026):* next year's facts wait until that institution's next year starts (Q10).
 
 **DR-08 · One "current year" for every institution and every screen.**
 One `is_current` row (`lib/db/schema/masters.ts:30-32`); the public form takes only that year
@@ -492,26 +504,26 @@ One `is_current` row (`lib/db/schema/masters.ts:30-32`); the public form takes o
 `fee-collection/page.tsx:50`). *Goes wrong:* in January 2028 the office switches to 2028-29 so parents can re-register,
 and Today's collection and Pending now go empty while 2027-28 fees are still being collected; if they do not switch,
 next year's forms land in this year. *Fix:* an admission year (or opening dates) per institution, chosen on the form;
-the dashboard reads the year that contains today (blueprint §5.1). Data migration: no. *Second pass:* the coordinator's divisions and allocation, and the submissions lists, follow the same flag (`lib/db/divisions.ts:92, 217`; `lib/actions/divisions.ts:67`; `lib/db/applications.ts:139, 155`), so switching to next year in January also takes the running year's classes off their screens.
+the dashboard reads the year that contains today (blueprint §5.1). Data migration: no. *Second pass:* the coordinator's divisions and allocation, and the submissions lists, follow the same flag (`lib/db/divisions.ts:92, 217`; `lib/actions/divisions.ts:67`; `lib/db/applications.ts:139, 155`), so switching to next year in January also takes the running year's classes off their screens. *Decided (18 Dec 2026):* each institution has its own academic years, dates and current year (ADR-048); the keys are DR-79.
 
 **DR-09 · A new year starts with no fees, and nothing copies them.**
 Fee types, tuition and transport rates are all per year (`masters.ts:118-199` in the schema); `copyFees` copies only
 between institutions in the same year (`lib/workflows/masters.ts:519-575`). *Goes wrong:* after the switch every form
 fails with "no tuition rate" (`lib/db/fee-structure.ts:30`) until about thirty rows are typed by hand. *Fix:* copy a
-year's fee structure to the next (planned for Year end). Data migration: no.
+year's fee structure to the next (planned for Year end). Data migration: no. *Final check:* Copy fees (`lib/workflows/masters.ts:518-575`) copies one institution's tuition, fee types and transport prices to the other using one shared year and shared grades; it stays as a one-off tool a person starts (each institution then holds its own copy), and moves to per-institution years and grades with DR-78 and DR-79.
 
 **DR-10 · On 1 April, old-year debts drop out of sight.**
 The balance is worked out per enrolment (`lib/db/year-balance.ts:6-16`); Pending now covers the current year only
 (`dashboard.ts:195-200`); reminders follow the list's year (`lib/workflows/email.ts:261-262`). *Goes wrong:* every
 2027-28 debt vanishes from the dashboard and from the reminder on 1 April 2028. *Fix:* an "owed from earlier years" read
 across a student's enrolments, on the dashboard, F1, the reminder and the parent's login (blueprint §5 "keep the old
-year's debts in sight"). Data migration: no.
+year's debts in sight"). Data migration: no. *Decided (18 Dec 2026):* old debts are read across the student's enrolments at that institution only; the parent sees each institution apart (ADR-048).
 
 **DR-11 · Which grade comes next is not data.**
 `grade.sequence` is unique only inside one program (`masters.ts:105-108` in the schema); the drawings hard-code "for KG 2
 that is Grade 1 at Raiz Learning Centre" and "Grade 9 finishes" (Y1, Y2, Y9). *Goes wrong:* a third institution that
 feeds Grade 1, or runs Grade 10, cannot be expressed; promotion code would carry the two names. *Fix:* a Masters table
-mapping (institution, grade) → (institution, program, grade) or "finishes". **Q9.** Data migration: no.
+mapping (institution, grade) → (institution, program, grade) or "finishes". **Q9.** Data migration: no. *Decided (18 Dec 2026):* each institution keeps a next-grade setting, which may name a grade at another institution or say the child finishes (Q9).
 
 **DR-12 · Accounts assumes exactly two institutions.**
 "The other institution" is the first other institution with books, by name (`lib/db/books/add.ts:46-55`, marked
@@ -519,7 +531,7 @@ mapping (institution, grade) → (institution, program, grade) or "finishes". **
 (`m17_books.sql:207, 214`); reports net all "others owe us" against all "we owe others" (`lib/books/reports.ts:91-112`,
 `lib/books/dashboard.ts:126-131`). *Goes wrong:* with a third institution, "paid for the other institution" reaches only
 one of them, and the combined trial balance nets "A owes B" against "C owes A". *Fix:* pick the institution on the form;
-net per pair through `book_party.other_id`. Data migration: no. *Second pass:* a transfer to "the other institution" pays off every "owed to the other" item whatever its party (`lib/books/forms.ts:271`).
+net per pair through `book_party.other_id`. Data migration: no. *Second pass:* a transfer to "the other institution" pays off every "owed to the other" item whatever its party (`lib/books/forms.ts:271`). *Final check:* the combined reports merge the two institutions' accounts by key, or by type and lower-cased name (`lib/books/reports.ts:41-50`), so an account renamed in one institution splits its row.
 
 **DR-13 · A salary month finalized before the books' go-live and paid after it posts nothing.**
 `postSalaryMonth` returns no item for a date before go-live (`lib/workflows/books/people.ts:51-53`), the run stores a
@@ -550,7 +562,7 @@ linked to both records (§5.9). *Goes wrong:* a 30-seat bus shows "22 of 22" at 
 for Raiz Global, 37 children with no warning; the supervisor gets two lists both starting at 1; a new driver entered at
 one institution leaves the old driver's phone on the other's printed list. *Fix:* the bus, its crew, phone and trip times
 are one common record; routes, places and fees stay per institution; seats are counted across both. **Q4.** Data
-migration: no (not built).
+migration: no (not built). *Decided (18 Dec 2026):* one bus record with its crew for both (Q4); one pick-up order and one seat count per trip across both institutions' children; places, areas and fees stay per institution.
 
 **DR-17 · Circulars have no year.**
 The audience is the whole institution, chosen grades or chosen divisions (T5, remaining-portals §1.7). *Goes wrong:* a
@@ -566,7 +578,7 @@ Baniyas at the old rate and route; a child who stops in March is billed transpor
 her brother's next-year place is withdrawn, or never gets it when he re-registers after her. *Fix:* Transportation's
 change workflow also looks at the later enrolment (applies the change before that plan's first payment, else raises a
 Needs action); any change to a sibling's next-year place re-checks the discount the same way. **Q6, Q7.** Data
-migration: no. *Second pass:* the result also depends on order: the first sibling approved cannot see the second's next-year place yet, and approving the second does not give the first the discount (`approve.ts:83-91`).
+migration: no. *Second pass:* the result also depends on order: the first sibling approved cannot see the second's next-year place yet, and approving the second does not give the first the discount (`approve.ts:83-91`). *Decided (18 Dec 2026):* next year follows by itself (Q6) and the discount follows the sibling (Q7); after next year's first payment the change goes through Fee collection with a fee note written by the system, and an overpayment is handled like any other.
 
 **DR-62 · A leaver's overpayment is shown but never booked.** When a last day falls inside a month already paid, the last
 salary comes out below zero (`lib/payroll/index.ts:216`, `carried`); the last-salary page says more was paid than is due
@@ -574,7 +586,14 @@ and to ask the person for it (`app/(staff)/hr/staff/[id]/last-salary/page.tsx:17
 (`lib/workflows/hr/finalize.ts:113-115`) and nothing records the debt. *Goes wrong:* a teacher's last day is entered as 10
 March after March was paid; the money owed back shows once on one screen and is in no Owed list in HR or Accounts. *Fix:*
 when a last run ends below zero, post a "people owe us" item for the person in the employer's books (or keep an HR debt
-while the books have not started). Data migration: no.
+while the books have not started). Data migration: no. *Decided (18 Dec 2026):* booked in the employing institution's books.
+
+**DR-77 · Under ADR-049, one absence must reach two employments, and nothing designs it.** Leave hangs on the employment
+(`staff_leave`, `hr.ts:256-286`), each institution's HR enters its own, and each counts its own holidays. *Goes wrong:* a
+person employed by both is away unpaid for a day; Raiz Global's HR records it, Raiz Learning Centre's does not know, and
+pays the day in full. *Fix:* record a leave once, on the person, with its dates and kind; each employment's draft applies it
+under its own rules and holiday list; each HR sees the other's entries for that person and verifies its own part. Data
+migration: part of DR-01.
 
 ### Medium
 
@@ -583,7 +602,7 @@ while the books have not started). Data migration: no.
 HR mails go to the login's address (`lib/workflows/email.ts:100-108`), slips to the record's (143). *Goes wrong:* after
 HR corrects an email, sign-in and role mails use the old one, slips the new one; "entered by" keeps the old name.
 *Fix:* the HR record is the source: update `user_profile` and the Auth email in the same save, or refuse the change while
-a login exists. Data migration: optional one-off resync. *Second pass:* HR's one-time join keeps the record's email even when it differs from the login's (`lib/workflows/hr/start.ts:40`), and role mails reach a leaver until the daily run because `staffWho` checks `is_active`, not the last day (`lib/db/email.ts:100-108`).
+a login exists. Data migration: optional one-off resync. *Second pass:* HR's one-time join keeps the record's email even when it differs from the login's (`lib/workflows/hr/start.ts:40`), and role mails reach a leaver until the daily run because `staffWho` checks `is_active`, not the last day (`lib/db/email.ts:100-108`). *Decided (18 Dec 2026):* the person record is the source (ADR-049); either employing HR may correct it, and the change log shows who.
 
 **DR-20 · Fee and class links are not tied to their scope in the database.** `fee_plan_line.fee_type_id`
 (`admission.ts:83`), `fee_plan.grade_id` vs the enrolment's grade, `application.fee_plan_id` (351-353),
@@ -591,7 +610,7 @@ a login exists. Data migration: optional one-off resync. *Second pass:* HR's one
 `email_send.institution_id`. *Goes wrong:* a future script or year-end copy writes a fee line with another institution's
 or year's fee type, or a grade correction leaves the plan on the old grade, and nothing refuses it. *Fix:* composite FKs
 where a unique key already exists (fee_plan has (id, institution, year)); a trigger for the fee type's institution and
-year. Data migration: no (validate rows first).
+year. Data migration: no (validate rows first). *Decided (18 Dec 2026):* `division.class_teacher_id` stays a plain link, since the teacher may be employed by the other institution.
 
 **DR-21 · HR's links into the books and into its own rows are not tied to the institution.** `salary_line.staff_id` vs
 the run's institution; `salary_paid.bank_from`/`hand_from`; `salary_run.item_id`; `salary_advance.item_id`;
@@ -600,7 +619,7 @@ the run's institution; `salary_paid.bank_from`/`hand_from`; `salary_run.item_id`
 one record). The book lines themselves stay safe (composite FKs). *Goes wrong:* a finalize bug pays Raiz Global's
 salaries from Raiz Learning Centre's account and HR shows the wrong figures. *Fix:* composite FKs with `institution_id`
 added to `salary_paid` and `salary_line`; decide whether a staff party may point at another institution's record. Data
-migration: yes (backfill from `salary_run`). *Second pass:* nothing in the database refuses a change of employer, and `salary_finalized()` and the advance checks follow the person's *current* employer (`m18_salaries.sql:118-124`), so a future transfer would move past advances and finalized months to the new institution; a trigger should refuse an employer change once `joined_on` is set.
+migration: yes (backfill from `salary_run`). *Second pass:* nothing in the database refuses a change of employer, and `salary_finalized()` and the advance checks follow the person's *current* employer (`m18_salaries.sql:118-124`), so a future transfer would move past advances and finalized months to the new institution; a trigger should refuse an employer change once `joined_on` is set. *Decided (18 Dec 2026):* a staff party points at the person, allowed across institutions; salary lines, runs, advances and paid rows tie to the employment and its institution, and an employment's institution never changes.
 
 **DR-22 · Academic-year dates are free while the code assumes 1 April – 31 March.** No date checks
 (`m0_skeleton.sql:3-10`, `lib/validators/masters.ts:214-233`); terms use fixed 1 April, 1 July, 1 September, 1 January
@@ -609,13 +628,13 @@ from the start year's digits (`lib/fees/terms.ts:10-14, 76-81, 111-114`, repeate
 after money exists. *Goes wrong:* a year typed from 1 September gets April terms; two years with the same start year
 issue the same receipt numbers and the unique index refuses every payment; editing a year in use re-terms past payments.
 *Fix:* check start = 1 April and end = a year later less a day; no overlaps; no date edits once enrolments exist.
-**Q10.** Data migration: no.
+**Q10.** Data migration: no. *Decided (18 Dec 2026):* this replaces the fix above (Q10): the dates are data, per institution, with no overlap inside one; months, terms, due dates and the receipt year come from them; a date change is allowed unless it moves a billed month that has a payment or a tick (§10.4).
 
 **DR-23 · Receipt numbers are unique across both institutions, not per institution.** `payment_receipt_no_unique`
 (`lib/db/schema/collection.ts:93-95`); the import refuses a number the other institution used (`import.ts:78-107`).
 *Goes wrong:* if Raiz Global's and Raiz Learning Centre's sheets both run "1001…", the go-live import is refused. Our own
 formats cannot clash (`masters.ts:323-339`). *Fix:* unique on (institution, receipt number), or prefix imported numbers.
-**Q16** (do the client's sheets overlap?). Data migration: yes if the index changes. *Second pass:* the import does not raise `receipt_no_start` itself (`import.ts:225-235`); until someone does, a new payment that reaches an imported number is refused.
+**Q16** (do the client's sheets overlap?). Data migration: yes if the index changes. *Second pass:* the import does not raise `receipt_no_start` itself (`import.ts:225-235`); until someone does, a new payment that reaches an imported number is refused. *Decided (18 Dec 2026):* unique per institution and receipt number (ADR-048); the import and the payment trigger stop refusing the other institution's numbers, and the format clash check goes.
 
 **DR-24 · Credit-note numbers are unique per table, not across cancels and refunds.** `payment.credit_note_no` and
 `refund.credit_note_no` are each unique (`collection.ts:82, 139`) but come from one counter (`money.ts:175, 413`).
@@ -640,26 +659,26 @@ management at both institutions (`lib/actions/hr.ts:140-151`), effectively only 
 `staff-rules`); the coordinator has no staff management (`lib/authz` 93-100); no email means no login, no role, no class.
 *Goes wrong:* Teachers §4.1 ("the coordinator gives the teacher role and invites") cannot be done as built. *Fix:* a
 Teachers workflow that gives the teacher role at the teaching institution and invites through the HR record; decide
-whether a teacher may have no login. Data migration: no.
+whether a teacher may have no login. Data migration: no. *Decided (18 Dec 2026):* a teacher has a login (a role lives on one); the Teacher role is given at the teaching institution by its admin in HR or by the coordinator through the teachers list, as drawn (ADR-049).
 
 **DR-28 · After HR's start, a login cannot be joined to a record, and the guard accepts a bare name.** `confirmJoin`
 refuses once started (`lib/workflows/hr/start.ts:19`) although `login.ts:47` tells the user "the super admin joins the two
 in HR setup"; the trigger only checks a record with that login exists (`m18_start.sql:13`). *Goes wrong:* a super admin
 who is also an employee, or an orphan login, never gets a My page or slips; a login whose only record is a bare name
 passes as "has a record". *Fix:* a super-admin "link login to record" workflow; the trigger requires `joined_on is not
-null`. Data migration: trigger only. *Second pass:* `saveStaffAccess` checks only that a record exists, not the last day (`masters.ts:466`), and `endLeavers` skips records already inactive (`leaving.ts:84`), so a leaver given roles again in Masters keeps them.
+null`. Data migration: trigger only. *Second pass:* `saveStaffAccess` checks only that a record exists, not the last day (`masters.ts:466`), and `endLeavers` skips records already inactive (`leaving.ts:84`), so a leaver given roles again in Masters keeps them. *Decided (18 Dec 2026):* a role needs a person with a current employment at either institution (Q21 asks about people employed by neither); a login with no role passes and opens My page.
 
 **DR-29 · A staff member who is also a parent has no design.** One email is one Supabase login; `staff_member` email is
 unique (`hr.ts:103`); `loadAuthUser` refuses a login with no role or past the last day (`lib/auth/profile.ts:35-36`);
 `bell_read` hangs off `user_profile`. *Goes wrong:* the family invitation collides with the teacher's login; once she
 leaves staff she loses her child's fees and report cards. *Fix:* authorize the parent side from the family's login,
-independent of staff roles and last day; define the family's login email. **Q2, Q12.** Data migration: no.
+independent of staff roles and last day; define the family's login email. **Q2, Q12.** Data migration: no. *Decided (18 Dec 2026):* two logins, the staff one and the parent one, even with one email (Q2); the family login is the student's email (Q12).
 
 **DR-30 · A child cannot come back in the same year; the workaround makes a second person.** One enrolment per student
 and year (`admission.ts:249`); Withdrawn is final (`lib/workflows/transitions.ts:22`); choosing "new" on the form refuses
 the existing number and issues another (`review.ts:151-155`). *Goes wrong:* withdrawn in October, back in January:
 only as a new admission number, the same child twice. *Fix:* a re-admit workflow (withdrawn → approved, months
-re-ticked) if the owner wants it. **Q8.** Data migration: no.
+re-ticked) if the owner wants it. **Q8.** Data migration: no. *Decided (18 Dec 2026):* wanted (Q8): the withdrawn enrolment is reopened on the same plan (§10.4).
 
 **DR-31 · Nothing can switch anything off.** No code writes `is_active` for institution, program, grade, area, fee type
 or login (grep; `data-model.md:232` says masters are switched off that way). *Goes wrong:* a grade no longer taught
@@ -675,7 +694,7 @@ completed students; with thousands of enrolments the save times out and rolls ba
 a changed printed detail gives every affected document a new version, the old ones kept) but take the refresh out of
 the save: the save records what changed, and the refresh runs afterwards in batches (the daily run or a queue), so no
 save times out. Leaving closed years or the other institution's documents unrefreshed would narrow that rule, so it is
-the owner's decision (**Q17**), not a recommendation. Data migration: no.
+the owner's decision (**Q17**), not a recommendation. Data migration: no. *Decided (18 Dec 2026):* this replaces the rule kept above (Q17): only the changing institution's documents of open years get a new version (an open year: its end date has not passed). The filter fixes built code, so it moves to stage 1.
 
 **DR-33 · Money the system posted (advances, salaries paid, refunds) can be put right only by an adjustment entry.**
 Reverse refuses these kinds and says "put right in HR" (`lib/books/kinds.ts:29-42`), but HR cannot undo a paid-out
@@ -713,13 +732,13 @@ is gone; consider a separate role for the app without `ALTER TABLE`. Data migrat
 audit log", line 769). *Goes wrong:* a new driver is shown with the previous driver's licence and Emirates ID files
 (personal data on the wrong person); "from when" is the typing date; if the school pays them, HR adds them separately
 and nothing links. *Fix:* crew records owned by Transportation with dated assignments, or HR records if they are on the
-payroll. **Q3.** Data migration: no.
+payroll. **Q3.** Data migration: no. *Decided (18 Dec 2026):* the crew are Transportation's records (Q3); a school employee among them is a person with an employment and no role, linked from the crew record.
 
 **DR-39 · The acting class teacher is not modelled.** T4; remaining-portals §4.3 ("holds no academic role") vs T4 ("holds
 no class"); only a comment on `staff_leave.long_leave`. *Goes wrong:* written into `division.class_teacher_id`, the class
 is lost when the leave ends, Teachers writes Admission's data, and HR changing the leave dates leaves the acting period
 behind. *Fix:* a Teachers table (division, teacher, leave) taking its dates from the leave; ended by `endWork` and by
-removing the leave. **Q13.** Data migration: no.
+removing the leave. **Q13.** Data migration: no. *Decided (18 Dec 2026):* an acting teacher may also have a class of their own (Q13), so acting places do not count against one class per teacher.
 
 **DR-40 · Removing a division is a hard delete.** `lib/workflows/divisions.ts:142`. *Goes wrong:* once timetables,
 circulars and acting teachers point at divisions, a removal either fails on their FKs or leaves them dangling. *Fix:*
@@ -729,13 +748,7 @@ mark removed instead of deleting, or refuse while anything points at it. Data mi
 "a skipped month keeps the seat", Y8 "same place in the order"; R2–R6 show no year. *Goes wrong:* the builder guesses;
 this year's and next year's pick-up orders collide; the day's list includes a child who starts next month. *Fix:* a
 place per enrolment (route, order); a day's list = place and that month ticked; order per route and year. Data
-migration: no.
-
-**DR-42 · No written rule for which office may act on a family across institutions.** P11 "either institution's office
-can answer"; Y5 "Raiz Global's list … Raiz Learning Centre approves"; `authorize()` works per institution grant.
-*Goes wrong:* Raiz Global's officer changes a phone, which makes Raiz Learning Centre cards, or answers for a parent and
-so creates a Raiz Learning Centre form: either refused, or the scope check is loosened ad hoc. *Fix:* a rule (may act on a
-family when granted where it has a current or owing enrolment) listed in blueprint §5. Data migration: no. *Second pass:* after a KG-2 child moves to Raiz Learning Centre, Raiz Global's officer can still change the shared record (health, area, parents) that Raiz Learning Centre uses, because the check is the old enrolment's institution and the save writes the person (`lib/db/students.ts:26-32`). **Q18.**
+migration: no. *Decided (18 Dec 2026):* the pick-up order is per bus trip across both institutions; each place follows its child's enrolment and that institution's year.
 
 **DR-43 · Year end cannot complete an enrolment still Approved (no class yet).** `approved` may become only enrolled or
 withdrawn (`transitions.ts:18`); Y9 allows "2 approved, no class yet" on 31 March. *Goes wrong:* the 31 March run fails or
@@ -747,13 +760,13 @@ new holiday stops counting. *Goes wrong:* absence rows made for an approved requ
 
 **DR-45 · "Raiz Global's transport price = Raiz Learning Centre's" is not enforced.** `transport_rate` is per institution
 (`masters.ts:118-137` in the schema). *Goes wrong:* the two price lists drift apart. *Fix:* one area price list for every
-institution, or a check that they match. **Q5.** Data migration: no.
+institution, or a check that they match. **Q5.** Data migration: no. **Closed (Q5):** separate price lists per institution are the rule; nothing to fix.
 
 **DR-46 · Money documents for an old year's debt, issued in the new year, take the old year's number series.**
 `collect.ts:188-193`, `money.ts:175-180, 413-418`, `numbers.ts:36`, `terms.ts:10-14`. *Goes wrong:* in May 2028 a payment
 for a 2027-28 debt prints "RLC-T3-2027-0412" while "RLC-T1-2028-0003" already exists: two series grow at once and numbers
 no longer follow issue dates. *Fix:* decide with the accountant whether numbers follow the issue date's year (and whether
-the tax authority minds). **Q11.** Data migration: no.
+the tax authority minds). **Q11.** Data migration: no. *Decided (18 Dec 2026):* Q11: the series of that institution's year containing the day the money is received; credit notes and refund letters likewise (§10.4).
 
 **DR-47 · Who owns the fee plan is not enforced.** Blueprint §3: Admission until the first payment, then Fee collection;
 the guard test lets both write the plan tables at any time (`lib/__tests__/guards.test.ts:153`). *Goes wrong:* an
@@ -769,7 +782,7 @@ the year copy); get the client's "paid" rule. Data migration: no. *Second pass:*
 **DR-49 · Year end's own records are not in the blueprint's table list.** The re-registration answer (who said so, how,
 last reminder: Y3, Y5), the "stays in the same grade" mark (Y2), and next year's address held until 1 April (§11, P11)
 have no §5.1 row. *Goes wrong:* built ad hoc, or the address overwrites this year's at once. *Fix:* add them to §5.1 with
-their keys (student, target year). Data migration: no.
+their keys (student, target year). Data migration: no. *Decided (18 Dec 2026):* held until that institution's next year starts.
 
 **DR-63 · Nobody ever becomes Alumni, and an alumnus cannot come back.** No code writes `alumni` (grep: only the enum and
 `transitions.ts:25`), so a Completed enrolment leaves the person Active; `STUDENT_MOVES.alumni` is empty and approval
@@ -777,13 +790,13 @@ refuses a returning alumnus (`approve.ts:102-103`), while remaining-portals §11
 child who finished Grade 9 still counts as an active sibling, so a younger sibling gets the 10% discount
 (`review.ts:350-352`); once year end does mark alumni, a child who comes back is refused. *Fix:* the 31 March run marks the
 person Alumni when no later enrolment is open; approval allows alumni → active on re-registration (blueprint §5.1 plans
-the second). Data migration: no.
+the second). Data migration: no. *Decided (18 Dec 2026):* the run at each institution's year end.
 
 **DR-64 · Accounts finds a person by typed name.** `personNamed` takes the first staff member whose name matches
 (`lib/workflows/books/party.ts:70-73`), for every typed "who" on an Add form (`entries.ts:19`) and on the opening list
 (`setup.ts:43`). *Goes wrong:* two staff with the same name, or a supplier with a staff member's name: the bill or the
 debt lands on the wrong person, and Finalize then recovers the wrong person's opening debt. *Fix:* pick a staff member
-from a list by id; keep typed names for outside parties only. Data migration: no.
+from a list by id; keep typed names for outside parties only. Data migration: no. *Decided (18 Dec 2026):* pick the person; for salary items, the employment.
 
 **DR-65 · An advance paid before the books started is counted in two places.** HR's owed amount for an advance with no
 book item is "paid out less taken back" (`lib/db/hr/salaries.ts:109`); the books hold the same debt as a separate opening
@@ -804,7 +817,7 @@ settle it by hand. Data migration: no.
 institution's books (`lib/workflows/books/settle.ts:10-20`), and blueprint §5.1 lets a family pay for several children
 at once. *Goes wrong:* a family pays for a Raiz Global child and a Raiz Learning Centre child together; the payout reaches
 one bank, and the other institution's "on its way" item can never be settled. *Fix:* one Nomod payment per institution,
-or a settle between the institutions. **Q14.** Data migration: no (not built).
+or a settle between the institutions. **Q14.** Data migration: no (not built). *Decided (18 Dec 2026):* Q14: one Nomod account per institution, and a family pays each institution separately; the settle-between option is dropped.
 
 **DR-68 · Transport months and lines can still change outside Transportation.** F2 adds and changes transport lines
 (`lib/workflows/collection/fees.ts:169-176`) and a withdrawal unticks transport months directly
@@ -812,7 +825,40 @@ or a settle between the institutions. **Q14.** Data migration: no (not built).
 locks only the area. *Goes wrong:* F2 stops a child's transport while the bus list still has them, or the reverse. *Fix:*
 widen the §5.1 row to transport lines and months; F2 and withdrawal call Transportation's workflow. Data migration: no.
 
+**DR-78 · Programs, grades and areas are shared masters.** `institution_program` links a program to any number of
+institutions (`masters.ts:81-92`; "which institutions run each program", `lib/workflows/masters.ts:355-371`), `program.name`
+and `area.name` are unique across both (`masters.ts:77, 114`), one institution's Transport screen adds to the one area list
+(`lib/workflows/masters.ts:233-236`), and the public form lists every area for both (`lib/db/admission-options.ts:55-59`).
+`masters.manage` is one action for both. *Goes wrong:* a program linked to both shares its grades; a grade renamed for one
+institution re-versions the other's letters (against Q17); a parent of one institution picks an area priced only at the
+other. *Fix:* program and area get an institution; grade follows its program; names unique per institution; the form lists
+the chosen institution's areas. Data migration: yes (backfill an institution on each row; a program run by both is split).
+
+**DR-79 · Years per institution need keys that tie every row to its own institution's year.** Once each institution has
+its own years (Q10, ADR-048): `academic_year.label` is unique across both and one row is current for all
+(`masters.ts:24, 30-32`); eight tables point at a year by id alone (`tuition_rate`, `transport_rate`, `fee_type`,
+`division`, `enrolment`, `application`, `fee_plan`, `number_counter`); `enrolment_student_year` (`admission.ts:249`) no
+longer stops one child having two enrolments over the same months, one at each institution; the import finds its year by
+label (`lib/workflows/collection/import.ts:129`). *Goes wrong:* a Raiz Global row points at Raiz Learning Centre's year,
+which sets its terms and receipt series; a child is billed by both for the same months. *Fix:* `academic_year` gets an
+institution, a unique (institution, label) and one current year per institution; composite foreign keys to
+`academic_year(id, institution_id)`; a check that a student's enrolments never overlap in dates. Data migration: yes.
+
+**DR-80 · An accountant writes the other institution's books without a role there.** "Paid for the other institution"
+and a transfer to it post the matching entry in the other's books (`lib/workflows/books/entries.ts:41-78`), as drawn
+(remaining-portals §2.7 case 4), but the action checks `accounts.use` only where the user works (`lib/actions/books.ts:91`).
+*Goes wrong:* under ADR-048 each institution's books are its own; Raiz Global's accountant puts an expense and a debt into
+Raiz Learning Centre's books, and its accountant first sees it in a report. *Fix:* keep the posting, and show it on the
+other institution's dashboard as "entered by the other institution" to check; refuse it when that month is closed there.
+Data migration: no.
+
 ### Low
+
+**DR-42 · No written rule for which office may act on a family across institutions.** P11 "either institution's office
+can answer"; Y5 "Raiz Global's list … Raiz Learning Centre approves"; `authorize()` works per institution grant.
+*Goes wrong:* Raiz Global's officer changes a phone, which makes Raiz Learning Centre cards, or answers for a parent and
+so creates a Raiz Learning Centre form: either refused, or the scope check is loosened ad hoc. *Fix:* a rule (may act on a
+family when granted where it has a current or owing enrolment) listed in blueprint §5. Data migration: no. *Second pass:* after a KG-2 child moves to Raiz Learning Centre, Raiz Global's officer can still change the shared record (health, area, parents) that Raiz Learning Centre uses, because the check is the old enrolment's institution and the save writes the person (`lib/db/students.ts:26-32`). **Q18.** *Decided (18 Dec 2026):* now Low (Q18): the first institution's office may change the child's person and family details while the child has an enrolment or an unpaid balance there, never the other institution's enrolment facts (area, transport, pick-up).
 
 **DR-50 · The sibling link is one-way and a child can name itself.** One `application.sibling_student_id`
 (`admission.ts:347`); no check that the sibling's number differs (`review.ts:337-363`). *Fix:* refuse self; keep the link on
@@ -834,7 +880,7 @@ AuthShell, StaffNav, apply page; `IMPORT_YEAR = "2027-2028"` (`import.ts:11-12`,
 `terms.ts`. *Fix:* tone in Masters; one source for term dates.
 
 **DR-55 · The appraisal year is a calendar year; leave and holidays run April to March.** `lib/workflows/hr/appraisals.ts:20`
-vs `lib/hr/days.ts:44-48`. *Fix:* use the school year.
+vs `lib/hr/days.ts:44-48`. *Fix:* use the school year. *Decided (18 Dec 2026):* the employing institution's academic year, from its stored dates.
 
 **DR-56 · Leaving writes other portals' rows and drops context.** `endWork` writes `staff_access` and `division` directly
 (`leaving.ts:17-25`), not through their owners; an open teacher appraisal moves to HR silently
@@ -843,7 +889,7 @@ daily run (`email.ts:107`). *Fix:* call the owners' functions; a bell item for t
 
 **DR-57 · Small gaps in the drawings.** Health is four fields on the drawings, one text in the record
 (`admission.ts:181`); the parent's map shows a pick-up pin but `pickup_point` is text (**Q15**); circulars' "new until
-opened" needs a read row per circular, the bell has one "read up to"; the leaving certificate's number series has no year.
+opened" needs a read row per circular, the bell has one "read up to"; the leaving certificate's number series has no year. *Decided (18 Dec 2026):* Q15: the parent sets a map pin and the transport coordinator verifies it; until then the bus list marks it not verified (stage 3).
 
 **DR-58 · Small books gaps.** Joining a login to its record can leave a person's party, and an opening debt, on the old
 name-only record (`lib/workflows/books/party.ts:40-52`); `pair_id` has no FK. (The receipt from before go-live
@@ -863,7 +909,7 @@ requests open, still approvable, and shows no balance; blueprint §5 lists the r
 
 **DR-70 · One holiday list for staff and students.** `holiday` is one list per institution (`hr.ts:230-247`), and Teachers
 counts student absences against it (T9). A training day (staff work, no school) or a holiday for students only cannot be
-expressed. **Q19.**
+expressed. **Q19.** **Closed (Q19):** one holiday list per institution serves staff leave and student absences.
 
 **DR-71 · Facts the drawings show that nothing stores.** The date a student's status changed (Y9 "Alumni from 31
 March"); a class teacher's "since" (T3); the family on `email_send` (remaining-portals §10.2 logs reminders on the
@@ -880,11 +926,11 @@ back to the key columns in `audit_row`.
 
 **DR-73 · A Super Admin can be locked out by a last day.** `loadAuthUser` refuses a login past its record's last day,
 Super Admins included (`lib/auth/profile.ts:36`); `removeStaff` refuses a Super Admin (`leaving.ts:34-36`), but nothing
-stops a person who has a last day becoming one. *Fix:* refuse that grant, or leave Super Admins out of the last-day check.
+stops a person who has a last day becoming one. *Fix:* refuse that grant, or leave Super Admins out of the last-day check. *Decided (18 Dec 2026):* a Super Admin stays outside the employment rule: their login never ends with an employment (ADR-046). Still to build.
 
 **DR-74 · A person's whole pay goes to the employer's books.** Finalize posts the salary to the employer only
 (`finalize.ts:114`), even for someone who also works for the other institution; there is no recharge between the books.
-**Q20**, tied to Q1.
+**Q20**, tied to Q1. *Decided (18 Dec 2026):* each employment is paid by its own institution's books (Q1); work for the other institution is a planned Accounts entry, designed with the owner when first needed (Q20).
 
 **DR-75 · Go-live loose ends in the books.** If go-live falls mid-month, an advance paid out after go-live but recovered
 in a salary month dated before it leaves its item open (`people.ts:53`; `finalize.ts:164-167`); the wipe deletes the
@@ -895,6 +941,18 @@ runbook; date such a salary at go-live.
 **DR-76 · HR's one-time join leaves leftovers.** A class-teacher name can be joined only to a record of the same
 institution (`lib/workflows/hr/start.ts:51`), and choosing "none" leaves the inactive name on its divisions (47-49).
 *Fix:* clear or re-point those divisions at the join.
+
+**DR-81 · Policies held once for both institutions.** The 10% sibling discount (`lib/fees/index.ts:18`), VAT at 5%
+(`lib/fees/terms.ts:198-206`), the books' financial year from 1 April (`lib/books/dates.ts:15`), one mailbox and reply-to
+for both (`lib/env.ts:18`, `lib/email/mailer.ts:40-43`), and the same default admission number format, so both draw one
+series (`lib/db/review.ts:97-127`). *Fix:* per-institution settings when they first differ; refuse an identical admission
+format, as receipt formats are refused today; a second mailbox when the client has one.
+
+**DR-82 · The ADR-049 split leaves some staff details unplaced.** The ministry number and IBAN (`hr.ts:120-121`), a visa and
+work permit (issued per employer, `staff_file`), the expiry mails (`staff_expiry_mail` is keyed on the staff record, so
+the second employer's HR would never be told, `hr.ts:531-547`), and the storage folders `staff/<id>/`
+(`lib/workflows/hr/staff.ts:92, 105`). *Fix (the lead's call):* the person keeps name, Emirates ID, passport, photo and
+IBAN; the employment keeps the contract, ministry number, visa, work permit, warnings and expiry mails.
 
 ---
 
@@ -941,6 +999,12 @@ To fix in the documents (no code change), each found by at least one reviewer:
   reached" (choose-account refuses To-check items that are not receipts, `day.ts:139`; the working path is a Transfer);
   §2.9 "a salary never meets a closed month" (DR-35). M18 plan line 32: "Remove, then Make active again" for a change of
   employer (it keeps the employer, DR-01).
+- **Final check (18 Dec 2026).** `blueprint.md` and `remaining-portals.md` were corrected to the owner's answers, ADR-048
+  and ADR-049 in the same change as this report. `data-model.md` describes the schema as built and changes with each
+  stage; what it will say then: years, programs, grades and areas per institution (lines 38-47); documents re-versioned
+  only for the changing institution's open years (268-283); receipt numbers unique per institution, no format clash
+  (400-423); months and terms from the year's dates (410, 452-454, 565); the receipt series of the year the money is
+  received (466-467); a person with employments, one salary line per employment and month, leave per person (659-680).
 - **HR wireframe H3** shows "Employed by" inside the lockable Job box; the code makes it unchangeable (see DR-01).
 - **M18 plan** decision 2 "all keyed by institution" (leave, salary, files, appraisals are keyed by person) and
   "appraisal_mark" (stored as JSON).
@@ -986,77 +1050,146 @@ to.
 |---|---|---|
 | Q1 | A person may be employed by both institutions, and paid by both. | DR-01: split the person from the employment; salary, leave, advances and slips hang on the employment. |
 | Q2 | Kept separate: the same email may be used, but the staff login and the parent login are two logins. | DR-29: the parent side never depends on staff roles or a last day. One email is one account in Supabase Auth, so the Parents plan gives the parent login its own identity (a technical choice, made then). |
-| Q3 | Outside staff. Some may be the school's own: they go on the staff list with no role and no login. | DR-38: drivers and supervisors are Transportation's records; a school employee among them is linked to the staff record. |
-| Q4 | Yes, one bus record shared by both institutions. | DR-16. **Open:** it sits against the rule above (§10.2). |
-| Q5 | The same today, but they may differ: kept separate. | DR-45: one area price list per institution; nothing copies one to the other. |
-| Q6 | Not clear. | **Open** (§10.2). |
+| Q3 | Outside staff. Some may be the school's own: they go on the staff list with no role (HR may invite a My-page login, ADR-049). | DR-38: drivers and supervisors are Transportation's records; a school employee among them is linked to the staff record. |
+| Q4 | Yes, one bus record shared by both institutions, confirmed when asked again: the rule's one exception. | DR-16: one bus record; each institution keeps its own children, places and fees on it. |
+| Q5 | The same today, but they may differ: kept separate. | DR-45 closed: one area price list per institution. Copy fees stays a one-off tool a person starts; afterwards the two are independent. |
+| Q6 | Yes: after a child re-registers, a change of area or a stop of the bus this year changes next year's place by itself. | DR-18. |
 | Q7 | Yes: the other child loses the discount, and gains it if the sibling re-registers later. | DR-18. |
 | Q8 | Yes, a child may come back in the same year, on the same fee plan. | DR-30: the withdrawn enrolment is reopened, not a new person or plan. |
-| Q9 | Not clear. | **Open** (§10.2). |
+| Q9 | Yes: which grade comes next, and at which institution, is a setting each institution keeps. | DR-11. |
 | Q10 | April to March today, but never assumed: any dates can be set, and changed. | DR-22: the year's dates are data and every month, term and due date is worked out from them; with the rule, each institution has its own years. |
 | Q11 | The receipt follows the year in which the money is received. | DR-46: a payment in May 2028 for a 2027-28 debt takes the 2028-29 series. |
 | Q12 | The student's email (the form's required email). | DR-05, DR-29: it is the family's login. |
 | Q13 | Yes: an acting class teacher may or may not have a class of their own. | DR-39. |
 | Q14 | One each: each institution adds its own Nomod account, even if one is used today. | DR-67: a payment never crosses the two institutions. |
-| Q15 | Not clear. | **Open** (§10.2). |
+| Q15 | The parent places the pick-up pin (they know the place); the transport coordinator verifies it. | DR-57. |
 | Q16 | Maybe; they are different institutions. | DR-23: receipt numbers unique per institution, by the rule. |
-| Q17 | No: only the institution whose detail changed gets new versions. While the app is built the owner may ask for both; in production one institution's change never touches the other's. | DR-32. Closed years: read as "no" too, **to confirm** (§10.2). |
+| Q17 | No: only the institution whose detail changed gets new versions. While the app is built the owner may ask for both; in production one institution's change never touches the other's. | DR-32. Closed years: left to the lead, who keeps them as they were (they record what was issued then). |
 | Q18 | Yes. | DR-42: the first institution's office may still change the child's record after the move. |
-| Q19 | Asked back whether a holiday list is published. | **Open** (§10.2). |
+| Q19 | One list: Raiz records leave and absences, not attendance, and neither counts a holiday. The client has no holiday list yet. | DR-70: one holiday list per institution (HR's) serves staff leave and the Teachers portal's student absences. |
 | Q20 | Yes, but never worked out from a role at the other institution: it is planned on its own. | DR-74: each employment is paid by its own institution (Q1); work done for the other institution is charged by a planned entry in Accounts. |
 
-### 10.2 Still open after 18 Dec 2026
+### 10.2 Asked again, answered the same day
 
-Asked again, more plainly, on 18 Dec 2026: Q4 (a shared bus against the rule), Q6, Q9, Q15, Q19, and whether Q17's "no"
-covers closed years.
+Q4, Q6, Q9, Q15, Q19 and Q17's closed years were asked again more plainly on 18 Dec 2026 and answered the same day (the
+rows above). No question of this audit is open.
+
+### 10.3 Staff, roles and logins (agreed 18 Dec 2026, ADR-049)
+
+The owner asked how staff, roles, logins and salary fit, since a person is paid as a person, works through roles that
+may span both institutions, and may have no role at all. Agreed: four things kept apart.
+
+1. **Person:** the human, one for the whole group: name, Emirates ID, contact, documents. One Emirates ID is one person.
+2. **Employment:** the person at one institution, kept by that institution's HR: job, joined, last day, contract, salary,
+   allowances, leave, advances, appraisals, warnings, salary lines and slips, paid by that institution's books. A person
+   employed by both has two employments and two salaries (Q1); each institution's HR sees only its own.
+3. **Login:** optional and the person's, never an institution's; the parent login is separate (Q2). A staff member with a
+   role signs in to their work and their own page. One without a role is invited from the HR portal, and the login opens
+   only My page. A login needs an email, and ends on the last day of the person's last employment (their last slip still
+   comes by email).
+4. **Roles:** per login and institution, given by that institution's admin. A role does not need an employment at that
+   institution (an accountant employed by Raiz Global may keep both institutions' books); roles end with the person's
+   last employment. Salary never follows a role (Q20).
+
+My page shows each employment's slips, leave, appraisals and warnings, each institution apart. What this changes in the
+code: a login with no role is refused (`lib/auth/profile.ts:35`), and HR gives no login without a role
+(`lib/workflows/hr/login.ts:1`); both change. It settles DR-01; DR-02, DR-19, DR-27, DR-28 and DR-73 are settled with §10.4 and §10.5.
+
+### 10.4 Decided by the lead, 18 Dec 2026
+
+What the answers left for a builder to guess, settled here so the plan does not have to (technical, within the answers).
+
+1. **Year dates (Q10, DR-22).** Each institution's year holds its dates, its terms' start dates and the months it bills,
+   filled with today's pattern and changeable. A change is refused only when it would move a billed month that already
+   has a payment or a tick. The books' financial year is a separate setting per institution, 1 April by default.
+2. **Masters per institution (ADR-048, DR-78, DR-79).** Years, programs, grades and areas get an institution. A shared
+   bus's stops are places on the bus; each child's place points at its own institution's area. Copy fees stays a one-off
+   tool; the copies are independent.
+3. **Re-versioning (Q17, DR-32).** A change made at one institution re-versions only its own documents of open years
+   (an open year: its end date has not passed), a person-level change included; the other institution's documents follow
+   the next time its office saves that child.
+4. **Staff details (ADR-049, DR-02, DR-19, DR-82).** The person: name, Emirates ID, passport, photo, contact, IBAN (not
+   unique). The employment: job, contract, ministry number, visa, work permit, salary, leave applied, warnings,
+   appraisals, expiry mails. Either employing HR may correct the person; the change log shows who. Add staff finds an
+   existing person by Emirates ID and adds an employment; the other institution's employment stays hidden.
+5. **Leave and appraisal across institutions (DR-04, DR-77).** A leave is recorded once on the person and applied by each
+   employment under its own holidays; HR enters any leave and the coordinator or institution admin where the person
+   teaches enters a teacher's, as drawn; the employing HR verifies it; a coordinator where the person teaches
+   sees it. An appraisal belongs to the employment and its HR; the coordinator where the person teaches may fill it. One
+   class per teacher per year is counted per institution.
+6. **Roles (ADR-049, DR-27).** A role is given at an institution by whoever may give it there: its admin in HR, or the
+   coordinator adding the person to the teachers list, as drawn. A role-holder without a login is invited then.
+7. **The shared bus (Q4, DR-16, DR-41).** One bus record with its crew; one pick-up order and seat count per trip across
+   both institutions' children; each child's place, area and fee stay with its own institution and year.
+8. **Next year follows (Q6, DR-18).** After re-registration a change of area or bus this year is copied to next year by
+   itself; after next year's first payment through Fee collection with a fee note written by the system.
+9. **Same-year return (Q8, DR-30).** The withdrawn enrolment is reopened: months from the return month are ticked again,
+   a division and bus place are chosen again, the letter gets a new version, refunds and credit notes from the withdrawal
+   stay as issued, and the person is active again.
+10. **Number series (Q11, DR-46).** Receipts, credit notes and refund letters take the series, and `{T}`, of that
+    institution's year containing the day they are issued; a day between two years takes the next year.
+11. **Family login (Q12, DR-05).** The student's email is the login; it sees every child whose form gives that email;
+    siblings with different emails have a login each, and the office can add a child to a login.
+12. **Pick-up pin (Q15, DR-57).** Until the coordinator verifies it, the bus list marks the pin not verified.
+13. **An employment that ends while another runs (DR-01).** The person's roles at that institution are taken off unless
+    that institution's admin keeps them, so a teacher who leaves the institution where they teach does not stay its
+    teacher by accident.
+
+### 10.5 New questions, 18 Dec 2026
+
+| # | Question | Finding |
+|---|---|---|
+| Q21 | Will anyone sign in who is employed by neither institution (an outside accountant, a director)? Today only the super admin works without a staff record; if yes, they hold roles with no employment. | DR-28, DR-73 |
+| Q22 | Does a brother or sister at the **other** institution still give the 10% sibling discount? Today it does ("an active student at any Raiz institution", requirements §4.6); the rule that the institutions are separate could change that. | DR-06, DR-81 |
 
 ---
 
 ## 11. Work order
 
-In the order the portals need it. "Before real data" matters most: production holds test data only until the go-live
-wipe, so schema changes are cheap now.
+In the order the portals need it, after the owner's answers. "Before real data" matters most: production holds test data
+only until the go-live wipe, so schema changes are cheap now. The staff split and the per-institution keys moved into
+stage 1 on 18 Dec 2026 for that reason.
 
-**Stage 1 — Now, before real data goes in (built portals: Admission, Fee collection, Accounts, HR).** Money first.
-- Accounts: DR-13 (paid salary with no item), DR-14 (HR money when books start late), DR-15 (imported payments after
-  go-live), DR-34 (month close on its last day), DR-33 (wording or a correction path), DR-64 (people by id, not name),
-  DR-65 (one record of an early advance), DR-66 (pre-go-live receipt cancelled later), DR-75 (runbook lines).
-- Fee collection: DR-23 (receipt number per institution, ADR-048), DR-24 (credit-note numbers across tables), DR-25
-  (refund request decided once, its institution tied), DR-26 (correction needs a reason and a note), DR-69 (withdrawal's
-  loose ends).
-- HR: DR-62 (a leaver's overpayment booked), DR-02 (one human, one record), DR-19 (name and email from the record), DR-28
-  (link a login after start), DR-35 (backdated start), DR-73 (Super Admin and a last day), DR-76 (join leftovers).
-- Database: DR-20 and DR-21 (composite FKs; validate rows on production first), DR-36 and DR-37 (guards, TRUNCATE,
+**Stage 1 — Now, before real data goes in (built portals: Admission, Fee collection, Accounts, HR).** Ask Q21 and Q22
+first.
+- Institutions apart (ADR-048): DR-79 (years per institution and their keys), DR-78 (programs, grades, areas per
+  institution), DR-32 (documents re-versioned only for the changing institution's open years), DR-81 (admission formats).
+- HR, the staff split (ADR-049), before real staff are entered: DR-01 with DR-02, DR-19, DR-28, DR-73, DR-77 and DR-82;
+  then DR-62 (a leaver's overpayment booked), DR-35 (backdated start), DR-76 (join leftovers).
+- Accounts: DR-13, DR-14, DR-15 (money around the books' start), DR-34, DR-33, DR-64 (people by id), DR-65 (one record
+  of an early advance), DR-66 (pre-go-live receipt cancelled later), DR-75 (runbook lines), DR-80 (entries made for the
+  other institution).
+- Fee collection: DR-23 (receipt number per institution), DR-24 (credit-note numbers across tables), DR-25 (refund request
+  decided once, its institution tied), DR-26 (correction needs a reason and a note), DR-69 (withdrawal's loose ends).
+- Database: DR-20 and DR-21 (composite keys; validate rows on production first), DR-36 and DR-37 (guards, TRUNCATE,
   retention), DR-52, DR-53, DR-59, DR-72.
 
-**Stage 2 — Before Teachers (M19) is planned.** Q1, Q2, Q13 and Q20 are answered (§10.1); Q19 is open.
-- DR-01 (person vs employment; if Q1 says "both", this is the largest change in the audit), DR-03 (role taken ends the
-  class), DR-04 (leave at the teaching institution), DR-27 (teacher role given at the teaching institution), DR-39
-  (acting teacher table), DR-40 (division removed, not deleted), DR-17 (circulars with a year: Teachers posts them),
-  DR-56 (leaving through the owners' functions), DR-70 (holidays for students), DR-74 (pay across institutions), DR-71
-  (class teacher's "since").
+**Stage 2 — Before Teachers (M19).** DR-03 (role taken ends the class), DR-04 (leave seen where the person teaches),
+DR-27 (Teacher given at the teaching institution), DR-39 (acting teacher), DR-40 (division removed, not deleted), DR-17
+(circulars with a year), DR-56 (leaving through the owners' functions), DR-71 (class teacher's "since").
 
-**Stage 3 — Before Transportation.** Q3 and Q5 are answered; Q4, Q6 and Q15 are open.
-- DR-07 (area, pick-up point and transport on the enrolment, one writer), DR-16 (one bus record), DR-38 (crew records),
-  DR-41 (bus place per enrolment), DR-45 (one price list), DR-18 (changes reaching next year), DR-68 (transport lines
-  written only by Transportation).
+**Stage 3 — Before Transportation.** DR-07 (area, pick-up and transport on the enrolment), DR-16 (one bus record), DR-38
+(crew records), DR-41 (places and the order per trip), DR-18 (next year follows), DR-68 (transport lines written only by
+Transportation), DR-57 (the pick-up pin).
 
-**Stage 4 — Before Parents.** Q12, Q14 and Q18 are answered.
-- DR-05 (family), DR-29 (family login), DR-42 (rule for acting on a family), DR-57 (health fields, read state), DR-67
-  (one payment across institutions), DR-71 (the family on mail records).
+**Stage 4 — Before Parents.** DR-05 (family, its login), DR-29 (the parent login apart from staff), DR-42 (the office
+after a move), DR-67 (one Nomod account per institution), DR-71 (the family on mail records).
 
-**Stage 5 — Before Re-registration and year end (and before the first 1 April, 2028).** Q7, Q8, Q10, Q11 and Q17 are answered; Q9 is open.
-- DR-06 (withdrawal across years), DR-08 (year per institution), DR-09 (copy fees forward), DR-10 (old debts in sight),
-  DR-11 (next-grade map), DR-22 (year dates), DR-30 (same-year return), DR-43 (Approved at year end), DR-46 (number
-  series), DR-49 (year end's records in §5.1), DR-32 (document refresh in batches after the save; Q17), DR-31 (switch-off),
-  DR-63 (Alumni set and allowed back), DR-71 (status dates, the re-registration form's columns).
+**Stage 5 — Before Re-registration and year end (and before the first year end).** DR-06 (withdrawal across years), DR-08
+(current year per institution), DR-09 (copy fees forward), DR-10 (old debts in sight), DR-11 (next-grade setting), DR-22
+(year dates as data), DR-30 (same-year return), DR-43 (Approved at year end), DR-46 (number series), DR-49 (year end's
+records in §5.1), DR-31 (switch-off), DR-63 (Alumni set and allowed back), DR-71 (status dates, the re-registration
+form's columns).
 
-**Stage 6 — The documents (§9)**, in one pass, so the next plans start from documents that match the code. DR-12
-(Accounts with a third institution), DR-47, DR-48 and the Lows can follow when a third institution or Store is planned.
+**Stage 6 — The documents.** `data-model.md` changes with each stage's schema (§9); the rest of §9 in one pass. DR-12
+(Accounts with a third institution), DR-47, DR-48, DR-74 (an entry for work done for the other institution, when first
+needed) and the remaining Lows follow when a third institution, Store or a shared employee comes.
 
-**Effect on the handover date.** Stages 1 and 2 add work before Teachers starts, against a handover on 3 January 2027.
-Stage 2 depends on Q1: if one person may be employed by both institutions, the person/employment split touches every HR
-table and is best done before any real staff are entered.
+**Closed:** DR-45, DR-70.
+
+**Effect on the handover date.** Stage 1 now carries the two largest schema changes, the staff split and the
+per-institution years and masters, against a handover on 3 January 2027. Both are cheapest now, before real staff,
+families and receipts are entered, and every later portal builds on them.
 
 ---
 
@@ -1091,8 +1224,18 @@ Medium; kept Low (it is a test gap, not a data gap).
 - *"With a third institution, the 'admin of every institution' refusal lets an admin of the other two through."* The
   check compares against every institution row (`lib/workflows/staff-rules.ts:46-49`), so it holds as written.
 - *"Refresh documents of open years only"* (two reviewers, again, for DR-32). It would narrow the CLAUDE.md rule that a
-  changed printed detail versions every affected document; it stays the owner's decision, **Q17**.
+  changed printed detail versions every affected document; it was the owner's decision, **Q17**, answered on 18 Dec:
+  only the changing institution's documents, open years only.
 - *"A new institution's admission number shares the RZ series."* Not verified by the lead; left out.
 
 **What neither pass did.** No database was queried, no test was run, no scenario was reproduced. Production's database
 role, and whether production holds duplicate staff or name-only records joined to logins, are unverified.
+
+**Final check (18 Dec 2026).** After the owner's answers, two fresh reviewers checked the report against them: one read
+every finding's fix against the answers, ADR-048 and ADR-049; the other swept the schema and code for anything still
+shared between the institutions. The first found fixes written before the answers: they now carry a *Decided* note, two
+findings closed (DR-45, DR-70) and DR-42 dropped to Low; the stale parts of §0, §2.2, §3, §4, §6, §9 and §11 were
+corrected, and the blueprint and the portals' requirements were brought in line. The second found six gaps the rule
+creates, which the lead read in the code before taking them in: DR-77 (High), DR-78 to DR-80 (Medium), DR-81 and DR-82
+(Low). Where a builder would still have guessed, the lead decided (§10.4); two business questions remain (§10.5). The
+admission number series, "not verified" above, is now verified and is part of DR-81.

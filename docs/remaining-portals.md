@@ -82,29 +82,34 @@ super admin.
 ### 1.2 People and logins
 
 **Staff**
-- **One staff list for the group,** with one record per person, kept in HR. Each person is **employed by one
-  institution**, which pays them. They may hold roles in either institution or both. Nobody is paid by both today (the
-  owner, 13 Dec 2026).
-- **Adding someone to staff** is HR's or the super admin's, and asks for no role. Without a role a person has no login.
-- **A login is part of the staff record** (its Access part). Roles are given there by the same people who may give
-  them today (ADR-040): the super admin, and the institution admin in their own institution. Many people can hold the
-  same role, and one person can hold several. Giving a first role emails the person an invitation.
+- **One staff list for the group,** with one record per person, kept in HR. Each person has **an employment at each
+  institution** that employs them, kept by that institution's HR, which pays them; a person may be employed and paid by
+  both (the owner, 18 Dec 2026, Q1; ADR-049). They may hold roles in either institution or both.
+- **Adding someone to staff** is HR's or the super admin's, and asks for no role. Without a role a person has no login
+  unless HR invites them to one, which opens only My page (ADR-049).
+- **A login belongs to the person,** never to an institution, and is shown in the staff record's Access part (ADR-049).
+  Roles are given there, per institution, by the same people who may give them today (ADR-040): the super admin, and the
+  institution admin in their own institution. Many people can hold the same role, and one person can hold several.
+  Giving a first role emails the person an invitation.
 - **Teacher is a role like the others.** It can be given in two places, with the same result: in the Access part, or by
-  the coordinator adding the person to the teachers list (§4.1). A job title such as "Teacher, Science" gives no role.
+  the coordinator adding the person to the teachers list (§4.1); either way the role is given in that institution. A job
+  title such as "Teacher, Science" gives no role.
 - **Every login belongs to a staff record.** A database rule enforces it. The super admin (the developer's account)
   and parents are the exceptions.
-- **Making a staff member inactive** ends their login the same moment, and takes them off the teachers list and any
-  class-teacher place.
+- **When a person's last employment ends,** their login ends the same moment, and they come off the teachers list and
+  any class-teacher place; an employment that ends while another runs ends only itself (ADR-049).
 - **At go-live of Release 1** the real staff are invited from Masters, as today. When HR arrives:
   - each existing login is joined to its new staff record once, on a screen the owner checks;
   - today's class-teacher names in Masters are joined the same way;
   - the "every login has a staff record" rule switches on.
-- **Drivers and bus supervisors** are not staff and have no login.
+- **Drivers and bus supervisors** are outside staff and have no login; a school employee among them is on the staff list
+  with no role (the owner, 18 Dec 2026, Q3).
 
 **Parents**
-- **One login per family,** for one parent: the primary contact's email on the admission form. The office can
-  change it.
-- **Siblings** are joined into one family, so one login sees every child (blueprint D1).
+- **One login per family,** for the student's email: the form's required email (the owner, 18 Dec 2026, Q12). The
+  office can change it.
+- **Siblings** are joined into one family, so one login sees every child whose form gives its email (blueprint D1).
+  Siblings with different emails have a login each, and the office can add a child to a login.
 - **When a child leaves** (the owner, 14 Dec 2026): leave, transport and circulars stop on the leaving day. Fees and documents stay open to
   the parent until nothing is owed either way; then the child is no longer shown, and a family with no other child
   loses its login. The leaving certificate (§10.6) is also emailed, because a family that owes nothing is closed on the
@@ -113,9 +118,9 @@ super admin.
 ### 1.3 Parent invitations and email
 
 **When and who.**
-- The system invites automatically when a child's admission is **approved**, if the family has no login yet. The
+- The system invites automatically when a child's admission is **approved**, if no login has the form's email yet. The
   invitation goes with the admission letter email: one mail, not two.
-- A sibling joins the existing family login, and no new invitation is sent.
+- A sibling whose form gives the same email joins that login, and no new invitation is sent (§1.2).
 - The office can resend an invitation or change the email.
 - **At the Parents portal's launch** every current family is invited once, in batches (below).
 
@@ -139,14 +144,15 @@ an hour**: a rolling hour, set by the sender's reputation.
    - runs from one date to another, or is a half day (one date only);
    - is entered on the day, or as soon as known.
 2. **Who enters it:**
-   - HR or the super admin, for anyone;
+   - HR, for its own institution's employments (ADR-049), or the super admin;
    - the **academic coordinator** or the institution admin, **for teachers** of their institution, daily (they know who is
      absent).
 
-   Either way it appears in HR.
+   Either way it appears in the employing HR. A leave is recorded once on the person and applied to each of their
+   employments (ADR-049).
 3. **Only working days count.** A holiday list per institution and year holds weekends, public holidays and the
-   school holidays; those days are never leave.
-4. **Every leave starts unverified.** HR (or the super admin) verifies it as one of:
+   school holidays; those days are never leave. The same list serves students' absences (the owner, 18 Dec 2026, Q19).
+4. **Every leave starts unverified.** The employing HR (or the super admin) verifies it as one of:
    - **Paid — medical:** "valid medical certificate received, copy kept on paper" is ticked. Nothing is uploaded.
    - **Paid — special reason:** the reason is written, clearly.
    - **Unpaid:** HR chooses what it comes off: **total salary**, **allowances** (their sum) or **basic salary**.
@@ -156,8 +162,8 @@ an hour**: a rolling hour, set by the sender's reputation.
    counts as **unpaid from basic**.
 6. **A verification can be taken back or changed.** That is how a paid leave becomes unpaid. Once a month's salary is
    finalized, the difference becomes an arrear in the next month (§3.6).
-7. **The staff profile shows the year's totals** (the school year, April to March): days off, of which paid and unpaid. There is no allowance and no
-   balance.
+7. **The staff profile shows the year's totals** (the employing institution's school year, from its own dates: April to
+   March today; the owner, 18 Dec 2026, Q10): days off, of which paid and unpaid. There is no allowance and no balance.
 8. **Long leave (teachers):**
    - "long leave" is ticked when a teacher's leave is entered. When HR enters it, the coordinator's Needs action asks for
      the acting class teacher;
@@ -165,7 +171,8 @@ an hour**: a rolling hour, set by the sender's reputation.
      teacher**;
    - the teacher returns automatically on the end date;
    - the days still go to HR like any leave.
-9. **Teachers see their own leave.** Other staff have no login unless given a role.
+9. **Teachers see their own leave.** Other staff have no login unless given a role, or invited from HR to a login that
+   opens only My page (ADR-049).
 
 ### 1.5 Money
 
@@ -450,7 +457,8 @@ after a set number of days (default 5).
   Items −2,000, note "Fix for May printer, per auditor", dated in August.
 
 ### 2.11 Year end
-- The financial year runs **1 April to 31 March**. The year's profit moves to "Profit kept from earlier
+- The financial year runs **1 April to 31 March** by default, a setting each institution keeps (the lead, 18 Dec 2026,
+  from Q10). The year's profit moves to "Profit kept from earlier
   years" by itself on the first day of the new year; nothing to press. The last month of the year is closed like any
   month.
 
@@ -497,7 +505,7 @@ after a set number of days (default 5).
 2. **Cheques** may come, rarely: a Cheque mode in Fee collection, built with Accounts; a post-dated cheque counts on
    its date (§2.7, case 1).
 3. **Deposits:** none from parents; the school may hold one from a vendor, a staff member or anyone else (§2.5).
-4. **Financial year:** 1 April to 31 March (§2.11).
+4. **Financial year:** 1 April to 31 March by default, a setting per institution (§2.11).
 5. **One institution paying for the other:** "Owed by the other institution", in place of the two categories (§2.4).
 6. **Waiting card or Nomod money** turns red after 5 days (§2.12).
 7. **Petty cash:** no box at the start; the super admin adds one when needed (§2.7, case 5).
@@ -524,6 +532,10 @@ HR's model, simplified.
 
 ### 3.2 The staff record
 
+> Since ADR-049 (18 Dec 2026) these details split between the person (name, Emirates ID, passport, photo, contact, IBAN)
+> and the employment at each institution (employer, job, contract, ministry number, visa, work permit, salary): audit
+> §10.4 item 4.
+
 | Detail | Required? |
 |---|---|
 | Full name, job title, department, employed by (institution), joining date | required |
@@ -548,19 +560,21 @@ HR's model, simplified.
 A raise or change is a new salary line "from" a month. Past months keep the salary they were paid on.
 
 ### 3.4 Leave
-As §1.4. HR also keeps the **holiday list** per institution and year. Raiz records the leave taken; it does not apply
-the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick day is paid in full, probation included
-(owner, 13 Dec 2026).
+As §1.4. HR also keeps the **holiday list** per institution and year, which also serves students' absences (Q19). Raiz
+records the leave taken; it does not apply the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick
+day is paid in full, probation included (owner, 13 Dec 2026).
 
 ### 3.5 Removing a staff member (leaving)
 - HR records the **last working day** and the **reason** (resigned, contract ended, terminated).
-- The person becomes inactive after that day (§1.2).
+- That employment ends after that day. The person stays active while another employment runs, and becomes inactive
+  after the last one ends (§1.2, ADR-049).
 - **Their last salary can be finalized on its own** (the owner, 13 Dec 2026), without waiting for the month: the days
   employed ÷ 30, plus a bonus if any, less unpaid leave and deductions, plus or minus arrears, less what is left of an advance. It has its own
   Finalize and Paid, and the person leaves the month's draft. The law gives 14 days after the contract ends (Federal
   Decree-Law 33 of 2021, art. 53); HR's dashboard shows the date.
 - **Nothing is deleted.** The record, documents, leaves and salary slips stay, under the "Inactive" filter. HR can take the
-  leaving back until the last working day; after it, **Make active again** starts a new joining date on the same record.
+  leaving back until the last working day; after it, **Make active again** starts a new employment of the same person,
+  with a new joining date (ADR-049).
 - **Gratuity is not in the system.** UAE law requires it, so it is worked out outside.
 
 ### 3.6 Monthly payroll (per institution)
@@ -676,10 +690,11 @@ colleagues' feedback, targets and weights.
 
 ### 3.13 Salary slip and what staff see in their login (the owner, 14 Dec 2026)
 - Finalize makes each person's salary slip (§3.6). Once HR presses **Paid**, the staff member sees it in their login, and
-  Raiz emails it to whoever has an email address. HR prints it for the others. A last salary's slip is emailed or printed, because the login has ended by then (§1.2).
-- **My page**, for every staff member with a login: their own salary slips, finished appraisals and warnings. Nothing on
-  it can be changed, and nobody sees another person's. Teachers' leave, remarks and circulars (§4.7) join it with the
-  Teachers portal.
+  Raiz emails it to whoever has an email address. HR prints it for the others. A last salary's slip is emailed or
+  printed, because the login has ended by then if it was the person's last employment (§1.2).
+- **My page**, for every staff member with a login: their own salary slips, finished appraisals and warnings, each
+  employment's apart (ADR-049). Nothing on it can be changed, and nobody sees another person's. Teachers' leave, remarks
+  and circulars (§4.7) join it with the Teachers portal.
 
 ---
 
@@ -691,16 +706,16 @@ colleagues' feedback, targets and weights.
 - **The list is everyone who holds the teacher role in that institution.** Nothing else makes a person a teacher; a job
   title does not.
 - The coordinator adds **any active staff member** from the group's staff list. This gives them the **teacher role**
-  in that institution, and an invitation if they have no login. An admin giving the role in HR (§1.2) puts them on the
-  list just the same.
+  in that institution, and an invitation if they have no login. An admin giving the role in HR (§1.2), in that
+  institution, puts them on the list just the same.
 - Taking someone off the teachers list takes the role away, leaves them on staff and ends any class-teacher place.
-- Leaving staff (HR, §3.5) takes them off automatically.
+- Leaving staff (HR, §3.5) takes them off automatically once their last employment ends (ADR-049).
 - Only HR removes a person from staff.
 
 ### 4.2 Class teachers
 - Each division's class teacher is picked from the teachers list on the division, as today.
-- A teacher is class teacher of **one** division at most in a school year; there are no assistants. Next year's class can
-  be given while this year's goes on.
+- A teacher is class teacher of **one** division at most in a school year at each institution, an acting place left
+  out (the owner, 18 Dec 2026, Q13); there are no assistants. Next year's class can be given while this year's goes on.
 - Removing a division frees its teacher, who stays a teacher.
 - A division may have none.
 - **When the class teacher changes,** waiting leave requests go to the new one, who also sees the earlier absences and
@@ -751,8 +766,9 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
 
 **Who:** the transport coordinator, the institution admin, the super admin.
 
-- **Per institution.** A physical bus used by both institutions is entered in each, separately, with the same
-  details.
+- **Per institution,** except the bus: a bus used by both institutions is one record for both (the owner, 18 Dec 2026,
+  Q4; ADR-048), with one pick-up order per trip across both institutions' children. Each child's place, area and fee
+  stay with its own institution.
 - **Every change here can change a student's fees, so the fee rules are strict (§5.5).**
 
 ### 5.1 Students who need transport
@@ -798,8 +814,8 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
   - an area change takes the new rate from the month of the move.
 - **One price per area, both ways.** There is no one-way rate. An area with no price is blocked until Masters has
   one.
-- **The month picker** shows the ten billed months (Apr–Jun, Sep–Mar). Months already past are unticked, and
-  future months are ticked.
+- **The month picker** shows the billed months of that institution's year, from its own dates (the owner, 18 Dec 2026,
+  Q10; today the ten months Apr–Jun, Sep–Mar). Months already past are unticked, and future months are ticked.
 - **Opting out** is for future months only.
 - **If the family is left overpaid,** it shows as Overpaid for the officer to carry or refund, as today.
 - **An area change prints a new OT card version.** The admission letter changes only before the family's first
@@ -838,7 +854,7 @@ screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 202
 ### 5.9 Live bus tracking (the step after this portal)
 - **The device:** an Android phone in each bus runs **Traccar Client**, a free, open-source app. It sends the
   position every 10–30 seconds to one address on the ERP, which accepts only the phones registered to buses. A bus
-  used by both institutions has one phone linked to both records.
+  used by both institutions is one record, with one phone (ADR-048).
 - **Maps** use **OpenStreetMap**, which is free.
 - **The coordinator** sees every bus. **A parent** sees only their child's bus, and only during that bus's morning
   and afternoon **trip times**, set by the coordinator.
@@ -849,7 +865,7 @@ screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 202
 
 ## 6. Parents portal
 
-**Who:** one parent per family (§1.2), seeing each of their children.
+**Who:** the family's login (§1.2), seeing each of its children.
 
 - **Profile:** the child's name, photo, admission number, grade, division and class teacher, and the guardians'
   contacts and the health section (§10.7). Read-only.
@@ -882,14 +898,15 @@ screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 202
 - **Year end and promotion** are now planned (§10.4, owner, 12 Dec 2026). This covers class teachers, transport
   placements, buses and the leave year as well as students.
 - **One staff list** and **one family per set of siblings** are the two shared records the new portals add
-  (blueprint D1, D2). Each has one owner: HR for staff, the office for families.
+  (blueprint D1, D2). Each has one owner: HR for staff (each institution's HR owns its employments; the person is
+  shared, ADR-049), the office for families.
 - **Who owns what:**
 
   | Thing | Owned by |
   |---|---|
   | Fees | Fee collection |
   | Transport months and area | Transportation, fees follow |
-  | Leave | HR (with the coordinator entering teachers') |
+  | Leave | The employing HR (with the coordinator entering teachers') |
   | Student absences | The class teacher |
   | Circulars | Their poster |
   | The books | Accounts |
@@ -906,11 +923,11 @@ screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 202
 - **The SA40:** does the device's Comm menu show "Cloud Server Setting" with ADMS, and what firmware is it on? Is
   ZKTeco's BioTime software in use? The owner shares it when attendance comes (§3.8).
 - **Tracking:** phones and data SIMs per bus (§5.9). The owner shares it when tracking comes.
-- **Nomod** (before Parents is built): an API key from the school's Nomod account, and a webhook set up in Nomod's
-  settings for completed payments (§10.1).
+- **Nomod** (before Parents is built): an API key from each institution's own Nomod account (one each, the owner, 18 Dec
+  2026, Q14), and a webhook set up in each account's settings for completed payments (§10.1).
 - **Leaving certificate:** a sample of the TC the school issues today (§10.6).
-- **The admission number from KG 2 to Grade 1:** does a child who moves from Raiz Global to Raiz Learning Centre keep the
-  same admission number? The owner's answer is yes; the client confirms it (§10.4).
+- **The admission number from KG 2 to Grade 1:** no longer asked. A child keeps one admission number for life, also
+  when moving from Raiz Global to Raiz Learning Centre (the owner, 18 Dec 2026, ADR-048).
 - **The leaving certificate while fees are owed:** may the family download it? Drawn as yes (§10.6).
 - **Store:** what it must do; the client informs the owner later.
 
@@ -965,8 +982,9 @@ before the first year end on 31 March 2028.
 
 **Decided** (the owner, 14 Dec 2026):
 - **Who moves up is decided by re-registration**, each year, without filling in the whole form again.
-- **KG 2 to Grade 1** is a move from Raiz Global to Raiz Learning Centre: the same admission number (the client still
-  confirms this, §8), the re-registration rate, no registration fee. Money still owed for the old year stays with Raiz
+- **KG 2 to Grade 1** is a move from Raiz Global to Raiz Learning Centre (which grade comes next, and at which
+  institution, is a setting each institution keeps; the owner, 18 Dec 2026, Q9): the same admission number, one for life
+  (ADR-048), the re-registration rate, no registration fee. Money still owed for the old year stays with Raiz
   Global.
 - **Unpaid fees do not stop a child moving up.** They stay under the old year, where the parent still sees and pays them.
 
@@ -983,18 +1001,19 @@ v1.0, approved the same day):
 5. **The admission officer approves,** many at once. Each answer is an ordinary re-registration submission, already filled
    in. Approving rechecks the sibling discount, makes next year's enrolment and fee plan and emails the letter.
 6. **The coordinator gives divisions and class teachers** as today, a whole class at a time. The cards are made then.
-7. **On 31 March** the old year's enrolments become Completed. Children who are not coming back, and those who finish
-   Grade 9, become **Alumni** and get the leaving certificate (§10.6). A child nobody answered for stays on a list until
+7. **On each institution's last day of the year** (31 March today, Q10) the old year's enrolments become Completed.
+   Children who are not coming back, and those who finish the institution's last grade (Grade 9 today, by the setting of
+   Q9), become **Alumni** and get the leaving certificate (§10.6). A child nobody answered for stays on a list until
    the institution admin decides; nothing happens to them by itself.
 8. **Transport** carries over where the area is the same and transport is still wanted; others show as "not assigned".
-   Months start fresh from April. Staff leave counts again from zero.
+   Months start fresh from the new year's first month (April today, Q10). Staff leave counts again from zero.
 
 ### 10.5 Subjects and marks: not in Raiz
 The client does not need marks (the owner, 14 Dec 2026). The class teacher uploads each report card as a PDF (§4.6).
 
 ### 10.6 Leaving certificate (TC)
 - A **leaving certificate** is made by itself when the office records that a child leaves, and at the year end for children
-  not coming back and those who finish Grade 9 (§10.4). No button makes one. It is numbered per institution, versioned and
+  not coming back and those who finish the institution's last grade (Grade 9 today, §10.4). No button makes one. It is numbered per institution, versioned and
   printed like the other documents, shown on the student's page and the parent's, and emailed. A child who moves up gets
   none, also from KG 2 to Grade 1.
 
@@ -1030,7 +1049,7 @@ on 14 Dec 2026.
 | Parents | Declining a contact or health request asks for a reason, which the parent sees. |
 | Parents | An online payment nobody can place waits under "Payments to match" (§10.1). |
 | Year end | From the first day of re-registration the admission form also takes new families for next year. After the last day parents can no longer answer; the office still can. |
-| Year end | Phone, email, health, photo and Emirates ID change at approval. Home address, area and transport change on 1 April, so this year's bus, fees and OT card stay right. |
+| Year end | Phone, email, health, photo and Emirates ID change at approval. Home address, area and transport change on the new year's first day (1 April today, Q10), so this year's bus, fees and OT card stay right. |
 | Year end | KG 2 is asked by Raiz Global and approved by Raiz Learning Centre. |
 | Year end | A sibling discount stays only if the brother or sister has a place next year too. Other discounts are given again by the office. |
 | Year end | Withdrawing next year's place leaves this year's as it is. |

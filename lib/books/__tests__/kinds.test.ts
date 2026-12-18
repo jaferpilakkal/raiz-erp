@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookEntryKind } from "@/lib/db/schema";
-import { BY_RAIZ, detailsOf, entryLabel, mayReverse } from "../kinds";
+import { BY_RAIZ, detailsOf, entryLabel, mayReverse, putRight } from "../kinds";
 
 describe("what Entries (A3) says of an entry", () => {
   const row = { what: "Printer toner", who: [], categories: [], from: [], into: [] };
@@ -16,5 +16,12 @@ describe("what Entries (A3) says of an entry", () => {
     expect(bookEntryKind.enumValues.filter((k) => !mayReverse(k))).toEqual(["reversal", ...Object.keys(BY_RAIZ)]);
     expect(mayReverse("adjustment")).toBe(true);
     expect(mayReverse("settle")).toBe(true);
+  });
+
+  it("says where a payment is put right only while its receipt stands", () => {
+    expect(putRight("fee", false)).toBe("Cancel in Fee collection");
+    expect(putRight("fee", true)).toBe("");
+    expect(putRight("opening", true)).toBe("Set in Setup & categories");
+    expect(putRight("expense", false)).toBeUndefined();
   });
 });

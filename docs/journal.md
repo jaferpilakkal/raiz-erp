@@ -170,6 +170,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   "Accounts has not started here yet", and Setup shows its Go-live, Money accounts (Cash in hand), Directors and Expense
   categories sections, each behind its 🔒. The screens with books in them are **still not seen live**: they can be checked
   once the owner has practised Setup (status, 15 Dec 23:30).
+- **The two finds fixed, 16 Dec 2026, branch `claude/accounts-fixes`** (the owner: "Yes, fix both"; lease
+  `owner-20261216T1113Z`): Entries' grey note in the last column ("Cancel in Fee collection", "Reversed where it was
+  entered") now wraps at 8 rem, so the table fits from 1024 px, where the shared table stops scrolling sideways (tried
+  on the live page first: 1032 → 1009 px, the window's width); a fee entry whose receipt is cancelled shows no note
+  (`putRight` in `lib/books/kinds.ts`; `entriesList` now says `cancelled`), as the drawing shows it only on a live
+  payment. Tests: a unit test of `putRight`, and `books-fees` checks that only the cancelled payment is marked.
 - **Practice Setup and the live check with books, 16 Dec 2026, about 00:30 UAE** (the owner: "Set up with fake
   details"; done in the owner's signed-in browser on production, made-up details only). Both institutions: a bank account
   "Practice Bank", a petty-cash box "Practice petty cash" (held by Sara Test at Raiz Global, Ravi Test at Raiz Learning

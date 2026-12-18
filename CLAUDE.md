@@ -34,8 +34,9 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 - **The two institutions are separate in everything** (the owner, 18 Dec 2026, ADR-048). Masters, years, prices, number
   series, books, payment providers, documents and staff employment belong to one institution; never make a thing common
   because it is the same today. A human is one person (a student, a staff member) with a record under each institution.
-  The one exception: a bus is one record for both. Staff: a person, an employment per institution, one optional login
-  (staff without a role are invited from HR and see only their own page), roles per institution (ADR-049).
+  The one exception: a bus is one record for both. Staff: a person with one employer at a time (moves and re-hires keep
+  the history), one optional login (staff without a role are invited from HR and see only their own page), roles per
+  institution (ADR-049).
 - **Documents come from completing a step**, never from a "generate" button: admission letter on approval, ID card +
   OT card on allocation; in Phase 2 the receipt on payment, the refund letter and credit notes on refund or
   cancellation. A change to any printed detail of a letter or card creates a new version; old versions are kept

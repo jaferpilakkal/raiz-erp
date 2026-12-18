@@ -42,6 +42,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `blueprint.md` and `remaining-portals.md` with the decisions; the lead read its diff.
 - **Q21 and Q22 (18 Dec, evening)**: Q21 no, Q22 a sibling at either institution counts (§10.5, ADR-048 point 3). The
   owner asked whether two employers per person is worth its complexity (the client wants one); the lead's view is in the chat.
+- **One employer at a time (18 Dec, evening)**: the owner followed the client after the lead's comparison; ADR-049, the
+  audit (§10.3, §10.4, DR-77 closed), CLAUDE.md, the blueprint and the portals' requirements changed to match.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

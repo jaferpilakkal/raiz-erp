@@ -42,9 +42,9 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Data | Owner (writes) | Read by | Today |
 |---|---|---|---|
 | Institutions, programs, grades, academic years, fee structure, transport areas and prices | Masters (super admin) | Every portal | Built; programs, grades, academic years (their dates and the current year) and areas become per institution, and so does which grade comes next (ADR-048; the owner, 18 Dec 2026, Q9, Q10) |
-| Staff: every person employed, one person with an employment per institution (drivers and bus supervisors are outside staff; a school employee among them is on the staff list with no role, Q3) | HR, each institution's for its own employments (ADR-049) | Every portal (class teacher, owed and advances, salaries) | Two separate lists: logins (`user_profile`) and class-teacher names (`staff_member`); D2 |
+| Staff: every person employed, one person with one employer at a time, the history kept through moves and re-hires (ADR-049) (drivers and bus supervisors are outside staff; a school employee among them is on the staff list with no role, Q3) | HR, each institution's for its own employments (ADR-049) | Every portal (class teacher, owed and advances, salaries) | Two separate lists: logins (`user_profile`) and class-teacher names (`staff_member`); D2 |
 | Logins and roles | The login is the person's; roles are given at each institution, by its admin or by the coordinator through the teachers list; HR invites a person with no role to a login that opens only My page (ADR-049) | Every portal | Built (`user_profile`, `staff_access`) |
-| Staff leave, holiday list | HR: a leave is recorded once on the person and applied to each employment, entered by HR, or for a teacher by the coordinator or institution admin where they teach, and verified by the employing HR (ADR-049); one holiday list per institution (Q19) | Teachers (who is away: the coordinator where the person teaches sees it), Parents and class teachers (school days) | New |
+| Staff leave, holiday list | HR: a leave belongs to the person's current employment, entered by HR, or for a teacher by the coordinator or institution admin where they teach, and verified by the employing HR (ADR-049); one holiday list per institution (Q19) | Teachers (who is away: the coordinator where the person teaches sees it), Parents and class teachers (school days) | New |
 | Salaries, advances, appraisals, warnings | HR | Accounts (posts them), My page | New |
 | Admission form | Admission | — | Built (`application`) |
 | Student: the person, one admission number for life; health | Admission officer and admins | Every portal | Built; health is one text field |
@@ -119,7 +119,7 @@ change log.
 | A role is given or taken | HR, by that institution's admin, or Teachers for the teacher role, by the coordinator through the teachers list (ADR-049) | open or close that portal; the teacher role puts them on the teachers list | Every portal |
 | A teacher is away | Teachers or HR | wait in the employing HR to be verified, then change the salary; give the class's absences and requests to the coordinator for that day; a long leave: an acting class teacher | HR, Accounts, Teachers, Parents |
 | A holiday is added | HR | not count for staff leave, student absences or parents' requests; a finalized month changes only by an arrear | HR, Teachers, Parents |
-| A person leaves | HR | end that employment; the login, the roles, the teachers list and the class end only with the person's last employment (ADR-049); last salary on its own; what is still owed stays in Accounts | Teachers, Accounts |
+| A person leaves | HR | end the employment, the login, the roles, the teachers list and the class; a move to the other institution ends one employment and starts another, and the login stays (ADR-049); last salary on its own; what is still owed stays in Accounts | Teachers, Accounts |
 
 **The year end**
 
@@ -137,7 +137,7 @@ milestone plan of that portal starts from this table.
 | Today | Why it does not hold | Change | With |
 |---|---|---|---|
 | In the books a staff member who owes is a **login** (`book_party.user_id`) | HR's staff can have no login, so no advance could be booked for them | point it to the staff record; join the ones that exist | HR (done, M18) |
-| `staff_member` is a list of names; logins are separate | One person, two records | a person with an employment per institution, the optional login on the person (ADR-049); every login has a person | HR (one record done, M18; the split, ADR-049, before real staff) |
+| `staff_member` is a list of names; logins are separate | One person, two records | a person with one employer at a time, the optional login on the person (ADR-049); every login has a person | HR (one record done, M18; the split, ADR-049, before real staff) |
 | Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation, Parents |
 | `document`, `email_send` and `unlock_event` accept fixed kinds, and a document belongs to an enrolment | A salary slip or appraisal belongs to a staff member; certificates, reminders and invitations are new | staff documents in a table of their own; new kinds for the rest, with a number series for the certificate | HR (done, M18: its own files, slips and appraisals, and two kinds of email), Parents, Year end |
 | Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher, institution and year, acting places left out (the owner, 18 Dec 2026, Q13) | Teachers |

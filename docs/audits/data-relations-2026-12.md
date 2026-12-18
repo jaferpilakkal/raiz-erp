@@ -55,10 +55,10 @@ and Fee collection were built on "one student, one enrolment" and that is where 
    the books' go-live cancelled after it, and an advance held both by HR and by the books' opening list are each
    recorded in one place only (DR-62, DR-65, DR-66).
 
-**Counts:** 82 findings, after merging duplicates, both passes and the final check: **0 Critical, 20 High, 38 Medium,
-22 Low**, and 2 closed by the owner's answers (DR-45, DR-70). The owner answered all 20 questions on 18 Dec 2026
+**Counts:** 82 findings, after merging duplicates, both passes and the final check: **0 Critical, 19 High, 38 Medium,
+22 Low**, and 3 closed by the owner's answers (DR-45, DR-70, DR-77). The owner answered all 20 questions on 18 Dec 2026
 (§10.1) and set two decisions: the two institutions are separate in everything (ADR-048), and staff are a person with
-an employment per institution (ADR-049). The lead settled what a builder would otherwise guess (§10.4); two new
+one employer at a time, the history kept (ADR-049). The lead settled what a builder would otherwise guess (§10.4); two new
 questions were answered the same day (§10.5).
 
 **The one thing to know about timing.** Production holds **test data only** until the go-live wipe. Every schema change
@@ -303,7 +303,7 @@ Drivers and bus supervisors: no table (planned as text on the bus).
 
 What this means against the owner's rule:
 - **Salary, leave, advances, appraisals and warnings belong to the person.** ✔ They hang on `staff_member`. *Since ADR-049
-  (18 Dec 2026) they belong to the employment, one per institution; one absence must still reach both (DR-77).*
+  (18 Dec 2026) they belong to the employment, one current at a time, the history kept.*
 - **Roles belong to the person, per institution.** ✔ in principle, but they hang on the *login*: a person with no email
   has no login, so cannot hold a role, so cannot be a teacher or class teacher (DR-27).
 - **The person and the employment are one row.** ✘ A person has one employer for life; there is no employment record,
@@ -387,8 +387,8 @@ plan or drawing, not built; **MISSING** = neither.
 **After the owner's answers (18 Dec 2026).** Scenario 1: per-institution prices are now the rule, so DR-45 is no longer
 a break; one April-to-March year for all still is (DR-79). Scenario 4: Q18 says which office may act. Scenario 5: the
 coordinator gives Teacher through the teachers list, as drawn (§10.4). Scenario 6: two logins (Q2), the student's email
-(Q12). Scenario 9: drop DR-45. New for the staff model: scenario 8's leaver may still work for the other institution,
-so only that employment ends (ADR-049), and one absence must reach both employments (DR-77).
+(Q12). Scenario 9: drop DR-45. New for the staff model: scenario 8's leaver ends their one employment; a move to the other
+institution ends one employment and starts another, the history kept (ADR-049).
 
 **Second pass additions.** Scenario 7: a child who finishes is never marked Alumni, and an alumnus who comes back is
 refused (DR-63). Scenario 8: a last day entered inside a paid month leaves an overpayment nobody records (DR-62).
@@ -442,7 +442,7 @@ be moved; a second record for them cannot reuse the email or the login (`email_e
 both institutions cannot be expressed; a teacher employed by Raiz Learning Centre who also teaches at Raiz Global loses
 both when they leave Raiz Learning Centre. *Fix:* split the person from the employment: an employment (stint) record
 (person, institution, joined, last day, reason, job, contract) under which salary, runs and leave hang; or, at the
-least, a super-admin transfer workflow. **Owner question Q1.** Data migration: yes (schema). *Second pass:* M18's answer to a change of employer ("Remove, then Make active again", `docs/plans/M18.md:32`) cannot work: Make active again keeps the same employer (`leaving.ts:74-77`). *Decided (18 Dec 2026):* Q1 and ADR-049: a person, and an employment per institution; salary, allowances, leave, advances, appraisals, warnings and slips hang on the employment; a move or a re-hire is a new employment; the login and roles end with the last employment. The transfer workflow is dropped.
+least, a super-admin transfer workflow. **Owner question Q1.** Data migration: yes (schema). *Second pass:* M18's answer to a change of employer ("Remove, then Make active again", `docs/plans/M18.md:32`) cannot work: Make active again keeps the same employer (`leaving.ts:74-77`). *Decided (18 Dec 2026):* Q1 and ADR-049: a person, and an employment per institution; salary, allowances, leave, advances, appraisals, warnings and slips hang on the employment; a move or a re-hire is a new employment; the login and roles end with the last employment. The transfer workflow is dropped. *Changed the same day:* one employer at a time, following the client (ADR-049): the database holds at most one current employment per person.
 
 **DR-02 · Nothing in the database stops one human becoming two staff records, with two salaries.**
 Only `lower(email)` and `user_id` are unique (`hr.ts:76-78, 103`); ministry number and IBAN are format checks only
@@ -450,7 +450,7 @@ Only `lower(email)` and `user_id` are unique (`hr.ts:76-78, 103`); ministry numb
 per human (400). *Goes wrong:* Raiz Learning Centre's HR adds a person Raiz Global already employs, with no email or
 another one; both drafts include them and both pay. *Fix:* partial unique indexes on ministry number, on the Emirates ID
 in `staff_file`, probably on IBAN; a group-wide check on Add staff. Data migration: yes (indexes; check for duplicates
-first). *Second pass:* Add staff searches nothing first (`hr/staff.ts:115-155`), each HR officer sees only their own institution's staff, and two records can never be merged once a salary line is finalized. *Final check:* under ADR-049 `salary_line` is unique per employment and month, not per human: a person employed by both has two lines in a month by design; what stops a duplicate is one person per Emirates ID. *Decided (18 Dec 2026):* one person per Emirates ID (unique on the person); IBAN is not unique, since one account may be paid by both; Add staff finds the person by Emirates ID and adds an employment without showing the other institution's; each HR seeing only its own staff is the rule.
+first). *Second pass:* Add staff searches nothing first (`hr/staff.ts:115-155`), each HR officer sees only their own institution's staff, and two records can never be merged once a salary line is finalized. *Final check:* under ADR-049 `salary_line` is unique per employment and month, not per human: a person employed by both has two lines in a month by design; what stops a duplicate is one person per Emirates ID. *Decided (18 Dec 2026):* one person per Emirates ID (unique on the person); IBAN is not unique, since two people may share one account; Add staff finds the person by Emirates ID and adds an employment without showing the other institution's; each HR seeing only its own staff is the rule.
 
 **DR-03 · Taking the Teacher role away leaves the person as class teacher.**
 `saveStaffAccess` deletes the role only (`lib/workflows/masters.ts:480-493`); the rule "a class teacher holds the
@@ -593,7 +593,7 @@ while the books have not started). Data migration: no. *Decided (18 Dec 2026):* 
 person employed by both is away unpaid for a day; Raiz Global's HR records it, Raiz Learning Centre's does not know, and
 pays the day in full. *Fix:* record a leave once, on the person, with its dates and kind; each employment's draft applies it
 under its own rules and holiday list; each HR sees the other's entries for that person and verifies its own part. Data
-migration: part of DR-01.
+migration: part of DR-01. **Closed (18 Dec 2026):** one employer at a time (ADR-049), so an absence belongs to one employment.
 
 ### Medium
 
@@ -930,7 +930,7 @@ stops a person who has a last day becoming one. *Fix:* refuse that grant, or lea
 
 **DR-74 · A person's whole pay goes to the employer's books.** Finalize posts the salary to the employer only
 (`finalize.ts:114`), even for someone who also works for the other institution; there is no recharge between the books.
-**Q20**, tied to Q1. *Decided (18 Dec 2026):* each employment is paid by its own institution's books (Q1); work for the other institution is a planned Accounts entry, designed with the owner when first needed (Q20).
+**Q20**, tied to Q1. *Decided (18 Dec 2026):* each employment is paid by its own institution's books (Q1); work for the other institution is a planned Accounts entry, designed with the owner when first needed (Q20). *With one employer at a time* nobody is paid by both; a charge for work done at the other institution through a role is the planned Accounts entry.
 
 **DR-75 · Go-live loose ends in the books.** If go-live falls mid-month, an advance paid out after go-live but recovered
 in a salary month dated before it leaves its item open (`people.ts:53`; `finalize.ts:164-167`); the wipe deletes the
@@ -1004,7 +1004,7 @@ To fix in the documents (no code change), each found by at least one reviewer:
   stage; what it will say then: years, programs, grades and areas per institution (lines 38-47); documents re-versioned
   only for the changing institution's open years (268-283); receipt numbers unique per institution, no format clash
   (400-423); months and terms from the year's dates (410, 452-454, 565); the receipt series of the year the money is
-  received (466-467); a person with employments, one salary line per employment and month, leave per person (659-680).
+  received (466-467); a person with one current employment at a time, salary lines, leave and the rest on the employment (659-680).
 - **HR wireframe H3** shows "Employed by" inside the lockable Job box; the code makes it unchangeable (see DR-01).
 - **M18 plan** decision 2 "all keyed by institution" (leave, salary, files, appraisals are keyed by person) and
   "appraisal_mark" (stored as JSON).
@@ -1048,7 +1048,7 @@ to.
 
 | # | Answer | What it settles |
 |---|---|---|
-| Q1 | A person may be employed by both institutions, and paid by both. | DR-01: split the person from the employment; salary, leave, advances and slips hang on the employment. |
+| Q1 | First: a person may be employed and paid by both. Changed the same day, following the client: **one employer at a time, the history kept.** | DR-01: split the person from the employment, one current at a time; salary, leave, advances and slips hang on the employment; DR-77 closed. |
 | Q2 | Kept separate: the same email may be used, but the staff login and the parent login are two logins. | DR-29: the parent side never depends on staff roles or a last day. One email is one account in Supabase Auth, so the Parents plan gives the parent login its own identity (a technical choice, made then). |
 | Q3 | Outside staff. Some may be the school's own: they go on the staff list with no role (HR may invite a My-page login, ADR-049). | DR-38: drivers and supervisors are Transportation's records; a school employee among them is linked to the staff record. |
 | Q4 | Yes, one bus record shared by both institutions, confirmed when asked again: the rule's one exception. | DR-16: one bus record; each institution keeps its own children, places and fees on it. |
@@ -1067,7 +1067,7 @@ to.
 | Q17 | No: only the institution whose detail changed gets new versions. While the app is built the owner may ask for both; in production one institution's change never touches the other's. | DR-32. Closed years: left to the lead, who keeps them as they were (they record what was issued then). |
 | Q18 | Yes. | DR-42: the first institution's office may still change the child's record after the move. |
 | Q19 | One list: Raiz records leave and absences, not attendance, and neither counts a holiday. The client has no holiday list yet. | DR-70: one holiday list per institution (HR's) serves staff leave and the Teachers portal's student absences. |
-| Q20 | Yes, but never worked out from a role at the other institution: it is planned on its own. | DR-74: each employment is paid by its own institution (Q1); work done for the other institution is charged by a planned entry in Accounts. |
+| Q20 | Yes, but never worked out from a role at the other institution: it is planned on its own. | DR-74: each person is paid by their one employer (Q1); work done for the other institution is charged by a planned entry in Accounts. |
 
 ### 10.2 Asked again, answered the same day
 
@@ -1077,23 +1077,27 @@ rows above). No question of this audit is open.
 ### 10.3 Staff, roles and logins (agreed 18 Dec 2026, ADR-049)
 
 The owner asked how staff, roles, logins and salary fit, since a person is paid as a person, works through roles that
-may span both institutions, and may have no role at all. Agreed: four things kept apart.
+may span both institutions, and may have no role at all. Agreed: four things kept apart, and one employer at a time
+(the client's rule, which the owner chose over two employers once their cost was clear).
 
 1. **Person:** the human, one for the whole group: name, Emirates ID, contact, documents. One Emirates ID is one person.
-2. **Employment:** the person at one institution, kept by that institution's HR: job, joined, last day, contract, salary,
-   allowances, leave, advances, appraisals, warnings, salary lines and slips, paid by that institution's books. A person
-   employed by both has two employments and two salaries (Q1); each institution's HR sees only its own.
+2. **Employment:** the person at one institution, kept by its HR: job, joined, last day, contract, salary, allowances,
+   leave, advances, appraisals, warnings, salary lines and slips, paid by that institution's books. **At most one is
+   current**, held by the database; a move to the other institution or a re-hire ends one and starts another, and each
+   keeps its own history.
 3. **Login:** optional and the person's, never an institution's; the parent login is separate (Q2). A staff member with a
    role signs in to their work and their own page. One without a role is invited from the HR portal, and the login opens
-   only My page. A login needs an email, and ends on the last day of the person's last employment (their last slip still
-   comes by email).
-4. **Roles:** per login and institution, given by that institution's admin. A role does not need an employment at that
-   institution (an accountant employed by Raiz Global may keep both institutions' books); roles end with the person's
-   last employment. Salary never follows a role (Q20).
+   only My page. A login needs an email, stays through a move, and ends on the last day of the person's employment (their
+   last slip still comes by email).
+4. **Roles:** per login and institution, given there by its admin or, for Teacher, by the coordinator through the
+   teachers list. A role does not need an employment at that institution (a teacher employed by Raiz Global may teach at
+   Raiz Learning Centre); roles end with the employment, and on a move the old institution's are taken off unless its
+   admin keeps them. Salary never follows a role (Q20).
 
-My page shows each employment's slips, leave, appraisals and warnings, each institution apart. What this changes in the
-code: a login with no role is refused (`lib/auth/profile.ts:35`), and HR gives no login without a role
-(`lib/workflows/hr/login.ts:1`); both change. It settles DR-01; DR-02, DR-19, DR-27, DR-28 and DR-73 are settled with §10.4 and §10.5.
+My page shows the current employment's slips, leave, appraisals and warnings, and the slips of earlier ones. What this
+changes in the code: a login with no role is refused (`lib/auth/profile.ts:35`), and HR gives no login without a role
+(`lib/workflows/hr/login.ts:1`); both change. It settles DR-01 and closes DR-77; DR-02, DR-19, DR-27, DR-28 and DR-73 are
+settled with §10.4 and §10.5.
 
 ### 10.4 Decided by the lead, 18 Dec 2026
 
@@ -1112,8 +1116,8 @@ What the answers left for a builder to guess, settled here so the plan does not 
    unique). The employment: job, contract, ministry number, visa, work permit, salary, leave applied, warnings,
    appraisals, expiry mails. Either employing HR may correct the person; the change log shows who. Add staff finds an
    existing person by Emirates ID and adds an employment; the other institution's employment stays hidden.
-5. **Leave and appraisal across institutions (DR-04, DR-77).** A leave is recorded once on the person and applied by each
-   employment under its own holidays; HR enters any leave and the coordinator or institution admin where the person
+5. **Leave and appraisal across institutions (DR-04).** A leave belongs to the person's current employment and counts
+   its institution's holidays; HR enters any leave and the coordinator or institution admin where the person
    teaches enters a teacher's, as drawn; the employing HR verifies it; a coordinator where the person teaches
    sees it. An appraisal belongs to the employment and its HR; the coordinator where the person teaches may fill it. One
    class per teacher per year is counted per institution.
@@ -1131,9 +1135,8 @@ What the answers left for a builder to guess, settled here so the plan does not 
 11. **Family login (Q12, DR-05).** The student's email is the login; it sees every child whose form gives that email;
     siblings with different emails have a login each, and the office can add a child to a login.
 12. **Pick-up pin (Q15, DR-57).** Until the coordinator verifies it, the bus list marks the pin not verified.
-13. **An employment that ends while another runs (DR-01).** The person's roles at that institution are taken off unless
-    that institution's admin keeps them, so a teacher who leaves the institution where they teach does not stay its
-    teacher by accident.
+13. **A move between the institutions (DR-01).** The login stays; the old institution's roles are taken off unless its
+    admin keeps them, so a teacher who moves does not stay the old institution's teacher by accident.
 
 ### 10.5 New questions, 18 Dec 2026
 
@@ -1159,7 +1162,7 @@ stage 1 on 18 Dec 2026 for that reason.
 are answered (§10.5).
 - Institutions apart (ADR-048): DR-79 (years per institution and their keys), DR-78 (programs, grades, areas per
   institution), DR-32 (documents re-versioned only for the changing institution's open years), DR-81 (admission formats).
-- HR, the staff split (ADR-049), before real staff are entered: DR-01 with DR-02, DR-19, DR-28, DR-73, DR-77 and DR-82;
+- HR, the staff split (ADR-049), before real staff are entered: DR-01 with DR-02, DR-19, DR-28, DR-73 and DR-82;
   then DR-62 (a leaver's overpayment booked), DR-35 (backdated start), DR-76 (join leftovers).
 - Accounts: DR-13, DR-14, DR-15 (money around the books' start), DR-34, DR-33, DR-64 (people by id), DR-65 (one record
   of an early advance), DR-66 (pre-go-live receipt cancelled later), DR-75 (runbook lines), DR-80 (entries made for the
@@ -1190,7 +1193,7 @@ form's columns).
 (Accounts with a third institution), DR-47, DR-48, DR-74 (an entry for work done for the other institution, when first
 needed) and the remaining Lows follow when a third institution, Store or a shared employee comes.
 
-**Closed:** DR-45, DR-70.
+**Closed:** DR-45, DR-70, DR-77.
 
 **Effect on the handover date.** Stage 1 now carries the two largest schema changes, the staff split and the
 per-institution years and masters, against a handover on 3 January 2027. Both are cheapest now, before real staff,
@@ -1244,3 +1247,7 @@ corrected, and the blueprint and the portals' requirements were brought in line.
 creates, which the lead read in the code before taking them in: DR-77 (High), DR-78 to DR-80 (Medium), DR-81 and DR-82
 (Low). Where a builder would still have guessed, the lead decided (§10.4); two business questions were asked and answered (§10.5). The
 admission number series, "not verified" above, is now verified and is part of DR-81.
+
+**One employer at a time (18 Dec 2026, evening).** The owner then followed the client: a person has one employer at a
+time, the history kept through moves and re-hires (ADR-049). DR-77 closed; the staff model, the work order and the
+documents were changed to match.

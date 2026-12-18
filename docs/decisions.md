@@ -1504,8 +1504,8 @@ today" breaks once the two differ (DR-08, DR-22, DR-23, DR-45, DR-67).
 3. **A human stays one person.** People are shared: a student keeps one admission number for life, a family and its
    guardians are people too (so a sibling at either institution counts for the sibling discount, Q22), and a staff
    member is one person; under
-   that person each institution has its own record (an enrolment, an employment), and a person may be employed and paid
-   by both (Q1). A login is the person's, never an institution's; roles are given per institution.
+   that person each institution has its own record (an enrolment, an employment); a person has one employer at a time
+   (ADR-049). A login is the person's, never an institution's; roles are given per institution.
 4. **Money never crosses.** A payment, a payout and a salary belong to one institution; work done for the other is charged
    by a planned entry in the books, never worked out from roles (Q20).
 5. **The one exception is a bus.** One bus record serves both institutions (Q4, asked twice); each institution keeps its
@@ -1520,27 +1520,33 @@ Values entered once today are entered once per institution.
 
 ---
 
-## ADR-049 — Staff: a person, an employment per institution, one login, roles per institution
-**Status:** Accepted (the owner, 18 Dec 2026) · **Date:** 18 Dec 2026 · supersedes ADR-046 point 1 where they differ ·
-`docs/audits/data-relations-2026-12.md` §10.3
+## ADR-049 — Staff: a person with one employer at a time, one login, roles per institution
+**Status:** Accepted (the owner, 18 Dec 2026, following the client: one employer per person) · **Date:** 18 Dec 2026 ·
+supersedes ADR-046 point 1 where they differ · `docs/audits/data-relations-2026-12.md` §10.3
 
 **Context.** `staff_member` is one person employed by one institution, with the login on it, and a login exists only with a
-role (ADR-046). The owner answered that a person may be employed and paid by both institutions (Q1), that a person is paid
-as a person and not by role, and that some staff have no role.
+role (ADR-046). A person cannot move between the institutions or be re-hired with their history. The owner first allowed a
+person to be employed by both (Q1); the client wants one employer per person, and the owner followed the client once the
+lead showed what two would cost (one absence reaching two payrolls, two slips a month, an employment HR cannot see).
 
 **Decision.**
-1. **A person** (one per human; one Emirates ID, one person) and **an employment** per institution, kept by that
-   institution's HR. Salary, allowances, leave, advances, appraisals, warnings and slips hang on the employment, paid by
-   that institution's books; each HR sees only its own employments.
+1. **A person** (one per human; one Emirates ID, one person) and **employments**, at most one current at a time, which
+   the database holds. A move to the other institution or a re-hire ends one employment and starts another, so salary,
+   allowances, leave, advances, appraisals, warnings and slips stay with the employment they belong to, paid by that
+   institution's books. Each HR sees its own institution's employments.
 2. **The login is the person's,** optional, and separate from a parent login. Staff with a role sign in to their work and
    My page; staff without a role are invited from the HR portal and see only My page. It ends with the last day of the
-   person's last employment.
+   person's employment, and stays through a move.
 3. **Roles are per login and institution,** given at that institution by whoever may give them there (its admin in HR,
-   or the coordinator adding a person to the teachers list, as drawn), with no need for an employment there; they end with
-   the last employment (a Super Admin stays outside this rule, ADR-046). Salary never follows a role.
+   or the coordinator adding a person to the teachers list, as drawn), with no need for an employment there: a person
+   employed by one institution may work at the other through a role. They end with the employment; on a move, the old
+   institution's roles are taken off unless its admin keeps them. A Super Admin stays outside this rule (ADR-046).
+   Salary never follows a role; a charge for work done at the other institution is planned in Accounts (Q20).
 
-**Alternatives.** A second staff record for the second institution (two records of one human: DR-02). A login only with a
-role (staff without one could not see their own slips).
+**Alternatives.** Two current employments per person (the owner's first answer to Q1): one absence would have to reach
+two payrolls (DR-77), with two slips a month and a second employment hidden from each HR. Dropping the one-at-a-time rule
+later opens it, if it is ever needed. A second staff record for a move (two records of one human: DR-02). A login only
+with a role (staff without one could not see their own slips).
 
-**Consequences.** The largest schema change of the audit (DR-01), made before the Teachers portal and before real staff are
-entered: every HR table moves from the staff record to the employment.
+**Consequences.** The largest schema change of the audit (DR-01), made before the Teachers portal and before real staff
+are entered: every HR table moves from the staff record to the employment.

@@ -82,9 +82,9 @@ super admin.
 ### 1.2 People and logins
 
 **Staff**
-- **One staff list for the group,** with one record per person, kept in HR. Each person has **an employment at each
-  institution** that employs them, kept by that institution's HR, which pays them; a person may be employed and paid by
-  both (the owner, 18 Dec 2026, Q1; ADR-049). They may hold roles in either institution or both.
+- **One staff list for the group,** with one record per person, kept in HR. Each person has **one employer at a time**: an
+  employment kept by that institution's HR, which pays them; a move to the other institution or a re-hire starts a new
+  employment and keeps the history (the client and the owner, 18 Dec 2026; ADR-049). They may hold roles in either institution or both.
 - **Adding someone to staff** is HR's or the super admin's, and asks for no role. Without a role a person has no login
   unless HR invites them to one, which opens only My page (ADR-049).
 - **A login belongs to the person,** never to an institution, and is shown in the staff record's Access part (ADR-049).
@@ -96,8 +96,9 @@ super admin.
   title such as "Teacher, Science" gives no role.
 - **Every login belongs to a staff record.** A database rule enforces it. The super admin (the developer's account)
   and parents are the exceptions.
-- **When a person's last employment ends,** their login ends the same moment, and they come off the teachers list and
-  any class-teacher place; an employment that ends while another runs ends only itself (ADR-049).
+- **When a person's employment ends,** their login ends the same moment, and they come off the teachers list and any
+  class-teacher place. A move to the other institution keeps the login; the old institution's roles are taken off unless
+  its admin keeps them (ADR-049).
 - **At go-live of Release 1** the real staff are invited from Masters, as today. When HR arrives:
   - each existing login is joined to its new staff record once, on a screen the owner checks;
   - today's class-teacher names in Masters are joined the same way;
@@ -148,8 +149,7 @@ an hour**: a rolling hour, set by the sender's reputation.
    - the **academic coordinator** or the institution admin, **for teachers** of their institution, daily (they know who is
      absent).
 
-   Either way it appears in the employing HR. A leave is recorded once on the person and applied to each of their
-   employments (ADR-049).
+   Either way it appears in the employing HR, on the person's current employment (ADR-049).
 3. **Only working days count.** A holiday list per institution and year holds weekends, public holidays and the
    school holidays; those days are never leave. The same list serves students' absences (the owner, 18 Dec 2026, Q19).
 4. **Every leave starts unverified.** The employing HR (or the super admin) verifies it as one of:
@@ -566,8 +566,8 @@ day is paid in full, probation included (owner, 13 Dec 2026).
 
 ### 3.5 Removing a staff member (leaving)
 - HR records the **last working day** and the **reason** (resigned, contract ended, terminated).
-- That employment ends after that day. The person stays active while another employment runs, and becomes inactive
-  after the last one ends (§1.2, ADR-049).
+- The employment ends after that day and the person becomes inactive, unless they move to the other institution, which
+  starts a new employment (§1.2, ADR-049).
 - **Their last salary can be finalized on its own** (the owner, 13 Dec 2026), without waiting for the month: the days
   employed ÷ 30, plus a bonus if any, less unpaid leave and deductions, plus or minus arrears, less what is left of an advance. It has its own
   Finalize and Paid, and the person leaves the month's draft. The law gives 14 days after the contract ends (Federal
@@ -691,9 +691,9 @@ colleagues' feedback, targets and weights.
 ### 3.13 Salary slip and what staff see in their login (the owner, 14 Dec 2026)
 - Finalize makes each person's salary slip (§3.6). Once HR presses **Paid**, the staff member sees it in their login, and
   Raiz emails it to whoever has an email address. HR prints it for the others. A last salary's slip is emailed or
-  printed, because the login has ended by then if it was the person's last employment (§1.2).
-- **My page**, for every staff member with a login: their own salary slips, finished appraisals and warnings, each
-  employment's apart (ADR-049). Nothing on it can be changed, and nobody sees another person's. Teachers' leave, remarks
+  printed, because the login has ended by then (§1.2).
+- **My page**, for every staff member with a login: their own salary slips, finished appraisals and warnings, the earlier
+  employments' slips too (ADR-049). Nothing on it can be changed, and nobody sees another person's. Teachers' leave, remarks
   and circulars (§4.7) join it with the Teachers portal.
 
 ---
@@ -709,7 +709,7 @@ colleagues' feedback, targets and weights.
   in that institution, and an invitation if they have no login. An admin giving the role in HR (§1.2), in that
   institution, puts them on the list just the same.
 - Taking someone off the teachers list takes the role away, leaves them on staff and ends any class-teacher place.
-- Leaving staff (HR, §3.5) takes them off automatically once their last employment ends (ADR-049).
+- Leaving staff (HR, §3.5) takes them off automatically when their employment ends (ADR-049).
 - Only HR removes a person from staff.
 
 ### 4.2 Class teachers

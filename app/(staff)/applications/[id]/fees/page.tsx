@@ -207,7 +207,11 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         </span>
                       ),
                     },
-                    { key: "charged", header: "Charged", cell: (l) => <span className={note}>{chargedLabel(l)}</span> },
+                    {
+                      key: "charged",
+                      header: "Charged",
+                      cell: (l) => <span className={note}>{chargedLabel(l, v.year)}</span>,
+                    },
                     {
                       key: "amount",
                       header: "Amount",
@@ -274,14 +278,14 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       key={l.key}
                       lineKey={l.key}
                       label={l.label}
-                      basis={chargedLabel(l)}
+                      basis={chargedLabel(l, v.year)}
                       amount={l.amount}
                       removed={l.removed}
                       tuition={l.kind === "tuition"}
                     />
                   ))}
                 </ul>
-                <AddFeeFields options={v.addable} />
+                <AddFeeFields year={v.year} options={v.addable} />
               </>
             }
           />

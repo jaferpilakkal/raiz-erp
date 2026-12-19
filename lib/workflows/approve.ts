@@ -15,7 +15,7 @@ import { duplicate, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { numberConflict, type NumberConflict } from "@/lib/db/review";
-import { application, enrolment, guardian, student } from "@/lib/db/schema";
+import { academicYear, application, enrolment, guardian, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
@@ -69,6 +69,13 @@ export async function approveApplication(
       if (flags.length)
         return fail("flags", `${flags.map((f) => FLAG_LABEL[f]).join(", ")}. Open the form to approve it.`);
     }
+
+    // a save of the year's days or months waits for this approval, and this one for it: the plan keeps the year's months
+    await tx
+      .select({ id: academicYear.id })
+      .from(academicYear)
+      .where(eq(academicYear.id, a.academicYearId))
+      .for("key share");
 
     // the admission number rule again, under the same lock confirm takes (ADR-015)
     await lockAdmissionNo(tx, no);

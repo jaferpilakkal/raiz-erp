@@ -10,6 +10,7 @@ import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { pgError } from "@/lib/workflows/form";
 import { confirmApplication, rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { code, fixtures, gradeId, OFFICER, OMAR, RLC, RZG, row, view, YEAR } from "./forms";
+import { ten } from "@/tests/factories";
 
 const TAG = `m5fees-${Date.now()}`;
 const f = fixtures(TAG);
@@ -159,8 +160,8 @@ describe("goldens: new / re-registration × sibling × officer discount, GRADE-7
 
 describe("+ Add fee's months or term (owner, 7 Dec 2026, ADR-038)", () => {
   it("an added fee keeps the fee type's own months or term, or the ones chosen; the read keeps them within the join", async () => {
-    const SEP_MAR = 0b1111111000;
-    const JAN_MAR = 0b1110000000;
+    const SEP_MAR = ten(0b1111111000);
+    const JAN_MAR = ten(0b1110000000);
     const [club, exam] = await withActor(OFFICER, "test", (tx) =>
       tx
         .insert(feeType)
@@ -229,10 +230,10 @@ describe("+ Add fee's months or term (owner, 7 Dec 2026, ADR-038)", () => {
     expect(
       code(await setAmounts(id, {}, { addType: "one_off", addLabel: "Trip", addAmount: "45", addTerm: "2" })),
     ).toBe("ok");
-    expect(await rowWhere((r) => r.label === "Trip")).toMatchObject({ term: 2, monthMask: 1023 });
+    expect(await rowWhere((r) => r.label === "Trip")).toMatchObject({ term: 2 });
 
     // approval freezes each added line combined with the join
-    const NOV_MAR = 0b1111100000;
+    const NOV_MAR = ten(0b1111100000);
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
     expect(await rowWhere((r) => r.feeTypeId === club.id)).toMatchObject({ monthMask: SEP_MAR & NOV_MAR });
     expect(await rowWhere((r) => r.feeTypeId === exam.id)).toMatchObject({ term: 3 });
@@ -494,7 +495,7 @@ describe("fee plan constraints (data-model §5)", () => {
           .insert(feeType)
           .values({ ...t, chargeBasis: "monthly" as const, ...values }),
       ).rejects.toSatisfy(constraint(name));
-    await typeRefused({ monthMask: 0 }, "fee_type_month_mask");
+    await typeRefused({ monthMask: -1 }, "fee_type_month_mask");
     await typeRefused({ chargeBasis: "one_time", term: 1, monthMask: 7 }, "fee_type_months_monthly");
     await typeRefused({ chargeBasis: "one_time", term: 4 }, "fee_type_term");
     await typeRefused({ chargeBasis: "one_time" }, "fee_type_term_basis");
@@ -513,7 +514,7 @@ describe("fee plan constraints (data-model §5)", () => {
       standardAmount: null,
     };
     try {
-      for (const monthAmounts of [Array(9).fill(null), [-1, ...Array(9).fill(null)]])
+      for (const monthAmounts of [Array(32).fill(null), [-1, ...Array(11).fill(null)]])
         await expect(
           db()
             .insert(feePlanLine)
@@ -521,7 +522,7 @@ describe("fee plan constraints (data-model §5)", () => {
         ).rejects.toSatisfy(constraint("fee_plan_line_month_amounts"));
       await db()
         .insert(feePlanLine)
-        .values({ ...line, monthAmounts: [null, null, null, 600, ...Array(6).fill(null)] });
+        .values({ ...line, monthAmounts: [...Array(5).fill(null), 600, ...Array(6).fill(null)] });
     } finally {
       await db().delete(feePlanLine).where(eq(feePlanLine.feePlanId, p.id));
       await db().delete(feePlan).where(eq(feePlan.id, p.id));

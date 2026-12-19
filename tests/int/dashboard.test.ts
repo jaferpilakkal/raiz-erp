@@ -57,8 +57,9 @@ const ids: Record<string, string> = {};
 
 async function pupil(label: string, inst: string, program: string, grade: string) {
   const [r] = await db().execute<{ id: string }>(sql`
-    with p as (insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type, frozen_at)
-        values (${inst}, ${yearOf(inst)}, ${grade}, 'new', now()) returning id),
+    with p as (insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from,
+        term_months)
+        values (${inst}, ${yearOf(inst)}, ${grade}, 'new', now(), '2027-04-01', '{7,480,3584}') returning id),
       l as (insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
         select id, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, 6800, 6800, 0 from p),
       s as (insert into student (admission_no, full_name, dob, gender, status)

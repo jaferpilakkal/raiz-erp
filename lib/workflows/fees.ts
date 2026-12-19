@@ -1,11 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { changedLines, freezeRows, lineKey, rowTarget, withRemoved } from "@/lib/applications/fee-plan";
 import type { Tx } from "@/lib/db/client";
-import { joinFor, loadPlan } from "@/lib/db/fee-plan";
+import { loadPlan } from "@/lib/db/fee-plan";
 import { application, discount, enrolment, feePlan, feePlanLine } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { SIBLING_DISCOUNT, type FeeInput } from "@/lib/fees";
+import { EVERY_MONTH, joinTicks, keptTicks } from "@/lib/fees/terms";
 import type { DiscountInput, FeesInput } from "@/lib/validators/fees";
 import { lockForm, type Form } from "./form";
 
@@ -107,15 +108,15 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
     const changes = changedLines(lines, input);
     // a frozen plan is never frozen again, so a row added to it takes the join date's ticks now; before approval the
     // read takes them from the date and term 1 is only a placeholder for the check (plan M11 decision 3)
-    const join = frozen ? await joinFor(tx, a.academicYearId, a.admissionDate) : undefined;
+    const join = frozen && a.admissionDate ? joinTicks(a.admissionDate, p.year) : undefined;
     const ticks = (basis: string) =>
-      basis === "one_time" ? { term: join?.term ?? 1 } : { term: null, monthMask: join?.mask ?? 1023 };
+      basis === "one_time" ? { term: join?.term ?? 1 } : { term: null, monthMask: join?.mask ?? EVERY_MONTH };
     // an added line keeps its own months or term (ADR-038): the officer's choice, else the fee type's, else all / Term 1;
     // the read combines them with the join date before approval, a frozen plan takes the combination now
-    const chosen = (basis: string, months = 1023, term = 1) =>
+    const chosen = (basis: string, months = EVERY_MONTH, term = 1) =>
       basis === "one_time"
         ? { term: Math.max(join?.term ?? 1, term) }
-        : { term: null, monthMask: (join?.mask ?? 1023) & months };
+        : { term: null, monthMask: (join?.mask ?? EVERY_MONTH) & keptTicks(months, p.year) };
 
     let add: Omit<typeof feePlanLine.$inferInsert, "feePlanId"> | null = null;
     if (input.add?.type === "one_off") {
@@ -211,7 +212,8 @@ export async function saveOfficerDiscount(actorId: string, id: string, input: Di
 /**
  * Approval's freeze (data-model §6): every line, removed ones too, written with its standard amount; from now on the
  * plan never reads the structure again. `input` is the plan approval checked against the page: freezing it, not a
- * fresh load, keeps a Masters save that lands in between out of the frozen plan (ADR-017).
+ * fresh load, keeps a Masters save that lands in between out of the frozen plan (ADR-017). It keeps the year's months
+ * with it (ADR-050).
  */
 export async function freezePlan(tx: Tx, a: Form, input: FeeInput) {
   const planId = await ensurePlan(tx, a);
@@ -227,6 +229,8 @@ export async function freezePlan(tx: Tx, a: Form, input: FeeInput) {
     .update(feePlan)
     .set({
       frozenAt: new Date(),
+      monthsFrom: input.year.startDate,
+      termMonths: input.year.termMonths,
       gradeId: a.gradeId,
       admissionType: a.admissionType,
       version: sql`${feePlan.version} + 1`,

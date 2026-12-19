@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeFeePlan } from "@/lib/fees";
-import { aisha } from "../../../tests/factories";
+import { aisha, aprilYear, ten } from "../../../tests/factories";
 import { formatDate } from "@/lib/format";
 import { contentHash } from "../letter";
 import { Foot } from "../pdf/frame";
@@ -48,7 +48,7 @@ const facts = (amount: number, split: [number, number, number], over: Partial<Re
       gradeName: "GRADE-7",
       divisionName: "A",
       yearLabel: "2027-2028",
-      yearStart: "2027-04-01",
+      year: aprilYear,
     },
     payment: {
       amount,
@@ -131,7 +131,7 @@ describe("buildReceiptSnapshot", () => {
     const f = facts(1622, [0, 1622, 0]);
     const fees = computeFeePlan({
       ...aisha,
-      diff: { ...aisha.diff, months: { transport: 0b1111111 ^ 0b0010000 /* Oct */ } },
+      diff: { ...aisha.diff, months: { transport: ten(0b1111111 ^ 0b0010000) /* Oct */ } },
     });
     const t = buildReceiptSnapshot({ ...f, fees }).terms[0]!.lines.find((l) => l.label.startsWith("Transportation"))!;
     expect(t.label).toBe("Transportation fee · Baniyas (Sep, Nov, Dec)");

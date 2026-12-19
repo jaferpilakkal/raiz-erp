@@ -63,7 +63,17 @@ test("each institution's years are its own box: first and last day, the parent f
   const global = section(page, /^Academic years · Raiz Global$/);
   const row = (box: typeof lc) => box.getByRole("row").filter({ hasText: "2027–2028" });
   for (const box of [lc, global]) {
-    await expect(box.getByRole("columnheader")).toHaveText(["Year", "First day", "Last day", "Parent form", "Now"]);
+    await expect(box.getByRole("columnheader")).toHaveText([
+      "Year",
+      "First day",
+      "Last day",
+      "Terms start",
+      "Billed months",
+      "Parent form",
+      "Now",
+    ]);
+    await expect(row(box)).toContainText("1 Apr · 1 Sep · 1 Jan");
+    await expect(row(box)).toContainText("10 · Apr–Jun, Sep–Mar");
     await expect(row(box)).toContainText("Open");
     await expect(box.getByText("Current", { exact: true })).toHaveCount(1); // worked out from today, never two
   }
@@ -72,9 +82,20 @@ test("each institution's years are its own box: first and last day, the parent f
   await unlock(page, lc);
   const typed = lc.getByRole("row").filter({ has: page.locator('input[value="2027-2028"]') });
   await typed.getByLabel("First day").fill("2027-03-01");
+  // the billed months stay the same ones: the March before them is there to tick, and is not ticked by itself
+  const ticks = lc.getByRole("group", { name: "Billed months · 2027–2028" });
+  await expect(ticks.getByLabel("Mar", { exact: true })).not.toBeChecked();
+  await expect(ticks.getByLabel("Mar 2028", { exact: true })).toBeChecked();
   await lc.getByRole("button", { name: "Save" }).click();
   await expect(lc.getByRole("alert")).toContainText("2026–2027 and 2027–2028 overlap");
   await expect(lc.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await lc.getByRole("button", { name: "Cancel" }).click();
+
+  // terms follow each other: Term 3 cannot start before Term 2
+  await unlock(page, lc);
+  await typed.getByLabel("Term 2 starts · 2027–2028").selectOption("2028-02");
+  await lc.getByRole("button", { name: "Save" }).click();
+  await expect(lc.getByRole("alert")).toContainText("2027–2028: tick its billed months");
   await lc.getByRole("button", { name: "Cancel" }).click();
 
   // closed for one institution: the other's tick is as it was

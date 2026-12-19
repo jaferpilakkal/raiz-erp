@@ -1557,3 +1557,35 @@ with a role (staff without one could not see their own slips).
 
 **Consequences.** The largest schema change of the audit (DR-01), made before the Teachers portal and before real staff
 are entered: every HR table moves from the staff record to the employment.
+
+## ADR-050 — Terms and billed months are the year's own
+**Status:** Accepted · **Date:** 19 Dec 2026 · stage 1, PR 3 (DR-22, DR-54; line A2 of the agreed list) · takes the place of the ten
+fixed months (ADR-038 point 1's ten slots, M11's ten bits)
+
+**Context.** April to June and September to March, with terms due on 1 April, 1 September and 1 January, stood in the code as ten
+places of a month. Each institution now has its own years (ADR-048) with any first and last day, and screen 10 (v1.1) gives each
+year its billed months and the month Terms 2 and 3 start in.
+
+**Decision.**
+1. **A month is its place in the year**: bit 0 is the calendar month of the first day. `integer` holds 31 of them. A month that people or
+   links name is a calendar month, "2027-10".
+2. **The year holds its pattern** in `academic_year.term_months`: three masks, the billed months of Terms 1, 2 and 3. Today's year is
+   `{7, 480, 3584}`. One column says which months are billed, which term each belongs to and when a term starts, and a CHECK keeps
+   the three in order, so the database cannot hold a term without a month or two terms that share one. The plan had named three
+   columns (`billed_mask`, `term2_from`, `term3_from`), which could contradict each other.
+3. **Dates follow the year, money follows the plan.** At approval a fee plan takes a copy (`fee_plan.months_from`, `term_months`). What a
+   child owes per month and term, and the months on their screens, come from that copy; when a term is due, what is due now and a
+   receipt's `{T}` come from the year. So a month added to a year later changes nobody's fees (the plan's gap 1, the owner's yes).
+4. **"Every month" is a value of its own** (`2147483647`), kept while a fee type or a plan not yet approved has all the year's billed
+   months ticked: it follows the year when a month is added. An approved plan holds its months one by one.
+5. **A year whose first day moves to another month** takes its masks along in the same save: the same calendar months stay ticked. A year
+   change that would take away a month an approved child has ticked, or move it to another term, is refused, naming the first such
+   month and how many children have it.
+6. **A term's due day** is the first of its first billed month, or the year's first day when that is later.
+
+**Alternatives.** A table of months per year (a row each, with its term): right if a month ever carries more than its term; today it
+adds a join to every fee read. Working an approved child out from the year as it is now, with no copy: a month added in the middle
+of a year would share their tuition anew and change terms already paid.
+
+**Consequences.** Every golden figure is unchanged. The month columns, ticks and the Month picker follow the year, whatever its length.
+A third term's share stays what the first two leave of 30 / 40 / 30, however many months each has.

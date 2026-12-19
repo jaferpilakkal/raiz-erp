@@ -1,45 +1,141 @@
-import type { Aed, FeeLine } from "./types";
+import type { Aed, FeeLine, FeePlan } from "./types";
 
 export type Term = 1 | 2 | 3;
 
+/** The billed months of Terms 1, 2 and 3, each a month mask. */
+export type TermMonths = [number, number, number];
+
 /**
- * The term a date falls in, for an academic year that starts on `yearStart` (1 April; requirements P2.3, F0): up to
- * 30 June of the start year Term 1 (earlier dates too), 1 July – 31 December Term 2, from 1 January Term 3. Dates are
- * ISO `YYYY-MM-DD`, so they compare as text.
+ * A year as the fees read it (ADR-050). A month is its place in the year: bit 0 is the calendar month of the first day,
+ * so a year from 1 April that bills April to June and September to March has the terms 7, 480 and 3584.
  */
-export function termOf(date: string, yearStart: string): Term {
-  const y = Number(yearStart.slice(0, 4));
-  if (date < `${y}-07-01`) return 1;
-  return date < `${y + 1}-01-01` ? 2 : 3;
+export type FeeYear = { startDate: string; termMonths: TermMonths };
+
+/** A mask for "every month the year bills", whichever those are. */
+export const EVERY_MONTH = 2 ** 31 - 1;
+
+/** The months of a mask, as bit indexes. */
+export const bitsOf = (mask: number) =>
+  Array.from({ length: 32 - Math.clz32(mask) }, (_, b) => b).filter((b) => mask & (1 << b));
+const firstBit = (mask: number) => 31 - Math.clz32(mask & -mask);
+const lastBit = (mask: number) => 31 - Math.clz32(mask);
+
+/** Every month the year bills. */
+export const billedMonths = ([t1, t2, t3]: TermMonths) => t1 | t2 | t3;
+
+/** The month of `date` (or of "YYYY-MM") as its place in the year; below 0 before it. */
+export const monthOf = (date: string, yearStart: string) =>
+  (Number(date.slice(0, 4)) - Number(yearStart.slice(0, 4))) * 12 +
+  Number(date.slice(5, 7)) -
+  Number(yearStart.slice(5, 7));
+
+/** The calendar month at a place in the year, as "YYYY-MM". */
+export function monthAt(bit: number, yearStart: string): string {
+  const n = Number(yearStart.slice(0, 4)) * 12 + Number(yearStart.slice(5, 7)) - 1 + bit;
+  return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 }
 
-/** Bit indexes (0 = April … 9 = March; July and August are not billed) of each term's billable months. */
-export const MONTHS_OF_TERM: Record<Term, readonly number[]> = { 1: [0, 1, 2], 2: [3, 4, 5, 6], 3: [7, 8, 9] };
+const NAMES = "January February March April May June July August September October November December".split(" ");
 
-/** The billable months' short names in mask order (bit 0 = April; July and August are not billed). */
-export const MONTH_SHORT = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"] as const;
+/** "April" at a place in the year, or "Apr". After twelve months the names repeat, so those say their year. */
+export function monthName(bit: number, yearStart: string, short = false): string {
+  const [year, month] = monthAt(bit, yearStart).split("-");
+  const name = NAMES[Number(month) - 1]!;
+  return `${short ? name.slice(0, 3) : name}${bit > 11 ? ` ${year}` : ""}`;
+}
 
-/** A month mask in words: "10 months" for the whole year, else its runs, like "Apr–Jun, Jan–Mar" (ADR-038). */
-export function monthsLabel(mask: number): string {
-  if (mask === 1023) return "10 months";
-  const runs: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    if (!(mask & (1 << i))) continue;
-    let j = i;
-    while (j < 9 && mask & (1 << (j + 1))) j++;
-    runs.push(j === i ? MONTH_SHORT[i]! : `${MONTH_SHORT[i]}–${MONTH_SHORT[j]}`);
-    i = j;
+/**
+ * The term a date falls in (requirements P2.3, F0): Term 1 up to the end of its last billed month (earlier dates too),
+ * then Term 2 up to the end of its own, then Term 3. So the months between two terms count to the next one.
+ */
+export function termOf(date: string, { startDate, termMonths }: FeeYear): Term {
+  const month = monthOf(date, startDate);
+  return month <= lastBit(termMonths[0]) ? 1 : month <= lastBit(termMonths[1]) ? 2 : 3;
+}
+
+/** The day a term is due: the first of its first billed month, or the year's first day when that is later. */
+export function termStart(term: Term, { startDate, termMonths }: FeeYear): string {
+  const first = `${monthAt(firstBit(termMonths[term - 1]), startDate)}-01`;
+  return first > startDate ? first : startDate;
+}
+
+/** A year's pattern from its ticked months ("2027-04") and the ones Terms 2 and 3 start in; null unless every term has one. */
+export function termMonthsOf(startDate: string, billed: string[], term2: string | null, term3: string | null) {
+  if (!term2 || !term3 || !billed.includes(term2) || !billed.includes(term3)) return null;
+  const bits = billed.map((m) => monthOf(m, startDate));
+  const [second, third] = [monthOf(term2, startDate), monthOf(term3, startDate)];
+  const between = (a: number, b: number) =>
+    bits.filter((bit) => bit >= a && bit < b).reduce((mask, bit) => mask | (1 << bit), 0);
+  const terms: TermMonths = [between(0, second), between(second, third), between(third, 31)];
+  return terms.every(Boolean) ? terms : null;
+}
+
+/** The year's billed months as a table's columns: each with its term and, on a term's first, how many that term has. */
+export const monthColumns = (year: FeeYear) =>
+  year.termMonths.flatMap((months, t) =>
+    bitsOf(months).map((bit, i, all) => ({
+      bit,
+      name: monthName(bit, year.startDate, true),
+      term: (t + 1) as Term,
+      span: i === 0 ? all.length : 0,
+    })),
+  );
+
+/**
+ * A fee's ticks in another year, or in its own once the first day has moved to another month: the same months; one that
+ * is no longer there hands its tick to the month of its name (a year moved from 2027 to 2028).
+ */
+export function moveMonths(mask: number, old: FeeYear, next: FeeYear): number {
+  if (mask === EVERY_MONTH) return mask;
+  const months = (m: number, y: FeeYear) => bitsOf(m).map((b) => ({ b, at: monthAt(b, y.startDate) }));
+  const had = months(billedMonths(old.termMonths), old);
+  const ticked = had.filter((m) => mask & (1 << m.b)).map((m) => m.at);
+  const now = months(billedMonths(next.termMonths), next);
+  const gone = ticked.filter((t) => !now.some((m) => m.at === t)).map((t) => t.slice(5));
+  return now
+    .filter(({ at }) => (had.some((m) => m.at === at) ? ticked.includes(at) : gone.includes(at.slice(5))))
+    .reduce((sum, m) => sum | (1 << m.b), 0);
+}
+
+/** Ticks as they are kept while a fee still follows its year: every billed month stays "every month the year bills". */
+export function keptTicks(mask: number, year: FeeYear): number {
+  const billed = billedMonths(year.termMonths);
+  return (mask & billed) === billed ? EVERY_MONTH : mask & billed;
+}
+
+/** Months in words as runs of billed months, like "Apr–Jun, Jan–Mar"; a month the year does not bill breaks no run. */
+export function monthRuns(mask: number, year: FeeYear): string {
+  const runs: number[][] = [];
+  let open = false;
+  for (const b of bitsOf(billedMonths(year.termMonths))) {
+    const ticked = !!(mask & (1 << b));
+    if (ticked && open) runs.at(-1)!.push(b);
+    else if (ticked) runs.push([b]);
+    open = ticked;
   }
-  return runs.join(", ") || "no months";
+  const name = (b: number) => monthName(b, year.startDate, true);
+  return runs.map((r) => (r.length > 1 ? `${name(r[0]!)}–${name(r.at(-1)!)}` : name(r[0]!))).join(", ");
+}
+
+/** The year's billed months in words, like "10 · Apr–Jun, Sep–Mar": here a month not billed does break a run. */
+export function billedLabel(year: FeeYear): string {
+  const billed = billedMonths(year.termMonths);
+  return `${bitsOf(billed).length} · ${monthRuns(billed, { ...year, termMonths: [EVERY_MONTH, 0, 0] })}`;
+}
+
+/** A month mask in words: "10 months" for every billed month, else its runs (ADR-038). */
+export function monthsLabel(mask: number, year: FeeYear): string {
+  const all = billedMonths(year.termMonths);
+  return (mask & all) === all ? `${bitsOf(all).length} months` : monthRuns(mask, year) || "no months";
 }
 
 /** How a fee is charged, in words: "3 terms" (tuition), "One-time, Term 2", "Monthly, Sep–Mar" (ADR-038). */
-export const chargedLabel = (l: { basis: string; months?: number; term?: number }) =>
+export const chargedLabel = (l: { basis: string; months?: number; term?: number }, year: FeeYear) =>
   l.basis === "termly"
     ? "3 terms"
     : l.basis === "one_time"
       ? `One-time, Term ${l.term ?? 1}`
-      : `Monthly, ${monthsLabel(l.months ?? 1023)}`;
+      : `Monthly, ${monthsLabel(l.months ?? EVERY_MONTH, year)}`;
 
 /** `amount` shared over `n` months in whole dirhams; earlier months take the extra dirham, so the shares add up. */
 export function monthSplit(amount: Aed, n: number): Aed[] {
@@ -48,51 +144,32 @@ export function monthSplit(amount: Aed, n: number): Aed[] {
   return Array.from({ length: n }, (_, i) => base + (i < extra ? 1 : 0));
 }
 
+/** `mask` without the months before `bit`. */
+const from = (mask: number, bit: number) => {
+  const b = Math.min(Math.max(bit, 0), 31); // a shift works on 0 to 31 only
+  return (mask >> b) << b;
+};
+
 /**
- * The ticked months and the one-time term for a student joining on `admissionDate` (plan M11, decision 5): before
- * or in April nothing is unticked, otherwise every billable month before the joining month is (July and August join
- * as September).
+ * The ticked months and the one-time term for a student joining on `admissionDate` (plan M11, decision 5): every billed
+ * month from the joining month on (one who joins between two terms starts with the next), all of them before the year.
  */
-export function joinTicks(admissionDate: string, yearStart: string): { mask: number; term: Term } {
-  const term = termOf(admissionDate, yearStart);
-  const month = Number(admissionDate.slice(5, 7));
-  const first =
-    admissionDate < `${yearStart.slice(0, 4)}-05-01`
-      ? 0
-      : month <= 3
-        ? month + 6
-        : month >= 9
-          ? month - 6
-          : month <= 6
-            ? month - 4
-            : 3;
-  return { mask: (1023 >> first) << first, term };
-}
+export const joinTicks = (admissionDate: string, year: FeeYear): { mask: number; term: Term } => ({
+  mask: from(billedMonths(year.termMonths), monthOf(admissionDate, year.startDate)),
+  term: termOf(admissionDate, year),
+});
+
+/** Every month up to and with that of `date`, as a mask; none before the year's first day (a withdrawal, plan M13, decision 10). */
+export const monthsTo = (date: string, yearStart: string) =>
+  date < yearStart ? 0 : 2 ** (Math.min(monthOf(date, yearStart), 30) + 1) - 1;
 
 /**
- * The bit index (0 = April … 9 = March) of the last billed month on or before `date`: -1 before the year starts, 9 after
- * March; July and August have no bit, so they stay at June (2). Plan M13, decision 10 (a withdrawal's effective month).
- */
-export function monthIndexOf(date: string, yearStart: string): number {
-  const y = Number(yearStart.slice(0, 4));
-  if (date < `${y}-04-01`) return -1;
-  if (date >= `${y + 1}-04-01`) return 9;
-  const m = Number(date.slice(5, 7));
-  return m >= 9 ? m - 6 : m >= 4 ? Math.min(m - 4, 2) : m + 6;
-}
-
-/** `mask` with every month after `monthIndex` (bit 0 = April … 9 = March) cleared; -1 (before April) clears all. */
-export const afterMonth = (mask: number, monthIndex: number): number => mask & ((1 << (monthIndex + 1)) - 1);
-
-/**
- * `mask` when the join month moves from `oldJoin` to `newJoin` (month indexes, the first ticked bit of `joinTicks`;
- * plan M13, decision 11): months before the new join are unticked, months only unticked by the old join are ticked,
+ * `mask` when the join month moves from `oldJoin` to `newJoin` (bits, the first ticked one of `joinTicks`; plan M13,
+ * decision 11): months before the new join are unticked, months of `billed` only unticked by the old join are ticked,
  * every other tick stays (a hand untick elsewhere is kept).
  */
-export function moveJoin(mask: number, oldJoin: number, newJoin: number): number {
-  const from = (join: number) => (1023 >> join) << join;
-  return (mask & from(newJoin)) | (from(newJoin) & ~from(oldJoin));
-}
+export const moveJoin = (mask: number, oldJoin: number, newJoin: number, billed: number) =>
+  from(mask, newJoin) | (from(billed, newJoin) & ~from(billed, oldJoin));
 
 /**
  * What of a payment goes ahead to terms not yet due (requirements P2.5; the owner, 8 Dec 2026): each such term's
@@ -107,11 +184,8 @@ export function paidAhead(split: [Aed, Aed, Aed], due: [boolean, boolean, boolea
   );
 }
 
-/** A term is due from its first day: 1 April, 1 September, 1 January. */
-export function isDue(term: Term, today: string, yearStart: string): boolean {
-  const y = Number(yearStart.slice(0, 4));
-  return today >= [`${y}-04-01`, `${y}-09-01`, `${y + 1}-01-01`][term - 1]!;
-}
+/** A term is due from its first day (`termStart`). */
+export const isDue = (term: Term, today: string, year: FeeYear) => today >= termStart(term, year);
 
 export type TermState = "—" | "Not due" | "Unpaid" | "Part paid" | "Paid" | "Overpaid";
 
@@ -125,59 +199,57 @@ export function termState(total: Aed, paid: Aed, due: boolean): TermState {
 }
 
 /**
- * A line's figure in each of the ten billable months (bit 0 = April), null where the month is unticked; a one-time
+ * A line's figure in each month by its place in the year, null where the month is unticked or not billed; a one-time
  * line has none. A month with its own figure shows it (owner, 7 Dec 2026); otherwise tuition shows its term's
- * `monthSplit` shares, the same ones the engine adds up (`tuitionTerms` is the plan's `tuition.terms`).
+ * `monthSplit` shares, the same ones the engine adds up.
  */
 export function monthFigures(
   line: Pick<FeeLine, "basis" | "months" | "amount" | "monthAmounts">,
-  tuitionTerms: [Aed, Aed, Aed],
+  plan: Pick<FeePlan, "year" | "tuition">,
 ) {
-  const out: (Aed | null)[] = Array(10).fill(null);
+  const { termMonths } = plan.year;
+  const out: (Aed | null)[] = Array(lastBit(termMonths[2]) + 1).fill(null);
   if (line.basis === "one_time") return out;
-  for (const t of [1, 2, 3] as const) {
-    const bits = MONTHS_OF_TERM[t];
-    const shares = line.basis === "termly" ? monthSplit(tuitionTerms[t - 1], bits.length) : null;
+  termMonths.forEach((months, t) => {
+    const bits = bitsOf(months);
+    const shares = line.basis === "termly" ? monthSplit(plan.tuition.terms[t]!, bits.length) : null;
     bits.forEach((b, j) => {
-      if (line.months & (1 << b)) out[b] = line.monthAmounts?.[b] ?? (shares ? shares[j] : line.amount);
+      if (line.months & (1 << b)) out[b] = line.monthAmounts?.[b] ?? (shares ? shares[j]! : line.amount);
     });
-  }
+  });
   return out;
 }
 
-/** The fee list's amount column: "Pending", or in the monthly view "Due to Oct" (month 1 = April … 10 = March). */
-export const amountLabel = (month?: number) => (month ? `Due to ${MONTH_SHORT[month - 1]}` : "Pending");
+/** The fee list's amount column: "Pending", or in the monthly view "Due to Oct" (`month` is "YYYY-MM"). */
+export const amountLabel = (month?: string) => (month ? `Due to ${monthName(0, month, true)}` : "Pending");
 
 /**
- * What each term owes up to and including billable month `month` (1 = April … 10 = March; ADR-041, the monthly due
- * filter): its whole total once the month is its last or later, nothing before its first, and in between its lines'
- * month figures so far plus its one-time lines, never more than the term's total as it stands (`totals`). One-time
- * lines count from the term's first billed month: its first month, or for a pupil who joins mid-term the first month
- * any line is ticked. `tuitionTerms` is the plan's `tuition.terms`, as `monthFigures` takes it.
+ * What each term owes up to and including a month, by its place in the plan's year (ADR-041, the monthly due filter):
+ * its whole total once the month is its last or later, nothing before its first, and in between its lines' month
+ * figures so far plus its one-time lines, never more than the term's total as it stands. One-time lines count from the
+ * term's first billed month: its first month, or for a pupil who joins mid-term the first month any line is ticked.
  */
 export function owedThroughMonth(
-  totals: [Aed, Aed, Aed],
-  lines: Pick<FeeLine, "basis" | "months" | "amount" | "monthAmounts" | "term">[],
-  tuitionTerms: [Aed, Aed, Aed],
-  month: number,
+  plan: Pick<FeePlan, "year" | "terms" | "lines" | "tuition">,
+  through: number,
 ): [Aed, Aed, Aed] {
-  if (!Number.isInteger(month) || month < 1 || month > 10) throw new RangeError("A month is 1 (April) to 10 (March)");
-  const figures = lines.map((l) => monthFigures(l, tuitionTerms));
-  return ([1, 2, 3] as const).map((t) => {
-    const bits = MONTHS_OF_TERM[t];
-    if (month > bits.at(-1)!) return totals[t - 1];
+  const figures = plan.lines.map((l) => monthFigures(l, plan));
+  return plan.year.termMonths.map((months, t) => {
+    const bits = bitsOf(months);
+    const total = plan.terms[t]!;
+    if (through >= bits.at(-1)!) return total;
     const billedFrom = bits.find((b) => figures.some((f) => f[b] !== null)) ?? bits[0]!;
-    const soFar = lines.reduce(
+    const soFar = plan.lines.reduce(
       (sum, l, i) =>
         sum +
         (l.basis === "one_time"
-          ? (l.term ?? 1) === t && month > billedFrom
+          ? (l.term ?? 1) === t + 1 && through >= billedFrom
             ? l.amount
             : 0
-          : bits.reduce((s, b) => s + (b < month ? (figures[i]![b] ?? 0) : 0), 0)),
+          : bits.reduce((s, b) => s + (b <= through ? (figures[i]![b] ?? 0) : 0), 0)),
       0,
     );
-    return Math.min(soFar, totals[t - 1]);
+    return Math.min(soFar, total);
   }) as [Aed, Aed, Aed];
 }
 

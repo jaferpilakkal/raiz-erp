@@ -2,7 +2,7 @@ import "./setup";
 import { rolesFor } from "./users";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aisha, daniel } from "@/tests/factories";
+import { aisha, daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { paymentsLog } from "@/lib/db/payments";
@@ -52,7 +52,7 @@ async function aishaPupil(label: string) {
       academicYearId: YEAR,
       gradeId: g7,
       admissionType: "re_registration",
-      frozenAt: new Date(),
+      ...frozenPlan(),
     })
     .returning();
   await db()
@@ -101,7 +101,7 @@ async function danielPupil(label: string) {
       academicYearId: YEAR_RZG,
       gradeId: grade,
       admissionType: "new",
-      frozenAt: new Date(),
+      ...frozenPlan(),
     })
     .returning();
   const home = await areaId("Al Wathba");
@@ -166,7 +166,7 @@ beforeAll(async () => {
       feeLinesInput.parse({
         enrolmentId: danielId,
         version: fp!.version,
-        rows: [{ id: lines.find((l) => l.kind === "transport")!.id, mask: 1023 & ~(3 << 5) }],
+        rows: [{ id: lines.find((l) => l.kind === "transport")!.id, mask: ten(1023 & ~(3 << 5)) }],
         reason: "away in November",
       }),
       TODAY,

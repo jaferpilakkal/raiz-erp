@@ -3,7 +3,7 @@ import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { daniel } from "@/tests/factories";
+import { daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
@@ -44,7 +44,7 @@ async function daniel1(label: string) {
       academicYearId: YEAR_RZG,
       gradeId: grade,
       admissionType: "new",
-      frozenAt: new Date(),
+      ...frozenPlan(),
     })
     .returning();
   const home = await areaId("Al Wathba");
@@ -210,7 +210,7 @@ describe("the money invariant (plan M14 decision 11)", () => {
           const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e!.feePlanId));
           const t = lines.find((l) => l.kind === "transport")!;
           const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
-          const mask = rnd() < 0.25 ? 1023 : 1023 & ~(int(1, 15) << int(0, 6));
+          const mask = ten(rnd() < 0.25 ? 1023 : 1023 & ~(int(1, 15) << int(0, 6)));
           const r = await saveFeeLines(
             COLLECTOR,
             feeLinesInput.parse({ enrolmentId: id, version: fp!.version, rows: [{ id: t.id, mask }], reason: "away" }),

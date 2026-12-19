@@ -33,7 +33,7 @@ import { nextNumber } from "@/lib/db/numbers";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import { institution, institutionProgram, numberCounter, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
-import { termOf } from "@/lib/fees/terms";
+import { bitsOf, monthName, termOf, type FeeYear } from "@/lib/fees/terms";
 import { formatIban, formatPhone, formatTrn } from "@/lib/format";
 import { ProgramCatalogue } from "./program-catalogue";
 
@@ -47,15 +47,15 @@ const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
 
 // F7's rules for the receipt and credit-note formats, behind one `?` (the same words in the section and its form)
 const NoYear = "No current academic year";
-const TermRule = (
-  <li>
-    {"{T}"} stands for the term of the payment date: 1 up to 30 June (payments before the year starts too), 2 from July
-    to December, 3 from 1 January.
-  </li>
-);
-const NumberHelp = ({ term }: { term: boolean }) => (
+const lastMonth = (y: FeeYear, term: 1 | 2) => monthName(bitsOf(y.termMonths[term - 1]).at(-1)!, y.startDate);
+const NumberHelp = ({ terms }: { terms?: FeeYear }) => (
   <ul className="list-disc space-y-1 ml-4">
-    {term && TermRule}
+    {terms && (
+      <li>
+        {"{T}"} stands for the term of the payment date: 1 up to the end of {lastMonth(terms, 1)} (payments before the
+        year starts too), 2 up to the end of {lastMonth(terms, 2)}, then 3.
+      </li>
+    )}
     <li>
       The year is required: {"{YYYY}"} or {"{YY}"}, the academic year.
     </li>
@@ -124,7 +124,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
   ]);
   // the live preview of a changed format (NumberSetting) needs the year's start, today's term and the counters used
   const yearStart = year ? Number(year.startDate.slice(0, 4)) : null;
-  const term = year ? termOf(today(), year.startDate) : 1;
+  const term = year ? termOf(today(), year) : 1;
   const floorOf = (kind: "receipt" | "credit_note") => (counters.find((c) => c.kind === kind)?.last ?? 0) + 1;
 
   return (
@@ -283,7 +283,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                           template={sel.receiptNoFormat}
                           first={sel.receiptNoStart}
                         >
-                          <NumberHelp term />
+                          <NumberHelp terms={year} />
                         </NumberExample>
                       ),
                     },
@@ -296,7 +296,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                           template={sel.creditNoteFormat}
                           first={sel.creditNoteStart}
                         >
-                          <NumberHelp term={false} />
+                          <NumberHelp />
                         </NumberExample>
                       ),
                     },
@@ -327,7 +327,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     floor={floorOf("receipt")}
                     next={nextReceipt}
                     helpLabel="receipt number format"
-                    help={<NumberHelp term />}
+                    help={<NumberHelp terms={year} />}
                   />
                   <NumberSetting
                     formatName="creditNoteFormat"
@@ -341,7 +341,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     floor={floorOf("credit_note")}
                     next={nextCredit}
                     helpLabel="credit note format"
-                    help={<NumberHelp term={false} />}
+                    help={<NumberHelp />}
                   />
                   <Field label="Bank name">
                     <Input name="bankName" defaultValue={sel.bankName ?? ""} />

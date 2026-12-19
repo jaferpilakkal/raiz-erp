@@ -9,20 +9,22 @@ import { Hint } from "@/components/ui/help";
 import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { Select } from "@/components/ui/select";
-import { MONTH_SHORT } from "@/lib/fees/terms";
+import { billedMonths, bitsOf, EVERY_MONTH, monthName, type FeeYear } from "@/lib/fees/terms";
 import { formatGrade } from "@/lib/format";
 
 /**
- * The months a monthly fee is charged in (owner, 7 Dec 2026, ADR-038): ten ticks, April first. With `name` the mask
- * (bit 0 = April) goes with the form in one hidden box; controlled with `mask`, else it keeps its own from `defaultMask`.
+ * The months a monthly fee is charged in (owner, 7 Dec 2026, ADR-038): a tick for each month `year` bills. With `name`
+ * the mask goes with the form in one hidden box; controlled with `mask`, else it keeps its own from `defaultMask`.
  */
 export function MonthTicks({
+  year,
   name,
   mask,
-  defaultMask = 1023,
+  defaultMask = EVERY_MONTH,
   onChange,
   label = "Months",
 }: {
+  year: FeeYear;
   name?: string;
   mask?: number;
   defaultMask?: number;
@@ -30,7 +32,8 @@ export function MonthTicks({
   label?: ReactNode;
 }) {
   const [own, setOwn] = useState(defaultMask);
-  const value = mask ?? own;
+  const billed = billedMonths(year.termMonths);
+  const value = (mask ?? own) & billed;
   const set = (m: number) => {
     setOwn(m);
     onChange?.(m);
@@ -39,8 +42,13 @@ export function MonthTicks({
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
-        {MONTH_SHORT.map((m, i) => (
-          <Checkbox key={m} label={m} checked={!!(value & (1 << i))} onChange={() => set(value ^ (1 << i))} />
+        {bitsOf(billed).map((b) => (
+          <Checkbox
+            key={b}
+            label={monthName(b, year.startDate, true)}
+            checked={!!(value & (1 << b))}
+            onChange={() => set(value ^ (1 << b))}
+          />
         ))}
       </div>
       {name && <input type="hidden" name={name} value={value} />}
@@ -81,7 +89,7 @@ export function TermField({
  * "+ New fee type" of screen 11 (owner, 7 Dec 2026, ADR-038): its name, how it is charged with its months or term, who
  * pays it, the grades it applies to and one amount for them. Hidden, not unmounted: closed, its blank name adds nothing.
  */
-export function NewFeeTypeFields({ grades }: { grades: { id: string; name: string }[] }) {
+export function NewFeeTypeFields({ year, grades }: { year: FeeYear; grades: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const [basis, setBasis] = useState<"one_time" | "monthly">("one_time");
   const [scope, setScope] = useState<"all" | "chosen">("all");
@@ -122,7 +130,7 @@ export function NewFeeTypeFields({ grades }: { grades: { id: string; name: strin
             onChange={() => setBasis("monthly")}
           />
         </fieldset>
-        {basis === "monthly" ? <MonthTicks name="months" /> : <TermField name="term" />}
+        {basis === "monthly" ? <MonthTicks year={year} name="months" /> : <TermField name="term" />}
         <fieldset aria-label="Applies to">
           <legend className="mb-1 flex items-center gap-2 font-semibold">
             Applies to

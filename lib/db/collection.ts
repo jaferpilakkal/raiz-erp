@@ -11,15 +11,18 @@ import {
   isDue,
   joinTicks,
   monthFigures,
+  monthOf,
+  monthRuns,
   owedThroughMonth,
   termOf,
+  termStart,
   termState,
   type Term,
   type TermState,
 } from "@/lib/fees/terms";
 import { db } from "./client";
 import { paymentsLog } from "./payments";
-import { engineDiscount, planLineColumns } from "./fee-plan";
+import { engineDiscount, feeYearColumns, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
 import {
   academicYear,
@@ -64,10 +67,10 @@ export type CollectionFilters = {
   /** Judges the payment filter by this term alone. */
   term?: Term;
   /**
-   * The monthly view (ADR-041): a billable month, 1 = April … 10 = March. The amount, the Pending and Nothing due
-   * filters and their counts then read what is owed up to and including that month; `term` is ignored.
+   * The monthly view (ADR-041): a calendar month, "2027-10". The amount, the Pending and Nothing due filters and their
+   * counts then read what is owed up to and including that month; `term` is ignored.
    */
-  month?: number;
+  month?: string;
 };
 
 export type TermCell = { total: number; paid: number; due: boolean; state: TermState };
@@ -126,7 +129,8 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
       feePlanId: enrolment.feePlanId,
       admissionType: feePlan.admissionType,
       frozen: sql<boolean>`${feePlan.frozenAt} is not null`,
-      yearStart: academicYear.startDate,
+      year: feeYearColumns,
+      kept: keptYearColumns,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
@@ -158,9 +162,10 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
   const discountsOf = new Map<string, ReturnType<typeof engineDiscount>[]>();
   for (const d of discounts) discountsOf.set(d.feePlanId, [...(discountsOf.get(d.feePlanId) ?? []), engineDiscount(d)]);
 
-  const rows = enrolments.map(({ feePlanId, admissionType, frozen, yearStart, ...e }) => {
+  const rows = enrolments.map(({ feePlanId, admissionType, frozen, year, kept, ...e }) => {
     const plan = {
       frozen: true,
+      year: keptYear(kept),
       admissionType,
       rows: linesOf.get(feePlanId) ?? [],
       discounts: discountsOf.get(feePlanId) ?? [],
@@ -169,14 +174,14 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     const fees = frozen && plan.rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeInput(plan, null)) : null;
     const totals = fees?.terms ?? [0, 0, 0];
     const terms = totals.map((total, i): TermCell => {
-      const due = isDue((i + 1) as Term, today, yearStart);
+      const due = isDue((i + 1) as Term, today, year);
       const paid = paidOf.get(e.id)?.[i] ?? 0;
       return { total, paid, due, state: termState(total, paid, due) };
     });
     // the monthly view: what each term owes up to the month less what it has been paid, never below 0 per term
     const toMonth =
       f.month && fees
-        ? owedThroughMonth(fees.terms, fees.lines, fees.tuition.terms, f.month).reduce(
+        ? owedThroughMonth(fees, monthOf(f.month, fees.year.startDate)).reduce(
             (sum, owed, i) => sum + Math.max(owed - terms[i]!.paid, 0),
             0,
           )
@@ -236,7 +241,7 @@ export async function feeFigures(
 const pendingOf = (terms: TermCell[]) => terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);
 
 /**
- * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its ten
+ * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its
  * months (the engine's own figures), discounts, and the plan's audited changes plus the approval, newest first. Null
  * outside `collectionScope`. Paid per term is Σ term_entry (M12).
  */
@@ -256,12 +261,13 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       divisionName: division.name,
       status: enrolment.status,
       yearLabel: academicYear.label,
-      yearStart: academicYear.startDate,
+      year: feeYearColumns,
       fatherName: father.fullName,
       fatherPhone: father.mobile,
       feePlanId: enrolment.feePlanId,
       admissionType: feePlan.admissionType,
       frozen: sql<boolean>`${feePlan.frozenAt} is not null`,
+      kept: keptYearColumns,
       planVersion: feePlan.version,
     })
     .from(enrolment)
@@ -298,20 +304,27 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     e.frozen && rows.some((r) => r.kind === "tuition")
       ? computeFeePlan(
           feeInput(
-            { frozen: true, admissionType: e.admissionType, rows, discounts: discounts.map(engineDiscount) },
+            {
+              frozen: true,
+              year: keptYear(e.kept),
+              admissionType: e.admissionType,
+              rows,
+              discounts: discounts.map(engineDiscount),
+            },
             null,
           ),
         )
       : null;
-  const y = Number(e.yearStart.slice(0, 4));
+  // amounts and months are the plan's own, when a term is due is the year's (ADR-050)
+  const feeYear = plan?.year ?? e.year;
   const terms = ([1, 2, 3] as const).map((n) => {
     const total = plan?.terms[n - 1] ?? 0;
-    const due = isDue(n, today, e.yearStart);
+    const due = isDue(n, today, e.year);
     const paid = paidOf.get(e.id)?.[n - 1] ?? 0;
     return {
       n,
-      months: ["Apr–Jun", "Sep–Dec", "Jan–Mar"][n - 1]!,
-      dueFrom: [`${y}-04-01`, `${y}-09-01`, `${y + 1}-01-01`][n - 1]!,
+      months: monthRuns(feeYear.termMonths[n - 1], feeYear),
+      dueFrom: termStart(n, e.year),
       total,
       paid,
       overpaid: Math.max(paid - total, 0), // what a carry or a refund may move (M14)
@@ -336,17 +349,18 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       transportArea: plan?.lines.find((l) => l.kind === "transport")?.area ?? null,
     },
     terms,
+    feeYear, // whose months the lines' `figures` are
     // paid above a term's total and not yet carried or refunded (round 13c.1): read only, the stored figures stay as they are
     overpaid,
     overpaidTerms,
-    currentTerm: termOf(today, e.yearStart), // F2's "Print term statement" opens this term
+    currentTerm: termOf(today, e.year), // F2's "Print term statement" opens this term
     year: {
       total: sum(terms.map((t) => t.total)),
       paid: sum(terms.map((t) => t.paid)),
       dueNow: pendingOf(terms),
       toCome: sum(terms.filter((t) => !t.due).map((t) => Math.max(0, t.total - t.paid))), // less any paid ahead
     },
-    lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!.tuition.terms) })),
+    lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!) })),
     discounts: discounts.filter((d) => d.percent > 0 || d.flatAmount > 0).map(engineDiscount),
     // what F2's switches work on (M13): the plan as stored, its version, and the institution's transport zones
     plan: plan && {
@@ -355,8 +369,8 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       rows,
       discounts: discounts.map(engineDiscount),
       zones,
-      // what F2's Add fee starts with (ADR-038): this month to March, or this term
-      addFrom: { months: joinTicks(today, e.yearStart).mask, term: termOf(today, e.yearStart) },
+      // what F2's Add fee starts with (ADR-038): this month to the year's last, or this term
+      addFrom: { months: joinTicks(today, plan.year).mask, term: termOf(today, plan.year) },
     },
     payments,
     movements,

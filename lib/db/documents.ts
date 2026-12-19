@@ -7,7 +7,7 @@ import type { ReceiptFacts } from "@/lib/documents/receipt";
 import { vatSplit } from "@/lib/fees/terms";
 import { computeFeePlan } from "@/lib/fees";
 import { db, type Db, type Tx } from "./client";
-import { loadPlan } from "./fee-plan";
+import { feeYearColumns, loadPlan } from "./fee-plan";
 import {
   academicYear,
   area,
@@ -88,7 +88,7 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
       gradeName: grade.name,
       divisionName: division.name,
       yearLabel: academicYear.label,
-      yearStart: academicYear.startDate,
+      year: feeYearColumns,
       fatherName: father.fullName,
     })
     .from(payment)
@@ -159,7 +159,7 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
       gradeName: r.gradeName,
       divisionName: r.divisionName,
       yearLabel: r.yearLabel,
-      yearStart: r.yearStart,
+      year: r.year,
     },
     payment: {
       ...p,

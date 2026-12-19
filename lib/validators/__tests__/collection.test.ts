@@ -69,9 +69,11 @@ describe("feeLinesInput and discountInput", () => {
     expect(r).toMatchObject({ rows: [{ id: ID, mask: 959 }], reason: "away in December" });
     expect(feeLinesInput.parse(base)).toMatchObject({ rows: [], reason: "" });
   });
-  it("refuses a mask outside 0-1023, fils, a stray key and a reason over 300", () => {
+  it("refuses a mask that is none, figures past the longest year, fils, a stray key and a reason over 300", () => {
     for (const bad of [
-      { rows: [{ id: ID, mask: 1024 }] },
+      { rows: [{ id: ID, mask: 2 ** 31 }] },
+      { rows: [{ id: ID, figures: [] }] },
+      { rows: [{ id: ID, figures: Array(32).fill(null) }] },
       { rows: [{ id: ID, mask: -1 }] },
       { rows: [{ id: ID, amount: 12.5 }] },
       { rows: [{ id: ID, amount: "12" }] },

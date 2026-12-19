@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { monthRange, plain } from "@/lib/documents/receipt";
-import { MONTHS_OF_TERM, type Term } from "@/lib/fees/terms";
+import { bitsOf, type Term } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
 import { studentFees } from "./collection";
 import { db } from "./client";
@@ -18,7 +18,7 @@ export async function termStatement(user: AuthUser, enrolmentId: string, term: T
   const [i] = await db().select().from(institution).where(eq(institution.id, f.header.institutionId));
   if (!i) return null;
   const t = f.terms[term - 1]!;
-  const bits = MONTHS_OF_TERM[term];
+  const bits = bitsOf(f.feeYear.termMonths[term - 1]);
   const lines: { label: string; value: string }[] = [];
   // tuition first, as the receipt and F4
   for (const l of [...f.lines].sort((a, b) => +(b.kind === "tuition") - +(a.kind === "tuition"))) {
@@ -30,7 +30,7 @@ export async function termStatement(user: AuthUser, enrolmentId: string, term: T
     if (!ticked.length || sum(ticked.map((b) => l.figures[b]!)) === 0) continue;
     const value = formatAed(sum(ticked.map((b) => l.figures[b]!)));
     const name = l.kind === "tuition" ? l.label : `${l.label}${l.area ? ` · ${l.area}` : ""}`;
-    lines.push({ label: `${name} ${monthRange(ticked)}`, value });
+    lines.push({ label: `${name} ${monthRange(ticked, bits, f.feeYear.startDate)}`, value });
   }
   const pick = (x: string | null) => plain(x);
   return {

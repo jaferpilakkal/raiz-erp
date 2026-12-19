@@ -17,6 +17,7 @@ import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { confirmApplication } from "@/lib/workflows/review";
 import { code, fixtures, gradeId, OFFICER, RLC, row, view, YEAR } from "./forms";
+import { ten } from "@/tests/factories";
 
 // M11 task 5: a form's admission date moves its ticks and one-time term; screen 6, approval, the letter and a
 // correction after approval all agree (plan M11 decisions 3, 4 and 7). The year starts on 2027-04-01.
@@ -88,8 +89,8 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
 
     const lines = await storedLines(id);
     for (const l of lines) {
-      if (l.chargeBasis === "one_time") expect([l.term, l.monthMask]).toEqual([2, 1023]);
-      else expect([l.term, l.monthMask]).toEqual([null, 1008]);
+      if (l.chargeBasis === "one_time") expect(l.term).toBe(2);
+      else expect([l.term, l.monthMask]).toEqual([null, ten(1008)]);
     }
     expect(lines.some((l) => l.chargeBasis === "one_time")).toBe(true);
 
@@ -114,7 +115,8 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     const id = await confirmedOn("2027-04-01");
     expect(code(await approveAsPosted(id))).toBe("ok");
     for (const l of await storedLines(id))
-      expect([l.term, l.monthMask]).toEqual(l.chargeBasis === "one_time" ? [1, 1023] : [null, 1023]);
+      if (l.chargeBasis === "one_time") expect(l.term).toBe(1);
+      else expect([l.term, l.monthMask]).toEqual([null, ten(1023)]);
     const [v1] = await letter(id);
     // GRADE-7 new, no discount: tuition 6,800 in 30/40/30 = 2,040 · 2,720 · 2,040; one-time 200 + 600 + 350 = 1,150; year 7,950
     const printed = Object.fromEntries(v1.map((l) => [l.label, l.value]));
@@ -168,8 +170,8 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
       expect(saved).toMatchObject({ ok: true });
     }
     const lines = await storedLines(id);
-    expect(lines.find((l) => l.label === "Late trip")).toMatchObject({ term: 2, monthMask: 1023 });
-    expect(lines.find((l) => l.label === "Clubs")).toMatchObject({ term: null, monthMask: 1008 });
+    expect(lines.find((l) => l.label === "Late trip")).toMatchObject({ term: 2 });
+    expect(lines.find((l) => l.label === "Clubs")).toMatchObject({ term: null, monthMask: ten(1008) });
   });
 
   it("a grade corrected after approval keeps the October ticks", async () => {
@@ -188,7 +190,8 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     expect(code(await correctApplication(OFFICER, id, { ...input, seen: fees }))).toBe("ok");
     const lines = await storedLines(id);
     for (const l of lines)
-      expect([l.term, l.monthMask]).toEqual(l.chargeBasis === "one_time" ? [2, 1023] : [null, 1008]);
+      if (l.chargeBasis === "one_time") expect(l.term).toBe(2);
+      else expect([l.term, l.monthMask]).toEqual([null, ten(1008)]);
     expect((await row(id)).gradeId).toBe(input.gradeId);
   });
 
@@ -221,7 +224,7 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     expect(v.result!.lines.find((l) => l.key === trip.id)).toMatchObject({ amount: 120, term: 2 });
     expect(code(await approveAsPosted(id))).toBe("ok");
     const stored = (await storedLines(id)).find((l) => l.feeTypeId === trip.id)!;
-    expect([stored.term, stored.monthMask]).toEqual([2, 1023]);
+    expect(stored.term).toBe(2);
   });
 
   it("a date changed after screen 6 was shown makes approval with the old fingerprint stale", async () => {
@@ -264,7 +267,7 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     const seen = (preview as { error: { preview: { fees: string } } }).error.preview.fees;
     expect(code(await correctApplication(OFFICER, id, { ...input, seen }))).toBe("ok");
     expect((await row(id)).admissionDate).toBe("2027-12-01");
-    const OCT_NOV = (1 << 4) | (1 << 5); // bit 0 = April
+    const OCT_NOV = ten((1 << 4) | (1 << 5));
     expect(await ticks()).toEqual(
       before.map(([basis, mask, term]) =>
         basis === "one_time" ? [basis, mask, term] : [basis, mask & ~OCT_NOV, term],
@@ -283,7 +286,7 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     expect(code(await saveOfficerDiscount(OFFICER, id, d))).toBe("ok");
     expect(code(await approveAsPosted(id))).toBe("ok");
     const tuitionMask = async () => (await storedLines(id)).find((l) => l.kind === "tuition")!.monthMask;
-    expect(await tuitionMask()).toBe(0b1111111000); // September to March
+    expect(await tuitionMask()).toBe(ten(0b1111111000)); // September to March
     const a = await row(id);
     const r = await correctApplication(OFFICER, id, {
       version: a.version,
@@ -293,6 +296,6 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
       seen: null,
     });
     expect(code(r)).toBe("ok"); // tuition is 0 either way, so there is nothing to check
-    expect(await tuitionMask()).toBe(0b1111100000); // November to March: September and October unticked
+    expect(await tuitionMask()).toBe(ten(0b1111100000)); // November to March: September and October unticked
   });
 });

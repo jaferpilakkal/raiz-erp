@@ -2,7 +2,7 @@
 // builder IS the list of printed details; the stored snapshot never changes (ADR-026), so a later fee change cannot
 // reach a receipt already issued.
 import type { FeePlan } from "@/lib/fees";
-import { isDue, monthFigures, MONTHS_OF_TERM, type Term } from "@/lib/fees/terms";
+import { bitsOf, isDue, monthFigures, monthName, termStart, type FeeYear, type Term } from "@/lib/fees/terms";
 import { dirhamsInWords, formatAed, formatDate, formatFils, printedPhone } from "@/lib/format";
 
 export const RECEIPT_TEMPLATE = "receipt-v2"; // the documents' frame (plan doc-redesign), 1 Dec 2026
@@ -48,7 +48,7 @@ export type ReceiptFacts = {
     gradeName: string;
     divisionName: Text;
     yearLabel: string;
-    yearStart: string; // ISO date
+    year: FeeYear; // the institution's year as it is today: when each term is due
   };
   payment: {
     amount: number;
@@ -107,15 +107,13 @@ export type ReceiptSnapshot = {
   year: { total: string; paid: string; next: Text };
 };
 
-const MONTH = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]; // bit 0 = April
-const TERM_MONTHS = ["April – June", "September – December", "January – March"];
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export const plain = (s: Text) => (s ?? "").trim();
 
-/** "(Sep–Nov)" for a run of ticked months, "(Sep, Nov)" when a month between is unticked. */
-export function monthRange(bits: number[]): string {
-  const names = bits.map((b) => MONTH[b]!);
-  const run = bits.every((b, i) => i === 0 || b === bits[i - 1]! + 1); // a term's bits are consecutive
+/** "(Sep–Nov)" for a run of a term's ticked months, "(Sep, Nov)" when a billed month between is unticked. */
+export function monthRange(ticked: number[], term: number[], yearStart: string): string {
+  const names = ticked.map((b) => monthName(b, yearStart, true));
+  const run = ticked.every((b, i) => i === 0 || term.indexOf(b) === term.indexOf(ticked[i - 1]!) + 1);
   return `(${names.length > 1 && run ? `${names[0]}–${names.at(-1)}` : names.join(", ")})`;
 }
 
@@ -133,7 +131,9 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
   const terms = ([1, 2, 3] as const)
     .filter((n) => own.some((e) => e.term === n))
     .map((n) => {
-      const bits = MONTHS_OF_TERM[n];
+      const { startDate, termMonths } = fees.year;
+      const bits = bitsOf(termMonths[n - 1]);
+      const name = (b: number) => monthName(b, startDate);
       const lines: ReceiptLine[] = [];
       // tuition first, as F4 (the engine lists it last)
       for (const l of [...fees.lines].sort((a, b) => +(b.kind === "tuition") - +(a.kind === "tuition"))) {
@@ -141,11 +141,11 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
           if (l.term === n && l.amount > 0) lines.push({ label: l.label, note: null, value: formatAed(l.amount) });
           continue;
         }
-        const figures = monthFigures(l, fees.tuition.terms);
+        const figures = monthFigures(l, fees);
         const ticked = bits.filter((b) => figures[b] !== null);
         const value = sum(ticked.map((b) => figures[b]!));
         if (!ticked.length || value === 0) continue;
-        const range = monthRange(ticked);
+        const range = monthRange(ticked, bits, startDate);
         lines.push(
           l.kind === "tuition"
             ? { label: `${l.label} ${range}`, note: discounts || null, value: formatAed(value) }
@@ -156,7 +156,7 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
       const total = fees.terms[n - 1]!;
       return {
         n,
-        heading: `Term ${n} fee · ${TERM_MONTHS[n - 1]}`,
+        heading: `Term ${n} fee · ${[...new Set([name(bits[0]!), name(bits.at(-1)!)])].join(" – ")}`,
         lines,
         total: formatAed(total),
         payments: [
@@ -179,9 +179,8 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
     });
 
   // the first term that has not fallen due on the day of issue and still has something to pay
-  const next = ([1, 2, 3] as const).find((n) => !isDue(n, p.issuedOn, s.yearStart) && fees.terms[n - 1]! > paidIn(n));
-  const y = Number(s.yearStart.slice(0, 4));
-  const dueFrom = next && formatDate([`${y}-04-01`, `${y}-09-01`, `${y + 1}-01-01`][next - 1]!);
+  const next = ([1, 2, 3] as const).find((n) => !isDue(n, p.issuedOn, s.year) && fees.terms[n - 1]! > paidIn(n));
+  const dueFrom = next && formatDate(termStart(next, s.year));
   const bank = (x: Text) => plain(x);
   return {
     title: "TAX INVOICE",

@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 3: terms and billed months are the year's own, branch `claude/s1-months` (19 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 3 (tasks 3.1 to 3.5; line A2; DR-22, DR-54).
+- **Branch**: `claude/s1-months`, from `claude/s1-years`.
+- **Built**: migration `20261219165723_s1_months` and ADR-050. A month is its calendar place in the year; each year says which months its
+  terms bill; an approved child's plan keeps the months the year had then. The engine takes the year as an argument, and due dates,
+  what is due now, the statement, the reminders, joiners, leavers and receipt numbers read it. Masters has Billed months, Term 2
+  starts and Term 3 starts (`components/YearsFields.tsx`). It refuses to take away a month an approved child has ticked. The
+  month columns, ticks and the Month picker follow the year.
+- **Other than the plan said**: one column `term_months` instead of three, on the year and on the plan (ADR-050, decision 2); the
+  September to June cases stand together in `tests/int/september-year.test.ts`, not one in each file.
+- **Found on the way**: the years form was read twice, the second time without its months, so every save would have been refused; found
+  by the typecheck, fixed in the validator. Moving a first day from April to March ticked March by itself; a month still there now
+  keeps its own tick.
+- **Tests**: every golden figure unchanged; a September to June year and one of eleven billed months in the engine; the year's and the
+  plan's checks at the database; July added to a year leaves an approved child as they were; a ticked month cannot leave or change its
+  term, an unticked one can be added, the last day still changes; screens 10 and F1 in the browser.
+
 ### Stage 1, PR 2: academic years per institution, branch `claude/s1-years` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 2 (tasks 2.1 to 2.7; lines A2, A7, A8; DR-08, 54, 79).
 - **Before it**: the owner cleared production's test data (the plan's one clearing), about 15:40 UTC: 14 applications, 13 students,

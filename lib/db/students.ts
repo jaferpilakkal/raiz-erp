@@ -5,7 +5,7 @@ import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { escapeLike, LIST_CAP } from "./applications";
-import { engineDiscount, planLineColumns } from "./fee-plan";
+import { engineDiscount, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { db } from "./client";
 import { latestDocument } from "./documents";
 import {
@@ -107,7 +107,12 @@ async function feesOf(planIds: string[]) {
   if (!planIds.length) return out;
   const [plans, lines, discounts] = await Promise.all([
     db()
-      .select({ id: feePlan.id, admissionType: feePlan.admissionType, frozenAt: feePlan.frozenAt })
+      .select({
+        id: feePlan.id,
+        admissionType: feePlan.admissionType,
+        frozenAt: feePlan.frozenAt,
+        ...keptYearColumns,
+      })
       .from(feePlan)
       .where(inArray(feePlan.id, planIds)),
     db()
@@ -126,6 +131,7 @@ async function feesOf(planIds: string[]) {
     if (!p.frozenAt || !rows.some((r) => r.kind === "tuition")) continue;
     const plan = {
       frozen: true,
+      year: keptYear(p),
       admissionType: p.admissionType,
       rows,
       discounts: given.map(engineDiscount),

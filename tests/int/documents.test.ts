@@ -37,6 +37,7 @@ import { saveAcademicYears, saveGrades, saveInstitution, savePrograms } from "@/
 import { setSiblingVerdict } from "@/lib/workflows/review";
 import { activityLog } from "@/lib/db/review";
 import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OLD_YEAR, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+import { frozenPlan } from "@/tests/factories";
 
 // Storage in memory: CI's check job has no Storage key; the real private buckets are exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -621,7 +622,7 @@ describe("Codex round 1 on #10", () => {
           academicYearId: OLD_YEAR,
           gradeId: g6,
           admissionType: "new",
-          frozenAt: new Date(),
+          ...frozenPlan(),
         })
         .returning();
       const [e] = await tx

@@ -2,7 +2,7 @@ import "./setup";
 import { rolesFor } from "./users";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { aisha } from "@/tests/factories";
+import { aisha, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
@@ -33,7 +33,7 @@ const COLLECTOR: AuthUser = {
   isActive: true,
   institutionIds: [RLC],
 };
-const DEC_TO_MAR = 0b1111000000;
+const DEC_TO_MAR = ten(0b1111000000);
 
 let div = "";
 const made: string[] = [];
@@ -45,7 +45,7 @@ async function pupil(label: string) {
   const plan = computeFeePlan(aisha);
   const [fp] = await db()
     .insert(feePlan)
-    .values({ institutionId: RLC, academicYearId: YEAR, gradeId: grade, admissionType: "new", frozenAt: new Date() })
+    .values({ institutionId: RLC, academicYearId: YEAR, gradeId: grade, admissionType: "new", ...frozenPlan() })
     .returning();
   const home = await areaId("Baniyas");
   await db()

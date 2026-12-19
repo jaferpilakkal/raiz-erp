@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { admissionNoFormat, creditNoteFormat, receiptNoFormat } from "@/lib/applications/admission-no";
+import { EVERY_MONTH } from "@/lib/fees/terms";
 import { phoneDigits } from "./application";
 
 /**
@@ -55,7 +56,7 @@ export const feeTableInput = z.object({
 });
 export type FeeTableInput = z.input<typeof feeTableInput>;
 
-const months = z.coerce.number().int().min(1, "Tick at least one month").max(1023, "Tick at least one month");
+const months = z.coerce.number().int().min(1, "Tick at least one month").max(EVERY_MONTH);
 const term = z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]));
 
 /**
@@ -103,7 +104,7 @@ export const feeTypesInput = z
           name,
           chargeBasis,
           appliesTo,
-          monthMask: chargeBasis === "monthly" ? (d.months ?? 1023) : 1023,
+          monthMask: chargeBasis === "monthly" ? (d.months ?? EVERY_MONTH) : EVERY_MONTH,
           term: chargeBasis === "one_time" ? (d.term ?? 1) : null,
           grades: gradeScope === "all" ? ("all" as const) : grades,
           amount: d.amount!,
@@ -217,12 +218,19 @@ const label = z
   .trim()
   .regex(/^\d{4}-\d{4}$/, "Label like 2027-2028");
 const day = z.iso.date();
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+/** Ticked months as the form sends them, "2027-04,2027-05"; a list that is already read passes as it is. */
+const billed = z.preprocess((v) => (typeof v === "string" ? v.split(",").filter(Boolean) : v), z.array(month).max(31));
 /** One institution's years (screen 10). Current is worked out from the dates, so it is not sent. */
 export const yearsInput = z.object({
   institutionId: id,
   label: z.record(id, label).default({}),
   startDate: z.record(id, day).default({}),
   endDate: z.record(id, day).default({}),
+  /** The months it bills and the ones Terms 2 and 3 start in; Term 1 starts in the first. */
+  billed: z.record(id, billed).default({}),
+  term2: z.record(id, z.preprocess(blank, month.nullable())).default({}),
+  term3: z.record(id, z.preprocess(blank, month.nullable())).default({}),
   /** The years ticked open on the parent form. */
   open: z.record(id, z.literal("on")).default({}),
   newYear: z
@@ -230,9 +238,12 @@ export const yearsInput = z.object({
       label: z.preprocess(blank, label.nullable()).default(null),
       startDate: z.preprocess(blank, day.nullable()).default(null),
       endDate: z.preprocess(blank, day.nullable()).default(null),
+      billed: billed.default([]),
+      term2: z.preprocess(blank, month.nullable()).default(null),
+      term3: z.preprocess(blank, month.nullable()).default(null),
       open: z.literal("on").optional(),
     })
-    .default({ label: null, startDate: null, endDate: null }),
+    .default({ label: null, startDate: null, endDate: null, billed: [], term2: null, term3: null }),
 });
 export type YearsInput = z.input<typeof yearsInput>;
 

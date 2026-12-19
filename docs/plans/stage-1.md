@@ -97,16 +97,16 @@ are named under each PR; **the owner's yes to this plan is the yes to those, and
 13. **The Next grade box** (Admission screen 10) is left out until stage 5 builds it (A4).
 
 ## Decided here (technical, recorded)
-1. **A year** (`academic_year`): `institution_id`, unique (institution, label) and (id, institution); `billed_mask`, `term2_from`,
-   `term3_from` (months, from PR 3); `open_on_form`; `receipt_start` and `credit_note_start` (from PR 7). `is_current` goes.
+1. **A year** (`academic_year`): `institution_id`, unique (institution, label) and (id, institution); `term_months` (the
+   billed months of each term, from PR 3; ADR-050 says why one column instead of the three first named here); `open_on_form`; `receipt_start` and `credit_note_start` (from PR 7). `is_current` goes.
    An exclusion constraint on the dates (`btree_gist`) keeps one institution's years from overlapping. The year of a day, and
    the year a page opens on (audit §10.4 items 10 and 15), are one pure function in `lib/years.ts`.
 2. **A month is its place in the year**: bit 0 is the calendar month of the first day. The month fields become `integer`, which
    holds 31 months, so no length of a real year is refused (A2: any first and last day); only a typing slip like 2072 for 2027 is,
    with the year named. Today's ten bits
    become April to June = bits 0 to 2 and September to March = bits 5 to 11, so all ten = 4071. `month_amounts` gets one slot
-   per calendar month. A fee type that charges every billed month holds null, so it follows its year. The term shares stay
-   30 / 40 / 30, and a fee plan keeps the year's billed months as they were at approval (`fee_plan.billed_mask`), so a month added
+   per calendar month. A fee type that charges every billed month holds "every month", so it follows its year. The term shares stay
+   30 / 40 / 30, and a fee plan keeps the year's months as they were at approval (`fee_plan.months_from`, `term_months`), so a month added
    later changes no approved child's tuition. When the first day moves to another month, the same save shifts the year's masks.
 3. **The fee engine stays pure**: it takes the year's pattern (first day, billed months, terms' start) as an argument. No date
    is left in `lib/fees/terms.ts`. Every golden figure must come out unchanged.
@@ -209,27 +209,27 @@ types, tuition and transport prices move to their own institution's; 2026–2027
 Migration `s1_months`. **Test data:** the fee types' month ticks are rewritten in the new places (the same months); both
 institutions' years get today's pattern: April to June and September to March, terms from April, September and January.
 
-- [ ] **3.1 The fee engine takes the year's pattern** (A2; DR-22). Files: `lib/fees/terms.ts`, `lib/fees/index.ts`, `lib/fees/types.ts`.
+- [x] **3.1 The fee engine takes the year's pattern** (A2; DR-22). Files: `lib/fees/terms.ts`, `lib/fees/index.ts`, `lib/fees/types.ts`.
   Test: `lib/fees/__tests__/fees.test.ts` and `lib/fees/__tests__/terms.test.ts`, every golden figure unchanged, plus a
   September to June year and a year of eleven billed months.
-- [ ] **3.2 Columns and ticks** (A2; DR-22). Decision 2. Files: `lib/db/schema/masters.ts`, `lib/db/schema/admission.ts`,
+- [x] **3.2 Columns and ticks** (A2; DR-22). Decision 2. Files: `lib/db/schema/masters.ts`, `lib/db/schema/admission.ts`,
   `lib/applications/fee-plan.ts`, `lib/db/fee-structure.ts`, `lib/db/fee-plan.ts`. Test: `tests/int/m11-schema.test.ts`,
   `lib/applications/__tests__/fee-plan.test.ts`, `tests/int/fee-lines.test.ts`, July added to a year leaves an approved
   child's Term 2 as it was.
-- [ ] **3.3 One source for every date** (A2; DR-22, DR-54). Due dates, what is due now, the statement, the reminders, a joiner's and a
+- [x] **3.3 One source for every date** (A2; DR-22, DR-54). Due dates, what is due now, the statement, the reminders, a joiner's and a
   leaver's months, the receipt and its number: all from the year. Files: `lib/db/collection.ts`, `lib/db/statement.ts`,
   `lib/db/numbers.ts`, `lib/workflows/collection/numbers.ts`, `lib/workflows/collection/export.ts`, `app/(staff)/masters/(setup)/page.tsx`,
   `lib/documents/receipt.ts`, `lib/workflows/email.ts`, `lib/workflows/students.ts`, `lib/workflows/fees.ts`,
   `lib/workflows/collection/fees.ts`. Test: `tests/int/collection.test.ts`, `tests/int/withdrawal.test.ts`,
-  `tests/int/statement.test.ts`, `tests/int/join-approval.test.ts`, each once with today's year and once with a
-  September to June one.
-- [ ] **3.4 The months on the screens** (A2; DR-22): the ticks, the month columns of a student's fees, the Month picker of the fee list, the
+  `tests/int/statement.test.ts`, `tests/int/join-approval.test.ts` with today's year, and
+  `tests/int/september-year.test.ts` (new) for the same in a September to June one.
+- [x] **3.4 The months on the screens** (A2; DR-22): the ticks, the month columns of a student's fees, the Month picker of the fee list, the
   words for how a fee is charged. Files: `app/(staff)/fee-collection/[enrolmentId]/page.tsx`, `app/(staff)/fee-collection/page.tsx`,
   `app/(staff)/applications/[id]/fees/page.tsx`, `lib/validators/collection.ts`, `lib/validators/fees.ts`,
   `components/StudentFind.tsx`, `components/FeeLineFields.tsx`,
   `components/FeeLinesForm.tsx`, `components/FeeTiming.tsx`, `app/(staff)/masters/fees/page.tsx` ("× 10 billed months").
   Test: `tests/e2e/fees.spec.ts`, `tests/e2e/fee-changes.spec.ts`.
-- [ ] **3.5 Masters: billed months and terms' start** (A2; DR-22). Gap 1's refusal names the month and how many children have it.
+- [x] **3.5 Masters: billed months and terms' start** (A2; DR-22). Gap 1's refusal names the month and how many children have it.
   Files: `app/(staff)/masters/(setup)/years/page.tsx`, `lib/workflows/masters.ts`, `lib/validators/masters.ts`. Test:
   `tests/int/masters.test.ts`, after an approval a ticked month cannot leave or change its term; an unticked one can be added; the
   last day still changes.

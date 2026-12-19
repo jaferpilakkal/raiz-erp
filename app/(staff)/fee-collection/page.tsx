@@ -15,7 +15,7 @@ import { parentAddresses } from "@/lib/db/email";
 import { classChoices } from "@/lib/db/students";
 import { pickYears } from "@/lib/db/years";
 import { emailOn } from "@/lib/email/mailer";
-import { amountLabel, MONTH_SHORT } from "@/lib/fees/terms";
+import { amountLabel, monthName } from "@/lib/fees/terms";
 import { formatClass, formatGrade, formatYear } from "@/lib/format";
 import { parseCollectionFilters } from "@/lib/validators/collection";
 
@@ -46,10 +46,11 @@ export default async function FeeCollectionPage({
 }) {
   const user = await requireUser();
   if (!may(user, "fee.read")) notFound();
-  const { year, ...f } = parseCollectionFilters(await searchParams);
-  const years = await pickYears(user, "fee.read", { ...f, year }, today());
+  const { year, month, ...rest } = parseCollectionFilters(await searchParams);
+  const years = await pickYears(user, "fee.read", { ...rest, year }, today());
   if (!years.names.length) notFound();
   const { yearIds } = years;
+  const f = { ...rest, month: years.months.find((m) => m === month) }; // another year's month is not in this list
   const [institutions, classes] = await Promise.all([
     visibleInstitutions(user, "fee.read"),
     classChoices(user, yearIds, "fee.read"),
@@ -78,7 +79,7 @@ export default async function FeeCollectionPage({
       division: divisionId,
       payment: f.payment,
       term: f.term?.toString(),
-      month: f.month?.toString(),
+      month: f.month,
       ...over,
     };
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
@@ -155,11 +156,12 @@ export default async function FeeCollectionPage({
               </Select>
             </Field>
             <Field label="Month">
-              <Select className="w-auto" name="month" defaultValue={f.month?.toString() ?? ""}>
+              <Select className="w-auto" name="month" defaultValue={f.month ?? ""}>
                 <option value="">By term</option>
-                {MONTH_SHORT.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    To {m}
+                {years.months.map((m) => (
+                  <option key={m} value={m}>
+                    To {monthName(0, m, true)}
+                    {years.months.some((o) => o !== m && o.slice(5) === m.slice(5)) && ` ${m.slice(0, 4)}`}
                   </option>
                 ))}
               </Select>
@@ -184,7 +186,7 @@ export default async function FeeCollectionPage({
                 grade: f.gradeId,
                 division: divisionId,
                 term: f.term?.toString(),
-                month: f.month?.toString(),
+                month: f.month,
               }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
             </ActionForm>
           )

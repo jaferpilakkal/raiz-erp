@@ -2,7 +2,7 @@ import "./setup";
 import { rolesFor } from "./users";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { daniel } from "@/tests/factories";
+import { daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser, Role } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { collectionList } from "@/lib/db/collection";
@@ -93,7 +93,7 @@ async function pupil(label: string, emails: (string | null)[] = [PARENT, MOTHER]
       academicYearId: YEAR_RZG,
       gradeId: grade,
       admissionType: "new",
-      frozenAt: new Date(),
+      ...frozenPlan(),
     })
     .returning();
   const home = await areaId("Al Wathba");
@@ -422,7 +422,7 @@ describe("money documents go through the print record", () => {
       feeLinesInput.parse({
         enrolmentId: id,
         version: fp!.version,
-        rows: [{ id: lines.find((l) => l.kind === "transport")!.id, mask: 1023 & ~(3 << 5) }],
+        rows: [{ id: lines.find((l) => l.kind === "transport")!.id, mask: ten(1023 & ~(3 << 5)) }],
         reason: "away in November",
       }),
       TODAY,
@@ -527,8 +527,8 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
       amount: 3920,
       lines: ["Term 2: AED 3,920"],
     });
-    const month = (await jobs({ month: 3 })).find((j) => j.job)!.job!; // to June
-    expect(month).toMatchObject({ amount: (await listed({ month: 3 })).pending });
+    const month = (await jobs({ month: "2027-06" })).find((j) => j.job)!.job!; // to June
+    expect(month).toMatchObject({ amount: (await listed({ month: "2027-06" })).pending });
     expect(month.kind === "fee_reminder" && month.lines).toEqual(["This is for the fees up to Jun."]);
     // a student who is not ticked, or owes nothing under the filter, is not reminded
     expect(await feeReminders(SUPER, { yearIds: YEARS, institutionId: RZG }, [crypto.randomUUID()], TODAY)).toEqual([]);

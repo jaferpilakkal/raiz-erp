@@ -4,7 +4,7 @@ import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aisha } from "@/tests/factories";
+import { aisha, frozenPlan } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import {
@@ -53,7 +53,7 @@ async function pupil(label: string) {
       academicYearId: YEAR,
       gradeId: g7,
       admissionType: "re_registration",
-      frozenAt: new Date(),
+      ...frozenPlan(),
     })
     .returning();
   await db()

@@ -31,6 +31,7 @@ import type { AuthUser } from "@/lib/authz";
 import { cleanBooks, testBooks, yearAt, type TestBooks } from "./books";
 import { code, fixtures, gradeId, JUNIOR, OFFICER, RLC, YEAR } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
+import { ten } from "@/tests/factories";
 
 // The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
 // and the audit log stay. The wipe itself runs in a transaction that is rolled back, so other tests keep their data.
@@ -152,7 +153,7 @@ beforeAll(async () => {
       feeLinesInput.parse({
         enrolmentId,
         version: v2,
-        rows: [{ id: feeLineId, mask: 1023 & ~1 }],
+        rows: [{ id: feeLineId, mask: ten(1023 & ~1) }],
         reason: "WIPE undo",
       }),
       "2027-05-03",

@@ -8,7 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Tooltip } from "@/components/ui/tooltip";
-import { chargedLabel } from "@/lib/fees/terms";
+import { chargedLabel, EVERY_MONTH, type FeeYear } from "@/lib/fees/terms";
 import { formatMoney } from "@/lib/format";
 
 /**
@@ -80,10 +80,10 @@ type Addable = {
  * "Add fee" of screen 6: the amount box shows the chosen fee type's own amount as its placeholder; a monthly fee's
  * months or a one-time fee's term start as the fee type's own (all, Term 1 for a one-off) and can change (ADR-038).
  */
-export function AddFeeFields({ options }: { options: Addable[] }) {
+export function AddFeeFields({ year, options }: { year: FeeYear; options: Addable[] }) {
   const [type, setType] = useState("");
   const [oneOffBasis, setOneOffBasis] = useState<"one_time" | "monthly">("one_time");
-  const [months, setMonths] = useState(1023);
+  const [months, setMonths] = useState(EVERY_MONTH);
   const [term, setTerm] = useState(1);
   const [open, setOpen] = useState(false);
   const panel = useId();
@@ -92,7 +92,7 @@ export function AddFeeFields({ options }: { options: Addable[] }) {
   const pick = (key: string) => {
     const o = options.find((x) => x.key === key);
     setType(key);
-    setMonths(o?.months ?? 1023);
+    setMonths(o?.months ?? EVERY_MONTH);
     setTerm(o?.term ?? 1);
   };
   return (
@@ -115,7 +115,7 @@ export function AddFeeFields({ options }: { options: Addable[] }) {
             <option value="">Choose…</option>
             {options.map((ft) => (
               <option key={ft.key} value={ft.key}>
-                {ft.label} ({chargedLabel(ft)}, {formatMoney(ft.amount)})
+                {ft.label} ({chargedLabel(ft, year)}, {formatMoney(ft.amount)})
               </option>
             ))}
             <option value="one_off">One-off fee</option>
@@ -143,7 +143,7 @@ export function AddFeeFields({ options }: { options: Addable[] }) {
         </Field>
         {basis === "monthly" && (
           <div className="sm:col-span-2">
-            <MonthTicks name="addMonths" mask={months} onChange={setMonths} />
+            <MonthTicks year={year} name="addMonths" mask={months} onChange={setMonths} />
           </div>
         )}
         {basis === "one_time" && <TermField name="addTerm" value={term} onChange={setTerm} />}

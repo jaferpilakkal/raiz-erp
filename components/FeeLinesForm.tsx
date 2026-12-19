@@ -12,7 +12,7 @@ import { feeLinesAction, discountAction } from "@/lib/actions/collection";
 import { unlockAction } from "@/lib/actions/unlock";
 import { feeInput, lineKey, type PlanRow } from "@/lib/applications/fee-plan";
 import { computeFeePlan, type AdmissionType, type Discount } from "@/lib/fees";
-import { monthFigures } from "@/lib/fees/terms";
+import { monthColumns, monthFigures, type FeeYear } from "@/lib/fees/terms";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { formatMoney } from "@/lib/format";
@@ -22,9 +22,6 @@ import { Table } from "@/components/ui/table";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
-const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
-const SPANS = [3, 4, 3];
-const TERM_STARTS = [0, 3, 7]; // the month column each term begins at
 const small = "text-xs text-muted-foreground";
 const dirhams = /^\d{1,7}$/;
 
@@ -32,8 +29,8 @@ type Zone = { id: string; name: string; monthly: number };
 /** `figures`: each month's own figure as typed, "" = the usual figure (owner, 7 Dec 2026, ADR-038). */
 type RowState = { mask: number; amount: string; removed: boolean; figures: string[] };
 /** A monthly line removed on screen 6 before approval shows with no month ticked; ticking one brings it back. */
-const initial = (r: PlanRow): RowState => {
-  const figures = Array.from({ length: 10 }, (_, i) => String(r.monthAmounts?.[i] ?? ""));
+const initial = (r: PlanRow, months: number): RowState => {
+  const figures = Array.from({ length: months }, (_, i) => String(r.monthAmounts?.[i] ?? ""));
   return r.isRemoved && r.chargeBasis !== "one_time"
     ? { mask: 0, amount: String(r.amount), removed: false, figures }
     : { mask: r.monthMask, amount: String(r.amount), removed: r.isRemoved, figures };
@@ -55,6 +52,8 @@ type AddFrom = { months: number; term: 1 | 2 | 3 };
 type Plan = {
   enrolmentId: string;
   version: number;
+  /** The plan's own (ADR-050): its months are the columns. */
+  year: FeeYear;
   admissionType: AdmissionType;
   rows: PlanRow[];
   discounts: Discount[];
@@ -62,7 +61,9 @@ type Plan = {
 
 /** The same engine the server prices with; the server's figures are the ones saved. */
 const priced = (p: Plan, rows: PlanRow[]) =>
-  computeFeePlan(feeInput({ frozen: true, admissionType: p.admissionType, rows, discounts: p.discounts }, null));
+  computeFeePlan(
+    feeInput({ frozen: true, year: p.year, admissionType: p.admissionType, rows, discounts: p.discounts }, null),
+  );
 
 /** F2's fee lines behind the switch (plan M13 decision 3): months ticked, amounts, a remove control on one-time rows, Add fee. */
 export function FeeLinesForm({
@@ -106,8 +107,10 @@ function Unlocked({
   paymentsStarted: boolean;
   onChange: (p: unknown) => void;
 }) {
+  const columns = monthColumns(plan.year);
+  const was = (r: PlanRow) => initial(r, columns.at(-1)!.bit + 1);
   const [state, setState] = useState<Record<string, RowState>>(() =>
-    Object.fromEntries(plan.rows.map((r) => [r.id, initial(r)])),
+    Object.fromEntries(plan.rows.map((r) => [r.id, was(r)])),
   );
   const [add, setAdd] = useState<Add | null>(null);
   const [reason, setReason] = useState("");
@@ -135,7 +138,7 @@ function Unlocked({
     plan,
     rows.map((r) => ({ ...r, monthAmounts: null })),
   );
-  const usualOf = new Map(usual.lines.map((l) => [l.key, monthFigures(l, usual.tuition.terms)]));
+  const usualOf = new Map(usual.lines.map((l) => [l.key, monthFigures(l, usual)]));
 
   // only what changed per row (feeLinesInput)
   const payloadNow = {
@@ -146,11 +149,11 @@ function Unlocked({
       const row: { id: string; mask?: number; amount?: number; removed?: boolean; figures?: (number | null)[] } = {
         id: r.id,
       };
-      if (r.chargeBasis !== "one_time" && s.mask !== initial(r).mask) row.mask = s.mask;
+      if (r.chargeBasis !== "one_time" && s.mask !== was(r).mask) row.mask = s.mask;
       if (r.kind !== "tuition" && s.amount !== String(r.amount))
         row.amount = dirhams.test(s.amount.trim()) ? Number(s.amount) : NaN; // NaN: the server refuses it, never 0
       if (r.chargeBasis === "one_time" && s.removed !== r.isRemoved) row.removed = s.removed;
-      if (r.chargeBasis !== "one_time" && s.figures.join() !== initial(r).figures.join())
+      if (r.chargeBasis !== "one_time" && s.figures.join() !== was(r).figures.join())
         row.figures = figuresOf(s.figures);
       return Object.keys(row).length > 1 ? [row] : [];
     }),
@@ -176,7 +179,7 @@ function Unlocked({
 
   return (
     <div className="grid gap-4">
-      {/* tighter cells than a list's, so the eleven months and the year fit beside each other at 1440 px */}
+      {/* tighter cells than a list's, so the months and the year fit beside each other at 1440 px */}
       {/* below 1024 px it scrolls sideways: the fee's name stays in place, so nobody changes the wrong one */}
       <ScrollBox className="overflow-x-auto max-lg:scroll-pl-28 [&_td]:px-1 [&_th]:px-1 max-lg:[&_tbody_tr>:first-child]:bg-background max-lg:[&_tr>:first-child]:sticky max-lg:[&_tr>:first-child]:left-0 max-lg:[&_tr>:first-child]:z-20 max-lg:[&_tr>:first-child]:max-w-28 max-lg:[&_tr>:first-child]:whitespace-normal">
         <Table
@@ -240,43 +243,42 @@ function Unlocked({
                 );
               },
             },
-            ...MONTHS.map((m, i) => ({
-              key: `m${i}`,
+            ...columns.map(({ bit, name: m, term, span }) => ({
+              key: `m${bit}`,
               header: m,
               type: "numeric" as const,
               cell: ({ r }: { r: PlanRow; n: number }) => {
                 const s = state[r.id]!;
                 if (r.chargeBasis === "one_time") {
                   // a one-time fee sits under its term: one cell across that term's months
-                  const first = TERM_STARTS.indexOf(i);
-                  if (first < 0) return "";
+                  if (!span) return "";
                   return {
-                    span: SPANS[first]!,
+                    span,
                     content:
-                      r.term === first + 1 && !s.removed ? (
+                      r.term === term && !s.removed ? (
                         <Money value={Number(dirhams.test(s.amount) ? s.amount : r.amount)} bare />
                       ) : (
                         ""
                       ),
                   };
                 }
-                const ticked = !!(s.mask & (1 << i));
+                const ticked = !!(s.mask & (1 << bit));
                 return (
                   <div className="grid justify-items-end gap-1">
                     <Checkbox
                       aria-label={`${r.label} ${m}`}
                       checked={ticked}
-                      onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
+                      onChange={() => set(r.id, { mask: s.mask ^ (1 << bit) })}
                     />
                     {ticked && (
                       // empty: the usual figure, shown as the placeholder (ADR-038)
                       <Input
                         aria-label={`Amount for ${m}, ${r.label}`}
-                        value={s.figures[i]}
-                        placeholder={String(usualOf.get(lineKey(r, plan.rows))?.[i] ?? "")}
+                        value={s.figures[bit]}
+                        placeholder={String(usualOf.get(lineKey(r, plan.rows))?.[bit] ?? "")}
                         inputMode="numeric"
                         onChange={(e) =>
-                          set(r.id, { figures: s.figures.map((f, j) => (j === i ? e.target.value : f)) })
+                          set(r.id, { figures: s.figures.map((f, j) => (j === bit ? e.target.value : f)) })
                         }
                         className="w-12 px-1 py-1 text-right text-xs"
                       />
@@ -299,22 +301,24 @@ function Unlocked({
           totals={{
             particular: "Term total",
             ...Object.fromEntries(
-              TERM_STARTS.map((start, i) => [
-                `m${start}`,
-                {
-                  span: SPANS[i]!,
-                  content: (
-                    <div data-testid={`open-term-${i + 1}`}>
-                      <Money value={now.terms[i]!} bare />
-                      {now.terms[i] !== before.terms[i] && (
-                        <span className={`block font-normal ${small}`}>
-                          was <Money value={before.terms[i]!} bare />
-                        </span>
-                      )}
-                    </div>
-                  ),
-                },
-              ]),
+              columns
+                .filter((c) => c.span)
+                .map(({ bit, term, span }) => [
+                  `m${bit}`,
+                  {
+                    span,
+                    content: (
+                      <div data-testid={`open-term-${term}`}>
+                        <Money value={now.terms[term - 1]!} bare />
+                        {now.terms[term - 1] !== before.terms[term - 1] && (
+                          <span className={`block font-normal ${small}`}>
+                            was <Money value={before.terms[term - 1]!} bare />
+                          </span>
+                        )}
+                      </div>
+                    ),
+                  },
+                ]),
             ),
             year: <Money value={now.terms.reduce((a, b) => a + b, 0)} bare />,
           }}
@@ -389,7 +393,7 @@ function Unlocked({
           )}
           {(add.type === "transport" || add.basis === "monthly") && (
             <div className="sm:col-span-3">
-              <MonthTicks mask={add.months} onChange={(months) => setAdd({ ...add, months })} />
+              <MonthTicks year={plan.year} mask={add.months} onChange={(months) => setAdd({ ...add, months })} />
             </div>
           )}
           {add.type === "particular" && add.basis === "one_time" && (

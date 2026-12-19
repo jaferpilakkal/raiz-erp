@@ -68,6 +68,11 @@ describe("divisions are managed only within the coordinator's own institutions",
       ok: false,
       error: { code: "not_found" },
     });
+    // one without a year answers the same: whether a year is set up there is not theirs to know
+    expect(await actions.createDivisionAction(crypto.randomUUID(), g7, undefined, form(`${TAG}-X`))).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
     session.user = as("admission_officer", RLC);
     expect((await actions.createDivisionAction(RLC, g7, undefined, form(`${TAG}-X`))).ok).toBe(false);
     expect(await named(`${TAG}-X`)).toBeUndefined();

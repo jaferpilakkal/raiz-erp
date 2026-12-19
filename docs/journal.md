@@ -36,6 +36,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: years (unit); the eight tables, the overlaps and the copy of fees into the target's own year; two institutions whose
   current years differ, in the dashboard and each list; January with next year open; forms of three years on Submissions; closed, one
   and two open years on the form; one import file for both institutions; four browser tests.
+- **PR**: [#288](https://github.com/jaferpilakkal/raiz-erp/pull/288). CI's first run was red on 20 tests in four files, all in how the
+  tests set up their years, none in the app; fixed in `42128c8`; `check` and `e2e` green since.
+- **Review, round 1** (Codex on `42128c8`): two year saves at once could each pass the overlap check the other broke. Fixed in
+  `b022dca`: one save at a time per institution, with a test of two at once.
+- **Review, round 2** (on `b022dca`), all three fixed in the next commit: "+ New division" said whether an institution has a year before
+  it asked whether the person may know; Manual entry missed the year that contains today while nobody is in it yet (January to
+  March 2027), so until April it now asks for the school year; Masters marked no year once the last one was over, now it stays
+  Current.
 
 ### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).

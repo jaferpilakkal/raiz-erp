@@ -65,14 +65,17 @@ export async function createDivisionAction(
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  const [year] = z.uuid().safeParse(institutionId).success ? await openingYears([institutionId], today()) : [];
-  if (!year) return { ok: false, error: { code: "no_year", message: "This institution has no academic year yet." } };
   return guarded(
     "division.manage",
-    newDivisionInput,
-    { ...formToObject(form), institutionId, gradeId, academicYearId: year.id },
+    newDivisionInput.omit({ academicYearId: true }),
+    { ...formToObject(form), institutionId, gradeId },
     (d) => d.institutionId,
-    createDivision,
+    async (actorId, data) => {
+      const [year] = await openingYears([institutionId], today());
+      return year
+        ? createDivision(actorId, { ...data, academicYearId: year.id })
+        : { ok: false, error: { code: "no_year", message: "This institution has no academic year yet." } };
+    },
   );
 }
 

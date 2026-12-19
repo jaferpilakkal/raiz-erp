@@ -324,6 +324,8 @@ test("manual entry reuses the form, is limited to the officer's institutions and
   expect(options.filter((o) => o.startsWith("Raiz"))).toEqual(["Raiz Global"]); // not Raiz Learning Centre
   const name = nextName("Manual");
   await fillForm(page, name, "Raiz Global");
+  // the current year is there beside the one open to parents, so the office says which
+  await page.getByLabel("School year").selectOption({ label: "2027–2028" });
   await sendForm(page, "Confirm and save");
   await expect(page.getByRole("status")).toContainText("Form saved");
   await expect(await rows(page, name)).toContainText(name);
@@ -332,6 +334,7 @@ test("manual entry reuses the form, is limited to the officer's institutions and
   await page.goto("/submissions/new");
   const crafted = nextName("Crafted");
   await fillForm(page, crafted, "Raiz Global");
+  await page.getByLabel("School year").selectOption({ label: "2027–2028" });
   // changed after Review, as a crafted post would be: a change before it is undone by the form's own re-render
   await page.getByRole("button", { name: "Review", exact: true }).click();
   await page.locator('select[name="institutionId"]').evaluate((s: HTMLSelectElement, id) => {

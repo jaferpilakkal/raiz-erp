@@ -2,7 +2,7 @@
 // institution's year of the name picked. The rules are lib/years.ts; `day` is today in the UAE.
 import { asc, inArray, sql } from "drizzle-orm";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
-import { openingYear } from "@/lib/years";
+import { openingYear, yearOn } from "@/lib/years";
 import { db } from "./client";
 import { academicYear } from "./schema";
 
@@ -24,14 +24,12 @@ export async function yearsOf(institutionIds: readonly string[] | null) {
 }
 export type InstitutionYear = Awaited<ReturnType<typeof yearsOf>>[number];
 
-const opening = (years: InstitutionYear[], day: string) =>
+/** One year of each institution: the one `pick` takes from its own. */
+const each = (years: InstitutionYear[], pick: (own: InstitutionYear[]) => InstitutionYear | null) =>
   [...new Set(years.map((y) => y.institutionId))].flatMap(
-    (i) =>
-      openingYear(
-        years.filter((y) => y.institutionId === i),
-        day,
-      ) ?? [],
+    (i) => pick(years.filter((y) => y.institutionId === i)) ?? [],
   );
+const opening = (years: InstitutionYear[], day: string) => each(years, (own) => openingYear(own, day));
 
 /** The year each of these institutions' pages open on: one per institution that has any. */
 export const openingYears = async (institutionIds: readonly string[] | null, day: string) =>
@@ -46,11 +44,12 @@ export async function yearsFromOpening(institutionIds: readonly string[] | null,
 
 /**
  * The years a form may be for, oldest first: the ones ticked open on the parent form. The office's Manual entry has the
- * institution's current year as well, so a child who joins once the form has closed can still be entered.
+ * institution's current year as well, so a child who joins once the form has closed can still be entered, and the one
+ * its pages open on while the current one has no children yet.
  */
 export async function formYears(institutionIds: readonly string[] | null, manual: boolean, day: string) {
   const years = await yearsOf(institutionIds);
-  const also = manual ? opening(years, day) : [];
+  const also = manual ? [...opening(years, day), ...each(years, (own) => yearOn(own, day))] : [];
   return years.filter((y) => y.openOnForm || also.includes(y));
 }
 

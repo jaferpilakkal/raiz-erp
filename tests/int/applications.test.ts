@@ -232,6 +232,7 @@ describe("scope: every list is filtered through the caller's institutions", () =
 
 describe("the school years a form may be for (A8)", () => {
   let place = "";
+  let now = "";
   const options = async (manual = false) =>
     (await admissionOptions(manual ? { institutionIds: [place] } : undefined)).institutions.find((i) => i.id === place);
   const day = (n: number) => new Date(Date.parse(today()) + n * 86_400_000).toISOString().slice(0, 10);
@@ -253,7 +254,7 @@ describe("the school years a form may be for (A8)", () => {
 
   it("closed: not offered to parents and refused on the server; the office still enters a form for the current year", async () => {
     ({ id: place } = await testBooks("APY", null));
-    const now = await yearAt(place, { label: "2096-2097", startDate: day(-100), endDate: day(200) });
+    now = await yearAt(place, { label: "2096-2097", startDate: day(-100), endDate: day(200) });
     expect(await options()).toBeUndefined();
     expect(await send("public_form")).toMatchObject({ ok: false, error: { code: "no_open_year" } });
     expect(await send("public_form", "2096-2097")).toMatchObject({ ok: false, error: { code: "no_open_year" } });
@@ -265,6 +266,10 @@ describe("the school years a form may be for (A8)", () => {
     const next = await yearAt(place, { label: "2097-2098", startDate: day(201), endDate: day(500), openOnForm: true });
     expect((await options())?.years).toEqual(["2097-2098"]);
     expect(await yearOfForm(await send("public_form"))).toBe(next);
+    // the office has the current one too, though nobody is in it yet and the pages open on the next: it says which
+    expect((await options(true))?.years).toEqual(["2096-2097", "2097-2098"]);
+    expect(await send("manual")).toMatchObject({ ok: false, error: { code: "year_required", field: "year" } });
+    expect(await yearOfForm(await send("manual", "2096-2097"))).toBe(now);
     expect(await send("public_form", "2096-2097")).toMatchObject({ ok: false, error: { code: "no_open_year" } });
   });
 

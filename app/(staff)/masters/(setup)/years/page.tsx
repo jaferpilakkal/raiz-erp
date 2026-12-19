@@ -19,7 +19,10 @@ import { DateText } from "@/components/ui/date-text";
 import { formatYear } from "@/lib/format";
 import { yearAfter, yearOn } from "@/lib/years";
 
-/** Each institution's own years (screen 10, ADR-048). Current is the one that contains today: nothing to switch. */
+/**
+ * Each institution's own years (screen 10, ADR-048). Current is the one that contains today, and the last one once they
+ * are all over: nothing to switch.
+ */
 export default async function YearsPage() {
   if (!authorize(await requireUser(), "masters.manage").ok) notFound();
   const [insts, years] = await Promise.all([
@@ -30,9 +33,8 @@ export default async function YearsPage() {
   return insts.map((i) => {
     const own = years.filter((y) => y.institutionId === i.id);
     const now = yearOn(own, day);
-    const started = !!now && now.startDate <= day;
-    const current = started && day <= now.endDate ? now : null;
-    const next = started ? yearAfter(own, now) : now; // before the first year and between two, the one to come
+    const current = now && now.startDate <= day ? now : null;
+    const next = current ? yearAfter(own, current) : now; // before the first year and between two, the one to come
     const title = `Academic years · ${i.name}`;
     return (
       <LockSection

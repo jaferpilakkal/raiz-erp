@@ -452,6 +452,7 @@ describe("carry-over (slice 8, requirements §6 Q5): manual entry with the issue
       institutionId: RLC,
       programId: JUNIOR,
       gradeId: await gradeId("GRADE-7"),
+      year: "2027-2028",
       admissionType: "new",
       siblingClaimed: "no",
       studentName: `${TAG} Carried Over`,

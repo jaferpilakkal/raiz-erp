@@ -2,7 +2,8 @@
 
 The first of the six stages of `docs/audits/data-relations-2026-12.md` §11. It changes Admission, Fee collection, Accounts
 and HR, which are live with test data only, before real data goes in. Sixteen small pull requests, one branch
-`claude/s1-<name>` each, into `main`, one after the other. Nothing is built before the owner approves this plan.
+`claude/s1-<name>` each, into `main`, one after the other. **Approved by the owner on 19 December 2026** (Q34: "Approve with
+corrections"), the clearing of the test data included; the three corrections are in.
 
 Sources: the fixed list `docs/audits/agreed-2026-12.md` (43 lines, 28 of them in this stage), the audit's §10.4, §10.5 and §11
 (46 DR items in this stage), ADR-048 and ADR-049, `docs/remaining-portals.md` §2.3 and §2.5, and the four drawings approved on
@@ -11,7 +12,9 @@ name its lines (A1 … E7) and items (DR-…); their full text is in those two a
 
 **Goal.** Each institution keeps its own years, programs, areas, number series and settings, and changing one never touches
 the other. A staff member is one person with one employment at a time, and the history stays. Accounts has the new Add menu
-and shows income and expenses with VAT. Every built screen again matches its approved drawing.
+and shows income and expenses with VAT. Every built screen again matches its approved drawing, but for two places that come
+later, as agreed: the Next grade box on screen 10 (A4, stage 5), and leave entered on H6 for a teacher whom the other
+institution employs (B8, stage 2).
 
 ## What the owner will notice, in order
 
@@ -52,8 +55,10 @@ payments included, and a payment refuses any change (ADR-026). So:
 
 - **Asked of the owner with this plan: clear the test data once, after PR 1 and before PR 2**, with the wipe script that go-live
   uses (`scripts/ops/wipe-test-data.ts`, `docs/runbooks/go-live.md` B9). The owner runs it in their own terminal with an
-  agent beside them. It deletes the test children, their forms, fees, receipts and files, the practice entries in Accounts and
-  any test staff records. It keeps the logins, the fee tables, the accounts list, HR's lists and the settings. There is no
+  agent beside them. It deletes the test children, their forms, fees, receipts and files; in Accounts each institution's start
+  date, opening balances, every entry, the closed days and months, and the people, suppliers and directors named there; in HR the
+  test staff records with their leave and salaries, and the one-time start. Accounts and HR are then set up again. It keeps the
+  logins, the fee tables, the divisions, the accounts list, HR's lists and the settings. There is no
   backup of production yet (go-live step B7), so what is cleared is gone.
 - **Until PR 5 is live nobody enters anything on the live site**; the agent says when. Then the agent enters a fresh
   fictional set for trying the portals. This is also the first rehearsal of the go-live wipe.
@@ -358,7 +363,8 @@ Migration `s1_moves` (the fourth reason for leaving). **Test data:** nothing cha
 - [ ] **10.6 A start date inside a closed month is refused** (DR-35). Files: `lib/workflows/hr/staff.ts`, `lib/db/hr/salaries.ts`. Test:
   `tests/int/hr-salaries.test.ts`.
 - [ ] **10.7 The appraisal, leave and holiday year** (DR-55) is the employer's academic year, from its dates. Files:
-  `lib/hr/days.ts`, `lib/workflows/hr/appraisals.ts`, `lib/db/hr/leave.ts`, `lib/db/hr/appraisals.ts`. Test:
+  `lib/hr/days.ts`, `lib/workflows/hr/appraisals.ts`, `lib/db/hr/leave.ts`, `lib/db/hr/appraisals.ts`, `lib/validators/hr.ts`,
+  `app/(staff)/hr/leave/page.tsx`, `app/(staff)/hr/setup/page.tsx`, `app/(staff)/hr/staff/[id]/page.tsx`. Test:
   `lib/hr/__tests__/days.test.ts`, `tests/int/hr-appraisals.test.ts`.
 - [ ] **10.8 A last salary below zero is booked** (DR-62), as money the person owes, in the employer's books; before the books start it stays
   listed in HR. Files: `lib/workflows/hr/finalize.ts`, `lib/workflows/books/people.ts`,
@@ -522,8 +528,10 @@ Handover is 3 January 2027: 15 days from 19 December.
 | Things only the client has | HR's bank file and sample staff file, the real opening balances, the email account | Ask for all of them now; none stops this stage |
 | Waiting for a yes | Each day this plan waits is a day off the end | One approval for the whole stage, the clearing of test data included |
 
-**If the days run short**, PRs 9, 12, 13 and 14 can follow after go-live without touching real data: the books post the same lines before
-and after them. PRs 1 to 8, 10, 11, 15 and 16 should be in before real data. Moving any is the owner's decision; this plan moves none.
+**If the days run short**, PRs 9, 13 and 14, and PR 12 without its task 12.5, can follow after go-live without touching real data: the
+books post the same lines before and after them. Task 12.5 must be in before the real opening balances are entered, because a name
+typed there could put a debt on the wrong person. PRs 1 to 8, 10, 11, 15 and 16 should be in before real data too. Moving any is the
+owner's decision; this plan moves none.
 
 ## The count
 Made by script on 19 December 2026, from the list's two tables, the audit's §11 and the checkboxes above. **No misses.**

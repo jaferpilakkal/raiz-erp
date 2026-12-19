@@ -48,6 +48,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   step that prefixes the sheets' receipt numbers; it names the runbook and ADR-027 now, and every PR updates the runbooks and ADRs
   it changes. Three rounds, so no fourth was asked for (workflow §10): the owner decides.
 - **To `docs/deferred-items.md`**: a separate database login for the app; discount, VAT rate and mailbox per institution.
+- **The owner's check and yes (19 Dec, 17:17 UAE)**: the owner's session read the plan (`86a72e0`) against the agreed list, the audit, the
+  four drawings and the code: no line or item without a task, none against a line; three sentences around the tasks were wrong (what may
+  wait, what the clearing deletes, "every screen matches") and task 10.7 lacked four files. The owner: "Approve with corrections" (Q34 A).
+  Corrected in the commit that carries this line; then out of draft, the last `@codex review` and `approved`.
 
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
 - **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match

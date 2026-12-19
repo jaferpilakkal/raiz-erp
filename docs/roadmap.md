@@ -362,7 +362,7 @@ every login belongs to a staff record; nobody sees a salary they may not see; th
 drawing's own month, kept every later task simple; pictures of every screen beside the drawing found what no test could (a
 jumbled form on one role's screen); a check must use the value that is saved, not the form's own field.
 
-## Stage 1 — The built portals put right before real data  (the audit's work order, stage 1; plan: `docs/plans/stage-1.md`, awaiting the owner's approval)
+## Stage 1 — The built portals put right before real data  (the audit's work order, stage 1; plan: `docs/plans/stage-1.md`, approved by the owner on 19 Dec 2026)
 **Objective.** Each institution keeps its own years, programs, grades, areas, number formats and documents (ADR-048); a
 staff member is one person with one employment at a time (ADR-049); money around the books' start and at the edges of
 Fee collection and HR lands where it belongs; Accounts' Add menu and VAT as v1.2 draws them; the database refuses what

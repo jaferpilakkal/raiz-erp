@@ -1,18 +1,18 @@
 // Screen 12: Change status and the student record. M8 brought the photo, which the ID card and the letter print.
 import { createHash } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { studentsExport } from "@/lib/applications/export";
 import { renderList, type ExportFormat } from "@/lib/export";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
-import { area, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
+import { academicYear, area, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import type { StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
-import { billedMonths, monthsTo } from "@/lib/fees/terms";
+import { billedMonths, bitsOf, joinTicks, monthName, monthsTo } from "@/lib/fees/terms";
 import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
 import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
@@ -20,7 +20,7 @@ import type { ChangeStatusInput, RecordSave, RecordSection } from "@/lib/validat
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
 import { pgError } from "./form";
-import { ENROLMENT_MOVES, fromsOf } from "./transitions";
+import { ENROLMENT_MOVES, fromsOf, STUDENT_MOVES } from "./transitions";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 export type StudentResult =
@@ -88,6 +88,16 @@ export async function saveStudentDocuments(
   return { ok: true };
 }
 
+/** A frozen plan, locked, with the year it keeps; null for one that is not frozen. */
+async function lockPlan(tx: Tx, feePlanId: string) {
+  const [fp] = await tx
+    .select({ frozenAt: feePlan.frozenAt, ...keptYearColumns })
+    .from(feePlan)
+    .where(eq(feePlan.id, feePlanId))
+    .for("update");
+  return fp?.frozenAt ? keptYear(fp) : null;
+}
+
 /**
  * A withdrawal's fee effect (plan M13, decision 10): every monthly and tuition row of the frozen plan loses the months
  * after the effective date's month (that month is still charged; one-time rows stay), the plan's version moves, one
@@ -101,19 +111,17 @@ async function untickAfter(
   date: string,
   reason: string | null,
 ) {
-  const [fp] = await tx
-    .select({ frozenAt: feePlan.frozenAt, ...keptYearColumns })
-    .from(feePlan)
-    .where(eq(feePlan.id, e.feePlanId))
-    .for("update");
-  if (!fp?.frozenAt) return;
-  const year = keptYear(fp);
+  const year = await lockPlan(tx, e.feePlanId);
+  if (!year) return;
   const keep = monthsTo(date, year.startDate);
   // in the last billed month or later every month is still charged: nothing to untick, so no version, note or letter
   if (!(billedMonths(year.termMonths) & ~keep)) return;
   await tx
     .update(feePlanLine)
-    .set({ monthMask: sql`${feePlanLine.monthMask} & ${keep}` })
+    .set({
+      monthMask: sql`${feePlanLine.monthMask} & ${keep}`,
+      untickedMask: sql`${feePlanLine.monthMask} & ${~keep}`, // what was taken off, for a return in the same year
+    })
     .where(and(eq(feePlanLine.feePlanId, e.feePlanId), sql`${feePlanLine.chargeBasis} <> 'one_time'`));
   const month = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const what = keep === 0 ? "all months unticked" : `months after ${month} unticked`;
@@ -121,31 +129,97 @@ async function untickAfter(
 }
 
 /**
+ * A return's fee effect (C3, the owner's Q8): the months the withdrawal took off are charged again from the month of
+ * return on, with each line's own figures; a month unticked by hand stays off. Payments, refunds and credit notes stay
+ * as they are. Then as a withdrawal: the version, one note, and the letter, re-priced whatever was paid.
+ */
+async function tickFrom(
+  tx: Tx,
+  actorId: string,
+  e: { id: string; feePlanId: string },
+  date: string,
+  reason: string | null,
+) {
+  const year = await lockPlan(tx, e.feePlanId);
+  if (!year) return;
+  const { mask } = joinTicks(date, year);
+  const off = and(eq(feePlanLine.feePlanId, e.feePlanId), isNotNull(feePlanLine.untickedMask));
+  const [{ again }] = await tx
+    .select({ again: sql<number>`coalesce(bit_or(${feePlanLine.untickedMask} & ${mask}), 0)::int` })
+    .from(feePlanLine)
+    .where(off);
+  await tx
+    .update(feePlanLine)
+    .set({
+      monthMask: sql`${feePlanLine.monthMask} | (${feePlanLine.untickedMask} & ${mask})`,
+      untickedMask: null,
+    })
+    .where(off);
+  if (!again) return; // back after the last charged month, or nothing was taken off: no version, note or letter
+  const first = monthName(bitsOf(again)[0]!, year.startDate);
+  await recordPlanChange(
+    tx,
+    actorId,
+    e,
+    `Back from ${formatDate(date)}: months from ${first} ticked again`,
+    reason,
+    "return",
+  );
+}
+
+/** Why a day of return cannot be, or null: a child comes back between the day they left and the year's last day. */
+async function badReturnDay(tx: Tx, id: string, date: string) {
+  const [e] = await tx
+    .select({ leftOn: enrolment.statusEffectiveDate, lastDay: academicYear.endDate })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(and(eq(enrolment.id, id), eq(enrolment.status, "withdrawn")));
+  if (!e) return null; // the update below says what is wrong
+  if (date < e.leftOn!) return `They left on ${formatDate(e.leftOn!)}. Choose that day or a later one.`;
+  if (date > e.lastDay)
+    return `This school year ends on ${formatDate(e.lastDay)}. For the next year the parent fills in a new form.`;
+  return null;
+}
+
+/**
  * Change status (screen 12, data-model §4): one UPDATE … WHERE version and status allow it, so a double click or a
- * stale page cannot apply twice. Withdrawn takes the student with it and unticks the plan's months after its date (a withdrawal refreshes the letter).
+ * stale page cannot apply twice. Withdrawn takes the student with it and unticks the plan's months after its date (a
+ * withdrawal refreshes the letter). Approved is a withdrawn child back in the same year (C3): the same enrolment,
+ * number and fee plan, its division given up, the student Active again and the months ticked from its date.
  */
 export async function changeStatus(actorId: string, input: ChangeStatusInput): Promise<StudentResult> {
   const { id, version, status: to, effectiveDate, reason } = input;
+  const back = to === "approved";
   return withActor(actorId, "change_status", async (tx) => {
-    const [moved] = await tx
-      .update(enrolment)
-      .set({
-        status: to,
-        statusReason: reason,
-        statusEffectiveDate: effectiveDate,
-        version: sql`${enrolment.version} + 1`,
-      })
-      .where(
-        and(
-          eq(enrolment.id, id),
-          eq(enrolment.version, version),
-          inArray(enrolment.status, fromsOf(ENROLMENT_MOVES, to)),
-        ),
-      )
-      .returning({
-        studentId: enrolment.studentId,
-        feePlanId: enrolment.feePlanId,
-      });
+    const badDay = back ? await badReturnDay(tx, id, effectiveDate) : null;
+    if (badDay) return fail("invalid", badDay, { effectiveDate: badDay });
+    let moved: { studentId: string; feePlanId: string } | undefined;
+    try {
+      // savepoint: the database's refusal of a child in two years at once must leave the transaction usable
+      [moved] = await tx.transaction((sp) =>
+        sp
+          .update(enrolment)
+          .set({
+            status: to,
+            statusReason: reason,
+            statusEffectiveDate: effectiveDate,
+            ...(back && { divisionId: null, allocatedBy: null, allocatedAt: null }),
+            version: sql`${enrolment.version} + 1`,
+          })
+          .where(
+            and(
+              eq(enrolment.id, id),
+              eq(enrolment.version, version),
+              // an Enrolled child is Approved again only by a grade correction (ADR-023)
+              back ? eq(enrolment.status, "withdrawn") : inArray(enrolment.status, fromsOf(ENROLMENT_MOVES, to)),
+            ),
+          )
+          .returning({ studentId: enrolment.studentId, feePlanId: enrolment.feePlanId }),
+      );
+    } catch (err) {
+      if (pgError(err).constraint !== "enrolment_no_overlap") throw err;
+      return fail("two_years", "This child is already placed for the same time in another school year.");
+    }
     if (moved) {
       // shortcut: one enrolment per student in Phase 1, so nothing else keeps them active; revisit with promotion
       if (to === "withdrawn")
@@ -154,6 +228,13 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
           .set({ status: "withdrawn" })
           .where(and(eq(student.id, moved.studentId), eq(student.status, "active")));
       if (to === "withdrawn") await untickAfter(tx, actorId, { id, ...moved }, effectiveDate, reason);
+      if (back) {
+        await tx
+          .update(student)
+          .set({ status: "active" })
+          .where(and(eq(student.id, moved.studentId), inArray(student.status, fromsOf(STUDENT_MOVES, "active"))));
+        await tickFrom(tx, actorId, { id, ...moved }, effectiveDate, reason);
+      }
       return { ok: true } as const;
     }
     const [cur] = await tx

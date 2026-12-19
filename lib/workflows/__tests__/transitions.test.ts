@@ -25,6 +25,7 @@ const ALLOWED = {
     "enrolled>approved", // a grade correction only (ADR-023), never a status choice
     "enrolled>completed",
     "enrolled>withdrawn",
+    "withdrawn>approved", // back in the same year (C3)
   ],
   student: ["active>withdrawn", "active>alumni", "withdrawn>active"],
 };
@@ -53,7 +54,7 @@ describe("state machines (data-model §4), every pair", () => {
     expect(fromsOf(APPLICATION_MOVES, "submitted")).toEqual(["needs_info"]);
     expect(fromsOf(APPLICATION_MOVES, "rejected").sort()).toEqual(["needs_info", "submitted"]);
     expect(fromsOf(ENROLMENT_MOVES, "enrolled")).toEqual(["approved"]);
-    expect(fromsOf(ENROLMENT_MOVES, "approved")).toEqual(["enrolled"]);
+    expect(fromsOf(ENROLMENT_MOVES, "approved").sort()).toEqual(["enrolled", "withdrawn"]);
   });
 
   it("open forms are the ones that can still be decided", () => {
@@ -62,10 +63,10 @@ describe("state machines (data-model §4), every pair", () => {
 });
 
 describe("Change status (screen 12)", () => {
-  it("offers only the moves a person makes: never Enrolled (allocation) or Approved (approval)", () => {
+  it("offers only the moves a person makes: never Enrolled (allocation), Approved only to a child who left (C3)", () => {
     expect(statusChoices("approved")).toEqual(["withdrawn"]);
     expect(statusChoices("enrolled")).toEqual(["completed", "withdrawn"]);
     expect(statusChoices("completed")).toEqual([]);
-    expect(statusChoices("withdrawn")).toEqual([]);
+    expect(statusChoices("withdrawn")).toEqual(["approved"]);
   });
 });

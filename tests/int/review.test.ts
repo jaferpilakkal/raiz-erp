@@ -155,6 +155,17 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
     try {
       const i = await submit({ admissionType: "re_registration", claimedAdmissionNo: AISHA });
       expect(await confirm(i, AISHA)).toMatchObject({ ok: false, error: { code: "already_enrolled" } });
+      // a child who left this year comes back on the Students page, not on a second form (C3)
+      await db()
+        .update(enrolment)
+        .set({ status: "withdrawn", statusReason: "Moved away", statusEffectiveDate: "2027-10-20" })
+        .where(and(eq(enrolment.studentId, aisha.id), eq(enrolment.academicYearId, YEAR)));
+      const message = async (id: string) => {
+        const r = await confirm(id, AISHA);
+        return r.ok ? "" : r.error.message;
+      };
+      expect(await message(i)).toMatch(/left this year\. .* on the Students page/);
+      expect(await message(await submit())).toMatch(/needs a new number\. .* on the Students page/);
     } finally {
       await db()
         .delete(enrolment)

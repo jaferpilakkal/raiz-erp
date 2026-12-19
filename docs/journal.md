@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).
+- **Branch**: `claude/s1-return`, from `claude/s1-fees`.
+- **Built**: migration `s1_return`. Screen 12's Change status brings a withdrawn child back in the same year: the same
+  enrolment, admission number and fee plan, Approved and waiting for a division again, the student Active. It asks the day of
+  return. A withdrawal now keeps which months it took off each fee line; the return charges them again from its month, so a
+  month the office had unticked by hand stays off. Refunds and credit notes stay. The letter gets a new version with the fees as they are
+  now. A form with the number of a child who left this year says to bring them back on the Students page.
+- **Data**: nothing changes.
+- **Tests**: out in October and back in January, with a refund between, leaves three months owed and money held = receipts −
+  refunds (`withdrawal.test.ts`); the letter's version and the division given again (`students.test.ts`); who may
+  (`student-actions.test.ts`); the form's message (`review.test.ts`); the screen (`students.spec.ts`).
+
 ### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).
 - **Branch**: `claude/s1-fees`, from `claude/s1-numbers`.

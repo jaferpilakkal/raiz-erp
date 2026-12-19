@@ -341,6 +341,10 @@ async function Opened({
                       ["Needs info", ["Approved", "Rejected"]],
                       ["Approved", ["Enrolled (by allocation)", "Withdrawn"]],
                       ["Enrolled", ["Completed", "Withdrawn"]],
+                      [
+                        "Withdrawn",
+                        ["Approved (comes back in the same year, on the same fees; a division is given again)"],
+                      ],
                     ]}
                   />
                 </div>
@@ -410,7 +414,7 @@ async function Opened({
                       ))}
                     </Select>
                   </Field>
-                  <Field label="Effective date" required>
+                  <Field label={o.enrolment.status === "withdrawn" ? "Day of return" : "Effective date"} required>
                     <DateField name="effectiveDate" defaultValue={today()} required />
                   </Field>
                   <Field label="Reason">

@@ -330,14 +330,14 @@ Migration `s1_refund_request`. **Test data:** each refund request gets its enrol
 - [x] **8.5 A child is not its own sibling** (DR-50). Files: `lib/workflows/review.ts`. Test: `tests/int/review.test.ts`.
 
 ### PR 9 · Back in the same year (`claude/s1-return`)
-Migration `s1_return` (one more reason for a letter's new version). **Test data:** nothing changes.
+Migration `s1_return` (one more reason for a letter's new version, and the months a withdrawal took off each fee line). **Test data:** nothing changes.
 
-- [ ] **9.1 Withdrawn → Approved** (C3; DR-30). The same enrolment, number and fee plan; the months the withdrawal unticked are ticked again
+- [x] **9.1 Withdrawn → Approved** (C3; DR-30). The same enrolment, number and fee plan; the months the withdrawal unticked are ticked again
   from the month of return; refunds made stay; the person is Active; the letter gets a new version. Files:
   `lib/workflows/transitions.ts`, `lib/workflows/students.ts`, `lib/documents/refresh.ts`. Test:
   `lib/workflows/__tests__/transitions.test.ts`; `tests/int/withdrawal.test.ts`, out in October, back in January: 3 months
   owed again, and money held = receipts − refunds.
-- [ ] **9.2 On the screens** (C3; DR-30). Screen 12's Change status asks the day of return; the child waits for a division again; the form's
+- [x] **9.2 On the screens** (C3; DR-30). Screen 12's Change status asks the day of return; the child waits for a division again; the form's
   "this child has a number" message points there. Files: `app/(staff)/students/page.tsx`, `lib/validators/students.ts`,
   `lib/workflows/review.ts`. Test: `tests/int/student-actions.test.ts`, `tests/e2e/students.spec.ts`.
 

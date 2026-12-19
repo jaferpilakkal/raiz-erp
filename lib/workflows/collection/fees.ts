@@ -9,7 +9,7 @@ import { loadPlan } from "@/lib/db/fee-plan";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { discount, enrolment, feeChangeNote, feePlan, feePlanLine, payment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { refreshDocuments } from "@/lib/documents/refresh";
+import { refreshDocuments, type RefreshReason } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
 import { billedMonths, joinTicks } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
@@ -87,7 +87,7 @@ export async function noteFeeChange(
 }
 
 /**
- * Version + 1, the note and the letter: the end of every change to a frozen plan (F2's saves, a withdrawal). The caller
+ * Version + 1, the note and the letter: the end of every change to a frozen plan (F2's saves, a withdrawal, a return). The caller
  * holds the enrolment and then the plan locked (the order collectPayment takes).
  */
 export async function recordPlanChange(
@@ -96,6 +96,7 @@ export async function recordPlanChange(
   e: { id: string; feePlanId: string },
   summary: string,
   reason: string | null,
+  refresh: RefreshReason = "change",
 ) {
   const [{ version }] = await tx
     .update(feePlan)
@@ -103,7 +104,7 @@ export async function recordPlanChange(
     .where(eq(feePlan.id, e.feePlanId))
     .returning({ version: feePlan.version });
   await noteFeeChange(tx, actorId, { enrolmentId: e.id, version, summary, reason });
-  await refreshDocuments(tx, e.id); // decision 8: before the first payment this re-prices the letter, after it the letter keeps its fees
+  await refreshDocuments(tx, e.id, refresh); // decision 8: before the first payment this re-prices the letter, after it the letter keeps its fees
   return version;
 }
 

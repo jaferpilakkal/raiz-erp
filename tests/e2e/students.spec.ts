@@ -49,13 +49,20 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await box.getByLabel("Reason").fill("Family moved abroad");
   await box.getByRole("button", { name: "Update status" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Status updated." })).toBeVisible(); // read from the toast
-  await expect(box).toContainText("Withdrawn: no further status change for this year.");
   await expect(row(page, name)).toContainText("Withdrawn");
   await expect(row(page, name).getByText("Withdrawn")).toHaveCount(2); // enrolment and student
 
-  await page.goto(`/applications/${formId}/letter`); // M13: no payment yet, so the withdrawal re-issues the letter
-  await expect(page.getByTestId("letter-version")).toHaveText("v2");
-  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(2); // v1 is kept
+  // back in the same year (C3): the day of return is asked; then Approved again, waiting for a division
+  await expect(box.getByLabel("New status").locator("option")).toHaveText(["Approved"]);
+  await expect(box.getByLabel("Day of return")).toHaveValue(today);
+  await box.getByRole("button", { name: "Update status" }).click();
+  await expect(box.getByLabel("New status").locator("option")).toHaveText(["Withdrawn"]);
+  await expect(row(page, name)).toContainText("Approved");
+  await expect(row(page, name)).toContainText("Active");
+
+  await page.goto(`/applications/${formId}/letter`); // no payment yet: the withdrawal re-issued the letter, and the return did
+  await expect(page.getByTestId("letter-version")).toHaveText("v3");
+  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(3); // all are kept
 
   const csv = await page.request.get(`/api/students/export?status=all&q=${encodeURIComponent(name)}`);
   expect(csv.status()).toBe(200);

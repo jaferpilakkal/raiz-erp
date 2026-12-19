@@ -194,8 +194,46 @@ describe("changeStatus (screen 12, data-model §4)", () => {
 
     expect(await withdraw(e)).toEqual({ ok: true });
     const w = await enrolmentRow(e.id);
-    expect(code(await withdraw(w, "Twice"))).toBe("not_allowed"); // Withdrawn is final
+    expect(code(await withdraw(w, "Twice"))).toBe("not_allowed");
     expect((await enrolmentRow(e.id)).statusReason).toBe("Family moved abroad");
+  });
+
+  it("back in the same year: the same enrolment is Approved and waits for a division, with a new letter (C3)", async () => {
+    const e = await enrolledEnrolment();
+    const letters = async () => (await documents(e.id)).filter((d) => d.kind === "admission_letter");
+    expect(await withdraw(e)).toEqual({ ok: true });
+    const left = await enrolmentRow(e.id);
+    const back = { id: e.id, version: left.version, status: "approved" as const, effectiveDate: "2027-04-05" };
+    expect(await changeStatus(OFFICER, { ...back, reason: null })).toEqual({ ok: true });
+    expect(await enrolmentRow(e.id)).toMatchObject({
+      status: "approved",
+      statusEffectiveDate: "2027-04-05",
+      divisionId: null,
+      allocatedBy: null,
+      allocatedAt: null,
+      feePlanId: e.feePlanId,
+      applicationId: e.applicationId,
+      version: left.version + 1,
+    });
+    expect(await studentRow(e.studentId)).toMatchObject({ status: "active", admissionNo: e.no });
+    const all = await letters();
+    expect(all.map((d) => [d.version, d.reason])).toEqual([
+      [1, "approval"],
+      [2, "change"],
+      [3, "return"],
+    ]);
+    // away before the year began and back in April: every month is charged again, so the fees are the first letter's
+    expect((all[2].snapshot as LetterSnapshot).fees).toEqual((all[0].snapshot as LetterSnapshot).fees);
+    expect(code(await changeStatus(OFFICER, { ...back, reason: null }))).toBe("stale"); // a double click
+
+    const r = await allocateDivision(COORD, { divisionId: e.divisionId!, enrolment: [e.id] });
+    expect(r.ok).toBe(true);
+    expect((await enrolmentRow(e.id)).status).toBe("enrolled");
+    const again = { ...back, version: (await enrolmentRow(e.id)).version, reason: null };
+    expect(await changeStatus(OFFICER, again)).toMatchObject({
+      ok: false,
+      error: { code: "not_allowed", message: "An Enrolled student cannot move to Approved." },
+    });
   });
 
   it("a withdrawn student is no longer an elder sibling for the 10%", async () => {

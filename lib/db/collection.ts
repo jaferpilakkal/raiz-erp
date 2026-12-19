@@ -645,7 +645,7 @@ export function noteLines(n: { summary: string; note: string | null }): { title:
     const i = parts.findIndex((p) => /^Term \d/.test(p)); // the reason goes before the term figures
     parts.splice(i < 0 ? parts.length : i, 0, `reason: ${n.note}`);
   }
-  if (/^(Withdrawn|Corrected)/.test(n.summary)) return { title: parts[0]!, notes: parts.slice(1) };
+  if (/^(Withdrawn|Back|Corrected)/.test(n.summary)) return { title: parts[0]!, notes: parts.slice(1) };
   return { title: `unlocked ${n.summary.startsWith("officer discount") ? "discounts" : "fee lines"}`, notes: parts };
 }
 

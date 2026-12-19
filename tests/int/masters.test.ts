@@ -109,7 +109,7 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
   for (const [inst, name, reg, books, uniform, tNew, termsNew, tRereg, termsRereg] of SHEET) {
     it(`${inst} ${name}: new and re-registration`, async () => {
       const at = inst === "RZG" ? RZG : RLC;
-      const structure = await loadFeeStructure(at, yearOf(at), await gradeId(name));
+      const structure = await loadFeeStructure(at, yearOf(at), await gradeId(name, at));
       const fresh = computeFeePlan({ year: aprilYear, structure, admissionType: "new", transport: null });
       expect(fresh.letter.slice(0, 3).map((l) => `${l.label} ${l.value}`)).toEqual([
         `Registration fee ${reg}`,

@@ -24,7 +24,7 @@ import {
   setSiblingVerdict,
 } from "@/lib/workflows/review";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
-import { areaId, YEAR, YEAR_RZG } from "./forms";
+import { areaId, gradeId, YEAR, YEAR_RZG } from "./forms";
 import { authUserFor } from "./users";
 
 // Seed (supabase/seed.sql): institutions, the current year, officers, and the fictional carried-over pupils.
@@ -222,11 +222,17 @@ describe("forms of two years (A8, audit §10.4 item 15)", () => {
     ];
     await pupil(id, undefined, years[1]); // the year that contains today has a child, so the pages open on it
     const like = await row(await submit());
+    const [own] = await db()
+      .select({ gradeId: grade.id, programId: grade.programId })
+      .from(grade)
+      .where(eq(grade.id, await gradeId("GRADE-7", id)));
+    const there = { ...own, areaId: await areaId("Baniyas", id) };
     const add = (year: number, over: Partial<typeof application.$inferInsert> = {}) =>
       db()
         .insert(application)
         .values({
           ...like,
+          ...there,
           id: crypto.randomUUID(),
           reference: `${TAG}-${crypto.randomUUID()}`,
           institutionId: id,
@@ -516,7 +522,7 @@ describe("new constraints (standards §3)", () => {
         .insert(enrolment)
         .values({
           studentId: await omarId(),
-          academicYearId: YEAR,
+          academicYearId: YEAR_RZG,
           institutionId: rzg.id,
           programId: JUNIOR,
           gradeId: grade3,

@@ -170,14 +170,15 @@ describe("turning a lock switch on records who unlocked", () => {
     expect(await unlockAction("application", "fees", form)).toEqual({ ok: true });
     as(ADMIN, "super_admin");
     expect(await unlockAction("masters", "fees", RLC, YEAR)).toEqual({ ok: true });
-    expect(await unlockAction("masters", "programs")).toEqual({ ok: true });
+    expect(await unlockAction("masters", "programs")).toMatchObject({ ok: false }); // each institution has its own
+    expect(await unlockAction("masters", "programs", RLC)).toEqual({ ok: true });
     expect(await events(divisionId)).toMatchObject([{ actorUserId: COORD, record: "division", section: "division" }]);
     const onEnrolment = await events(enrolmentId); // no order asked for, so compared as a set
     expect(onEnrolment.every((e) => e.actorUserId === COORD && e.record === "enrolment")).toBe(true);
     expect(onEnrolment.map((e) => e.section).sort()).toEqual(["documents", "photo"]);
     expect((await events(RLC)).at(-1)).toMatchObject({ record: "masters", section: "fees", academicYearId: YEAR });
     const lists = await db().select().from(unlockEvent).where(eq(unlockEvent.section, "programs"));
-    expect(lists.at(-1)).toMatchObject({ actorUserId: ADMIN, record: "masters", recordId: null });
+    expect(lists.at(-1)).toMatchObject({ actorUserId: ADMIN, record: "masters", recordId: RLC });
   });
 
   it("the table is append-only and every scoped row names its record", async () => {

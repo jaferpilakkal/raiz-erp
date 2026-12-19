@@ -557,7 +557,7 @@ describe("plan integrity in the database (data-model, ADR-017)", () => {
     // a plan of Raiz Global for this year: the enrolment (Raiz Learning Centre) may not point at it
     const [other] = await db()
       .insert(feePlan)
-      .values({ institutionId: RZG, academicYearId: YEAR_RZG, gradeId: e.gradeId, admissionType: "new" })
+      .values({ institutionId: RZG, academicYearId: YEAR_RZG, gradeId: await gradeId("KG-1"), admissionType: "new" })
       .returning();
     try {
       expect(await broken(db().update(enrolment).set({ feePlanId: other.id }).where(eq(enrolment.id, e.id)))).toBe(

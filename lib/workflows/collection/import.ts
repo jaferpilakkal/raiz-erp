@@ -159,12 +159,19 @@ export async function importPayments(
         .for("update");
     }
     const byNo = new Map(found.map((f) => [f.admissionNo, f]));
+    // a child who moved may have a year of this name at each institution: the file does not say which one was paid
+    const twice = new Set(found.filter((f) => byNo.get(f.admissionNo) !== f).map((f) => f.admissionNo));
     const perStudent = new Map<string, typeof good>();
     for (const r of good) {
       if (dup.has(r.line)) continue;
       const s = byNo.get(r.admissionNo);
       if (!s) refuse(r.line, `No student has admission number ${r.admissionNo}.`);
       else if (!s.id) refuse(r.line, `${r.admissionNo} has no ${opts.year} enrolment.`);
+      else if (twice.has(r.admissionNo))
+        refuse(
+          r.line,
+          `${r.admissionNo} has a ${opts.year} enrolment at each institution: the row does not say which.`,
+        );
       else if (!s.frozenAt) refuse(r.line, `${r.admissionNo}'s fee plan is not frozen yet, so it has no fees to pay.`);
       else perStudent.set(r.admissionNo, [...(perStudent.get(r.admissionNo) ?? []), r]);
     }

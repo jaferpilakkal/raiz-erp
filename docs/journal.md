@@ -43,7 +43,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review, round 2** (on `b022dca`), all three fixed in the next commit: "+ New division" said whether an institution has a year before
   it asked whether the person may know; Manual entry missed the year that contains today while nobody is in it yet (January to
   March 2027), so until April it now asks for the school year; Masters marked no year once the last one was over, now it stays
-  Current.
+  Current. `d4ee2b8`.
+- **Review, round 3** (on `d4ee2b8`): the go-live import, for a child with a year of the same name at each institution, took one of the
+  two at random. Fixed in the next commit: such a row is refused by name. Three rounds (workflow §10): the owner is asked before a
+  fourth.
 
 ### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).

@@ -462,3 +462,22 @@ schedules: the desktop app's Scheduled list and claude.ai/code/routines. The run
 weekly limit pauses them until it resets. The app's setting "Auto-archive sessions when their pull request closes"
 stays off (since 28 Nov 2026): on, it stopped every run whose PR merged, before the steps after the merge. The PC stays
 plugged in: on battery it sleeps while a run waits.
+
+## 12. Staged work: plan, audit, agent approval, build (ADR-051)
+The audit's stages 2 to 6 (`docs/audits/data-relations-2026-12.md` §11) each go through the same four steps, started
+by the autopilot or an app session once the stage before is live (every PR merged, its `db-push` applied, its live
+check passed). The owner is not asked to approve a plan (the owner, 20 Dec 2026).
+1. **Plan.** One session writes `docs/plans/stage-<n>.md` (the stage-1 form: small PRs in order, every task with its
+   agreed line or DR, its files and its test; what happens to the data per PR). It opens a docs-only PR.
+2. **Audit.** A *different* session, which did not write the plan and starts fresh, checks it against
+   `docs/audits/agreed-2026-12.md`, the stage's DRs, the approved drawings and the ADRs: every agreed line and DR of
+   the stage has a task, every task names a line or DR, no task goes against one, nothing deferred
+   (`docs/deferred-items.md`) is built. It counts both ways by script and writes its result in the plan PR.
+3. **Approval.** A third agent, the *approver*, which wrote neither, reads the plan and the audit and decides:
+   approve, or send back with the findings. The plan is fixed and re-audited until the approver approves. The approver
+   adds `approved` to the plan PR only when the audit is clean and Codex has no open finding; the plan then merges.
+4. **Build.** PR by PR as stage 1: tests first, CI, Codex, `approved`, merge, `db-push`, live check, records.
+**What the approver may not decide** (these still wait for the owner, §3 and §11): a business decision or a change to
+what is agreed, anything that contradicts a line of the agreed list, secrets, deleting or rewriting data,
+weakening a security control, money. A plan that needs one stops there with one WhatsApp line. Three audit rounds
+without a clean result is a stop (§11). The three agents are never the same session.

@@ -1596,3 +1596,7 @@ of a year would share their tuition anew and change terms already paid.
 
 **Consequences.** Every golden figure is unchanged. The month columns, ticks and the Month picker follow the year, whatever its length.
 A third term's share stays what the first two leave of 30 / 40 / 30, however many months each has.
+
+## ADR-051 — Stages 2 to 6: plan, independent audit, agent approval, build
+
+**Date:** 20 Dec 2026 (the owner). **Decision.** Each remaining stage of the data audit is planned in a plan file, checked against the agreed list by a different session, and approved by a third agent, not by the owner; then built. **Why.** Stage 1 needed the owner's yes (Q34) and the checking was done by the planning session and Codex; the owner wants the autopilot to run the later stages by itself. **Consequences.** The checking is separated from the writing (the auditor and the approver wrote nothing of the plan). What is agreed with the client, and the limits of §3, still wait for the owner. See `docs/workflow.md` §12.

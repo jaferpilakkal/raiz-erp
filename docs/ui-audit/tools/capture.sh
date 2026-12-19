@@ -61,3 +61,5 @@ echo "approved=$APP_APPROVED enrolled=$ENROLLED division=$DIVISION paid=$PAID_EN
 
 node docs/ui-audit/tools/shots.mjs "$OUT"
 node docs/ui-audit/tools/shots.mjs "$OUT-375" --375
+node docs/ui-audit/tools/shots.mjs "$OUT" --after
+node docs/ui-audit/tools/shots.mjs "$OUT-375" --375 --after

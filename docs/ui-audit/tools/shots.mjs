@@ -13,6 +13,7 @@ const VIEWPORT = PHONE ? { width: 375, height: 812 } : { width: 1440, height: 90
 const PASSWORD = process.env.SEED_PASSWORD;
 const E = process.env;
 const MONEY = args[0] === "--money"; // capture.sh's first call: make the money data, capture nothing
+const AFTER = process.argv.includes("--after"); // its last calls: a child who asked for a refund has left
 if (!MONEY) for (const d of ["shots", "full", "html"]) mkdirSync(path.join(OUT, d), { recursive: true });
 
 /* global document, getComputedStyle, innerHeight, innerWidth, scrollY, NodeFilter, fetch */
@@ -307,6 +308,29 @@ const unlockBy = (label) => async (page) => {
   await page.waitForSelector('section[data-unlocked="true"] form', { timeout: 15000 });
   await page.locator('section[data-unlocked="true"]').first().scrollIntoViewIfNeeded();
 };
+
+// ---- a child who left with a refund waiting: what screen 12 and the approver see, and the day of return
+if (AFTER) {
+  const child = (status) => `/students?status=${status}&open=${E.OVERPAID}`;
+  if (E.OVERPAID && !PHONE) {
+    const { ctx, page } = await session("officer.both@raiz.test");
+    await page.goto(`${BASE}/fee-collection/${E.OVERPAID}`);
+    await page.getByTestId("request-refund-2").click();
+    await page.getByRole("dialog").getByLabel("Reason").fill("family left in December");
+    await page.getByRole("dialog").getByRole("button", { name: "Request refund" }).click();
+    await page.getByTestId("request-state-2").waitFor();
+    await page.goto(BASE + child("approved"));
+    await page.getByTestId("change-status").getByLabel("Reason").fill("Family moved abroad");
+    await page.getByRole("button", { name: "Update status" }).click();
+    await page.getByLabel("Day of return").waitFor();
+    await ctx.close();
+  }
+  const { page } = await session("admin@raiz.test");
+  if (E.OVERPAID) await cap(page, "33-students-withdrawn", child("withdrawn"));
+  if (E.OVERPAID) await cap(page, "64-refund-requests-waiting", "/fee-collection/refund-requests");
+  await browser.close();
+  process.exit(0);
+}
 
 // ---- public pages
 {

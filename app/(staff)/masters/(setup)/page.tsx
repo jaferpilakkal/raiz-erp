@@ -103,7 +103,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
       .from(institution)
       .where(mine ? inArray(institution.id, [...mine]) : undefined)
       .orderBy(asc(institution.name)),
-    db().select().from(program).orderBy(asc(program.name)),
+    db()
+      .select()
+      .from(program)
+      .where(mine ? inArray(program.institutionId, [...mine]) : undefined)
+      .orderBy(asc(program.name)),
   ]);
   const sel = id === "new" && shared ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
   const [year] = sel ? await openingYears([sel.id], today()) : [];

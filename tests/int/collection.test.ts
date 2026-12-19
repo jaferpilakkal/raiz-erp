@@ -422,7 +422,9 @@ describe("Pending CSV (plan M11 decision 11)", () => {
         ["pdf", "application/pdf", "pdf"],
         ["exe", "text/csv", "csv"],
       ]) {
-        const res = await GET(new NextRequest(`http://localhost/api/fee-collection/export?month=5&format=${format}`));
+        const res = await GET(
+          new NextRequest(`http://localhost/api/fee-collection/export?month=2027-10&format=${format}`),
+        );
         expect(res.status).toBe(200);
         expect(res.headers.get("content-type")).toContain(type);
         expect(res.headers.get("content-disposition")).toBe(`attachment; filename="fee-pending.${ext}"`);
@@ -430,7 +432,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
       }
       const log = (await logs(SEED_ADMIN.id)) as unknown as { filters: Record<string, unknown> }[];
       expect(log.map((l) => l.filters.format).sort()).toEqual(["csv", "pdf", "xlsx"]);
-      expect(log.every((l) => l.filters.month === 5)).toBe(true);
+      expect(log.every((l) => l.filters.month === "2027-10")).toBe(true);
     } finally {
       vi.doUnmock("@/lib/auth");
       await db().execute(

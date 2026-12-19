@@ -728,11 +728,11 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
       expect(await save(all)).toEqual({ ok: true });
       await pupil(a, undefined, ya);
       expect(await save(all.slice(0, -1))).toEqual(
-        refused("2027–2028: 1 approved child has March 2028 ticked, so it stays a billed month of Term 3."),
+        refused("2027–2028: 1 approved child has Mar 2028 ticked, so it stays a billed month of Term 3."),
       );
       await pupil(a, undefined, ya);
       expect(await save(all, "2027-06")).toEqual(
-        refused("2027–2028: 2 approved children have June 2027 ticked, so it stays a billed month of Term 1."),
+        refused("2027–2028: 2 approved children have Jun 2027 ticked, so it stays a billed month of Term 1."),
       );
       expect((await now()).termMonths).toEqual([7, 480, 3584]);
       // July joins Term 2, and the year may end later

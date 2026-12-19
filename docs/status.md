@@ -1224,8 +1224,7 @@ staff), then documents, numbers and fees, then HR's screens and logins, then Acc
 decided in it for you to overrule. The yes also covers clearing the test data on the live site once, before PR 2, and the rows of
 test data the plan names under each PR.
 A) Approve it as written, the clearing included (recommended: every line and item has a task, and these changes are cheapest now).
-B) Approve it, but keep the test data (about a day more).
-C) Change something first (say what).
+B) Change something first (say what).
 
 **Q33: settled** (the owner, 10 Dec 2026 ~03:55 UAE, in the chat of cloud session `cloud-20261209T2340Z`, word for
 word: "Q33. Required email id is better and mothers"): every mail to the family goes to the form's required Email ID

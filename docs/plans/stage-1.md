@@ -59,8 +59,8 @@ payments included, and a payment refuses any change (ADR-026). So:
   fictional set for trying the portals. This is also the first rehearsal of the go-live wipe.
 - The migrations of PRs 2 to 5 carry over what stays. Each starts with a check that stops it, with a count and nothing changed,
   when rows are there that it does not carry. No migration ever switches a money guard off.
-- If the owner would rather keep the test data, PRs 2 to 5 each need a step that carries it over and a test of that step:
-  about a day more, and the money guards paused inside those migrations. Not recommended.
+- Keeping the test payments is not offered: new keys on them would mean switching the money guards off, which ADR-026 rules out.
+  If the owner does not want them cleared, PR 1 can still go ahead and PR 2 waits for another answer.
 - Between a merge and its `db-push` (minutes) pages that need the new tables fail on the live site. Only test data is there,
   and each push is done right after its merge.
 

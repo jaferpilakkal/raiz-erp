@@ -42,6 +42,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **The count, by script**: 43 lines = 28 here + 13 later + 2 already right; 82 items = 46 here + 33 later + 3 closed; every task
   names a line or an item, its files (all exist) and its test. The script was tried on planted mistakes; a second reader then read every line and item against its tasks (eleven points corrected). The cloud run's "29
   lines" is 28.
+- **Codex on this plan** (`340b3a3`, one P2): keeping the test payments would have paused the money guards; that option is out of
+  the plan and of Q34.
 - **To `docs/deferred-items.md`**: a separate database login for the app; discount, VAT rate and mailbox per institution.
 
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)

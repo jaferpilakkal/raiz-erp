@@ -1,13 +1,14 @@
 // The month's salaries (H7), its advances (H9), and what Finalize and the last salary are worked out from. The draft is
 // never stored: it is worked out on each read, by the function Finalize uses (plan M18, decision 3).
 import { alias } from "drizzle-orm/pg-core";
-import { and, asc, between, desc, eq, gt, gte, inArray, isNull, lte, min, or, sql, sum } from "drizzle-orm";
+import { and, asc, between, desc, eq, gt, gte, inArray, isNull, lte, min, ne, or, sql, sum } from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   bookLine,
   hrListItem,
+  institution,
   salaryAdjustment,
   salaryAdvance,
   salaryAdvancePart,
@@ -357,6 +358,29 @@ export const personSlips = (employmentId: string) =>
     .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
     .where(eq(salaryLine.employmentId, employmentId))
     .orderBy(desc(salaryLine.month));
+
+/** The paid slips of the person's employments besides this one, the latest employment first, then the newest slip (H12). */
+export const earlierSlips = (employmentId: string) => {
+  const current = alias(staffEmployment, "current");
+  return db()
+    .select({
+      employmentId: staffEmployment.id,
+      institutionName: institution.name,
+      joinedOn: staffEmployment.joinedOn,
+      lastDay: staffEmployment.lastDay,
+      lineId: salaryLine.id,
+      month: ym(salaryLine.month),
+      net: salaryLine.net,
+      paidOn: salaryPaid.paidOn,
+    })
+    .from(current)
+    .innerJoin(staffEmployment, and(eq(staffEmployment.staffId, current.staffId), ne(staffEmployment.id, current.id)))
+    .innerJoin(institution, eq(institution.id, staffEmployment.institutionId))
+    .innerJoin(salaryLine, eq(salaryLine.employmentId, staffEmployment.id))
+    .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
+    .where(eq(current.id, employmentId))
+    .orderBy(desc(staffEmployment.joinedOn), desc(salaryLine.month));
+};
 
 /** Whose month it is, for whoever may act on it; null when there is no such run. */
 export const runInstitution = async (id: string): Promise<string | null> =>

@@ -34,6 +34,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks before the PR**: 841 of 842 database tests at the first run (50533378701); the one red named the employment where the books
   want the person, a mistake of the test. Then 842 of 842 (50534791288) and the whole browser suite, 141 of 141 (captures 50534800939).
   The HR pictures (captures 50533389274, at 1440 and 375) compared with the drawing: as drawn.
+- **PR**: [#291](https://github.com/jaferpilakkal/raiz-erp/pull/291); CI 50537658447 green (`check`, `e2e`).
+- **Review**: Codex, round 1 on `dd647e3`, one finding: My page left out the slips of an earlier employment, which H12 draws. Added, each
+  employment under its institution and dates; the download already asked for the person. A test moves someone to the other institution.
 
 ### Stage 1, PR 4: programs, grades and areas per institution, branch `claude/s1-programs` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 4 (tasks 4.1 to 4.6; lines A1, A3; DR-20, 54, 78).

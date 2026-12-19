@@ -30,6 +30,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found on the way**: the appraisal guard left out the three "who" columns only because deleting a login emptied them; it keeps
   every column now. Six test clean-ups leaned on the cascades and delete the parts themselves.
 - **Tests**: each rule at the database, and each new check run once with the mistake it is there for.
+- **PR**: [#286](https://github.com/jaferpilakkal/raiz-erp/pull/286), with the approved plan and its last corrections in it
+  ([#285](https://github.com/jaferpilakkal/raiz-erp/pull/285) merged with it). CI's first run was red on two tests, not on the migration: the
+  fee list's clean-up deleted students before guardians, and the accounts test counted 25 accounts where its own others are too.
+  Fixed in `3964059`; `check` and `e2e` green. Codex read `3964059` twice, no findings.
+- **Merged** as `886a23d` (14:48 UTC); the smoke test passed (run 50501092460); main's files are those CI had tested.
+- **`db-push`**: dry run 50501006166 (this migration and nothing else), applied by 50501183636, then 50501269674 says up to date.
+- **Live check**: the sign-in page and the parent form, looked at after the push: in order, no errors. The staff screens wait for a
+  sign-in in the app's browser.
 
 ### Stage 1's plan, branch `claude/stage-1-plan` (19 Dec)
 - **Asked**: status Next 00 (the owner, 19 Dec 2026, on approving the drawings): the plan of stage 1, every task naming its

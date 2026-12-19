@@ -157,7 +157,7 @@ makes a super admin and stays), and a `staff_access` row that says `super_admin`
   Files: `lib/workflows/retention.ts`, the migration. Test: `tests/int/retention.test.ts`, the purge still works; an approved
   student's log rows are refused under the same exception.
 - [x] **1.3 Leftover roles** (DR-52). Emptied as above; a CHECK on each column: `user_profile.role` is `super_admin` or empty,
-  `staff_access.role` never `super_admin`. Files: `lib/db/schema/access.ts`. Test: `tests/int/settings-roles.test.ts`, both wrong
+  `staff_access.role` never `super_admin`. Files: `lib/db/schema/access.ts`. Test: `tests/int/staff-roles.test.ts`, both wrong
   values refused; a super admin still signs in after the migration, with every right as before.
 - [x] **1.4 Nothing is deleted along with something else** (DR-53). No cascade from a student to guardians or from an institution to
   its accounts, lists, settings and holidays; a DELETE guard on `book_account`; HR's "who" columns without a foreign key. Files:

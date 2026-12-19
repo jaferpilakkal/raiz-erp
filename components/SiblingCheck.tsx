@@ -109,7 +109,11 @@ export function SiblingCheck({
                       <MetaList>
                         {h.admissionNo}
                         {h.gradeName ? formatGrade(h.gradeName) : <Empty />}
-                        {h.institutionName ? <InstitutionName name={h.institutionName} /> : <Empty />}
+                        {h.institutionName ? (
+                          <InstitutionName name={h.institutionName} tone={h.institutionTone!} />
+                        ) : (
+                          <Empty />
+                        )}
                       </MetaList>
                     </span>
                   </span>

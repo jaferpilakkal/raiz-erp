@@ -164,7 +164,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         }
       />
       <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-        <InstitutionTones tones={await institutionTones()}>{children}</InstitutionTones>
+        <InstitutionTones tones={await institutionTones(user)}>{children}</InstitutionTones>
       </main>
       <Toaster />
     </div>

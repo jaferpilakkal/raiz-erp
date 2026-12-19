@@ -185,6 +185,7 @@ describe("sibling search action (roadmap M4 done means)", () => {
       admissionNo: "RZ-2023-044",
       gradeName: "GRADE-9",
       institutionName: "Raiz Learning Centre",
+      institutionTone: "purple",
       active: true,
     });
   });
@@ -197,6 +198,7 @@ describe("sibling search action (roadmap M4 done means)", () => {
       admissionNo: string;
       gradeName: string | null;
       institutionName: string | null;
+      institutionTone: "green" | "purple" | null;
       active: boolean;
     }>();
   });

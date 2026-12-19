@@ -219,7 +219,7 @@ export async function loginOf(userId: string | null) {
 /** Everything on one profile (H3), by the employment's id; null for an unknown id or a bare name. */
 export async function staffRecord(id: string) {
   const [row] = await db()
-    .select({ member: RECORD, institutionName: institution.name })
+    .select({ member: RECORD, institutionName: institution.name, institutionTone: institution.tone })
     .from(staffEmployment)
     .innerJoin(staffMember, itsPerson)
     .innerJoin(institution, eq(institution.id, staffEmployment.institutionId))

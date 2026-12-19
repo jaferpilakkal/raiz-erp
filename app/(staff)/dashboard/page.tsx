@@ -67,7 +67,7 @@ export default async function DashboardPage({
     canReview
       ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE, currentYear: true })
       : [],
-    institutionTones(),
+    institutionTones(user),
   ]);
   // each person gets the parts of their role: admissions for roles that review or allocate, fees for roles that read fees
   const fees = data?.fees ?? null;

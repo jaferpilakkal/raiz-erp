@@ -32,7 +32,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: everybody in the HR tests has an earlier employment, with ids unlike their own; each of the seven refused the person's id;
   overlaps at one institution and across both; another institution's account; the earlier visa; the join's classes and books.
 - **Checks before the PR**: 841 of 842 database tests at the first run (50533378701); the one red named the employment where the books
-  want the person, a mistake of the test. The HR pictures (captures 50533389274) compared with the drawing: as drawn.
+  want the person, a mistake of the test. Then 842 of 842 (50534791288) and the whole browser suite, 141 of 141 (captures 50534800939).
+  The HR pictures (captures 50533389274, at 1440 and 375) compared with the drawing: as drawn.
 
 ### Stage 1, PR 4: programs, grades and areas per institution, branch `claude/s1-programs` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 4 (tasks 4.1 to 4.6; lines A1, A3; DR-20, 54, 78).
@@ -50,7 +51,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#290](https://github.com/jaferpilakkal/raiz-erp/pull/290), opened 19 Dec. Its whole browser run on the branch first: 141 of 141 (captures
   50530011655), the pictures as drawn.
 - **Review**: Codex, round 1 on `98dd876`, one P2, right: screen 10 read every program before showing only the institutions the person
-  may see. Fixed in `677d1f4`, with the same gap in the dashboard's grade read.
+  may see. Fixed in `677d1f4`, with the same gap in the dashboard's grade read. Round 2 on `677d1f4`, two P2, both right: an area renamed at one
+  institution could reach the other's cards of a child who now lives in it, and the layout read every institution's colour. Fixed
+  in `dbc8f97`, each with a test; the sibling check brings the other institution's colour with its row.
 
 ### Stage 1, PR 3: terms and billed months are the year's own, branch `claude/s1-months` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 3 (tasks 3.1 to 3.5; line A2; DR-22, DR-54).

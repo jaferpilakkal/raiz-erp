@@ -125,13 +125,16 @@ export const inScope = {
   programs: (ids: string[]) => inArray(enrolment.programId, ids),
   grades: (ids: string[]) => inArray(enrolment.gradeId, ids),
   years: (ids: string[]) => inArray(enrolment.academicYearId, ids),
-  /** The child's own area (the cards), and the areas of the fees (the letter). */
-  areas: (ids: string[]) =>
-    or(
-      inArray(enrolment.studentId, db().select({ id: student.id }).from(student).where(inArray(student.areaId, ids))),
-      inArray(
-        enrolment.feePlanId,
-        db().select({ id: feePlanLine.feePlanId }).from(feePlanLine).where(inArray(feePlanLine.areaId, ids)),
+  /** The child's own area (the cards), and the areas of the fees (the letter), at the institution whose areas they are. */
+  areas: (ids: string[], institutionId: string) =>
+    and(
+      eq(enrolment.institutionId, institutionId),
+      or(
+        inArray(enrolment.studentId, db().select({ id: student.id }).from(student).where(inArray(student.areaId, ids))),
+        inArray(
+          enrolment.feePlanId,
+          db().select({ id: feePlanLine.feePlanId }).from(feePlanLine).where(inArray(feePlanLine.areaId, ids)),
+        ),
       ),
     )!,
 };

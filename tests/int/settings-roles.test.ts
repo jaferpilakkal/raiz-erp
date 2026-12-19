@@ -1,7 +1,9 @@
 import "./setup";
 import { eq, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { institutionTones } from "@/lib/db/institutions";
 import { institution, unlockEvent } from "@/lib/db/schema";
 import { RLC, RZG, YEAR, YEAR_RZG } from "./forms";
 import { rolesFor } from "./users";
@@ -50,6 +52,16 @@ async function receiptsForm(institutionId: string) {
 }
 
 describe("an institution admin's settings are their own institution's", () => {
+  it("the pages learn the colours of their own institutions only", async () => {
+    as(ADMIN_LC, "institution_admin", RLC);
+    expect(await institutionTones(session.user as AuthUser)).toEqual({ "Raiz Learning Centre": "purple" });
+    as(SUPER, "super_admin");
+    expect(await institutionTones(session.user as AuthUser)).toMatchObject({
+      "Raiz Global": "green",
+      "Raiz Learning Centre": "purple",
+    });
+  });
+
   it("saves in their institution", async () => {
     as(ADMIN_LC, "institution_admin", RLC);
     expect(code(await masters.saveFeeTableAction(RLC, YEAR, form()))).toBe("ok");

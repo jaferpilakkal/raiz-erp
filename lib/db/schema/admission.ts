@@ -17,7 +17,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
-import { academicYear, area, division, feeType, grade, institution, institutionProgram } from "./masters";
+import { area, division, feeType, grade, institution, institutionProgram, ownYear } from "./masters";
 
 export const admissionType = pgEnum("admission_type", ["new", "re_registration"]);
 export const applicationStatus = pgEnum("application_status", ["submitted", "needs_info", "approved", "rejected"]);
@@ -57,9 +57,7 @@ export const feePlan = pgTable(
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institution.id),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     gradeId: uuid("grade_id")
       .notNull()
       .references(() => grade.id),
@@ -69,7 +67,7 @@ export const feePlan = pgTable(
     version: integer("version").notNull().default(1),
   },
   // exists only so an enrolment can name (plan, institution, year) together
-  (t) => [unique("fee_plan_id_institution_year").on(t.id, t.institutionId, t.academicYearId)],
+  (t) => [ownYear("fee_plan", t), unique("fee_plan_id_institution_year").on(t.id, t.institutionId, t.academicYearId)],
 );
 
 export const feePlanLine = pgTable(
@@ -213,9 +211,7 @@ export const enrolment = pgTable(
     studentId: uuid("student_id")
       .notNull()
       .references(() => student.id),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institution.id),
@@ -246,6 +242,7 @@ export const enrolment = pgTable(
     version: integer("version").notNull().default(1),
   },
   (t) => [
+    ownYear("enrolment", t),
     unique("enrolment_student_year").on(t.studentId, t.academicYearId),
     unique("enrolment_id_institution_year").on(t.id, t.institutionId, t.academicYearId),
     check("enrolment_withdrawn_reason", sql`${t.status} <> 'withdrawn' or ${t.statusReason} is not null`),
@@ -286,9 +283,7 @@ export const application = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     /** What the parent is shown on the confirmation page; random, not a counter. */
     reference: text("reference").notNull().unique(),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institution.id),
@@ -358,6 +353,7 @@ export const application = pgTable(
     version: integer("version").notNull().default(1),
   },
   (t) => [
+    ownYear("application", t),
     foreignKey({
       name: "application_institution_program_fk",
       columns: [t.institutionId, t.programId],

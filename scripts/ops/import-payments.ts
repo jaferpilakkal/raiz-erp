@@ -2,7 +2,7 @@
 // Run by the owner, from their own terminal, on a file filled from ops/import-payments-template.csv. Without --apply
 // it only reads and prints the report, to be checked against the sheet; with --apply <rows> it writes, all or nothing.
 // Env: DATABASE_URL, SUPABASE_URL (no key needed; the target project's; set in the shell, never in a file).
-// Flags: --file <csv> --by <a super admin's email> [--confirm <project ref>] [--apply <the number of rows in the file>]
+// Flags: --file <csv> --year <the year's name, like 2027-2028> --by <a super admin's email> [--confirm <project ref>] [--apply <the number of rows in the file>]
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -11,7 +11,7 @@ import { db } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
 import { formatAed } from "@/lib/format";
 import { parseImportCsv } from "@/lib/workflows/collection/import-csv";
-import { importPayments, IMPORT_YEAR, type ImportReport } from "@/lib/workflows/collection/import";
+import { importPayments, type ImportReport } from "@/lib/workflows/collection/import";
 import { checkTarget } from "./create-staff";
 
 const terms = (t: readonly number[]) => t.map((n) => formatAed(n)).join(" · ");
@@ -40,12 +40,14 @@ export async function main(argv: string[], log: (s: string) => void = console.lo
     strict: true,
     options: {
       file: { type: "string" },
+      year: { type: "string" },
       by: { type: "string" },
       confirm: { type: "string" },
       apply: { type: "string" },
     },
   });
   if (!values.file) throw new Error("Missing --file <the filled template>.");
+  if (!values.year) throw new Error("Missing --year <the name of the year these payments are for, like 2027-2028>.");
   if (!values.by) throw new Error("Missing --by <the email of the super admin who runs this>.");
   checkTarget(process.env.SUPABASE_URL ?? "", process.env.DATABASE_URL ?? "", values.confirm);
 
@@ -61,12 +63,16 @@ export async function main(argv: string[], log: (s: string) => void = console.lo
     where lower(u.email) = lower(${values.by}) and p.role = 'super_admin' and p.is_active`);
   if (!actor) throw new Error(`${values.by} is not an active super admin.`);
 
-  const r = await importPayments(rows, actor.id, { apply: values.apply !== undefined, today: today() });
+  const r = await importPayments(rows, actor.id, {
+    year: values.year,
+    apply: values.apply !== undefined,
+    today: today(),
+  });
   if (!r.ok) {
     for (const x of r.refusals) log(`Line ${x.line}: ${x.message}`);
     throw new Error(`${r.refusals.length} refusals: nothing was written. Fix the file and run again.`);
   }
-  log(`${rows.length} rows for ${IMPORT_YEAR}.`);
+  log(`${rows.length} rows for ${values.year}.`);
   printReport(r.report, log);
   log(
     r.applied

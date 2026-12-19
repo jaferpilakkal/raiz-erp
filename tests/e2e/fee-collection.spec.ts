@@ -96,9 +96,8 @@ test.beforeAll(async ({ browser }) => {
     await submitNamed(browser, n, "Raiz Learning Centre");
   await submitNamed(browser, names.rzg, "Raiz Global");
 
-  const [{ start }] = await sql<
-    { start: string }[]
-  >`select start_date::text as start from academic_year where is_current`;
+  const [{ start }] = await sql<{ start: string }[]>`select y.start_date::text as start from academic_year y
+      join application a on a.academic_year_id = y.id where a.student_name = ${names.joiner}`;
   const lc = await browser.newPage();
   await signIn(lc, "officer.lc@raiz.test");
   for (const n of [names.imran, names.saleh, names.layla, names.placed]) await approve(lc, n);

@@ -22,9 +22,10 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { institutionsFor, may } from "@/lib/authz";
 import { notFound } from "next/navigation";
+import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
+import { yearsOf } from "@/lib/db/years";
 import {
-  academicYear,
   area,
   feeType,
   feeTypeAmount,
@@ -38,6 +39,7 @@ import {
 import { SIBLING_DISCOUNT, tuitionBreakdown } from "@/lib/fees";
 import { chargedLabel } from "@/lib/fees/terms";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
+import { openingYear } from "@/lib/years";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
 /** How a fee type is charged: "Monthly, Sep–Mar", "One-time, Term 2" (ADR-038). */
@@ -74,23 +76,55 @@ const Terms = ({ annual, sibling }: { annual: number; sibling?: boolean }) => {
   );
 };
 
-/** Screen 11: every fee belongs to one institution and one academic year. */
+/** Screen 11: every fee belongs to one institution and one of its academic years; `year` is the year's name. */
 export default async function FeesPage({ searchParams }: { searchParams: Promise<{ inst?: string; year?: string }> }) {
   const params = await searchParams;
   const user = await requireUser();
   if (!may(user, "institution.settings")) notFound();
   const mine = institutionsFor(user, "institution.settings"); // null: all (a Super Admin)
-  const [years, insts] = await Promise.all([
-    db().select().from(academicYear).orderBy(asc(academicYear.startDate)),
-    db()
-      .select()
-      .from(institution)
-      .where(mine ? inArray(institution.id, [...mine]) : undefined)
-      .orderBy(asc(institution.name)),
-  ]);
-  const year = years.find((y) => y.id === params.year) ?? years.find((y) => y.isCurrent) ?? years[0];
+  const insts = await db()
+    .select()
+    .from(institution)
+    .where(mine ? inArray(institution.id, [...mine]) : undefined)
+    .orderBy(asc(institution.name));
   const inst = insts.find((i) => i.id === params.inst) ?? insts[0];
-  if (!year || !inst) return <p className="text-muted-foreground">Add an institution and an academic year first.</p>;
+  if (!inst) return <p className="text-muted-foreground">Add an institution first.</p>;
+  const years = await yearsOf([inst.id]);
+  const year = years.find((y) => y.label === params.year) ?? openingYear(years, today());
+  const pickers = (
+    <PickerForm data-testid="pickers">
+      <ScopeBar label="Scope">
+        <Field label="Institution">
+          <Select name="inst" defaultValue={inst.id} className="w-auto">
+            {insts.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        {year && (
+          <Field label="Academic year">
+            <Select key={year.id} name="year" defaultValue={year.label} className="w-auto">
+              {years.map((y) => (
+                <option key={y.id} value={y.label}>
+                  {formatYear(y.label, { ay: true })}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+      </ScopeBar>
+    </PickerForm>
+  );
+  if (!year)
+    return (
+      <Page template="settings" className="flex flex-col gap-5">
+        <PageHeader title="Fee structure" />
+        {pickers}
+        <EmptyState>{inst.name} has no academic year yet. Add one in Masters, Academic years.</EmptyState>
+      </Page>
+    );
   const scope = (t: typeof feeType | typeof tuitionRate | typeof transportRate) =>
     and(eq(t.institutionId, inst.id), eq(t.academicYearId, year.id));
 
@@ -224,30 +258,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           </Help>
         }
       />
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-        <PickerForm data-testid="pickers">
-          <ScopeBar label="Scope">
-            <Field label="Institution">
-              <Select name="inst" defaultValue={inst.id} className="w-auto">
-                {insts.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Academic year">
-              <Select name="year" defaultValue={year.id} className="w-auto">
-                {years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {formatYear(y.label, { ay: true })}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </ScopeBar>
-        </PickerForm>
-      </div>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">{pickers}</div>
       {insts.length > 1 && (
         <CopyFees
           action={copyFeesAction.bind(null, inst.id, year.id)}

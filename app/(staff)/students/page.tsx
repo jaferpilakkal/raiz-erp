@@ -30,7 +30,8 @@ import { authorize, may } from "@/lib/authz";
 import { LIST_CAP, today } from "@/lib/db/applications";
 import { gradeDivisions } from "@/lib/db/divisions";
 import { activeAreas } from "@/lib/db/review";
-import { academicYears, classChoices, enrolmentScope, studentRecord, studentsList } from "@/lib/db/students";
+import { classChoices, enrolmentScope, studentRecord, studentsList } from "@/lib/db/students";
+import { pickYears } from "@/lib/db/years";
 import { signedUrl } from "@/lib/documents/read";
 import { DocumentsSection, documentUrls } from "@/components/DocumentsSection";
 import { parseStudentFilters } from "@/lib/validators/students";
@@ -107,10 +108,8 @@ export default async function StudentsPage({
   const { year, ...f } = parseStudentFilters(sp);
   // the status that was chosen: a search looks in all of them, and it is back once the box is empty
   const status = parseStudentFilters({ ...sp, q: undefined }).status ?? "all";
-  const years = await academicYears();
-  const yearId = years.find((y) => y.id === year)?.id ?? years.find((y) => y.isCurrent)?.id ?? years[0]?.id;
-  if (!yearId) notFound();
-  const filters = { ...f, yearId };
+  const years = await pickYears(user, "student.unlock.details", { ...f, year }, today());
+  if (!years.names.length) notFound();
   const openId = typeof sp.open === "string" && z.uuid().safeParse(sp.open).success ? sp.open : null;
   const openStudent = async () => {
     const scope = openId ? await enrolmentScope(openId) : null;
@@ -120,18 +119,18 @@ export default async function StudentsPage({
   };
   const [institutions, rows, classes, opened] = await Promise.all([
     visibleInstitutions(user, "student.unlock.details"),
-    studentsList(user, filters),
-    classChoices(user, yearId, "student.unlock.details"),
+    studentsList(user, { ...f, yearIds: years.yearIds }),
+    classChoices(user, years.yearIds, "student.unlock.details"),
     openStudent(),
   ]);
   const multi = institutions.length > 1;
   type Row = (typeof rows)[number];
   const cls = f.divisionId ? `division:${f.divisionId}` : f.gradeId ? `grade:${f.gradeId}` : "";
-  const clearHref = `/students?${new URLSearchParams({ year: yearId })}`;
+  const clearHref = `/students?${new URLSearchParams({ year: years.value })}`;
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     // no status would be Enrolled: "All statuses" is carried as itself
-    const cur = { year: yearId, institution: f.institutionId, class: cls, status, q: f.q, ...over };
+    const cur = { year: years.value, institution: f.institutionId, class: cls, status, q: f.q, ...over };
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return p.toString();
   };
@@ -154,10 +153,11 @@ export default async function StudentsPage({
       <ReloadOnChange>
         <FilterBar label="Student filters" applied={applied} clearHref={clearHref}>
           <Field label="Academic year">
-            <Select className="w-auto" name="year" defaultValue={yearId}>
-              {years.map((y) => (
-                <option key={y.id} value={y.id}>
-                  {formatYear(y.label, { ay: true })}
+            <Select key={years.value} className="w-auto" name="year" defaultValue={years.value}>
+              {years.differ && <option value="">Current</option>}
+              {years.names.map((y) => (
+                <option key={y} value={y}>
+                  {formatYear(y, { ay: true })}
                 </option>
               ))}
             </Select>

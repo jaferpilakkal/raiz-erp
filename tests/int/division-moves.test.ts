@@ -10,7 +10,7 @@ import { changeLog, division, document, enrolment, grade, unlockEvent } from "@/
 import type { CardSnapshot } from "@/lib/documents/cards";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
-import { code, fixtures, gradeId, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { code, fixtures, gradeId, OFFICER, OLD_YEAR, RLC, RZG, yearOf } from "./forms";
 
 // Owner decision, 23 Nov 2026 (ADR-022): a division is renamed behind its record's switch (screen 8) and an Enrolled
 // student moves to another division of their grade and year behind the student record's switch (screen 12). The real
@@ -23,7 +23,6 @@ const { moveDivisionAction } = await import("@/lib/actions/students");
 const { unlockAction } = await import("@/lib/actions/unlock");
 
 const TAG = `moves-${Date.now()}`;
-const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const as = (id: string, role: Role, ...institutionIds: string[]) => {
   session.user = {
@@ -67,7 +66,7 @@ async function newDivision(over: { institutionId?: string; yearId?: string; grad
     .insert(division)
     .values({
       institutionId: over.institutionId ?? RLC,
-      academicYearId: over.yearId ?? YEAR,
+      academicYearId: over.yearId ?? yearOf(over.institutionId ?? RLC),
       programId,
       gradeId: g,
       name: `${TAG}-${divisions.length}`,
@@ -223,7 +222,7 @@ describe("moving an Enrolled student to another division of the grade and year (
     const from = await newDivision();
     const to = await newDivision();
     const otherGrade = await newDivision({ grade: "GRADE-8" });
-    const otherYear = await newDivision({ yearId: PREV_YEAR });
+    const otherYear = await newDivision({ yearId: OLD_YEAR });
     const otherCentre = await newDivision({ institutionId: RZG, grade: "KG-1" });
     const e = await enrolled("Dev", from.id);
     const waiting = await approved("Eva"); // Approved, no division

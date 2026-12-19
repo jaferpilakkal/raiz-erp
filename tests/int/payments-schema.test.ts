@@ -3,12 +3,11 @@ import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { document, documentPrint, enrolment, payment, termEntry } from "@/lib/db/schema";
-import { broken, RLC, YEAR } from "./forms";
+import { broken, OLD_YEAR, RLC, YEAR } from "./forms";
 
 // M12 task 2: the payment tables' own guards (ADR-026), written straight at the database with fictional values.
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `M12S-${Date.now()}`;
-const OLD_YEAR = "33333333-3333-4333-8333-333333333332";
 const RZG = "11111111-1111-4111-8111-111111111111";
 let enr: typeof enrolment.$inferSelect;
 let n = 0;
@@ -45,7 +44,12 @@ const cancel = (id: string, credit = `${TAG}-CN-${++n}`) =>
     .where(eq(payment.id, id));
 
 beforeAll(async () => {
-  [enr] = await db().select().from(enrolment).orderBy(enrolment.id).limit(1);
+  [enr] = await db()
+    .select()
+    .from(enrolment)
+    .where(eq(enrolment.academicYearId, OLD_YEAR))
+    .orderBy(enrolment.id)
+    .limit(1);
 });
 
 afterAll(async () => {

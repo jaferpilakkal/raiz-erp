@@ -32,7 +32,7 @@ the shared setup (academic years, programs, grades, institution details).
 
 ## A. Masters (super admin)
 1. Screen 10 (sidebar Settings → Masters): both institutions with licence, address, logo, letterhead (Institutions tab); AY
-   2027–2028 current (Academic years); grades Pre-KG … KG 2 (Raiz Buds) and Grade 1 … Grade 9 (Raiz Junior Scholar)
+   2027–2028 open on the parent form at both, each institution's years in its own box, Current marked by today's date (Academic years); grades Pre-KG … KG 2 (Raiz Buds) and Grade 1 … Grade 9 (Raiz Junior Scholar)
    (Grades; the names Masters stores, PRE-KG … GRADE-9, show formatted here). — Matches the school.
 2. Institutions, each one: "Admission numbers" shows the next number in that format on line 1, and the format with "starts at N" (the
    first number agreed at go-live B8) on line 2. — Matches the school's numbering.
@@ -375,7 +375,7 @@ the repository.
     twice, the mode `cheque`, a date next year.
 80. Dry run on the bad file (the owner):
     ```powershell
-    pnpm exec tsx scripts/ops/import-payments.ts --file .\uat-import-bad.csv --by <the super admin's email> --confirm ajuktuguejaucjmuqvfw
+    pnpm exec tsx scripts/ops/import-payments.ts --file .\uat-import-bad.csv --year 2027-2028 --by <the super admin's email> --confirm ajuktuguejaucjmuqvfw
     ```
     — Every fault is listed with its line ("Line 2: No student has admission number …", "Receipt UAT-0001 is already
     on line …", "\"cheque\" is not a mode …", "Received on … is after today."), then "4 refusals: nothing was written.

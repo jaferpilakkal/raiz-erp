@@ -140,7 +140,8 @@ export type NumberConflict = { code: "number_on_student" | "already_enrolled" | 
 
 /**
  * The admission number hard stop (ADR-015). A new admission may not reuse a student's number; a re-registration may
- * keep its own, unless that student already has an enrolment this year; no two open forms share one. The partial unique
+ * keep its own, unless that student already has an enrolment over the same time, at either institution (the days an
+ * enrolment covers: `enrolment_days`, which the database enforces as well); no two open forms share one. The partial unique
  * index enforces the last one in the database as well.
  */
 export async function numberConflict(
@@ -157,7 +158,17 @@ export async function numberConflict(
     const [e] = await exec
       .select({ id: enrolment.id })
       .from(enrolment)
-      .where(and(eq(enrolment.studentId, s.id), eq(enrolment.academicYearId, f.yearId)));
+      .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+      .where(
+        and(
+          eq(enrolment.studentId, s.id),
+          or(
+            eq(enrolment.academicYearId, f.yearId),
+            sql`enrolment_days(${enrolment.status}, ${enrolment.statusEffectiveDate}, ${academicYear.startDate}, ${academicYear.endDate})
+              && (select daterange(y.start_date, y.end_date, '[]') from academic_year y where y.id = ${f.yearId})`,
+          ),
+        ),
+      );
     if (e) return { code: "already_enrolled", message: `The student with ${f.no} is already enrolled this year.` };
   }
   const [o] = await exec

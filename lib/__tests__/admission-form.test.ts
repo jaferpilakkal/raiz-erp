@@ -8,7 +8,7 @@ import { applicationFields } from "@/lib/validators/application";
 // The parent form's required fields and its asterisks against the zod schema the server checks (stage 12.1): a field
 // the schema needs must be required in the form and marked, and nothing else may be.
 const options: AdmissionOptions = {
-  institutions: [{ id: "11111111-1111-4111-8111-111111111111", name: "Raiz Global" }],
+  institutions: [{ id: "11111111-1111-4111-8111-111111111111", name: "Raiz Global", years: ["2027-2028"] }],
   programs: [
     {
       id: "33333333-3333-4333-8333-333333333333",
@@ -47,5 +47,36 @@ describe("the admission form against the schema", () => {
 
   it("has a control for every schema field it asks (no field added or dropped)", () => {
     for (const name of requiredInSchema) expect(html).toContain(`name="${name}"`);
+  });
+});
+
+describe("School year (screen 3, v1.1): asked only while the institution has two open", () => {
+  const GLOBAL = "11111111-1111-4111-8111-111111111111";
+  const draw = (years: Record<string, string[]>, institutionId?: string) =>
+    renderToStaticMarkup(
+      h(AdmissionForm, {
+        action: async () => undefined,
+        initial: institutionId ? { institutionId } : undefined,
+        options: { ...options, institutions: Object.entries(years).map(([id, y]) => ({ id, name: id, years: y })) },
+      }),
+    );
+  const asked = (html: string) => /<select[^>]*name="year"/.test(html);
+  const other = "22222222-2222-4222-8222-222222222222";
+
+  it("one open: not asked, and its name goes with the form", () => {
+    expect(asked(html)).toBe(false);
+    expect(html).toContain('<input type="hidden" name="year" value="2027-2028"/>');
+  });
+  it("two open: asked first, above Institution, and required", () => {
+    const two = draw({ [GLOBAL]: ["2027-2028", "2028-2029"] });
+    expect(asked(two)).toBe(true);
+    expect(two.indexOf('name="year"')).toBeLessThan(two.indexOf('name="institutionId"'));
+    expect(two).toContain("2028–2029");
+  });
+  it("follows the institution chosen: the one with two asks, the one with one does not", () => {
+    const years = { [GLOBAL]: ["2027-2028"], [other]: ["2027-2028", "2028-2029"] };
+    expect(asked(draw(years, other))).toBe(true);
+    expect(asked(draw(years, GLOBAL))).toBe(false);
+    expect(asked(draw(years))).toBe(false); // none chosen yet: only a year open at both is certain
   });
 });

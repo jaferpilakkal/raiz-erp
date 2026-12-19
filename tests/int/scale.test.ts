@@ -8,7 +8,7 @@ import { dashboardData } from "@/lib/db/dashboard";
 import { db } from "@/lib/db/client";
 import { divisionScreen } from "@/lib/db/divisions";
 import { studentsList } from "@/lib/db/students";
-import { areaId, gradeId, JUNIOR, RLC, YEAR } from "./forms";
+import { areaId, gradeId, JUNIOR, RLC, YEAR, YEARS } from "./forms";
 
 // Roadmap M9a: the lists stay quick at 1,000 forms. Fictional rows written straight in SQL (the workflows have their
 // own tests), every one approved with a student, a frozen plan and an enrolment, then deleted again.
@@ -86,7 +86,7 @@ describe("the lists at 1,000 forms (roadmap M9a)", () => {
     const dashboard = await timed(() => dashboardData(ADMIN));
     const submissions = await timed(() => listApplications(ADMIN, { q: TAG }));
     const queue = await timed(() => divisionScreen(COORD, { institutionId: RLC, gradeId: g7 }));
-    const students = await timed(() => studentsList(ADMIN, { yearId: YEAR, q: "Scale Pupil" }));
+    const students = await timed(() => studentsList(ADMIN, { yearIds: YEARS, q: "Scale Pupil" }));
     console.log(
       `M9a lists at ${N} forms (ms): dashboard ${dashboard.ms}, submissions ${submissions.ms}, division queue ${queue.ms}, students ${students.ms}`,
     );

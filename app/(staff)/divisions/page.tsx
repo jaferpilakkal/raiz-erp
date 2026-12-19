@@ -29,7 +29,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
-import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
+import { formatAdmissionType, formatGrade, formatSeats, formatYears, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 
@@ -78,7 +78,10 @@ export default async function DivisionsPage({
 
   return (
     <Page template="record" className="grid gap-5">
-      <PageHeader title="Divisions" meta={s.year && <MetaList>{formatYear(s.year.label, { ay: true })}</MetaList>} />
+      <PageHeader
+        title="Divisions"
+        meta={s.years.length > 0 && <MetaList>{formatYears(s.years, { ay: true })}</MetaList>}
+      />
       <PickerForm data-testid="pickers">
         <ScopeBar label="Scope">
           {s.institutions.length > 1 && (
@@ -113,12 +116,12 @@ export default async function DivisionsPage({
         </ScopeBar>
       </PickerForm>
 
-      {(!inst && !s.allInstitutions) || !s.year || (!grade && !s.allGrades) ? (
+      {(!inst && !s.allInstitutions) || !s.years.length || (!grade && !s.allGrades) ? (
         <EmptyState>
           {!inst && !s.allInstitutions
             ? "No institution assigned yet."
-            : !s.year
-              ? "No academic year is current."
+            : !s.years.length
+              ? "No academic year yet."
               : "This institution runs no grades yet."}
         </EmptyState>
       ) : (

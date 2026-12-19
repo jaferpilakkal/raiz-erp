@@ -24,6 +24,8 @@ import type { AuthUser, Grant } from "@/lib/authz";
 import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
+import { formatYear } from "@/lib/format";
+import { MAX_YEAR_MONTHS, monthsIn, overlap } from "@/lib/years";
 import {
   copyFeesInput,
   feeTableInput,
@@ -391,31 +393,45 @@ export async function saveGrades(actorId: string, input: GradesInput): Promise<M
   });
 }
 
+/**
+ * One institution's years (screen 10, ADR-048): their names, days and the parent form tick. A refusal names the year.
+ * The database refuses an overlap too, and one that would put a child in two years at once.
+ */
 export async function saveAcademicYears(actorId: string, input: YearsInput): Promise<MasterResult> {
-  const { label, startDate, endDate, current, newYear } = yearsInput.parse(input);
+  const { institutionId, label, startDate, endDate, open, newYear } = yearsInput.parse(input);
   const { label: newLabel, startDate: newStart, endDate: newEnd } = newYear;
   if (newLabel && (!newStart || !newEnd))
-    return fail("dates_required", "Enter the start and end dates of the new year.");
+    return fail("dates_required", "Enter the first and last day of the new year.");
   return withActor(actorId, "unlock", async (tx) => {
-    const before = new Map((await tx.select().from(academicYear)).map((y) => [y.id, y]));
-    for (const [yearId, l] of Object.entries(label))
-      await tx
-        .update(academicYear)
-        .set({ label: l, startDate: startDate[yearId], endDate: endDate[yearId] })
-        .where(eq(academicYear.id, yearId));
-    if (newLabel) await tx.insert(academicYear).values({ label: newLabel, startDate: newStart!, endDate: newEnd! });
-    if (current) {
-      // two statements: the partial unique index allows only one current year at any moment
-      await tx
-        .update(academicYear)
-        .set({ isCurrent: false })
-        .where(and(eq(academicYear.isCurrent, true), ne(academicYear.id, current)));
-      await tx.update(academicYear).set({ isCurrent: true }).where(eq(academicYear.id, current));
+    const before = await tx.select().from(academicYear).where(eq(academicYear.institutionId, institutionId));
+    const after = before.map((y) => ({
+      ...y,
+      label: label[y.id] ?? y.label,
+      startDate: startDate[y.id] ?? y.startDate,
+      endDate: endDate[y.id] ?? y.endDate,
+      openOnForm: label[y.id] ? open[y.id] === "on" : y.openOnForm,
+    }));
+    const added = newLabel
+      ? { institutionId, label: newLabel, startDate: newStart!, endDate: newEnd!, openOnForm: newYear.open === "on" }
+      : null;
+    const all = added ? [...after, added] : after;
+    for (const [i, y] of all.entries()) {
+      const name = formatYear(y.label);
+      if (y.endDate <= y.startDate) return fail("dates", `${name}: the last day must be after the first day.`);
+      if (monthsIn(y) > MAX_YEAR_MONTHS)
+        return fail("too_long", `${name} is ${monthsIn(y)} months long. A year is at most ${MAX_YEAR_MONTHS} months.`);
+      const other = all.slice(0, i).find((o) => overlap(o, y));
+      if (other) return fail("overlap", `${formatYear(other.label)} and ${name} overlap. A day belongs to one year.`);
     }
-    const moved = Object.keys(label).filter(
-      (y) =>
-        before.has(y) && changed(before.get(y)!, { label: label[y], startDate: startDate[y], endDate: endDate[y] }),
-    );
+    const moved: string[] = [];
+    for (const y of after) {
+      const { id, ...now } = y;
+      const was = before.find((b) => b.id === id)!;
+      if (!changed(was, now)) continue;
+      await tx.update(academicYear).set(now).where(eq(academicYear.id, id));
+      if (changed(was, { label: now.label, startDate: now.startDate, endDate: now.endDate })) moved.push(id);
+    }
+    if (added) await tx.insert(academicYear).values(added);
     if (moved.length) await refreshDocumentsIn(tx, inScope.years(moved)); // the year is the letter's title and on the cards
     return ok;
   });
@@ -515,7 +531,10 @@ export async function saveStaffMembers(actorId: string, input: StaffMembersInput
   });
 }
 
-/** "Copy fees from another institution": tuition, fee types with amounts and zones for one year, into a centre with none yet. */
+/**
+ * "Copy fees from another institution": tuition, fee types with amounts and zones, from the other institution's year of
+ * the same name into this one's, which has none yet.
+ */
 export async function copyFees(actorId: string, input: CopyFeesInput): Promise<MasterResult> {
   const { fromInstitutionId: from, toInstitutionId: to, academicYearId: year } = copyFeesInput.parse(input);
   return withActor(actorId, "copy_fees", async (tx) => {
@@ -530,6 +549,16 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
     );
     if (t.length || f.length || z.length)
       return fail("already_has_fees", "This institution already has fees for this year.");
+    const [into] = await tx
+      .select({ label: academicYear.label })
+      .from(academicYear)
+      .where(and(eq(academicYear.id, year), eq(academicYear.institutionId, to)));
+    if (!into) return fail("not_found", "Choose one of this institution's years.");
+    const [theirs] = await tx
+      .select({ id: academicYear.id })
+      .from(academicYear)
+      .where(and(eq(academicYear.label, into.label), eq(academicYear.institutionId, from)));
+    if (!theirs) return fail("no_year", `The other institution has no year ${formatYear(into.label)} to copy from.`);
 
     const programs = (await tx.select().from(institutionProgram).where(eq(institutionProgram.institutionId, to))).map(
       (r) => r.programId,
@@ -540,23 +569,17 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
         )
       : new Set<string>();
 
-    const tuition = await tx
-      .select()
-      .from(tuitionRate)
-      .where(and(eq(tuitionRate.institutionId, from), eq(tuitionRate.academicYearId, year)));
+    const tuition = await tx.select().from(tuitionRate).where(eq(tuitionRate.academicYearId, theirs.id));
     const copied = tuition
       .filter((r) => grades.has(r.gradeId))
-      .map((r) => ({ ...r, id: undefined, institutionId: to }));
+      .map((r) => ({ ...r, id: undefined, institutionId: to, academicYearId: year }));
     if (copied.length) await tx.insert(tuitionRate).values(copied);
 
-    const types = await tx
-      .select()
-      .from(feeType)
-      .where(and(eq(feeType.institutionId, from), eq(feeType.academicYearId, year)));
+    const types = await tx.select().from(feeType).where(eq(feeType.academicYearId, theirs.id));
     for (const { id: fromId, ...type } of types) {
       const [{ id }] = await tx
         .insert(feeType)
-        .values({ ...type, institutionId: to })
+        .values({ ...type, institutionId: to, academicYearId: year })
         .returning({ id: feeType.id });
       const amounts = (await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, fromId))).filter((a) =>
         grades.has(a.gradeId),
@@ -564,12 +587,11 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
       if (amounts.length) await tx.insert(feeTypeAmount).values(amounts.map((a) => ({ ...a, feeTypeId: id })));
     }
 
-    const zones = await tx
-      .select()
-      .from(transportRate)
-      .where(and(eq(transportRate.institutionId, from), eq(transportRate.academicYearId, year)));
+    const zones = await tx.select().from(transportRate).where(eq(transportRate.academicYearId, theirs.id));
     if (zones.length)
-      await tx.insert(transportRate).values(zones.map((r) => ({ ...r, id: undefined, institutionId: to })));
+      await tx
+        .insert(transportRate)
+        .values(zones.map((r) => ({ ...r, id: undefined, institutionId: to, academicYearId: year })));
     return ok;
   });
 }

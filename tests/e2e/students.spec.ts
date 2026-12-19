@@ -195,6 +195,7 @@ test("carry-over: manual entry with the issued number and a backdated admission 
   await signIn(page, "officer.lc@raiz.test");
   await page.goto("/submissions/new");
   await fillForm(page, name, "Raiz Learning Centre");
+  await page.getByLabel("School year").selectOption({ label: "2027–2028" });
   await sendForm(page, "Confirm and save");
   await expect(page.getByRole("status")).toContainText("Form saved");
 

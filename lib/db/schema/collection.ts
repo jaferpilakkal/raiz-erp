@@ -19,7 +19,7 @@ import {
 import { userProfile } from "./access";
 import { enrolment } from "./admission";
 import { document } from "./documents";
-import { academicYear, institution } from "./masters";
+import { institution, ownYear } from "./masters";
 
 // ---- Phase 2, fee collection (docs/data-model.md §10) ----
 
@@ -36,12 +36,11 @@ export const numberCounter = pgTable(
       .notNull()
       .references(() => institution.id),
     kind: numberKind("kind").notNull(),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     last: integer("last").notNull(),
   },
   (t) => [
+    ownYear("number_counter", t),
     primaryKey({ columns: [t.institutionId, t.kind, t.academicYearId] }),
     check("number_counter_last_positive", sql`${t.last} >= 1`),
   ],

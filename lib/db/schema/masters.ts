@@ -17,21 +17,38 @@ import {
 } from "drizzle-orm/pg-core";
 import { staffMember } from "./hr";
 
+/**
+ * An institution's own year, any first and last day (ADR-048). Which one is current is worked out from the dates
+ * (lib/years.ts), never stored. Hand-written in the migration: one institution's years never overlap
+ * (`academic_year_no_overlap`), and neither do one child's enrolments (`enrolment_no_overlap`).
+ */
 export const academicYear = pgTable(
   "academic_year",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    label: text("label").notNull().unique(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references((): AnyPgColumn => institution.id),
+    label: text("label").notNull(),
     startDate: date("start_date").notNull(),
     endDate: date("end_date").notNull(),
-    isCurrent: boolean("is_current").notNull().default(false),
+    /** Offered on the parent form (screen 3). */
+    openOnForm: boolean("open_on_form").notNull().default(false),
   },
   (t) => [
-    uniqueIndex("academic_year_one_current")
-      .on(t.isCurrent)
-      .where(sql`${t.isCurrent}`),
+    unique("academic_year_institution_label").on(t.institutionId, t.label),
+    unique("academic_year_id_institution").on(t.id, t.institutionId), // lets a row name (year, institution) together
+    check("academic_year_dates", sql`${t.startDate} < ${t.endDate}`),
   ],
 );
+
+/** Ties a row to its own institution's year: it can never point at the other's. */
+export const ownYear = (table: string, t: { academicYearId: AnyPgColumn; institutionId: AnyPgColumn }) =>
+  foreignKey({
+    name: `${table}_year_fk`,
+    columns: [t.academicYearId, t.institutionId],
+    foreignColumns: [academicYear.id, academicYear.institutionId],
+  });
 
 export const institution = pgTable(
   "institution",
@@ -125,15 +142,14 @@ export const transportRate = pgTable(
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institution.id),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     areaId: uuid("area_id")
       .notNull()
       .references(() => area.id),
     monthlyFee: money("monthly_fee"),
   },
   (t) => [
+    ownYear("transport_rate", t),
     unique("transport_rate_inst_year_area").on(t.institutionId, t.academicYearId, t.areaId),
     nonNegative("transport_rate", t.monthlyFee),
   ],
@@ -144,15 +160,14 @@ export const tuitionRate = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     institutionId: uuid("institution_id").notNull(),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     programId: uuid("program_id").notNull(),
     gradeId: uuid("grade_id").notNull(),
     annualNew: money("annual_new"),
     annualRereg: money("annual_rereg"),
   },
   (t) => [
+    ownYear("tuition_rate", t),
     unique("tuition_rate_inst_year_grade").on(t.institutionId, t.academicYearId, t.gradeId),
     foreignKey({
       name: "tuition_rate_institution_program_fk",
@@ -179,9 +194,7 @@ export const feeType = pgTable(
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institution.id),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     name: text("name").notNull(),
     chargeBasis: chargeBasis("charge_basis").notNull(),
     appliesTo: feeAppliesTo("applies_to").notNull(),
@@ -193,6 +206,7 @@ export const feeType = pgTable(
     term: smallint("term"),
   },
   (t) => [
+    ownYear("fee_type", t),
     unique("fee_type_inst_year_name").on(t.institutionId, t.academicYearId, t.name),
     check("fee_type_month_mask", sql`${t.monthMask} between 1 and 1023`),
     check("fee_type_months_monthly", sql`${t.chargeBasis} = 'monthly' or ${t.monthMask} = 1023`),
@@ -220,9 +234,7 @@ export const division = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     institutionId: uuid("institution_id").notNull(),
-    academicYearId: uuid("academic_year_id")
-      .notNull()
-      .references(() => academicYear.id),
+    academicYearId: uuid("academic_year_id").notNull(),
     programId: uuid("program_id").notNull(),
     gradeId: uuid("grade_id").notNull(),
     name: text("name").notNull(),
@@ -230,6 +242,7 @@ export const division = pgTable(
     capacity: integer("capacity").notNull(),
   },
   (t) => [
+    ownYear("division", t),
     unique("division_inst_year_grade_name").on(t.institutionId, t.academicYearId, t.gradeId, t.name),
     unique("division_enrolment_key").on(t.id, t.institutionId, t.academicYearId, t.gradeId),
     foreignKey({

@@ -18,6 +18,36 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 2: academic years per institution, branch `claude/s1-years` (19 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 2 (tasks 2.1 to 2.7; lines A2, A7, A8; DR-08, 54, 79).
+- **Before it**: the owner cleared production's test data (the plan's one clearing), about 15:40 UTC: 14 applications, 13 students,
+  22 guardians, 13 enrolments, 13 fee plans, 130 documents, 24 payments, 3 refunds, 43 term entries, 31 fee change notes, 28 prints, 9
+  mails, 28 book entries, 11 files, 4 counters; 0 left of each. Looked at afterwards: the setup is as it was.
+- **Branch**: `claude/s1-years`, from `main` at `9f4a290`.
+- **Built**: migration `20261219154830_s1_years`. The shared years become one per institution, their prices and fee types with them;
+  2026–2027 is added where missing; eight tables name only their institution's own year; years of one institution and
+  enrolments of one child never overlap. It stops with the counts if forms, plans, enrolments, counters, payments or refunds hold rows.
+  No year is marked current by hand: `lib/years.ts` works it out, and every list, the dashboard, Masters, the reminders, the
+  exports and the parent form read it through `lib/db/years.ts`. The go-live import takes the year's name (`--year`).
+- **Decided on the way** (ADR-048's note): Manual entry also offers the current year; lists of both institutions open on "Current"
+  while the two differ; a possible duplicate is looked for in the years whose days overlap the form's.
+- **Found on the way**: approving from the list never saw a possible duplicate: the check compared the form with itself. It does now,
+  with a test.
+- **Tests**: years (unit); the eight tables, the overlaps and the copy of fees into the target's own year; two institutions whose
+  current years differ, in the dashboard and each list; January with next year open; forms of three years on Submissions; closed, one
+  and two open years on the form; one import file for both institutions; four browser tests.
+- **PR**: [#288](https://github.com/jaferpilakkal/raiz-erp/pull/288). CI's first run was red on 20 tests in four files, all in how the
+  tests set up their years, none in the app; fixed in `42128c8`; `check` and `e2e` green since.
+- **Review, round 1** (Codex on `42128c8`): two year saves at once could each pass the overlap check the other broke. Fixed in
+  `b022dca`: one save at a time per institution, with a test of two at once.
+- **Review, round 2** (on `b022dca`), all three fixed in the next commit: "+ New division" said whether an institution has a year before
+  it asked whether the person may know; Manual entry missed the year that contains today while nobody is in it yet (January to
+  March 2027), so until April it now asks for the school year; Masters marked no year once the last one was over, now it stays
+  Current. `d4ee2b8`.
+- **Review, round 3** (on `d4ee2b8`): the go-live import, for a child with a year of the same name at each institution, took one of the
+  two at random. Fixed in the next commit: such a row is refused by name. Three rounds (workflow §10): the owner is asked before a
+  fourth.
+
 ### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).
 - **Plan**: the plan's own tasks; no screen changes.
@@ -36,8 +66,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Fixed in `3964059`; `check` and `e2e` green. Codex read `3964059` twice, no findings.
 - **Merged** as `886a23d` (14:48 UTC); the smoke test passed (run 50501092460); main's files are those CI had tested.
 - **`db-push`**: dry run 50501006166 (this migration and nothing else), applied by 50501183636, then 50501269674 says up to date.
-- **Live check**: the sign-in page and the parent form, looked at after the push: in order, no errors. The staff screens wait for a
-  sign-in in the app's browser.
+- **Live check**: the sign-in page and the parent form, looked at after the push: in order, no errors. The staff screens too, once
+  the owner had signed in. Then the owner cleared the test data (below).
 
 ### Stage 1's plan, branch `claude/stage-1-plan` (19 Dec)
 - **Asked**: status Next 00 (the owner, 19 Dec 2026, on approving the drawings): the plan of stage 1, every task naming its

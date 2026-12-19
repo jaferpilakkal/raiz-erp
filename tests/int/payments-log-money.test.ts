@@ -14,7 +14,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
-import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
+import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG, yearOf } from "./forms";
 
 // M14 task 8: F6 with a refund and a cancellation, on fictional pupils (Daniel at Raiz Global, Aisha at RLC), all by Nomod.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -96,7 +96,13 @@ async function danielPupil(label: string) {
   const plan = computeFeePlan(daniel);
   const [fp] = await db()
     .insert(feePlan)
-    .values({ institutionId: RZG, academicYearId: YEAR, gradeId: grade, admissionType: "new", frozenAt: new Date() })
+    .values({
+      institutionId: RZG,
+      academicYearId: YEAR_RZG,
+      gradeId: grade,
+      admissionType: "new",
+      frozenAt: new Date(),
+    })
     .returning();
   const home = await areaId("Al Wathba");
   await db()
@@ -120,7 +126,7 @@ async function danielPupil(label: string) {
       values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2022-01-01', 'boy', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
-    select s.id, ${YEAR}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
+    select s.id, ${YEAR_RZG}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
       'approved'::enrolment_status from s returning id`);
   made.push(r!.id);
   return r!.id;
@@ -143,7 +149,9 @@ beforeAll(async () => {
   for (const id of [RZG, RLC]) {
     trn.set(id, (await db().select({ t: institution.trn }).from(institution).where(eq(institution.id, id)))[0]!.t);
     await setTrn(id, "100000000000003"); // fictional
-    await db().execute(sql`delete from number_counter where institution_id = ${id} and academic_year_id = ${YEAR}`);
+    await db().execute(
+      sql`delete from number_counter where institution_id = ${id} and academic_year_id = ${yearOf(id)}`,
+    );
   }
   // Daniel: Term 1 and Term 2 paid, then Nov + Dec transport unticked, so Term 2 is overpaid 760: refunded by Nomod
   danielId = await danielPupil("D");
@@ -196,7 +204,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const [id, t] of trn) {
-    await db().execute(sql`delete from number_counter where institution_id = ${id} and academic_year_id = ${YEAR}`);
+    await db().execute(
+      sql`delete from number_counter where institution_id = ${id} and academic_year_id = ${yearOf(id)}`,
+    );
     await setTrn(id, t);
   }
   if (!made.length) return;

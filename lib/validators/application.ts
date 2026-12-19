@@ -53,8 +53,16 @@ export const email = z
   .preprocess(blank, z.email("Enter a valid email").max(200).optional())
   .transform((v) => v ?? null);
 
+/** A year by its name ("2027-2028"), each institution's own of that name; anything else is as if none was given. */
+export const yearName = z
+  .string()
+  .regex(/^\d{4}-\d{4}$/)
+  .optional()
+  .catch(undefined);
+
 /** The form's fields, one rule each; the review screen's lock-switch sections pick from these (M4). */
 export const applicationFields = z.object({
+  year: yearName, // asked only while the institution has two open; which are open is the workflow's check
   institutionId: id,
   programId: id,
   gradeId: id,

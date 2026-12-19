@@ -15,7 +15,7 @@ import { Section, SECTION_TITLE, SectionLine } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
-import { formatAdmissionType, formatDate, formatGrade, formatPhone } from "@/lib/format";
+import { formatAdmissionType, formatDate, formatGrade, formatPhone, formatYear } from "@/lib/format";
 import { shrinkChosen } from "@/lib/uploads/shrink";
 import { phoneDigits } from "@/lib/validators/application";
 import { DOCUMENTS } from "@/lib/validators/documents";
@@ -290,6 +290,11 @@ export function AdmissionForm({
   const [institutionId, setInstitution] = useState(
     v.institutionId ?? (options.institutions.length === 1 ? options.institutions[0].id : ""),
   );
+  // the years open at the chosen institution; before one is chosen, those open at every institution
+  const places = institutionId ? options.institutions.filter((i) => i.id === institutionId) : options.institutions;
+  const years = (places[0]?.years ?? []).filter((y) => places.every((i) => i.years.includes(y)));
+  const [year, setYear] = useState(v.year ?? "");
+  const activeYear = years.includes(year) ? year : years.length === 1 ? years[0] : "";
   const programs = options.programs.filter((p) => p.institutionIds.includes(institutionId));
   const [programId, setProgram] = useState(v.programId ?? "");
   const activeProgram = programs.some((p) => p.id === programId)
@@ -365,6 +370,27 @@ export function AdmissionForm({
 
           <div className={reviewing ? "hidden" : parent ? "" : "grid gap-8"}>
             <Box title="Admission">
+              {years.length > 1 ? (
+                <F name="year" label="School year" span={6} required>
+                  <Select
+                    name="year"
+                    required
+                    aria-invalid={bad("year")}
+                    value={activeYear}
+                    onChange={(e) => setYear(e.target.value)}
+                    className={tall}
+                  >
+                    <option value="">Choose…</option>
+                    {years.map((y) => (
+                      <option key={y} value={y}>
+                        {formatYear(y)}
+                      </option>
+                    ))}
+                  </Select>
+                </F>
+              ) : (
+                <input type="hidden" name="year" value={activeYear} />
+              )}
               <F name="institutionId" label="Institution" required hint={gradesOf(options)}>
                 <Select
                   name="institutionId"

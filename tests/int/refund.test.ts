@@ -40,7 +40,7 @@ import {
   refundOverpaid,
   requestRefund,
 } from "@/lib/workflows/collection/money";
-import { areaId, BUDS, gradeId, RLC, RZG, YEAR } from "./forms";
+import { areaId, BUDS, gradeId, RLC, RZG, YEAR_RZG } from "./forms";
 import { assertMoneyHeld } from "./money";
 
 // M14 task 4: refundOverpaid on Daniel (KG-1 new, Al Wathba; Al Wathba terms 3,840 · 3,920 · 2,940).
@@ -66,7 +66,13 @@ async function daniel1(label: string) {
   const plan = computeFeePlan(daniel);
   const [fp] = await db()
     .insert(feePlan)
-    .values({ institutionId: RZG, academicYearId: YEAR, gradeId: grade, admissionType: "new", frozenAt: new Date() })
+    .values({
+      institutionId: RZG,
+      academicYearId: YEAR_RZG,
+      gradeId: grade,
+      admissionType: "new",
+      frozenAt: new Date(),
+    })
     .returning();
   const home = await areaId("Al Wathba");
   await db()
@@ -90,7 +96,7 @@ async function daniel1(label: string) {
       values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2022-01-01', 'boy', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
-    select s.id, ${YEAR}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
+    select s.id, ${YEAR_RZG}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
       'approved'::enrolment_status from s returning id`);
   made.push(r!.id);
   return r!.id;
@@ -156,7 +162,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await db().execute(sql`delete from number_counter where institution_id = ${RZG} and academic_year_id = ${YEAR}`);
+  await db().execute(sql`delete from number_counter where institution_id = ${RZG} and academic_year_id = ${YEAR_RZG}`);
   for (const [id, t] of trn)
     await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn: t }).where(eq(institution.id, id)));
   if (!made.length) return;
@@ -258,7 +264,7 @@ describe("refundOverpaid (plan M14 decision 3)", () => {
         },
       ],
       ADMIN_ID,
-      { apply: true, today: TODAY, now: NOW },
+      { year: "2027-2028", apply: true, today: TODAY, now: NOW },
     );
     expect(imp).toMatchObject({ ok: true, applied: true });
     const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));

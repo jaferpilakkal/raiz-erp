@@ -3,19 +3,19 @@ import type { AuthUser } from "@/lib/authz";
 import { collectionList, type CollectionFilters, type CollectionRow } from "@/lib/db/collection";
 import { MODE_LABEL, paymentsLog, termsLabel, type PaymentsFilters } from "@/lib/db/payments";
 import { exportLog } from "@/lib/db/schema";
-import { academicYears } from "@/lib/db/students";
+import { yearNames } from "@/lib/db/years";
 import { withActor } from "@/lib/db/with-actor";
 import { filsCell, renderList, type ExportFormat, type ListExport } from "@/lib/export";
 import { amountLabel } from "@/lib/fees/terms";
-import { formatClass, formatDate, formatPhone, formatYear } from "@/lib/format";
+import { formatClass, formatDate, formatPhone, formatYears } from "@/lib/format";
 
 const PAYMENT_LABEL = { pending: "Pending", paid: "Nothing due", overpaid: "Overpaid", all: null } as const;
 
 /** The list's filters in words, for a printed list; a picked institution, grade or division is named from the rows it kept. */
 async function pendingFilters(f: CollectionFilters, rows: CollectionRow[], today: string) {
-  const year = (await academicYears()).find((y) => y.id === f.yearId)?.label;
+  const years = await yearNames(f.yearIds);
   return [
-    year && formatYear(year, { ay: true }),
+    years.length > 0 && formatYears(years, { ay: true }),
     f.institutionId && (rows[0]?.institutionName ?? "One institution"),
     f.divisionId
       ? rows[0]

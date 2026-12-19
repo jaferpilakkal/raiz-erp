@@ -11,7 +11,7 @@ import { db } from "@/lib/db/client";
 import { headerOf } from "@/lib/export";
 import { exportPending, pendingExport } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
-import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
+import { BUDS, gradeId, JUNIOR, OLD_YEARS, RLC, RZG, YEAR, yearOf, YEARS } from "./forms";
 
 // M11 task 7: the fee collection list. Fictional pupils written straight in SQL (as scale.test does), each with a
 // frozen plan of tuition 6,800 (Terms 2,040 · 2,720 · 2,040), then deleted again.
@@ -26,7 +26,6 @@ const COLLECTOR = user("admission_officer", [RLC]);
 const OFFICER = user("admission_officer", [RLC]);
 const COORD = user("academic_coordinator", [RLC]);
 const ADMIN = user("super_admin", []);
-const OLD_YEAR = "33333333-3333-4333-8333-333333333332";
 
 type Group = {
   label: string;
@@ -44,7 +43,7 @@ async function seed(tag: string, g: Group) {
     await tx.execute(sql`create temp table seeded on commit drop as
       select n, gen_random_uuid() stu, gen_random_uuid() plan from generate_series(1, ${g.n}) n`);
     await tx.execute(sql`insert into fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at)
-      select plan, ${g.inst}, ${YEAR}, ${g.grade}, 'new', now() from seeded`);
+      select plan, ${g.inst}, ${yearOf(g.inst)}, ${g.grade}, 'new', now() from seeded`);
     if (g.lines !== false)
       await tx.execute(sql`insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
         select plan, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, 6800, 6800, 0 from seeded`);
@@ -52,7 +51,7 @@ async function seed(tag: string, g: Group) {
       select stu, upper(${tag}) || '-' || ${g.label} || '-' || n, ${tag} || ' ' || ${g.label} || ' ' || n, '2015-01-01', 'girl', 'active' from seeded`);
     await tx.execute(sql`insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id,
         admission_type, admission_date, fee_plan_id, status, division_id, status_reason, status_effective_date)
-      select stu, ${YEAR}, ${g.inst}, ${g.program}, ${g.grade}, 'new', '2027-04-01', plan, ${g.status}::enrolment_status,
+      select stu, ${yearOf(g.inst)}, ${g.inst}, ${g.program}, ${g.grade}, 'new', '2027-04-01', plan, ${g.status}::enrolment_status,
         ${g.division ?? null}::uuid, case when ${g.status} = 'withdrawn' then 'Fictional' end,
         case when ${g.status} = 'withdrawn' then '2027-06-01'::date end from seeded`);
   });
@@ -77,7 +76,7 @@ let divisionId = "";
 const names = (r: { rows: { studentName: string }[] }) => r.rows.map((x) => x.studentName.slice(TAG.length + 1));
 /** The list for the test's own pupils only (the stack may hold others). */
 const mineOf = async (who: AuthUser, f: Partial<CollectionFilters>, today: string) => {
-  const r = await collectionList(who, { yearId: YEAR, ...f }, today);
+  const r = await collectionList(who, { yearIds: YEARS, ...f }, today);
   return { ...r, rows: r.rows.filter((x) => x.studentName.startsWith(TAG)) };
 };
 
@@ -178,7 +177,7 @@ describe("fee collection scope (plan M11 decision 10)", () => {
       "E 1",
     ]);
     expect(collectionScope(COORD)).toBeNull();
-    await expect(collectionList(COORD, { yearId: YEAR }, "2027-11-15")).rejects.toThrow();
+    await expect(collectionList(COORD, { yearIds: YEARS }, "2027-11-15")).rejects.toThrow();
     expect(collectionScope({ ...COLLECTOR, isActive: false })).toBeNull();
   });
 });
@@ -227,8 +226,8 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     expect(names(await mineOf(ADMIN, { payment: "paid" }, day))).toEqual(["E 1"]);
     expect((await mineOf(ADMIN, { payment: "overpaid" }, day)).rows).toEqual([]);
     // the tabs count what each filter would show, whichever tab is open
-    const open = await collectionList(ADMIN, { yearId: YEAR, payment: "pending" }, day);
-    const all = await collectionList(ADMIN, { yearId: YEAR }, day);
+    const open = await collectionList(ADMIN, { yearIds: YEARS, payment: "pending" }, day);
+    const all = await collectionList(ADMIN, { yearIds: YEARS }, day);
     expect(open.counts).toEqual(all.counts);
     expect(open.all).toEqual(all.rows); // what the find box looks in, whichever tab is open (the owner, 12 Dec 2026)
     expect(open.rows.length).toBe(open.counts.pending);
@@ -257,7 +256,7 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     expect(pending.rows.every((r) => r.pending === 1360)).toBe(true);
     expect(names(await mineOf(ADMIN, { month: 2, payment: "paid" }, day))).toEqual(["E 1"]);
     // the tabs count by the month too
-    const open = await collectionList(ADMIN, { yearId: YEAR, month: 2, payment: "pending" }, day);
+    const open = await collectionList(ADMIN, { yearIds: YEARS, month: 2, payment: "pending" }, day);
     expect(open.rows.length).toBe(open.counts.pending);
     expect(open.counts.pending + open.counts.paid).toBe(open.counts.all);
     // the month is the picker's, not today's: in March nothing is due by term, yet April is still owed to April
@@ -275,7 +274,7 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     expect(names(await mineOf(ADMIN, { institutionId: RZG }, day))).toEqual(["D 1", "D 2"]);
     expect(names(await mineOf(ADMIN, { gradeId: kg1 }, day))).toEqual(["D 1", "D 2"]);
     expect(names(await mineOf(ADMIN, { divisionId }, day))).toEqual(["B 1", "B 2", "C 1"]);
-    expect((await mineOf(ADMIN, { yearId: OLD_YEAR }, day)).rows).toEqual([]);
+    expect((await mineOf(ADMIN, { yearIds: OLD_YEARS }, day)).rows).toEqual([]);
     // a filter outside the user's scope never widens it
     expect((await mineOf(COLLECTOR, { institutionId: RZG }, day)).rows).toEqual([]);
   });
@@ -289,7 +288,7 @@ describe("1,000 enrolments", () => {
   afterAll(() => cleanup(BIG));
 
   it("list in under a second", async () => {
-    const read = () => collectionList(COLLECTOR, { yearId: YEAR }, "2027-11-15");
+    const read = () => collectionList(COLLECTOR, { yearIds: YEARS }, "2027-11-15");
     await read(); // warm the connection and the plans
     const queries = vi.spyOn(db(), "select");
     const start = performance.now();
@@ -316,7 +315,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
     const before = (await logs(SEED_ADMIN.id)).length;
     await db().execute(sql`update student set full_name = '=cmd' where admission_no = ${`${TAG.toUpperCase()}-B-1`}`);
     try {
-      const filters = { yearId: YEAR, divisionId };
+      const filters = { yearIds: YEARS, divisionId };
       const csv = (await exportPending(SEED_ADMIN, filters, "2027-11-15")).toString();
       const lines = csv.trim().split("\r\n");
       expect(lines[0]).toBe(
@@ -344,7 +343,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
   it("the Excel file holds the CSV's rows with the parents' names, the PDF is the call list, each logged with its format (ADR-041)", async () => {
     const before = (await logs(SEED_ADMIN.id)).length;
     const day = "2027-11-15";
-    const f = { yearId: YEAR, institutionId: RLC, gradeId: g7 };
+    const f = { yearIds: YEARS, institutionId: RLC, gradeId: g7 };
     try {
       const csv = csvRows((await exportPending(SEED_ADMIN, f, day)).toString());
       expect(xlsxRows(await exportPending(SEED_ADMIN, f, day, "xlsx"))).toEqual(csv);

@@ -3,7 +3,7 @@ import { eq, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { institution, unlockEvent } from "@/lib/db/schema";
-import { RLC, RZG, YEAR } from "./forms";
+import { RLC, RZG, YEAR, YEAR_RZG } from "./forms";
 import { rolesFor } from "./users";
 
 // Roles per institution (docs/plans/roles.md, task 5): an institution admin writes the fee structure, receipt
@@ -62,9 +62,9 @@ describe("an institution admin's settings are their own institution's", () => {
   it("is refused in the other institution, for each workflow", async () => {
     as(ADMIN_LC, "institution_admin", RLC);
     const refused = "out_of_scope";
-    expect(code(await masters.saveFeeTableAction(RZG, YEAR, form()))).toBe(refused);
-    expect(code(await masters.saveFeeTypesAction(RZG, YEAR, form()))).toBe(refused);
-    expect(code(await masters.saveTransportAction(RZG, YEAR, form()))).toBe(refused);
+    expect(code(await masters.saveFeeTableAction(RZG, YEAR_RZG, form()))).toBe(refused);
+    expect(code(await masters.saveFeeTypesAction(RZG, YEAR_RZG, form()))).toBe(refused);
+    expect(code(await masters.saveTransportAction(RZG, YEAR_RZG, form()))).toBe(refused);
     expect(code(await masters.saveStaffMembersAction(RZG, form()))).toBe(refused);
     expect(code(await masters.saveReceiptSettingsAction(RZG, await receiptsForm(RZG)))).toBe(refused);
   });
@@ -72,7 +72,7 @@ describe("an institution admin's settings are their own institution's", () => {
   it("copy fees needs both the destination and the source", async () => {
     as(ADMIN_LC, "institution_admin", RLC);
     // into the other institution
-    expect(code(await masters.copyFeesAction(RZG, YEAR, undefined, form({ fromInstitutionId: RLC })))).toBe(
+    expect(code(await masters.copyFeesAction(RZG, YEAR_RZG, undefined, form({ fromInstitutionId: RLC })))).toBe(
       "out_of_scope",
     );
     // from the other institution (its fees are not theirs to read)
@@ -83,7 +83,7 @@ describe("an institution admin's settings are their own institution's", () => {
 
   it("is refused years, programs, grades and institution details", async () => {
     as(ADMIN_LC, "institution_admin", RLC);
-    expect(code(await masters.saveYearsAction(form()))).toBe("forbidden");
+    expect(code(await masters.saveYearsAction(RLC, form()))).toBe("forbidden");
     expect(code(await masters.saveProgramsAction(form()))).toBe("forbidden");
     expect(code(await masters.saveGradesAction("55555555-5555-4555-8555-555555555555", form()))).toBe("forbidden");
     const fields = { name: "X", shortCode: "XX", admissionNoFormat: "{YYYY}-{NNN}", admissionNoStart: "1" };
@@ -98,10 +98,10 @@ describe("an institution admin's settings are their own institution's", () => {
     for (const [section, id, year] of [
       ["receipts", RZG],
       ["staff_members", RZG],
-      ["fees", RZG, YEAR],
-      ["fee_type", RZG, YEAR],
-      ["transport", RZG, YEAR],
-      ["years"],
+      ["fees", RZG, YEAR_RZG],
+      ["fee_type", RZG, YEAR_RZG],
+      ["transport", RZG, YEAR_RZG],
+      ["years", RLC],
       ["programs"],
       ["grades", RLC],
       ["institution", RLC],
@@ -112,6 +112,6 @@ describe("an institution admin's settings are their own institution's", () => {
   it("a Super Admin saves in either institution", async () => {
     as(SUPER, "super_admin");
     expect(code(await masters.saveStaffMembersAction(RZG, form()))).toBe("ok");
-    expect(code(await masters.saveYearsAction(form()))).toBe("ok");
+    expect(code(await masters.saveYearsAction(RZG, form()))).toBe("ok");
   });
 });

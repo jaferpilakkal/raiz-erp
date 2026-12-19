@@ -25,7 +25,14 @@ export const RZG = "11111111-1111-4111-8111-111111111111";
 export const RLC = "22222222-2222-4222-8222-222222222222";
 export const BUDS = "44444444-4444-4444-8444-444444444444";
 export const JUNIOR = "55555555-5555-4555-8555-555555555555";
-export const YEAR = "33333333-3333-4333-8333-333333333333";
+/** Each institution's own 2027–2028 (ADR-048). */
+export const YEAR = "33333333-3333-4333-8333-333333333333"; // Raiz Learning Centre's
+export const YEAR_RZG = "33333333-3333-4333-8333-333333333334";
+export const YEARS = [YEAR, YEAR_RZG];
+/** Last year's, with the seed's carried-over pupils: Raiz Learning Centre's, then Raiz Global's. */
+export const OLD_YEAR = "33333333-3333-4333-8333-333333333332";
+export const OLD_YEARS = [OLD_YEAR, "33333333-3333-4333-8333-333333333331"];
+export const yearOf = (institutionId: string) => (institutionId === RZG ? YEAR_RZG : YEAR);
 export const OFFICER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"; // Raiz Learning Centre officer
 export const OMAR = "RZ-2023-044"; // active, born 2012: an older sibling for anyone born later
 export const LEO = "RZ-2022-015"; // withdrawn

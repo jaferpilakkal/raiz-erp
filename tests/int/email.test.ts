@@ -29,7 +29,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
-import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR } from "./forms";
+import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR_RZG, YEARS } from "./forms";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec tasks 19 and 20): every mail, with a stub transport.
 // Per kind: who it goes to, what is attached, the row in `email_send`; a refused send leaves the save in place.
@@ -88,7 +88,13 @@ async function pupil(label: string, emails: (string | null)[] = [PARENT, MOTHER]
   const plan = computeFeePlan(daniel);
   const [fp] = await db()
     .insert(feePlan)
-    .values({ institutionId: RZG, academicYearId: YEAR, gradeId: grade, admissionType: "new", frozenAt: new Date() })
+    .values({
+      institutionId: RZG,
+      academicYearId: YEAR_RZG,
+      gradeId: grade,
+      admissionType: "new",
+      frozenAt: new Date(),
+    })
     .returning();
   const home = await areaId("Al Wathba");
   await db()
@@ -113,7 +119,7 @@ async function pupil(label: string, emails: (string | null)[] = [PARENT, MOTHER]
         ${emails[0] ?? null}) returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
-    select s.id, ${YEAR}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
+    select s.id, ${YEAR_RZG}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
       'approved'::enrolment_status from s returning id, student_id as student`);
   await db()
     .insert(guardian)
@@ -159,7 +165,7 @@ beforeEach(() => {
 
 afterAll(async () => {
   useTransport(null);
-  await db().execute(sql`delete from number_counter where institution_id = ${RZG} and academic_year_id = ${YEAR}`);
+  await db().execute(sql`delete from number_counter where institution_id = ${RZG} and academic_year_id = ${YEAR_RZG}`);
   await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RZG)));
   const ofForms = f.forms.length
     ? (await db().select({ id: enrolment.id }).from(enrolment).where(inArray(enrolment.applicationId, f.forms))).map(
@@ -498,11 +504,11 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
     const owing = await pupil("F1");
     const lone = await pupil("F2", [null, " "]);
     const listed = async (over: object) =>
-      (await collectionList(SUPER, { yearId: YEAR, institutionId: RZG, payment: "pending", ...over }, TODAY)).rows.find(
-        (r) => r.id === owing,
-      )!;
+      (
+        await collectionList(SUPER, { yearIds: YEARS, institutionId: RZG, payment: "pending", ...over }, TODAY)
+      ).rows.find((r) => r.id === owing)!;
     const jobs = (over: object) =>
-      feeReminders(SUPER, { yearId: YEAR, institutionId: RZG, ...over }, [owing, lone], TODAY);
+      feeReminders(SUPER, { yearIds: YEARS, institutionId: RZG, ...over }, [owing, lone], TODAY);
 
     // 15 Nov: Terms 1 and 2 are due
     const all = await jobs({});
@@ -525,7 +531,7 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
     expect(month).toMatchObject({ amount: (await listed({ month: 3 })).pending });
     expect(month.kind === "fee_reminder" && month.lines).toEqual(["This is for the fees up to Jun."]);
     // a student who is not ticked, or owes nothing under the filter, is not reminded
-    expect(await feeReminders(SUPER, { yearId: YEAR, institutionId: RZG }, [crypto.randomUUID()], TODAY)).toEqual([]);
+    expect(await feeReminders(SUPER, { yearIds: YEARS, institutionId: RZG }, [crypto.randomUUID()], TODAY)).toEqual([]);
 
     expect(await sendEmail(job, COLLECTOR)).toMatchObject({ state: "sent", sent: [PARENT, MOTHER] });
     expect(taken[0]!.subject).toBe(`Fee reminder · ${TAG} F1`);

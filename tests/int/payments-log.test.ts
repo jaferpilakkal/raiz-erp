@@ -19,7 +19,7 @@ import { collectInput } from "@/lib/validators/collection";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
-import { gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
+import { gradeId, JUNIOR, RLC, RZG, YEAR, YEARS } from "./forms";
 
 // M12 task 8: the Payments log and its CSV on fictional pupils; dates are Dec 2027 so no other test's rows fall in range.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -191,7 +191,7 @@ describe("paymentsLog", () => {
 
 describe("feeFigures: the dashboard's Today's collection and Pending now (the owner, 8 Dec 2026)", () => {
   const pendingOn = async (user: AuthUser, institutionId?: string) => {
-    const list = await collectionList(user, { yearId: YEAR, institutionId, payment: "pending" }, D2);
+    const list = await collectionList(user, { yearIds: YEARS, institutionId, payment: "pending" }, D2);
     return { students: list.rows.length, amount: list.rows.reduce((sum, r) => sum + r.pending, 0) };
   };
   const nothing = {
@@ -203,7 +203,7 @@ describe("feeFigures: the dashboard's Today's collection and Pending now (the ow
   };
 
   it("reads the day as the payments log does, and what is pending as the fee list's Pending tab", async () => {
-    const figures = await feeFigures(COLLECTOR, { yearId: YEAR }, D2);
+    const figures = await feeFigures(COLLECTOR, { yearIds: YEARS }, D2);
     expect(figures?.today).toEqual({
       received: 5417,
       refunds: 0,
@@ -214,20 +214,20 @@ describe("feeFigures: the dashboard's Today's collection and Pending now (the ow
     expect(figures?.pending).toEqual(await pendingOn(COLLECTOR));
     expect(figures!.pending.students).toBeGreaterThanOrEqual(1); // B has paid 1,500 of two terms due
     expect(figures!.pending.amount).toBeGreaterThan(0);
-    expect((await feeFigures(COLLECTOR, { yearId: YEAR }, D1))?.today).toMatchObject({ received: 1000, receipts: 1 });
+    expect((await feeFigures(COLLECTOR, { yearIds: YEARS }, D1))?.today).toMatchObject({ received: 1000, receipts: 1 });
   });
 
   it("narrows to one institution, never leaves the user's own, and is null for someone who does not read fees", async () => {
-    expect((await feeFigures(SUPER, { yearId: YEAR, institutionId: RLC }, D2))?.today?.received).toBe(5417);
-    const global = await feeFigures(SUPER, { yearId: YEAR, institutionId: RZG }, D2);
+    expect((await feeFigures(SUPER, { yearIds: YEARS, institutionId: RLC }, D2))?.today?.received).toBe(5417);
+    const global = await feeFigures(SUPER, { yearIds: YEARS, institutionId: RZG }, D2);
     expect(global?.today).toEqual(nothing);
     expect(global?.pending).toEqual(await pendingOn(SUPER, RZG));
     const elsewhere = as(ADMIN_ID, "admission_officer", [RZG]); // asks for a centre that is not theirs
-    expect(await feeFigures(elsewhere, { yearId: YEAR, institutionId: RLC }, D2)).toEqual({
+    expect(await feeFigures(elsewhere, { yearIds: YEARS, institutionId: RLC }, D2)).toEqual({
       today: nothing,
       pending: { students: 0, amount: 0 },
     });
-    expect(await feeFigures(COORD, { yearId: YEAR }, D2)).toBeNull();
+    expect(await feeFigures(COORD, { yearIds: YEARS }, D2)).toBeNull();
   });
 
   it("an officer of one institution who is the accountant of another chooses between both (Codex, PR 176)", async () => {
@@ -246,9 +246,9 @@ describe("feeFigures: the dashboard's Today's collection and Pending now (the ow
     expect(await ids(DASHBOARD_ACTIONS)).toEqual([RZG]); // admissions work: one institution
     expect(await ids(DASHBOARD_SCOPE)).toEqual([RZG, RLC].sort()); // the fee cards count in both, so both are offered
     // each choice is that institution's money only; no choice is the two together
-    expect((await feeFigures(mixed, { yearId: YEAR, institutionId: RLC }, D2))?.today?.received).toBe(5417);
-    expect((await feeFigures(mixed, { yearId: YEAR, institutionId: RZG }, D2))?.today).toEqual(nothing);
-    expect((await feeFigures(mixed, { yearId: YEAR }, D2))?.today?.received).toBe(5417);
+    expect((await feeFigures(mixed, { yearIds: YEARS, institutionId: RLC }, D2))?.today?.received).toBe(5417);
+    expect((await feeFigures(mixed, { yearIds: YEARS, institutionId: RZG }, D2))?.today).toEqual(nothing);
+    expect((await feeFigures(mixed, { yearIds: YEARS }, D2))?.today?.received).toBe(5417);
   });
 
   it("the card's link keeps the institution: the log and its export read the same payments (Codex, PR 176)", async () => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { StudentFilters } from "@/lib/db/students";
-import { applicationFields as f, blank, day } from "./application";
+import { applicationFields as f, blank, day, yearName } from "./application";
 import { sectionInputs } from "./review";
 
 const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
@@ -52,7 +52,7 @@ export const moveDivisionInput = z.strictObject({ divisionId: z.uuid("Choose a d
 export type MoveDivisionInput = z.output<typeof moveDivisionInput>;
 
 const filterSchema = z.object({
-  year: z.uuid().optional().catch(undefined),
+  year: yearName,
   institution: z.uuid().optional().catch(undefined),
   // screen 12's one "Grade · division" select: "grade:<id>" or "division:<id>"
   class: z

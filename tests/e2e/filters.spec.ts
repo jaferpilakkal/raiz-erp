@@ -76,6 +76,17 @@ test("Students opens on Enrolled and Fee accounts on Pending; their dropdowns ap
   await combo(page, "Status").selectOption({ label: "All statuses" });
   await page.waitForURL(/status=all/);
   await expect(combo(page, "Status")).toHaveValue("all");
+  // the year is picked by its name: each institution's own year of that name is listed, and the choice stays (A8)
+  const opensOn = await combo(page, "Academic year").inputValue();
+  await combo(page, "Academic year").selectOption("2025-2026");
+  await page.waitForURL(/year=2025-2026/);
+  await expect(page.getByRole("link", { name: "Omar Rahman" })).toBeVisible(); // Raiz Learning Centre
+  await expect(page.getByRole("link", { name: "Riya Menon" })).toBeVisible(); // Raiz Global
+  await page.getByTestId("export").click();
+  await expect(page.getByTestId("export-csv")).toHaveAttribute("href", /year=2025-2026/);
+  await page.keyboard.press("Escape");
+  await combo(page, "Academic year").selectOption(opensOn);
+  await page.waitForURL((u) => u.searchParams.get("year") === opensOn);
   await combo(page, "Status").selectOption({ label: "Withdrawn" });
   await page.waitForURL(/status=withdrawn/);
   // a search looks in every status, without a reload; emptied, the status is back; choosing a status ends it

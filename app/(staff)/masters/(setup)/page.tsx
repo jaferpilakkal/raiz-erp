@@ -26,11 +26,12 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { requireUser } from "@/lib/auth";
 import { institutionsFor, may } from "@/lib/authz";
-import { currentYear, today } from "@/lib/db/applications";
+import { today } from "@/lib/db/applications";
+import { openingYears } from "@/lib/db/years";
 import { db } from "@/lib/db/client";
 import { nextNumber } from "@/lib/db/numbers";
 import { suggestAdmissionNo } from "@/lib/db/review";
-import { academicYear, institution, institutionProgram, numberCounter, program } from "@/lib/db/schema";
+import { institution, institutionProgram, numberCounter, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
 import { termOf } from "@/lib/fees/terms";
 import { formatIban, formatPhone, formatTrn } from "@/lib/format";
@@ -107,14 +108,13 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
   const runs = (i: string) => programs.filter((p) => links.some((l) => l.institutionId === i && l.programId === p.id));
   const sel = id === "new" && shared ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
   const ran = sel ? runs(sel.id) : [];
-  const year = await currentYear();
-  const [logoUrl, letterheadUrl, nextNo, nextReceipt, nextCredit, yearRow, counters] = await Promise.all([
+  const [year] = sel ? await openingYears([sel.id], today()) : [];
+  const [logoUrl, letterheadUrl, nextNo, nextReceipt, nextCredit, counters] = await Promise.all([
     signedUrl("institution-assets", sel?.logoPath ?? null),
     signedUrl("institution-assets", sel?.letterheadPath ?? null),
     sel && year ? suggestAdmissionNo(year.id, sel.id) : null,
     sel && year ? nextNumber(sel.id, "receipt", year.id, today()) : null,
     sel && year ? nextNumber(sel.id, "credit_note", year.id, today()) : null,
-    year ? db().select({ start: academicYear.startDate }).from(academicYear).where(eq(academicYear.id, year.id)) : [],
     sel && year
       ? db()
           .select({ kind: numberCounter.kind, last: numberCounter.last })
@@ -123,8 +123,8 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
       : [],
   ]);
   // the live preview of a changed format (NumberSetting) needs the year's start, today's term and the counters used
-  const yearStart = yearRow[0] ? Number(yearRow[0].start.slice(0, 4)) : null;
-  const term = yearRow[0] ? termOf(today(), yearRow[0].start) : 1;
+  const yearStart = year ? Number(year.startDate.slice(0, 4)) : null;
+  const term = year ? termOf(today(), year.startDate) : 1;
   const floorOf = (kind: "receipt" | "credit_note") => (counters.find((c) => c.kind === kind)?.last ?? 0) + 1;
 
   return (

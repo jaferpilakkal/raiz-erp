@@ -10,7 +10,7 @@ import { admissionOptions } from "@/lib/db/admission-options";
 export default async function ManualEntryPage() {
   const user = await requireUser();
   if (!may(user, "application.review")) notFound();
-  const options = await admissionOptions(institutionsFor(user, "application.review"));
+  const options = await admissionOptions({ institutionIds: institutionsFor(user, "application.review") });
   return (
     <Page template="form" className="grid gap-4">
       <PageHeader

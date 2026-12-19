@@ -17,7 +17,21 @@ import {
 import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
 import { confirmApplication, lockAdmissionNo, setSiblingVerdict } from "@/lib/workflows/review";
-import { broken, code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
+import {
+  broken,
+  code,
+  fixtures,
+  gradeId,
+  OFFICER,
+  OMAR,
+  RLC,
+  row,
+  RZG,
+  view,
+  waiterFor,
+  YEAR,
+  YEAR_RZG,
+} from "./forms";
 
 const TAG = `m5appr-${Date.now()}`;
 const f = fixtures(TAG);
@@ -470,6 +484,17 @@ describe("bulk approve (screen 4, requirements §6 Q2)", () => {
     );
   });
 
+  it("a possible duplicate stays out of bulk approve", async () => {
+    const twin = { studentName: `Bulk Twin ${Date.now()}`, dob: "2019-09-09" };
+    const [id] = [await f.submit(twin), await f.submit(twin)];
+    await f.confirm(id);
+    await withPhoto(id);
+    expect(await approveMany(OFFICER, [id])).toMatchObject({
+      approved: 0,
+      refused: [{ message: "Possible duplicate. Open the form to approve it." }],
+    });
+  });
+
   it("two bulk approvals of the same forms at once approve each form once", async () => {
     const ids = [await f.submit(), await f.submit(), await f.submit()];
     for (const id of ids) {
@@ -532,7 +557,7 @@ describe("plan integrity in the database (data-model, ADR-017)", () => {
     // a plan of Raiz Global for this year: the enrolment (Raiz Learning Centre) may not point at it
     const [other] = await db()
       .insert(feePlan)
-      .values({ institutionId: RZG, academicYearId: YEAR, gradeId: e.gradeId, admissionType: "new" })
+      .values({ institutionId: RZG, academicYearId: YEAR_RZG, gradeId: e.gradeId, admissionType: "new" })
       .returning();
     try {
       expect(await broken(db().update(enrolment).set({ feePlanId: other.id }).where(eq(enrolment.id, e.id)))).toBe(

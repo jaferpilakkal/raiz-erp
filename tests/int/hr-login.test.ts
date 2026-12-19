@@ -10,7 +10,7 @@ import { changeLog, division, hrStart, staffAccess, staffMember, userProfile } f
 import { withActor } from "@/lib/db/with-actor";
 import { joinInput } from "@/lib/validators/hr";
 import type { StaffAccessInput } from "@/lib/validators/masters";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code, JUNIOR } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
@@ -52,11 +52,12 @@ let b: TestBooks;
 let room: string; // a division of this year at a
 beforeAll(async () => {
   [a, b] = [await testBooks("HLA", null), await testBooks("HLB", null)];
+  const year = await yearAt(a.id); // the year its pages open on
   const [d] = await withActor(SUPER, "test", (tx) =>
     tx.execute<{
       id: string;
     }>(sql`insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
-      select ${a.id}, (select id from academic_year where end_date >= ${today()} order by end_date limit 1), g.program_id, g.id, 'HL', 20
+      select ${a.id}, ${year}, g.program_id, g.id, 'HL', 20
       from grade g where g.program_id = ${JUNIOR} limit 1 returning id`),
   );
   room = d.id;

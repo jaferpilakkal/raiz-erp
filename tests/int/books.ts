@@ -5,6 +5,7 @@ import { seenOf } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import {
+  academicYear,
   bookAccount,
   bookParty,
   books,
@@ -21,7 +22,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
 import { postEntry } from "@/lib/workflows/books/post";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { gradeId, JUNIOR, YEAR } from "./forms";
+import { gradeId, JUNIOR } from "./forms";
 import { rolesFor } from "./users";
 
 /** Demo Super Admin (seed). */
@@ -60,8 +61,24 @@ export async function testBooks(name: string, goLive: string | null): Promise<Te
   });
 }
 
+/** The institution's own year of that name (2027–2028 unless another is given), made when it has none: its id. */
+export async function yearAt(
+  institutionId: string,
+  over: Partial<Omit<typeof academicYear.$inferInsert, "id" | "institutionId">> = {},
+): Promise<string> {
+  const y = { label: "2027-2028", startDate: "2027-04-01", endDate: "2028-03-31", ...over };
+  const [made] = await withActor(SUPER, "test", (tx) =>
+    tx
+      .insert(academicYear)
+      .values({ ...y, institutionId })
+      .onConflictDoUpdate({ target: [academicYear.institutionId, academicYear.label], set: { label: y.label } })
+      .returning({ id: academicYear.id }),
+  );
+  return made!.id;
+}
+
 /** A Grade 7 pupil who owes 9,000 of tuition, by term 2,700, 3,600 and 2,700 (30/40/30): the enrolment's id. */
-export async function pupil(institutionId: string, name?: string): Promise<string> {
+export async function pupil(institutionId: string, name?: string, yearId?: string): Promise<string> {
   const tuition = { annualNew: 9000, annualRereg: 9000 };
   const plan = computeFeePlan({
     structure: { tuition, feeTypes: [] },
@@ -70,7 +87,7 @@ export async function pupil(institutionId: string, name?: string): Promise<strin
   });
   const at = {
     institutionId,
-    academicYearId: YEAR,
+    academicYearId: yearId ?? (await yearAt(institutionId)),
     gradeId: await gradeId("GRADE-7"),
     admissionType: "re_registration" as const,
   };
@@ -157,7 +174,17 @@ export async function cleanBooks(ids: string[]) {
     await tx.execute(sql`delete from term_entry where enrolment_id in ${pupils}`);
     await tx.execute(sql`delete from student where id in (select student_id from enrolment where ${of})`);
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (select id from fee_plan where ${of})`);
-    for (const t of ["refund", "payment", "number_counter", "enrolment", "fee_plan", "institution_program"])
+    for (const t of [
+      "refund",
+      "payment",
+      "number_counter",
+      "enrolment",
+      "fee_plan",
+      "application",
+      "division",
+      "academic_year",
+      "institution_program",
+    ])
       await tx.execute(sql`delete from ${sql.identifier(t)} where ${of}`);
     await tx.delete(institution).where(inArray(institution.id, ids));
   });

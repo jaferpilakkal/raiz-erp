@@ -1520,6 +1520,13 @@ Values entered once today are entered once per institution.
 
 ---
 
+**Note, 19 Dec 2026 (stage 1, PR 2, `s1_years`).** Academic years are each institution's own, and no year is marked current by
+hand: it is worked out from the dates. Three points the drawing leaves to the builder: Manual entry also offers the current
+year, so the office can enter a child who joins after the parent form has closed; lists that hold both institutions pick a
+year by its name and open on "Current" while the two differ; a possible duplicate is looked for in every year whose days
+overlap the form's. The flag is now also seen by approval from the list: before, that check compared the form with itself
+and never found one.
+
 ## ADR-049 — Staff: a person with one employer at a time, one login, roles per institution
 **Status:** Accepted (the owner, 18 Dec 2026, following the client: one employer per person) · **Date:** 18 Dec 2026 ·
 supersedes ADR-046 point 1 where they differ · `docs/audits/data-relations-2026-12.md` §10.3

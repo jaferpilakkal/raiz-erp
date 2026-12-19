@@ -3,19 +3,29 @@
 // Whole dirhams throughout; every query takes its scope from the same helpers the lists use.
 import { and, asc, count, eq, inArray, isNull, min, sql } from "drizzle-orm";
 import { institutionsForAny, may, type Action, type AuthUser } from "@/lib/authz";
-import { currentYear, DASHBOARD_ACTIONS, statusCounts, today as todayDate, where, type Filters } from "./applications";
+import { monthsIn } from "@/lib/years";
+import {
+  DASHBOARD_ACTIONS,
+  DASHBOARD_SCOPE,
+  inYears,
+  statusCounts,
+  today as todayDate,
+  where,
+  type Filters,
+} from "./applications";
 import { collectionList, collectionScope, feeFigures } from "./collection";
 import { db } from "./client";
 import { PAYMENT_MODES, type PaymentMode } from "./payments";
 import { pendingRefundRequests } from "./refund-requests";
 import { academicYear, application, enrolment, grade, institution, payment, refund } from "./schema";
+import { namesOf, openingYears } from "./years";
 
 export const OWING_TOP = 10;
 
-/** Students by grade for the admissions roles: enrolled students of the year per grade, with their institution. */
+/** Students by grade for the admissions roles: enrolled students of these years per grade, with their institution. */
 export async function gradeCounts(
   user: AuthUser,
-  f: { yearId: string; institutionId?: string },
+  f: { yearIds: string[]; institutionId?: string },
   actions: readonly Action[],
 ) {
   const ids = institutionsForAny(user, actions);
@@ -33,7 +43,7 @@ export async function gradeCounts(
     .innerJoin(institution, eq(institution.id, enrolment.institutionId))
     .where(
       and(
-        eq(enrolment.academicYearId, f.yearId),
+        inArray(enrolment.academicYearId, f.yearIds),
         eq(enrolment.status, "enrolled"),
         ids === null ? undefined : inArray(enrolment.institutionId, ids),
         f.institutionId ? eq(enrolment.institutionId, f.institutionId) : undefined,
@@ -43,15 +53,24 @@ export async function gradeCounts(
     .orderBy(asc(institution.name), asc(grade.sequence));
 }
 
-/** The twelve calendar months of the year from its start date (April to March), as "YYYY-MM" with a short name. */
-function yearMonths(startDate: string) {
-  const [y, m] = startDate.split("-").map(Number) as [number, number];
-  return Array.from({ length: 12 }, (_, i) => {
-    const month0 = (m - 1 + i) % 12;
-    const year = y + Math.floor((m - 1 + i) / 12);
-    const name = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month0]!;
-    return { key: `${year}-${String(month0 + 1).padStart(2, "0")}`, label: name };
-  });
+const MONTHS = "January February March April May June July August September October November December".split(" ");
+
+/**
+ * Every calendar month from the first day to the last, as "YYYY-MM" with a short name, and the two ends in words
+ * ("April to March"). Over more than twelve months the names repeat, so each says its year.
+ */
+function yearMonths(dates: { startDate: string; endDate: string }) {
+  const [y, m] = dates.startDate.split("-").map(Number) as [number, number];
+  const n = monthsIn(dates);
+  const at = (i: number) => ({ month: (m - 1 + i) % 12, year: y + Math.floor((m - 1 + i) / 12) });
+  const named = (i: number, name: string) => (n > 12 ? `${name} ${at(i).year}` : name);
+  return {
+    months: Array.from({ length: n }, (_, i) => ({
+      key: `${at(i).year}-${String(at(i).month + 1).padStart(2, "0")}`,
+      label: named(i, MONTHS[at(i).month]!.slice(0, 3)),
+    })),
+    span: `${named(0, MONTHS[at(0).month]!)} to ${named(n - 1, MONTHS[at(n - 1).month]!)}`,
+  };
 }
 
 /**
@@ -60,14 +79,25 @@ function yearMonths(startDate: string) {
  * `notYetDue` what is unpaid and not yet due, so the three always add up to the year's fees (money paid above a term's
  * total is not collected against a fee; it waits to be carried or refunded, and is `overpaid`). Pending is exactly the fee list's Pending tab.
  */
-export async function feeDashboard(user: AuthUser, f: { yearId: string; institutionId?: string }, today: string) {
+export async function feeDashboard(user: AuthUser, f: { yearIds: string[]; institutionId?: string }, today: string) {
   const scope = collectionScope(user);
   if (!scope || !may(user, "fee.read")) return null;
   const list = await collectionList(user, { ...f, payment: "all" }, today);
-  const [figures, requests, [year], gradeRows] = await Promise.all([
+  const [figures, requests, [dates], gradeRows] = await Promise.all([
     feeFigures(user, f, today, list),
     pendingRefundRequests(user, f.institutionId),
-    db().select({ start: academicYear.startDate }).from(academicYear).where(eq(academicYear.id, f.yearId)),
+    db()
+      .select({
+        startDate: sql<string>`min(${academicYear.startDate})`,
+        endDate: sql<string>`max(${academicYear.endDate})`,
+      })
+      .from(academicYear)
+      .where(
+        and(
+          inArray(academicYear.id, f.yearIds),
+          f.institutionId ? eq(academicYear.institutionId, f.institutionId) : undefined,
+        ),
+      ),
     db().select({ id: grade.id, sequence: grade.sequence }).from(grade),
   ]);
   let total = 0;
@@ -87,7 +117,7 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
 
   const instWhere = and(
     scope,
-    eq(enrolment.academicYearId, f.yearId),
+    inArray(enrolment.academicYearId, f.yearIds),
     f.institutionId ? eq(enrolment.institutionId, f.institutionId) : undefined,
   );
   const [paid, refunded] = await Promise.all([
@@ -114,11 +144,11 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
   const net = new Map<string, number>();
   for (const p of paid) net.set(p.month, (net.get(p.month) ?? 0) + p.amount);
   for (const r of refunded) net.set(r.month, (net.get(r.month) ?? 0) - r.amount);
-  const months = yearMonths(year!.start);
+  const { months, span } = yearMonths(dates!);
   const first = months[0]!;
   const last = months[months.length - 1]!;
   const byMonth = months.map((m) => ({ label: m.label, amount: net.get(m.key) ?? 0 }));
-  // money dated outside the year's twelve months (payments before April, the only ones the app takes today, since a
+  // money dated outside the year's months (payments before April 2027, the only ones the app takes today, since a
   // payment cannot be dated in the future) gets its own column, only when there is some, so the columns add up to the net
   let before = 0;
   let after = 0;
@@ -180,6 +210,8 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
     today: figures!.today,
     refundRequests: may(user, "fee.refund") ? requests : null,
     byMonth,
+    /** the months shown, in words: "April to March" */
+    span,
     byMode,
     pendingByGrade,
     topOwing,
@@ -192,14 +224,18 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
  * or allocate (`admissions`), fee figures for roles that read fees (`fees`, else null).
  */
 export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutionId"> = {}) {
-  const year = await currentYear();
-  if (!year) return null;
+  const years = await openingYears(
+    f.institutionId ? [f.institutionId] : institutionsForAny(user, DASHBOARD_SCOPE),
+    todayDate(),
+  );
+  if (!years.length) return null;
   const action = DASHBOARD_ACTIONS;
   const ids = institutionsForAny(user, action);
-  const w = where(user, year.id, f, action);
-  const scoped = { yearId: year.id, institutionId: f.institutionId };
+  const yearIds = years.map((y) => y.id);
+  const w = where(user, inYears(yearIds), f, action);
+  const scoped = { yearIds, institutionId: f.institutionId };
   const parts = Promise.all([
-    statusCounts(user, f, action),
+    statusCounts(user, f, action, inYears(yearIds)),
     gradeCounts(user, scoped, action),
     feeDashboard(user, scoped, todayDate()),
   ]);
@@ -236,8 +272,8 @@ export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutio
   const [counts, grades, fees] = await parts;
   const oldestDays = oldest?.at ? Math.floor((Date.now() - oldest.at.getTime()) / 86_400_000) : null;
   return {
-    year: year.label,
-    yearId: year.id,
+    /** the names of the current years shown, each institution's own */
+    years: namesOf(years),
     counts,
     /** forms past approval (awaiting a division, enrolled, completed or withdrawn): all but the open and the rejected */
     pastApproval: counts.all - counts.submitted - counts.needs_info - counts.rejected,

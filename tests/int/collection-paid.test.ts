@@ -10,7 +10,7 @@ import { discount, division, feePlan, feePlanLine, institution } from "@/lib/db/
 import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { gradeId, JUNIOR, RLC, YEAR } from "./forms";
+import { gradeId, JUNIOR, RLC, YEAR, YEARS } from "./forms";
 import { assertMoneyHeld } from "./money";
 import { collectionList, studentFees } from "@/lib/db/collection";
 import { exportPending } from "@/lib/workflows/collection/export";
@@ -135,7 +135,7 @@ afterAll(async () => {
 });
 
 const list = (payment: "pending" | "paid" | "all") =>
-  collectionList(COLLECTOR, { yearId: YEAR, divisionId: div, payment }, TODAY);
+  collectionList(COLLECTOR, { yearIds: YEARS, divisionId: div, payment }, TODAY);
 
 describe("paid in the lists (plan M12 decision 14)", () => {
   it("follows each payment: terms, pending, filters, counts, CSV and F2", async () => {
@@ -160,7 +160,7 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     expect((await row()).pending).toBe(3622);
     // the monthly view (ADR-041): Term 1 is paid; to September she owes Term 2's first month, 526 + 380
     const toMonth = async (month: number, payment?: "pending" | "paid") =>
-      (await collectionList(COLLECTOR, { yearId: YEAR, divisionId: div, month, payment }, TODAY)).rows;
+      (await collectionList(COLLECTOR, { yearIds: YEARS, divisionId: div, month, payment }, TODAY)).rows;
     const due = async (month: number) => (await toMonth(month)).find((r) => r.id === id)!.pending;
     expect([await due(3), await due(4), await due(5), await due(7), await due(10)]).toEqual([0, 906, 1812, 3622, 6338]);
 
@@ -198,11 +198,11 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     expect((await list("all")).counts).toMatchObject({ pending: 1, paid: 1, all: 2 });
 
     const csv = (
-      await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div, payment: "pending" }, TODAY)
+      await exportPending(COLLECTOR, { yearIds: YEARS, divisionId: div, payment: "pending" }, TODAY)
     ).toString();
     expect(csv).toContain(`${TAG.toUpperCase()}-B,`); // still owes
     expect(csv).not.toContain(`${TAG.toUpperCase()}-A,`);
-    const all = (await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div }, TODAY)).toString();
+    const all = (await exportPending(COLLECTOR, { yearIds: YEARS, divisionId: div }, TODAY)).toString();
     expect(all.split("\r\n").find((l) => l.includes(`${TAG.toUpperCase()}-A,`))).toMatch(
       /,3317,3317,0,3622,3622,0,2716,0,0,0$/,
     );

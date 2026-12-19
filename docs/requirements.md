@@ -50,13 +50,18 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 > grades, academic years (dates, terms' starts, billed months, open to the parent form), next grade and transport areas.
 > Where this document says otherwise (a global program catalogue, "KG-1 means KG-1 everywhere", a fixed ten months,
 > April to March, one list of areas, one admission format to start), the drawing wins; the plan of stage 1 rewrites
-> these parts.
+> these parts. **Built so far (PR 2):** each institution's own academic years, below.
 
 - Hierarchy: Institution → Program → Grade → Division (class) → Student.
 - **Programs are a global catalogue** linked many-to-many to institutions. No "shared/specific" flag; the link decides.
   Today: Raiz Global ↔ Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) ↔ Raiz Junior Scholar (GRADE-1 … 9).
 - A grade name means the same thing everywhere within its program ("KG-1 means KG-1 everywhere").
 - Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address, phone number (§4.2).
+- **Academic years are each institution's own** (ADR-048): name, first day, last day, and a tick that opens the year to the
+  parent form. A year may be of any length (above 31 months it is refused as a slip), and two years of one institution
+  never share a day. **The current year is worked out**: the one that contains today; between two years the next, after the
+  last one the last. Pages open on the next year while the current one has no children in Raiz. A child is never in
+  two years at once, whichever institution each is at.
 - Super admin creates institutions, links or creates programs, maintains grades and academic years. Staff access is
   given by the super admin, and for their own institutions by an institution admin (§5, 7 Dec 2026).
 
@@ -100,7 +105,16 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
   note; on the ID card's return line; and under the institution's name at the foot of every email to parents. Money
   documents already issued keep what they say (ADR-026). An uploaded letterhead prints its own number.
 
+- **The years open to parents** (screen 3 v1.1): a form is for a year its institution has ticked open. With one open it is
+  not asked; with two the form asks **School year** first; with none it says "The admission form is closed." The server
+  refuses a year that is not open. Manual entry also offers the institution's current year, so the office can enter a
+  child who joins after the form has closed.
+
 ### 4.3 Submissions and dashboard (screens 2, 4)
+- **Which year** (ADR-048): Submissions lists the forms still waiting whatever their year (submitted, needs info, approved
+  without a division) and every form from the year the pages open on; its tabs count what they list. The dashboard, Students,
+  Fee accounts, Divisions and To allocate show each institution's own current year; where the two differ, the year picker
+  opens on "Current", and a picked year is each institution's year of that name.
 - Dashboard counters: Submitted · awaiting approval (with oldest age), Needs info, Approved · awaiting division,
   Enrolled; "Awaiting approval, oldest first" list with flags (sibling to verify, Emirates ID expired, photo missing);
   "This intake" totals (new, re-registrations, sibling claims to verify, transport opted in); per-institution counts.
@@ -442,7 +456,8 @@ Raised at the M3 review (13 Nov 2026); the bracketed default is what M3 builds:
    **Answered (19 Nov 2026):** As built: valid-to before today; a warning, it does not block.
 15. "Possible duplicate" (same name + date of birth this year) looks across both institutions and includes rejected
     forms [default]. Acceptable for officers of one institution to see that flag?
-   **Answered (19 Nov 2026):** As built: a warning only; the officer decides whether it is the same child.
+   **Answered (19 Nov 2026):** As built: a warning only; the officer decides whether it is the same child. "This year" is
+   any year whose days overlap the form's, since the two institutions' years are their own (stage 1, PR 2).
 16. Required on the form: student email and mobile, one parent's name [default]; Emirates ID and photo optional
     [default], although the letter and ID card print the photo. Date of birth on or after 1 Jan 2000 [default].
    **Answered (19 Nov 2026):** As built.

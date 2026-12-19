@@ -8,7 +8,8 @@ import { markPaidAction } from "@/lib/actions/hr";
 import { today } from "@/lib/db/applications";
 import { moneyAccounts } from "@/lib/db/books/owed";
 import { db } from "@/lib/db/client";
-import { staffMember } from "@/lib/db/schema";
+import { itsPerson } from "@/lib/db/hr/staff";
+import { staffEmployment, staffMember } from "@/lib/db/schema";
 import { formatFils } from "@/lib/format";
 
 /** H8, step 3: the bank has sent the money, so it leaves the accounts chosen here. */
@@ -29,9 +30,10 @@ export async function PaidDialog({
   const accounts = run.inBooks ? await moneyAccounts(db(), institutionId, today()) : [];
   const noEmail = new Set(
     (await db()
-        .select({ id: staffMember.id })
-        .from(staffMember)
-        .where(and(isNull(staffMember.email), inArray(staffMember.id, rows.map((r) => r.id))))) // prettier-ignore
+        .select({ id: staffEmployment.id })
+        .from(staffEmployment)
+        .innerJoin(staffMember, itsPerson)
+        .where(and(isNull(staffMember.email), inArray(staffEmployment.id, rows.map((r) => r.id))))) // prettier-ignore
       .map((m) => m.id),
   );
   const banks = accounts.filter((a) => a.type === "bank");

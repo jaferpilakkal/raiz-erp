@@ -101,7 +101,9 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
           : new Refused("not_offered", "One of the choices is no longer there. Choose again.");
       }
       const other = kind === "paid_for_other" || (kind === "transfer" && input.to === c.other?.id) ? c.other : null;
+      const id = randomUUID();
       const head: EntryHead = {
+        id,
         institutionId,
         kind,
         entryDate: date,
@@ -111,7 +113,7 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
         note: input.note,
         ...figures(input),
         billPath: photo[0]?.path,
-        pairId: other ? randomUUID() : undefined,
+        pairId: other ? id : undefined,
         createdBy: actorId,
       };
       await postEntry(tx, head, lines);

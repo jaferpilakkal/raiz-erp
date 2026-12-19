@@ -207,7 +207,7 @@ describe("a school whose Accounts starts later", () => {
     const bonus = bonusInput.parse({ institutionId: b.id, month: "2027-09", what: "Eid", who: { [dana]: { ok: "on", amount: "100" } } }); // prettier-ignore
     expect(code(await addAdjustments(SUPER, bonus))).toBe("ok");
     expect(code(await finalize(b.id, "2027-10"))).toBe("order");
-    await db().delete(salaryAdjustment).where(eq(salaryAdjustment.staffId, dana));
+    await db().delete(salaryAdjustment).where(eq(salaryAdjustment.employmentId, dana));
     expect(code(await finalize(b.id, "2027-10"))).toBe("ok");
     expect((await entries(b.id)).at(-1)).toMatchObject({ lines: { salary: 4000, people_owe: -300, salaries_to_pay: -3700 } }); // prettier-ignore
     expect(await owedItems(db(), b.id, "owed_to")).toMatchObject([{ who: "Dana Example", fils: 300_00 }]);

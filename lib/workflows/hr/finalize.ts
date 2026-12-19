@@ -14,7 +14,7 @@ import {
   salaryPaid,
   salaryPart,
   salaryRun,
-  staffMember,
+  staffEmployment,
 } from "@/lib/db/schema";
 import { SLIP_TEMPLATE, type SlipSnapshot } from "@/lib/documents/slip";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
@@ -33,16 +33,17 @@ const REFUSALS = {
 };
 
 /**
- * What is left of the person's debts on the opening list: an advance paid out before Accounts started is in the books
+ * What is left of the employee's debts on the opening list: an advance paid out before Accounts started is in the books
  * only there, so taking it back brings those down.
  */
-const openingDebts = async (tx: Tx, institutionId: string, staffId: string): Promise<Open[]> =>
+const openingDebts = async (tx: Tx, institutionId: string, employmentId: string): Promise<Open[]> =>
   (
     await tx.execute<{ item: string; fils: string }>(sql`
       select i.id as item, sum(l.amount_fils) as fils
       from book_item i join book_account a on a.id = i.account_id and a.key = 'people_owe'
-        join book_party p on p.id = i.party_id join book_line l on l.item_id = i.id
-      where i.institution_id = ${institutionId} and p.staff_id = ${staffId}
+        join book_party p on p.id = i.party_id join staff_employment s on s.staff_id = p.staff_id
+        join book_line l on l.item_id = i.id
+      where i.institution_id = ${institutionId} and s.id = ${employmentId}
         and exists (select 1 from book_line o join book_entry e on e.id = o.entry_id
           where o.item_id = i.id and e.kind = 'opening')
       group by i.id having sum(l.amount_fils) > 0 order by i.opened_on, i.created_at, i.id`)
@@ -74,7 +75,7 @@ async function fix(
       `Not paid out yet: ${waiting.map((a) => `${a.name}, ${formatFils(a.fils)}`).join("; ")}. The accountant pays it out, or you remove it in Advances.`,
     );
 
-  const taken = rows.flatMap((r) => r.line.advances.map((a) => ({ ...a, staffId: r.id })));
+  const taken = rows.flatMap((r) => r.line.advances.map((a) => ({ ...a, employmentId: r.id })));
   const items = new Map(
     taken.length
       ? (
@@ -99,9 +100,9 @@ async function fix(
       recovered.push({ item, fils: a.fils });
       continue;
     }
-    if (!debts.has(a.staffId)) debts.set(a.staffId, await openingDebts(tx, institutionId, a.staffId));
+    if (!debts.has(a.employmentId)) debts.set(a.employmentId, await openingDebts(tx, institutionId, a.employmentId));
     let rest = a.fils;
-    for (const debt of debts.get(a.staffId)!) {
+    for (const debt of debts.get(a.employmentId)!) {
       const fils = Math.min(debt.fils, rest);
       if (!fils) continue;
       recovered.push({ item: debt.item, fils });
@@ -131,7 +132,8 @@ async function fix(
         ...{ arrears: l.arrears, advance: l.advance, pay: l.pay, net: l.net, carried: l.carried },
         runId,
         month: first,
-        staffId: r.id,
+        employmentId: r.id,
+        institutionId,
         byHand: r.byHand,
         snapshot: {
           template: SLIP_TEMPLATE,
@@ -149,12 +151,13 @@ async function fix(
         } satisfies SlipSnapshot,
       })),
     )
-    .returning({ id: salaryLine.id, staffId: salaryLine.staffId });
-  const lineOf = new Map(lines.map((l) => [l.staffId, l.id]));
+    .returning({ id: salaryLine.id, employmentId: salaryLine.employmentId });
+  const lineOf = new Map(lines.map((l) => [l.employmentId, l.id]));
   await tx.insert(salaryPart).values(
     rows.flatMap((r) =>
       r.line.parts.map((p) => ({
         lineId: lineOf.get(r.id)!,
+        employmentId: r.id,
         month: `${p.month}-01`,
         leaveId: p.leaveId,
         fils: p.fils,
@@ -162,9 +165,14 @@ async function fix(
     ),
   );
   if (taken.length)
-    await tx
-      .insert(salaryAdvancePart)
-      .values(taken.map((a) => ({ lineId: lineOf.get(a.staffId)!, advanceId: a.id, fils: a.fils })));
+    await tx.insert(salaryAdvancePart).values(
+      taken.map((a) => ({
+        lineId: lineOf.get(a.employmentId)!,
+        employmentId: a.employmentId,
+        advanceId: a.id,
+        fils: a.fils,
+      })),
+    );
   return done;
 }
 
@@ -179,10 +187,10 @@ export function finalizeMonth(actorId: string, { institutionId, month, seen }: F
     async (tx) => {
       // everybody here, in one order: whoever saves something about one of them waits, and so does a second press
       await tx
-        .select({ id: staffMember.id })
-        .from(staffMember)
-        .where(eq(staffMember.institutionId, institutionId))
-        .orderBy(staffMember.id)
+        .select({ id: staffEmployment.id })
+        .from(staffEmployment)
+        .where(eq(staffEmployment.institutionId, institutionId))
+        .orderBy(staffEmployment.id)
         .for("update");
       const { drafts } = await salaryMonths(institutionId, today(), tx);
       if (!drafts.includes(month))
@@ -233,6 +241,7 @@ export function markPaid(actorId: string, runId: string, input: PaidInput): Prom
       }
       await tx.insert(salaryPaid).values({
         runId,
+        institutionId: r.institutionId,
         paidOn: input.paidOn,
         paidBy: actorId,
         bankFrom: r.itemId ? (input.bankFrom ?? null) : null,
@@ -257,10 +266,10 @@ export function markPaid(actorId: string, runId: string, input: PaidInput): Prom
 export function payAdvance(actorId: string, id: string, { from, date }: PayAdvanceInput): Promise<BooksResult> {
   return run(actorId, "advance", async (tx) => {
     const [of] = await tx
-      .select({ staffId: salaryAdvance.staffId })
+      .select({ employmentId: salaryAdvance.employmentId })
       .from(salaryAdvance)
       .where(eq(salaryAdvance.id, id));
-    const m = of && (await lockStaff(tx, of.staffId));
+    const m = of && (await lockStaff(tx, of.employmentId));
     // looked up again now that nobody else can pay it out or remove it
     const [a] = m ? await tx.select().from(salaryAdvance).where(eq(salaryAdvance.id, id)) : [];
     if (!m || !a) return fail("not_found", "HR has removed this advance.");
@@ -274,7 +283,7 @@ export function payAdvance(actorId: string, id: string, { from, date }: PayAdvan
       itemId = await payOutAdvance(tx, {
         institutionId: m.institutionId,
         createdBy: actorId,
-        partyId: await partyOfStaff(tx, m.institutionId, a.staffId),
+        partyId: await partyOfStaff(tx, m.institutionId, m.staffId),
         fils: a.fils,
         from: account.id,
         date,
@@ -286,18 +295,18 @@ export function payAdvance(actorId: string, id: string, { from, date }: PayAdvan
 }
 
 /** The last salary of whoever left (H5): it does not wait for the month, and is one person's run of its own. */
-export function finalizeLast(actorId: string, staffId: string, { seen }: { seen: string }): Promise<BooksResult> {
+export function finalizeLast(actorId: string, employmentId: string, { seen }: { seen: string }): Promise<BooksResult> {
   return run(
     actorId,
     "salary",
     async (tx) => {
-      const m = await lockStaff(tx, staffId);
+      const m = await lockStaff(tx, employmentId);
       const last = m && (await lastSalaryOf(m, today(), tx));
       if (!m || !last) return NOT_THERE;
       if (last.run) return fail("finalized", "This last salary is finalized already. Reload the page.");
       if (m.lastDay! > today()) return fail("future", `Their last working day is ${formatDate(m.lastDay!)}: it can be finalized from then on.`); // prettier-ignore
       if (last.before) return fail("order", `Finalize ${formatMonth(last.before)} first, with everybody else.`);
-      const rows = await draftOf(m.institutionId, last.month, { only: staffId, q: tx });
+      const rows = await draftOf(m.institutionId, last.month, { only: employmentId, q: tx });
       if (seenIn(rows) !== seen) return STALE;
       const what = `${m.fullName}, last salary`;
       return fix(tx, { actorId, institutionId: m.institutionId, kind: "last", month: last.month, what, rows });

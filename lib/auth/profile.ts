@@ -1,16 +1,17 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { institutionsFor, institutionsForAny, type Action, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { institution, staffAccess, staffMember, userProfile } from "@/lib/db/schema";
+import { itsPerson } from "@/lib/db/hr/staff";
+import { institution, staffAccess, staffEmployment, staffMember, userProfile } from "@/lib/db/schema";
 
 /**
  * The staff member's grants (a role per institution) and whether they are a Super Admin. Null when there is no active
- * profile, no role at all, or their last working day is over (HR, plan M18 decision 11).
+ * profile, no role at all, or the last working day of their latest employment is over (HR, plan M18 decision 11).
  */
 export async function loadAuthUser(
   userId: string,
-): Promise<(AuthUser & { fullName: string; staffId: string | null }) | null> {
+): Promise<(AuthUser & { fullName: string; employmentId: string | null }) | null> {
   // both at once: this runs on every staff request, and each round trip to the database counts
   const [[profile], rows] = await Promise.all([
     db()
@@ -19,12 +20,15 @@ export async function loadAuthUser(
         fullName: userProfile.fullName,
         role: userProfile.role,
         isActive: userProfile.isActive,
-        staffId: staffMember.id,
-        lastDay: staffMember.lastDay,
+        employmentId: staffEmployment.id,
+        lastDay: staffEmployment.lastDay,
       })
       .from(userProfile)
       .leftJoin(staffMember, eq(staffMember.userId, userProfile.userId))
-      .where(eq(userProfile.userId, userId)),
+      .leftJoin(staffEmployment, and(itsPerson, isNotNull(staffEmployment.joinedOn)))
+      .where(eq(userProfile.userId, userId))
+      .orderBy(desc(staffEmployment.joinedOn))
+      .limit(1),
     db()
       .select({ institutionId: staffAccess.institutionId, role: staffAccess.role })
       .from(staffAccess)
@@ -41,7 +45,7 @@ export async function loadAuthUser(
     grants: rows,
     institutionIds: [...new Set(rows.map((r) => r.institutionId))],
     fullName: profile.fullName,
-    staffId: profile.staffId,
+    employmentId: profile.employmentId,
   };
 }
 

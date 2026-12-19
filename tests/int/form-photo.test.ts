@@ -39,7 +39,7 @@ const as = (role: Role, id: string, ...institutionIds: string[]): SessionUser =>
   institutionIds,
   fullName: "Test",
   email: null,
-  staffId: null,
+  employmentId: null,
 });
 const officer = as("admission_officer", OFFICER, RLC);
 /** The section's form: a photo and the version the page showed (the current one unless given). */

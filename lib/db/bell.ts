@@ -8,7 +8,16 @@ import { db } from "@/lib/db/client";
 import { appraisalsOf, appraisalsToFill } from "@/lib/db/hr/appraisals";
 import { needsOf } from "@/lib/db/hr/needs";
 import { advancesToPay } from "@/lib/db/hr/salaries";
-import { bellRead, salaryAdvance, salaryLine, salaryPaid, staffMember, staffWarning } from "@/lib/db/schema";
+import { itsPerson } from "@/lib/db/hr/staff";
+import {
+  bellRead,
+  salaryAdvance,
+  salaryLine,
+  salaryPaid,
+  staffEmployment,
+  staffMember,
+  staffWarning,
+} from "@/lib/db/schema";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import { asked, periodText } from "@/lib/hr/appraisal";
 
@@ -21,18 +30,18 @@ const SHOWN = 30;
 const KEPT = 60 * 86_400_000;
 
 /** A person's own salary slips, finished appraisals and warnings, as they came (§3.13). */
-async function own(staffId: string, since: Date): Promise<Item[]> {
+async function own(employmentId: string, since: Date): Promise<Item[]> {
   const [slips, appraisals, warnings] = await Promise.all([
     db()
       .select({ id: salaryLine.id, month: salaryLine.month, at: salaryPaid.paidAt })
       .from(salaryLine)
       .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
-      .where(and(eq(salaryLine.staffId, staffId), gt(salaryPaid.paidAt, since))),
-    appraisalsOf(staffId),
+      .where(and(eq(salaryLine.employmentId, employmentId), gt(salaryPaid.paidAt, since))),
+    appraisalsOf(employmentId),
     db()
       .select({ id: staffWarning.id, on: staffWarning.givenOn, at: staffWarning.addedAt, gone: staffWarning.removedAt })
       .from(staffWarning)
-      .where(and(eq(staffWarning.staffId, staffId), gt(staffWarning.addedAt, since))),
+      .where(and(eq(staffWarning.employmentId, employmentId), gt(staffWarning.addedAt, since))),
   ]);
   return [
     ...slips.map((s) => ({ key: `slip:${s.id}`, at: s.at, text: `Your salary slip of ${formatMonth(s.month)}` })),
@@ -52,10 +61,11 @@ async function ofHr(institutionId: string, since: Date, day: string): Promise<It
     db()
       .select({ id: salaryAdvance.id, name: staffMember.fullName, fils: salaryAdvance.fils, at: salaryAdvance.paidAt })
       .from(salaryAdvance)
-      .innerJoin(staffMember, eq(staffMember.id, salaryAdvance.staffId))
+      .innerJoin(staffEmployment, eq(staffEmployment.id, salaryAdvance.employmentId))
+      .innerJoin(staffMember, itsPerson)
       .where(
         and(
-          eq(staffMember.institutionId, institutionId),
+          eq(salaryAdvance.institutionId, institutionId),
           isNotNull(salaryAdvance.paidAt),
           gt(salaryAdvance.paidAt, since),
         ),
@@ -91,7 +101,7 @@ const toFillIn = async (user: AuthUser): Promise<Item[]> =>
     }));
 
 /** What the bell lists for somebody, the newest first. */
-export async function bell(user: AuthUser & { staffId: string | null }, now = new Date()): Promise<BellItem[]> {
+export async function bell(user: AuthUser & { employmentId: string | null }, now = new Date()): Promise<BellItem[]> {
   const since = new Date(now.getTime() - KEPT);
   const at = async (action: "hr.manage" | "accounts.use") =>
     may(user, action) ? (await visibleInstitutions(user, action)).map((i) => i.id) : [];
@@ -101,7 +111,7 @@ export async function bell(user: AuthUser & { staffId: string | null }, now = ne
     db().select({ to: bellRead.readTo }).from(bellRead).where(eq(bellRead.userId, user.id)),
   ]);
   const items = await Promise.all([
-    user.staffId ? own(user.staffId, since) : [],
+    user.employmentId ? own(user.employmentId, since) : [],
     may(user, "appraisal.fill") ? toFillIn(user) : [],
     ...hr.map((id) => ofHr(id, since, today())),
     ...books.map(toPayOut),

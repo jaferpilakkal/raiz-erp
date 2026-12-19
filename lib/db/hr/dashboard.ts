@@ -20,7 +20,7 @@ export async function hrDashboard(institutionId: string, today: string) {
     needs,
     away: leaves
       .filter((l) => l.from <= today && l.to >= today)
-      .map((l) => ({ ...l, jobTitle: active.find((s) => s.id === l.staffId)?.jobTitle }))
+      .map((l) => ({ ...l, jobTitle: active.find((s) => s.id === l.employmentId)?.jobTitle }))
       .reverse(), // whoever has been away the longest first
     salaries,
     active: here.length,

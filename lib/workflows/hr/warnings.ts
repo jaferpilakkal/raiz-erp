@@ -16,22 +16,24 @@ export const warningsStamp = (rows: Awaited<ReturnType<typeof warningsOf>>) =>
 
 export async function addWarning(
   actorId: string,
-  { staffId, givenOn, reason, doc }: AddWarningInput,
+  { employmentId, givenOn, reason, doc }: AddWarningInput,
 ): Promise<BooksResult> {
   // the same file for a second warning is the same stored file, which a refusal leaves to the first
   const rows = await db()
     .select({ path: staffWarning.path })
     .from(staffWarning)
-    .where(eq(staffWarning.staffId, staffId));
+    .where(eq(staffWarning.employmentId, employmentId));
   const kept = rows.flatMap((w) => w.path ?? []);
-  const stored = await storeFiles(staffId, doc, kept);
+  const stored = await storeFiles(employmentId, doc, kept);
   if (!stored.ok) return stored;
   const saved = await run(actorId, "warning", async (tx) => {
-    const m = await lockStaff(tx, staffId);
+    const m = await lockStaff(tx, employmentId);
     if (!m) return NOT_THERE;
     if (givenOn > today()) return fail("future", "That day is still to come.");
     if (givenOn < m.joinedOn) return fail("before_joining", `They joined on ${formatDate(m.joinedOn)}.`);
-    await tx.insert(staffWarning).values({ staffId, givenOn, reason, path: stored.docs[0]?.path, addedBy: actorId });
+    await tx
+      .insert(staffWarning)
+      .values({ employmentId, givenOn, reason, path: stored.docs[0]?.path, addedBy: actorId });
     return done;
   }).catch(async (e) => {
     await dropFiles(stored.docs, kept);
@@ -43,10 +45,10 @@ export async function addWarning(
 }
 
 /** A person's warnings behind the profile's switch: a date or a reason put right, or one given by mistake removed. */
-export function saveWarnings(actorId: string, staffId: string, input: WarningsInput): Promise<BooksResult> {
+export function saveWarnings(actorId: string, employmentId: string, input: WarningsInput): Promise<BooksResult> {
   return run(actorId, "unlock", async (tx) => {
-    if (!(await lockStaff(tx, staffId))) return NOT_THERE;
-    const own = await warningsOf(staffId, tx);
+    if (!(await lockStaff(tx, employmentId))) return NOT_THERE;
+    const own = await warningsOf(employmentId, tx);
     if (input.seen !== warningsStamp(own)) return STALE;
     for (const w of own) {
       const [givenOn, reason, gone] = [input.givenOn[w.id], input.reason[w.id], w.id in input.gone];

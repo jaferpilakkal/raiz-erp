@@ -229,6 +229,7 @@ describe("Reverse", () => {
     const undone = pairs.filter((e) => e.kind === "reversal" && e.pairId);
     expect(undone).toHaveLength(2);
     expect(undone[0].pairId).toBe(undone[1].pairId);
+    expect(undone.map((e) => e.id)).toContain(undone[0].pairId); // one of the two, by key (DR-58)
   });
 
   it("waits for tomorrow once today's cash is counted; a bank entry does not", async () => {

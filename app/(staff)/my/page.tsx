@@ -19,7 +19,7 @@ import { periodText } from "@/lib/hr/appraisal";
 /** H12, My page: what a staff member with a login sees about themselves. Nothing here can be changed. */
 export default async function MyPage() {
   const user = await requireUser();
-  const id = user.staffId;
+  const id = user.employmentId;
   if (!id)
     return (
       <Page template="record" className="grid gap-8">

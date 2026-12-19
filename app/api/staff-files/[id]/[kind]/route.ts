@@ -5,13 +5,15 @@ import { getUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { staffInstitution } from "@/lib/db/hr/scope";
-import { staffFile, staffFileKind, staffMember } from "@/lib/db/schema";
+import { itsFiles, itsPerson } from "@/lib/db/hr/staff";
+import { staffEmployment, staffFile, staffFileKind, staffMember } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
 
 const params = z.object({ id: z.uuid(), kind: z.enum([...staffFileKind.enumValues, "photo"]) });
 
 /**
- * GET a staff member's photo or one of their documents (H3): checked like the profile that links it, then a fresh
+ * GET a staff member's photo or one of their documents (H3), as the profile of this employment shows them: checked like
+ * that profile, then a fresh
  * signed URL of a minute. Unknown or out-of-scope is the same 404.
  */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string; kind: string }> }) {
@@ -24,11 +26,16 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string; ki
     const { id, kind } = p.data;
     const [found] =
       kind === "photo"
-        ? await db().select({ path: staffMember.photoPath }).from(staffMember).where(eq(staffMember.id, id))
+        ? await db()
+            .select({ path: staffMember.photoPath })
+            .from(staffEmployment)
+            .innerJoin(staffMember, itsPerson)
+            .where(eq(staffEmployment.id, id))
         : await db()
             .select({ path: staffFile.path })
-            .from(staffFile)
-            .where(and(eq(staffFile.staffId, id), eq(staffFile.kind, kind)));
+            .from(staffEmployment)
+            .innerJoin(staffFile, itsFiles)
+            .where(and(eq(staffEmployment.id, id), eq(staffFile.kind, kind)));
     url = await signedUrl(kind === "photo" ? "photos" : "staff-files", found?.path ?? null, 60);
   }
   if (!url) return new NextResponse(null, { status: 404 });

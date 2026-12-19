@@ -5,7 +5,7 @@ import { db } from "@/lib/db/client";
 import { hrDashboard } from "@/lib/db/hr/dashboard";
 import { leaveStamp } from "@/lib/db/hr/leave";
 import { draftOf, salaryMonths, seenIn } from "@/lib/db/hr/salaries";
-import { appraisal, staffAccess, staffFile, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
+import { appraisal, staffAccess, staffEmployment, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { finalizeInput, paidInput, payAdvanceInput, verifyInput } from "@/lib/validators/hr";
 import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
@@ -13,7 +13,7 @@ import { verifyLeave } from "@/lib/workflows/hr/leave";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
 import { advance, leaveTaken, octoberEntries, octoberStaff, type Staff } from "./october";
-import { cleanStaff } from "./staff";
+import { addFile, cleanStaff, personOf } from "./staff";
 
 // M18 task 12: HR's home page on Monday 25 October 2027, as drawn (H1), at a school whose Accounts have not started.
 const TODAY = "2027-10-25";
@@ -41,17 +41,18 @@ beforeAll(async () => {
   await withActor(SUPER, "test", async (tx) => {
     // a long leave is a teacher's
     await tx.insert(staffAccess).values({ userId: OFFICER, institutionId: a.id, role: "teacher" });
-    await tx.update(staffMember).set({ userId: OFFICER }).where(eq(staffMember.id, s.Sara));
+    await tx
+      .update(staffMember)
+      .set({ userId: OFFICER })
+      .where(eq(staffMember.id, await personOf(s.Sara, tx)));
   });
   await leaveTaken(a.id, s.Sara, "2027-11-01", { to: "2027-12-10", long: "on" });
   await withActor(SUPER, "test", async (tx) => {
-    await tx.insert(staffFile).values([
-      { staffId: s.Bilal, kind: "emirates_id", expiresOn: "2027-10-20" },
-      { staffId: s.Omar, kind: "visa", expiresOn: "2027-11-09" },
-      { staffId: s.Omar, kind: "passport", expiresOn: "2029-11-09" },
-      { staffId: s.Ibrahim, kind: "visa", expiresOn: "2027-10-28" }, // he left
-    ]);
-    await tx.update(staffMember).set({ contractEnds: "2027-12-18" }).where(eq(staffMember.id, s.Sara));
+    await addFile(tx, s.Bilal, { kind: "emirates_id", expiresOn: "2027-10-20" });
+    await addFile(tx, s.Omar, { kind: "visa", expiresOn: "2027-11-09" });
+    await addFile(tx, s.Omar, { kind: "passport", expiresOn: "2029-11-09" });
+    await addFile(tx, s.Ibrahim, { kind: "visa", expiresOn: "2027-10-28" }); // they left
+    await tx.update(staffEmployment).set({ contractEnds: "2027-12-18" }).where(eq(staffEmployment.id, s.Sara));
     const filled = {
       fromMonth: "2026-01-01",
       toMonth: "2026-12-01",
@@ -64,9 +65,9 @@ beforeAll(async () => {
     };
     const finished = (finishedOn: string) => ({ ...filled, state: "finished" as const, finishedOn, snapshot: {} });
     await tx.insert(appraisal).values([
-      { ...filled, staffId: s.Salma, state: "to_finish" },
-      { ...finished("2026-10-20"), staffId: s.Bilal },
-      ...[s.Maryam, s.Ahmed, s.Omar, s.Sara, s.Yusuf, s.Rana, s.Lina, s.Hana].map((staffId) => ({ ...finished("2027-06-30"), staffId })), // prettier-ignore
+      { ...filled, employmentId: s.Salma, state: "to_finish" },
+      { ...finished("2026-10-20"), employmentId: s.Bilal },
+      ...[s.Maryam, s.Ahmed, s.Omar, s.Sara, s.Yusuf, s.Rana, s.Lina, s.Hana].map((employmentId) => ({ ...finished("2027-06-30"), employmentId })), // prettier-ignore
     ]);
   });
 });
@@ -109,7 +110,7 @@ it("who is away, the month's salaries, and who joined and left", async () => {
 });
 
 it("a line goes with its cause, and the next one comes", async () => {
-  const leave = and(eq(staffLeave.staffId, s.Yusuf), isNull(staffLeave.decision));
+  const leave = and(eq(staffLeave.employmentId, s.Yusuf), isNull(staffLeave.decision));
   const [l] = await db().select().from(staffLeave).where(leave);
   await ok(
     verifyLeave(SUPER, l.id, verifyInput.parse({ seen: leaveStamp(l), decision: "paid_medical", certificate: "on" })),

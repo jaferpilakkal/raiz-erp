@@ -3,12 +3,12 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { chromium, type Page } from "@playwright/test";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "../../../lib/db/client";
 import { appraisalsOf, pointsOf } from "../../../lib/db/hr/appraisals";
 import { draftOf, salaryMonths, seenIn } from "../../../lib/db/hr/salaries";
 import { salariesOf } from "../../../lib/db/hr/staff";
-import { bookAccount, books, holiday, hrListItem, staffAccess, staffFile, staffMember, userProfile } from "../../../lib/db/schema"; // prettier-ignore
+import { bookAccount, books, holiday, hrListItem, staffAccess, staffEmployment, staffMember, userProfile } from "../../../lib/db/schema"; // prettier-ignore
 import { withActor } from "../../../lib/db/with-actor";
 import {
   addWarningInput,
@@ -24,6 +24,7 @@ import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "../../../lib/
 import { addWarning } from "../../../lib/workflows/hr/warnings";
 import { SUPER } from "../../../tests/int/books";
 import { advance, leaveTaken, octoberEntries, octoberStaff, unpaid, type Name } from "../../../tests/int/october";
+import { addFile, personOf } from "../../../tests/int/staff";
 import { authUserFor } from "../../../tests/int/users";
 
 if (!/@(127\.0\.0\.1|localhost):/.test(process.env.DATABASE_URL ?? "")) throw new Error("local database only");
@@ -100,30 +101,41 @@ async function fill() {
       if (!i) throw new Error(`no ${kind} ${name}`);
       return i.id;
     };
-    const record = { jobTitleId: await item("job_title", title), departmentId: await item("department", department), joinedOn, email, userId: users[n] ?? null }; // prettier-ignore
-    await withActor(SUPER, "pictures", (tx) => tx.update(staffMember).set(record).where(eq(staffMember.id, s[n])));
+    const job = { jobTitleId: await item("job_title", title), departmentId: await item("department", department), joinedOn }; // prettier-ignore
+    await withActor(SUPER, "pictures", async (tx) => {
+      const person = await personOf(s[n], tx);
+      await tx.update(staffMember).set({ email, userId: users[n] ?? null }).where(eq(staffMember.id, person));
+      await tx.update(staffEmployment).set(job).where(eq(staffEmployment.id, s[n]));
+      // the drawing's people worked nowhere before: the one the tests give everybody goes
+      await tx.delete(staffEmployment).where(and(eq(staffEmployment.staffId, person), ne(staffEmployment.id, s[n])));
+    });
   } // prettier-ignore
   await withActor(SUPER, "pictures", async (tx) => {
     // 600 of everybody's allowances is transport; Omar had a raise in September
     await tx.execute(sql`insert into staff_salary_allowance (salary_id, allowance_id, amount)
       select a.salary_id, t.id, 600 from staff_salary_allowance a join hr_list_item h on h.id = a.allowance_id
         join hr_list_item t on t.institution_id = h.institution_id and t.kind = 'allowance' and t.name = 'Transport'
-        join staff_salary y on y.id = a.salary_id join staff_member m on m.id = y.staff_id
+        join staff_salary y on y.id = a.salary_id join staff_employment m on m.id = y.employment_id
       where m.institution_id = ${RLC} and h.name = 'Housing'`);
-    await tx.execute(sql`update staff_salary_allowance a set amount = a.amount - 600 from hr_list_item h, staff_salary y, staff_member m
-      where h.id = a.allowance_id and h.name = 'Housing' and y.id = a.salary_id and m.id = y.staff_id and m.institution_id = ${RLC}`);
-    await tx.execute(sql`with y as (insert into staff_salary (staff_id, from_month, basic) values (${s.Omar}, '2027-09-01', 3400) returning id, staff_id)
+    await tx.execute(sql`update staff_salary_allowance a set amount = a.amount - 600 from hr_list_item h, staff_salary y, staff_employment m
+      where h.id = a.allowance_id and h.name = 'Housing' and y.id = a.salary_id and m.id = y.employment_id and m.institution_id = ${RLC}`);
+    await tx.execute(sql`with y as (insert into staff_salary (employment_id, from_month, basic) values (${s.Omar}, '2027-09-01', 3400) returning id, employment_id)
       insert into staff_salary_allowance (salary_id, allowance_id, amount) select y.id, a.allowance_id, a.amount
-      from y join staff_salary o on o.staff_id = y.staff_id and o.from_month = '2025-01-01' join staff_salary_allowance a on a.salary_id = o.id`); // prettier-ignore
-    await tx.execute(sql`update staff_salary set basic = 3100 where staff_id = ${s.Omar} and from_month = '2025-01-01'`);
-    await tx.update(staffMember).set({ gender: "male", dob: "1992-03-03", nationality: "Jordanian", probationEnds: "2025-07-14" }).where(eq(staffMember.id, s.Omar)); // prettier-ignore
-    await tx.update(staffMember).set({ contractEnds: "2027-12-18" }).where(eq(staffMember.id, s.Sara));
-    const everyone = (Object.keys(PEOPLE) as Name[]).filter((n) => n !== "Yusuf" && n !== "Bilal" && n !== "Omar");
-    await tx.insert(staffFile).values([
-      ...everyone.map((n) => ({ staffId: s[n], kind: "emirates_id" as const, number: "784-0000-0000000-0", expiresOn: "2029-05-11" })), // prettier-ignore
-      { staffId: s.Bilal, kind: "emirates_id", number: "784-0000-0000000-0", expiresOn: "2027-10-20" },
-      ...([["emirates_id", "2029-02-02"], ["visa", "2027-11-09"], ["passport", "2031-05-11"], ["work_permit", "2029-01-30"]] as const).map(([kind, expiresOn]) => ({ staffId: s.Omar, kind, expiresOn, path: `staff/${s.Omar}/${kind}.pdf`, ...(kind === "emirates_id" && { number: "784-0000-0000000-0" }) })), // prettier-ignore
-    ]);
+      from y join staff_salary o on o.employment_id = y.employment_id and o.from_month = '2025-01-01' join staff_salary_allowance a on a.salary_id = o.id`); // prettier-ignore
+    await tx.execute(sql`update staff_salary set basic = 3100 where employment_id = ${s.Omar} and from_month = '2025-01-01'`);
+    const omar = await personOf(s.Omar, tx);
+    await tx.update(staffMember).set({ gender: "male", dob: "1992-03-03", nationality: "Jordanian" }).where(eq(staffMember.id, omar)); // prettier-ignore
+    await tx.update(staffEmployment).set({ probationEnds: "2025-07-14" }).where(eq(staffEmployment.id, s.Omar));
+    await tx.update(staffEmployment).set({ contractEnds: "2027-12-18" }).where(eq(staffEmployment.id, s.Sara));
+    const papers: Partial<Record<Name, string>> = { Bilal: "2027-10-20", Omar: "2029-02-02" };
+    for (const [i, n] of (Object.keys(PEOPLE) as Name[]).entries()) {
+      if (n === "Yusuf") continue; // HR has asked for this one
+      const number = `784-0000-00000${String(i).padStart(2, "0")}-0`; // one person's alone
+      const path = n === "Omar" ? `staff/${omar}/emirates_id.pdf` : null;
+      await addFile(tx, s[n], { kind: "emirates_id", number, expiresOn: papers[n] ?? "2029-05-11", path });
+    }
+    for (const [kind, expiresOn] of [["visa", "2027-11-09"], ["passport", "2031-05-11"], ["work_permit", "2029-01-30"]] as const) // prettier-ignore
+      await addFile(tx, s.Omar, { kind, expiresOn, path: `staff/${omar}/${kind}.pdf` });
   });
 
   // September, before the drawing's month
@@ -138,7 +150,7 @@ async function fill() {
   const appraise = async (n: Name, from: string, to: string, started: string, marks: number[], filled?: string, finished?: string) => {
     on(started);
     const hr = n === "Rana" ? SUPER : users.Rana; // nobody has a hand in their own
-    await ok(startAppraisal(hr, startAppraisalInput.parse({ staffId: s[n], from, to })));
+    await ok(startAppraisal(hr, startAppraisalInput.parse({ employmentId: s[n], from, to })));
     const x = (await appraisalsOf(s[n])).find((a) => a.state !== "finished")!;
     if (!filled) return;
     on(filled);
@@ -168,7 +180,7 @@ async function fill() {
   await appraise("Salma", "2026-09", "2027-08", "2027-10-11", [4, 5, 4, 4, 4], "2027-10-22");
 
   on("2027-10-06");
-  await ok(addWarning(users.Rana, addWarningInput.parse({ staffId: s.Bilal, givenOn: "2027-10-06", reason: "Late three times in one week" }))); // prettier-ignore
+  await ok(addWarning(users.Rana, addWarningInput.parse({ employmentId: s.Bilal, givenOn: "2027-10-06", reason: "Late three times in one week" }))); // prettier-ignore
   on("2027-10-14");
   await leaveTaken(RLC, s.Yusuf, "2027-09-30", { length: "half" }, unpaid("basic"));
   await payOut(await octoberEntries(RLC, s), "2027-10-14");

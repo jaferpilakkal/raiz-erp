@@ -78,7 +78,7 @@ export default async function WarningsPage({
             key: "who",
             header: "Who",
             cell: (w) => (
-              <Link href={`/hr/staff/${w.staffId}`} prefetch={false} className="font-semibold hover:underline">
+              <Link href={`/hr/staff/${w.employmentId}`} prefetch={false} className="font-semibold hover:underline">
                 {w.name}
               </Link>
             ),
@@ -91,7 +91,7 @@ export default async function WarningsPage({
         <Dialog title="Add warning" closeHref={here} closeButton={false}>
           <DialogForm action={addWarningAction} submit="Add warning" closeHref={here}>
             <Field label="Who" required>
-              <Select name="staffId" defaultValue="" required>
+              <Select name="employmentId" defaultValue="" required>
                 <option value="">Choose</option>
                 {people.map((p) => (
                   <option key={p.id} value={p.id}>

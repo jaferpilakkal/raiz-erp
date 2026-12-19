@@ -6,6 +6,7 @@ import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { db } from "./client";
 import { slipsOf } from "./hr/salaries";
+import { itsPerson } from "./hr/staff";
 import {
   application,
   division,
@@ -18,6 +19,7 @@ import {
   salaryLine,
   salaryPaid,
   staffAccess,
+  staffEmployment,
   staffMember,
   student,
   userProfile,
@@ -143,7 +145,8 @@ export async function slipMail(lineId: string) {
     .select({ email: staffMember.email, month: salaryLine.month })
     .from(salaryLine)
     .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
-    .innerJoin(staffMember, eq(staffMember.id, salaryLine.staffId))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, salaryLine.employmentId))
+    .innerJoin(staffMember, itsPerson)
     .where(eq(salaryLine.id, lineId));
   if (!found || !l) return null;
   return { to: [l.email], month: l.month, institution: found.slips[0].snapshot.institution.name, slips: found.slips };
@@ -154,7 +157,8 @@ export const slipLines = async (runId: string) =>
     await db()
       .select({ id: salaryLine.id })
       .from(salaryLine)
-      .innerJoin(staffMember, eq(staffMember.id, salaryLine.staffId))
+      .innerJoin(staffEmployment, eq(staffEmployment.id, salaryLine.employmentId))
+      .innerJoin(staffMember, itsPerson)
       .where(and(eq(salaryLine.runId, runId), isNotNull(staffMember.email)))
   ).map((l) => l.id);
 

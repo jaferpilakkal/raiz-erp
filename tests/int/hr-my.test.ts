@@ -9,7 +9,7 @@ import { db } from "@/lib/db/client";
 import { slipLines } from "@/lib/db/email";
 import { appraisalsOf, pointsOf } from "@/lib/db/hr/appraisals";
 import { draftOf, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
-import { emailSend, staffAccess, staffExpiryMail, staffFile, staffMember, userProfile } from "@/lib/db/schema";
+import { emailSend, staffAccess, staffEmployment, staffExpiryMail, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
 import { formatDate, formatMonth } from "@/lib/format";
@@ -32,7 +32,7 @@ import { addWarning } from "@/lib/workflows/hr/warnings";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance } from "./october";
-import { cleanStaff, testStaff } from "./staff";
+import { addFile, cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
 
 // M18 tasks 10 and 11: a person's own slips, the slip's email, the bell, and the daily run (H12; remaining-portals §1.6,
@@ -51,9 +51,9 @@ let refuse = false;
 const to = (label: string) => taken.filter((m) => m.to === address(label));
 
 const ok = async (r: Promise<unknown>) => expect(code((await r) as never)).toBe("ok");
-const as = (who: keyof typeof login, role: Role): AuthUser & { staffId: string | null } => ({
+const as = (who: keyof typeof login, role: Role): AuthUser & { employmentId: string | null } => ({
   ...authUserFor(login[who], role, a.id),
-  staffId: who === "omar" ? omar : null,
+  employmentId: who === "omar" ? omar : null,
 });
 const texts = (items: BellItem[]) => items.map((i) => i.text);
 
@@ -92,7 +92,7 @@ afterAll(async () => {
 
 describe("a salary slip (H12)", () => {
   it("is its owner's once the month is Paid, not before, and nobody else's", async () => {
-    expect(await loadAuthUser(login.omar)).toMatchObject({ staffId: omar });
+    expect(await loadAuthUser(login.omar)).toMatchObject({ employmentId: omar });
     const seen = seenIn(await draftOf(a.id, month));
     await ok(finalizeMonth(SUPER, finalizeInput.parse({ institutionId: a.id, month, seen })));
     const [{ id: run }] = (await salaryMonths(a.id, today())).runs;
@@ -135,7 +135,7 @@ describe("the bell (§1.6)", () => {
     const [slip] = await bell(me);
     await readBellTo(me.id, slip.at);
     expect((await bell(me)).map((i) => i.fresh)).toEqual([false]);
-    const warning = addWarningInput.parse({ staffId: omar, givenOn: today(), reason: "Late three times" });
+    const warning = addWarningInput.parse({ employmentId: omar, givenOn: today(), reason: "Late three times" });
     await ok(addWarning(SUPER, warning));
     expect((await bell(me)).map((i) => [i.text, i.fresh])).toEqual([
       [`A warning of ${formatDate(today())}`, true],
@@ -148,7 +148,7 @@ describe("the bell (§1.6)", () => {
 
   it("asks whoever fills in an appraisal, then HR, then them again when it comes back", async () => {
     const months = { from: `${month}`, to: `${month}` };
-    await ok(startAppraisal(SUPER, startAppraisalInput.parse({ staffId: omar, ...months })));
+    await ok(startAppraisal(SUPER, startAppraisalInput.parse({ employmentId: omar, ...months })));
     const coordinator = as("coordinator", "academic_coordinator");
     expect(await bell(coordinator)).toMatchObject([{ text: "Fill in Omar Example's appraisal" }]);
     expect(texts(await bell(as("hr", "hr"))).join()).not.toContain("Omar Example's appraisal");
@@ -185,12 +185,12 @@ describe("the daily run (ADR-047)", () => {
     db()
       .select()
       .from(staffExpiryMail)
-      .where(inArray(staffExpiryMail.staffId, [omar, lina]));
+      .where(inArray(staffExpiryMail.employmentId, [omar, lina]));
   it("writes to HR once for each step a document reaches, and again the next day when the mail failed", async () => {
     const [ends, over] = [daysAfter(today(), 45), daysAfter(today(), -1)];
     await withActor(SUPER, "test", async (tx) => {
-      await tx.insert(staffFile).values({ staffId: omar, kind: "visa", expiresOn: ends });
-      await tx.update(staffMember).set({ contractEnds: over }).where(eq(staffMember.id, lina));
+      await addFile(tx, omar, { kind: "visa", expiresOn: ends });
+      await tx.update(staffEmployment).set({ contractEnds: over }).where(eq(staffEmployment.id, lina));
     });
     refuse = true;
     await mailEndingPapers(today());
@@ -213,7 +213,7 @@ describe("the daily run (ADR-047)", () => {
   it("ends a leaver's work the day after the last one, and only theirs", async () => {
     const last = (id: string, lastDay: string) =>
       withActor(SUPER, "test", (tx) =>
-        tx.update(staffMember).set({ lastDay, leavingReason: "resigned" }).where(eq(staffMember.id, id)),
+        tx.update(staffEmployment).set({ lastDay, leavingReason: "resigned" }).where(eq(staffEmployment.id, id)),
       );
     await last(omar, today());
     await last(lina, today());
@@ -222,8 +222,8 @@ describe("the daily run (ADR-047)", () => {
       (
         await db()
           .select()
-          .from(staffMember)
-          .where(inArray(staffMember.id, [omar, lina]))
+          .from(staffEmployment)
+          .where(inArray(staffEmployment.id, [omar, lina]))
       ).map((m) => m.isActive);
     expect(await active()).toEqual([true, true]);
     await endLeavers(daysAfter(today(), 1));

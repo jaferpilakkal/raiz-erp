@@ -298,6 +298,7 @@ describe("the other institution", () => {
     });
     const pair = [(await rows(a)).at(-1)!, (await rows(b)).at(-1)!];
     expect(pair[0].pairId).toBe(pair[1].pairId);
+    expect(pair.map((e) => e.id)).toContain(pair[0].pairId); // one of the two, by key (DR-58)
 
     // they settle part of it, from their cash
     as("accountant", b.id);

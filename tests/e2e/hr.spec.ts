@@ -17,21 +17,24 @@ let profile = "";
 
 test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
-  const people = sql`select id from staff_member where full_name = ${NAME}`;
+  const people = await sql<{ id: string }[]>`select id from staff_member where full_name = ${NAME}`;
+  const person = sql(people.length ? people.map((p) => p.id) : [RLC]); // nobody's id when the first test failed
+  const jobs = sql`select id from staff_employment where staff_id in ${person}`;
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`; // a finalized month never changes, by trigger
-    await tx`delete from email_send where salary_line_id in (select id from salary_line where staff_id in (${people}))`;
+    await tx`delete from email_send where salary_line_id in (select id from salary_line where employment_id in (${jobs}))`;
     await tx`delete from salary_paid where run_id in (select id from salary_run where institution_id = ${RLC})`;
-    await tx`delete from salary_part where line_id in (select id from salary_line where staff_id in (${people}))`;
-    await tx`delete from salary_line where staff_id in (${people})`;
+    await tx`delete from salary_part where employment_id in (${jobs})`;
+    await tx`delete from salary_line where employment_id in (${jobs})`;
     await tx`delete from salary_run where institution_id = ${RLC}`;
   });
-  await sql`delete from salary_adjustment where staff_id in (${people})`;
-  await sql`delete from salary_advance where staff_id in (${people})`;
-  await sql`delete from staff_leave where staff_id in (${people})`;
-  await sql`delete from staff_file where staff_id in (${people})`;
-  await sql`delete from staff_salary where staff_id in (${people})`;
-  await sql`delete from staff_member where full_name = ${NAME}`;
+  await sql`delete from salary_adjustment where employment_id in (${jobs})`;
+  await sql`delete from salary_advance where employment_id in (${jobs})`;
+  await sql`delete from staff_leave where employment_id in (${jobs})`;
+  await sql`delete from staff_file where staff_id in ${person}`;
+  await sql`delete from staff_salary where employment_id in (${jobs})`;
+  await sql`delete from staff_employment where staff_id in ${person}`;
+  await sql`delete from staff_member where id in ${person}`;
   await sql`delete from auth.users where email = ${EMAIL}`; // the profile and the roles go with it
   await sql`delete from hr_list_item where name = ${`Nurse ${RUN}`}`;
   await sql.end();

@@ -1,12 +1,15 @@
-// The staff list and a staff profile (H2, H3). A row without a joining date is only a name (ADR-046) and is not listed.
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+// The staff list and a staff profile (H2, H3). A record is a person with one employment of theirs, and goes by the
+// employment's id (ADR-051). One without a joining date is only a name (ADR-046) and is not listed.
+import { and, asc, desc, eq, exists, getTableColumns, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ROLE_LABEL, type Role } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   hrListItem,
   institution,
   staffAccess,
+  staffEmployment,
   staffFile,
   staffMember,
   staffSalary,
@@ -15,8 +18,20 @@ import {
 } from "@/lib/db/schema";
 import type { StaffFilters, StaffSection } from "@/lib/validators/hr";
 
+/** Whose an employment is: how every read joins the two. */
+export const itsPerson = eq(staffMember.id, staffEmployment.staffId);
+
+const { id: _, ...person } = getTableColumns(staffMember);
+/** A person with one employment: `id` is the employment's, `staffId` the person's. */
+export const RECORD = { ...person, ...getTableColumns(staffEmployment) };
+export type StaffRecord = Omit<typeof staffMember.$inferSelect, "id"> & typeof staffEmployment.$inferSelect;
+
 /** Employed on a day: their last working day is not over yet. */
-export const employedOn = (day: string) => or(isNull(staffMember.lastDay), gte(staffMember.lastDay, day));
+export const employedOn = (day: string) => or(isNull(staffEmployment.lastDay), gte(staffEmployment.lastDay, day));
+
+/** A person who has not left: nobody has employed them yet, or one of their employments is not over on that day. */
+export const notLeft = (day: string) =>
+  sql`(select bool_or(${employedOn(day)}) from ${staffEmployment} where ${itsPerson} and ${staffEmployment.joinedOn} is not null) is not false`;
 
 /** The Teacher role of a person's login at an institution: whoever has it is on that institution's teachers list. */
 export const teachesAt = (institutionId: string) =>
@@ -33,12 +48,24 @@ export const teachesAt = (institutionId: string) =>
 
 /** Who can be given a division (§4.2): whoever has the Teacher role there, or a name typed in Masters before HR. */
 export const classTeacherOf = (institutionId: string) =>
-  and(
-    eq(staffMember.isActive, true),
-    or(
-      and(isNull(staffMember.joinedOn), isNull(staffMember.userId), eq(staffMember.institutionId, institutionId)),
-      exists(teachesAt(institutionId)),
+  or(
+    and(
+      isNull(staffMember.userId),
+      exists(
+        db()
+          .select({ one: sql`1` })
+          .from(staffEmployment)
+          .where(
+            and(
+              itsPerson,
+              eq(staffEmployment.institutionId, institutionId),
+              isNull(staffEmployment.joinedOn),
+              eq(staffEmployment.isActive, true),
+            ),
+          ),
+      ),
     ),
+    and(exists(teachesAt(institutionId)), notLeft(today())),
   )!;
 
 /** An institution's short lists (H13), in their order. */
@@ -71,53 +98,64 @@ export async function rolesByUser(userIds: string[]) {
   return roles;
 }
 
+/**
+ * What a record shows of its person's documents: their own, and a visa or a work permit only where it was issued for
+ * this employment (DR-82).
+ */
+export const itsFiles = and(
+  eq(staffFile.staffId, staffEmployment.staffId),
+  or(isNull(staffFile.employmentId), eq(staffFile.employmentId, staffEmployment.id)),
+);
+
 export async function staffList(institutionId: string, f: StaffFilters, today: string) {
   const rows = await db()
     .select({
-      id: staffMember.id,
+      id: staffEmployment.id,
       name: staffMember.fullName,
       userId: staffMember.userId,
-      joinedOn: sql<string>`${staffMember.joinedOn}`,
-      lastDay: staffMember.lastDay,
-      leavingReason: staffMember.leavingReason,
-      contractEnds: staffMember.contractEnds,
-      ministryNo: staffMember.ministryNo,
+      joinedOn: sql<string>`${staffEmployment.joinedOn}`,
+      lastDay: staffEmployment.lastDay,
+      leavingReason: staffEmployment.leavingReason,
+      contractEnds: staffEmployment.contractEnds,
+      ministryNo: staffEmployment.ministryNo,
       jobTitle: title.name,
       department: department.name,
     })
-    .from(staffMember)
-    .innerJoin(title, eq(title.id, staffMember.jobTitleId))
-    .innerJoin(department, eq(department.id, staffMember.departmentId))
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .innerJoin(title, eq(title.id, staffEmployment.jobTitleId))
+    .innerJoin(department, eq(department.id, staffEmployment.departmentId))
     .where(
       and(
-        eq(staffMember.institutionId, institutionId),
-        isNotNull(staffMember.joinedOn),
-        f.status === "active" ? employedOn(today) : lt(staffMember.lastDay, today),
-        f.department ? eq(staffMember.departmentId, f.department) : undefined,
-        f.jobTitle ? eq(staffMember.jobTitleId, f.jobTitle) : undefined,
+        eq(staffEmployment.institutionId, institutionId),
+        isNotNull(staffEmployment.joinedOn),
+        f.status === "active" ? employedOn(today) : lt(staffEmployment.lastDay, today),
+        f.department ? eq(staffEmployment.departmentId, f.department) : undefined,
+        f.jobTitle ? eq(staffEmployment.jobTitleId, f.jobTitle) : undefined,
       ),
     )
-    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id));
+    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id));
   const ids = rows.map((r) => r.id);
   const [files, roles] = await Promise.all([
     ids.length
       ? db()
-          .select({ staffId: staffFile.staffId, kind: staffFile.kind, expiresOn: staffFile.expiresOn })
-          .from(staffFile)
-          .where(inArray(staffFile.staffId, ids))
+          .select({ employmentId: staffEmployment.id, kind: staffFile.kind, expiresOn: staffFile.expiresOn })
+          .from(staffEmployment)
+          .innerJoin(staffFile, itsFiles)
+          .where(inArray(staffEmployment.id, ids))
       : [],
     rolesByUser(rows.flatMap((r) => r.userId ?? [])),
   ]);
   return rows.map((r) => ({
     ...r,
     roles: r.userId ? (roles.get(r.userId) ?? "") : "",
-    files: files.filter((x) => x.staffId === r.id),
+    files: files.filter((x) => x.employmentId === r.id),
   }));
 }
 export type StaffRow = Awaited<ReturnType<typeof staffList>>[number];
 
-/** A person's salaries, the newest first, each with what its allowances come to by kind. */
-export async function salariesOf(staffId: string, q: Db | Tx = db()) {
+/** An employment's salaries, the newest first, each with what its allowances come to by kind. */
+export async function salariesOf(employmentId: string, q: Db | Tx = db()) {
   const rows = await q
     .select({
       id: staffSalary.id,
@@ -128,7 +166,7 @@ export async function salariesOf(staffId: string, q: Db | Tx = db()) {
     })
     .from(staffSalary)
     .leftJoin(staffSalaryAllowance, eq(staffSalaryAllowance.salaryId, staffSalary.id))
-    .where(eq(staffSalary.staffId, staffId))
+    .where(eq(staffSalary.employmentId, employmentId))
     .orderBy(desc(staffSalary.fromMonth), asc(staffSalaryAllowance.allowanceId));
   const salaries = new Map<string, { id: string; month: string; basic: number; allowances: Record<string, number>; total: number }>(); // prettier-ignore
   for (const { id, month, basic, allowanceId, amount } of rows) {
@@ -143,22 +181,28 @@ export async function salariesOf(staffId: string, q: Db | Tx = db()) {
 }
 export type Salary = Awaited<ReturnType<typeof salariesOf>>[number];
 
-export const filesOf = (staffId: string, q: Db | Tx = db()) =>
+export const filesOf = (employmentId: string, q: Db | Tx = db()) =>
   q
-    .select({ kind: staffFile.kind, number: staffFile.number, expiresOn: staffFile.expiresOn, path: staffFile.path })
-    .from(staffFile)
-    .where(eq(staffFile.staffId, staffId))
+    .select({
+      id: staffFile.id,
+      kind: staffFile.kind,
+      number: staffFile.number,
+      expiresOn: staffFile.expiresOn,
+      path: staffFile.path,
+    })
+    .from(staffEmployment)
+    .innerJoin(staffFile, itsFiles)
+    .where(eq(staffEmployment.id, employmentId))
     .orderBy(asc(staffFile.kind));
 export type StaffFileRow = Awaited<ReturnType<typeof filesOf>>[number];
 
-type Member = typeof staffMember.$inferSelect;
 /** The columns of each section: what its switch opens, its save writes and its `seen` stands for. */
 export const SECTION_COLUMNS = {
   person: ["fullName", "dob", "gender", "nationality", "mobile", "emergencyMobile", "email", "photoPath"],
   job: ["jobTitleId", "departmentId", "joinedOn", "contractType", "probationEnds", "contractEnds", "ministryNo"],
   bank: ["bank", "iban"],
-} as const satisfies Record<StaffSection, readonly (keyof Member)[]>;
-export const sectionOf = (m: Member, section: StaffSection) => SECTION_COLUMNS[section].map((c) => m[c]);
+} as const satisfies Record<StaffSection, readonly (keyof StaffRecord)[]>;
+export const sectionOf = (m: StaffRecord, section: StaffSection) => SECTION_COLUMNS[section].map((c) => m[c]);
 
 /** The login of a record and its roles at each institution of the group (H3). */
 export async function loginOf(userId: string | null) {
@@ -173,13 +217,14 @@ export async function loginOf(userId: string | null) {
   };
 }
 
-/** Everything on one person's page (H3); null for an unknown id or a bare name. */
+/** Everything on one profile (H3), by the employment's id; null for an unknown id or a bare name. */
 export async function staffRecord(id: string) {
   const [row] = await db()
-    .select({ member: staffMember, institutionName: institution.name })
-    .from(staffMember)
-    .innerJoin(institution, eq(institution.id, staffMember.institutionId))
-    .where(and(eq(staffMember.id, id), isNotNull(staffMember.joinedOn)));
+    .select({ member: RECORD, institutionName: institution.name })
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .innerJoin(institution, eq(institution.id, staffEmployment.institutionId))
+    .where(and(eq(staffEmployment.id, id), isNotNull(staffEmployment.joinedOn)));
   if (!row) return null;
   const [lists, salaries, files] = await Promise.all([hrLists(row.member.institutionId), salariesOf(id), filesOf(id)]);
   return { ...row, lists, salaries, files };

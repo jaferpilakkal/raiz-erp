@@ -55,11 +55,11 @@ afterAll(async () => {
 });
 
 const months = { from: `${year}-01`, to: `${year}-12` };
-const start = async (staffId: string, over = {}) =>
-  code(await startAppraisal(SUPER, startAppraisalInput.parse({ staffId, ...months, ...over })));
-const open = async (staffId: string) => (await appraisalsOf(staffId)).find((x) => x.state !== "finished")!;
-const filled = async (staffId: string, marks: number[]) => {
-  const x = await open(staffId);
+const start = async (employmentId: string, over = {}) =>
+  code(await startAppraisal(SUPER, startAppraisalInput.parse({ employmentId, ...months, ...over })));
+const open = async (employmentId: string) => (await appraisalsOf(employmentId)).find((x) => x.state !== "finished")!;
+const filled = async (employmentId: string, marks: number[]) => {
+  const x = await open(employmentId);
   const points = await pointsOf(a.id, x.held);
   return fillAppraisalInput.parse({
     marks: Object.fromEntries(points.slice(0, marks.length).map((p, i) => [p.id, marks[i]])),
@@ -69,7 +69,7 @@ const filled = async (staffId: string, marks: number[]) => {
 };
 const finish = async (id: string, raise: object = {}, seen?: string) => {
   const x = (await appraisalOf(id))!;
-  const stamp = seen ?? finishStamp(x, await salariesOf(x.staffId));
+  const stamp = seen ?? finishStamp(x, await salariesOf(x.employmentId));
   return code(await finishAppraisal(SUPER, id, finishAppraisalInput.parse({ seen: stamp, ...raise })));
 };
 
@@ -124,7 +124,7 @@ describe("a teacher's appraisal (H10)", () => {
     expect(code(await fillAppraisal(coordinator(), id, await filled(hana, [4])))).toBe("not_found");
     const points = await pointsOf(a.id, []);
     expect(code(await fillAppraisal(hr(), id, await filled(hana, points.map(() => 4))))).toBe("ok"); // prettier-ignore
-    const input = startAppraisalInput.parse({ staffId: salma, ...months });
+    const input = startAppraisalInput.parse({ employmentId: salma, ...months });
     expect(code(await startAppraisal(OFFICER, input))).toBe("own");
   });
 });
@@ -132,7 +132,7 @@ describe("a teacher's appraisal (H10)", () => {
 describe("warnings (H11)", () => {
   it("one is added, put right behind the switch, and removed but kept in the database", async () => {
     const add = async (values: object) =>
-      code(await addWarning(SUPER, addWarningInput.parse({ staffId: hana, givenOn: today(), reason: "Late three times in one week", ...values }))); // prettier-ignore
+      code(await addWarning(SUPER, addWarningInput.parse({ employmentId: hana, givenOn: today(), reason: "Late three times in one week", ...values }))); // prettier-ignore
     expect(await add({ givenOn: "2999-01-01" })).toBe("future");
     expect(await add({})).toBe("ok");
     const [w] = await warningsOf(hana);

@@ -134,6 +134,7 @@ describe("schema guards", () => {
     "appraisal",
     "book_account",
     "staff_member",
+    "staff_employment",
     "hr_list_item",
   ];
   it.each(KEPT)("%s cannot be emptied at once", async (table) => {

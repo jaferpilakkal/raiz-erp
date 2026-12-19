@@ -15,7 +15,7 @@ const amount = { inputMode: "decimal", autoComplete: "off", className: "w-32 tex
 function Person({ people }: { people: Who[] }) {
   return (
     <Field label="Who" required>
-      <Select name="staffId" defaultValue={people.length === 1 ? people[0].id : ""} required>
+      <Select name="employmentId" defaultValue={people.length === 1 ? people[0].id : ""} required>
         <option value="">Choose</option>
         {people.map((p) => (
           <option key={p.id} value={p.id}>

@@ -7,7 +7,8 @@ import { listApplications, statusCounts } from "@/lib/db/applications";
 import { dashboardData } from "@/lib/db/dashboard";
 import { allocationQueue, classList, divisionScreen } from "@/lib/db/divisions";
 import { getReview } from "@/lib/db/review";
-import { changeLog, division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
+import { changeLog, division, document, enrolment, grade, staffEmployment, staffMember } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/workflows/divisions";
 import { changeStatus } from "@/lib/workflows/students";
 import { saveStaffMembers } from "@/lib/workflows/masters";
+import { insertStaff, personOf } from "./staff";
 import { broken, fixtures, gradeId, OFFICER, OLD_YEAR, RLC, RZG, waiterFor, YEAR, yearOf } from "./forms";
 
 const TAG = `m7div-${Date.now()}`;
@@ -31,7 +33,9 @@ const staff: string[] = [];
 afterAll(async () => {
   await f.cleanup(); // enrolments first: they reference the divisions
   if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
-  if (staff.length) await db().delete(staffMember).where(inArray(staffMember.id, staff));
+  if (!staff.length) return;
+  await db().delete(staffEmployment).where(inArray(staffEmployment.staffId, staff));
+  await db().delete(staffMember).where(inArray(staffMember.id, staff));
 });
 
 const lastLogId = async () =>
@@ -45,7 +49,27 @@ const logsAfter = (id: number, table: string) =>
     .select()
     .from(changeLog)
     .where(and(gt(changeLog.id, id), eq(changeLog.tableName, table)));
-const member = async (id: string) => (await db().select().from(staffMember).where(eq(staffMember.id, id)))[0];
+/** A class teacher's name as Masters keeps it: a person, and where they are. */
+const member = async (id: string) =>
+  (
+    await db()
+      .select({
+        fullName: staffMember.fullName,
+        isActive: staffEmployment.isActive,
+        institutionId: staffEmployment.institutionId,
+      })
+      .from(staffMember)
+      .innerJoin(staffEmployment, eq(staffEmployment.staffId, staffMember.id))
+      .where(eq(staffMember.id, id))
+  )[0];
+const named = async (fullName: string) => {
+  const id = await withActor(ADMIN, "test", (tx) => insertStaff(tx, { institutionId: RLC, fullName }));
+  const person = await personOf(id);
+  staff.push(person);
+  return person;
+};
+const switchOff = (id: string) =>
+  db().update(staffEmployment).set({ isActive: false }).where(eq(staffEmployment.staffId, id));
 const teacher = async (fullName: string) =>
   (await db().select().from(staffMember).where(eq(staffMember.fullName, fullName)))[0];
 const divisionNamed = async (name: string) => (await db().select().from(division).where(eq(division.name, name)))[0];
@@ -132,7 +156,7 @@ describe("saveStaffMembers (masters; requirements §5: class teachers are names 
       .from(staffMember)
       .where(eq(staffMember.fullName, `${TAG} Teacher`));
     staff.push(m.id);
-    expect(m).toMatchObject({ institutionId: RZG, isActive: true });
+    expect(await member(m.id)).toMatchObject({ institutionId: RZG, isActive: true });
 
     // the form posts every name and ticks only the active boxes: an unticked box switches the member off
     const renamed = `${TAG} Renamed`;
@@ -149,9 +173,10 @@ describe("saveStaffMembers (masters; requirements §5: class teachers are names 
     await saveStaffMembers(ADMIN, { institutionId: RLC, name: { [m.id]: "Moved" }, active: [] });
     expect(await member(m.id)).toMatchObject({ fullName: renamed, isActive: true, institutionId: RZG });
 
-    const logs = await logsAfter(before, "staff_member");
-    expect(logs.length).toBe(3); // the insert and two updates; the other centre's save changed nothing
-    expect(logs.every((l) => l.actorUserId === ADMIN && l.reason === "unlock")).toBe(true);
+    // the name's insert and its change, its place's insert, off and on; the other centre's save changed nothing
+    const [people, places] = [await logsAfter(before, "staff_member"), await logsAfter(before, "staff_employment")];
+    expect([people.length, places.length]).toEqual([2, 3]);
+    expect([...people, ...places].every((l) => l.actorUserId === ADMIN && l.reason === "unlock")).toBe(true);
   });
 
   it("refuses a blank name", async () => {
@@ -193,14 +218,11 @@ describe("createDivision and the division record (screen 8)", () => {
     const g7 = await gradeId("GRADE-7");
     const base = { institutionId: RLC, academicYearId: YEAR, gradeId: g7, capacity: "25" };
     const sara = await teacher("Ms. Sara Ali"); // Raiz Global's
-    const [off] = await db()
-      .insert(staffMember)
-      .values({ institutionId: RLC, fullName: `${TAG} Former`, isActive: false })
-      .returning();
-    staff.push(off.id);
+    const off = await named(`${TAG} Former`);
+    await switchOff(off);
 
     expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, classTeacherId: sara.id }))).toBe("teacher");
-    expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, classTeacherId: off.id }))).toBe("teacher");
+    expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, classTeacherId: off }))).toBe("teacher");
     expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, gradeId: await gradeId("KG-1") }))).toBe(
       "grade_not_run",
     );
@@ -228,19 +250,15 @@ describe("createDivision and the division record (screen 8)", () => {
 
   it("keeps a class teacher who was switched off later when the record is saved again", async () => {
     const d = await newDivision();
-    const [t] = await db()
-      .insert(staffMember)
-      .values({ institutionId: RLC, fullName: `${TAG} Leaving` })
-      .returning();
-    staff.push(t.id);
-    expect(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "25", classTeacherId: t.id })).toEqual({
+    const t = await named(`${TAG} Leaving`);
+    expect(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "25", classTeacherId: t })).toEqual({
       ok: true,
     });
-    await db().update(staffMember).set({ isActive: false }).where(eq(staffMember.id, t.id));
-    expect(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "20", classTeacherId: t.id })).toEqual({
+    await switchOff(t);
+    expect(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "20", classTeacherId: t })).toEqual({
       ok: true,
     });
-    expect(await divisionNamed(d.name)).toMatchObject({ capacity: 20, classTeacherId: t.id });
+    expect(await divisionNamed(d.name)).toMatchObject({ capacity: 20, classTeacherId: t });
   });
 });
 

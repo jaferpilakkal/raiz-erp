@@ -6,13 +6,13 @@ import { FileInput } from "@/components/ui/file-input";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { HrListItem, StaffFileRow } from "@/lib/db/hr/staff";
-import type { staffMember } from "@/lib/db/schema";
+import type { StaffRecord } from "@/lib/db/hr/staff";
 import { formatIban } from "@/lib/format";
 import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER } from "@/lib/hr/labels";
 
 // The fields of a staff record, the same on Add a staff member (H4) and behind each switch of the profile (H3).
 
-type Member = Partial<typeof staffMember.$inferSelect>;
+type Member = Partial<StaffRecord>;
 
 const Options = ({ of }: { of: [string, string][] }) =>
   of.map(([value, label]) => (

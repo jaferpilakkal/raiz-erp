@@ -16,6 +16,7 @@ import {
   institution,
   program,
   staffAccess,
+  staffEmployment,
   staffMember,
   transportRate,
   tuitionRate,
@@ -592,14 +593,24 @@ export async function saveStaffMembers(actorId: string, input: StaffMembersInput
   const { institutionId, name, active, newMember } = staffMembersInput.parse(input);
   return withActor(actorId, "unlock", async (tx) => {
     if (await hrStarted(tx)) return fail("started", "Staff are added in HR now.");
-    for (const [memberId, fullName] of Object.entries(name))
-      await tx
-        .update(staffMember)
-        .set({ fullName, isActive: active.includes(memberId) })
+    for (const [memberId, fullName] of Object.entries(name)) {
+      const [here] = await tx
+        .update(staffEmployment)
+        .set({ isActive: active.includes(memberId) })
         .where(
-          and(eq(staffMember.id, memberId), eq(staffMember.institutionId, institutionId), isNull(staffMember.joinedOn)),
-        );
-    if (newMember.name) await tx.insert(staffMember).values({ institutionId, fullName: newMember.name });
+          and(
+            eq(staffEmployment.staffId, memberId),
+            eq(staffEmployment.institutionId, institutionId),
+            isNull(staffEmployment.joinedOn),
+          ),
+        )
+        .returning({ id: staffEmployment.id });
+      if (here) await tx.update(staffMember).set({ fullName }).where(eq(staffMember.id, memberId));
+    }
+    if (newMember.name) {
+      const [{ id: staffId }] = await tx.insert(staffMember).values({ fullName: newMember.name }).returning({ id: staffMember.id }); // prettier-ignore
+      await tx.insert(staffEmployment).values({ staffId, institutionId });
+    }
     return ok;
   });
 }

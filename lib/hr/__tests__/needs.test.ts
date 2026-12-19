@@ -15,7 +15,7 @@ const none: HrOpen = {
   noAppraisal: [],
 };
 const lines = (o: Partial<HrOpen>, today = TODAY) => hrNeeds({ ...none, ...o }, today).map((n) => [n.tag, n.text]);
-const person = (name: string) => ({ staffId: name, name: `${name} Example` });
+const person = (name: string) => ({ employmentId: name, name: `${name} Example` });
 
 describe("what waits for HR", () => {
   it("reads as the drawing's morning, what is over first", () => {

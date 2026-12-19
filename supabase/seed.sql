@@ -100,7 +100,10 @@ join public.academic_year y on y.institution_id = i.id and y.label = '2025-2026'
 join public.grade g on g.institution_id = i.id and g.name = c.grade;
 
 -- M7: class teachers are names without a login (requirements §5). Fictional, the first from the wireframe's screen 8.
-insert into public.staff_member (institution_id, full_name) values
-  ('22222222-2222-4222-8222-222222222222', 'Ms. Fathima Noor'),
-  ('22222222-2222-4222-8222-222222222222', 'Mr. Joseph Thomas'),
-  ('11111111-1111-4111-8111-111111111111', 'Ms. Sara Ali');
+with teacher (institution_id, full_name) as (values
+  ('22222222-2222-4222-8222-222222222222'::uuid, 'Ms. Fathima Noor'),
+  ('22222222-2222-4222-8222-222222222222'::uuid, 'Mr. Joseph Thomas'),
+  ('11111111-1111-4111-8111-111111111111'::uuid, 'Ms. Sara Ali')),
+person as (insert into public.staff_member (full_name) select full_name from teacher returning id, full_name)
+insert into public.staff_employment (staff_id, institution_id)
+select person.id, teacher.institution_id from person join teacher using (full_name);

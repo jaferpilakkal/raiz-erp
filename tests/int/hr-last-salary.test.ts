@@ -4,8 +4,8 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { stamp } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
 import { advancesOf, draftOf, lastSalaryOf, leaversOf, salariesIn, seenIn, sheetOf } from "@/lib/db/hr/salaries";
-import { sectionOf } from "@/lib/db/hr/staff";
-import { bookAccount, salaryAdjustment, staffMember } from "@/lib/db/schema";
+import { sectionOf, staffRecord } from "@/lib/db/hr/staff";
+import { bookAccount, salaryAdjustment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import {
   bonusInput,
@@ -30,7 +30,7 @@ let a: TestBooks;
 let bank: string;
 const who = {} as Record<"Ibrahim" | "Rana" | "Lina", string>;
 
-const member = async (id: string) => (await db().select().from(staffMember).where(eq(staffMember.id, id)))[0];
+const member = async (id: string) => (await staffRecord(id))!.member;
 const last = async (id: string, day: string) => lastSalaryOf(await member(id), day);
 const draft = async (id: string, month = "2027-10") => (await draftOf(a.id, month, { only: id }))[0];
 const finalize = async (id: string, month = "2027-10") =>
@@ -87,7 +87,7 @@ it("1,676.67: 15 days of 30 less a day off basic, with what HR adds to it", asyn
   expect((await draft(who.Ibrahim)).line).toMatchObject({ pay: 1676_67, net: 1676_67, leave: -73_33 });
   expect(await bonus(who.Ibrahim)).toBe("ok");
   expect((await draft(who.Ibrahim)).line.net).toBe(1776_67);
-  const [b] = await db().select().from(salaryAdjustment).where(eq(salaryAdjustment.staffId, who.Ibrahim));
+  const [b] = await db().select().from(salaryAdjustment).where(eq(salaryAdjustment.employmentId, who.Ibrahim));
   expect(code(await removeAdjustment(SUPER, b.id))).toBe("ok");
   expect(await bonus(who.Ibrahim, "2027-11")).toBe("left");
 });

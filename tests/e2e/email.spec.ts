@@ -213,7 +213,7 @@ for (const [size, viewport] of [
     await signIn(page, "officer.lc@raiz.test");
     await page.setViewportSize(viewport);
     // to April: owed whatever the day the suite runs (before the year starts no term is due yet)
-    await page.goto("/fee-collection?payment=pending&month=1");
+    await page.goto("/fee-collection?payment=pending&month=2027-04");
     const list = page.getByTestId("fee-students");
     await expect(list.getByRole("columnheader", { name: "Due to Apr" })).toBeVisible();
     // a student without an address cannot be ticked
@@ -242,7 +242,7 @@ test("a search on the Pending tab also finds who owes nothing, and only a studen
   const list = page.getByTestId("fee-students");
   const omar = list.getByRole("row").filter({ hasText: names.omar });
   // he pays what is due to April, so he leaves the tab; the other still owes
-  await page.goto("/fee-collection?payment=pending&month=1");
+  await page.goto("/fee-collection?payment=pending&month=2027-04");
   const owed = (await omar.getByRole("cell").last().innerText()).replace(/\D/g, "");
   await page.goto(`/fee-collection/${await enrolmentOf(names.omar)}/collect`);
   await page.getByLabel("Amount (AED)").fill(owed);
@@ -250,7 +250,7 @@ test("a search on the Pending tab also finds who owes nothing, and only a studen
   await savePayment(page);
   await expect(page.getByRole("dialog", { name: "Payment saved" })).toBeVisible();
 
-  await page.goto("/fee-collection?payment=pending&month=1");
+  await page.goto("/fee-collection?payment=pending&month=2027-04");
   await expect(list.getByRole("checkbox", { name: `Select ${names.noor}` })).toBeEnabled();
   await expect(omar).toHaveCount(0);
   await page.getByLabel("Find a student").fill("mail");

@@ -127,7 +127,7 @@ describe("scope: every list is filtered through the caller's institutions", () =
     expect(all!.perInstitution.map((i) => i.name)).toEqual(["Raiz Global", "Raiz Learning Centre"]);
     expect((await statusCounts(officer(RZG), mine)).submitted).toBe(1);
     expect((await statusCounts(officer(), mine)).all).toBe(0);
-    expect((await dashboardData(officer()))!.perInstitution).toEqual([]);
+    expect(await dashboardData(officer())).toBeNull();
   });
   it("a mixed user's dashboard counts each grant: officer in one institution, coordinator in the other", async () => {
     const mixed: AuthUser = {

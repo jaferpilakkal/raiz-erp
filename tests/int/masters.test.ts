@@ -39,7 +39,7 @@ import {
 } from "@/lib/workflows/masters";
 import { feeTypesInput } from "@/lib/validators/masters";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
-import { broken, fixtures, row, YEAR_RZG } from "./forms";
+import { broken, fixtures, row, YEAR_RZG, yearOf } from "./forms";
 import { authUserFor } from "./users";
 
 const YEAR = "33333333-3333-4333-8333-333333333333";
@@ -100,7 +100,8 @@ describe("institutions", () => {
 describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet", () => {
   for (const [inst, name, reg, books, uniform, tNew, termsNew, tRereg, termsRereg] of SHEET) {
     it(`${inst} ${name}: new and re-registration`, async () => {
-      const structure = await loadFeeStructure(inst === "RZG" ? RZG : RLC, YEAR, await gradeId(name));
+      const at = inst === "RZG" ? RZG : RLC;
+      const structure = await loadFeeStructure(at, yearOf(at), await gradeId(name));
       const fresh = computeFeePlan({ structure, admissionType: "new", transport: null });
       expect(fresh.letter.slice(0, 3).map((l) => `${l.label} ${l.value}`)).toEqual([
         `Registration fee ${reg}`,

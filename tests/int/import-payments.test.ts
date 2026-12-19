@@ -147,25 +147,6 @@ afterAll(async () => {
   });
 });
 
-describe("importPayments: the year is each child's own institution's (ADR-048)", () => {
-  it("one file with children of both institutions goes into each one's own year of that name", async () => {
-    const [lc, global] = [await pupil("BOTH-LC"), await pupil("BOTH-RZG", true, RZG)];
-    const rows = [row("BOTH-LC", 301, "100"), row("BOTH-RZG", 302, "200")];
-    const r = await run(rows, true);
-    expect(r.ok && r.report.institutions.map((i) => i.name).sort()).toEqual(["Raiz Global", "Raiz Learning Centre"]);
-    const at = async (id: string) =>
-      (await mine()).filter((p) => p.enrolmentId === id).map((p) => [p.institutionId, p.academicYearId, p.amount]);
-    expect(await at(lc)).toEqual([[RLC, YEAR, 100]]);
-    expect(await at(global)).toEqual([[RZG, yearOf(RZG), 200]]);
-  });
-
-  it("another year's name finds no enrolment, and writes nothing", async () => {
-    await pupil("OTHER-YEAR");
-    const r = await run([row("OTHER-YEAR", 303, "100")], true, "2026-2027");
-    expect(!r.ok && r.refusals.map((x) => x.message).join()).toMatch(/has no 2026-2027 enrolment/);
-  });
-});
-
 describe("importPayments: a good file", () => {
   it("writes imported payments and term entries that add up, with no receipt and no number taken", async () => {
     const a = await pupil("A");
@@ -531,6 +512,25 @@ describe("the script", () => {
     await expect(
       importMain(["--file", p, "--year", "2027-2028", "--by", "nobody@raiz.test"], () => {}),
     ).rejects.toThrow(/not an active super admin/);
+  });
+});
+
+describe("importPayments: the year is each child's own institution's (ADR-048)", () => {
+  it("one file with children of both institutions goes into each one's own year of that name", async () => {
+    const [lc, global] = [await pupil("BOTH-LC"), await pupil("BOTH-RZG", true, RZG)];
+    const rows = [row("BOTH-LC", 301, "100"), row("BOTH-RZG", 302, "200")];
+    const r = await run(rows, true);
+    expect(r.ok && r.report.institutions.map((i) => i.name).sort()).toEqual(["Raiz Global", "Raiz Learning Centre"]);
+    const at = async (id: string) =>
+      (await mine()).filter((p) => p.enrolmentId === id).map((p) => [p.institutionId, p.academicYearId, p.amount]);
+    expect(await at(lc)).toEqual([[RLC, YEAR, 100]]);
+    expect(await at(global)).toEqual([[RZG, yearOf(RZG), 200]]);
+  });
+
+  it("another year's name finds no enrolment, and writes nothing", async () => {
+    await pupil("OTHER-YEAR");
+    const r = await run([row("OTHER-YEAR", 303, "100")], true, "2026-2027");
+    expect(!r.ok && r.refusals.map((x) => x.message).join()).toMatch(/has no 2026-2027 enrolment/);
   });
 });
 

@@ -128,7 +128,7 @@ describe("turning a lock switch on records who unlocked", () => {
       ["discount", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "discount", form)],
       // an officer cannot manage divisions; nobody but the super admin unlocks masters
       ["division", () => as(OFFICER, "admission_officer", RLC), () => unlockAction("division", "division", divisionId)],
-      ["masters", () => as(OFFICER, "admission_officer", RLC), () => unlockAction("masters", "years")],
+      ["masters", () => as(OFFICER, "admission_officer", RLC), () => unlockAction("masters", "years", RLC)],
       ["staff", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("masters", "staff_access", COORD)],
       // a student record of the other institution
       ["student", () => as(COORD, "academic_coordinator", RZG), () => unlockAction("enrolment", "father", enrolmentId)],
@@ -138,7 +138,7 @@ describe("turning a lock switch on records who unlocked", () => {
       ["bad id", () => as(ADMIN, "super_admin"), () => unlockAction("application", "father", "1 or 1=1")],
       ["no id", () => as(ADMIN, "super_admin"), () => unlockAction("division", "division")],
       ["year", () => as(ADMIN, "super_admin"), () => unlockAction("application", "father", form, YEAR)],
-      ["record", () => as(ADMIN, "super_admin"), () => unlockAction("letter" as "masters", "years")],
+      ["record", () => as(ADMIN, "super_admin"), () => unlockAction("letter" as "masters", "years", RLC)],
     ];
     for (const [name, signIn, unlock] of refused) {
       signIn();
@@ -154,7 +154,7 @@ describe("turning a lock switch on records who unlocked", () => {
       staffId: null,
     };
     session.user = inactive;
-    expect(code(await unlockAction("masters", "years"))).toBe("not_found");
+    expect(code(await unlockAction("masters", "years", RLC))).toBe("not_found");
     expect(await db().select().from(unlockEvent)).toHaveLength(before.length);
   });
 
@@ -196,7 +196,7 @@ describe("turning a lock switch on records who unlocked", () => {
     );
     await db().insert(userProfile).values({ userId: id, fullName: "Temporary Staff", role: "super_admin" });
     as(id, "super_admin");
-    expect(await unlockAction("masters", "years")).toEqual({ ok: true });
+    expect(await unlockAction("masters", "years", RLC)).toEqual({ ok: true });
     const [exported] = await db()
       .insert(exportLog)
       .values({ actorUserId: id, what: "submissions_csv", filters: {}, rowCount: 0 })

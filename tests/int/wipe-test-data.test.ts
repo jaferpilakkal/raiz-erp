@@ -28,7 +28,7 @@ import { refundOverpaid } from "@/lib/workflows/collection/money";
 import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
-import { cleanBooks, testBooks, type TestBooks } from "./books";
+import { cleanBooks, testBooks, yearAt, type TestBooks } from "./books";
 import { code, fixtures, gradeId, JUNIOR, OFFICER, RLC, YEAR } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
 
@@ -195,10 +195,11 @@ beforeAll(async () => {
   await withActor(OFFICER, "test", (tx) =>
     tx.insert(staffMember).values({ institutionId: accounts.id, fullName: "Ms. Wipe Example" }),
   );
+  const ownYear = await yearAt(accounts.id);
   classOf = await withActor(OFFICER, "test", async (tx) => {
     const at = {
       institutionId: accounts.id,
-      academicYearId: YEAR,
+      academicYearId: ownYear,
       programId: JUNIOR,
       gradeId: await gradeId("GRADE-7"),
     };

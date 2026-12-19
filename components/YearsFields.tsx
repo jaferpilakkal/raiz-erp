@@ -64,6 +64,7 @@ export function YearsFields({ label, years }: { label: string; years: Year[] }) 
       year: (
         <Input
           name={name("label")}
+          className="min-w-32"
           value={t.label ?? year?.label ?? ""}
           onChange={(e) => set(key, { label: e.target.value })}
           placeholder="2028-2029"

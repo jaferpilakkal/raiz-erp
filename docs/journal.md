@@ -36,8 +36,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   term, an unticked one can be added, the last day still changes; screens 10 and F1 in the browser.
 - **Checks before the pull request**: CI's first run was red on four tests, all still written for the old months (two saves of a year
   without its months, a month as a number, a month's short name); fixed in `3847d83`, `check` green on `7c46959`. The browser suite: 137
-  passed, one opened the list with the old month address (fixed in `adaee3d`), two waited for it; run again.
-- **Pictures** compared with screens 10, 11, F1 and F2 at 1440 and 375 px: as drawn. The unlocked years form had no picture; it has now.
+  passed, one opened the list with the old month address (fixed in `adaee3d`), two waited for it; then all 140 passed.
+- **Pictures** compared with screens 10, 11, F1 and F2 at 1440 and 375 px: as drawn. The unlocked years form had no picture;
+  its first one showed the Year box squashed on a phone, fixed with a least width.
 
 ### Stage 1, PR 2: academic years per institution, branch `claude/s1-years` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 2 (tasks 2.1 to 2.7; lines A2, A7, A8; DR-08, 54, 79).
@@ -60,14 +61,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#288](https://github.com/jaferpilakkal/raiz-erp/pull/288). CI's first run was red on 20 tests in four files, all in how the
   tests set up their years, none in the app; fixed in `42128c8`; `check` and `e2e` green since.
 - **Review, round 1** (Codex on `42128c8`): two year saves at once could each pass the overlap check the other broke. Fixed in
-  `b022dca`: one save at a time per institution, with a test of two at once.
+  `b022dca`: one change of a year's days at a time, at either institution, with a test of two at once.
 - **Review, round 2** (on `b022dca`), all three fixed in the next commit: "+ New division" said whether an institution has a year before
   it asked whether the person may know; Manual entry missed the year that contains today while nobody is in it yet (January to
   March 2027), so until April it now asks for the school year; Masters marked no year once the last one was over, now it stays
   Current. `d4ee2b8`.
 - **Review, round 3** (on `d4ee2b8`): the go-live import, for a child with a year of the same name at each institution, took one of the
   two at random. Fixed in the next commit: such a row is refused by name. Three rounds (workflow §10): the owner is asked before a
-  fourth.
+  fourth (Q35): "Yes, review again", asked for at 18:31 UTC.
 
 ### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).

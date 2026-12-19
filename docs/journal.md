@@ -51,7 +51,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **The owner's check and yes (19 Dec, 17:17 UAE)**: the owner's session read the plan (`86a72e0`) against the agreed list, the audit, the
   four drawings and the code: no line or item without a task, none against a line; three sentences around the tasks were wrong (what may
   wait, what the clearing deletes, "every screen matches") and task 10.7 lacked four files. The owner: "Approve with corrections" (Q34 A).
-  Corrected in the commit that carries this line; then out of draft, the last `@codex review` and `approved`.
+  Corrected in `b67654c`; then out of draft, the last `@codex review` and `approved`.
+- **Codex on `b67654c`**, one P2: decision 2 allowed a year 15 months at most, which A2 ("any first and last day") does not say.
+  The month fields are wider now: 31 months, and only a longer year, a typing slip, is refused.
 
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
 - **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match

@@ -101,7 +101,9 @@ are named under each PR; **the owner's yes to this plan is the yes to those, and
    `term3_from` (months, from PR 3); `open_on_form`; `receipt_start` and `credit_note_start` (from PR 7). `is_current` goes.
    An exclusion constraint on the dates (`btree_gist`) keeps one institution's years from overlapping. The year of a day, and
    the year a page opens on (audit §10.4 items 10 and 15), are one pure function in `lib/years.ts`.
-2. **A month is its place in the year**: bit 0 is the calendar month of the first day, at most 15 months. Today's ten bits
+2. **A month is its place in the year**: bit 0 is the calendar month of the first day. The month fields become `integer`, which
+   holds 31 months, so no length of a real year is refused (A2: any first and last day); only a typing slip like 2072 for 2027 is,
+   with the year named. Today's ten bits
    become April to June = bits 0 to 2 and September to March = bits 5 to 11, so all ten = 4071. `month_amounts` gets one slot
    per calendar month. A fee type that charges every billed month holds null, so it follows its year. The term shares stay
    30 / 40 / 30, and a fee plan keeps the year's billed months as they were at approval (`fee_plan.billed_mask`), so a month added
@@ -194,8 +196,8 @@ types, tuition and transport prices move to their own institution's; 2026–2027
 - [ ] **2.6 Masters: an institution's years** (A2, A8; DR-79). First and last day, the parent form tick, Current worked out. Copy fees
   writes into the other institution's own year of the same name, and is refused when it has none. Files:
   `app/(staff)/masters/(setup)/years/page.tsx`, `lib/workflows/masters.ts`, `lib/validators/masters.ts`. Test:
-  `tests/int/masters.test.ts`, saving one institution's year leaves the other's as it was; fees copied land in the target's
-  own year; `tests/e2e/masters.spec.ts`.
+  `tests/int/masters.test.ts`, saving one institution's year leaves the other's as it was; a year of 18 months saves, one over 31
+  months is refused; fees copied land in the target's own year; `tests/e2e/masters.spec.ts`.
 - [ ] **2.7 The go-live import finds its institution's year** (DR-79, DR-54). Each row takes the year of its own student's
   institution, by the name given to the script, not one fixed in the code. Files: `lib/workflows/collection/import.ts`, `scripts/ops/import-payments.ts`. Test:
   `tests/int/import-payments.test.ts`, one file with children of both institutions.

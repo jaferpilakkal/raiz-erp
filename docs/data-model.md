@@ -53,7 +53,7 @@ change_log  ← trigger on every audited table
   **Every table that names an institution and a year names the institution's own**: `<table>_year_fk` (academic_year_id,
   institution_id) on transport_rate, tuition_rate, fee_type, division, enrolment, application, fee_plan and number_counter.
 - **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`,
-  `phone` ("+971…", nullable; migration `institution_phone`), `tone` (`green` or `purple`: its colour in the lists, ADR-044), `logo_path`, `letterhead_path`, `admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
+  `phone` ("+971…", nullable; migration `institution_phone`), `tone` (`green` or `purple`: its colour in the lists, ADR-044), `logo_path`, `letterhead_path`, `admission_no_format` (no default; one format is one institution's, `sameFormat`, stage 1 PR 6) and `admission_no_start` (default 1, CHECK
   ≥ 1) for "next free" (ADR-019), `is_main` bool (one institution at most: `institution_one_main`), `is_active`.
 - **program**: `id`, `institution_id`, `name` (`Raiz Buds`, `Raiz Junior Scholar`), `is_active`. UNIQUE (institution_id, name).
 - **grade**: `id`, `institution_id` (its program's: `grade_program_fk`), `program_id`, `name` (`KG-1`, `GRADE-7`), `sequence` int,
@@ -288,6 +288,8 @@ transaction (one enrolment per year, so nothing else can keep the student active
   `reason = unlock` on the audit entry, then `refreshDocuments(enrolment)`.
 - `refreshDocuments(enrolment)`: rebuild each snapshot; insert a new version only when `content_hash` changed. No
   hand-maintained list of "printed fields" — the snapshot builder *is* the list.
+  Since stage 1 (PR 6, DR-32) only the changing institution's documents are refreshed (`inScope.student(id, institutionId)`), and a
+  year whose last day is over writes a first version but never a new one.
   Built in M6 (`lib/documents/refresh.ts`): approval writes letter v1 in its own transaction; every fee or discount
   save on an approved form refreshes its letter (`bump` in `lib/workflows/fees.ts`); masters saves of what letters
   print (institution record, program, grade and the institution's own academic year names) refresh the letters in that scope
@@ -297,7 +299,7 @@ transaction (one enrolment per year, so nothing else can keep the student active
   kind whose hash moved. The letter is born only at approval (reason `approval`) and is refreshed later only if one
   exists, so a carried-over pupil gets none; the cards are born once the enrolment has a division (reason
   `allocation`), later versions `change` or `photo`. `refreshLetters` became `refreshDocumentsIn` (every enrolment
-  with any document). `saveStudentPhoto` (`lib/workflows/students.ts`) refreshes every document of the student with
+  with any document). `saveStudentPhoto` (`lib/workflows/students.ts`) refreshes the student's documents at that institution with
   reason `photo`; its upload control comes with M9's student record.
 - `changeStatus` (M9a, `lib/workflows/students.ts`): `UPDATE enrolment … WHERE id AND version = expected AND status
   IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled` or `approved`).
@@ -305,7 +307,7 @@ transaction (one enrolment per year, so nothing else can keep the student active
   comes with promotion). No document is refreshed: none prints the status.
 - `saveStudentSection` (M9a): the student record behind the switch (screen 5's sections on `student` and `guardian`;
   the pickup point on the opened enrolment, kept only with transport). The student's `version` guards every section,
-  the audit reason is `unlock`, then `refreshDocumentsIn(tx, inScope.student(id), "change")`. A parent may be removed
+  the audit reason is `unlock`, then `refreshDocumentsIn(tx, inScope.student(id, institutionId), "change")`. A parent may be removed
   only while the other is on record. Its actions authorize `student.unlock.details` against the enrolment's
   institution before anything is read or stored, the photo included (`savePhotoAction` → `saveStudentPhoto`).
 - Division moves (owner decision 23 Nov 2026, ADR-022, `lib/workflows/divisions.ts`):

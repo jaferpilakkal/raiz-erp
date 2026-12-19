@@ -21,7 +21,6 @@ export const sameChild = (a: { fullName: string; dob: string }, b: { fullName: s
   person(a.fullName) === person(b.fullName) && a.dob === b.dob;
 
 /** Raiz's numbers so far; every institution starts with it (ADR-019). */
-export const DEFAULT_ADMISSION_NO_FORMAT = "RZ-{YYYY}-{NNN}";
 
 const TOKENS = /\{(YYYY|YY|T|N+)\}/g;
 const render = (format: string, startYear: number, n: number, term = 1) =>

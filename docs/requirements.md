@@ -254,7 +254,8 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 Everything stays changeable, nothing looks changeable. Each section is a read-only record with a small unlabelled 🔒
 switch in its corner; no "edit" buttons or wording anywhere. Switching on asks once ("Unlock this section? Changes
 are recorded with your name."), records who unlocked, relocks on Save, Cancel or leaving. Every change is logged with
-old and new values; any document that prints the changed detail regenerates as a new version.
+old and new values; any document that prints the changed detail regenerates as a new version: the changing institution's
+own, of years that have not ended (the owner, 18 Dec 2026, audit Q17). What was printed for a finished year stays as it was.
 
 ### 4.12 Non-functional (Confirmed or implied by the brief)
 - Users: a handful of staff (one super admin, two or three officers, one or two coordinators) plus a public form.
@@ -274,8 +275,9 @@ From screen 13:
 
 Added by engineering (12 Nov 2026):
 - Admission numbers are unique across **all** institutions; stored as text so legacy numbers in any format work.
-  Changed 19 Nov 2026 (the owner, §6 Q3; ADR-019): each institution has its own format (`RZ-{YYYY}-{NNN}` to start)
-  and first number on screen 10, and "next free" counts only numbers in that format, from that first number.
+  Changed 19 Nov 2026 (the owner, §6 Q3; ADR-019): each institution has its own format and first number on screen 10,
+  and "next free" counts only numbers in that format, from that first number. Since stage 1 (PR 6, DR-81) a format
+  another institution already uses is refused, as receipt formats are.
 - A Student record is created **at approval**, never at submission; a rejected or spam submission never becomes a student.
 - "Needs info" is resolved by the office: the officer records what the parent supplies (phone/WhatsApp) behind the
   switch and moves the form back to Submitted. No parent-facing resume link in Phase 1.
@@ -352,7 +354,7 @@ Added by engineering (12 Nov 2026):
   pick/drop point and no monthly fee; the pick/drop point is the form's pickup point, else the villa. Without a
   letterhead the letter prints the institution's logo, name and address. A change to anything the letter prints makes
   a new version, including the institution's name, address, phone number, logo or letterhead and the names of its program, grade
-  or academic year; each version keeps the letterhead it was made with. The Letter tab opens once the form is
+  or academic year, while that year has not ended (§4.11); each version keeps the letterhead it was made with. The Letter tab opens once the form is
   approved; Print opens the browser's print dialog for the PDF. Coordinators can download a letter (`document.read`)
   but do not open the review screens. Logo and letterhead: JPEG, PNG or WebP up to 2 MB, stored as PNG up to 2000 px.
 

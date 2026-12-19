@@ -1,11 +1,7 @@
 import "./setup";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  admissionNo as admissionNoInput,
-  DEFAULT_ADMISSION_NO_FORMAT,
-  sameChild,
-} from "@/lib/applications/admission-no";
+import { admissionNo as admissionNoInput, sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
 import { listApplications, statusCounts, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
@@ -196,7 +192,7 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
     } finally {
       await db()
         .update(institution)
-        .set({ admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT, admissionNoStart: 1 })
+        .set({ admissionNoFormat: "RZG-{YYYY}-{NNN}", admissionNoStart: 1 })
         .where(eq(institution.id, RZG));
     }
   });

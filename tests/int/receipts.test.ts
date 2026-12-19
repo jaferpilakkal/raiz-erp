@@ -3,7 +3,6 @@ import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { and, eq, gt, inArray, max, notInArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { changeLog, institution, unlockEvent } from "@/lib/db/schema";
@@ -156,7 +155,7 @@ describe("a new institution's numbering (decision 7)", () => {
     saveInstitution(ADMIN, {
       name: `Test ${shortCode}`,
       shortCode,
-      admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
+      admissionNoFormat: `${shortCode}-{YYYY}-{NNN}`,
       admissionNoStart: 1,
     });
 

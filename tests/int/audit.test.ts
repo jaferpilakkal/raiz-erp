@@ -35,6 +35,7 @@ describe("audit trigger", () => {
         .values({
           name: "Test School",
           shortCode: `T${Date.now() % 100000}`,
+          admissionNoFormat: "TEST-{YYYY}-{NNN}",
           receiptNoFormat: "TEST-{YYYY}-{N}",
           creditNoteFormat: "TEST-CN-{YYYY}-{N}",
         })
@@ -52,6 +53,7 @@ describe("audit trigger", () => {
         .values({
           name: "Test School 2",
           shortCode: `U${Date.now() % 100000}`,
+          admissionNoFormat: "TEST-{YYYY}-{NNN}",
           receiptNoFormat: "TEST-{YYYY}-{N}",
           creditNoteFormat: "TEST-CN-{YYYY}-{N}",
         })
@@ -73,6 +75,7 @@ describe("audit trigger", () => {
       .values({
         name: "No Actor",
         shortCode: `N${Date.now() % 100000}`,
+        admissionNoFormat: "TEST-{YYYY}-{NNN}",
         receiptNoFormat: "TEST-{YYYY}-{N}",
         creditNoteFormat: "TEST-CN-{YYYY}-{N}",
       })
@@ -94,6 +97,7 @@ describe("audit trigger", () => {
         .values({
           name: "Test School 3",
           shortCode: `K${Date.now() % 100000}`,
+          admissionNoFormat: "TEST-{YYYY}-{NNN}",
           receiptNoFormat: "TEST-{YYYY}-{N}",
           creditNoteFormat: "TEST-CN-{YYYY}-{N}",
         })

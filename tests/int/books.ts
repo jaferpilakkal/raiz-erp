@@ -54,6 +54,7 @@ export async function testBooks(name: string, goLive: string | null): Promise<Te
       .values({
         name: `Example ${tag}`,
         shortCode: tag,
+        admissionNoFormat: `${tag}-A-{YYYY}-{NNN}`,
         receiptNoFormat: `${tag}-{YYYY}-{N}`,
         creditNoteFormat: `${tag}-CN-{YYYY}-{N}`,
         trn: "100000000000003",

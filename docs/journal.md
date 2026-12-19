@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 6: documents and admission numbers of one institution, branch `claude/s1-documents` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 6 (tasks 6.1, 6.2; lines A5, A7; DR-32, DR-81).
+- **Branch**: `claude/s1-documents`, from `claude/s1-staff`.
+- **Built**: a changed printed detail makes new versions only of the changing institution's documents, of years whose last day has not
+  passed; a first letter or card is still written in a finished year. Screen 10 refuses an admission number format another
+  institution uses and names it; two saves at once cannot both pass (the institutions' rows are locked first, as for receipt
+  formats). Migration `20261219204812_s1_admission_format`: the column's shared default goes.
+- **Data**: where Raiz Global holds the other's format, it becomes `RZG-{YYYY}-{NNN}`, as drawn. Numbers given stay.
+- **Tests**: a new letterhead and a changed name leave the other institution's letter and a finished year's at their version
+  (`documents.test.ts`); the same format refused with the other's name, each counting its own series (`masters.test.ts`).
+
 ### Stage 1, PR 5: the person and the employment apart, branch `claude/s1-staff` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 5 (tasks 5.1 to 5.6; lines B1, B2; DR-01, 02, 21, 58, 76, 82).
 - **Branch**: `claude/s1-staff`, from `claude/s1-programs`.

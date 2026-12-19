@@ -88,7 +88,7 @@ export async function savePhotoAction(enrolmentId: string, form: FormData): Prom
     const file = form instanceof FormData ? form.get("photo") : null;
     if (!(file instanceof File) || !file.size)
       return { ok: false, error: { code: "invalid", message: "Choose a photo", fields: { photo: "Choose a photo" } } };
-    return saveStudentPhoto(actorId, scope.studentId, Buffer.from(await file.arrayBuffer()));
+    return saveStudentPhoto(actorId, scope, Buffer.from(await file.arrayBuffer()));
   });
 }
 

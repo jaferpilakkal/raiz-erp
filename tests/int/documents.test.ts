@@ -1,6 +1,5 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import sharp from "sharp";
@@ -582,7 +581,7 @@ describe("review fixes (code review, 17 Nov)", () => {
           id: ghost,
           name: "Ghost",
           shortCode: "GHST",
-          admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
+          admissionNoFormat: "GHST-{YYYY}-{NNN}",
           admissionNoStart: 1,
         },
         { logo: png },
@@ -601,52 +600,95 @@ describe("review fixes (code review, 17 Nov)", () => {
   });
 });
 
-describe("Codex round 1 on #10", () => {
-  it("a re-registration that changes printed person details gives the pupil's earlier letters a new version too", async () => {
-    // a pupil with last year's enrolment and its letter (made directly: approval only writes the current year)
+describe("only the institution that changed, only years that are not over (DR-32)", () => {
+  /** A pupil nobody else has, and an enrolment of theirs with its letter (made directly: approval writes only new ones). */
+  const pupil = async (name: string) => {
     const [s] = await db()
       .insert(student)
       .values({
-        admissionNo: `RZ-1998-${Date.now() % 100000}`,
-        fullName: `${TAG} Returning`,
+        admissionNo: `RZ-1998-${name}-${Date.now() % 100000}`.toUpperCase(),
+        fullName: `${TAG} ${name}`,
         dob: "2013-01-01",
         gender: "girl",
         mobile: "+971501111111",
       })
       .returning();
     f.students.push(s.id);
-    const g6 = await gradeId("GRADE-6");
-    const { e, planId } = await withActor(OFFICER, "test", async (tx) => {
+    return s;
+  };
+  const letterFor = async (studentId: string, academicYearId: string, institutionId = RLC) => {
+    const g = await gradeId(institutionId === RLC ? "GRADE-6" : "KG-2");
+    const { id, planId } = await withActor(OFFICER, "test", async (tx) => {
       const [p] = await tx
         .insert(feePlan)
-        .values({
-          institutionId: RLC,
-          academicYearId: OLD_YEAR,
-          gradeId: g6,
-          admissionType: "new",
-          ...frozenPlan(),
-        })
+        .values({ institutionId, academicYearId, gradeId: g, admissionType: "new", ...frozenPlan() })
         .returning();
       const [e] = await tx
         .insert(enrolment)
         .values({
-          studentId: s.id,
-          academicYearId: OLD_YEAR,
-          institutionId: RLC,
-          programId: JUNIOR,
-          gradeId: g6,
+          studentId,
+          academicYearId,
+          institutionId,
+          programId: institutionId === RLC ? JUNIOR : BUDS,
+          gradeId: g,
           status: "enrolled",
           feePlanId: p.id,
         })
         .returning();
       await refreshDocuments(tx, e.id, "approval"); // letter v1 is born only at approval
-      return { e, planId: p.id };
+      return { id: e.id, planId: p.id };
     });
     extraPlans.push(planId);
-    {
-      const old = () =>
-        db().select().from(document).where(eq(document.enrolmentId, e.id)).orderBy(asc(document.version));
-      expect((await old()).map((d) => d.version)).toEqual([1]);
+    return id;
+  };
+  const versionsOf = (id: string) =>
+    db().select().from(document).where(eq(document.enrolmentId, id)).orderBy(asc(document.version));
+  const year2026 = async (institutionId: string) =>
+    (
+      await db()
+        .select({ id: academicYear.id })
+        .from(academicYear)
+        .where(and(eq(academicYear.institutionId, institutionId), eq(academicYear.label, "2026-2027")))
+    )[0].id;
+
+  it("a name changed at one institution, and its new address, leave the other's letter and a closed year's", async () => {
+    const s = await pupil("Both");
+    const closed = await letterFor(s.id, OLD_YEAR);
+    const other = await letterFor(s.id, await year2026(RZG), RZG);
+    const here = await letterFor(s.id, YEAR);
+    const counts = async () => Promise.all([closed, other, here].map(async (id) => (await versionsOf(id)).length));
+    expect(await counts()).toEqual([1, 1, 1]);
+
+    const father = recordInputs.father.parse({ version: s.version, fatherName: "Fictional Father" });
+    expect(await saveStudentSection(OFFICER, here, "father", father)).toEqual({ ok: true });
+    expect(await counts()).toEqual([1, 1, 2]);
+
+    const [rlc] = await db().select().from(institution).where(eq(institution.id, RLC));
+    const save = (address: string | null) =>
+      saveInstitution(ADMIN, {
+        id: RLC,
+        name: rlc.name,
+        shortCode: rlc.shortCode,
+        tradeLicenceNo: rlc.tradeLicenceNo,
+        address,
+        phone: rlc.phone?.replace("+971", ""),
+        admissionNoFormat: rlc.admissionNoFormat,
+        admissionNoStart: rlc.admissionNoStart,
+      });
+    try {
+      expect(await save("A Third Example Street, Abu Dhabi")).toEqual({ ok: true });
+      expect(await counts()).toEqual([1, 1, 3]);
+    } finally {
+      await save(rlc.address);
+    }
+  });
+
+  it("a re-registration that changes printed details reaches the earlier letter of a year still open, not of one that is over", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-20T08:00:00Z") });
+    try {
+      const s = await pupil("Returning");
+      const closed = await letterFor(s.id, OLD_YEAR);
+      const open = await letterFor(s.id, await year2026(RLC));
 
       const id = await f.submit({
         admissionType: "re_registration",
@@ -660,7 +702,8 @@ describe("Codex round 1 on #10", () => {
 
       const [{ mobile }] = await db().select({ mobile: student.mobile }).from(student).where(eq(student.id, s.id));
       expect(mobile).not.toBe("+971501111111");
-      const versions = await old();
+      expect((await versionsOf(closed)).map((d) => d.version)).toEqual([1]);
+      const versions = await versionsOf(open);
       expect(versions.map((d) => [d.version, d.reason])).toEqual([
         [1, "approval"],
         [2, "change"],
@@ -668,6 +711,8 @@ describe("Codex round 1 on #10", () => {
       expect(printed(snap(versions[1]), "Mobile number")?.value).toBe(mobile);
       expect(printed(snap(versions[0]), "Mobile number")?.value).toBe("+971501111111"); // v1 kept as it was
       expect((await letters(id)).map((d) => d.version)).toEqual([1]); // the new year's letter
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

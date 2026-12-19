@@ -22,7 +22,6 @@ import { Section } from "@/components/ui/section";
 import { Tag } from "@/components/ui/tag";
 import { saveInstitutionAction, saveReceiptSettingsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
-import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { requireUser } from "@/lib/auth";
 import { institutionsFor, may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -222,7 +221,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   formatName="admissionNoFormat"
                   kind="admissionNo"
                   formatLabel="Admission number format"
-                  formatDefault={sel?.admissionNoFormat ?? DEFAULT_ADMISSION_NO_FORMAT}
+                  formatDefault={sel?.admissionNoFormat ?? ""}
                   startName="admissionNoStart"
                   startDefault={sel?.admissionNoStart ?? 1}
                   yearStart={sel ? yearStart : null}

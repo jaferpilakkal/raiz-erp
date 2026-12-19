@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  admissionNo,
-  admissionNoFormat,
-  DEFAULT_ADMISSION_NO_FORMAT,
-  likePattern,
-  nextAdmissionNo,
-} from "@/lib/applications/admission-no";
+import { admissionNo, admissionNoFormat, likePattern, nextAdmissionNo } from "@/lib/applications/admission-no";
 
-const RZ = DEFAULT_ADMISSION_NO_FORMAT; // "RZ-{YYYY}-{NNN}"
+const RZ = "RZ-{YYYY}-{NNN}";
 
 describe("next free admission number in an institution's format (ADR-019)", () => {
   it("starts at the starting number when the year has no numbers", () => {

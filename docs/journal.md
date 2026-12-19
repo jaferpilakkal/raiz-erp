@@ -86,7 +86,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the requirements and the blueprint; stage 1 set as Next 00 in the status.
 - **Review (19 Dec, cloud run `cloud-20261219T1036Z`)**: Codex's review of `d595bbb` had one point (P2: no year contains
   today when an institution's years leave a gap); settled in §10.4 item 15: the next year opens, and with none after it
-  the last one.
+  the last one. Its review of `6170343` had two more (P2): the Year-end drawing still asked whether a child keeps one
+  admission number from KG 2 to Grade 1 (settled 18 Dec, Q9: one for life), row removed; AGENTS.md's money rule now says,
+  as CLAUDE.md does, that the books and payroll keep integer fils. The P3 on CLAUDE.md's institution rule: the owner's
+  own rule (ADR-048), noted.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).
+- **Plan**: the plan's own tasks; no screen changes.
+- **Branch**: `claude/s1-guards`, from the approved plan's branch.
+- **Built**: migration `20261219133512_s1_guards`. Twelve more tables refuse TRUNCATE. The yearly purge's switch no longer opens the
+  copies of a form that is still there, so the purge deletes the mails' copies after the forms. The leftover roles go and two
+  CHECKs keep them out. No cascade from a student or an institution; an account is never deleted; eleven "who" columns of HR
+  without a foreign key. One main institution; every paper and mail names what its kind is about and nothing else; a row without
+  an `id` is logged under its key; the bell's reading is not logged.
+- **Found on the way**: the appraisal guard left out the three "who" columns only because deleting a login emptied them; it keeps
+  every column now. Six test clean-ups leaned on the cascades and delete the parts themselves.
+- **Tests**: each rule at the database, and each new check run once with the mistake it is there for.
+
 ### Stage 1's plan, branch `claude/stage-1-plan` (19 Dec)
 - **Asked**: status Next 00 (the owner, 19 Dec 2026, on approving the drawings): the plan of stage 1, every task naming its
   line or DR and its test, the count made both ways before the owner sees it; nothing built before the owner's yes.

@@ -1,10 +1,11 @@
 import "./setup";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import { application, changeLog, discount, emailSend, feePlan, feePlanLine } from "@/lib/db/schema";
 import { useTransport } from "@/lib/email/mailer";
 import { feesInput } from "@/lib/validators/fees";
+import { approveApplication } from "@/lib/workflows/approve";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { sendEmail } from "@/lib/workflows/email";
 import { purgeRejected, retentionCutoff } from "@/lib/workflows/retention";
@@ -237,5 +238,44 @@ describe("purgeRejected", () => {
         await tx.update(changeLog).set({ reason: "x" }).where(eq(changeLog.tableName, "application"));
       }),
     ).rejects.toThrow();
+  });
+
+  // DR-37: the purge's switch used to open every form's, plan's and mail's copies, whatever the form had become
+  it("under the purge's own switch, what belongs to a form that is still there stays", async () => {
+    const id = await f.submit({ fatherEmail: "father.retention@example.com" });
+    useTransport({ sendMail: async () => {} });
+    await sendEmail({ kind: "form_received", applicationId: id }, null);
+    useTransport(null);
+    await f.confirm(id);
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const planId = (await row(id)).feePlanId!;
+    const [mail] = await mailsOf(id);
+    const why = async (remove: (tx: Tx) => Promise<unknown>) => {
+      try {
+        await db().transaction(async (tx) => {
+          await tx.execute(sql`select set_config('app.retention_purge', 'on', true)`);
+          await remove(tx);
+        });
+        return "gone";
+      } catch (e) {
+        return (e as { cause?: { message?: string } }).cause?.message;
+      }
+    };
+    const copy = (table: string, rowId: string) => (tx: Tx) =>
+      tx.delete(changeLog).where(and(eq(changeLog.tableName, table), eq(changeLog.rowId, rowId)));
+    expect(await copies("application", [id])).toBeGreaterThan(0);
+    expect(await copiesOfPlan(planId)).toBeGreaterThan(0);
+    for (const remove of [
+      copy("application", id),
+      copy("fee_plan", planId),
+      copy("email_send", mail),
+      (tx: Tx) =>
+        tx
+          .delete(changeLog)
+          .where(and(eq(changeLog.tableName, "fee_plan_line"), sql`${changeLog.new} ->> 'fee_plan_id' = ${planId}`)),
+    ])
+      expect(await why(remove)).toBe("change_log is append-only");
+    // and the mail of a form that became a student, unlike a rejected form's
+    expect(await why((tx) => tx.delete(emailSend).where(eq(emailSend.id, mail)))).toContain("are kept");
   });
 });

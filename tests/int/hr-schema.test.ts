@@ -11,6 +11,8 @@ import {
   staffMember,
   staffSalary,
   staffSalaryAllowance,
+  staffWarning,
+  userProfile,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
@@ -56,6 +58,44 @@ describe("the short lists", () => {
     expect(await refused(set({ institutionId: b.id }))).toBe("hr_list_item_fixed");
     expect(await broken(set({ name: "accountant" }))).toBe("hr_list_item_name");
     expect(await broken(set({ name: "Office assistant" }))).toBe("");
+  });
+});
+
+// a login with its profile, its roles and how far it read its bell; a plan with its lines and discounts; a salary with
+// its allowances; and a staff record keeps its person when the login goes
+const WITH_ITS_OWNER = [
+  "bell_read <- user_profile",
+  "discount <- fee_plan",
+  "fee_plan_line <- fee_plan",
+  "staff_access <- user_profile",
+  "staff_member <- user_profile (emptied)",
+  "staff_salary_allowance <- staff_salary",
+  "user_profile <- auth.users",
+];
+describe("nothing is deleted along with something else (DR-53)", () => {
+  it("only a login's own rows and a row's own parts go with what they belong to", async () => {
+    const rows = await db().execute<{ what: string }>(
+      sql`select c.conrelid::regclass || ' <- ' || c.confrelid::regclass || case c.confdeltype when 'n' then ' (emptied)' else '' end as what
+          from pg_constraint c
+          where c.contype = 'f' and c.connamespace = 'public'::regnamespace and c.confdeltype <> 'a'`,
+    );
+    expect(rows.map((r) => r.what).sort()).toEqual(WITH_ITS_OWNER);
+  });
+  it("who did something is kept when their login goes", async () => {
+    const actor = crypto.randomUUID();
+    const id = await testStaff(a.id);
+    await db().execute(sql`insert into auth.users (id) values (${actor})`);
+    await db().insert(userProfile).values({ userId: actor, fullName: "Example Leaver" });
+    const [{ id: warning }] = await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(staffWarning)
+        .values({ staffId: id, givenOn: "2027-10-01", reason: "Example", addedBy: actor })
+        .returning({ id: staffWarning.id }),
+    );
+    await db().execute(sql`delete from auth.users where id = ${actor}`);
+    expect(await db().$count(userProfile, eq(userProfile.userId, actor))).toBe(0);
+    const [kept] = await db().select().from(staffWarning).where(eq(staffWarning.id, warning));
+    expect(kept.addedBy).toBe(actor);
   });
 });
 

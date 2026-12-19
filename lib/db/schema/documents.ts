@@ -77,8 +77,19 @@ export const document = pgTable(
     uniqueIndex("document_payment_kind")
       .on(t.paymentId, t.kind)
       .where(sql`${t.paymentId} is not null`),
-    check("document_receipt_payment", sql`${t.kind} <> 'receipt' or ${t.paymentId} is not null`),
-    check("document_refund_letter", sql`${t.kind} <> 'refund_letter' or ${t.refundId} is not null`),
+    // each kind names what it is about and nothing else (DR-72)
+    check(
+      "document_receipt_payment",
+      sql`${t.kind} <> 'receipt' or (${t.paymentId} is not null and ${t.refundId} is null)`,
+    ),
+    check(
+      "document_refund_letter",
+      sql`${t.kind} <> 'refund_letter' or (${t.refundId} is not null and ${t.paymentId} is null)`,
+    ),
+    check(
+      "document_no_money",
+      sql`${t.kind} in ('receipt', 'credit_note', 'refund_letter') or (${t.paymentId} is null and ${t.refundId} is null)`,
+    ),
     // a credit note is for a cancelled receipt (payment_id) or for a refund (refund_id), never both
     check(
       "document_credit_note_key",

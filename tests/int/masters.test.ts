@@ -32,6 +32,8 @@ import {
   saveTransport,
 } from "@/lib/workflows/masters";
 import { feeTypesInput } from "@/lib/validators/masters";
+import { cleanBooks } from "./books";
+import { broken } from "./forms";
 import { authUserFor } from "./users";
 
 const YEAR = "33333333-3333-4333-8333-333333333333";
@@ -340,8 +342,7 @@ describe("copy from another centre", () => {
         await tx.delete(tuitionRate).where(eq(tuitionRate.institutionId, inst.id));
         await tx.delete(transportRate).where(eq(transportRate.institutionId, inst.id));
         await tx.delete(institutionProgram).where(eq(institutionProgram.institutionId, inst.id));
-        await tx.delete(institution).where(eq(institution.id, inst.id));
-      }),
+      }).then(() => cleanBooks([inst.id])),
     );
 
     const input = { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: YEAR };
@@ -360,6 +361,16 @@ describe("copy from another centre", () => {
 });
 
 describe("institutions, programs, grades and years", () => {
+  it("one institution is the main one: the database refuses a second", async () => {
+    const main = await db().select({ id: institution.id }).from(institution).where(eq(institution.isMain, true));
+    expect(main).toHaveLength(1);
+    const other = main[0].id === RLC ? RZG : RLC;
+    const second = withActor(ADMIN, "test", (tx) =>
+      tx.update(institution).set({ isMain: true }).where(eq(institution.id, other)),
+    );
+    expect(await broken(second)).toBe("institution_one_main");
+  });
+
   it("each save writes change_log rows with the actor and reason 'unlock'", async () => {
     const stamp = Date.now() % 100000;
     const before = await lastLogId();
@@ -400,8 +411,7 @@ describe("institutions, programs, grades and years", () => {
         await tx.delete(grade).where(eq(grade.programId, prog.id));
         await tx.delete(institutionProgram).where(eq(institutionProgram.programId, prog.id));
         await tx.delete(program).where(eq(program.id, prog.id));
-        await tx.delete(institution).where(eq(institution.id, inst.id));
-      }),
+      }).then(() => cleanBooks([inst.id])),
     );
 
     const [{ isCurrent: seededStillCurrent }] = await db().select().from(academicYear).where(eq(academicYear.id, YEAR));

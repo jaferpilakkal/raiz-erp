@@ -78,12 +78,13 @@ async function purgeBatch(now: Date, batch: number) {
   const purged = await withActor(null, "retention", async (tx) => {
     // The only transaction the audit log lets delete its rows (migration m9b_retention).
     await tx.execute(sql`select set_config('app.retention_purge', 'on', true)`);
-    await purgeFormEmails(tx, ids); // before the forms they name
+    const mails = await purgeFormEmails(tx, ids); // before the forms they name
     const gone = await tx
       .delete(application)
       .where(and(inArray(application.id, ids), due))
       .returning({ id: application.id });
     if (planIds.length) await tx.delete(feePlan).where(inArray(feePlan.id, planIds));
+    // The audit copies last: the trigger lets one go only once the form it was about is gone (migration s1_guards).
     // Lines and discounts by the plan they belonged to, so rows removed before the rejection go too.
     const ofPlan = sql<string>`coalesce(${changeLog.new} ->> 'fee_plan_id', ${changeLog.old} ->> 'fee_plan_id')`;
     await tx
@@ -91,6 +92,7 @@ async function purgeBatch(now: Date, batch: number) {
       .where(
         or(
           and(eq(changeLog.tableName, "application"), inArray(changeLog.rowId, ids)),
+          ...(mails.length ? [and(eq(changeLog.tableName, "email_send"), inArray(changeLog.rowId, mails))] : []),
           ...(planIds.length
             ? [
                 and(eq(changeLog.tableName, "fee_plan"), inArray(changeLog.rowId, planIds)),

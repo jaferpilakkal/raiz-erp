@@ -2,10 +2,12 @@ import "./setup";
 import { readFileSync } from "node:fs";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
+import { loadAuthUser } from "@/lib/auth/profile";
+import { ACTIONS, may } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { changeLog, staffAccess } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { RLC, RZG } from "./forms";
+import { broken, RLC, RZG } from "./forms";
 
 // Roles per institution (docs/plans/roles.md, task 2): staff_access carries a role, key (user, institution, role).
 const OFFICER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"; // seeded: admission officer at Raiz Global
@@ -83,6 +85,44 @@ describe("staff_access.role", () => {
       });
     expect(seen).toHaveLength(3);
     for (const r of seen) expect(r.role).toBe(r.user_id === u1 ? "admission_officer" : "accountant");
+  });
+
+  it("a profile says only who is a Super Admin, and no grant says it (DR-52)", async () => {
+    const profile = db().execute(sql`update user_profile set role = 'accountant' where user_id = ${OFFICER}`);
+    expect(await broken(profile)).toBe("user_profile_role");
+    const grant = db().insert(staffAccess).values({ userId: OFFICER, institutionId: RZG, role: "super_admin" });
+    expect(await broken(grant)).toBe("staff_access_role");
+  });
+
+  it("the migration empties the leftover roles and touches no other: a Super Admin keeps every right", async () => {
+    const file = readFileSync("supabase/migrations/20261219133512_s1_guards.sql", "utf8");
+    const leftovers = file.split("--> statement-breakpoint").slice(0, 2);
+    const ROLLBACK = new Error("rollback");
+    const [admin, officer] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
+    let profiles: object[] = [];
+    let grants: object[] = [];
+    await db()
+      .transaction(async (tx) => {
+        await tx.execute(sql`create temp table user_profile (user_id uuid, role user_role) on commit drop`);
+        await tx.execute(sql`create temp table staff_access (user_id uuid, role user_role) on commit drop`);
+        await tx.execute(
+          sql`insert into user_profile values (${admin}, 'super_admin'), (${officer}, 'admission_officer'), (${RZG}, null)`,
+        );
+        await tx.execute(sql`insert into staff_access values (${admin}, 'super_admin'), (${officer}, 'accountant')`);
+        for (const statement of leftovers) await tx.execute(sql.raw(statement));
+        profiles = [...(await tx.execute<{ role: string }>(sql`select role::text from user_profile where role is not null`))]; // prettier-ignore
+        grants = [...(await tx.execute<{ role: string }>(sql`select user_id, role::text from staff_access`))];
+        throw ROLLBACK;
+      })
+      .catch((e) => {
+        if (e !== ROLLBACK) throw e;
+      });
+    expect(profiles).toEqual([{ role: "super_admin" }]);
+    expect(grants).toEqual([{ user_id: officer, role: "accountant" }]);
+
+    const me = (await loadAuthUser(ACTOR))!;
+    expect(me.superAdmin).toBe(true);
+    for (const action of ACTIONS) expect(may(me, action), action).toBe(true);
   });
 
   it("every grant row in the seed has a role", async () => {

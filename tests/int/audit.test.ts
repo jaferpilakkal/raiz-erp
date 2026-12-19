@@ -1,17 +1,32 @@
 import "./setup";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
-import { changeLog, institution } from "@/lib/db/schema";
+import { changeLog, institution, institutionProgram } from "@/lib/db/schema";
+import { cleanBooks } from "./books";
+import { BUDS } from "./forms";
 
 const ACTOR = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const created: string[] = [];
 
-afterAll(async () => {
-  for (const id of created)
-    await withActor(ACTOR, "cleanup", (tx) => tx.delete(institution).where(eq(institution.id, id)));
-});
+afterAll(() => cleanBooks(created));
+
+class Rollback extends Error {}
+/** What `check` finds once the mistake is in the database; the mistake never stays. */
+async function planted<T>(mistake: SQL, check: (tx: Tx) => Promise<T>): Promise<T> {
+  let found: T;
+  await db()
+    .transaction(async (tx) => {
+      await tx.execute(mistake);
+      found = await check(tx);
+      throw new Rollback();
+    })
+    .catch((e) => {
+      if (!(e instanceof Rollback)) throw e;
+    });
+  return found!;
+}
 
 describe("audit trigger", () => {
   it("a write through withActor records the actor and reason", async () => {
@@ -72,26 +87,144 @@ describe("audit trigger", () => {
     await expect(db().execute(sql`update change_log set reason = 'x'`)).rejects.toThrow();
     await expect(db().execute(sql`delete from change_log`)).rejects.toThrow();
   });
+
+  it("a row without an id of its own is logged under the first uuid of its key", async () => {
+    const [row] = await withActor(ACTOR, "test", (tx) =>
+      tx
+        .insert(institution)
+        .values({
+          name: "Test School 3",
+          shortCode: `K${Date.now() % 100000}`,
+          receiptNoFormat: "TEST-{YYYY}-{N}",
+          creditNoteFormat: "TEST-CN-{YYYY}-{N}",
+        })
+        .returning({ id: institution.id }),
+    );
+    created.push(row.id);
+    await withActor(ACTOR, "test", (tx) =>
+      tx.insert(institutionProgram).values({ institutionId: row.id, programId: BUDS }),
+    );
+    const logs = await db()
+      .select()
+      .from(changeLog)
+      .where(and(eq(changeLog.tableName, "institution_program"), eq(changeLog.rowId, row.id)));
+    expect(logs).toHaveLength(1);
+    expect(logs[0].new).toEqual({ institution_id: row.id, program_id: BUDS });
+  });
+
+  it("reading the bell is not logged", async () => {
+    const before = await db().$count(changeLog);
+    const read = sql`insert into bell_read (user_id, read_to) values (${ACTOR}, now())
+      on conflict (user_id) do update set read_to = now()`;
+    expect(await planted(read, (tx) => tx.$count(changeLog))).toBe(before);
+  });
 });
 
+// Records the database keeps whatever the code above it does (the data relations audit, DR-37 and DR-59). Each check
+// also runs once with the mistake it is there for, so a check that can no longer see it fails.
 describe("schema guards", () => {
+  const KEPT = [
+    "change_log",
+    "unlock_event",
+    "email_send",
+    "document",
+    "salary_advance",
+    "salary_adjustment",
+    "staff_salary",
+    "staff_salary_allowance",
+    "appraisal",
+    "book_account",
+    "staff_member",
+    "hr_list_item",
+  ];
+  it.each(KEPT)("%s cannot be emptied at once", async (table) => {
+    const why = await db()
+      .execute(sql`truncate ${sql.identifier(table)} cascade`)
+      .then(
+        () => "emptied",
+        (e: { cause?: { message?: string } }) => e.cause?.message,
+      );
+    expect(why).toBe(`${table} rows are kept: a correction is a new row`);
+  });
+
+  /** Tables that refuse or check a DELETE, row by row, and would let TRUNCATE pass. */
+  const unguarded = async (exec: Tx | ReturnType<typeof db>) =>
+    (
+      await exec.execute<{ relname: string }>(
+        sql`select c.relname from pg_class c
+            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+              and exists (select 1 from pg_trigger t where t.tgrelid = c.oid and not t.tgisinternal
+                and t.tgtype & 1 = 1 and t.tgtype & 2 = 2 and t.tgtype & 8 = 8)
+              and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and not t.tgisinternal
+                and t.tgtype & 32 = 32 and t.tgenabled = 'O')
+            order by c.relname`,
+      )
+    ).map((r) => r.relname);
+  it("every table with a guard on DELETE has one on TRUNCATE", async () => {
+    expect(await unguarded(db())).toEqual([]);
+    expect(await planted(sql`drop trigger document_no_truncate on document`, unguarded)).toEqual(["document"]);
+  });
+
+  /** Triggers of ours that are switched off, or on only for some sessions. */
+  const off = async (exec: Tx | ReturnType<typeof db>) =>
+    (
+      await exec.execute<{ tgname: string }>(
+        sql`select t.tgname from pg_trigger t join pg_class c on c.oid = t.tgrelid
+            where c.relnamespace = 'public'::regnamespace and not t.tgisinternal and t.tgenabled <> 'O' order by 1`,
+      )
+    ).map((r) => r.tgname);
+  it("every trigger is switched on, not only there", async () => {
+    expect(await off(db())).toEqual([]);
+    const mistake = sql`alter table payment disable trigger payment_guard`;
+    expect(await planted(mistake, off)).toEqual(["payment_guard"]);
+  });
+
   it("RLS is enabled on every public table and there are zero policies", async () => {
-    const tables = await db().execute<{ relname: string; relrowsecurity: boolean }>(
-      sql`select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
-          where n.nspname = 'public' and c.relkind = 'r'`,
-    );
-    expect(tables.length).toBeGreaterThan(0);
-    for (const t of tables) expect(t.relrowsecurity, t.relname).toBe(true);
+    const without = async (exec: Tx | ReturnType<typeof db>) =>
+      (
+        await exec.execute<{ relname: string }>(
+          sql`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`,
+        )
+      ).map((r) => r.relname);
+    expect(await without(db())).toEqual([]);
+    expect(await planted(sql`create table planted (id uuid primary key)`, without)).toEqual(["planted"]);
     const policies = await db().execute(sql`select 1 from pg_policies where schemaname = 'public'`);
     expect(policies.length).toBe(0);
   });
 
-  it("every public table except change_log and rate_limit (request counters, not business data) has the audit trigger", async () => {
+  // change_log is the log itself, rate_limit counts requests, bell_read is how far somebody has read: no records
+  it("every other public table has the audit trigger", async () => {
     const rows = await db().execute<{ relname: string }>(
-      sql`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-          where n.nspname = 'public' and c.relkind = 'r' and c.relname not in ('change_log', 'rate_limit')
-          and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname like 'audit_%')`,
+      sql`select c.relname from pg_class c
+          where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+          and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname like 'audit_%')
+          order by c.relname`,
     );
-    expect(rows.map((r) => r.relname)).toEqual([]);
+    expect(rows.map((r) => r.relname)).toEqual(["bell_read", "change_log", "rate_limit"]);
+  });
+
+  /** What the Data API's roles, or everybody, may do with a table, a view, a sequence or a function of ours. */
+  const granted = async (exec: Tx | ReturnType<typeof db>) =>
+    (
+      await exec.execute<{ what: string }>(
+        sql`select x.name || ': ' || coalesce(r.rolname, 'PUBLIC') || ' ' || g.privilege_type as what
+            from (
+              select c.relname::text as name, coalesce(c.relacl, acldefault(case c.relkind when 'S' then 's' else 'r' end::"char", c.relowner)) as acl
+              from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'S')
+              union all
+              select p.proname::text, coalesce(p.proacl, acldefault('f', p.proowner))
+              from pg_proc p where p.pronamespace = 'public'::regnamespace
+            ) x
+            cross join lateral aclexplode(x.acl) g
+            left join pg_roles r on r.oid = g.grantee
+            where g.grantee = 0 or r.rolname in ('anon', 'authenticated')
+            order by 1`,
+      )
+    ).map((r) => r.what);
+  it("the Data API's roles hold nothing: no table, sequence or function", async () => {
+    expect(await granted(db())).toEqual([]);
+    expect(await planted(sql`grant select on student to anon`, granted)).toEqual(["student: anon SELECT"]);
+    const fn = sql`grant execute on function public.audit_row() to public`;
+    expect(await planted(fn, granted)).toEqual(["audit_row: PUBLIC EXECUTE"]);
   });
 });

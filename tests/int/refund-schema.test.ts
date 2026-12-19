@@ -277,4 +277,14 @@ describe("document keys", () => {
     expect(await doc({ ...cn, refundId: r.id })).toBe("");
     expect(await doc({ ...cn, paymentId: p.id })).toBe("");
   });
+
+  it("every kind names what it is about and nothing else (DR-72)", async () => {
+    const [r, p] = [await insertRefund(), await insertPayment()];
+    expect(await doc({ kind: "receipt", paymentId: p.id, refundId: r.id })).toBe("document_receipt_payment");
+    expect(await doc({ kind: "refund_letter", paymentId: p.id, refundId: r.id })).toBe("document_refund_letter");
+    for (const kind of ["admission_letter", "id_card", "ot_card"] as const) {
+      expect(await doc({ kind, version: 99, paymentId: p.id }), kind).toBe("document_no_money");
+      expect(await doc({ kind, version: 99, refundId: r.id }), kind).toBe("document_no_money");
+    }
+  });
 });

@@ -9,6 +9,14 @@ const read = (dir: string) =>
   readdirSync(dir)
     .filter((f) => f.endsWith(".ts"))
     .map((f) => ({ f, src: readFileSync(join(dir, f), "utf8") }));
+/** Every source file under the folders, at any depth, without the tests. */
+const sources = (...dirs: string[]) =>
+  dirs.flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .map((f) => `${dir}/${f.replaceAll("\\", "/")}`)
+      .filter((path) => /\.tsx?$/.test(path) && !path.includes("/__tests__/"))
+      .map((path) => ({ path, src: readFileSync(path, "utf8") })),
+  );
 
 describe("no unguarded action (ADR-003)", () => {
   // no session exists yet / sign-out needs none / the parent form is public by design (ADR-011: honeypot, rate limit, zod)
@@ -58,13 +66,54 @@ describe("fee engine is pure (M1)", () => {
   });
 });
 
-describe("every write path sets an actor", () => {
-  it("actions and workflows never write through the global db()", () => {
-    for (const dir of ["lib/actions", "lib/workflows"]) {
-      for (const { f, src } of read(dir)) {
-        expect(src, `${dir}/${f}`).not.toMatch(/\bdb\(\)\s*\.\s*(insert|update|delete)\b/);
-      }
-    }
+describe("every write path sets an actor (DR-59)", () => {
+  // a write through the global db(), or its own transaction there, would leave the audit log without who did it
+  const CALL = /\bdb\(\)\s*\.\s*(?:insert|update|delete|transaction)\b/;
+  const RAW =
+    /\bdb\(\)\s*\.\s*execute\b[^`]*`[^`]*\b(?:insert\s+into|delete\s+from|update\s+\S+\s+set|truncate|merge\s+into)\b/i;
+  // withActor itself; the request counters, which are no records
+  const MAY = new Set(["lib/db/with-actor.ts", "lib/db/rate-limit.ts"]);
+  const global = ({ path, src }: { path: string; src: string }) => !MAY.has(path) && (CALL.test(src) || RAW.test(src));
+
+  it("nothing in the app or its scripts writes through the global db()", () => {
+    expect(
+      sources("app", "lib", "scripts")
+        .filter(global)
+        .map((f) => f.path),
+    ).toEqual([]);
+    // the two that may are seen, so the scanner reads what it should
+    expect([...MAY].filter((path) => global({ path: "x", src: readFileSync(path, "utf8") }))).toEqual([...MAY]);
+  });
+  it.each([
+    ["a write in a portal's workflow", "lib/workflows/books/x.ts", "await db().insert(bookEntry).values(v);"],
+    ["a write in a read module", "lib/db/x.ts", "await db()\n    .update(student)\n    .set(v);"],
+    ["raw SQL", "lib/workflows/x.ts", "await db().execute(sql`delete from payment where id = ${id}`);"],
+    ["typed raw SQL in a script", "scripts/ops/x.ts", "await db().execute<{ id: string }>(sql`\n  with a as (insert into payment (id) values (1) returning id) select id from a`);"], // prettier-ignore
+    [
+      "a transaction without an actor",
+      "lib/workflows/hr/x.ts",
+      "await db().transaction(async (tx) => tx.delete(student));",
+    ],
+  ])("refuses %s", (_, path, src) => {
+    expect(global({ path, src })).toBe(true);
+  });
+  it("lets a raw read be", () => {
+    expect(global({ path: "lib/db/x.ts", src: "await db().execute(sql`select updated_at from student`);" })).toBe(
+      false,
+    );
+  });
+});
+
+describe("SQL is never put together from text (DR-59)", () => {
+  // sql.raw takes a string as it is: a value in it is not a parameter
+  const raw = (src: string) => /\bsql\s*\.\s*raw\b/.test(src);
+  it("nothing in the app or its scripts uses sql.raw", () => {
+    expect(
+      sources("app", "lib", "scripts")
+        .filter((f) => raw(f.src))
+        .map((f) => f.path),
+    ).toEqual([]);
+    expect(raw("await tx.execute(sql.raw(`delete from ${table}`));")).toBe(true);
   });
 });
 
@@ -204,12 +253,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
                   ? [`${path}: writes ${t}, a fee collection table`]
                   : [],
     );
-  const tree = ["lib", "app"].flatMap((dir) =>
-    readdirSync(dir, { recursive: true, encoding: "utf8" })
-      .map((f) => `${dir}/${f.replaceAll("\\", "/")}`)
-      .filter((path) => /\.tsx?$/.test(path) && !path.includes("/__tests__/"))
-      .map((path) => ({ path, src: readFileSync(path, "utf8") })),
-  );
+  const tree = sources("lib", "app");
 
   it("the real tree keeps to it, with takeNumber writing number_counter from collection/", () => {
     expect(tree.flatMap(({ path, src }) => violations(path, src))).toEqual([]);
@@ -234,6 +278,14 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
   ])("lets collection write %s", (t) => {
     const raw = `await tx.execute(sql\`insert into ${t} (id) values (1)\`);`;
     expect(violations("lib/workflows/collection/pay.ts", raw)).toEqual([]);
+  });
+  // `document` also holds the letter and the cards, which are Admission's (DR-59)
+  const ADMISSIONS = /["'`](?:admission_letter|id_card|ot_card)["'`]/;
+  it("collection's documents are the money ones: it names no letter and no card", () => {
+    const files = tree.filter((f) => f.path.startsWith("lib/workflows/collection/"));
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((f) => ADMISSIONS.test(f.src)).map((f) => f.path)).toEqual([]);
+    expect(ADMISSIONS.test('await tx.insert(document).values({ ...at, kind: "admission_letter" });')).toBe(true);
   });
   it("lets the books write each of their tables, and the log of exports", () => {
     for (const t of [...BOOKS, "export_log"])

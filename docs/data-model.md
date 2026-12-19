@@ -47,7 +47,7 @@ change_log  ← trigger on every audited table
   unique index: at most one `is_current = true`.
 - **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`,
   `phone` ("+971…", nullable; migration `institution_phone`), `logo_path`, `letterhead_path`, `admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
-  ≥ 1) for "next free" (ADR-019), `is_main` bool, `is_active`.
+  ≥ 1) for "next free" (ADR-019), `is_main` bool (one institution at most: `institution_one_main`), `is_active`.
 - **program**: `id`, `name` unique (`Raiz Buds`, `Raiz Junior Scholar`), `is_active`.
 - **institution_program**: `institution_id`, `program_id`; PK (both).
 - **grade**: `id`, `program_id`, `name` (`KG-1`, `GRADE-7`), `sequence` int, `is_active`.
@@ -84,8 +84,8 @@ within a grade and year ("7-a" is "7-A").
 
 ### People and access
 - **user_profile**: `user_id` PK → `auth.users(id)`, `full_name`, `role` enum (`super_admin`, `admission_officer`,
-  `academic_coordinator`), `is_active`. Since ADR-040 `role` is nullable and read only as "is Super Admin" (`= 'super_admin'`); new staff store null.
-- **staff_access**: `user_id`, `institution_id`, `role` (`user_role`, not null); PK `(user_id, institution_id, role)`, so a person can hold several roles per institution (ADR-040). Super admins need no rows (all institutions).
+  `academic_coordinator`), `is_active`. Since ADR-040 `role` says only "is Super Admin": `super_admin` or null, by a CHECK since `s1_guards`.
+- **staff_access**: `user_id`, `institution_id`, `role` (`user_role`, not null); PK `(user_id, institution_id, role)`, so a person can hold several roles per institution (ADR-040). Super admins need no rows (all institutions), and no row may say `super_admin` (CHECK).
 
 ### Admission
 - **application**: `id`, `reference` (random, unique, shown to the parent), `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `admission_type` enum
@@ -120,7 +120,7 @@ within a grade and year ("7-a" is "7-A").
   form field is neither copied nor listed as a workflow column (ADR-007).
 - **guardian**: `id`, `student_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
   `whatsapp`, `email`. UNIQUE (student_id, relation). (A table, not columns, because the parent portal later logs
-  guardians in.) Built in M5: one row per parent the form names; ON DELETE CASCADE from student.
+  guardians in.) Built in M5: one row per parent the form names. No cascade from student since `s1_guards`.
 - **enrolment**: `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `division_id`
   (nullable until allocation), `application_id` UNIQUE (nullable; promotion later creates enrolments without one),
   `admission_type`, `admission_date`, `status` enum (`approved`, `enrolled`, `completed`, `withdrawn`),
@@ -172,6 +172,8 @@ within a grade and year ("7-a" is "7-A").
   `row_id` uuid, `action` enum (`insert`, `update`, `delete`), `old` jsonb, `new` jsonb, `changed_columns` text[],
   `reason` text (nullable; `unlock` for lock-switch saves, `public_form` / `manual` for submissions, `export`).
   Written **only** by the trigger below. Index (table_name, row_id, at). Never updated or deleted by the application.
+  `row_id` is the row's `id`; for a table without one, the first uuid of its primary key (its login, its institution, its
+  salary run), the whole key being in `new` / `old` (`s1_guards`).
 - **export_log** (M3): `id`, `at`, `actor_user_id` (no FK, as change_log: ADR-021), `what` (`submissions_csv`), `filters` jsonb,
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
 - **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` (no FK, as change_log: a staff account stays deletable), `record` enum (`application`, `enrolment`,
@@ -224,12 +226,19 @@ transaction (one enrolment per year, so nothing else can keep the student active
    (composite FKs through `institution_program` and `grade (id, program_id)`).
 4. A student's division belongs to the student's institution, year and grade (composite FK).
 5. Money columns are integers ≥ 0; percent 0–100; capacity > 0. (Phase 2: `term_entry.amount` is signed and ≠ 0, §10.)
-6. Every audited table has the `change_log` trigger; `change_log` is append-only (REVOKE UPDATE/DELETE from the app role).
-   One exception (M9b, migration `m9b_retention`): the retention job's own transaction (`app.retention_purge` set)
-   may delete the rows of `application`, `fee_plan`, `fee_plan_line` and `discount`, to purge a rejected form's audit
-   copies 12 months after rejection (requirements §6 Q10, Q20).
+6. Every public table has the `change_log` trigger, except `change_log` itself, `rate_limit` and `bell_read` (reading is
+   not a change). `change_log` is append-only by trigger: no UPDATE, no DELETE, no TRUNCATE, for any role. One exception
+   (M9b): the retention job's own transaction (`app.retention_purge` set) may delete the copies of `application`,
+   `fee_plan`, `fee_plan_line`, `discount` and `email_send` rows, to purge a rejected form's audit copies 12 months after
+   rejection (requirements §6 Q10, Q20), and only once that form or plan is gone (`s1_guards`): under the same switch the
+   copies of a form that is still there are refused.
 7. The tuition line of a fee plan cannot be removed.
 8. Masters referenced by anything cannot be deleted (RESTRICT); they are disabled with `is_active = false`.
+9. Nothing is deleted along with something else (`s1_guards`), but for what is only a part of its owner: a fee plan's lines
+   and discounts, a salary's allowances, and a login's profile, roles and bell. A staff record keeps its person when the
+   login goes. Who did something (`…_by` in HR's tables) has no foreign key, as the audit log's actor.
+10. A table whose rows are kept refuses TRUNCATE too. The records checks in `tests/int/audit.test.ts` find by themselves a new
+   table with a DELETE guard and no TRUNCATE guard, a trigger switched off, and a grant to the Data API's roles.
 
 ## 6. Invariants the application enforces (with tests)
 - Only `approveApplication` creates students, guardians, enrolments and letter v1, in one transaction:
@@ -511,7 +520,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   TRUNCATE, RLS on, no grants). `term_entry` gains `refund_id` (composite FK to the refund's own enrolment) and
   `carry_id` (shared by a carry's `carry_out` and `carry_in`, a partial UNIQUE (`carry_id`, `kind`)); the check
   `term_entry_key` lets each kind name only its own key. `document` gains `refund_id` (composite FK, partial UNIQUE
-  with `kind`); a `refund_letter` needs it and a `credit_note` has exactly one of `payment_id` and `refund_id`. No row
+  with `kind`); a `refund_letter` needs it and a `credit_note` has exactly one of `payment_id` and `refund_id`. Since
+  `s1_guards` a receipt names its payment alone, a refund letter its refund alone, and the letter and the cards neither. No row
   is updated or deleted by the migration. `m14_refund_entry_once`: one `term_entry` per refund (partial UNIQUE).
   A credit note is dated the day it is issued; a cancellation's cites the receipt by its printed (issue) date. The
   receipt's paid figures count every entry of a term, carries and refunds listed by name.
@@ -597,8 +607,8 @@ Three additive changes, each with a default that leaves every existing row's fig
   checks are `refund_request_term`, `_amount`, `_reason`, `_decision`, the index `refund_request_one_pending`.
 - **email_send** (PR 5, replaces M15's design of §10): `id`, `kind` enum `email_kind` (`form_received`,
   `needs_info`, `rejected`, `approved`, `allocated`, `receipt`, `refund`, `cancelled`, `fee_reminder`,
-  `refund_requested`), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check:
-  at least one), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
+  `refund_requested`), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
+  each kind names, and nothing else, since `s1_guards`), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
   `sent_at`; insert-only trigger as the money rows; index on (`document_id`, `sent_at`) and (`enrolment_id`,
   `sent_at`).
   As built (migration `20261209150429_email_send`): `status` is the enum `email_status`; `sent_by` has no foreign
@@ -606,8 +616,8 @@ Three additive changes, each with a default that leaves every existing row's fig
   `failed`), beside `email_send_subject`; a third index on (`application_id`, `sent_at`); one row per address and
   attempt, an attempt's rows sharing one `sent_at`; the row of an approval's mail names the form, the enrolment and
   the letter, a money mail's its first document and the enrolment. The trigger `email_send_no_change` lets a row go
-  only inside the retention purge and only when it names a form alone; `change_log_immutable` lets that purge remove
-  the audit copies too. Audited; RLS on, no policy, nothing granted to `anon` or `authenticated`.
+  only inside the retention purge and only when it names a rejected form alone; `change_log_immutable` lets that purge
+  remove the audit copies too, once the form is gone. Audited; RLS on, no policy, nothing granted to `anon` or `authenticated`.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan
 lines and term totals), Remove division (a delete, refused by the workflow while an enrolment names the division; the
@@ -628,7 +638,7 @@ where it came from. Every table is audited and has RLS on with no policy.
 - **book_account**: the accounts list. `type`, in the reports' order: `cash`, `bank`, `petty_cash`, `waiting`,
   `to_check`, `owed_to`, `owed_by`, `own`, `income`, `expense`. Raiz's own accounts are made with the institution (trigger) and found
   by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
-  changes; its name, its holder and whether it is in use do.
+  changes; its name, its holder and whether it is in use do. An account is never deleted (trigger).
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
   institution take their name from their own record.
 - **book_item**: one thing still open (a bill, a debt, a deposit, a payment on its way to the bank, an amount to check, a cash

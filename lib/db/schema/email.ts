@@ -46,9 +46,14 @@ export const emailSend = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // each kind names what it is about and nothing else (DR-72)
     check(
       "email_send_subject",
-      sql`num_nonnulls(${t.documentId}, ${t.applicationId}, ${t.enrolmentId}, ${t.salaryLineId}, ${t.institutionId}) > 0`,
+      sql`(${t.documentId} is not null) = (${t.kind} in ('approved', 'receipt', 'refund', 'cancelled'))
+        and (${t.applicationId} is not null) = (${t.kind} in ('form_received', 'needs_info', 'rejected', 'approved'))
+        and (${t.enrolmentId} is not null) = (${t.kind} in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'refund_requested'))
+        and (${t.salaryLineId} is not null) = (${t.kind} = 'salary_slip')
+        and (${t.institutionId} is not null) = (${t.kind} = 'staff_expiry')`,
     ),
     check("email_send_error", sql`(${t.status} = 'failed') = (${t.error} is not null)`),
     index("email_send_document_sent").on(t.documentId, t.sentAt),

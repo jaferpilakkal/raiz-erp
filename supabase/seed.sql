@@ -42,10 +42,10 @@ from auth.users u where u.email like '%@raiz.test';
 
 insert into public.user_profile (user_id, full_name, role) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Demo Super Admin', 'super_admin'),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Demo Admission Officer', 'admission_officer'),
-  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Demo Academic Coordinator', 'academic_coordinator'),
-  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Demo Officer (Learning Centre)', 'admission_officer'),
-  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'Demo Officer (Both)', 'admission_officer'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Demo Admission Officer', null),
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Demo Academic Coordinator', null),
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Demo Officer (Learning Centre)', null),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'Demo Officer (Both)', null),
   ('ffffffff-ffff-4fff-8fff-ffffffffffff', 'Demo Institution Admin (Learning Centre)', null),
   ('99999999-9999-4999-8999-999999999999', 'Demo HR (Learning Centre)', null);
 

@@ -150,24 +150,24 @@ Not tasks of their own, but none is merged without them (`docs/standards.md` §5
 Migration `s1_guards`. **Test data:** leftover roles go: in `user_profile.role` every value but `super_admin` is emptied (that one is what
 makes a super admin and stays), and a `staff_access` row that says `super_admin`, which gives nothing, is deleted. No other row changes.
 
-- [ ] **1.1 No table of records can be emptied at once** (DR-37). A TRUNCATE guard on `change_log`, `unlock_event`, `email_send`,
+- [x] **1.1 No table of records can be emptied at once** (DR-37). A TRUNCATE guard on `change_log`, `unlock_event`, `email_send`,
   `document`, `salary_advance`, `salary_adjustment`, `staff_salary`, `staff_salary_allowance`, `appraisal`, `book_account`,
   `staff_member` and `hr_list_item`. Files: the migration. Test: `tests/int/audit.test.ts`, each of the twelve refuses.
-- [ ] **1.2 The yearly purge deletes only what it may** (DR-37). The exception in the triggers looks at the row: its form must be gone.
+- [x] **1.2 The yearly purge deletes only what it may** (DR-37). The exception in the triggers looks at the row: its form must be gone.
   Files: `lib/workflows/retention.ts`, the migration. Test: `tests/int/retention.test.ts`, the purge still works; an approved
   student's log rows are refused under the same exception.
-- [ ] **1.3 Leftover roles** (DR-52). Emptied as above; a CHECK on each column: `user_profile.role` is `super_admin` or empty,
+- [x] **1.3 Leftover roles** (DR-52). Emptied as above; a CHECK on each column: `user_profile.role` is `super_admin` or empty,
   `staff_access.role` never `super_admin`. Files: `lib/db/schema/access.ts`. Test: `tests/int/settings-roles.test.ts`, both wrong
   values refused; a super admin still signs in after the migration, with every right as before.
-- [ ] **1.4 Nothing is deleted along with something else** (DR-53). No cascade from a student to guardians or from an institution to
+- [x] **1.4 Nothing is deleted along with something else** (DR-53). No cascade from a student to guardians or from an institution to
   its accounts, lists, settings and holidays; a DELETE guard on `book_account`; HR's "who" columns without a foreign key. Files:
   `lib/db/schema/admission.ts`, `lib/db/schema/books.ts`, `lib/db/schema/hr.ts`, `scripts/ops/wipe-test-data.ts`. Test:
   `tests/int/hr-schema.test.ts`, `tests/int/books-schema.test.ts`, `tests/int/wipe-test-data.test.ts`.
-- [ ] **1.5 Housekeeping** (DR-72). `audit_row` falls back to the key columns; one main institution; CHECKs tie
+- [x] **1.5 Housekeeping** (DR-72). `audit_row` falls back to the key columns; one main institution; CHECKs tie
   `document.kind` and `email_send.kind` to their columns; opening the bell is not audited. Files: `lib/db/schema/masters.ts`,
   `lib/db/schema/documents.ts`, `lib/db/schema/email.ts`, `lib/db/schema/hr.ts`. Test: `tests/int/audit.test.ts`,
   `tests/int/masters.test.ts`.
-- [ ] **1.6 The tests that were missing** (DR-59). Grants; TRUNCATE guards; triggers enabled, not only present; an actor on raw
+- [x] **1.6 The tests that were missing** (DR-59). Grants; TRUNCATE guards; triggers enabled, not only present; an actor on raw
   `execute`, in `lib/db` and in scripts; `sql.raw`; `COLLECTION_MAY` allows only money documents. Files:
   `lib/__tests__/guards.test.ts`, `tests/int/audit.test.ts`. Test: both, and each new check is seen to fail once on a planted mistake.
 

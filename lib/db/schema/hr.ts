@@ -23,6 +23,8 @@ import { bookAccount, bookItem } from "./books";
 import { institution } from "./masters";
 
 // ---- M18, the HR portal (plan M18, ADR-046) ----
+// Who did something (`…_by`) has no foreign key, as the audit log's actor: removing a login is never held back by what
+// it did, and what it did keeps saying who.
 
 const notBlank = (col: AnyPgColumn) => sql`nullif(trim(${col}), '') is not null`;
 const firstOfMonth = (col: AnyPgColumn) => sql`extract(day from ${col}) = 1`;
@@ -42,7 +44,7 @@ export const hrListItem = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institution.id, { onDelete: "cascade" }),
+      .references(() => institution.id),
     kind: hrListKind("kind").notNull(),
     name: text("name").notNull(),
     sort: smallint("sort").notNull().default(1000),
@@ -197,7 +199,7 @@ export const hrStart = pgTable(
   "hr_start",
   {
     one: boolean("one").primaryKey().default(true),
-    confirmedBy: uuid("confirmed_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    confirmedBy: uuid("confirmed_by"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("hr_start_one", sql`${t.one}`)],
@@ -209,7 +211,7 @@ export const hrSetting = pgTable(
   {
     institutionId: uuid("institution_id")
       .primaryKey()
-      .references(() => institution.id, { onDelete: "cascade" }),
+      .references(() => institution.id),
     /** The labour ministry's number of the employer. */
     employerNo: text("employer_no"),
     paysFromId: uuid("pays_from_id"),
@@ -234,7 +236,7 @@ export const holiday = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institution.id, { onDelete: "cascade" }),
+      .references(() => institution.id),
     fromDate: date("from_date").notNull(),
     toDate: date("to_date").notNull(),
     name: text("name").notNull(),
@@ -265,13 +267,13 @@ export const staffLeave = pgTable(
     halfDay: boolean("half_day").notNull().default(false),
     /** A teacher's: the coordinator names an acting class teacher (Teachers portal). */
     longLeave: boolean("long_leave").notNull().default(false),
-    enteredBy: uuid("entered_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    enteredBy: uuid("entered_by"),
     enteredAt: timestamp("entered_at", { withTimezone: true }).notNull().defaultNow(),
     /** Null: to verify. */
     decision: leaveDecision("decision"),
     unpaidFrom: unpaidFrom("unpaid_from"),
     reason: text("reason"),
-    verifiedBy: uuid("verified_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    verifiedBy: uuid("verified_by"),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },
@@ -301,7 +303,7 @@ export const salaryAdjustment = pgTable(
     month: date("month").notNull(),
     fils: integer("fils").notNull(),
     what: text("what").notNull(),
-    enteredBy: uuid("entered_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    enteredBy: uuid("entered_by"),
     enteredAt: timestamp("entered_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -325,7 +327,7 @@ export const salaryAdvance = pgTable(
     months: smallint("months").notNull(),
     firstMonth: date("first_month").notNull(),
     addedOn: date("added_on").notNull(),
-    addedBy: uuid("added_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    addedBy: uuid("added_by"),
     /** Null: to pay out. Nobody owes it yet, and HR can still remove it. */
     paidOn: date("paid_on"),
     /** When it was added and when it was paid out, to the moment: the bell tells what is new. */
@@ -356,7 +358,7 @@ export const salaryRun = pgTable(
     kind: salaryRunKind("kind").notNull(),
     month: date("month").notNull(),
     finalizedOn: date("finalized_on").notNull(),
-    finalizedBy: uuid("finalized_by").references(() => userProfile.userId),
+    finalizedBy: uuid("finalized_by"),
     finalizedAt: timestamp("finalized_at", { withTimezone: true }).notNull().defaultNow(),
     /** Salaries to pay, in the books; null where nothing was posted. */
     itemId: uuid("item_id").references(() => bookItem.id),
@@ -448,7 +450,7 @@ export const salaryPaid = pgTable("salary_paid", {
     .primaryKey()
     .references(() => salaryRun.id),
   paidOn: date("paid_on").notNull(),
-  paidBy: uuid("paid_by").references(() => userProfile.userId),
+  paidBy: uuid("paid_by"),
   paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
   bankFrom: uuid("bank_from").references(() => bookAccount.id),
   handFrom: uuid("hand_from").references(() => bookAccount.id),
@@ -473,17 +475,17 @@ export const appraisal = pgTable(
     toMonth: date("to_month").notNull(),
     state: appraisalState("state").notNull().default("to_fill"),
     startedOn: date("started_on").notNull(),
-    startedBy: uuid("started_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    startedBy: uuid("started_by"),
     /** `Mark[]` (lib/hr/appraisal): each point as it was called when it was marked. */
     marks: jsonb("marks"),
     wentWell: text("went_well"),
     improve: text("improve"),
     filledOn: date("filled_on"),
-    filledBy: uuid("filled_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    filledBy: uuid("filled_by"),
     /** HR's note when it was sent back. */
     note: text("note"),
     finishedOn: date("finished_on"),
-    finishedBy: uuid("finished_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    finishedBy: uuid("finished_by"),
     snapshot: jsonb("snapshot"),
     /** When it last changed hands: started, filled in, sent back or finished. The bell goes by it. */
     movedAt: timestamp("moved_at", { withTimezone: true }).notNull().defaultNow(),
@@ -513,7 +515,7 @@ export const staffWarning = pgTable(
     givenOn: date("given_on").notNull(),
     reason: text("reason").notNull(),
     path: text("path"),
-    addedBy: uuid("added_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    addedBy: uuid("added_by"),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },

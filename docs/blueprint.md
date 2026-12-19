@@ -25,7 +25,7 @@ Status: written 24 Nov 2026 (asked for by the owner); **checked against all the 
 | Portal (client no.) | Who uses it | What it does (client's list) | State |
 |---|---|---|---|
 | Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built; goes live with Fee collection (Release 1) |
-| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.4 agreed; milestones M10–M16 |
+| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.5 agreed; milestones M10–M16 |
 | Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Built (M17) |
 | HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Drawing approved 14 Dec 2026 |
 | Teacher (3) | Academic coordinator, teachers (their own login) | Class students, absences, remarks (mentoring), report cards and timetable as files, leave requests. No marks, no lesson updates (14 Dec 2026) | Drawn, approved |

@@ -1,4 +1,6 @@
-_Last updated: 19 Dec 2026, 13:44 UAE (the owner's session, lease `owner-20261219T0940Z`, branch `claude/data-relations-audit`, docs only): **the closed check is done.** The owner: "This time meticulously match the agreed one and the drawing. Also note if any change is needed in the already created portals". One fixed list of what was agreed, 43 lines (`docs/audits/agreed-2026-12.md`), was matched with all eight drawings and the code of Admission, Masters and Fee collection; its table says for each line where it is drawn, what the app does today and which item and stage builds it. Accounts v1.2 agreed throughout; HR v1.2 and the admission drawing had old wording in four places; Fee (v0.5), Teachers, Transportation, Parents and Year end (v1.1) got the answers of 18 Dec they were approved before. DR-08, DR-22, DR-30 and DR-46 moved to stage 1. **Next:** the owner approves the drawings (each lists its changes on its last screen); then the plan of stage 1, in a fresh session, every task naming its line or DR and its test._
+_Last updated: 19 Dec 2026, 14:23 UAE (the owner's session, lease `owner-20261219T1022Z`, branch `claude/data-relations-audit`, docs only): **the owner approved all eight drawings** (Accounts v1.2, HR v1.2, Admission v1.1, Fee v0.5, Teachers, Transportation, Parents and Year end v1.1). PR #284 merges them. **Next (Next 00):** the plan of stage 1, `docs/plans/stage-1.md`, in a fresh session; nothing is built before the owner has approved it. Codex's last point taken in: the person-paid example of Record an expense has the Total with VAT box too (line E1)._
+
+_Earlier: 19 Dec 2026, 13:44 UAE (the owner's session, lease `owner-20261219T0940Z`, branch `claude/data-relations-audit`, docs only): **the closed check is done.** The owner: "This time meticulously match the agreed one and the drawing. Also note if any change is needed in the already created portals". One fixed list of what was agreed, 43 lines (`docs/audits/agreed-2026-12.md`), was matched with all eight drawings and the code of Admission, Masters and Fee collection; its table says for each line where it is drawn, what the app does today and which item and stage builds it. Accounts v1.2 agreed throughout; HR v1.2 and the admission drawing had old wording in four places; Fee (v0.5), Teachers, Transportation, Parents and Year end (v1.1) got the answers of 18 Dec they were approved before. DR-08, DR-22, DR-30 and DR-46 moved to stage 1. **Next:** the owner approves the drawings (each lists its changes on its last screen); then the plan of stage 1, in a fresh session, every task naming its line or DR and its test._
 
 _Earlier: 19 Dec 2026, 12:40 UAE (cloud run `cloud-20261219T0835Z`, records only): **unchanged.** PR #284 (docs only) still waits for the owner's approval of the three drawings (Accounts v1.2, HR v1.2, screen 10 v1.1); nothing for a runner to build. No `db-push` owed. WhatsApp window closed (the owner's last message 11 Dec 18:29 UAE): nothing sent, no new reply._
 
@@ -1147,6 +1149,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   **not** remove: no divisions are decided yet (the owner, 30 Nov 2026); the client renames or sets it up then. Not tested: the photo upload.
 
 ## Next
+00. **Stage 1 of the audit's work order** (the owner approved the drawings on 19 Dec 2026): the built portals put right
+   before real data goes in, and before Teachers starts. What it holds: `docs/audits/data-relations-2026-12.md` §11, Stage 1; what
+   was agreed and where it is drawn: `docs/audits/agreed-2026-12.md`. First its plan, `docs/plans/stage-1.md`: every task names
+   its line (A1, E5 …) or DR number and its test, and the count is made both ways before the owner sees it.
 0. **The owner's changes of 8 Dec 2026**: `docs/plans/changes-8dec.md`, six PRs in order: 1 lists (Excel and PDF
    exports, the Month picker, the call list; **done**, #173), 2 money (paying ahead asks, the accountant refunds, refund requests; one
    migration; **done**, #174), 3 divisions, cards and activity (**done**, #175), 4 today's collection (**done**, #176), 5 every email (replaces M15; one migration; merged as `fad804c`, #177, migration applied, live check passed; Q32 B and Q33 merged as `6425c5a`, #179, live check passed), 6
@@ -1161,8 +1167,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 0d. **The five portals besides Release 1** (the owner, 9–11 Dec 2026): requirements final in
    `docs/remaining-portals.md` (Accounts, HR, Teachers, Transportation then live tracking, Parents; circulars; a bell).
    **One handover by 3 January 2027, no portal waits** (ADR-045). **Accounts** (M17, wireframe v1.1) is live since
-   14 Dec 2026 (journal); the owner starts each institution's books in its Setup. **HR** (M18, wireframe v1.1, approved) is
-   built on the branch `hr` (plan `docs/plans/M18.md`) and waits for the owner's approval. Then, one by one, the four drawn and approved: Teachers,
+   14 Dec 2026 (journal); the owner starts each institution's books in its Setup. **HR** (M18) is
+   live, its live check passed on 16 Dec 2026. Then stage 1 (Next 00), and after it, one by one, the four drawn and approved: Teachers,
    Transportation, Parents, re-registration and year end, from the links and table changes in `docs/blueprint.md` §5, §5.1.
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):

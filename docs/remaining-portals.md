@@ -42,7 +42,8 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v1.0, has their answers (§3.10 to §3.13); they
   approved it on 14 Dec 2026 (v1.1 corrects what the check of all the drawings found). Teachers, Transportation, Parents,
   and Re-registration and year end (v1.0) were drawn and approved on 14 Dec 2026 too; what was settled while drawing them
-  is in §11. How a change in one portal reaches the others is `docs/blueprint.md` §5.
+  is in §11. On 19 Dec 2026 the owner approved the versions that carry the answers of 18 Dec: Accounts v1.2, HR v1.2 and
+  v1.1 of the other four (`docs/audits/agreed-2026-12.md`). How a change in one portal reaches the others is `docs/blueprint.md` §5.
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;

@@ -46,7 +46,7 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 ## 4. Confirmed requirements by area
 
 ### 4.1 Organisation
-> **Changing (screen 10 v1.1, drawn 18 Dec 2026, to approve; ADR-048):** each institution keeps its own programs,
+> **Changing (screen 10 v1.1, approved 19 Dec 2026; ADR-048):** each institution keeps its own programs,
 > grades, academic years (dates, terms' starts, billed months, open to the parent form), next grade and transport areas.
 > Where this document says otherwise (a global program catalogue, "KG-1 means KG-1 everywhere", a fixed ten months,
 > April to March, one list of areas, one admission format to start), the drawing wins; the plan of stage 1 rewrites
@@ -471,7 +471,7 @@ Raised at M4 (14 Nov 2026):
 For the user (engineering): see `docs/status.md` → Decisions pending.
 
 ## 7. Sources
-- `docs/wireframes/raiz-admission-wireframe.html` v1.0 (screens 0–13) and the three SVG diagrams beside it.
+- `docs/wireframes/raiz-admission-wireframe.html` v1.1 (screens 0–13) and the three SVG diagrams beside it.
 - `docs/initial client doc.pdf` — the nine portals; interface 1 is Phase 1.
 - `docs/raiz phase 1 initial wireframes cha.txt` — client's numbered change list.
 - Google Sheets "FEE QUOTATIONS" (fees, sibling rates, transport zones) and "ADMISSION FORM 2027-2028 (Responses)"
@@ -483,7 +483,7 @@ For the user (engineering): see `docs/status.md` → Decisions pending.
 
 # Part 2 — Phase 2, Fee collection
 
-The written form of `docs/wireframes/raiz-fee-wireframe.html` v0.4 (screens F0–F9, decision log on F9), agreed by
+The written form of `docs/wireframes/raiz-fee-wireframe.html` v0.5 (screens F0–F9, decision log on F9), agreed by
 the owner for the client on 24 Nov 2026, plus the client brief (interface 2: collect fee, invoice, refund, refund
 letter) and the items parked for it in `docs/deferred-items.md`. How it fits the other portals:
 `docs/blueprint.md`. Labels as in Part 1; everything below is **Confirmed** (the owner, 24 Nov 2026) unless marked.

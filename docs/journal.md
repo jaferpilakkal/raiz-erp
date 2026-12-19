@@ -79,6 +79,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the office's lists until April), a route's trip on its bus, opening re-registration ticks the year open. DR-08, DR-22,
   DR-30 and DR-46 moved to stage 1; eight findings without a named stage got one; the Accounts v1.2, HR v1.2 and
   admission v1.1 changes were named in stage 1. `origin/main` (#283) merged in.
+- **Review (19 Dec)**: CI green on `6f5852c`; seven open Codex points answered, three of them with a change (one email with
+  two logins, fils in the books, H5's leaving list); its review of `6f5852c` had one more (P2: the person-paid expense
+  example lacked the total with VAT), fixed.
+- **Approved (19 Dec)**: the owner, on all eight drawings: "Approved." Versions and dates marked on the drawings, CLAUDE.md,
+  the requirements and the blueprint; stage 1 set as Next 00 in the status.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

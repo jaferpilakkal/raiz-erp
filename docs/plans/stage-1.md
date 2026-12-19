@@ -27,7 +27,8 @@ and before the Accounts tasks that pick a person. The database tasks last, when 
    `unique (id, institution_id)` for composite keys, its terms' start months and billed months (a small child table
    `academic_year_month`: year, month, term, so a billed month is a row a payment or tick can be checked against), and
    `open_to_form` (the tick of screen 10, §10.4 item 14). `is_current` goes: the current year is the one whose dates
-   contain today (§10.4 item 15), worked out by one function `currentYear(institution, today)` in `lib/db/years.ts`.
+   contain today (§10.4 item 15; on a day none contains, the next, and with none after it the last), worked out by one
+   function `currentYear(institution, today)` in `lib/db/years.ts`.
    No overlap inside one institution: an exclusion constraint on `(institution_id, daterange)`.
 2. **Backfill.** Today's one shared year row becomes one row per institution with the same dates and today's pattern
    (Apr–Jun, Sep–Mar; terms from April, September, January). Every row of the eight tables that point at a year
@@ -143,8 +144,9 @@ commit; `pnpm db:generate` reports no change after the task's migration.
 - [ ] **3. The current year and the year a page opens on** (DR-08, A8; §10.4 items 14, 15): `currentYear()`; the parent
   form offers the chosen institution's open years and asks which when two are open (screen 3); Submissions shows the
   forms waiting of every year; the dashboard, lists, divisions and allocation open on the year containing today, or the
-  next while it has no children; where both institutions show, the picker takes each one's year of that name; then drop
-  `is_current`. Check: unit for `currentYear` on 31 March, 1 April and a gap day; e2e: the form with two open years asks,
+  next while it has no children; on a day no year contains, the next year, and with none after it the last one; where
+  both institutions show, the picker takes each one's year of that name; then drop `is_current`. Check: unit for the
+  year a page opens on, on 31 March, 1 April, a gap day between two years and a day after the last year; e2e: the form with two open years asks,
   with one it does not; the dashboard on a fixed clock of 15 January 2027 opens on 2027–2028.
 - [ ] **4. Programs, grades and areas per institution** (decision 5; DR-78, A1, A3): migration and split; screen 10 shows
   one institution's programs, grades and areas; the parent form lists its areas. Check, integration: renaming a grade at

@@ -44,7 +44,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   lines" is 28.
 - **Codex on this plan**: `340b3a3`, one P2: keeping the test payments would have paused the money guards; that option is out of
   the plan and of Q34. `247782d`, one P1: task 1.3 emptied `user_profile.role` whole, which is what makes a super admin; it keeps
-  that value now, and the other "Test data" lines were checked against the code.
+  that value now, and the other "Test data" lines were checked against the code. `98b8ad3`, one P1: task 7.2 left out the runbook's
+  step that prefixes the sheets' receipt numbers; it names the runbook and ADR-027 now, and every PR updates the runbooks and ADRs
+  it changes. Three rounds, so no fourth was asked for (workflow §10): the owner decides.
 - **To `docs/deferred-items.md`**: a separate database login for the app; discount, VAT rate and mailbox per institution.
 
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)

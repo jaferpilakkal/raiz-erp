@@ -176,7 +176,7 @@ describe("turning a lock switch on records who unlocked", () => {
     const onEnrolment = await events(enrolmentId); // no order asked for, so compared as a set
     expect(onEnrolment.every((e) => e.actorUserId === COORD && e.record === "enrolment")).toBe(true);
     expect(onEnrolment.map((e) => e.section).sort()).toEqual(["documents", "photo"]);
-    expect((await events(RLC)).at(-1)).toMatchObject({ record: "masters", section: "fees", academicYearId: YEAR });
+    expect((await events(RLC)).filter((e) => e.section === "fees").at(-1)).toMatchObject({ actorUserId: ADMIN, record: "masters", academicYearId: YEAR }); // prettier-ignore
     const lists = await db().select().from(unlockEvent).where(eq(unlockEvent.section, "programs"));
     expect(lists.at(-1)).toMatchObject({ actorUserId: ADMIN, record: "masters", recordId: RLC });
   });

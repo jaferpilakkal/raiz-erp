@@ -58,11 +58,14 @@ test("each institution's years are its own box: first and last day, the parent f
   page,
 }) => {
   await signIn(page, "admin@raiz.test");
-  await page.goto("/masters/years");
   const lc = section(page, /^Academic years · Raiz Learning Centre$/);
   const global = section(page, /^Academic years · Raiz Global$/);
   const row = (box: typeof lc) => box.getByRole("row").filter({ hasText: "2027–2028" });
-  for (const box of [lc, global]) {
+  for (const [box, id] of [
+    [global, RZG],
+    [lc, RLC],
+  ] as const) {
+    await page.goto(`/masters?id=${id}`);
     await expect(box.getByRole("columnheader")).toHaveText([
       "Year",
       "First day",
@@ -102,9 +105,46 @@ test("each institution's years are its own box: first and last day, the parent f
   await parentForm(page, "Raiz Global", "2027-2028", false);
   try {
     await expect(row(global)).toContainText("Closed");
+    await page.goto(`/masters?id=${RLC}`);
     await expect(row(lc)).toContainText("Open");
   } finally {
     await parentForm(page, "Raiz Global", "2027-2028", true);
+  }
+});
+
+test("screen 10 shows one institution at a time; a grade and an area renamed there leave the other's alone", async ({
+  page,
+}) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RZG}`);
+  for (const gone of ["Programs", "Grades", "Academic years"])
+    await expect(page.getByRole("link", { name: gone, exact: true })).toHaveCount(0); // boxes of the page now, not tabs
+  const programs = section(page, /^Programs & grades · Raiz Global$/);
+  const areas = section(page, /^Transport areas · Raiz Global$/);
+  await expect(programs.getByRole("row", { name: /^Raiz Buds/ })).toContainText("KG 2");
+  await expect(programs).not.toContainText("Raiz Junior Scholar");
+  await expect(areas).toContainText("Areas (8)");
+  await expect(page.getByRole("heading", { name: /· Raiz Learning Centre$/ })).toHaveCount(0);
+
+  const rename = async (box: typeof areas, label: string, from: string, to: string) => {
+    await unlock(page, box);
+    await box.locator(`input[aria-label="${label}"][value="${from}"]`).fill(to);
+    await box.getByRole("button", { name: "Save" }).click();
+    await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  };
+  await rename(areas, "Area", "Baniyas", "Baniyas East");
+  try {
+    await expect(areas).toContainText("Baniyas East");
+    await rename(programs, "Grade", "KG-2", "KG-2B");
+    await expect(programs).toContainText("KG-2B");
+    await page.goto(`/masters?id=${RLC}`);
+    const theirs = section(page, /^Transport areas · Raiz Learning Centre$/);
+    await expect(theirs).toContainText("Baniyas ·");
+    await expect(section(page, /^Programs & grades · Raiz Learning Centre$/)).toContainText("Grade 9");
+  } finally {
+    await page.goto(`/masters?id=${RZG}`);
+    await rename(areas, "Area", "Baniyas East", "Baniyas");
+    if (await programs.getByText("KG-2B").count()) await rename(programs, "Grade", "KG-2B", "KG-2");
   }
 });
 
@@ -128,8 +168,6 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
   expect(png.length).toBeGreaterThan(1.8 * 1024 * 1024);
 
   await unlock(page, inst);
-  // screen 10: "or create a new program here" leads to the catalogue's + Program row on the same page
-  await expect(inst.getByRole("link", { name: "Manage programs" })).toHaveAttribute("href", "#program-catalogue");
   await inst.locator('input[name="letterhead"]').setInputFiles({
     name: "letterhead.svg",
     mimeType: "image/svg+xml",

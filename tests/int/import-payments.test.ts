@@ -531,7 +531,7 @@ describe("importPayments: the year is each child's own institution's (ADR-048)",
   it("a child with a year of that name at each institution is refused: the file does not say which was paid", async () => {
     const id = await pupil("MOVED");
     const { id: place } = await testBooks("IMP", null);
-    const g7 = await gradeId("GRADE-7");
+    const g7 = await gradeId("GRADE-7", place);
     const later = await yearAt(place, { startDate: "2098-04-01", endDate: "2099-03-31" }); // 2027-2028 by name too
     const [fp] = await db()
       .insert(feePlan)
@@ -540,7 +540,7 @@ describe("importPayments: the year is each child's own institution's (ADR-048)",
     await db().execute(sql`
       insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
         admission_date, fee_plan_id, status)
-      select student_id, ${later}, ${place}, ${JUNIOR}, ${g7}, 're_registration', '2098-04-01', ${fp!.id},
+      select student_id, ${later}, ${place}, (select program_id from grade where id = ${g7}), ${g7}, 're_registration', '2098-04-01', ${fp!.id},
         'approved'::enrolment_status from enrolment where id = ${id}`);
     try {
       const r = await run([row("MOVED", 304, "100")], true);

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import { sameFormat } from "@/lib/applications/admission-no";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
@@ -14,7 +14,6 @@ import {
   feeTypeAmount,
   grade,
   institution,
-  institutionProgram,
   program,
   staffAccess,
   staffMember,
@@ -28,21 +27,21 @@ import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
 import { bitsOf, EVERY_MONTH, monthAt, monthOf, moveMonths, termMonthsOf, type FeeYear } from "@/lib/fees/terms";
-import { formatMonth, formatYear } from "@/lib/format";
+import { formatGrade, formatMonth, formatYear } from "@/lib/format";
 import { MAX_YEAR_MONTHS, monthsIn, overlap } from "@/lib/years";
 import {
+  areasInput,
   copyFeesInput,
   feeTableInput,
-  gradesInput,
   institutionInput,
   programsInput,
   receiptSettingsInput,
   staffMembersInput,
   transportInput,
   yearsInput,
+  type AreasInput,
   type CopyFeesInput,
   type FeeTableInput,
-  type GradesInput,
   type InstitutionInput,
   type FeeTypesInput,
   type ProgramsInput,
@@ -57,33 +56,13 @@ import {
 // A row this save changed may be printed on letters: those letters are refreshed, and their hash decides (ADR-008).
 // Rows saved unchanged are skipped, since each form posts every row and a refresh of every letter costs seconds.
 
-export type MasterResult = { ok: true } | { ok: false; error: { code: string; message: string } };
+export type MasterResult = { ok: true; message?: string } | { ok: false; error: { code: string; message: string } };
 const ok: MasterResult = { ok: true };
 const fail = (code: string, message: string): MasterResult => ({ ok: false, error: { code, message } });
 
 /** Whether `next` sets any column of `before` to another value. */
 const changed = (before: Record<string, unknown>, next: Record<string, unknown>) =>
   Object.entries(next).some(([k, v]) => v !== undefined && before[k] !== v);
-
-/** Brings a link table in line with `next` for one key: deletes what is gone, inserts what is new, leaves the rest. */
-async function setLinks(tx: Tx, by: "institutionId" | "programId", key: string, next: string[]) {
-  const other = by === "institutionId" ? "programId" : "institutionId";
-  const current = (await tx.select().from(institutionProgram).where(eq(institutionProgram[by], key))).map(
-    (r) => r[other],
-  );
-  const drop = current.filter((x) => !next.includes(x));
-  const add = next.filter((x) => !current.includes(x));
-  if (drop.length)
-    await tx
-      .delete(institutionProgram)
-      .where(and(eq(institutionProgram[by], key), inArray(institutionProgram[other], drop)));
-  if (add.length)
-    await tx
-      .insert(institutionProgram)
-      .values(
-        add.map((x) => ({ institutionId: by === "institutionId" ? key : x, programId: by === "programId" ? key : x })),
-      );
-}
 
 export async function saveFeeTable(actorId: string, input: FeeTableInput): Promise<MasterResult> {
   const { institutionId, academicYearId, tuition, amount } = feeTableInput.parse(input);
@@ -93,11 +72,7 @@ export async function saveFeeTable(actorId: string, input: FeeTableInput): Promi
       ? await tx
           .select({ id: grade.id, programId: grade.programId })
           .from(grade)
-          .innerJoin(
-            institutionProgram,
-            and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, institutionId)),
-          )
-          .where(inArray(grade.id, gradeIds))
+          .where(and(inArray(grade.id, gradeIds), eq(grade.institutionId, institutionId)))
       : [];
     if (run.length !== gradeIds.length)
       return fail("grade_not_run", "This institution does not run one of these grades.");
@@ -190,14 +165,7 @@ export async function saveFeeTypes(actorId: string, input: FeeTypesInput): Promi
           await tx
             .select({ id: grade.id })
             .from(grade)
-            .innerJoin(
-              institutionProgram,
-              and(
-                eq(institutionProgram.programId, grade.programId),
-                eq(institutionProgram.institutionId, institutionId),
-              ),
-            )
-            .where(eq(grade.isActive, true))
+            .where(and(eq(grade.institutionId, institutionId), eq(grade.isActive, true)))
         ).map((g) => g.id)
       : [];
     if (add && add.grades !== "all" && !add.grades.every((g) => run.includes(g)))
@@ -235,9 +203,16 @@ export async function saveTransport(actorId: string, input: TransportInput): Pro
     return fail("monthly_required", "Enter the monthly fee for the new area.");
   return withActor(actorId, "unlock", async (tx) => {
     const rates = Object.entries(monthly);
+    const own = await tx.select({ id: area.id }).from(area).where(eq(area.institutionId, institutionId));
+    if (rates.some(([id]) => !own.some((a) => a.id === id)))
+      return fail("area_mismatch", "An area belongs to another institution.");
     if (newArea.name) {
-      await tx.insert(area).values({ name: newArea.name }).onConflictDoNothing();
-      const [a] = await tx.select({ id: area.id }).from(area).where(eq(area.name, newArea.name));
+      const mine = { institutionId, name: newArea.name };
+      await tx.insert(area).values(mine).onConflictDoNothing();
+      const [a] = await tx
+        .select({ id: area.id })
+        .from(area)
+        .where(and(eq(area.institutionId, institutionId), eq(area.name, mine.name)));
       rates.push([a.id, newArea.monthly]);
     }
     for (const [areaId, fee] of rates) {
@@ -281,7 +256,7 @@ export async function saveInstitution(
   input: InstitutionInput,
   files: InstitutionFiles = {},
 ): Promise<MasterResult> {
-  const { id, programs, ...fields } = institutionInput.parse(input);
+  const { id, ...fields } = institutionInput.parse(input);
   if (id && !(await db().select({ id: institution.id }).from(institution).where(eq(institution.id, id))).length)
     return fail("not_found", "That institution no longer exists. Reload the page.");
   const institutionId = id ?? crypto.randomUUID();
@@ -316,7 +291,6 @@ export async function saveInstitution(
       if (clash) return clash;
       await tx.insert(institution).values({ id: institutionId, ...next, ...formats });
     }
-    await setLinks(tx, "institutionId", institutionId, programs);
     return ok;
   });
 }
@@ -358,41 +332,47 @@ export async function saveReceiptSettings(actorId: string, input: ReceiptSetting
   });
 }
 
-/** Program catalogue: rename, choose which institutions run each program, add a program. */
+/**
+ * Screen 10's "Programs & grades" of one institution: names and orders of its own, "+ Grade" in a program and
+ * "+ Program". The other institution's are never touched, whatever their names (ADR-048).
+ */
 export async function savePrograms(actorId: string, input: ProgramsInput): Promise<MasterResult> {
-  const { name, runBy, newProgram } = programsInput.parse(input);
+  const { institutionId, name, grade: gradeName, sequence, newGrade, newProgram } = programsInput.parse(input);
+  const added = Object.entries(newGrade).filter(([, g]) => g.name);
+  if (added.some(([, g]) => g.sequence === null))
+    return fail("sequence_required", "Enter the order for the new grade.");
   return withActor(actorId, "unlock", async (tx) => {
-    const before = new Map((await tx.select().from(program)).map((p) => [p.id, p]));
-    for (const [programId, n] of Object.entries(name)) {
-      await tx.update(program).set({ name: n }).where(eq(program.id, programId));
-      await setLinks(tx, "programId", programId, runBy[programId] ?? []);
-    }
-    if (newProgram.name) {
-      const [p] = await tx.insert(program).values({ name: newProgram.name }).returning({ id: program.id });
-      await setLinks(tx, "programId", p.id, newProgram.runBy);
-    }
-    const renamed = Object.keys(name).filter((p) => before.has(p) && changed(before.get(p)!, { name: name[p] }));
-    if (renamed.length) await refreshDocumentsIn(tx, inScope.programs(renamed));
+    const programs = await tx.select().from(program).where(eq(program.institutionId, institutionId));
+    const grades = await tx.select().from(grade).where(eq(grade.institutionId, institutionId));
+    const own = new Set([...programs, ...grades].map((r) => r.id));
+    if ([...Object.keys(name), ...Object.keys(gradeName), ...added.map(([p]) => p)].some((id) => !own.has(id)))
+      return fail("not_found", "A program or grade belongs to another institution.");
+    const renamed = programs.filter((p) => changed(p, { name: name[p.id] })).map((p) => p.id);
+    const moved = grades
+      .filter((g) => changed(g, { name: gradeName[g.id], sequence: sequence[g.id] }))
+      .map((g) => g.id);
+    for (const id of renamed) await tx.update(program).set({ name: name[id] }).where(eq(program.id, id));
+    for (const id of moved)
+      await tx.update(grade).set({ name: gradeName[id], sequence: sequence[id] }).where(eq(grade.id, id));
+    for (const [programId, g] of added)
+      await tx.insert(grade).values({ institutionId, programId, name: g.name!, sequence: g.sequence! });
+    if (newProgram.name) await tx.insert(program).values({ institutionId, name: newProgram.name });
+    if (renamed.length || moved.length)
+      await refreshDocumentsIn(tx, or(inScope.programs(renamed), inScope.grades(moved))!);
     return ok;
   });
 }
 
-export async function saveGrades(actorId: string, input: GradesInput): Promise<MasterResult> {
-  const { programId, name, sequence, newGrade } = gradesInput.parse(input);
-  if (newGrade.name && newGrade.sequence === null)
-    return fail("sequence_required", "Enter the order for the new grade.");
+/** Screen 10's "Transport areas" of one institution: their names. An area is added with its price (`saveTransport`). */
+export async function saveAreas(actorId: string, input: AreasInput): Promise<MasterResult> {
+  const { institutionId, name } = areasInput.parse(input);
   return withActor(actorId, "unlock", async (tx) => {
-    const before = new Map((await tx.select().from(grade).where(eq(grade.programId, programId))).map((g) => [g.id, g]));
-    for (const [gradeId, n] of Object.entries(name))
-      await tx
-        .update(grade)
-        .set({ name: n, sequence: sequence[gradeId] })
-        .where(and(eq(grade.id, gradeId), eq(grade.programId, programId)));
-    if (newGrade.name) await tx.insert(grade).values({ programId, name: newGrade.name, sequence: newGrade.sequence! });
-    const moved = Object.keys(name).filter(
-      (g) => before.has(g) && changed(before.get(g)!, { name: name[g], sequence: sequence[g] }),
-    );
-    if (moved.length) await refreshDocumentsIn(tx, inScope.grades(moved));
+    const areas = await tx.select().from(area).where(eq(area.institutionId, institutionId));
+    if (Object.keys(name).some((id) => !areas.some((a) => a.id === id)))
+      return fail("area_mismatch", "An area belongs to another institution.");
+    const renamed = areas.filter((a) => changed(a, { name: name[a.id] })).map((a) => a.id);
+    for (const id of renamed) await tx.update(area).set({ name: name[id] }).where(eq(area.id, id));
+    if (renamed.length) await refreshDocumentsIn(tx, inScope.areas(renamed, institutionId));
     return ok;
   });
 }
@@ -653,20 +633,35 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
       .where(and(eq(academicYear.label, into.label), eq(academicYear.institutionId, from)));
     if (!theirs) return fail("no_year", `The other institution has no year ${formatYear(into.label)} to copy from.`);
 
-    const programs = (await tx.select().from(institutionProgram).where(eq(institutionProgram.institutionId, to))).map(
-      (r) => r.programId,
+    // Each institution has its own grades and areas (ADR-048): a fee goes to the grade of the same name, and one without
+    // it stays behind and is told; a transport price brings its area, as adding one in Fees does.
+    const gradesAt = (institutionId: string) =>
+      tx
+        .select({ id: grade.id, programId: grade.programId, name: grade.name, program: program.name })
+        .from(grade)
+        .innerJoin(program, eq(program.id, grade.programId))
+        .where(eq(grade.institutionId, institutionId));
+    const [gradesFrom, gradesTo, programsTo] = [
+      await gradesAt(from),
+      await gradesAt(to),
+      await tx.select({ name: program.name }).from(program).where(eq(program.institutionId, to)),
+    ];
+    const left = new Set<string>();
+    const gradeTo = (id: string) => {
+      const was = gradesFrom.find((g) => g.id === id)!;
+      const mine = gradesTo.find((g) => g.program === was.program && g.name === was.name);
+      const run = programsTo.some((p) => p.name === was.program);
+      if (!mine) left.add(run ? `${was.program} ${formatGrade(was.name)}` : was.program);
+      return mine;
+    };
+    const tuition = (await tx.select().from(tuitionRate).where(eq(tuitionRate.academicYearId, theirs.id))).flatMap(
+      ({ annualNew, annualRereg, gradeId }) => {
+        const g = gradeTo(gradeId);
+        const at = { institutionId: to, academicYearId: year };
+        return g ? [{ ...at, programId: g.programId, gradeId: g.id, annualNew, annualRereg }] : [];
+      },
     );
-    const grades = programs.length
-      ? new Set(
-          (await tx.select({ id: grade.id }).from(grade).where(inArray(grade.programId, programs))).map((g) => g.id),
-        )
-      : new Set<string>();
-
-    const tuition = await tx.select().from(tuitionRate).where(eq(tuitionRate.academicYearId, theirs.id));
-    const copied = tuition
-      .filter((r) => grades.has(r.gradeId))
-      .map((r) => ({ ...r, id: undefined, institutionId: to, academicYearId: year }));
-    if (copied.length) await tx.insert(tuitionRate).values(copied);
+    if (tuition.length) await tx.insert(tuitionRate).values(tuition);
 
     const types = await tx.select().from(feeType).where(eq(feeType.academicYearId, theirs.id));
     for (const { id: fromId, ...type } of types) {
@@ -679,17 +674,40 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
           academicYearId: year,
         })
         .returning({ id: feeType.id });
-      const amounts = (await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, fromId))).filter((a) =>
-        grades.has(a.gradeId),
+      const amounts = (await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, fromId))).flatMap(
+        ({ gradeId, amount }) => {
+          const g = gradeTo(gradeId);
+          return g ? [{ feeTypeId: id, gradeId: g.id, amount }] : [];
+        },
       );
-      if (amounts.length) await tx.insert(feeTypeAmount).values(amounts.map((a) => ({ ...a, feeTypeId: id })));
+      if (amounts.length) await tx.insert(feeTypeAmount).values(amounts);
     }
 
-    const zones = await tx.select().from(transportRate).where(eq(transportRate.academicYearId, theirs.id));
-    if (zones.length)
+    const zones = await tx
+      .select({ name: area.name, monthlyFee: transportRate.monthlyFee })
+      .from(transportRate)
+      .innerJoin(area, eq(area.id, transportRate.areaId))
+      .where(eq(transportRate.academicYearId, theirs.id));
+    if (zones.length) {
       await tx
-        .insert(transportRate)
-        .values(zones.map((r) => ({ ...r, id: undefined, institutionId: to, academicYearId: year })));
+        .insert(area)
+        .values(zones.map((z) => ({ institutionId: to, name: z.name })))
+        .onConflictDoNothing();
+      const own = await tx.select({ id: area.id, name: area.name }).from(area).where(eq(area.institutionId, to));
+      await tx.insert(transportRate).values(
+        zones.map((z) => ({
+          institutionId: to,
+          academicYearId: year,
+          areaId: own.find((a) => a.name === z.name)!.id,
+          monthlyFee: z.monthlyFee,
+        })),
+      );
+    }
+    if (left.size)
+      return {
+        ok: true,
+        message: `Copied. Left out, because this institution has none by that name: ${[...left].join(", ")}.`,
+      };
     return ok;
   });
 }

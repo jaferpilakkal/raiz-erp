@@ -29,6 +29,7 @@ export function CopyFees({
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [left, setLeft] = useState<string | null>(null); // what was not copied stays on the page, a toast would not
   const opener = useRef<HTMLButtonElement>(null);
   const name = from.find((i) => i.id === source)?.name ?? "";
   return (
@@ -41,6 +42,7 @@ export function CopyFees({
           {problem}
         </Alert>
       )}
+      {left && <Alert tone="warning">{left}</Alert>}
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
@@ -50,13 +52,15 @@ export function CopyFees({
         returnFocus={opener}
         onConfirm={async () => {
           setProblem(null);
+          setLeft(null);
           setPending(true);
           try {
             const form = new FormData();
             form.set("fromInstitutionId", source);
             const r = await action(undefined, form);
-            if (r.ok) toast(r.message ?? "Done.");
-            else setProblem(r.error.message);
+            if (!r.ok) setProblem(r.error.message);
+            else if (r.message) setLeft(r.message);
+            else toast("Done.");
           } finally {
             setPending(false);
             router.refresh();

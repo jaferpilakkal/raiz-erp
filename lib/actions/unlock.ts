@@ -92,7 +92,7 @@ const SECTIONS: Record<
       institution: "masters.manage",
       receipts: "institution.settings", // screen 10's Receipts box (saveReceiptSettingsAction)
       programs: "masters.manage",
-      grades: "masters.manage",
+      areas: "masters.manage",
       years: "masters.manage",
       staff_members: "institution.settings",
       staff_access: "staff.manage", // the save checks each institution it writes; the switch asks for any
@@ -104,7 +104,16 @@ const SECTIONS: Record<
 };
 
 /** The masters sections whose record id is an institution: the switch is checked against that institution. */
-const INSTITUTION_SECTIONS = new Set(["years", "receipts", "staff_members", "fees", "fee_type", "transport"]);
+const INSTITUTION_SECTIONS = new Set([
+  "programs",
+  "areas",
+  "years",
+  "receipts",
+  "staff_members",
+  "fees",
+  "fee_type",
+  "transport",
+]);
 
 const FEE_SECTIONS = new Set(["fee_lines", "discounts"]);
 

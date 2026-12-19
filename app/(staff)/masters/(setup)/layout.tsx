@@ -7,12 +7,8 @@ import { hrStarted } from "@/lib/db/hr/start";
 
 export default async function SetupLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const shared = may(user, "masters.manage");
   const tabs = [
     { href: "/masters", label: "Institutions" },
-    shared && { href: "/masters/programs", label: "Programs" },
-    shared && { href: "/masters/grades", label: "Grades" },
-    shared && { href: "/masters/years", label: "Academic years" },
     may(user, "staff.manage") && { href: "/masters/staff", label: "Staff access" },
     may(user, "institution.settings") &&
       !(await hrStarted()) && { href: "/masters/staff-members", label: "Staff members" },

@@ -90,7 +90,7 @@ describe("a year from September to June", () => {
 
   it("fees copied from an April year bill its months; one who joins in February pays from February, Term 2 on", async () => {
     const copied = { fromInstitutionId: RLC, toInstitutionId: place, academicYearId: year };
-    expect(await copyFees(SUPER, copied)).toEqual({ ok: true });
+    expect(await copyFees(SUPER, copied)).toMatchObject({ ok: true }); // without the grades it has not
     const id = await f.submit({ institutionId: place, academicYearId: year });
     const a = await row(id);
     expect(a.academicYearId).toBe(year);

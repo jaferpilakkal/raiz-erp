@@ -2,7 +2,7 @@ import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
 import { classTeacherOf } from "@/lib/db/hr/staff";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
-import { division, enrolment, grade, institutionProgram, staffMember, student } from "@/lib/db/schema";
+import { division, enrolment, grade, staffMember, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import {
   allocateInput,
@@ -82,11 +82,7 @@ export async function createDivision(actorId: string, input: NewDivisionInput): 
     const [g] = await tx
       .select({ programId: grade.programId })
       .from(grade)
-      .innerJoin(
-        institutionProgram,
-        and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, d.institutionId)),
-      )
-      .where(and(eq(grade.id, d.gradeId), eq(grade.isActive, true)));
+      .where(and(eq(grade.id, d.gradeId), eq(grade.institutionId, d.institutionId), eq(grade.isActive, true)));
     if (!g) return fail("grade_not_run", "This institution does not run that grade.");
     if (d.classTeacherId && !(await teacherOfCentre(tx, d.institutionId, d.classTeacherId)))
       return fail("teacher", TEACHER);

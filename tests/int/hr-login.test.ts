@@ -11,7 +11,7 @@ import { withActor } from "@/lib/db/with-actor";
 import { joinInput } from "@/lib/validators/hr";
 import type { StaffAccessInput } from "@/lib/validators/masters";
 import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
-import { code, JUNIOR } from "./forms";
+import { code } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
 
@@ -58,7 +58,7 @@ beforeAll(async () => {
       id: string;
     }>(sql`insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
       select ${a.id}, ${year}, g.program_id, g.id, 'HL', 20
-      from grade g where g.program_id = ${JUNIOR} limit 1 returning id`),
+      from grade g where g.institution_id = ${a.id} limit 1 returning id`),
   );
   room = d.id;
 });

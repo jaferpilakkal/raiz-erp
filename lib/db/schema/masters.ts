@@ -78,6 +78,10 @@ export const institution = pgTable(
     // ADR-019: each institution's own admission-number format and starting number (screen 10)
     admissionNoFormat: text("admission_no_format").notNull().default("RZ-{YYYY}-{NNN}"),
     admissionNoStart: integer("admission_no_start").notNull().default(1),
+    /** The colour that stands for it, as its brochures and uniforms have it (ADR-044); a new one starts purple. */
+    tone: text("tone", { enum: ["green", "purple"] })
+      .notNull()
+      .default("purple"),
     isMain: boolean("is_main").notNull().default(false),
     isActive: boolean("is_active").notNull().default(true),
     // M10, screen 10's Receipts box (F7, ADR-027): printed on every receipt; the formats feed the number counter
@@ -95,6 +99,7 @@ export const institution = pgTable(
     uniqueIndex("institution_one_main")
       .on(t.isMain)
       .where(sql`${t.isMain}`),
+    check("institution_tone", sql`${t.tone} in ('green', 'purple')`),
     check("institution_admission_no_start_positive", sql`${t.admissionNoStart} >= 1`),
     check("institution_receipt_no_start_range", sql`${t.receiptNoStart} between 1 and 999999`),
     check("institution_credit_note_start_range", sql`${t.creditNoteStart} between 1 and 999999`),
@@ -106,48 +111,82 @@ export const institution = pgTable(
 const money = (name: string) => integer(name).notNull();
 const nonNegative = (table: string, col: AnyPgColumn) => check(`${table}_${col.name}_non_negative`, sql`${col} >= 0`);
 
-export const program = pgTable("program", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
-  isActive: boolean("is_active").notNull().default(true),
-});
-
-export const institutionProgram = pgTable(
-  "institution_program",
+/** An institution's own program (ADR-048): the same name at both is two programs, and neither touches the other. */
+export const program = pgTable(
+  "program",
   {
+    id: uuid("id").primaryKey().defaultRandom(),
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institution.id),
-    programId: uuid("program_id")
-      .notNull()
-      .references(() => program.id),
+    name: text("name").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
   },
-  (t) => [primaryKey({ columns: [t.institutionId, t.programId] })],
+  (t) => [
+    unique("program_institution_name").on(t.institutionId, t.name),
+    unique("program_id_institution").on(t.id, t.institutionId),
+  ],
 );
 
 export const grade = pgTable(
   "grade",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    programId: uuid("program_id")
-      .notNull()
-      .references(() => program.id),
+    /** Its program's, so fees, divisions, plans and children can name (grade, institution) together. */
+    institutionId: uuid("institution_id").notNull(),
+    programId: uuid("program_id").notNull(),
     name: text("name").notNull(),
     sequence: integer("sequence").notNull(),
     isActive: boolean("is_active").notNull().default(true),
   },
   (t) => [
+    foreignKey({
+      name: "grade_program_fk",
+      columns: [t.programId, t.institutionId],
+      foreignColumns: [program.id, program.institutionId],
+    }),
     unique("grade_program_name").on(t.programId, t.name),
     unique("grade_program_sequence").on(t.programId, t.sequence),
-    unique("grade_id_program").on(t.id, t.programId), // lets other tables reference (grade_id, program_id)
+    unique("grade_id_institution").on(t.id, t.institutionId),
+    unique("grade_id_program_institution").on(t.id, t.programId, t.institutionId),
   ],
 );
 
-export const area = pgTable("area", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
-  isActive: boolean("is_active").notNull().default(true),
-});
+/** Ties a row to a grade of its own institution, and to that grade's program. */
+export const ownGrade = (
+  table: string,
+  t: { gradeId: AnyPgColumn; programId: AnyPgColumn; institutionId: AnyPgColumn },
+) =>
+  foreignKey({
+    name: `${table}_grade_fk`,
+    columns: [t.gradeId, t.programId, t.institutionId],
+    foreignColumns: [grade.id, grade.programId, grade.institutionId],
+  });
+
+/** An institution's own transport area (ADR-048); its price is a year's (`transport_rate`). */
+export const area = pgTable(
+  "area",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    name: text("name").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+  },
+  (t) => [
+    unique("area_institution_name").on(t.institutionId, t.name),
+    unique("area_id_institution").on(t.id, t.institutionId),
+  ],
+);
+
+/** Ties a row to an area of its own institution. */
+export const ownArea = (table: string, t: { areaId: AnyPgColumn; institutionId: AnyPgColumn }) =>
+  foreignKey({
+    name: `${table}_area_fk`,
+    columns: [t.areaId, t.institutionId],
+    foreignColumns: [area.id, area.institutionId],
+  });
 
 export const transportRate = pgTable(
   "transport_rate",
@@ -157,13 +196,12 @@ export const transportRate = pgTable(
       .notNull()
       .references(() => institution.id),
     academicYearId: uuid("academic_year_id").notNull(),
-    areaId: uuid("area_id")
-      .notNull()
-      .references(() => area.id),
+    areaId: uuid("area_id").notNull(),
     monthlyFee: money("monthly_fee"),
   },
   (t) => [
     ownYear("transport_rate", t),
+    ownArea("transport_rate", t),
     unique("transport_rate_inst_year_area").on(t.institutionId, t.academicYearId, t.areaId),
     nonNegative("transport_rate", t.monthlyFee),
   ],
@@ -183,16 +221,7 @@ export const tuitionRate = pgTable(
   (t) => [
     ownYear("tuition_rate", t),
     unique("tuition_rate_inst_year_grade").on(t.institutionId, t.academicYearId, t.gradeId),
-    foreignKey({
-      name: "tuition_rate_institution_program_fk",
-      columns: [t.institutionId, t.programId],
-      foreignColumns: [institutionProgram.institutionId, institutionProgram.programId],
-    }),
-    foreignKey({
-      name: "tuition_rate_grade_program_fk",
-      columns: [t.gradeId, t.programId],
-      foreignColumns: [grade.id, grade.programId],
-    }),
+    ownGrade("tuition_rate", t),
     nonNegative("tuition_rate", t.annualNew),
     nonNegative("tuition_rate", t.annualRereg),
   ],
@@ -263,16 +292,7 @@ export const division = pgTable(
     ownYear("division", t),
     unique("division_inst_year_grade_name").on(t.institutionId, t.academicYearId, t.gradeId, t.name),
     unique("division_enrolment_key").on(t.id, t.institutionId, t.academicYearId, t.gradeId),
-    foreignKey({
-      name: "division_institution_program_fk",
-      columns: [t.institutionId, t.programId],
-      foreignColumns: [institutionProgram.institutionId, institutionProgram.programId],
-    }),
-    foreignKey({
-      name: "division_grade_program_fk",
-      columns: [t.gradeId, t.programId],
-      foreignColumns: [grade.id, grade.programId],
-    }),
+    ownGrade("division", t),
     check("division_capacity_positive", sql`${t.capacity} > 0`),
   ],
 );

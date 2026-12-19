@@ -1,7 +1,9 @@
 import "./setup";
 import { eq, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { institutionTones } from "@/lib/db/institutions";
 import { institution, unlockEvent } from "@/lib/db/schema";
 import { RLC, RZG, YEAR, YEAR_RZG } from "./forms";
 import { rolesFor } from "./users";
@@ -50,6 +52,16 @@ async function receiptsForm(institutionId: string) {
 }
 
 describe("an institution admin's settings are their own institution's", () => {
+  it("the pages learn the colours of their own institutions only", async () => {
+    as(ADMIN_LC, "institution_admin", RLC);
+    expect(await institutionTones(session.user as AuthUser)).toEqual({ "Raiz Learning Centre": "purple" });
+    as(SUPER, "super_admin");
+    expect(await institutionTones(session.user as AuthUser)).toMatchObject({
+      "Raiz Global": "green",
+      "Raiz Learning Centre": "purple",
+    });
+  });
+
   it("saves in their institution", async () => {
     as(ADMIN_LC, "institution_admin", RLC);
     expect(code(await masters.saveFeeTableAction(RLC, YEAR, form()))).toBe("ok");
@@ -84,8 +96,8 @@ describe("an institution admin's settings are their own institution's", () => {
   it("is refused years, programs, grades and institution details", async () => {
     as(ADMIN_LC, "institution_admin", RLC);
     expect(code(await masters.saveYearsAction(RLC, form()))).toBe("forbidden");
-    expect(code(await masters.saveProgramsAction(form()))).toBe("forbidden");
-    expect(code(await masters.saveGradesAction("55555555-5555-4555-8555-555555555555", form()))).toBe("forbidden");
+    expect(code(await masters.saveProgramsAction(RLC, form()))).toBe("forbidden");
+    expect(code(await masters.saveAreasAction(RLC, form()))).toBe("forbidden");
     const fields = { name: "X", shortCode: "XX", admissionNoFormat: "{YYYY}-{NNN}", admissionNoStart: "1" };
     expect(code(await masters.saveInstitutionAction(RLC, form(fields)))).toBe("forbidden");
   });

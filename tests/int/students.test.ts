@@ -315,7 +315,7 @@ describe("the student record behind the switch (screen 12)", () => {
       previousSchool: "NIL",
       completedClass: "NIL",
       medicalInfo: "NIL",
-      areaId: "00000000-0000-4000-8000-000000000000",
+      areaId: await areaId("Baniyas", RZG), // the same name, the other institution's (ADR-048)
       villaDetails: "Villa 1",
     });
     expect(await saveStudentSection(OFFICER, e.id, "school", school)).toMatchObject({

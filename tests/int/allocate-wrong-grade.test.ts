@@ -46,7 +46,7 @@ describe("allocateAction and another grade", () => {
     if (!approved.ok) throw new Error(approved.error.message);
     const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
     const grades = await db().select().from(grade);
-    const other = grades.find((g) => g.id !== e.gradeId && g.name.startsWith("GRADE-"));
+    const other = grades.find((g) => g.id !== e.gradeId && g.institutionId === RLC);
     if (!other) throw new Error("no other grade");
 
     session.user = coordinator;

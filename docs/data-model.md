@@ -7,12 +7,11 @@ disable with `is_active` rather than deletes for masters, `ON DELETE RESTRICT` b
 
 ## 1. The shape in one picture
 ```
-                              program ──< grade
-                                 │
-institution ──< institution_program          area
-   │  │  │                                     │
+institution ──< program ──< grade (its own programs and grades)
+   │  │  │
+   ├─────< area (its own places)
    ├─────< academic_year (its own years; every (inst, year) below is a pair of one institution)
-   │  │  └──< tuition_rate (inst, year, grade) │
+   │  │  └──< tuition_rate (inst, year, grade)
    │  ├─────< fee_type (inst, year) ──< fee_type_amount (grade)
    │  ├─────< transport_rate (inst, year, area)
    │  ├─────< staff_member            user_profile ──< staff_access >── institution
@@ -36,10 +35,11 @@ change_log  ← trigger on every audited table
   Next year's promotion (deferred) inserts an enrolment instead of overwriting. (Client-agreed.)
 - **Fee plan is its own entity** referenced by the application during review and by the enrolment after approval —
   the same row, no copying. Later promotion can create a fee plan without an application. (ADR-006)
-- **Program is a global catalogue**; `institution_program` is the only record of who runs what. Composite foreign
-  keys (section 5) make it impossible to price, allocate or enrol a grade in an institution that does not run it.
-- **Areas are places; prices are per institution + year.** A student's area (printed on the OT card) survives a price
-  change or a year change.
+- **Programs, grades and areas are each institution's own** (ADR-048; `s1_programs_areas`): the same name at both is two
+  rows, and renaming one leaves the other. Composite foreign keys (section 5) make it impossible to price, allocate or enrol
+  a child in a grade of the other institution, or to give them its area.
+- **Areas are places; prices are per year.** A student's area (printed on the OT card) survives a price change or a year
+  change.
 
 ## 3. Tables
 
@@ -53,19 +53,20 @@ change_log  ← trigger on every audited table
   **Every table that names an institution and a year names the institution's own**: `<table>_year_fk` (academic_year_id,
   institution_id) on transport_rate, tuition_rate, fee_type, division, enrolment, application, fee_plan and number_counter.
 - **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`,
-  `phone` ("+971…", nullable; migration `institution_phone`), `logo_path`, `letterhead_path`, `admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
+  `phone` ("+971…", nullable; migration `institution_phone`), `tone` (`green` or `purple`: its colour in the lists, ADR-044), `logo_path`, `letterhead_path`, `admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
   ≥ 1) for "next free" (ADR-019), `is_main` bool (one institution at most: `institution_one_main`), `is_active`.
-- **program**: `id`, `name` unique (`Raiz Buds`, `Raiz Junior Scholar`), `is_active`.
-- **institution_program**: `institution_id`, `program_id`; PK (both).
-- **grade**: `id`, `program_id`, `name` (`KG-1`, `GRADE-7`), `sequence` int, `is_active`.
-  UNIQUE (program_id, name), UNIQUE (program_id, sequence), UNIQUE (id, program_id) — the last one exists only so
-  other tables can reference `(grade_id, program_id)` together.
-- **area**: `id`, `name` unique (`Baniyas`), `is_active`.
+- **program**: `id`, `institution_id`, `name` (`Raiz Buds`, `Raiz Junior Scholar`), `is_active`. UNIQUE (institution_id, name).
+- **grade**: `id`, `institution_id` (its program's: `grade_program_fk`), `program_id`, `name` (`KG-1`, `GRADE-7`), `sequence` int,
+  `is_active`.
+  UNIQUE (program_id, name), UNIQUE (program_id, sequence), UNIQUE (id, program_id, institution_id) — the last one exists only so
+  other tables can reference `(grade_id, program_id, institution_id)` together (`<table>_grade_fk`).
+- **area**: `id`, `institution_id`, `name` (`Baniyas`), `is_active`. UNIQUE (institution_id, name). Transport rates and forms name
+  it with their institution (`<table>_area_fk`); a student's row names no institution, so the student workflow checks it.
 - **transport_rate**: `id`, `institution_id`, `academic_year_id`, `area_id`, `monthly_fee` int ≥ 0.
   UNIQUE (institution_id, academic_year_id, area_id).
 - **tuition_rate**: `id`, `institution_id`, `academic_year_id`, `program_id`, `grade_id`, `annual_new` int ≥ 0,
   `annual_rereg` int ≥ 0. UNIQUE (institution_id, academic_year_id, grade_id).
-  FK (institution_id, program_id) → institution_program; FK (grade_id, program_id) → grade (id, program_id).
+  FK (grade_id, program_id, institution_id) → grade.
 - **fee_type**: `id`, `institution_id`, `academic_year_id`, `name`, `charge_basis` enum (`one_time`, `monthly`),
   `applies_to` enum (`all_in_grade`, `new_admissions`, `selected`), `sort_order`, `is_active`.
   UNIQUE (institution_id, academic_year_id, name). Registration is a fee type with `applies_to = new_admissions`;
@@ -77,11 +78,11 @@ change_log  ← trigger on every audited table
 - **division**: `id`, `institution_id`, `academic_year_id`, `program_id`, `grade_id`, `name` (`7-A`),
   `class_teacher_id` → staff_member (nullable), `capacity` int > 0.
   UNIQUE (institution_id, academic_year_id, grade_id, name); UNIQUE (id, institution_id, academic_year_id, grade_id)
-  for the enrolment FK; FK (institution_id, program_id) → institution_program; FK (grade_id, program_id) → grade.
+  for the enrolment FK; FK (grade_id, program_id, institution_id) → grade.
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
-"Lab fee" stays). Masters with a composite primary key (`institution_program`, `fee_type_amount`) are audited with
+"Lab fee" stays). Tables without an `id` (`fee_type_amount`, `hr_setting`) are audited with
 `row_id` null; their keys are in the logged `old` / `new` JSON.
 Built in M7: Masters → Staff members (`saveStaffMembers`: names and the active flag per centre, never deleted) and the
 division workflows (`lib/workflows/divisions.ts`: `createDivision`, `saveDivision`). The workflow, not a composite FK,
@@ -139,7 +140,7 @@ within a grade and year ("7-a" is "7-A").
   a child shares, so two saves at once cannot pass each other.
   FK (division_id, institution_id, academic_year_id, grade_id) → division:
   a student can only sit in a division of their own institution, year and grade. Composite FKs to
-  institution_program and grade as above.
+  grade as above.
   Built in M4 (ADR-015) with `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`,
   `status`, `version`, UNIQUE (student_id, academic_year_id) and the composite FKs; M5 adds `application_id`,
   `admission_type`, `admission_date` (both nullable for carried-over pupils), `transport_opt_in`, `pickup_point`,
@@ -233,8 +234,12 @@ transaction (one enrolment per year, so nothing else can keep the student active
 1. Admission number unique across the whole group (`student.admission_no` UNIQUE) and never claimed by two open
    applications (partial unique index on `application.admission_no`).
 2. One enrolment per student per academic year, and never two whose days overlap, at whichever institution.
-3. An enrolment, division, tuition rate or application can only name a grade whose program the institution runs
-   (composite FKs through `institution_program` and `grade (id, program_id)`).
+3. An enrolment, division, tuition rate, application or fee plan can only name a grade of its own institution, and an
+   application or transport rate an area of it (composite FKs). An application's plan is for its institution and year
+   (`application_fee_plan_fk`); an enrolment's form too (`enrolment_application_fk`), and its plan also for its grade
+   (`enrolment_fee_plan_fk`, checked when the save ends, since a grade correction moves both). What no key can say stands in
+   the trigger `fee_scope`, raised as a foreign key violation: a plan line's fee type is of the plan's institution and year, its area of
+   the plan's institution, and a fee type's amount is for a grade of the fee type's institution (DR-20).
 4. A student's division belongs to the student's institution, year and grade (composite FK).
 5. Money columns are integers ≥ 0; percent 0–100; capacity > 0. (Phase 2: `term_entry.amount` is signed and ≠ 0, §10.)
 6. Every public table has the `change_log` trigger, except `change_log` itself, `rate_limit` and `bell_read` (reading is
@@ -385,7 +390,7 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
   photo stays at `applications/<id>/…` (nothing needs it moved). Since 20 Nov 2026 the form's photo is named the same
   way, `applications/<id>/photo-<12 hex>.jpg` (`photoPathFor`, the public form and screen 5 alike), so a replacement
   is a new object and the audit shows the change; forms from before keep `photo.jpg`.
-- The sibling search endpoint returns only name, grade, institution, admission number and active flag.
+- The sibling search endpoint returns only name, grade, institution (with its colour), admission number and active flag.
 - The "Possible duplicate" flag (M3) compares name + date of birth against every form this year in **any**
   institution, so an officer can learn that a same-name, same-birthday form exists somewhere they cannot open. This
   is less than the sibling search already discloses, and catching one child applied to both institutions is the

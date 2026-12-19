@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 4: programs, grades and areas per institution, branch `claude/s1-programs` (19 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 4 (tasks 4.1 to 4.6; lines A1, A3; DR-20, 54, 78).
+- **Branch**: `claude/s1-programs`, from `claude/s1-months`.
+- **Built**: migration `20261219190249_s1_programs_areas`. Each program, grade and area belongs to one institution. One that both
+  use becomes two, and the second institution's fees, prices and classes move to its own. It stops with the counts if a form,
+  student, plan or enrolment is there. Eight keys and two triggers refuse a grade, area, fee type, plan or form of the other institution
+  (or, where the plan says so, of another year or grade). Screen 10 is one page per institution: its programs and grades, years and
+  areas are boxes on it, and the tabs Programs, Grades and Academic years are gone. The parent form and Manual entry offer the
+  chosen institution's own areas, and the server refuses the other's. Copy fees makes the institution's own copies and says which
+  grades it left out. The colour of an institution's name comes from Masters.
+- **Other than the plan said**: nothing was needed for a mail's institution (it has its key since M18).
+- **Tests**: the same names at both, renamed at one; a crafted save naming the other's program, grade or area refused; an area added
+  at one; each wrong pairing refused by the database, by name; Copy fees by name; the browser's screen 10 and parent form.
+
 ### Stage 1, PR 3: terms and billed months are the year's own, branch `claude/s1-months` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 3 (tasks 3.1 to 3.5; line A2; DR-22, DR-54).
 - **Branch**: `claude/s1-months`, from `claude/s1-years`.
@@ -39,6 +53,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   passed, one opened the list with the old month address (fixed in `adaee3d`), two waited for it; then all 140 passed.
 - **Pictures** compared with screens 10, 11, F1 and F2 at 1440 and 375 px: as drawn. The unlocked years form had no picture;
   its first one showed the Year box squashed on a phone, fixed with a least width.
+- **PR**: [#289](https://github.com/jaferpilakkal/raiz-erp/pull/289), `check` and `e2e` green. **Review**: Codex, one round, no findings.
+- **Merged** as `1d1c5eb` (19:11 UTC).
+- **`db-push`**: dry run 50528167042 (this migration and nothing else), applied by 50528283280, then 50528358656 says up to date. Smoke
+  test green.
+- **Live check**: Masters' years with their terms and billed months, both institutions' fees, Fee accounts and the dashboard, looked
+  at: as before, no errors. The unlocked years form was not opened there, because unlocking records the owner's name.
 
 ### Stage 1, PR 2: academic years per institution, branch `claude/s1-years` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 2 (tasks 2.1 to 2.7; lines A2, A7, A8; DR-08, 54, 79).

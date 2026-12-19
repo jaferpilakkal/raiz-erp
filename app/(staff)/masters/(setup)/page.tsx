@@ -9,7 +9,6 @@ import { NumberSetting } from "@/components/NumberSetting";
 import { localPhone, PhoneInput } from "@/components/PhoneInput";
 import { buttonVariants } from "@/components/ui/button";
 import { ROW_LINK } from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -31,11 +30,13 @@ import { openingYears } from "@/lib/db/years";
 import { db } from "@/lib/db/client";
 import { nextNumber } from "@/lib/db/numbers";
 import { suggestAdmissionNo } from "@/lib/db/review";
-import { institution, institutionProgram, numberCounter, program } from "@/lib/db/schema";
+import { institution, numberCounter, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
 import { bitsOf, monthName, termOf, type FeeYear } from "@/lib/fees/terms";
 import { formatIban, formatPhone, formatTrn } from "@/lib/format";
-import { ProgramCatalogue } from "./program-catalogue";
+import { AreasSection } from "./areas-section";
+import { ProgramsSection } from "./programs-section";
+import { YearsSection } from "./years-section";
 
 const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
   url ? (
@@ -96,18 +97,19 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
   if (!shared && !may(user, "institution.settings")) notFound();
   const { id } = await searchParams;
   const mine = institutionsFor(user, "institution.settings"); // null: all
-  const [insts, programs, links] = await Promise.all([
+  const [insts, programs] = await Promise.all([
     db()
       .select()
       .from(institution)
       .where(mine ? inArray(institution.id, [...mine]) : undefined)
       .orderBy(asc(institution.name)),
-    db().select().from(program).orderBy(asc(program.name)),
-    db().select().from(institutionProgram),
+    db()
+      .select()
+      .from(program)
+      .where(mine ? inArray(program.institutionId, [...mine]) : undefined)
+      .orderBy(asc(program.name)),
   ]);
-  const runs = (i: string) => programs.filter((p) => links.some((l) => l.institutionId === i && l.programId === p.id));
   const sel = id === "new" && shared ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
-  const ran = sel ? runs(sel.id) : [];
   const [year] = sel ? await openingYears([sel.id], today()) : [];
   const [logoUrl, letterheadUrl, nextNo, nextReceipt, nextCredit, counters] = await Promise.all([
     signedUrl("institution-assets", sel?.logoPath ?? null),
@@ -146,7 +148,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   </Link>
                   {i.isMain && <Tag>Main</Tag>}
                 </div>
-                <NameList names={runs(i.id).map((p) => p.name)} noun="program" count />
+                <NameList names={programs.filter((p) => p.institutionId === i.id).map((p) => p.name)} noun="program" />
               </li>
             ))}
           </ul>
@@ -176,7 +178,6 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     { label: "Trade licence no.", value: sel.tradeLicenceNo },
                     { label: "Address", value: sel.address },
                     { label: "Phone number", value: sel.phone && formatPhone(sel.phone) },
-                    { label: "Programs run here", value: <NameList names={ran.map((p) => p.name)} noun="program" /> },
                     {
                       label: "Admission numbers",
                       value: (
@@ -247,17 +248,6 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 >
                   <FileInput name="letterhead" accept="image/png,image/jpeg,image/webp" />
                 </Field>
-                <fieldset className="col-span-full flex flex-col gap-1 text-sm">
-                  <legend className="mb-1 font-semibold">Programs run here</legend>
-                  <div className="flex flex-wrap gap-x-5">
-                    {programs.map((p) => (
-                      <Checkbox key={p.id} label={p.name} name={`programs.${p.id}`} defaultChecked={ran.includes(p)} />
-                    ))}
-                  </div>
-                  <a href="#program-catalogue" className={buttonVariants({ variant: "link", className: "self-start" })}>
-                    Manage programs
-                  </a>
-                </fieldset>
               </>
             }
           />
@@ -361,10 +351,13 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
           )}
         </div>
       </div>
-      {shared && (
-        <div id="program-catalogue" className="scroll-mt-4">
-          <ProgramCatalogue />
-        </div>
+      {/* the chosen institution's own (ADR-048); the keys give each institution's box a switch of its own */}
+      {shared && sel && (
+        <>
+          <ProgramsSection key={`${sel.id}-programs`} institution={sel} />
+          <YearsSection key={`${sel.id}-years`} institution={sel} />
+          <AreasSection key={`${sel.id}-areas`} institution={sel} />
+        </>
       )}
     </>
   );

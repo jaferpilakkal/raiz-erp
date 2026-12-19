@@ -12,12 +12,12 @@ import { dashboardData } from "@/lib/db/dashboard";
 import { db } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
 import { rateLimit } from "@/lib/db/rate-limit";
-import { application, area, changeLog, exportLog, grade, program, rateLimit as rateLimitTable } from "@/lib/db/schema";
+import { application, changeLog, exportLog, grade, program, rateLimit as rateLimitTable } from "@/lib/db/schema";
 import { admissionOptions } from "@/lib/db/admission-options";
 import { applicationInput } from "@/lib/validators/application";
 import { exportApplications, submitApplication } from "@/lib/workflows/applications";
 import { cleanBooks, testBooks, yearAt } from "./books";
-import { OLD_YEAR } from "./forms";
+import { areaId, gradeId, OLD_YEAR } from "./forms";
 
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const RZG = "11111111-1111-4111-8111-111111111111";
@@ -35,7 +35,7 @@ const officer = (...institutionIds: string[]): AuthUser => ({
 
 const TAG = `m3test-${Date.now()}`; // every fixture name carries this so cleanup and assertions can find them
 const created: string[] = [];
-let kg1: string, grade3: string, baniyas: string;
+let kg1: string, grade3: string, baniyas: string, baniyasRzg: string;
 
 const form = (over: Record<string, unknown>) => {
   const r = applicationInput.safeParse({
@@ -48,7 +48,7 @@ const form = (over: Record<string, unknown>) => {
     email: "parent@example.com",
     mobile: "+971 50 000 0000",
     fatherName: "Fictional Father",
-    areaId: baniyas,
+    areaId: over.institutionId === RZG ? baniyasRzg : baniyas,
     villaDetails: "Villa 1",
     transportOptIn: "no",
     ...over,
@@ -64,9 +64,8 @@ async function submit(over: Record<string, unknown>) {
 }
 
 beforeAll(async () => {
-  const g = async (n: string) => (await db().select().from(grade).where(eq(grade.name, n)))[0].id;
-  [kg1, grade3] = [await g("KG-1"), await g("GRADE-3")];
-  baniyas = (await db().select().from(area).where(eq(area.name, "Baniyas")))[0].id;
+  [kg1, grade3] = [await gradeId("KG-1"), await gradeId("GRADE-3")];
+  [baniyas, baniyasRzg] = [await areaId("Baniyas"), await areaId("Baniyas", RZG)];
   await submit({ institutionId: RZG, programId: BUDS, gradeId: kg1, studentName: `${TAG} Global Child` });
   await submit({
     institutionId: RLC,
@@ -232,6 +231,7 @@ describe("scope: every list is filtered through the caller's institutions", () =
 
 describe("the school years a form may be for (A8)", () => {
   let place = "";
+  let own: Record<string, string> = {}; // its own program, grade and area
   let now = "";
   const options = async (manual = false) =>
     (await admissionOptions(manual ? { institutionIds: [place] } : undefined)).institutions.find((i) => i.id === place);
@@ -240,7 +240,7 @@ describe("the school years a form may be for (A8)", () => {
     const r = await submitApplication(
       source === "manual" ? ADMIN_ID : null,
       source,
-      form({ institutionId: place, programId: JUNIOR, gradeId: grade3, year }),
+      form({ ...own, institutionId: place, year }),
       null,
     );
     if (r.ok) created.push(r.id);
@@ -254,6 +254,9 @@ describe("the school years a form may be for (A8)", () => {
 
   it("closed: not offered to parents and refused on the server; the office still enters a form for the current year", async () => {
     ({ id: place } = await testBooks("APY", null));
+    own = { gradeId: await gradeId("GRADE-3", place), areaId: await areaId("Baniyas", place) };
+    const [g] = await db().select().from(grade).where(eq(grade.id, own.gradeId!));
+    own.programId = g!.programId;
     now = await yearAt(place, { label: "2096-2097", startDate: day(-100), endDate: day(200) });
     expect(await options()).toBeUndefined();
     expect(await send("public_form")).toMatchObject({ ok: false, error: { code: "no_open_year" } });
@@ -344,6 +347,15 @@ describe("integrity", () => {
     expect(
       await refused({ institutionId: RZG, programId: BUDS, gradeId: kg1, areaId: crypto.randomUUID() }),
     ).toMatchObject({ ok: false, error: { field: "areaId" } });
+    // the same name at the other institution is another area (ADR-048): refused, and not offered
+    expect(await refused({ institutionId: RZG, programId: BUDS, gradeId: kg1, areaId: baniyas })).toMatchObject({
+      ok: false,
+      error: { field: "areaId" },
+    });
+    const offered = await admissionOptions({ institutionIds: [RZG] });
+    expect(offered.areas.map((a) => a.id)).toContain(baniyasRzg);
+    expect(offered.areas.map((a) => a.id)).not.toContain(baniyas);
+    expect(offered.programs.map((p) => p.id)).toEqual([BUDS]);
     await db().update(program).set({ isActive: false }).where(eq(program.id, BUDS));
     try {
       expect(await refused({ institutionId: RZG, programId: BUDS, gradeId: kg1 })).toMatchObject({ ok: false });

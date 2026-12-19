@@ -38,7 +38,7 @@ the shared setup (academic years, programs, grades, institution details).
    first number agreed at go-live B8) on line 2. — Matches the school's numbering.
 3. Lock switch, on one institution: click the 🔒 and answer Cancel to the question. — It stays locked. Click it again,
    OK. — The fields open. Press Cancel under them. — Locked again, nothing changed. Unlock once more, change nothing,
-   open the Programs tab and come back. — Locked.
+   open the Staff access tab and come back. — Locked.
 4. Screen 11 (sidebar Settings → Fee structure): each grade's registration, books, uniform and tuition (new and re-registration), and the
    transport zones, against the FEE QUOTATIONS sheet. — Every figure matches.
 5. Fees → pick Raiz Learning Centre under "Institution" → "Transport zones": unlock, change Baniyas's "Per month" from 330 to 331, Save. — "Per

@@ -25,17 +25,7 @@ import { notFound } from "next/navigation";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { yearsOf } from "@/lib/db/years";
-import {
-  area,
-  feeType,
-  feeTypeAmount,
-  grade,
-  institution,
-  institutionProgram,
-  program,
-  transportRate,
-  tuitionRate,
-} from "@/lib/db/schema";
+import { area, feeType, feeTypeAmount, grade, institution, program, transportRate, tuitionRate } from "@/lib/db/schema";
 import { SIBLING_DISCOUNT, tuitionBreakdown } from "@/lib/fees";
 import { billedMonths, bitsOf, chargedLabel, type FeeYear } from "@/lib/fees/terms";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
@@ -122,7 +112,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <Page template="settings" className="flex flex-col gap-5">
         <PageHeader title="Fee structure" />
         {pickers}
-        <EmptyState>{inst.name} has no academic year yet. Add one in Masters, Academic years.</EmptyState>
+        <EmptyState>{inst.name} has no academic year yet. Add one in Masters.</EmptyState>
       </Page>
     );
   const scope = (t: typeof feeType | typeof tuitionRate | typeof transportRate) =>
@@ -133,15 +123,15 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       .select({ id: grade.id, name: grade.name })
       .from(grade)
       .innerJoin(program, eq(program.id, grade.programId))
-      .innerJoin(
-        institutionProgram,
-        and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, inst.id)),
-      )
-      .where(eq(grade.isActive, true))
+      .where(and(eq(grade.institutionId, inst.id), eq(grade.isActive, true)))
       .orderBy(asc(program.name), asc(grade.sequence)),
     db().select().from(feeType).where(scope(feeType)).orderBy(asc(feeType.sortOrder)),
     db().select().from(tuitionRate).where(scope(tuitionRate)),
-    db().select().from(area).where(eq(area.isActive, true)).orderBy(asc(area.name)),
+    db()
+      .select()
+      .from(area)
+      .where(and(eq(area.institutionId, inst.id), eq(area.isActive, true)))
+      .orderBy(asc(area.name)),
     db().select().from(transportRate).where(scope(transportRate)),
   ]);
   const amounts = types.length

@@ -5,10 +5,10 @@ import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, may, type Action } from "@/lib/authz";
 import {
+  areasInput,
   copyFeesInput,
   feeTableInput,
   formToObject,
-  gradesInput,
   institutionInput,
   feeTypesInput,
   programsInput,
@@ -22,8 +22,8 @@ import {
   saveFeeTypes,
   copyFees,
   saveAcademicYears,
+  saveAreas,
   saveFeeTable,
-  saveGrades,
   saveInstitution,
   savePrograms,
   saveReceiptSettings,
@@ -147,12 +147,12 @@ export async function saveReceiptSettingsAction(institutionId: string, form: For
   );
 }
 
-export async function saveProgramsAction(form: FormData) {
-  return guarded("masters.manage", programsInput, formToObject(form), savePrograms);
+export async function saveProgramsAction(institutionId: string, form: FormData) {
+  return guarded("masters.manage", programsInput, { ...formToObject(form), institutionId }, savePrograms);
 }
 
-export async function saveGradesAction(programId: string, form: FormData) {
-  return guarded("masters.manage", gradesInput, { ...formToObject(form), programId }, saveGrades);
+export async function saveAreasAction(institutionId: string, form: FormData) {
+  return guarded("masters.manage", areasInput, { ...formToObject(form), institutionId }, saveAreas);
 }
 
 export async function saveYearsAction(institutionId: string, form: FormData) {

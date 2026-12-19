@@ -87,9 +87,15 @@ export async function unlock(page: Page, section: string | Locator) {
   await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
 }
 
+/** The seed's institutions (supabase/seed.sql). */
+const INSTITUTION_ID = {
+  "Raiz Global": "11111111-1111-4111-8111-111111111111",
+  "Raiz Learning Centre": "22222222-2222-4222-8222-222222222222",
+};
+
 /** Opens or closes a year of an institution to the parent form (screen 10 → Academic years), as a signed-in super admin. */
-export async function parentForm(page: Page, institution: string, year: string, open: boolean) {
-  await page.goto("/masters/years");
+export async function parentForm(page: Page, institution: keyof typeof INSTITUTION_ID, year: string, open: boolean) {
+  await page.goto(`/masters?id=${INSTITUTION_ID[institution]}`);
   const box = page.locator("section", { has: page.getByRole("heading", { name: `Academic years · ${institution}` }) });
   await unlock(page, box);
   await box

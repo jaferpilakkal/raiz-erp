@@ -96,7 +96,7 @@ async function pupil(label: string, emails: (string | null)[] = [PARENT, MOTHER]
       ...frozenPlan(),
     })
     .returning();
-  const home = await areaId("Al Wathba");
+  const home = await areaId("Al Wathba", RZG);
   await db()
     .insert(feePlanLine)
     .values(

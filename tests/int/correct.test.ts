@@ -76,7 +76,7 @@ const testFeeTypes: string[] = [];
 let earlierUnlocks: string[] = [];
 let G6: string, G7: string, G8: string, KG1: string;
 beforeAll(async () => {
-  [G6, G7, G8, KG1] = await Promise.all(["GRADE-6", "GRADE-7", "GRADE-8", "KG-1"].map(gradeId));
+  [G6, G7, G8, KG1] = await Promise.all(["GRADE-6", "GRADE-7", "GRADE-8", "KG-1"].map((g) => gradeId(g)));
   earlierUnlocks = (await db().select({ id: unlockEvent.id }).from(unlockEvent)).map((e) => e.id);
 });
 afterAll(async () => {

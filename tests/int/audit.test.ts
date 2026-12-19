@@ -3,9 +3,8 @@ import { and, eq, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
-import { changeLog, institution, institutionProgram } from "@/lib/db/schema";
+import { changeLog, hrSetting, institution } from "@/lib/db/schema";
 import { cleanBooks } from "./books";
-import { BUDS } from "./forms";
 
 const ACTOR = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const created: string[] = [];
@@ -102,14 +101,14 @@ describe("audit trigger", () => {
     );
     created.push(row.id);
     await withActor(ACTOR, "test", (tx) =>
-      tx.insert(institutionProgram).values({ institutionId: row.id, programId: BUDS }),
+      tx.insert(hrSetting).values({ institutionId: row.id, employerNo: "1234567890123" }),
     );
     const logs = await db()
       .select()
       .from(changeLog)
-      .where(and(eq(changeLog.tableName, "institution_program"), eq(changeLog.rowId, row.id)));
+      .where(and(eq(changeLog.tableName, "hr_setting"), eq(changeLog.rowId, row.id)));
     expect(logs).toHaveLength(1);
-    expect(logs[0].new).toEqual({ institution_id: row.id, program_id: BUDS });
+    expect(logs[0].new).toMatchObject({ institution_id: row.id, employer_no: "1234567890123" });
   });
 
   it("reading the bell is not logged", async () => {

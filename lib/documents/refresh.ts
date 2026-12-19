@@ -1,9 +1,9 @@
 // Document versions (ADR-008, data-model §6 refreshDocuments): rebuild the snapshots, write a version only when a hash
 // moved. Runs inside the caller's transaction, so a document is never out of step with the change that caused it.
-import { and, asc, eq, exists, inArray, isNull, type SQL } from "drizzle-orm";
-import type { Tx } from "@/lib/db/client";
+import { and, asc, eq, exists, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { db, type Tx } from "@/lib/db/client";
 import { cardFacts, latestDocument, letterFacts } from "@/lib/db/documents";
-import { document, enrolment, payment } from "@/lib/db/schema";
+import { document, enrolment, feePlanLine, payment, student } from "@/lib/db/schema";
 import { buildIdCard, buildOtCard, CARD_TEMPLATE } from "./cards";
 import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 
@@ -125,4 +125,16 @@ export const inScope = {
   programs: (ids: string[]) => inArray(enrolment.programId, ids),
   grades: (ids: string[]) => inArray(enrolment.gradeId, ids),
   years: (ids: string[]) => inArray(enrolment.academicYearId, ids),
+  /** The child's own area (the cards), and the areas of the fees (the letter), at the institution whose areas they are. */
+  areas: (ids: string[], institutionId: string) =>
+    and(
+      eq(enrolment.institutionId, institutionId),
+      or(
+        inArray(enrolment.studentId, db().select({ id: student.id }).from(student).where(inArray(student.areaId, ids))),
+        inArray(
+          enrolment.feePlanId,
+          db().select({ id: feePlanLine.feePlanId }).from(feePlanLine).where(inArray(feePlanLine.areaId, ids)),
+        ),
+      ),
+    )!,
 };

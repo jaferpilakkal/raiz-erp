@@ -11,7 +11,7 @@ import { listApplications, statusCounts, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { dashboardData } from "@/lib/db/dashboard";
 import { activityLog, getReview, numberOwner, searchSiblings, suggestAdmissionNo } from "@/lib/db/review";
-import { application, area, changeLog, enrolment, feePlan, grade, institution, student } from "@/lib/db/schema";
+import { application, changeLog, enrolment, feePlan, grade, institution, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
 import { pgError } from "@/lib/workflows/form";
@@ -24,7 +24,7 @@ import {
   setSiblingVerdict,
 } from "@/lib/workflows/review";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
-import { YEAR, YEAR_RZG } from "./forms";
+import { areaId, gradeId, YEAR, YEAR_RZG } from "./forms";
 import { authUserFor } from "./users";
 
 // Seed (supabase/seed.sql): institutions, the current year, officers, and the fictional carried-over pupils.
@@ -96,7 +96,7 @@ const constraint = (name: string) => (e: unknown) => pgError(e).constraint === n
 beforeAll(async () => {
   const g = async (n: string) => (await db().select().from(grade).where(eq(grade.name, n)))[0].id;
   [grade3, grade9] = [await g("GRADE-3"), await g("GRADE-9")];
-  baniyas = (await db().select().from(area).where(eq(area.name, "Baniyas")))[0].id;
+  baniyas = await areaId("Baniyas");
 });
 afterAll(async () => {
   await db().delete(application).where(inArray(application.id, created));
@@ -222,11 +222,17 @@ describe("forms of two years (A8, audit §10.4 item 15)", () => {
     ];
     await pupil(id, undefined, years[1]); // the year that contains today has a child, so the pages open on it
     const like = await row(await submit());
+    const [own] = await db()
+      .select({ gradeId: grade.id, programId: grade.programId })
+      .from(grade)
+      .where(eq(grade.id, await gradeId("GRADE-7", id)));
+    const there = { ...own, areaId: await areaId("Baniyas", id) };
     const add = (year: number, over: Partial<typeof application.$inferInsert> = {}) =>
       db()
         .insert(application)
         .values({
           ...like,
+          ...there,
           id: crypto.randomUUID(),
           reference: `${TAG}-${crypto.randomUUID()}`,
           institutionId: id,
@@ -380,15 +386,17 @@ describe("status moves (UPDATE … WHERE status = expected)", () => {
 });
 
 describe("sibling search across all institutions, minimal fields (data-model §8)", () => {
-  it("finds a pupil by name or admission number and returns exactly the five fields", async () => {
+  it("finds a pupil by name or admission number and returns exactly the five fields, the institution with its colour", async () => {
     const hits = await searchSiblings("omar rah");
     const omar = hits.find((h) => h.admissionNo === OMAR)!;
-    expect(Object.keys(omar).sort()).toEqual(["active", "admissionNo", "fullName", "gradeName", "institutionName"]);
+    const shown = ["active", "admissionNo", "fullName", "gradeName", "institutionName", "institutionTone"];
+    expect(Object.keys(omar).sort()).toEqual(shown);
     expect(omar).toEqual({
       fullName: "Omar Rahman",
       admissionNo: OMAR,
       gradeName: "GRADE-9",
       institutionName: "Raiz Learning Centre",
+      institutionTone: "purple",
       active: true,
     });
     expect(await searchSiblings(LEO.toLowerCase())).toEqual([expect.objectContaining({ active: false })]);
@@ -516,13 +524,13 @@ describe("new constraints (standards §3)", () => {
         .insert(enrolment)
         .values({
           studentId: await omarId(),
-          academicYearId: YEAR,
+          academicYearId: YEAR_RZG,
           institutionId: rzg.id,
           programId: JUNIOR,
           gradeId: grade3,
           feePlanId,
         }),
-    ).rejects.toSatisfy(constraint("enrolment_institution_program_fk"));
+    ).rejects.toSatisfy(constraint("enrolment_grade_fk"));
     await db().delete(feePlan).where(eq(feePlan.id, feePlanId));
   });
   it("a student's admission number is stored upper-cased and trimmed, and unique", async () => {

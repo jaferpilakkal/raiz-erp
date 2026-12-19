@@ -158,7 +158,6 @@ describe("a new institution's numbering (decision 7)", () => {
       shortCode,
       admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
       admissionNoStart: 1,
-      programs: [],
     });
 
   it("gets <SHORT_CODE>-T{T}-{YYYY}-{NNNN} and <SHORT_CODE>-CN-{YYYY}-{NNNN} from 1", async () => {

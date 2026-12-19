@@ -2,7 +2,7 @@
 // year's fees (collected, pending, not yet due), money by month and by method, pending by grade and who owes most.
 // Whole dirhams throughout; every query takes its scope from the same helpers the lists use.
 import { and, asc, count, eq, inArray, isNull, min, sql } from "drizzle-orm";
-import { institutionsForAny, may, type Action, type AuthUser } from "@/lib/authz";
+import { institutionsFor, institutionsForAny, may, type Action, type AuthUser } from "@/lib/authz";
 import { monthsIn } from "@/lib/years";
 import {
   DASHBOARD_ACTIONS,
@@ -82,6 +82,7 @@ function yearMonths(dates: { startDate: string; endDate: string }) {
 export async function feeDashboard(user: AuthUser, f: { yearIds: string[]; institutionId?: string }, today: string) {
   const scope = collectionScope(user);
   if (!scope || !may(user, "fee.read")) return null;
+  const mine = institutionsFor(user, "fee.read"); // null: all
   const list = await collectionList(user, { ...f, payment: "all" }, today);
   const [figures, requests, [dates], gradeRows] = await Promise.all([
     feeFigures(user, f, today, list),
@@ -98,7 +99,10 @@ export async function feeDashboard(user: AuthUser, f: { yearIds: string[]; insti
           f.institutionId ? eq(academicYear.institutionId, f.institutionId) : undefined,
         ),
       ),
-    db().select({ id: grade.id, sequence: grade.sequence }).from(grade),
+    db()
+      .select({ id: grade.id, sequence: grade.sequence })
+      .from(grade)
+      .where(mine ? inArray(grade.institutionId, [...mine]) : undefined),
   ]);
   let total = 0;
   let collected = 0;

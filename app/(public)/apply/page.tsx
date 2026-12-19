@@ -22,7 +22,9 @@ export default async function ApplyPage() {
             </strong>
           )}
         </h1>
-        <p className="text-sm max-md:hidden">Raiz Global and Raiz Learning Centre</p>
+        <p className="text-sm max-md:hidden">
+          {new Intl.ListFormat("en").format(options.institutions.map((i) => i.name))}
+        </p>
       </ParentHeader>
       <main className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
         {open.length ? (

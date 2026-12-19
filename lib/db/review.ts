@@ -14,7 +14,6 @@ import {
   enrolment,
   grade,
   institution,
-  institutionProgram,
   program,
   student,
   unlockEvent,
@@ -78,19 +77,16 @@ export function gradeChoices(institutionId: string) {
     .select({ id: grade.id, programName: program.name, gradeName: grade.name })
     .from(grade)
     .innerJoin(program, eq(program.id, grade.programId))
-    .innerJoin(
-      institutionProgram,
-      and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, institutionId)),
-    )
-    .where(and(eq(grade.isActive, true), eq(program.isActive, true)))
+    .where(and(eq(grade.institutionId, institutionId), eq(grade.isActive, true), eq(program.isActive, true)))
     .orderBy(asc(program.name), asc(grade.sequence));
 }
 
-export function activeAreas() {
+/** The institution's own areas (ADR-048). */
+export function activeAreas(institutionId: string) {
   return db()
     .select({ id: area.id, name: area.name })
     .from(area)
-    .where(eq(area.isActive, true))
+    .where(and(eq(area.institutionId, institutionId), eq(area.isActive, true)))
     .orderBy(asc(area.name));
 }
 
@@ -185,7 +181,7 @@ export async function numberConflict(
 }
 
 /**
- * Sibling search across all institutions (requirements §2): name, admission number, grade, institution and active,
+ * Sibling search across all institutions (requirements §2): name, admission number, grade, institution (with its colour) and active,
  * nothing else (data-model §8). Grade and institution come from the student's latest enrolment.
  */
 export async function searchSiblings(q: string) {
@@ -208,6 +204,7 @@ export async function searchSiblings(q: string) {
       admissionNo: student.admissionNo,
       gradeName: grade.name,
       institutionName: institution.name,
+      institutionTone: institution.tone,
       active: sql<boolean>`${student.status} = 'active'`,
     })
     .from(student)

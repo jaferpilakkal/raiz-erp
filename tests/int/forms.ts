@@ -1,5 +1,5 @@
 // Shared fixtures for the M5 integration tests: fictional forms, confirmed and cleaned up again.
-import { eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { suggestAdmissionNo } from "@/lib/db/review";
@@ -37,8 +37,21 @@ export const OFFICER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"; // Raiz Learning 
 export const OMAR = "RZ-2023-044"; // active, born 2012: an older sibling for anyone born later
 export const LEO = "RZ-2022-015"; // withdrawn
 
-export const gradeId = async (name: string) => (await db().select().from(grade).where(eq(grade.name, name)))[0].id;
-export const areaId = async (name: string) => (await db().select().from(area).where(eq(area.name, name)))[0].id;
+/** Each institution has its own grades and areas (ADR-048): the seed's KG is Raiz Global's, Grades 1 to 9 are the other's. */
+export const gradeId = async (name: string, institutionId = name.startsWith("KG") ? RZG : RLC) =>
+  (
+    await db()
+      .select()
+      .from(grade)
+      .where(and(eq(grade.name, name), eq(grade.institutionId, institutionId)))
+  )[0].id;
+export const areaId = async (name: string, institutionId = RLC) =>
+  (
+    await db()
+      .select()
+      .from(area)
+      .where(and(eq(area.name, name), eq(area.institutionId, institutionId)))
+  )[0].id;
 export const row = async (id: string) => (await db().select().from(application).where(eq(application.id, id)))[0];
 export const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "ok" : r.error!.code);
 /** A form's plan as screen 6 shows it. */
@@ -76,10 +89,13 @@ export function fixtures(tag: string) {
 
   /** A public form; `parts`: the staged files of its documents (ADR-038). */
   async function submit(over: Record<string, unknown> = {}, parts?: DocumentParts) {
+    const at = (over.institutionId as string | undefined) ?? RLC;
+    const inGrade = (over.gradeId as string | undefined) ?? (await gradeId("GRADE-7", at));
+    const [{ programId }] = await db().select({ programId: grade.programId }).from(grade).where(eq(grade.id, inGrade));
     const r = applicationInput.safeParse({
-      institutionId: RLC,
-      programId: JUNIOR,
-      gradeId: await gradeId("GRADE-7"),
+      institutionId: at,
+      programId,
+      gradeId: inGrade,
       admissionType: "new",
       siblingClaimed: "no",
       siblingClaimText: "Elder brother at Raiz", // kept only when siblingClaimed is "yes"
@@ -91,7 +107,7 @@ export function fixtures(tag: string) {
       mobile: "+971 50 000 0000",
       fatherName: "Fictional Father",
       motherName: "Fictional Mother",
-      areaId: await areaId("Baniyas"),
+      areaId: await areaId("Baniyas", at),
       villaDetails: "Villa 1",
       transportOptIn: "no",
       ...over,

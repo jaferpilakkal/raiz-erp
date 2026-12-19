@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
-import { division, document, enrolment, grade, student } from "@/lib/db/schema";
+import { division, document, enrolment, student } from "@/lib/db/schema";
 import type { Role } from "@/lib/authz";
 import { CARD_TEMPLATE, type CardSnapshot } from "@/lib/documents/cards";
 import { cardsPdf, readDivisionCards } from "@/lib/documents/read";
@@ -13,9 +13,9 @@ import { refreshDocuments } from "@/lib/documents/refresh";
 import { activityLog } from "@/lib/db/review";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
-import { saveGrades } from "@/lib/workflows/masters";
+import { saveAreas, savePrograms } from "@/lib/workflows/masters";
 import { saveStudentPhoto } from "@/lib/workflows/students";
-import { fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { areaId, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
 
 // Storage in memory: CI's check job has no Storage key; the real private bucket is exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -171,9 +171,7 @@ describe("a printed change is a new card version; old versions are kept (ADR-008
     expect((await versions(a.id, "id_card")).length).toBe(1);
 
     const g7 = await gradeId("GRADE-7");
-    const [{ sequence }] = await db().select().from(grade).where(eq(grade.id, g7));
-    const rename = (name: string) =>
-      saveGrades(ADMIN, { programId: JUNIOR, name: { [g7]: name }, sequence: { [g7]: sequence } });
+    const rename = (name: string) => savePrograms(ADMIN, { institutionId: RLC, grade: { [g7]: name } });
     try {
       expect(await rename("GRADE-7X")).toEqual({ ok: true });
       const [id, ot] = [await versions(a.id, "id_card"), await versions(a.id, "ot_card")];
@@ -187,6 +185,23 @@ describe("a printed change is a new card version; old versions are kept (ADR-008
       expect(ot[0]).toEqual(ot1);
     } finally {
       await rename("GRADE-7");
+    }
+  });
+
+  it("an area renamed at one institution leaves the other's cards, though the child now lives in it (Codex on #290)", async () => {
+    const a = await approvedEnrolment();
+    const d = await newDivision();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id] });
+    const theirs = await areaId("Baniyas", RZG);
+    await withActor(ADMIN, "test", (tx) =>
+      tx.update(student).set({ areaId: theirs }).where(eq(student.id, a.studentId)),
+    );
+    const rename = (name: string) => saveAreas(ADMIN, { institutionId: RZG, name: { [theirs]: name } });
+    try {
+      expect(await rename("Baniyas Example")).toEqual({ ok: true });
+      expect((await versions(a.id, "ot_card")).length).toBe(1);
+    } finally {
+      await rename("Baniyas");
     }
   });
 

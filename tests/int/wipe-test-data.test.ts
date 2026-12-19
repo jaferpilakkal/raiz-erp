@@ -29,7 +29,7 @@ import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
 import { cleanBooks, testBooks, yearAt, type TestBooks } from "./books";
-import { code, fixtures, gradeId, JUNIOR, OFFICER, RLC, YEAR } from "./forms";
+import { code, fixtures, gradeId, OFFICER, RLC, YEAR } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
 import { ten } from "@/tests/factories";
 
@@ -201,8 +201,8 @@ beforeAll(async () => {
     const at = {
       institutionId: accounts.id,
       academicYearId: ownYear,
-      programId: JUNIOR,
-      gradeId: await gradeId("GRADE-7"),
+      programId: sql`(select id from program where institution_id = ${accounts.id})`,
+      gradeId: await gradeId("GRADE-7", accounts.id),
     };
     const [d] = await tx.insert(division).values({ ...at, name: "WIPE", capacity: 10, classTeacherId: teacher }).returning({ id: division.id }); // prettier-ignore
     return d.id;

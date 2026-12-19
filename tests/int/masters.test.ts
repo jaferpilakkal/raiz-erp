@@ -1,6 +1,6 @@
 import "./setup";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
-import { and, eq, gt, max, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, max, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadAuthUser, visibleInstitutions } from "@/lib/auth/profile";
 import { db } from "@/lib/db/client";
@@ -17,7 +17,6 @@ import {
   feeTypeAmount,
   grade,
   institution,
-  institutionProgram,
   numberCounter,
   program,
   student,
@@ -32,7 +31,7 @@ import {
   copyFees,
   saveAcademicYears,
   saveFeeTable,
-  saveGrades,
+  saveAreas,
   saveInstitution,
   savePrograms,
   saveStaffAccess,
@@ -40,7 +39,7 @@ import {
 } from "@/lib/workflows/masters";
 import { feeTypesInput } from "@/lib/validators/masters";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
-import { broken, fixtures, row, YEAR_RZG, yearOf } from "./forms";
+import { areaId, broken, fixtures, gradeId, row, YEAR_RZG, yearOf } from "./forms";
 import { authUserFor } from "./users";
 import { aprilYear } from "@/tests/factories";
 
@@ -51,7 +50,6 @@ const JUNIOR = "55555555-5555-4555-8555-555555555555";
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OFFICER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-const gradeId = async (name: string) => (await db().select().from(grade).where(eq(grade.name, name)))[0].id;
 const lastLogId = async () =>
   (
     await db()
@@ -111,7 +109,7 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
   for (const [inst, name, reg, books, uniform, tNew, termsNew, tRereg, termsRereg] of SHEET) {
     it(`${inst} ${name}: new and re-registration`, async () => {
       const at = inst === "RZG" ? RZG : RLC;
-      const structure = await loadFeeStructure(at, yearOf(at), await gradeId(name));
+      const structure = await loadFeeStructure(at, yearOf(at), await gradeId(name, at));
       const fresh = computeFeePlan({ year: aprilYear, structure, admissionType: "new", transport: null });
       expect(fresh.letter.slice(0, 3).map((l) => `${l.label} ${l.value}`)).toEqual([
         `Registration fee ${reg}`,
@@ -128,10 +126,9 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
 
   it("transport zones, the same at both institutions (owner, 19 Nov 2026): monthly × 10", async () => {
     for (const [name, monthly] of ZONES) {
-      const [a] = await db().select().from(area).where(eq(area.name, name));
-      const transport = await loadTransport(RLC, YEAR, a.id);
+      const transport = await loadTransport(RLC, YEAR, await areaId(name));
       expect(transport).toEqual({ area: name, monthly });
-      expect(await loadTransport(RZG, YEAR_RZG, a.id)).toEqual({ area: name, monthly });
+      expect(await loadTransport(RZG, YEAR_RZG, await areaId(name, RZG))).toEqual({ area: name, monthly });
       const structure = await loadFeeStructure(RLC, YEAR, await gradeId("GRADE-7"));
       const plan = computeFeePlan({ year: aprilYear, structure, admissionType: "re_registration", transport });
       expect(plan.lines.find((l) => l.kind === "transport")?.annual).toBe(monthly * 10);
@@ -340,50 +337,40 @@ describe("staff access", () => {
 });
 
 describe("copy from another centre", () => {
-  it("copies tuition, fee types with amounts and zones for one year, once", async () => {
-    const [inst] = await withActor(ADMIN, "test", (tx) =>
-      tx
-        .insert(institution)
-        .values({
-          name: "Test Centre",
-          shortCode: `TC${Date.now() % 10000}`,
-          receiptNoFormat: "TEST-{YYYY}-{N}",
-          creditNoteFormat: "TEST-CN-{YYYY}-{N}",
-        })
-        .returning(),
-    );
-    await withActor(ADMIN, "test", (tx) =>
-      tx.insert(institutionProgram).values({ institutionId: inst.id, programId: JUNIOR }),
-    );
+  it("copies into the other's own grades and areas by name, once, and names the grades it has not", async () => {
+    const { id } = await testBooks("CPY", null); // Raiz Junior Scholar with Grades 3 and 7, and Baniyas
     cleanups.push(() =>
       withActor(ADMIN, "cleanup", async (tx) => {
-        const types = await tx.select().from(feeType).where(eq(feeType.institutionId, inst.id));
-        for (const t of types) await tx.delete(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, t.id));
-        await tx.delete(feeType).where(eq(feeType.institutionId, inst.id));
-        await tx.delete(tuitionRate).where(eq(tuitionRate.institutionId, inst.id));
-        await tx.delete(transportRate).where(eq(transportRate.institutionId, inst.id));
-        await tx.delete(institutionProgram).where(eq(institutionProgram.institutionId, inst.id));
-      }).then(() => cleanBooks([inst.id])),
+        const types = tx.select({ id: feeType.id }).from(feeType).where(eq(feeType.institutionId, id));
+        await tx.delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, types));
+        for (const t of [feeType, tuitionRate, transportRate]) await tx.delete(t).where(eq(t.institutionId, id));
+      }).then(() => cleanBooks([id])),
     );
 
     // the copy goes into the new centre's own year of the same name (ADR-048)
-    const alone = await yearAt(inst.id, { label: "2031-2032", startDate: "2031-04-01", endDate: "2032-03-31" });
-    expect(
-      await copyFees(ADMIN, { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: alone }),
-    ).toMatchObject({ ok: false, error: { code: "no_year" } });
-    expect(
-      await copyFees(ADMIN, { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: YEAR }),
-    ).toMatchObject({ ok: false, error: { code: "not_found" } }); // the other institution's year
-    const own = await yearAt(inst.id);
-    const input = { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: own };
-    expect(await copyFees(ADMIN, input)).toEqual({ ok: true });
-    const structure = await loadFeeStructure(inst.id, own, await gradeId("GRADE-7"));
+    const alone = await yearAt(id, { label: "2031-2032", startDate: "2031-04-01", endDate: "2032-03-31" });
+    const copy = (academicYearId: string) =>
+      copyFees(ADMIN, { fromInstitutionId: RLC, toInstitutionId: id, academicYearId });
+    expect(await copy(alone)).toMatchObject({ ok: false, error: { code: "no_year" } });
+    expect(await copy(YEAR)).toMatchObject({ ok: false, error: { code: "not_found" } }); // the other institution's year
+    const own = await yearAt(id);
+    const [theirs, grades] = [await areaId("Baniyas"), [await gradeId("GRADE-3", id), await gradeId("GRADE-7", id)]];
+    const left = [1, 2, 4, 5, 6, 8, 9].map((n) => `Raiz Junior Scholar Grade ${n}`);
+    const r = await copy(own);
+    expect(r).toMatchObject({ ok: true, message: expect.stringMatching(/^Copied\. Left out, because/) });
+    const told = r.ok && r.message!.split(": ")[1]!.slice(0, -1).split(", ");
+    expect([...(told || [])].sort()).toEqual(left); // Grades 3 and 7 and every area are its own
+    const rates = await db().select().from(tuitionRate).where(eq(tuitionRate.institutionId, id));
+    expect(rates.map((x) => x.gradeId).sort()).toEqual(grades.sort());
+    const structure = await loadFeeStructure(id, own, await gradeId("GRADE-7", id));
     expect(
       computeFeePlan({ year: aprilYear, structure, admissionType: "re_registration", transport: null }).totals.year,
     ).toBe(7250);
-    const [baniyas] = await db().select().from(area).where(eq(area.name, "Baniyas"));
-    expect(await loadTransport(inst.id, own, baniyas.id)).toEqual({ area: "Baniyas", monthly: 330 });
-    expect(await copyFees(ADMIN, input)).toMatchObject({ ok: false, error: { code: "already_has_fees" } });
+    expect(await loadTransport(id, own, await areaId("Baniyas", id))).toEqual({ area: "Baniyas", monthly: 330 });
+    expect(await loadTransport(id, own, await areaId("Al Wathba", id))).toEqual({ area: "Al Wathba", monthly: 380 });
+    expect(await loadTransport(id, own, theirs)).toBeNull();
+    expect(await db().select().from(area).where(eq(area.institutionId, id))).toHaveLength(ZONES.length);
+    expect(await copy(own)).toMatchObject({ ok: false, error: { code: "already_has_fees" } });
   });
 
   it("refuses to copy into a centre that already has fees for the year", async () => {
@@ -412,65 +399,68 @@ describe("institutions, programs, grades and years", () => {
         shortCode: "TSCH",
         admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
         admissionNoStart: 1,
-        programs: [],
       }),
     ).toEqual({
       ok: true,
     });
     const [inst] = await db().select().from(institution).where(eq(institution.shortCode, "TSCH"));
-    expect(await savePrograms(ADMIN, { newProgram: { name: `Test Program ${stamp}`, runBy: [inst.id] } })).toEqual({
-      ok: true,
-    });
+    const programs = (over: object) => savePrograms(ADMIN, { institutionId: inst.id, ...over });
+    expect(await programs({ newProgram: { name: `Test Program ${stamp}` } })).toEqual({ ok: true });
     const [prog] = await db()
       .select()
       .from(program)
       .where(eq(program.name, `Test Program ${stamp}`));
-    expect(await saveGrades(ADMIN, { programId: prog.id, newGrade: { name: "LEVEL-1", sequence: 1 } })).toEqual({
-      ok: true,
-    });
+    const added = (name: string, sequence: unknown) => programs({ newGrade: { [prog.id]: { name, sequence } } });
+    expect(await added("LEVEL-1", "")).toMatchObject({ ok: false, error: { code: "sequence_required" } });
+    expect(await added("LEVEL-1", "1")).toEqual({ ok: true });
     expect(
       await saveAcademicYears(ADMIN, {
         institutionId: inst.id,
         newYear: { label: "2099-2100", startDate: "2099-09-01", endDate: "2100-06-30", ...months("2099-09") },
       }),
     ).toEqual({ ok: true });
-    cleanups.push(() =>
-      withActor(ADMIN, "cleanup", async (tx) => {
-        await tx.delete(grade).where(eq(grade.programId, prog.id));
-        await tx.delete(institutionProgram).where(eq(institutionProgram.programId, prog.id));
-        await tx.delete(program).where(eq(program.id, prog.id));
-      }).then(() => cleanBooks([inst.id])),
-    );
+    cleanups.push(() => cleanBooks([inst.id]));
 
     const logs = await logsAfter(before);
     // a new institution gets its accounts list (m17_books) and HR's short lists (m18_staff) with it
     expect(new Set(logs.map((l) => l.tableName))).toEqual(
-      new Set([
-        "institution",
-        "book_account",
-        "hr_list_item",
-        "program",
-        "institution_program",
-        "grade",
-        "academic_year",
-      ]),
+      new Set(["institution", "book_account", "hr_list_item", "program", "grade", "academic_year"]),
     );
     expect(logs.every((l) => l.actorUserId === ADMIN && l.reason === "unlock")).toBe(true);
   });
 
-  it("unlinking a program that still has fees is refused by the database", async () => {
-    await expect(
-      saveInstitution(ADMIN, {
-        id: RLC,
-        name: "Raiz Learning Centre",
-        shortCode: "RLC",
-        admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
-        admissionNoStart: 1,
-        programs: [],
-      }),
-    ).rejects.toMatchObject({
-      cause: { code: "23503" },
-    });
+  it("the same program, grade and area names at both: renaming one leaves the other, and neither is saved from there", async () => {
+    const { id } = await testBooks("OWN", null); // a Raiz Junior Scholar, a Grade 7 and a Baniyas of its own
+    cleanups.push(() => cleanBooks([id]));
+    const names = async (institutionId: string) => [
+      (await db().select().from(program).where(eq(program.institutionId, institutionId))).map((p) => p.name),
+      (await db().select().from(grade).where(eq(grade.institutionId, institutionId))).map((g) => g.name).sort(),
+      (await db().select().from(area).where(eq(area.institutionId, institutionId))).map((a) => a.name).sort(),
+    ];
+    const before = await names(RLC);
+    const [own] = await db().select().from(program).where(eq(program.institutionId, id));
+    expect(own!.name).toBe(before[0]![0]);
+    const [g3, g7, home] = [await gradeId("GRADE-3", id), await gradeId("GRADE-7", id), await areaId("Baniyas", id)];
+    expect(
+      await savePrograms(ADMIN, { institutionId: id, name: { [own!.id]: "Example Juniors" }, grade: { [g7]: "G7" } }),
+    ).toEqual({ ok: true });
+    expect(await saveAreas(ADMIN, { institutionId: id, name: { [home]: "Example Area" } })).toEqual({ ok: true });
+    expect(await names(id)).toEqual([["Example Juniors"], ["G7", "GRADE-3"], ["Example Area"]]);
+    expect(await names(RLC)).toEqual(before);
+
+    // a crafted save that names the other institution's
+    const refused = { ok: false, error: { code: "not_found" } };
+    expect(await savePrograms(ADMIN, { institutionId: RLC, name: { [own!.id]: "X" } })).toMatchObject(refused);
+    expect(await savePrograms(ADMIN, { institutionId: RLC, grade: { [g3]: "X" } })).toMatchObject(refused);
+    expect(
+      await savePrograms(ADMIN, { institutionId: RLC, newGrade: { [own!.id]: { name: "X", sequence: "1" } } }),
+    ).toMatchObject(refused);
+    const other = { ok: false, error: { code: "area_mismatch" } };
+    expect(await saveAreas(ADMIN, { institutionId: RLC, name: { [home]: "X" } })).toMatchObject(other);
+    expect(
+      await saveTransport(ADMIN, { institutionId: RLC, academicYearId: YEAR, monthly: { [home]: 1 } }),
+    ).toMatchObject(other);
+    expect(await names(RLC)).toEqual(before);
   });
 });
 
@@ -496,7 +486,7 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
   it("each of the eight tables refuses the other institution's year", async () => {
     const at = { institutionId: RLC, academicYearId: YEAR_RZG };
     const g7 = await gradeId("GRADE-7");
-    const [baniyas] = await db().select().from(area).where(eq(area.name, "Baniyas"));
+    const baniyas = await areaId("Baniyas");
     const plan = { ...at, gradeId: g7, admissionType: "new" as const };
     const form = await row(await f.submit());
     const [omar] = await db().select({ id: student.id }).from(student).where(eq(student.admissionNo, "RZ-2023-044"));
@@ -511,7 +501,7 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
       await broken(
         db()
           .insert(transportRate)
-          .values({ ...at, areaId: baniyas.id, monthlyFee: 1 }),
+          .values({ ...at, areaId: baniyas, monthlyFee: 1 }),
       ),
     ).toBe("transport_rate_year_fk");
     expect(

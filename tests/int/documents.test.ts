@@ -16,7 +16,6 @@ import {
   feePlanLine,
   feeType,
   payment,
-  grade,
   institution,
   program,
   student,
@@ -33,7 +32,7 @@ import { saveOfficerDiscount } from "@/lib/workflows/fees";
 import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
 import { saveStudentSection } from "@/lib/workflows/students";
 import { pgError } from "@/lib/workflows/form";
-import { saveAcademicYears, saveGrades, saveInstitution, savePrograms } from "@/lib/workflows/masters";
+import { saveAcademicYears, saveInstitution, savePrograms } from "@/lib/workflows/masters";
 import { setSiblingVerdict } from "@/lib/workflows/review";
 import { activityLog } from "@/lib/db/review";
 import { monthAt } from "@/lib/fees/terms";
@@ -353,7 +352,6 @@ describe("masters changes reach the letters that print them, and only those (the
         phone: rlc.phone?.replace("+971", ""),
         admissionNoFormat: rlc.admissionNoFormat,
         admissionNoStart: rlc.admissionNoStart,
-        programs: [JUNIOR],
         ...over,
       });
     const [lc, global] = [await count(lcLetter), await count(globalLetter)];
@@ -397,13 +395,10 @@ describe("masters changes reach the letters that print them, and only those (the
 
   it("renaming a grade, a program or the year is a new version for the letters that print it", async () => {
     const g7 = await gradeId("GRADE-7");
-    const [{ sequence }] = await db().select().from(grade).where(eq(grade.id, g7));
     const [{ name: progName }] = await db().select().from(program).where(eq(program.id, JUNIOR));
     const [y] = await db().select().from(academicYear).where(eq(academicYear.id, YEAR));
-    const renameGrade = (name: string) =>
-      saveGrades(ADMIN, { programId: JUNIOR, name: { [g7]: name }, sequence: { [g7]: sequence } });
-    const renameProgram = (name: string) =>
-      savePrograms(ADMIN, { name: { [JUNIOR]: name }, runBy: { [JUNIOR]: [RLC] } });
+    const renameGrade = (name: string) => savePrograms(ADMIN, { institutionId: RLC, grade: { [g7]: name } });
+    const renameProgram = (name: string) => savePrograms(ADMIN, { institutionId: RLC, name: { [JUNIOR]: name } });
     const relabel = (label: string) =>
       saveAcademicYears(ADMIN, {
         institutionId: RLC,
@@ -484,7 +479,6 @@ describe("logo and letterhead on the institution record (screen 10, moved here f
       phone: rlc.phone?.replace("+971", ""),
       admissionNoFormat: rlc.admissionNoFormat,
       admissionNoStart: rlc.admissionNoStart,
-      programs: [JUNIOR],
     };
     const [lc, global] = [
       await letters(lcLetter).then((l) => l.length),
@@ -590,7 +584,6 @@ describe("review fixes (code review, 17 Nov)", () => {
           shortCode: "GHST",
           admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
           admissionNoStart: 1,
-          programs: [],
         },
         { logo: png },
       ),

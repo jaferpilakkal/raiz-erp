@@ -86,8 +86,7 @@ select c.plan, i.id, y.id, g.id, 're_registration', now(), y.start_date, y.term_
 from carried c
 join public.institution i on i.short_code = c.inst
 join public.academic_year y on y.institution_id = i.id and y.label = '2025-2026'
-join public.institution_program ip on ip.institution_id = i.id
-join public.grade g on g.program_id = ip.program_id and g.name = c.grade;
+join public.grade g on g.institution_id = i.id and g.name = c.grade;
 
 -- M9: a withdrawn enrolment says why and from when.
 insert into public.enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, status, fee_plan_id,
@@ -98,8 +97,7 @@ select c.id, y.id, i.id, g.program_id, g.id, c.status::public.enrolment_status, 
 from carried c
 join public.institution i on i.short_code = c.inst
 join public.academic_year y on y.institution_id = i.id and y.label = '2025-2026'
-join public.institution_program ip on ip.institution_id = i.id
-join public.grade g on g.program_id = ip.program_id and g.name = c.grade;
+join public.grade g on g.institution_id = i.id and g.name = c.grade;
 
 -- M7: class teachers are names without a login (requirements §5). Fictional, the first from the wireframe's screen 8.
 insert into public.staff_member (institution_id, full_name) values

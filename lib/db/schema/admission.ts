@@ -18,7 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { EVERY_MONTH, type TermMonths } from "../../fees/terms";
 import { userProfile } from "./access";
-import { area, division, feeType, grade, institution, institutionProgram, ownYear, termMonthsInOrder } from "./masters";
+import { area, division, feeType, grade, institution, ownArea, ownGrade, ownYear, termMonthsInOrder } from "./masters";
 
 export const admissionType = pgEnum("admission_type", ["new", "re_registration"]);
 export const applicationStatus = pgEnum("application_status", ["submitted", "needs_info", "approved", "rejected"]);
@@ -59,9 +59,7 @@ export const feePlan = pgTable(
       .notNull()
       .references(() => institution.id),
     academicYearId: uuid("academic_year_id").notNull(),
-    gradeId: uuid("grade_id")
-      .notNull()
-      .references(() => grade.id),
+    gradeId: uuid("grade_id").notNull(),
     admissionType: admissionType("admission_type").notNull(),
     frozenAt: timestamp("frozen_at", { withTimezone: true }),
     /**
@@ -73,10 +71,16 @@ export const feePlan = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     version: integer("version").notNull().default(1),
   },
-  // exists only so an enrolment can name (plan, institution, year) together
   (t) => [
     ownYear("fee_plan", t),
+    foreignKey({
+      name: "fee_plan_grade_fk",
+      columns: [t.gradeId, t.institutionId],
+      foreignColumns: [grade.id, grade.institutionId],
+    }),
+    // let a form name (plan, institution, year) together, and an enrolment its grade as well
     unique("fee_plan_id_institution_year").on(t.id, t.institutionId, t.academicYearId),
+    unique("fee_plan_id_institution_year_grade").on(t.id, t.institutionId, t.academicYearId, t.gradeId),
     check(
       "fee_plan_frozen_year",
       sql`${t.frozenAt} is null or (${t.monthsFrom} is not null and ${termMonthsInOrder(t.termMonths)})`,
@@ -233,9 +237,7 @@ export const enrolment = pgTable(
     gradeId: uuid("grade_id").notNull(),
     status: enrolmentStatus("status").notNull().default("approved"),
     /** Null for enrolments made without a form (carried-over pupils, later promotion). */
-    applicationId: uuid("application_id")
-      .unique()
-      .references((): AnyPgColumn => application.id),
+    applicationId: uuid("application_id").unique(),
     admissionType: admissionType("admission_type"),
     admissionDate: date("admission_date"),
     transportOptIn: boolean("transport_opt_in").notNull().default(false),
@@ -271,21 +273,19 @@ export const enrolment = pgTable(
       foreignColumns: [division.id, division.institutionId, division.academicYearId, division.gradeId],
     }),
     index("enrolment_division").on(t.divisionId),
-    foreignKey({
-      name: "enrolment_institution_program_fk",
-      columns: [t.institutionId, t.programId],
-      foreignColumns: [institutionProgram.institutionId, institutionProgram.programId],
-    }),
-    foreignKey({
-      name: "enrolment_grade_program_fk",
-      columns: [t.gradeId, t.programId],
-      foreignColumns: [grade.id, grade.programId],
-    }),
-    // the enrolment's own plan is for its own institution and year
+    ownGrade("enrolment", t),
+    // the enrolment's own plan is for its own institution, year and grade; checked when the save ends (hand-written:
+    // deferred), since a grade correction moves both (lib/workflows/correct.ts)
     foreignKey({
       name: "enrolment_fee_plan_fk",
-      columns: [t.feePlanId, t.institutionId, t.academicYearId],
-      foreignColumns: [feePlan.id, feePlan.institutionId, feePlan.academicYearId],
+      columns: [t.feePlanId, t.institutionId, t.academicYearId, t.gradeId],
+      foreignColumns: [feePlan.id, feePlan.institutionId, feePlan.academicYearId, feePlan.gradeId],
+    }),
+    // and its form was for the same institution and year
+    foreignKey({
+      name: "enrolment_application_fk",
+      columns: [t.applicationId, t.institutionId, t.academicYearId],
+      foreignColumns: [application.id, application.institutionId, application.academicYearId],
     }),
   ],
 );
@@ -338,9 +338,7 @@ export const application = pgTable(
     curriculum: text("curriculum"),
     medicalInfo: text("medical_info").notNull(),
 
-    areaId: uuid("area_id")
-      .notNull()
-      .references(() => area.id),
+    areaId: uuid("area_id").notNull(),
     villaDetails: text("villa_details").notNull(),
     transportOptIn: boolean("transport_opt_in").notNull(),
     pickupPoint: text("pickup_point"),
@@ -357,9 +355,7 @@ export const application = pgTable(
     siblingVerifiedBy: uuid("sibling_verified_by").references(() => userProfile.userId),
     siblingVerifiedAt: timestamp("sibling_verified_at", { withTimezone: true }),
     /** Created by the first fee, discount or sibling change; until then the plan is the structure itself. */
-    feePlanId: uuid("fee_plan_id")
-      .unique()
-      .references(() => feePlan.id),
+    feePlanId: uuid("fee_plan_id").unique(),
     needsInfoNote: text("needs_info_note"),
     rejectionReason: text("rejection_reason"),
     reviewedBy: uuid("reviewed_by").references(() => userProfile.userId),
@@ -368,16 +364,15 @@ export const application = pgTable(
   },
   (t) => [
     ownYear("application", t),
+    ownGrade("application", t),
+    ownArea("application", t),
+    // an open form's own plan is for its own institution and year
     foreignKey({
-      name: "application_institution_program_fk",
-      columns: [t.institutionId, t.programId],
-      foreignColumns: [institutionProgram.institutionId, institutionProgram.programId],
+      name: "application_fee_plan_fk",
+      columns: [t.feePlanId, t.institutionId, t.academicYearId],
+      foreignColumns: [feePlan.id, feePlan.institutionId, feePlan.academicYearId],
     }),
-    foreignKey({
-      name: "application_grade_program_fk",
-      columns: [t.gradeId, t.programId],
-      foreignColumns: [grade.id, grade.programId],
-    }),
+    unique("application_id_institution_year").on(t.id, t.institutionId, t.academicYearId),
     uniqueIndex("application_open_admission_no")
       .on(t.admissionNo)
       .where(sql`${t.status} in ('submitted', 'needs_info')`),

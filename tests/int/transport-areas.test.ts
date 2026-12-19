@@ -3,11 +3,13 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import { db } from "@/lib/db/client";
-import { enrolment, feePlanLine } from "@/lib/db/schema";
+import { application, area, enrolment, feePlanLine, transportRate } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { approveApplication } from "@/lib/workflows/approve";
 import { correctApplication } from "@/lib/workflows/correct";
-import { areaId, code, fixtures, gradeId, OFFICER, row, view } from "./forms";
+import { saveTransport } from "@/lib/workflows/masters";
+import { areaId, broken, code, fixtures, gradeId, OFFICER, RLC, row, RZG, view, YEAR_RZG } from "./forms";
+import { SUPER } from "./books";
 import { ten } from "@/tests/factories";
 
 // M13 task 1: a frozen plan can hold one transport line per area; both read back and a correction keeps both.
@@ -116,5 +118,26 @@ describe("transport by area (plan M13 decision 1)", () => {
     const stored = (await lines(id)).filter((l) => l.kind === "transport");
     expect(stored.map((l) => l.areaId)).toEqual([wathba]);
     expect((await transportKeys(id)).map((t) => t.slice(0, 2))).toEqual([["transport", "Al Wathba"]]);
+  });
+});
+
+describe("each institution's own areas (ADR-048; A3)", () => {
+  it("an area added at one is not at the other, and a child of the other cannot hold it", async () => {
+    const newArea = { name: `Own area ${Date.now()}`, monthly: 300 };
+    expect(await saveTransport(SUPER, { institutionId: RZG, academicYearId: YEAR_RZG, monthly: {}, newArea })).toEqual({
+      ok: true,
+    });
+    const made = await db().select().from(area).where(eq(area.name, newArea.name));
+    try {
+      expect(made.map((a) => a.institutionId)).toEqual([RZG]);
+      const id = await f.submit(); // Raiz Learning Centre's
+      const hold = (areaId: string) => broken(db().update(application).set({ areaId }).where(eq(application.id, id)));
+      expect(await hold(made[0]!.id)).toBe("application_area_fk");
+      expect(await hold(await areaId("Baniyas", RZG))).toBe("application_area_fk"); // the same name is another area
+      expect(await hold(await areaId("Al Wathba", RLC))).toBe("");
+    } finally {
+      await db().delete(transportRate).where(eq(transportRate.areaId, made[0]!.id));
+      await db().delete(area).where(eq(area.id, made[0]!.id));
+    }
   });
 });

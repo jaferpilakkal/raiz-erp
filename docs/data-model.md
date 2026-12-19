@@ -135,7 +135,8 @@ within a grade and year ("7-a" is "7-A").
   `approved_by`, `approved_at`, `allocated_by`, `allocated_at`, `version`.
   UNIQUE (student_id, academic_year_id), and a child's enrolments never overlap in dates, whichever institution they are
   at (trigger `enrolment_no_overlap`, on the enrolment and on a year whose dates move; a withdrawn one holds its days up
-  to the leaving day: SQL function `enrolment_days`, `s1_years`).
+  to the leaving day: SQL function `enrolment_days`, `s1_years`). A year's days move under an advisory lock that placing
+  a child shares, so two saves at once cannot pass each other.
   FK (division_id, institution_id, academic_year_id, grade_id) → division:
   a student can only sit in a division of their own institution, year and grade. Composite FKs to
   institution_program and grade as above.

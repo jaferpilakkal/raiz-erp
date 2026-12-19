@@ -95,7 +95,12 @@ $$;--> statement-breakpoint
 -- A child's enrolments never overlap, at one institution or two: nobody is billed twice for the same months.
 CREATE FUNCTION public.enrolment_no_overlap() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
-  IF TG_TABLE_NAME = 'enrolment' THEN
+  -- A year's days move alone: while they do, no other year's move and no child is placed, at any institution. The
+  -- check below starts once the lock is there, so it reads what the others have saved.
+  IF TG_TABLE_NAME = 'academic_year' THEN
+    PERFORM pg_advisory_xact_lock(hashtext('enrolment_days'));
+  ELSE
+    PERFORM pg_advisory_xact_lock_shared(hashtext('enrolment_days'));
     PERFORM 1 FROM student WHERE id = NEW.student_id FOR NO KEY UPDATE; -- one at a time for each child
   END IF;
   IF EXISTS (

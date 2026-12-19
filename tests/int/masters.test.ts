@@ -615,6 +615,61 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
     await expect(back).rejects.toThrow(Undo);
   });
 
+  it("nor when two saves that are each fine alone meet (Codex, PR #288)", async () => {
+    type Write = Parameters<typeof withActor>[2];
+    // `second` is checked while `first` has passed its own check and is not saved yet: the rule that refuses it
+    const meet = async (first: Write, second: Write) => {
+      let refused!: Promise<string>;
+      await withActor(ADMIN, "test", async (tx) => {
+        await first(tx);
+        await tx.execute(sql`set constraints all immediate`);
+        let checked = false;
+        refused = broken(
+          withActor(ADMIN, "test", async (other) => {
+            await second(other);
+            await other.execute(sql`set constraints all immediate`);
+          }),
+        ).finally(() => (checked = true));
+        const waiting = async () =>
+          (
+            await tx.execute<{ n: number }>(
+              sql`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted`,
+            )
+          )[0].n > 0;
+        while (!checked && !(await waiting())) await new Promise((r) => setTimeout(r, 20));
+      });
+      return refused;
+    };
+    const [a, b] = [await place("YRF"), await place("YRG")];
+    const until = await yearAt(a, { startDate: "2027-04-01", endDate: "2027-12-31" });
+    const from = await yearAt(b, { startDate: "2028-02-01", endDate: "2028-12-31" });
+    const studentOf = async (id: string) =>
+      (await db().select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id)))[0].id;
+    const child = await studentOf(await pupil(a, undefined, until));
+    const there = await pupil(b, undefined, from);
+    const spare = await studentOf(there);
+    const ends =
+      (endDate: string): Write =>
+      (tx) =>
+        tx.update(academicYear).set({ endDate }).where(eq(academicYear.id, until));
+    // the child is placed in the second year while the first one's last day moves into it
+    expect(
+      await meet(
+        (tx) => tx.update(enrolment).set({ studentId: child }).where(eq(enrolment.id, there)),
+        ends("2028-02-10"),
+      ),
+    ).toBe("enrolment_no_overlap");
+    await withActor(ADMIN, "test", (tx) => tx.delete(student).where(eq(student.id, spare)));
+    // two institutions move their years towards each other
+    expect(
+      await meet(
+        (tx) => tx.update(academicYear).set({ startDate: "2028-01-10" }).where(eq(academicYear.id, from)),
+        ends("2028-01-20"),
+      ),
+    ).toBe("enrolment_no_overlap");
+    expect(await yearsAt(a)).toMatchObject([{ to: "2027-12-31" }]);
+  });
+
   it("a withdrawn child holds the days up to the leaving day, and none when they left before the year began", async () => {
     const days = async (status: string, on: string | null) =>
       (

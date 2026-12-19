@@ -1,8 +1,8 @@
 import "./setup";
-import { eq, sql } from "drizzle-orm";
+import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
-import { document, enrolment, payment, refund, refundRequest, termEntry } from "@/lib/db/schema";
+import { document, enrolment, institution, payment, refund, refundRequest, termEntry } from "@/lib/db/schema";
 import { broken } from "./forms";
 
 // M14 task 1: refund's own guards and the new term_entry / document keys, written straight at the database.
@@ -163,6 +163,7 @@ describe("refund_request (the owner's changes of 8 Dec 2026)", () => {
         .values({
           enrolmentId: enr.id,
           institutionId: enr.institutionId,
+          academicYearId: enr.academicYearId,
           term: 3,
           amount: 100,
           reason: "Paid twice",
@@ -177,9 +178,10 @@ describe("refund_request (the owner's changes of 8 Dec 2026)", () => {
     expect(await ask({ term: 4 })).toBe("refund_request_term");
     expect(await ask({ amount: 0 })).toBe("refund_request_amount");
     expect(await ask({ reason: " " })).toBe("refund_request_reason");
-    expect(await ask({ enrolmentId: "00000000-0000-4000-8000-000000000000" })).toBe(
-      "refund_request_enrolment_id_enrolment_id_fk",
-    );
+    expect(await ask({ enrolmentId: "00000000-0000-4000-8000-000000000000" })).toBe("refund_request_enrolment_fk");
+    // another institution than the child's
+    const [elsewhere] = await db().select().from(institution).where(ne(institution.id, enr.institutionId)).limit(1);
+    expect(await ask({ institutionId: elsewhere!.id })).toBe("refund_request_enrolment_fk");
 
     const r = await insertRefund();
     const by = { decidedBy: ADMIN, decidedAt: new Date() };
@@ -204,6 +206,7 @@ describe("refund_request (the owner's changes of 8 Dec 2026)", () => {
       await ask({
         enrolmentId: other.id,
         institutionId: other.institutionId,
+        academicYearId: other.academicYearId,
         status: "approved",
         ...by,
         refundId: r.id,
@@ -211,22 +214,33 @@ describe("refund_request (the owner's changes of 8 Dec 2026)", () => {
     ).toBe("refund_request_refund_fk");
   });
 
-  it("is audited when asked and when decided, and the Data API roles hold nothing and read nothing", async () => {
+  it("is audited when asked and when decided, once, and the Data API roles hold nothing and read nothing", async () => {
     const [q] = await db()
       .insert(refundRequest)
       .values({
         enrolmentId: enr.id,
         institutionId: enr.institutionId,
+        academicYearId: enr.academicYearId,
         term: 2,
         amount: 5,
         reason: "Paid twice",
         requestedBy: ADMIN,
       })
       .returning();
-    await db()
-      .update(refundRequest)
-      .set({ status: "declined", decidedBy: ADMIN, decidedAt: new Date(), declineReason: "Carry it instead" })
-      .where(eq(refundRequest.id, q.id));
+    const set = (v: Partial<typeof refundRequest.$inferInsert>) =>
+      db().update(refundRequest).set(v).where(eq(refundRequest.id, q.id));
+    const declined = {
+      status: "declined" as const,
+      decidedBy: ADMIN,
+      decidedAt: new Date(),
+      declineReason: "Carry it",
+    };
+    const once = "decided once";
+    expect(await refused(set({ ...declined, amount: 6 }))).toContain(once); // what was asked never changes
+    await set(declined);
+    const pending = { status: "pending" as const, decidedBy: null, decidedAt: null, declineReason: null };
+    expect(await refused(set(pending))).toContain(once); // not back to pending
+    expect(await refused(set({ declineReason: "Another reason" }))).toContain(once);
     const logs = await db().execute<{ action: string }>(
       sql`select action from change_log where table_name = 'refund_request' and row_id = ${q.id} order by id`,
     );

@@ -263,6 +263,7 @@ export async function requestRefund(actor: AuthUser, input: RefundRequestInput):
       .values({
         enrolmentId: e.id,
         institutionId: e.institutionId,
+        academicYearId: e.academicYearId,
         term: input.term,
         amount: input.amount,
         reason: input.reason,

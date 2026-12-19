@@ -133,8 +133,8 @@ beforeAll(async () => {
     await paid(tx, "D", 5, "pos", "2027-10-20", [[3, 2100]]);
     // E (Raiz Global) paid 300 in cash before the year starts: it lands in the "Before Apr" column
     await paid(tx, "E", 6, "cash", "2027-03-15", [[1, 300]]);
-    await tx.execute(sql`insert into refund_request (enrolment_id, institution_id, term, amount, reason, requested_by)
-      select id, institution_id, 3, 60, 'Fictional', ${ADMIN_ID} from enrolment where id = ${ids.D!}`);
+    await tx.execute(sql`insert into refund_request (enrolment_id, institution_id, academic_year_id, term, amount, reason, requested_by)
+      select id, institution_id, academic_year_id, 3, 60, 'Fictional', ${ADMIN_ID} from enrolment where id = ${ids.D!}`);
     const [r] = await tx.execute<{ id: string }>(sql`
       insert into refund (enrolment_id, institution_id, academic_year_id, term, amount, refunded_on, mode, reference, reason,
         credit_note_no, before_vat_fils, vat_fils, created_by, created_at)

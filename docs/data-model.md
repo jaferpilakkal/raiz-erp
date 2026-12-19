@@ -622,14 +622,16 @@ Three additive changes, each with a default that leaves every existing row's fig
 
 ## 12. The owner's changes of 8 Dec 2026 (ADR-041; plan `docs/plans/changes-8dec.md`)
 **New tables** (each audited, RLS on with no policies, as every table):
-- **refund_request** (PR 2): `id`, `enrolment_id` → enrolment, `institution_id`, `term` smallint 1–3, `amount`
+- **refund_request** (PR 2): `id`, (`enrolment_id`, `institution_id`, `academic_year_id`) → enrolment, `term` smallint 1–3, `amount`
   integer > 0 (whole dirhams), `reason` text not blank, `requested_by`, `requested_at`, `status` enum
   `refund_request_status` (`pending`, `approved`, `declined`), `decided_by`, `decided_at`, `decline_reason`,
   `refund_id` → refund. Checks: approved ⇒ `refund_id`, `decided_by`, `decided_at` set; declined ⇒
   `decline_reason` not blank and no refund; pending ⇒ none of the decision columns. A partial unique index allows one
   pending request per (`enrolment_id`, `term`). Not a money record: it changes state once, through
   `approveRefundRequest` or `declineRefundRequest`; the refund it leads to is the ordinary insert-only `refund`.
-  As built (migration `20261209104805_refund_requests`): `institution_id` → institution; `requested_by` and
+  Since `s1_refund_request` (stage 1, PR 8) the institution and the year are the enrolment's own, by that key, and a trigger
+  (`refund_request_decided_once`) allows one change: pending → approved or declined, with nothing that was asked changed.
+  As built (migration `20261209104805_refund_requests`): `requested_by` and
   `decided_by` → user_profile; (`refund_id`, `enrolment_id`) → refund (`id`, `enrolment_id`), so a request names
   only a refund of its own student; an index on (`institution_id`, `status`) for the Refund requests page; the
   checks are `refund_request_term`, `_amount`, `_reason`, `_decision`, the index `refund_request_one_pending`.

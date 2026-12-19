@@ -15,7 +15,8 @@ import { billedMonths, joinTicks } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
 import type { DiscountInput, FeeLinesInput } from "@/lib/validators/collection";
 
-export type FeeSaveCode = "out_of_scope" | "not_frozen" | "stale" | "invalid" | "reason_needed" | "area_in_plan";
+export type FeeSaveCode =
+  "out_of_scope" | "completed" | "not_frozen" | "stale" | "invalid" | "reason_needed" | "area_in_plan";
 /** `changed: false` is a save that changed nothing: no version, no note. */
 type Refusal = { ok: false; code: FeeSaveCode };
 export type FeeSaveResult = { ok: true; version: number; changed: boolean } | Refusal;
@@ -29,6 +30,7 @@ async function open(tx: Tx, actor: AuthUser, input: { enrolmentId: string; versi
   const [e] = await tx
     .select({
       id: enrolment.id,
+      status: enrolment.status,
       institutionId: enrolment.institutionId,
       academicYearId: enrolment.academicYearId,
       gradeId: enrolment.gradeId,
@@ -38,6 +40,7 @@ async function open(tx: Tx, actor: AuthUser, input: { enrolmentId: string; versi
     .where(and(scope, eq(enrolment.id, input.enrolmentId)))
     .for("update");
   if (!e || !authorize(actor, "fee.adjust", { institutionId: e.institutionId }).ok) return refuse("out_of_scope");
+  if (e.status === "completed") return refuse("completed"); // a finished year's fees stay; its debts are still collected
   const [fp] = await tx
     .select({ frozenAt: feePlan.frozenAt, version: feePlan.version })
     .from(feePlan)
@@ -57,7 +60,7 @@ async function open(tx: Tx, actor: AuthUser, input: { enrolmentId: string; versi
 }
 
 /** The reason is needed once the student has a payment that is not cancelled (decision 6). */
-async function needsReason(tx: Tx, enrolmentId: string) {
+export async function needsReason(tx: Tx, enrolmentId: string) {
   const [p] = await tx
     .select({ id: payment.id })
     .from(payment)
@@ -67,6 +70,21 @@ async function needsReason(tx: Tx, enrolmentId: string) {
 }
 
 type Opened = Exclude<Awaited<ReturnType<typeof open>>, Refusal>;
+
+/** A change of a frozen plan in words, with its reason: F2's activity. `version` is the plan's version the change made. */
+export async function noteFeeChange(
+  tx: Tx,
+  actorId: string,
+  n: { enrolmentId: string; version: number; summary: string; reason: string | null },
+) {
+  await tx.insert(feeChangeNote).values({
+    enrolmentId: n.enrolmentId,
+    feePlanVersion: n.version,
+    summary: n.summary || "fees changed",
+    note: n.reason || null,
+    createdBy: actorId,
+  });
+}
 
 /**
  * Version + 1, the note and the letter: the end of every change to a frozen plan (F2's saves, a withdrawal). The caller
@@ -84,13 +102,7 @@ export async function recordPlanChange(
     .set({ version: sql`${feePlan.version} + 1` })
     .where(eq(feePlan.id, e.feePlanId))
     .returning({ version: feePlan.version });
-  await tx.insert(feeChangeNote).values({
-    enrolmentId: e.id,
-    feePlanVersion: version,
-    summary: summary || "fees changed",
-    note: reason || null,
-    createdBy: actorId,
-  });
+  await noteFeeChange(tx, actorId, { enrolmentId: e.id, version, summary, reason });
   await refreshDocuments(tx, e.id); // decision 8: before the first payment this re-prices the letter, after it the letter keeps its fees
   return version;
 }

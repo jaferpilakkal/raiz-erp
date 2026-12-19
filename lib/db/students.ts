@@ -5,6 +5,7 @@ import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { escapeLike, LIST_CAP } from "./applications";
+import { leftBalance } from "./collection";
 import { engineDiscount, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { db } from "./client";
 import { latestDocument } from "./documents";
@@ -228,10 +229,11 @@ export async function studentRecord(enrolmentId: string) {
     .where(eq(enrolment.id, enrolmentId));
   if (!r) return null;
   const { e, s } = r;
-  const [guardians, idCard, otCard] = await Promise.all([
+  const [guardians, idCard, otCard, balance] = await Promise.all([
     db().select().from(guardian).where(eq(guardian.studentId, s.id)),
     latestDocument(db(), e.id, "id_card"),
     latestDocument(db(), e.id, "ot_card"),
+    e.status === "withdrawn" ? leftBalance(e.id) : null,
   ]);
   const parent = (relation: "father" | "mother") => {
     const g = guardians.find((x) => x.relation === relation);
@@ -269,6 +271,8 @@ export async function studentRecord(enrolmentId: string) {
   } as RecordData;
   return {
     record,
+    /** Withdrawn: what is still owed (above 0) or due back (below 0). */
+    balance,
     enrolment: {
       id: e.id,
       version: e.version,

@@ -6,11 +6,14 @@ import { aisha, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
+import { refundRequests } from "@/lib/db/refund-requests";
 import { division, enrolment, feeChangeNote, feePlan, feePlanLine, institution, student } from "@/lib/db/schema";
+import { studentRecord } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
-import { collectInput } from "@/lib/validators/collection";
+import { collectInput, refundRequestInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
+import { requestRefund } from "@/lib/workflows/collection/money";
 import { changeStatus } from "@/lib/workflows/students";
 import { areaId, gradeId, JUNIOR, RLC, YEAR } from "./forms";
 import { assertMoneyHeld, clearNumbers } from "./money";
@@ -144,6 +147,7 @@ afterAll(async () => {
         xs.map((x) => sql`${x}::uuid`),
         sql`, `,
       )})`;
+    await tx.execute(sql`delete from refund_request where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from term_entry where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from document where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from payment where enrolment_id in (${ids})`);
@@ -235,6 +239,28 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
     const f = (await studentFees(COLLECTOR, id, "2027-12-20"))!;
     expect([f.terms[2]!.total, f.terms[2]!.paid > 0, f.terms[2]!.state]).toEqual([0, true, "Overpaid"]);
     await assertMoneyHeld(id);
+  });
+
+  it("the record says what is still owed or due back, and a refund request waiting for the child says it too (gap 8)", async () => {
+    const balance = async (id: string) => (await studentRecord(id))!.balance;
+    const owes = await pupil("W8");
+    expect(await balance(owes)).toBeNull(); // not withdrawn: nothing to settle
+    expect(await pay(owes, 1000, "2027-04-10")).toMatchObject({ ok: true });
+    expect(await withdraw(owes, "2027-11-15")).toEqual({ ok: true });
+    const charged = (await studentFees(COLLECTOR, owes, TODAY))!.terms.reduce((n, t) => n + t.total, 0);
+    expect(await balance(owes)).toBe(charged - 1000);
+
+    const paidAll = await pupil("W9");
+    expect(await pay(paidAll, 9655, "2027-04-10")).toMatchObject({ ok: true }); // the whole year
+    expect(await withdraw(paidAll, "2027-11-15")).toEqual({ ok: true });
+    expect(await balance(paidAll)).toBe(charged - 9655);
+    const ask = { enrolmentId: paidAll, term: 3, amount: 100, reason: "Family moved abroad" };
+    expect(await requestRefund(COLLECTOR, refundRequestInput.parse(ask))).toMatchObject({ ok: true });
+    const approver: AuthUser = { ...COLLECTOR, ...rolesFor("accountant", [RLC]) };
+    expect((await refundRequests(approver))!.find((r) => r.enrolmentId === paidAll)).toMatchObject({
+      status: "pending", // not declined by itself
+      left: { on: "2027-11-15", dueBack: 9655 - charged },
+    });
   });
 
   it("Completed changes no row, no version and no note", async () => {

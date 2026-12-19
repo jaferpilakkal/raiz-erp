@@ -1,10 +1,42 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
+import postgres from "postgres";
+import { clearNumbers, confirmFromList, RUN, savePayment, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Owner decision, 23 Nov 2026 ("Option A", ADR-023): an approved student's grade is corrected behind "Officer
 // confirms"' switch on screen 5; the new fees are shown before saving, and an Enrolled student goes back to screen 8's
 // "Approved, no division yet" under the new grade.
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+const RLC = "22222222-2222-4222-8222-222222222222"; // the seed's Raiz Learning Centre
+const sql = postgres(process.env.DATABASE_URL!);
+let trn: string | null = null;
+
+test.beforeAll(async () => {
+  [{ trn }] = await sql<{ trn: string | null }[]>`select trn from institution where id = ${RLC}`;
+  await sql`update institution set trn = '100000000000003' where id = ${RLC}`; // fictional: a receipt needs one
+});
+
+test.afterAll(async () => {
+  // money and mail rows are insert-only by trigger: this run's own go with triggers off
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    const ids = (
+      await tx`select e.id from enrolment e join student s on s.id = e.student_id
+        where s.full_name like ${`E2E ${RUN} Correct %`}`
+    ).map((r) => r.id as string);
+    if (ids.length) {
+      const docs = tx`select id from document where enrolment_id in ${tx(ids)} and payment_id is not null`;
+      await tx`delete from email_send where document_id in (${docs})`;
+      await tx`delete from document_print where document_id in (${docs})`;
+      await tx`delete from document where enrolment_id in ${tx(ids)} and payment_id is not null`;
+      await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
+      await tx`delete from payment where enrolment_id in ${tx(ids)}`;
+    }
+    await clearNumbers(tx, RLC);
+  });
+  await sql`update institution set trn = ${trn} where id = ${RLC}`;
+  await sql.end();
+});
 
 test("an officer corrects an Enrolled student's grade: checks the new fees, and the student waits for a division", async ({
   page,
@@ -63,7 +95,9 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  // ticked, but the fees move before the Save (a one-time fee added on F2 by the super admin): a fresh preview, unticked
+  // ticked, but the fees move before the Save (a one-time fee added on F2 by the super admin, who takes a payment too):
+  // a fresh preview, unticked, which now asks for the reason
+  await expect(check.getByLabel("Reason")).toHaveCount(0);
   const tick = check.getByLabel("I have checked the new fees");
   await tick.check();
   const other = await (await browser.newContext()).newPage();
@@ -78,12 +112,21 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   const lines = other.getByTestId("fee-lines");
   await lines.getByRole("button", { name: "Save" }).click();
   await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
+  await other.goto(`${new URL(other.url()).pathname}/collect`);
+  await other.getByLabel("Amount (AED)").fill("100");
+  await other.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+  await savePayment(other);
+  await expect(other.getByRole("dialog", { name: "Payment saved" })).toBeVisible();
   await other.context().close();
   await confirm.getByRole("button", { name: "Save" }).click();
   await expect(confirm.getByRole("alert")).toContainText("changed since you saw them");
   await expect(tick).not.toBeChecked();
 
   await tick.check();
+  await confirm.getByRole("button", { name: "Save" }).click();
+  await expect(confirm.getByRole("alert")).toContainText("Give a reason");
+  await tick.check();
+  await check.getByLabel("Reason").fill("Placed in Grade 7 after the test");
   await confirm.getByRole("button", { name: "Save" }).click();
   await expect(confirm.getByRole("status")).toContainText("back in Approved, no division yet");
   await expect(confirm.getByTestId("officer-confirms")).toContainText("Grade 7");

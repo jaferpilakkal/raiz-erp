@@ -49,7 +49,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { EmptyList } from "@/components/ui/empty-state";
-import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
+import { formatAdmissionType, formatClass, formatGrade, formatMoney, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PrintButton } from "@/components/PrintButton";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -384,6 +384,13 @@ async function Opened({
       {canChange && (
         <div id="change-status" className="scroll-mt-4 md:max-w-lg">
           <Box title="Change status" testId="change-status">
+            {o.balance !== null && (
+              <p className="mb-3 text-sm font-semibold" data-testid="left-balance">
+                {o.balance === 0
+                  ? "Nothing is owed or due back."
+                  : `${formatMoney(Math.abs(o.balance))} ${o.balance > 0 ? "is still owed." : "is due back."}`}
+              </p>
+            )}
             {choices.length ? (
               <ActionForm action={changeStatusAction} submit="Update status" primary>
                 <input type="hidden" name="id" value={id} />

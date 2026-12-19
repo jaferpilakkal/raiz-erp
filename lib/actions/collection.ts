@@ -74,6 +74,7 @@ export async function collectAction(_prev: unknown, form: FormData): Promise<Col
 
 const FEE_MESSAGE: Record<FeeSaveCode, string> = {
   out_of_scope: "This student is not available to you.",
+  completed: "This student's year is completed, so its fees stay as they are.",
   not_frozen: "This student's fees are not final yet. Approve the form first.",
   stale: "Someone changed these fees since you opened them. Reload the page to see their changes.",
   invalid: "Please check the highlighted fields.",

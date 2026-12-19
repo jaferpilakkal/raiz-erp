@@ -30,6 +30,8 @@ export const correctInput = z
     admissionDate: day,
     checked: z.literal("on").optional(),
     fees: z.string().min(1).max(8000).optional(),
+    /** Asked for with the new fees once payments have started, as F2 does. */
+    reason: z.string().trim().max(300, "Keep the reason under 300 characters").optional(),
   })
   .transform(({ checked, fees, ...d }) => ({ ...d, seen: checked === "on" && fees ? fees : null }));
 export type CorrectInput = z.output<typeof correctInput>;

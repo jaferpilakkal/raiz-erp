@@ -6,28 +6,34 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
+import { noteLines } from "@/lib/db/collection";
 import { divisionScreen } from "@/lib/db/divisions";
 import {
   discount,
   division,
   document,
   enrolment,
+  feeChangeNote,
   feePlan,
   feePlanLine,
   feeType,
   feeTypeAmount,
   grade,
+  institution,
+  payment,
+  termEntry,
   unlockEvent,
 } from "@/lib/db/schema";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { withActor } from "@/lib/db/with-actor";
-import { discountInput } from "@/lib/validators/collection";
+import { collectInput, discountInput } from "@/lib/validators/collection";
 import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
 import type { CorrectPreview } from "@/lib/workflows/correct";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
+import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
 import { feeLinesInput } from "@/lib/validators/collection";
 import { saveFees } from "@/lib/workflows/fees";
@@ -75,9 +81,15 @@ const f = fixtures(TAG);
 const divisions: string[] = [];
 const testFeeTypes: string[] = [];
 let earlierUnlocks: string[] = [];
+const paidFor: string[] = [];
+let trn: string | null = null;
 let G6: string, G7: string, G8: string, KG1: string;
 beforeAll(async () => {
   [G6, G7, G8, KG1] = await Promise.all(["GRADE-6", "GRADE-7", "GRADE-8", "KG-1"].map((g) => gradeId(g)));
+  trn = (await db().select({ t: institution.trn }).from(institution).where(eq(institution.id, RLC)))[0]!.t;
+  await withActor(OFFICER, "test", (tx) =>
+    tx.update(institution).set({ trn: "100000000000003" }).where(eq(institution.id, RLC)),
+  ); // fictional: a receipt needs one
   earlierUnlocks = (await db().select({ id: unlockEvent.id }).from(unlockEvent)).map((e) => e.id);
 });
 afterAll(async () => {
@@ -85,7 +97,13 @@ afterAll(async () => {
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlierUnlocks));
+    if (paidFor.length) {
+      await tx.delete(termEntry).where(inArray(termEntry.enrolmentId, paidFor)); // money rows are kept too
+      await tx.delete(document).where(inArray(document.enrolmentId, paidFor));
+      await tx.delete(payment).where(inArray(payment.enrolmentId, paidFor));
+    }
   });
+  await withActor(OFFICER, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RLC)));
   await f.cleanup();
   await clearNumbers(RLC); // receipts took numbers
   if (testFeeTypes.length) {
@@ -389,6 +407,53 @@ describe("a line only the corrected grade has (plan M13, decision 11)", () => {
     expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
     expect(await line(id, `Club ${TAG} fee`)).toMatchObject({ months: ten(0b1111100000), annual: 500 });
     expect(await line(id, `Kit ${TAG} fee`)).toMatchObject({ term: 2, annual: 80 });
+  });
+});
+
+describe("what a correction leaves on F2's activity (stage 1, PR 8; DR-26)", () => {
+  const notesOf = (enrolmentId: string) =>
+    db().select().from(feeChangeNote).where(eq(feeChangeNote.enrolmentId, enrolmentId));
+
+  it("before a payment it needs no reason, and what moved is written there", async () => {
+    const id = await approved();
+    const before = await state(id);
+    const { preview, second } = await correct(id, { gradeId: G6 });
+    expect([preview.reason, second]).toEqual([false, { ok: true }]);
+    const notes = await notesOf(before.e.id);
+    expect(notes).toMatchObject([{ feePlanVersion: before.p.version + 1, note: null, createdBy: OFFICER }]);
+    expect(noteLines(notes[0]!)).toMatchObject({ title: "Corrected grade" });
+    expect(notes[0]!.summary).toMatch(/ · Term 1 [\d,]+ → [\d,]+/);
+  });
+
+  it("once payments have started the new fees are saved only with a reason, which is written there", async () => {
+    const id = await approved();
+    const e = await enrolmentOf(id);
+    paidFor.push(e.id);
+    const received = { mode: "pos", reference: "POS-1", receivedOn: "2027-04-10" };
+    const paid = collectInput.parse({ enrolmentId: e.id, amount: 1000, ...received });
+    const now = new Date("2027-04-10T10:00:00+04:00");
+    expect(await collectPayment(COLLECTOR, paid, "2027-04-10", now)).toMatchObject({ ok: true });
+
+    const before = await state(id);
+    const over = { gradeId: G6, admissionType: "re_registration" };
+    const { preview, second } = await correct(id, over);
+    expect(preview.reason).toBe(true);
+    const message = "Give a reason: payments have started.";
+    expect(second).toMatchObject({
+      ok: false,
+      error: { code: "reason_needed", fields: { reason: message }, preview: { fees: preview.fees, reason: true } },
+    });
+    expect(await state(id)).toEqual(before);
+    expect(await notesOf(e.id)).toEqual([]);
+
+    const reason = "Placed in Grade 6 after the test";
+    const saved = { ...(await form(id, over)), checked: "on", fees: preview.fees, reason };
+    expect(await correctAction(id, fd(saved))).toEqual({ ok: true });
+    const [note] = await notesOf(e.id);
+    expect(note).toMatchObject({ feePlanVersion: before.p.version + 1, note: reason });
+    const shown = noteLines(note!);
+    expect(shown.title).toBe("Corrected grade, admission type");
+    expect(shown.notes).toContain(`reason: ${reason}`);
   });
 });
 

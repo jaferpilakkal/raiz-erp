@@ -434,6 +434,23 @@ describe("sibling search across all institutions, minimal fields (data-model §8
     expect((await getReview(h))!.sibling).toBeNull();
   });
 
+  it("a child is never its own sibling, by its number or by its name and birth date (stage 1, PR 8; DR-50)", async () => {
+    const verdict = (id: string, no: string) =>
+      setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: no });
+    const aisha = await submit({ admissionType: "re_registration", studentName: "Aisha Rahman", dob: "2014-05-14" });
+    expect(code(await verdict(aisha, AISHA))).toBe("sibling_is_self");
+    const leo = await submit({ admissionType: "re_registration", claimedAdmissionNo: LEO });
+    expect(code(await confirm(leo, LEO))).toBe("ok");
+    expect(code(await verdict(leo, LEO))).toBe("sibling_is_self");
+    // the other way round: the number of the sibling already chosen is not this child's
+    const younger = await submit({ siblingClaimed: "yes", siblingClaimText: "Aisha, GRADE-7" });
+    expect(code(await verdict(younger, AISHA))).toBe("ok");
+    expect(await confirm(younger, AISHA)).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { admissionNo: expect.stringContaining("brother or sister") } },
+    });
+  });
+
   it("not eligible needs no sibling", async () => {
     const t = await submit({ siblingClaimed: "yes", siblingClaimText: "Someone" });
     expect(code(await setSiblingVerdict(OFFICER, t, { verdict: "not_eligible", siblingAdmissionNo: null }))).toBe("ok");

@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).
+- **Branch**: `claude/s1-fees`, from `claude/s1-numbers`.
+- **Built**: migration `s1_refund_request`: a refund request belongs to its child's institution and year by a key, and the
+  database lets it be decided once. A grade, type or date corrected on screen 5 after a payment asks for a reason with the new
+  fees, and F2's activity says what the correction changed, with or without a payment. Screen 12's Change status says what a
+  withdrawn child still owes or is due back; a refund request waiting for such a child says when the child left and what is
+  due back now. F2's fee lines and discounts refuse a Completed year. A child is never its own sibling.
+- **Data**: each refund request gets its enrolment's year; nothing else changes.
+- **Tests**: `refund-schema.test.ts`, `refund.test.ts` (two approvals at once), `correct.test.ts` and `correct.spec.ts`,
+  `withdrawal.test.ts`, `fee-lines.test.ts`, `review.test.ts`.
+
 ### Stage 1, PR 7: receipt and credit-note numbers, branch `claude/s1-numbers` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 7 (tasks 7.1 to 7.4; line A6; DR-23, 24, 46, 51).
 - **Branch**: `claude/s1-numbers`, from `claude/s1-documents`.

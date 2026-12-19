@@ -333,7 +333,7 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
   });
 
   it("a receipt is in the series of the year the money is received in, whichever year it is for (A6)", async () => {
-    const id = await pupil("W"); // a child of 2027–2028
+    const id = await pupil("Z"); // a child of 2027–2028
     const dates = { label: "2028-2029", startDate: "2028-04-01", endDate: "2029-03-31" };
     const [next] = await withActor(ADMIN_ID, "test", (tx) =>
       tx

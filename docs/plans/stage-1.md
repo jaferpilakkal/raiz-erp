@@ -139,7 +139,8 @@ Not tasks of their own, but none is merged without them (`docs/standards.md` §5
 ## The pull requests
 
 ### PR 1 · The database protects its records (`claude/s1-guards`)
-Migration `s1_guards`. **Test data:** old values in `user_profile.role` are emptied (it is no longer read); no other row changes.
+Migration `s1_guards`. **Test data:** leftover roles go: in `user_profile.role` every value but `super_admin` is emptied (that one is what
+makes a super admin and stays), and a `staff_access` row that says `super_admin`, which gives nothing, is deleted. No other row changes.
 
 - [ ] **1.1 No table of records can be emptied at once** (DR-37). A TRUNCATE guard on `change_log`, `unlock_event`, `email_send`,
   `document`, `salary_advance`, `salary_adjustment`, `staff_salary`, `staff_salary_allowance`, `appraisal`, `book_account`,
@@ -147,8 +148,9 @@ Migration `s1_guards`. **Test data:** old values in `user_profile.role` are empt
 - [ ] **1.2 The yearly purge deletes only what it may** (DR-37). The exception in the triggers looks at the row: its form must be gone.
   Files: `lib/workflows/retention.ts`, the migration. Test: `tests/int/retention.test.ts`, the purge still works; an approved
   student's log rows are refused under the same exception.
-- [ ] **1.3 Leftover roles** (DR-52). Old values emptied; a CHECK on both role columns. Files: `lib/db/schema/access.ts`.
-  Test: `tests/int/settings-roles.test.ts`, both wrong values refused.
+- [ ] **1.3 Leftover roles** (DR-52). Emptied as above; a CHECK on each column: `user_profile.role` is `super_admin` or empty,
+  `staff_access.role` never `super_admin`. Files: `lib/db/schema/access.ts`. Test: `tests/int/settings-roles.test.ts`, both wrong
+  values refused; a super admin still signs in after the migration, with every right as before.
 - [ ] **1.4 Nothing is deleted along with something else** (DR-53). No cascade from a student to guardians or from an institution to
   its accounts, lists, settings and holidays; a DELETE guard on `book_account`; HR's "who" columns without a foreign key. Files:
   `lib/db/schema/admission.ts`, `lib/db/schema/books.ts`, `lib/db/schema/hr.ts`, `scripts/ops/wipe-test-data.ts`. Test:

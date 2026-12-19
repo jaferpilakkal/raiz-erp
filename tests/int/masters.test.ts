@@ -420,6 +420,27 @@ describe("institutions, programs, grades and years", () => {
     expect(await suggestAdmissionNo(YEAR, RLC)).toMatch(/^RZ-2027-\d{3}$/);
   });
 
+  it("two institutions saving one admission number format at once: exactly one succeeds (the rows are locked first)", async () => {
+    const both = await db()
+      .select()
+      .from(institution)
+      .where(inArray(institution.id, [RLC, RZG]));
+    const save = (o: (typeof both)[number], admissionNoFormat: string) =>
+      saveInstitution(ADMIN, {
+        id: o.id,
+        name: o.name,
+        shortCode: o.shortCode,
+        tradeLicenceNo: o.tradeLicenceNo,
+        address: o.address,
+        phone: o.phone?.replace("+971", ""),
+        admissionNoFormat,
+        admissionNoStart: o.admissionNoStart,
+      });
+    const results = await Promise.all(both.map((o) => save(o, "QQ-{YYYY}-{NNN}")));
+    expect(results.map((r) => (r.ok ? "ok" : r.error.code)).sort()).toEqual(["format_taken", "ok"]);
+    for (const o of both) expect(await save(o, o.admissionNoFormat)).toEqual({ ok: true }); // back as they were
+  });
+
   it("each save writes change_log rows with the actor and reason 'unlock'", async () => {
     const stamp = Date.now() % 100000;
     const before = await lastLogId();

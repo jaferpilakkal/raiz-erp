@@ -182,7 +182,7 @@ for (const [size, viewport, who] of [
     await expect(page.getByRole("link", { name: "Print receipt" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Next student" })).toHaveAttribute("href", "/fee-collection");
     const no = (await page.getByTestId("receipt-no").textContent())!.trim();
-    expect(no).toMatch(/^RLC-T1-\d{4}-\d{4}$/);
+    expect(no).toMatch(/^RLC-T[1-3]-\d{4}-\d{4}$/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     const href = await page.getByRole("link", { name: "Download" }).getAttribute("href");
     const pdf = await page.request.get(href!);

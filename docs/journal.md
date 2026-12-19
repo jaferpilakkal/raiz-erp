@@ -28,6 +28,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: where Raiz Global holds the other's format, it becomes `RZG-{YYYY}-{NNN}`, as drawn. Numbers given stay.
 - **Tests**: a new letterhead and a changed name leave the other institution's letter and a finished year's at their version
   (`documents.test.ts`); the same format refused with the other's name, each counting its own series (`masters.test.ts`).
+- **Checks before the PR**: 846 of 846 database tests on `4ac571c` (50541726150).
 
 ### Stage 1, PR 5: the person and the employment apart, branch `claude/s1-staff` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 5 (tasks 5.1 to 5.6; lines B1, B2; DR-01, 02, 21, 58, 76, 82).
@@ -45,6 +46,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks before the PR**: 841 of 842 database tests at the first run (50533378701); the one red named the employment where the books
   want the person, a mistake of the test. Then 842 of 842 (50534791288) and the whole browser suite, 141 of 141 (captures 50534800939).
   The HR pictures (captures 50533389274, at 1440 and 375) compared with the drawing: as drawn.
+- **PR**: [#291](https://github.com/jaferpilakkal/raiz-erp/pull/291); CI 50537658447 green (`check`, `e2e`).
+- **Review**: Codex, round 1 on `dd647e3`, one finding: My page left out the slips of an earlier employment, which H12 draws. Added, each
+  employment under its institution and dates; the download already asked for the person. A test moves someone to the other institution.
+  Round 2 on `21745bd`: no findings.
+- **Merged** as `6d0a4f9` (20 Dec). **After merge**: `db-push` of `20261219193906_s1_staff` (dry 50542430543, applied 50542524232, up to date 50542600664),
+  smoke test green after it, live check at 1440: H1, H2, H4, H6 to H10, H12 and H13 open on the cleared data, as drawn.
 
 ### Stage 1, PR 4: programs, grades and areas per institution, branch `claude/s1-programs` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 4 (tasks 4.1 to 4.6; lines A1, A3; DR-20, 54, 78).
@@ -64,7 +71,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: Codex, round 1 on `98dd876`, one P2, right: screen 10 read every program before showing only the institutions the person
   may see. Fixed in `677d1f4`, with the same gap in the dashboard's grade read. Round 2 on `677d1f4`, two P2, both right: an area renamed at one
   institution could reach the other's cards of a child who now lives in it, and the layout read every institution's colour. Fixed
-  in `dbc8f97`, each with a test; the sibling check brings the other institution's colour with its row.
+  in `dbc8f97`, each with a test; the sibling check brings the other institution's colour with its row. Round 3: no findings.
+- **Merged** as `d805770` (20 Dec). **After merge**: `db-push` of `20261219190249_s1_programs_areas` (dry 50537639568, applied 50537728735, up to date
+  50537793505), smoke test green, live check: screen 10 per institution, as drawn.
 
 ### Stage 1, PR 3: terms and billed months are the year's own, branch `claude/s1-months` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 3 (tasks 3.1 to 3.5; line A2; DR-22, DR-54).

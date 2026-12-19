@@ -8,7 +8,7 @@ import { bell, type BellItem } from "@/lib/db/bell";
 import { db } from "@/lib/db/client";
 import { slipLines } from "@/lib/db/email";
 import { appraisalsOf, pointsOf } from "@/lib/db/hr/appraisals";
-import { draftOf, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
+import { draftOf, earlierSlips, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
 import { emailSend, staffAccess, staffEmployment, staffExpiryMail, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
@@ -32,7 +32,7 @@ import { addWarning } from "@/lib/workflows/hr/warnings";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance } from "./october";
-import { addFile, cleanStaff, testStaff } from "./staff";
+import { addFile, cleanStaff, employ, personOf, testStaff } from "./staff";
 import { authUserFor } from "./users";
 
 // M18 tasks 10 and 11: a person's own slips, the slip's email, the bell, and the daily run (H12; remaining-portals §1.6,
@@ -41,6 +41,7 @@ const RUN = Date.now();
 const address = (label: string) => `${label}-${RUN}@example.test`;
 const month = monthBefore(today().slice(0, 7));
 let a: TestBooks;
+let b: TestBooks;
 let omar: string;
 let lina: string;
 const login = {} as Record<"omar" | "coordinator" | "hr" | "accountant", string>;
@@ -65,6 +66,7 @@ beforeAll(async () => {
     },
   });
   a = await testBooks("HMA", null);
+  b = await testBooks("HMB", null);
   for (const [who, role] of [["omar", "teacher"], ["coordinator", "academic_coordinator"], ["hr", "hr"], ["accountant", "accountant"]] as const) {
     const [u] = await db().execute<{ id: string }>(
       sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${address(who)}, 'authenticated', 'authenticated') returning id`,
@@ -87,7 +89,7 @@ afterAll(async () => {
   await db().delete(staffAccess).where(eq(staffAccess.institutionId, a.id));
   await cleanStaff([a.id]);
   await db().execute(sql`delete from auth.users where email like ${`%-${RUN}@example.test`}`);
-  await cleanBooks([a.id]);
+  await cleanBooks([a.id, b.id]);
 });
 
 describe("a salary slip (H12)", () => {
@@ -231,5 +233,18 @@ describe("the daily run (ADR-047)", () => {
     expect(await active()).toEqual([false, false]);
     expect(await db().select().from(staffAccess).where(eq(staffAccess.userId, login.omar))).toEqual([]);
     expect(await db().select().from(staffAccess).where(eq(staffAccess.userId, login.hr))).toHaveLength(1);
+  });
+});
+
+describe("after a move to the other institution (H12)", () => {
+  it("the slips of the employment before stay the person's, under its institution", async () => {
+    const [slip] = await personSlips(omar);
+    const started = daysAfter(today(), 1);
+    const moved = await withActor(SUPER, "test", async (tx) =>
+      employ(tx, await personOf(omar, tx), b.id, { joinedOn: started }),
+    );
+    expect(await personSlips(moved)).toEqual([]); // this employment has none of its own yet
+    expect(await earlierSlips(moved)).toMatchObject([{ ...slip, employmentId: omar, lastDay: today() }]);
+    expect(await slipsOf(slip.lineId)).toMatchObject({ institutionId: a.id, ownerId: login.omar });
   });
 });

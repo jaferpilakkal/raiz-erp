@@ -7,14 +7,37 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { ROW_LINK, Table } from "@/components/ui/table";
+import { type Column, ROW_LINK, Table } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { roleText } from "@/lib/authz";
 import { appraisalsOf, warningsOf } from "@/lib/db/hr/appraisals";
-import { personSlips } from "@/lib/db/hr/salaries";
+import { earlierSlips, personSlips } from "@/lib/db/hr/salaries";
 import { staffRecord } from "@/lib/db/hr/staff";
-import { formatMonth } from "@/lib/format";
+import { formatDate, formatMonth } from "@/lib/format";
 import { periodText } from "@/lib/hr/appraisal";
+
+type Slip = Awaited<ReturnType<typeof personSlips>>[number];
+const SLIP_COLUMNS: Column<Slip>[] = [
+  { key: "month", header: "Month", type: "date", cell: (s) => formatMonth(s.month) },
+  { key: "paid", header: "Paid on", type: "date", cell: (s) => <DateText value={s.paidOn} /> },
+  { key: "net", header: "Net pay", type: "fils", cell: (s) => s.net },
+  {
+    key: "open",
+    header: "",
+    type: "actions",
+    cell: (s) => (
+      <a
+        href={`/api/salary-slips/${s.lineId}`}
+        target="_blank"
+        rel="noreferrer"
+        className={ROW_LINK}
+        aria-label={`Download the slip of ${formatMonth(s.month)}`}
+      >
+        Download
+      </a>
+    ),
+  },
+];
 
 /** H12, My page: what a staff member with a login sees about themselves. Nothing here can be changed. */
 export default async function MyPage() {
@@ -27,9 +50,10 @@ export default async function MyPage() {
         <EmptyState centered>HR has not added your staff record yet.</EmptyState>
       </Page>
     );
-  const [r, slips, appraisals, warnings] = await Promise.all([
+  const [r, slips, earlier, appraisals, warnings] = await Promise.all([
     staffRecord(id),
     personSlips(id),
+    earlierSlips(id),
     appraisalsOf(id),
     warningsOf(id),
   ]);
@@ -52,30 +76,24 @@ export default async function MyPage() {
           testId="my-slips"
           rows={slips.filter((s) => s.paidOn)}
           rowId={(s) => s.lineId}
-          columns={[
-            { key: "month", header: "Month", type: "date", cell: (s) => formatMonth(s.month) },
-            { key: "paid", header: "Paid on", type: "date", cell: (s) => <DateText value={s.paidOn} /> },
-            { key: "net", header: "Net pay", type: "fils", cell: (s) => s.net },
-            {
-              key: "open",
-              header: "",
-              type: "actions",
-              cell: (s) => (
-                <a
-                  href={`/api/salary-slips/${s.lineId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={ROW_LINK}
-                  aria-label={`Download the slip of ${formatMonth(s.month)}`}
-                >
-                  Download
-                </a>
-              ),
-            },
-          ]}
+          columns={SLIP_COLUMNS}
           empty={<EmptyState>None yet. A slip appears here, and comes by email, once the salary is paid.</EmptyState>}
         />
       </Section>
+      {earlier
+        .filter((s, i) => s.employmentId !== earlier[i - 1]?.employmentId)
+        .map((e) => (
+          <Section key={e.employmentId} title="Earlier employment">
+            <Table
+              label={`My salary slips at ${e.institutionName}`}
+              caption={`${e.institutionName}, ${formatDate(e.joinedOn!)} to ${formatDate(e.lastDay!)}`}
+              rows={earlier.filter((s) => s.employmentId === e.employmentId)}
+              rowId={(s) => s.lineId}
+              columns={SLIP_COLUMNS}
+              empty={null} // only an employment with slips is here
+            />
+          </Section>
+        ))}
       <Section title="My appraisals">
         <Table
           label="My appraisals"

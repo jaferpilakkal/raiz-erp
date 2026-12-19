@@ -364,8 +364,8 @@ Migration `s1_moves` (the fourth reason for leaving). **Test data:** nothing cha
 - [ ] **10.4 What waits after a move** (B2; DR-01). H1 and the bell: "Complete the job and salary of …" at the new institution. Files:
   `lib/hr/needs.ts`, `lib/db/hr/needs.ts`, `lib/db/hr/dashboard.ts`, `lib/db/bell.ts`. Test:
   `lib/hr/__tests__/needs.test.ts`, `tests/int/hr-dashboard.test.ts`.
-- [ ] **10.5 My page** (B1, B2; DR-01). H12: the year's leave, and the earlier employments' slips under their institution. Files:
-  `app/(staff)/my/page.tsx`, `app/api/salary-slips/[id]/route.ts`. Test: `tests/int/hr-my.test.ts`.
+- [ ] **10.5 My page** (B1, B2; DR-01). H12: the year's leave, and the earlier employments' slips under their institution (the slips came
+  with PR 5; left: one with no slips says so). Files: `app/(staff)/my/page.tsx`, `app/api/salary-slips/[id]/route.ts`. Test: `tests/int/hr-my.test.ts`.
 - [ ] **10.6 A start date inside a closed month is refused** (DR-35). Files: `lib/workflows/hr/staff.ts`, `lib/db/hr/salaries.ts`. Test:
   `tests/int/hr-salaries.test.ts`.
 - [ ] **10.7 The appraisal, leave and holiday year** (DR-55) is the employer's academic year, from its dates. Files:

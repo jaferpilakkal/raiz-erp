@@ -316,6 +316,7 @@ describe("the letter keeps its fees after the family's first payment (P2.11, M13
       gradeId: await gradeId("GRADE-6"),
       admissionType: a.admissionType,
       admissionDate: a.admissionDate!,
+      reason: "The grade was wrong", // a payment is there
     };
     const first = await correctApplication(OFFICER, id, { ...input, seen: null });
     const seen = (first as { error: { preview: { fees: string } } }).error.preview.fees;

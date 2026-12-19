@@ -643,7 +643,10 @@ day is paid in full, probation included (owner, 13 Dec 2026).
   Decree-Law 33 of 2021, art. 53); HR's dashboard shows the date.
 - **Nothing is deleted.** The record, documents, leaves and salary slips stay, under the "Inactive" filter. HR can take the
   leaving back until the last working day; after it, **Make active again** starts a new employment of the same person,
-  with a new joining date (ADR-049).
+  with a new joining date (ADR-049), the job and the salary they left with.
+- **After a move** HR there sees "Complete the job and salary of …" until both are saved. The login stays; the roles of the institution
+  they leave are taken off, with Teacher the class place, unless its admin keeps them.
+- What was paid beyond the last working day is money the person owes, in Accounts; before its books start, HR shows it.
 - **Gratuity is not in the system.** UAE law requires it, so it is worked out outside.
 
 ### 3.6 Monthly payroll (per institution)

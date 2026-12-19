@@ -342,18 +342,19 @@ Migration `s1_return` (one more reason for a letter's new version, and the month
   `lib/workflows/review.ts`. Test: `tests/int/student-actions.test.ts`, `tests/e2e/students.spec.ts`.
 
 ### PR 10 · HR v1.2: find, move, come back (`claude/s1-hr-screens`)
-Migration `s1_moves` (the fourth reason for leaving). **Test data:** nothing changes.
+Migration `s1_moves` (the fourth reason for leaving, whether the roles stay after a move, and an employment without its job yet).
+**Test data:** nothing changes.
 
-- [ ] **10.1 Find the person first** (B1, B2; DR-02). H4: by Emirates ID or name, in both institutions; employed there now, left there, left
+- [x] **10.1 Find the person first** (B1, B2; DR-02). H4: by Emirates ID or name, in both institutions; employed there now, left there, left
   here, or not found. It shows only whether, where and until when. Files: `app/(staff)/hr/staff/new/page.tsx`,
   `lib/db/hr/staff.ts`, `lib/workflows/hr/staff.ts`, `components/hr/StaffFields.tsx`. Test: `tests/int/hr-staff.test.ts`,
   each outcome; employed by the other refused on the server; `tests/e2e/hr.spec.ts`.
-- [ ] **10.2 The profile in two parts** (B1; DR-01, DR-82). H3: the person, the employment here, Earlier employments (gap 6). Its own HR and the super
+- [x] **10.2 The profile in two parts** (B1; DR-01, DR-82). H3: the person, the employment here, Earlier employments (gap 6). Its own HR and the super
   admin open an earlier one; the other HR sees the line. Only the HR of the current employment (after the last one ended, its HR) and the
   super admin change the person's part. Files: `app/(staff)/hr/staff/[id]/page.tsx`, `lib/db/hr/staff.ts`,
   `lib/db/hr/scope.ts`. Test: `tests/int/hr-staff.test.ts`, the other HR cannot read that salary, by page or by file;
   after a move the old institution's HR cannot change the person, refused on the server.
-- [ ] **10.3 Moving, taking back, coming back** (B2; DR-01). H5: "Moves to the other institution" starts the employment there from the next
+- [x] **10.3 Moving, taking back, coming back** (B2; DR-01). H5: "Moves to the other institution" starts the employment there from the next
   day, keeps the login and takes this institution's roles off, and with Teacher the class place here, unless its admin keeps them; what
   they have at the other stays. A login left with no role opens only My page from here on (11.1 adds the invitation). Take back until
   the last day; Make active again is a new employment, refused while employed by the other. Files:
@@ -361,18 +362,18 @@ Migration `s1_moves` (the fourth reason for leaving). **Test data:** nothing cha
   `app/(staff)/hr/staff/[id]/page.tsx`. Test: `tests/int/hr-last-salary.test.ts`, a move in mid-month pays each side its
   days; `tests/int/hr-login.test.ts`, someone moved without a role signs in to My page and nowhere else, and keeps a class at the
   other institution.
-- [ ] **10.4 What waits after a move** (B2; DR-01). H1 and the bell: "Complete the job and salary of …" at the new institution. Files:
+- [x] **10.4 What waits after a move** (B2; DR-01). H1 and the bell: "Complete the job and salary of …" at the new institution. Files:
   `lib/hr/needs.ts`, `lib/db/hr/needs.ts`, `lib/db/hr/dashboard.ts`, `lib/db/bell.ts`. Test:
   `lib/hr/__tests__/needs.test.ts`, `tests/int/hr-dashboard.test.ts`.
-- [ ] **10.5 My page** (B1, B2; DR-01). H12: the year's leave, and the earlier employments' slips under their institution (the slips came
+- [x] **10.5 My page** (B1, B2; DR-01). H12: the year's leave, and the earlier employments' slips under their institution (the slips came
   with PR 5; left: one with no slips says so). Files: `app/(staff)/my/page.tsx`, `app/api/salary-slips/[id]/route.ts`. Test: `tests/int/hr-my.test.ts`.
-- [ ] **10.6 A start date inside a closed month is refused** (DR-35). Files: `lib/workflows/hr/staff.ts`, `lib/db/hr/salaries.ts`. Test:
+- [x] **10.6 A start date inside a closed month is refused** (DR-35). Files: `lib/workflows/hr/staff.ts`, `lib/db/hr/salaries.ts`. Test:
   `tests/int/hr-salaries.test.ts`.
-- [ ] **10.7 The appraisal, leave and holiday year** (DR-55) is the employer's academic year, from its dates. Files:
+- [x] **10.7 The appraisal, leave and holiday year** (DR-55) is the employer's academic year, from its dates. Files:
   `lib/hr/days.ts`, `lib/workflows/hr/appraisals.ts`, `lib/db/hr/leave.ts`, `lib/db/hr/appraisals.ts`, `lib/validators/hr.ts`,
   `app/(staff)/hr/leave/page.tsx`, `app/(staff)/hr/setup/page.tsx`, `app/(staff)/hr/staff/[id]/page.tsx`. Test:
   `lib/hr/__tests__/days.test.ts`, `tests/int/hr-appraisals.test.ts`.
-- [ ] **10.8 A last salary below zero is booked** (DR-62), as money the person owes, in the employer's books; before the books start it stays
+- [x] **10.8 A last salary below zero is booked** (DR-62), as money the person owes, in the employer's books; before the books start it stays
   listed in HR. Files: `lib/workflows/hr/finalize.ts`, `lib/workflows/books/people.ts`,
   `app/(staff)/hr/staff/[id]/last-salary/page.tsx`. Test: `tests/int/hr-last-salary.test.ts`, `tests/int/books-people.test.ts`.
 

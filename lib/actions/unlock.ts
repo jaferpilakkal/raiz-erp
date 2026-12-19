@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, may, type Action } from "@/lib/authz";
 import { divisionInstitution } from "@/lib/db/divisions";
-import { staffInstitution } from "@/lib/db/hr/scope";
+import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
 import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
 import { inCollectionScope } from "@/lib/db/collection";
@@ -22,7 +22,10 @@ const student = "student.unlock.details";
  */
 const SECTIONS: Record<
   UnlockRecord,
-  { scope: ((id: string) => Promise<string | null>) | null; sections: Record<string, Action> }
+  {
+    scope: ((id: string, section: string) => Promise<string | null>) | null;
+    sections: Record<string, Action>;
+  }
 > = {
   // screen 5 (saveSectionAction, savePhotoAction, saveDocumentsAction, saveConfirmAction, after approval correctAction)
   // and its Fees tab (saveFeesAction, saveDiscountAction)
@@ -70,15 +73,17 @@ const SECTIONS: Record<
       supplier: "accounts.use", // a supplier's or customer's name on their book
     },
   },
-  // a staff profile (H3, lib/actions/hr.ts)
+  // a staff profile (H3, lib/actions/hr.ts): what is the person's own is their present employer's to correct
   staff: {
-    scope: staffInstitution,
+    scope: (id, section) =>
+      ["person", "bank", "documents"].includes(section) ? personInstitution(id) : staffInstitution(id),
     sections: {
       person: "hr.manage",
       job: "hr.manage",
       salary: "hr.manage",
       bank: "hr.manage",
       documents: "hr.manage",
+      work_documents: "hr.manage", // the visa and the work permit of this employment
       warnings: "hr.manage",
       login: "staff.manage", // saveStaffLoginAction: whoever gives roles today
     },
@@ -148,7 +153,7 @@ export async function unlockAction(
   // a scoped record is named by its own id alone; only a masters fee section names a year
   if (!action || (rule.scope && (!u.recordId || u.academicYearId))) return NOT_FOUND;
   const user = await requireUser();
-  const institutionId = rule.scope && u.recordId ? await rule.scope(u.recordId) : null;
+  const institutionId = rule.scope && u.recordId ? await rule.scope(u.recordId, u.section) : null;
   if (rule.scope && !institutionId) return NOT_FOUND;
   if (u.record === "masters" && INSTITUTION_SECTIONS.has(u.section)) {
     if (!u.recordId || !authorize(user, action, { institutionId: u.recordId }).ok) return NOT_FOUND;

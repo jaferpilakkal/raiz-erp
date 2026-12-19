@@ -8,7 +8,8 @@ import { bell, type BellItem } from "@/lib/db/bell";
 import { db } from "@/lib/db/client";
 import { slipLines } from "@/lib/db/email";
 import { appraisalsOf, pointsOf } from "@/lib/db/hr/appraisals";
-import { draftOf, earlierSlips, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
+import { draftOf, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
+import { staffRecord } from "@/lib/db/hr/staff";
 import { emailSend, staffAccess, staffEmployment, staffExpiryMail, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
@@ -244,7 +245,19 @@ describe("after a move to the other institution (H12)", () => {
       employ(tx, await personOf(omar, tx), b.id, { joinedOn: started }),
     );
     expect(await personSlips(moved)).toEqual([]); // this employment has none of its own yet
-    expect(await earlierSlips(moved)).toMatchObject([{ ...slip, employmentId: omar, lastDay: today() }]);
+    // each earlier employment is a list of its own, one from before Raiz too, which has only its dates
+    const before = { joinedOn: "2018-09-01", lastDay: "2019-08-31", leavingReason: "moved" as const, isActive: false };
+    await withActor(SUPER, "test", async (tx) =>
+      tx.insert(staffEmployment).values({ staffId: await personOf(omar, tx), institutionId: b.id, ...before }),
+    );
+    const { employments } = (await staffRecord(moved))!;
+    expect(employments.map((e) => [e.institutionId, e.lastDay, e.beforeRaiz])).toEqual([
+      [b.id, null, false],
+      [a.id, today(), false],
+      [a.id, "2020-06-30", false],
+      [b.id, "2019-08-31", true],
+    ]);
+    expect(await personSlips(employments[1].id)).toEqual([slip]);
     expect(await slipsOf(slip.lineId)).toMatchObject({ institutionId: a.id, ownerId: login.omar });
   });
 });

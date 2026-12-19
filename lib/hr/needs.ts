@@ -20,6 +20,8 @@ export type HrOpen = {
   unpaid: { month: string; at: Date }[];
   /** Who left and has not had their last salary; `finalizedAt` once only Paid is missing. */
   leavers: { id: string; name: string; lastDay: string; finalizedAt: Date | null }[];
+  /** Moved here from the other institution, and still without a job or a salary: in no draft until HR completes it. */
+  toComplete: { id: string; name: string; joinedOn: string; at: Date }[];
   leaves: { id: string; name: string; from: string; to: string; half: boolean; long: boolean; at: Date }[];
   toFinish: { id: string; name: string; filledBy: string | null; at: Date }[];
   /** A year since the last finished appraisal, or since joining. */
@@ -94,6 +96,16 @@ export function hrNeeds(o: HrOpen, today: string): Need[] {
       href: `/hr/staff/${l.id}/last-salary`,
     });
   }
+  for (const c of o.toComplete)
+    list.push({
+      key: `complete:${c.id}`,
+      at: c.at,
+      tag: "To complete",
+      role: "warning",
+      text: `Complete the job and salary of ${c.name}, here from ${formatDate(c.joinedOn)}`,
+      link: "Open",
+      href: `/hr/staff/${c.id}`,
+    });
   for (const l of [...o.leaves].sort((a, b) => a.from.localeCompare(b.from)))
     list.push({
       key: `leave:${l.id}`,

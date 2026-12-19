@@ -9,9 +9,11 @@ import { slipLines } from "@/lib/db/email";
 import { appraisalOf } from "@/lib/db/hr/appraisals";
 import { leaveInstitution } from "@/lib/db/hr/leave";
 import { adjustmentInstitution, advanceInstitution, runInstitution } from "@/lib/db/hr/salaries";
-import { staffInstitution } from "@/lib/db/hr/scope";
+import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
+import { FOUND, findPeople, type Found } from "@/lib/db/hr/staff";
 import { emailAfter } from "@/lib/email/after";
 import { fills } from "@/lib/hr/appraisal";
+import { FILES_OF, type FilesOf } from "@/lib/hr/labels";
 import {
   addStaffInput,
   addWarningInput,
@@ -23,6 +25,7 @@ import {
   fillAppraisalInput,
   finalizeInput,
   finalizeLastInput,
+  findStaffInput,
   finishAppraisalInput,
   holidaysInput,
   hrListsInput,
@@ -36,6 +39,7 @@ import {
   staffFilesInput,
   staffInputs,
   startAppraisalInput,
+  startEmploymentInput,
   type StaffSection,
   verifyInput,
   warningsInput,
@@ -45,7 +49,7 @@ import type { BooksResult } from "@/lib/workflows/books/run";
 import { fillAppraisal, finishAppraisal, removeAppraisal, sendBackAppraisal, startAppraisal } from "@/lib/workflows/hr/appraisals"; // prettier-ignore
 import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
-import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
+import { makeActiveAgain, removeStaff, startEmployment, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
 import { saveStaffLogin } from "@/lib/workflows/hr/login";
 import { addAdjustments, addAdvance, removeAdjustment, removeAdvance } from "@/lib/workflows/hr/salary";
@@ -83,6 +87,8 @@ async function guarded<S extends z.ZodType, R extends BooksResult>(
 
 const isId = (v: string) => z.uuid().safeParse(v).success;
 const employer = (employmentId: string) => async () => (isId(employmentId) ? staffInstitution(employmentId) : null);
+/** Of what is the person's own: their HR now, not of every institution that ever employed them (B1). */
+const employerNow = (employmentId: string) => async () => (isId(employmentId) ? personInstitution(employmentId) : null);
 
 /** Of the person the form names: the checked value, which is what is saved, never the form's own (it may hold two). */
 const employerNamed = (d: { employmentId: string }) => staffInstitution(d.employmentId);
@@ -91,6 +97,41 @@ const employerNamed = (d: { employmentId: string }) => staffInstitution(d.employ
 async function photoOf(form: FormData): Promise<Buffer | null> {
   const file = form instanceof FormData ? form.get("photo") : null;
   return file instanceof File && file.size ? Buffer.from(await file.arrayBuffer()) : null;
+}
+
+export type FindResult = { ok: true; found: Found[]; byName: boolean; more: boolean } | Refused;
+/** Find the person first (H4), in both institutions. What was typed stays out of the address. */
+export async function findStaffAction(
+  institutionId: string,
+  _prev: FindResult | undefined,
+  form: FormData,
+): Promise<FindResult> {
+  const parsed = findStaffInput.safeParse(formToObject(form));
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+  const user = await requireUser();
+  if (!isId(institutionId) || !authorize(user, "hr.manage", { institutionId }).ok) return NOT_FOUND;
+  const found = await findPeople(parsed.data);
+  return { ok: true, found, byName: !parsed.data.emiratesId, more: found.length === FOUND };
+}
+
+/** Start an employment here of a person Raiz knows (H4): saved, its profile opens. */
+export async function startEmploymentAction(
+  institutionId: string,
+  staffId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  if (!isId(staffId)) return NOT_FOUND;
+  const r = await guarded(
+    "hr.manage",
+    startEmploymentInput,
+    form,
+    async () => institutionId,
+    (actorId, data) => startEmployment(actorId, staffId, data),
+    { institutionId },
+  );
+  if (r.ok && "id" in r && r.id) redirect(`/hr/staff/${r.id}`);
+  return r;
 }
 
 /** Add a staff member (H4): saved, their profile opens. */
@@ -118,7 +159,8 @@ export async function saveStaffAction(
   form: FormData,
 ): Promise<ActionResult> {
   if (!Object.hasOwn(staffInputs, section)) return NOT_FOUND; // a crafted section name
-  return guarded("hr.manage", staffInputs[section], form, employer(employmentId), async (actorId, data) =>
+  const whose = section === "job" ? employer : employerNow;
+  return guarded("hr.manage", staffInputs[section], form, whose(employmentId), async (actorId, data) =>
     saveStaffSection(actorId, employmentId, section, data, section === "person" ? await photoOf(form) : null),
   );
 }
@@ -129,9 +171,11 @@ export async function saveSalaryAction(employmentId: string, form: FormData): Pr
   );
 }
 
-export async function saveStaffFilesAction(employmentId: string, form: FormData): Promise<ActionResult> {
-  return guarded("hr.manage", staffFilesInput, form, employer(employmentId), (actorId, data) =>
-    saveStaffFiles(actorId, employmentId, data),
+export async function saveStaffFilesAction(employmentId: string, part: FilesOf, form: FormData): Promise<ActionResult> {
+  if (!Object.hasOwn(FILES_OF, part)) return NOT_FOUND;
+  const whose = part === "employment" ? employer : employerNow;
+  return guarded("hr.manage", staffFilesInput, form, whose(employmentId), (actorId, data) =>
+    saveStaffFiles(actorId, employmentId, part, data),
   );
 }
 
@@ -153,15 +197,18 @@ export async function saveStaffLoginAction(employmentId: string, form: FormData)
   return r;
 }
 
-/** Remove a staff member (H5): the last working day and the reason. */
+/** Remove a staff member (H5): the last working day and the reason. Only who gives roles here may keep them in a move. */
 export async function removeStaffAction(
   employmentId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  return guarded("hr.manage", leavingInput, form, employer(employmentId), (actorId, data) =>
-    removeStaff(actorId, employmentId, data),
-  );
+  const user = await requireUser();
+  return guarded("hr.manage", leavingInput, form, employer(employmentId), async (actorId, data) => {
+    const institutionId = (await staffInstitution(employmentId))!;
+    const keepsRoles = data.keepsRoles && authorize(user, "staff.manage", { institutionId }).ok;
+    return removeStaff(actorId, employmentId, { ...data, keepsRoles });
+  });
 }
 
 export async function takeBackLeavingAction(
@@ -174,14 +221,17 @@ export async function takeBackLeavingAction(
   );
 }
 
+/** Make active again (H5): a new employment, whose profile opens. */
 export async function makeActiveAgainAction(
   employmentId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  return guarded("hr.manage", comeBackInput, form, employer(employmentId), (actorId, data) =>
+  const r = await guarded("hr.manage", comeBackInput, form, employer(employmentId), (actorId, data) =>
     makeActiveAgain(actorId, employmentId, data),
   );
+  if (r.ok && "id" in r && r.id) redirect(`/hr/staff/${r.id}`);
+  return r;
 }
 
 /** Once, when HR starts (H13): the Super Admin has checked every line of the list. */
@@ -221,7 +271,7 @@ export async function removeLeaveAction(
   return guarded("hr.manage", z.object({}), form, employerOfLeave(id), (actorId) => removeLeave(actorId, id));
 }
 
-/** A school year's holidays (H13). */
+/** An academic year's holidays (H13). */
 export async function saveHolidaysAction(institutionId: string, year: string, form: FormData): Promise<ActionResult> {
   const own = async () => (isId(institutionId) ? institutionId : null);
   return guarded("hr.manage", holidaysInput, form, own, saveHolidays, { institutionId, year });

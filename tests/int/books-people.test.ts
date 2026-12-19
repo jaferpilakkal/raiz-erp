@@ -7,7 +7,7 @@ import { db, type Tx } from "@/lib/db/client";
 import { bookAccount, bookParty } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { movePartyTo, partyNamed, partyOfStaff } from "@/lib/workflows/books/party";
-import { payOutAdvance, paySalaries, postSalaryMonth } from "@/lib/workflows/books/people";
+import { payOutAdvance, paySalaries, postOverpaid, postSalaryMonth } from "@/lib/workflows/books/people";
 import { ago, balance, cleanBooks, close, entries, SUPER, testBooks, TODAY, type TestBooks } from "./books";
 import { cleanStaff, insertStaff, personOf, testStaff } from "./staff";
 
@@ -108,6 +108,16 @@ describe("what HR posts (remaining-portals §2.6)", () => {
     expect(await post((tx) => postSalaryMonth(tx, { ...last, recovered }, TODAY))).toBeNull();
     expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "salary", lines: { salary: 500, people_owe: -500 } });
     expect(await owedItems(db(), a.id, "owed_to")).toEqual([]);
+  });
+
+  it("what was paid beyond somebody's last day is owed by them, once the books started (DR-62)", async () => {
+    const over = { ...by(), partyId: ahmed, fils: 1166_67 };
+    const before = (await entries(a.id)).length;
+    await post((tx) => postOverpaid(tx, { ...over, date: ago(Number(TODAY.slice(8)) + 40) }));
+    expect((await entries(a.id)).length).toBe(before);
+    await post((tx) => postOverpaid(tx, { ...over, date: TODAY }));
+    expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "salary", lines: { salary: -1166.67, people_owe: 1166.67 } }); // prettier-ignore
+    expect(await owedItems(db(), a.id, "owed_to")).toMatchObject([{ who: "Ahmed Example", fils: 1166_67 }]);
   });
 });
 

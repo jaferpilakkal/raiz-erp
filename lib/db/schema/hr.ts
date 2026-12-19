@@ -59,7 +59,7 @@ export const hrListItem = pgTable(
 
 export const staffGender = pgEnum("staff_gender", ["female", "male"]);
 export const contractType = pgEnum("contract_type", ["full_time", "part_time", "temporary"]);
-export const leavingReason = pgEnum("leaving_reason", ["resigned", "contract_ended", "terminated"]);
+export const leavingReason = pgEnum("leaving_reason", ["resigned", "contract_ended", "terminated", "moved"]);
 
 /**
  * A person, kept once for both institutions (ADR-051): who they are, their own papers, their bank account and their
@@ -106,7 +106,8 @@ export const staffMember = pgTable(
  * A person employed by one institution from a day on, until their last (ADR-051): their job, and through it their
  * salary, leave, advances, appraisals, warnings and slips. One at a time per person (the exclusion constraint
  * staff_employment_one), always of the same institution (trigger). Without `joined_on` it is only a name's place: the
- * institution the name was typed for. It is in no salary until it is complete.
+ * institution the name was typed for. One somebody moved into starts without a job: it is in no salary until HR gives it
+ * one. One that ended without a job was before Raiz kept salaries, and has only its dates.
  */
 export const staffEmployment = pgTable(
   "staff_employment",
@@ -130,6 +131,8 @@ export const staffEmployment = pgTable(
     /** The last working day. Without another employment the login is refused from the day after it. */
     lastDay: date("last_day"),
     leavingReason: leavingReason("leaving_reason"),
+    /** A move: the admin keeps this institution's roles and class places, so `endWork` leaves them. */
+    keepsRoles: boolean("keeps_roles").notNull().default(false),
   },
   (t) => [
     unique("staff_employment_id_institution").on(t.id, t.institutionId),
@@ -146,7 +149,7 @@ export const staffEmployment = pgTable(
     }),
     check(
       "staff_employment_complete",
-      sql`${t.joinedOn} is null or (${t.jobTitleId} is not null and ${t.departmentId} is not null)`,
+      sql`${t.joinedOn} is null or (${t.jobTitleId} is null) = (${t.departmentId} is null)`,
     ),
     check("staff_employment_ministry_no", sql`${t.ministryNo} ~ '^[0-9]{14}$'`),
     check(

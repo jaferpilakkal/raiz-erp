@@ -20,7 +20,7 @@ import { SLIP_TEMPLATE, type SlipSnapshot } from "@/lib/documents/slip";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import type { FinalizeInput, PaidInput, PayAdvanceInput } from "@/lib/validators/hr";
 import { partyOfStaff } from "@/lib/workflows/books/party";
-import { payOutAdvance, paySalaries, postSalaryMonth } from "@/lib/workflows/books/people";
+import { payOutAdvance, paySalaries, postOverpaid, postSalaryMonth } from "@/lib/workflows/books/people";
 import { openBooks } from "@/lib/workflows/books/post";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 import { lockStaff, NOT_THERE } from "./staff";
@@ -309,7 +309,12 @@ export function finalizeLast(actorId: string, employmentId: string, { seen }: { 
       const rows = await draftOf(m.institutionId, last.month, { only: employmentId, q: tx });
       if (seenIn(rows) !== seen) return STALE;
       const what = `${m.fullName}, last salary`;
-      return fix(tx, { actorId, institutionId: m.institutionId, kind: "last", month: last.month, what, rows });
+      const by = { institutionId: m.institutionId, createdBy: actorId };
+      const r = await fix(tx, { actorId, institutionId: m.institutionId, kind: "last", month: last.month, what, rows });
+      const over = -rows[0].line.carried;
+      if (r.ok && over > 0)
+        await postOverpaid(tx, { ...by, partyId: await partyOfStaff(tx, m.institutionId, m.staffId), fils: over, date: today() }); // prettier-ignore
+      return r;
     },
     REFUSALS,
   );

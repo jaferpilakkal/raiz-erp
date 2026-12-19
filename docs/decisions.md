@@ -1634,3 +1634,7 @@ Keeping the one row and copying it for a move: two records of one human (DR-02).
 
 **Consequences.** Every HR read joins the two tables (`RECORD`, `itsPerson` in `lib/db/hr/staff.ts`). The screens are as they were; finding
 the person first, moving and re-hiring are drawn in HR v1.2 and come with PR 10, a login without a role with PR 11.
+
+**Built in PR 10** (20 Dec 2026). The employment a day counts is `employmentOn`. The person's part of a profile (details, documents,
+bank) is changed by the HR of the current employment, or of the last one (`personInstitution`), and the super admin; what an employment holds,
+by its own institution's HR. A move is taken back by deleting the employment it started, and the foreign keys refuse that once anything hangs on it.

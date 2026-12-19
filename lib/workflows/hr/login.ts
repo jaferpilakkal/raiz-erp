@@ -1,4 +1,5 @@
-// Login and roles of a staff record (H3): the login is the person's, given by whoever may give them today (ADR-040). Without a role there is no login.
+// Login and roles of a staff record (H3): the login is the person's, given by whoever may give them today (ADR-040).
+// The first role makes the login; one left without any opens only My page, while an institution employs the person.
 import { and, eq, isNull } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";

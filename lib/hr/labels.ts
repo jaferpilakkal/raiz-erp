@@ -10,6 +10,12 @@ export const FILE_LABEL: Record<StaffFileKind, string> = {
   spouse_emirates_id: "Spouse's Emirates ID",
 };
 export const FILE_KINDS = Object.keys(FILE_LABEL) as StaffFileKind[];
+/** Whose a document is: the person's own, or issued for one employer, so that a move needs new ones (DR-82). */
+export const FILES_OF = {
+  person: ["emirates_id", "passport", "spouse_emirates_id"],
+  employment: ["visa", "work_permit"],
+} as const satisfies Record<string, readonly StaffFileKind[]>;
+export type FilesOf = keyof typeof FILES_OF;
 
 export const GENDER: Record<(typeof staffGender.enumValues)[number], string> = { female: "Female", male: "Male" };
 export const CONTRACT_TYPE: Record<(typeof contractType.enumValues)[number], string> = {
@@ -21,6 +27,7 @@ export const LEAVING_REASON: Record<(typeof leavingReason.enumValues)[number], s
   resigned: "Resigned",
   contract_ended: "Contract ended",
   terminated: "Terminated",
+  moved: "Moves to the other institution",
 };
 /** What an unpaid day of leave is taken off. */
 export const UNPAID_FROM: Record<(typeof unpaidFrom.enumValues)[number], string> = {

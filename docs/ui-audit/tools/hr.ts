@@ -22,9 +22,9 @@ import {
 import { fillAppraisal, finishAppraisal, finishStamp, startAppraisal } from "../../../lib/workflows/hr/appraisals";
 import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "../../../lib/workflows/hr/finalize";
 import { addWarning } from "../../../lib/workflows/hr/warnings";
-import { SUPER } from "../../../tests/int/books";
+import { SUPER, yearAt } from "../../../tests/int/books";
 import { advance, leaveTaken, octoberEntries, octoberStaff, unpaid, type Name } from "../../../tests/int/october";
-import { addFile, personOf } from "../../../tests/int/staff";
+import { addFile, personOf, testStaff } from "../../../tests/int/staff";
 import { authUserFor } from "../../../tests/int/users";
 
 if (!/@(127\.0\.0\.1|localhost):/.test(process.env.DATABASE_URL ?? "")) throw new Error("local database only");
@@ -32,6 +32,7 @@ const OUT = process.argv[2];
 const BASE = "http://localhost:3100";
 const PASSWORD = "Test-pass-12345"; // supabase/seed.sql, local only
 const RLC = "22222222-2222-4222-8222-222222222222";
+const RG = "11111111-1111-4111-8111-111111111111";
 const on = (day: string) => void (process.env.CLOCK = `${day}T06:00:00Z`);
 const ok = async (r: Promise<{ ok: boolean; error?: { message: string } }>) => {
   const { ok: fine, error } = await r;
@@ -93,6 +94,13 @@ async function fill() {
   });
   const cash = (await db().select().from(bookAccount).where(and(eq(bookAccount.institutionId, RLC), eq(bookAccount.type, "cash"))))[0].id; // prettier-ignore
   const s = await octoberStaff(RLC);
+  await yearAt(RLC); // 2027-2028, the drawing's
+  const hamza = await testStaff(RG, { fullName: "Hamza Example", joinedOn: "2026-09-01" });
+  await withActor(SUPER, "pictures", async (tx) => {
+    await addFile(tx, hamza, { kind: "emirates_id", number: "784-0000-0000000-5", expiresOn: "2029-05-11" });
+    const left = { lastDay: "2027-06-30", leavingReason: "resigned" as const, isActive: false };
+    await tx.update(staffEmployment).set(left).where(eq(staffEmployment.id, hamza));
+  });
   const users = {} as Record<Name, string>;
   for (const [n, [title, department, joinedOn, role, email]] of Object.entries(PEOPLE) as [Name, (typeof PEOPLE)[Name]][]) {
     if (role) users[n] = await login(email, `${n} Example`, role);
@@ -126,6 +134,8 @@ async function fill() {
     const omar = await personOf(s.Omar, tx);
     await tx.update(staffMember).set({ gender: "male", dob: "1992-03-03", nationality: "Jordanian" }).where(eq(staffMember.id, omar)); // prettier-ignore
     await tx.update(staffEmployment).set({ probationEnds: "2025-07-14" }).where(eq(staffEmployment.id, s.Omar));
+    const before = { joinedOn: "2023-09-01", lastDay: "2025-01-14", leavingReason: "moved" as const, isActive: false };
+    await tx.insert(staffEmployment).values({ staffId: omar, institutionId: RG, ...before }); // from before Raiz
     await tx.update(staffEmployment).set({ contractEnds: "2027-12-18" }).where(eq(staffEmployment.id, s.Sara));
     const papers: Partial<Record<Name, string>> = { Bilal: "2027-10-20", Omar: "2029-02-02" };
     for (const [i, n] of (Object.keys(PEOPLE) as Name[]).entries()) {
@@ -201,7 +211,7 @@ async function fill() {
     await tx.execute(sql`update appraisal set moved_at = coalesce(finished_on, filled_on, started_on) + time '12:05'`);
     await tx.execute(sql`update staff_warning set added_at = given_on + time '13:30'`);
   }); // prettier-ignore
-  return { s, bank, cash };
+  return { s, bank, cash, hamza: await personOf(hamza) };
 }
 const finalize = async (month: string) =>
   ok(finalizeMonth(SUPER, finalizeInput.parse({ institutionId: RLC, month, seen: seenIn(await draftOf(RLC, month)) })));
@@ -230,6 +240,11 @@ const open = (name: string) => async (page: Page) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
   await page.waitForSelector('section[data-unlocked="true"] form');
   await page.locator('section[data-unlocked="true"]').first().scrollIntoViewIfNeeded();
+};
+const find = (name: string) => async (page: Page) => {
+  await page.getByRole("searchbox").last().fill(name);
+  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByRole("link", { name: "Add a new person" }).waitFor();
 };
 const bell = async (page: Page) => {
   await page.getByRole("button", { name: /^Notifications/ }).click();
@@ -266,7 +281,7 @@ async function shoot(email: string, shots: Shot[]) {
 }
 
 async function main() {
-  const { s, bank, cash } = await fill();
+  const { s, bank, cash, hamza } = await fill();
   const all = await appraisalsOf(s.Salma);
   const hana = await appraisalsOf(s.Hana);
   const at = `institution=${RLC}`;
@@ -279,9 +294,13 @@ async function main() {
     ["h2-staff-inactive", "/hr/staff?status=inactive"],
     ["h3-profile", one],
     ["h3-profile-salary-open", one, open("Salary")],
-    ["h3-profile-documents-open", one, open("Documents")],
-    ["h4-add-staff", "/hr/staff/new"],
+    ["h3-profile-documents-open", one, open("Their documents")],
+    ["h4-find", "/hr/staff/new", find("Hamza")],
+    ["h4-find-here", "/hr/staff/new", find("Omar")],
+    ["h4-add-staff", "/hr/staff/new?new=1"],
+    ["h4-start-known", `/hr/staff/new?${at}&person=${hamza}`],
     ["h5-remove-dialog", `${one}?dialog=remove`],
+    ["h5-move-dialog", `${one}?dialog=remove`, (p) => p.getByLabel("Reason").selectOption("moved")],
     ["h5-last-salary", `/hr/staff/${s.Ibrahim}/last-salary`],
     ["h6-leave", "/hr/leave"],
     ["h6-add-leave-dialog", `/hr/leave?${at}&leave=add`],

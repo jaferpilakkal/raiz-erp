@@ -3,30 +3,32 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { advanceList, draftOf, salaryMonths } from "@/lib/db/hr/salaries";
-import { salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffEmployment, staffSalary } from "@/lib/db/schema";
+import { monthClose, salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffEmployment, staffSalary } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
 import { below85, type Column } from "@/lib/payroll";
-import { advanceInput, arrearInput, bonusInput, deductionInput } from "@/lib/validators/hr";
+import { advanceInput, arrearInput, bonusInput, deductionInput, type AddStaffInput } from "@/lib/validators/hr";
 import { addAdjustments, addAdvance, removeAdjustment, removeAdvance } from "@/lib/workflows/hr/salary";
+import { addStaff } from "@/lib/workflows/hr/staff";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance, octoberEntries, octoberStaff, type Staff } from "./october";
-import { cleanStaff, testStaff } from "./staff";
+import { cleanStaff, staffValues, testStaff } from "./staff";
 
 // M18 task 6: the month's draft and the advances (H7, H9; remaining-portals §3.6).
 let a: TestBooks;
 let b: TestBooks;
+let c: TestBooks; // Accounts has started there
 let s: Staff;
 let omars: string;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-10-25T08:00:00Z") });
-  [a, b] = [await testBooks("HSA", null), await testBooks("HSB", null)];
+  [a, b, c] = [await testBooks("HSA", null), await testBooks("HSB", null), await testBooks("HSC", "2027-07-01")];
   s = await octoberStaff(a.id);
   omars = await octoberEntries(a.id, s);
 });
 afterAll(async () => {
-  await cleanStaff([a.id, b.id]);
-  await cleanBooks([a.id, b.id]);
+  await cleanStaff([a.id, b.id, c.id]);
+  await cleanBooks([a.id, b.id, c.id]);
   vi.useRealTimers();
 });
 
@@ -203,4 +205,22 @@ describe("a finalized month never changes (the database's own rules)", () => {
     await testStaff(b.id, { fullName: "Huda Example", joinedOn: "2027-11-08" });
     expect((await salaryMonths(b.id, "2027-12-10")).drafts).toEqual(["2027-11"]);
   });
+});
+
+it("nobody starts in a month Accounts has closed, where nobody was paid since (DR-35)", async () => {
+  const starts = async (joinedOn: string) => {
+    const values = await staffValues(c.id, { joinedOn });
+    const salary = { basic: 2200, allowance: {}, newAllowance: null, newAllowanceAmount: null };
+    const person = { ...values, email: null, contractType: null, probationEnds: null, contractEnds: null, ministryNo: null }; // prettier-ignore
+    return code(await addStaff(SUPER, { ...person, ...salary, doc: {}, emiratesId: null, expiresOn: {} } as AddStaffInput, null)); // prettier-ignore
+  };
+  expect(await starts("2027-09-15")).toBe("ok"); // before HR has finalized anything, every month is open
+  await withActor(SUPER, "test", async (tx) => {
+    const run = { institutionId: c.id, kind: "month" as const, finalizedBy: SUPER };
+    await tx.insert(salaryRun).values({ ...run, month: "2027-08-01", finalizedOn: "2027-08-30" });
+    await tx.insert(monthClose).values({ institutionId: c.id, month: "2027-09-01", closedBy: SUPER });
+  });
+  expect(await starts("2027-09-15")).toBe("month_closed");
+  expect(await starts("2027-10-01")).toBe("ok");
+  expect(await starts("2027-08-10")).toBe("ok"); // August is finalized: theirs comes as an arrear
 });

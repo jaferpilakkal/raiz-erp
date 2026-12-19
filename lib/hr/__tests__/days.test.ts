@@ -3,6 +3,7 @@ import {
   daysAfter,
   daysLabel,
   daysText,
+  employmentOn,
   lastWorkingDay,
   leaveDays,
   leaveTotals,
@@ -14,6 +15,20 @@ import {
 } from "@/lib/hr/days";
 
 const nationalDay = [{ from: "2027-12-02", to: "2027-12-03" }];
+
+it("the employment on a day, else the one that starts or started last", () => {
+  const [first, second] = [
+    { joinedOn: "2023-09-01", lastDay: "2025-01-14" },
+    { joinedOn: "2025-01-15", lastDay: null },
+  ];
+  const own = [first, second];
+  expect(employmentOn(own, "2025-01-14")).toBe(first);
+  expect(employmentOn(own, "2025-01-15")).toBe(second);
+  const left = { ...second, lastDay: "2027-06-30" };
+  expect(employmentOn([left, first], "2027-07-01")).toBe(left); // nobody employs them
+  expect(employmentOn([second], "2024-01-01")).toBe(second); // it has not started
+  expect(employmentOn([], "2025-01-15")).toBeNull();
+});
 
 describe("working days", () => {
   it("Sara's long leave is 28 days: no weekend, no National Day", () => {

@@ -9,7 +9,7 @@ import { withActor } from "@/lib/db/with-actor";
 import { leaveDays, leaveTotals, schoolYear } from "@/lib/hr/days";
 import { holidaysInput, leaveInput, verifyInput } from "@/lib/validators/hr";
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
@@ -19,9 +19,12 @@ let a: TestBooks;
 let b: TestBooks;
 let sara: string; // has the Teacher role
 let omar: string; // has none
+const years = {} as Record<"2027" | "2028", string>;
 const hr = () => authUserFor(SUPER, "hr", a.id);
 beforeAll(async () => {
   [a, b] = [await testBooks("HVA", null), await testBooks("HVB", null)];
+  for (const y of ["2027", "2028"] as const)
+    years[y] = await yearAt(a.id, { label: `${y}-${+y + 1}`, startDate: `${y}-04-01`, endDate: `${+y + 1}-03-31` });
   sara = await testStaff(a.id, { fullName: "Sara Example", userId: OFFICER });
   omar = await testStaff(a.id, { fullName: "Omar Example" });
   await withActor(SUPER, "test", (tx) =>
@@ -42,10 +45,12 @@ const verify = async (id: string, values: object, seen?: string) => {
   const [l] = await db().select().from(staffLeave).where(eq(staffLeave.id, id));
   return code(await verifyLeave(SUPER, id, verifyInput.parse({ seen: seen ?? leaveStamp(l), ...values })));
 };
-const holidays = async (values: object, year = "2027") => {
+const holidays = async (values: object, year: keyof typeof years = "2027") => {
   const { from, to } = schoolYear(`${year}-04-01`);
   const seen = stamp(await holidaysOf(a.id, { from, to }));
-  return code(await saveHolidays(SUPER, holidaysInput.parse({ institutionId: a.id, year, seen, ...values })));
+  return code(
+    await saveHolidays(SUPER, holidaysInput.parse({ institutionId: a.id, year: years[year], seen, ...values })),
+  );
 };
 
 describe("holidays (H13)", () => {
@@ -55,6 +60,13 @@ describe("holidays (H13)", () => {
     expect((await holidaysOf(a.id, schoolYear("2027-10-01"))).map((h) => h.name)).toEqual(["National Day", "Spring break"]); // prettier-ignore
     expect((await holidaysOf(a.id, schoolYear("2028-10-01"))).map((h) => h.name)).toEqual(["Spring break"]);
     expect(await holidaysOf(b.id)).toEqual([]);
+  });
+
+  it("a holiday is in the academic year it is written in, and the year is the institution's own (DR-55)", async () => {
+    expect(await holidays({ newFrom: "2028-04-10", newName: "Too late" })).toBe("not_in_year");
+    expect(await holidays({ newFrom: "2028-04-10", newName: "Too early" }, "2027")).toBe("not_in_year");
+    const theirs = await yearAt(b.id);
+    expect(await holidays({ newFrom: "2027-12-01", newName: "Not ours", year: theirs })).toBe("not_found");
   });
 
   it("a date is changed, one added by mistake is removed, and a save over somebody else's change is refused", async () => {

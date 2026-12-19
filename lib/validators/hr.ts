@@ -10,7 +10,6 @@ import {
   unpaidFrom as unpaidFromEnum,
 } from "@/lib/db/schema";
 import { filsFrom } from "@/lib/books/money";
-import { schoolYear } from "@/lib/hr/days";
 import { MOST_MONTHS } from "@/lib/hr/labels";
 import { blank, day, email, emiratesId, phone } from "./application";
 import { list } from "./books";
@@ -86,6 +85,23 @@ const files = z.object({
   expiresOn: z.partialRecord(kind, optional(day)).default({}),
 });
 
+/** An employment from before Raiz kept salaries (H3): only its dates, added behind the Job switch. */
+const earlier = z.object({
+  earlierInstitution: optional(z.uuid("Choose the institution of the earlier employment")),
+  earlierFrom: optional(day),
+  earlierTo: optional(day),
+});
+const earlierWhole = (d: z.output<typeof earlier> & { joinedOn: string }, ctx: z.RefinementCtx) => {
+  const { earlierInstitution: at, earlierFrom: from, earlierTo: to } = d;
+  const refuse = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (!at && !from && !to) return;
+  if (!at) return refuse("earlierInstitution", "Choose the institution of the earlier employment");
+  if (!from) return refuse("earlierFrom", "Give the first day of the earlier employment");
+  if (!to) return refuse("earlierTo", "Give the last day of the earlier employment");
+  if (to < from) refuse("earlierTo", "The earlier employment cannot end before it starts");
+  if (to >= d.joinedOn) refuse("earlierTo", "The earlier employment ends before this joining date");
+};
+
 type Dates = Pick<z.output<typeof job>, "joinedOn" | "probationEnds" | "contractEnds">;
 const datesInOrder = (d: Dates, ctx: z.RefinementCtx) => {
   if (d.probationEnds && d.probationEnds < d.joinedOn)
@@ -116,12 +132,34 @@ export const addStaffInput = z
   .superRefine(newAllowanceWhole);
 export type AddStaffInput = z.output<typeof addStaffInput>;
 
+/** What the find box was given (H4): a whole Emirates ID number, or a name. */
+export const findStaffInput = z
+  .object({ q: need("An Emirates ID or a name").min(2, "Type more of the name") })
+  .transform(({ q }, ctx): { emiratesId?: string; name?: string } => {
+    if (!/\d/.test(q)) return { name: q };
+    const number = emiratesId.safeParse(q);
+    if (number.success) return { emiratesId: number.data };
+    ctx.addIssue({ code: "custom", path: ["q"], message: "Type the whole Emirates ID number, 15 digits, or a name" });
+    return z.NEVER;
+  });
+export type FindStaffInput = z.output<typeof findStaffInput>;
+
+/** A new employment of a person Raiz knows (H4): only what belongs to it is asked. */
+export const startEmploymentInput = z
+  .object({ institutionId: id, ...job.shape, ...salary.shape, ...files.shape })
+  .superRefine(datesInOrder)
+  .superRefine(newAllowanceWhole);
+export type StartEmploymentInput = z.output<typeof startEmploymentInput>;
+
 /** `stamp` (lib/books/seen) of the section as its form was opened. */
 const seen = z.string().max(64).default("");
 /** The sections of a profile (H3) that are the record's own columns, each behind its own switch. */
 export const staffInputs = {
   person: person.extend({ seen }),
-  job: job.extend({ seen }).superRefine(datesInOrder),
+  job: job
+    .extend({ seen, ...earlier.shape })
+    .superRefine(datesInOrder)
+    .superRefine(earlierWhole),
   bank: bank.extend({ seen }),
 };
 export type StaffSection = keyof typeof staffInputs;
@@ -148,11 +186,18 @@ export const hrListsInput = z.object({
 });
 export type HrListsInput = z.output<typeof hrListsInput>;
 
-/** Removing a staff member (H5), and coming back. */
-export const leavingInput = z.object({
-  lastDay: day,
-  reason: z.enum(leavingReason.enumValues, { error: "Choose a reason" }),
-});
+const ticked = z.literal("on").optional();
+/** Removing a staff member (H5): a move names the other institution, and may keep this one's roles. Then coming back. */
+export const leavingInput = z
+  .object({
+    lastDay: day,
+    reason: z.enum(leavingReason.enumValues, { error: "Choose a reason" }),
+    to: optional(z.uuid()),
+    keepsRoles: ticked,
+  })
+  .transform(({ to, keepsRoles, ...d }) =>
+    d.reason === "moved" ? { ...d, to, keepsRoles: keepsRoles === "on" } : { ...d, to: null, keepsRoles: false },
+  );
 export type LeavingInput = z.output<typeof leavingInput>;
 export const comeBackInput = z.object({ joinedOn: day });
 export type ComeBackInput = z.output<typeof comeBackInput>;
@@ -170,7 +215,6 @@ const joined = z
 export const joinInput = z.object({ login: joined, name: joined });
 export type JoinInput = z.output<typeof joinInput>;
 
-const ticked = z.literal("on").optional();
 /** A leave (H6): whole days, or half of one. */
 export const leaveInput = z
   .object({
@@ -216,11 +260,11 @@ export const verifyInput = z
   }));
 export type VerifyInput = z.output<typeof verifyInput>;
 
-/** A school year's holidays (H13), all in one form; `year` is the one it starts in. */
+/** An academic year's holidays (H13), all in one form; its dates are checked where they are read (`saveHolidays`). */
 export const holidaysInput = z
   .object({
     institutionId: id,
-    year: z.string().regex(/^2\d{3}$/, "Choose a school year"),
+    year: z.uuid("Choose an academic year"),
     from: z.record(id, day).default({}),
     to: z.record(id, day).default({}),
     name: z.record(id, need("Each holiday's name", 80)).default({}),
@@ -232,7 +276,6 @@ export const holidaysInput = z
   })
   .transform((d, ctx) => {
     const refuse = (message: string, path: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    const year = schoolYear(`${d.year}-04-01`);
     const rows: Record<string, { from: string; to: string; name: string }> = {};
     for (const [key, name] of Object.entries(d.name))
       if (d.from[key] && d.to[key]) rows[key] = { name, from: d.from[key], to: d.to[key] };
@@ -240,11 +283,9 @@ export const holidaysInput = z
     if ((newFrom || newTo || newName) && !(newFrom && newName))
       refuse("Give the new holiday a name and its first day", newName ? "newFrom" : "newName");
     const added = newFrom && newName ? { from: newFrom, to: newTo ?? newFrom, name: newName } : null;
-    for (const h of [...Object.values(rows), ...(added ? [added] : [])]) {
+    for (const h of [...Object.values(rows), ...(added ? [added] : [])])
       if (h.to < h.from) refuse(`${h.name}: the last day cannot be before the first`, "to");
-      if (h.to < year.from || h.from > year.to) refuse(`${h.name} is not in this school year`, "from");
-    }
-    return { institutionId: d.institutionId, year, rows, added, removed: Object.keys(d.remove), seen: d.seen };
+    return { institutionId: d.institutionId, year: d.year, rows, added, removed: Object.keys(d.remove), seen: d.seen };
   });
 export type HolidaysInput = z.output<typeof holidaysInput>;
 
@@ -383,5 +424,3 @@ export const warningsInput = z.object({
   gone: z.record(id, z.literal("on")).default({}),
 });
 export type WarningsInput = z.output<typeof warningsInput>;
-/** The year a list shows. */
-export const yearFilter = z.object({ year: z.string().regex(/^2\d{3}$/).optional().catch(undefined) }); // prettier-ignore

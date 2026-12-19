@@ -24,8 +24,9 @@ import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { holidaysOf, leaveList, leaveMonths, leavePeople, leaveStamp, type LeaveRow } from "@/lib/db/hr/leave";
 import { hrScope } from "@/lib/db/hr/scope";
+import { hrYears } from "@/lib/db/hr/years";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { daysLabel, daysText, leaveDays, schoolYear } from "@/lib/hr/days";
+import { daysLabel, daysText, leaveDays } from "@/lib/hr/days";
 import { UNPAID_FROM } from "@/lib/hr/labels";
 import { leaveFilters } from "@/lib/validators/hr";
 
@@ -48,7 +49,8 @@ export default async function LeavePage({
   const [rows, months, everyone, holidays] = await Promise.all([
     leaveList(one.id, { ...f, from: `${from}-01` }),
     leaveMonths(one.id, day),
-    leavePeople(one.id, schoolYear(day).from), // somebody who left this year may still have a leave nobody entered
+    // somebody who left this year may still have a leave nobody entered
+    hrYears(one.id, day).then(({ now }) => leavePeople(one.id, now.from)),
     holidaysOf(one.id),
   ]);
   const verifies = authorize(user, "hr.manage", { institutionId: one.id }).ok;

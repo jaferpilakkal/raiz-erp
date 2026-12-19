@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addStaffInput, holidaysInput, hrListsInput, leaveInput, salaryInput, staffFilters, verifyInput } from "@/lib/validators/hr"; // prettier-ignore
+import { addStaffInput, findStaffInput, holidaysInput, hrListsInput, leaveInput, leavingInput, salaryInput, staffFilters, staffInputs, verifyInput } from "@/lib/validators/hr"; // prettier-ignore
 
 const ID = "11111111-1111-4111-8111-111111111111";
 // H4's form as it is posted: everything is text
@@ -89,10 +89,11 @@ it("a filter nobody offers is no filter", () => {
   expect(staffFilters.parse({ status: "inactive", jobTitle: ID })).toEqual({ status: "inactive", jobTitle: ID });
 });
 
+const said = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
+  r.success ? "ok" : r.error!.issues.map((i) => i.message).join(". ");
+
 describe("leave", () => {
   const employmentId = crypto.randomUUID();
-  const said = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
-    r.success ? "ok" : r.error!.issues.map((i) => i.message).join(". ");
   it("half a day is one date and never a long leave", () => {
     expect(
       leaveInput.parse({ employmentId, length: "half", from: "2027-10-20", to: "2027-10-25", long: "on" }),
@@ -114,11 +115,35 @@ describe("leave", () => {
     expect(verifyInput.parse({ decision: "unpaid", unpaidFrom: "basic", reason: "Funeral" })).toMatchObject({ reason: null, unpaidFrom: "basic" }); // prettier-ignore
     expect(verifyInput.parse({ decision: "none", unpaidFrom: "basic" })).toMatchObject({ decision: null, unpaidFrom: null }); // prettier-ignore
   });
-  it("a holiday has a name, its days in order, and is in the year it is written in", () => {
-    const base = { institutionId: employmentId, year: "2027" };
+  it("a holiday has a name and its days in order", () => {
+    const base = { institutionId: employmentId, year: ID };
     expect(holidaysInput.parse({ ...base, newFrom: "2028-01-01", newName: "New Year" }).added).toEqual({ from: "2028-01-01", to: "2028-01-01", name: "New Year" }); // prettier-ignore
     expect(said(holidaysInput.safeParse({ ...base, newFrom: "2028-01-01" }))).toMatch("a name and its first day");
     expect(said(holidaysInput.safeParse({ ...base, newFrom: "2028-01-02", newTo: "2028-01-01", newName: "New Year" }))).toMatch("cannot be before"); // prettier-ignore
-    expect(said(holidaysInput.safeParse({ ...base, newFrom: "2028-04-01", newName: "Too late" }))).toMatch("not in this school year"); // prettier-ignore
+  });
+});
+
+describe("finding, moving and an earlier employment", () => {
+  it("the find box takes a whole Emirates ID number or a name", () => {
+    const found = (q: string) => findStaffInput.safeParse({ q });
+    expect(found(" Khadija ").data).toEqual({ name: "Khadija" });
+    expect(found("784 1996 0000000 1").data).toEqual({ emiratesId: "784-1996-0000000-1" });
+    expect(said(found("784-1996"))).toMatch("the whole Emirates ID number");
+    expect(found("K").success).toBe(false);
+  });
+  it("only a move names an institution and may keep the roles", () => {
+    const left = { lastDay: "2027-10-15", to: ID, keepsRoles: "on" };
+    expect(leavingInput.parse({ ...left, reason: "moved" })).toMatchObject({ to: ID, keepsRoles: true });
+    expect(leavingInput.parse({ ...left, reason: "resigned" })).toMatchObject({ to: null, keepsRoles: false });
+  });
+  it("an earlier employment is an institution and two days before this one, or nothing", () => {
+    const job = { jobTitleId: ID, departmentId: ID, joinedOn: "2025-01-15", seen: "" };
+    const before = { earlierInstitution: ID, earlierFrom: "2023-09-01", earlierTo: "2025-01-14" };
+    const saved = (over: object) => staffInputs.job.safeParse({ ...job, ...over });
+    expect([saved({}).success, saved(before).success]).toEqual([true, true]);
+    expect(said(saved({ ...before, earlierInstitution: "" }))).toMatch("Choose the institution");
+    expect(said(saved({ ...before, earlierTo: "" }))).toMatch("last day of the earlier");
+    expect(said(saved({ ...before, earlierTo: "2023-08-31" }))).toMatch("cannot end before");
+    expect(said(saved({ ...before, earlierTo: "2025-01-15" }))).toMatch("before this joining date");
   });
 });

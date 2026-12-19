@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 10: HR v1.2, find, move, come back, branch `claude/s1-hr-screens` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 10 (tasks 10.1 to 10.8; lines B1 and B2; DR-01, 02, 35, 55, 62, 82; gap 6).
+- **Branch**: `claude/s1-hr-screens`, from `claude/s1-return`.
+- **Built**: migration `s1_moves`. **Add staff** asks for an Emirates ID or a name first and says whether, where and until
+  when either institution employs or employed that person; a known person gets a new employment, not a second record.
+  The **profile** has two parts, the person (their HR now, and the super admin, change it) and the employment, with Earlier
+  employments below. **Removing** somebody has a fourth reason, "Moves to the other institution": the employment there starts
+  the next day and waits on that HR's dashboard and bell for its job and salary; the login stays, this institution's roles go unless
+  its admin keeps them. Until the last day it is taken back; **Make active again** is a new employment. A login without a role
+  opens My page alone, which now shows the year's leave and each earlier employment with its slips. Nobody starts in a month that
+  Accounts has closed. Appraisals, warnings, leave and holidays go by the employer's academic year. What was paid beyond a last day is owed
+  by the person, in the books.
+- **Data**: nothing changes.
+- **Tests**: finding, each outcome, and who may change the person (`hr-staff.test.ts`); the move, its taking back, the roles and the
+  class kept or taken off, and a start by the other HR (`hr-login.test.ts`); a move in mid-month pays each side its days and an
+  overpaid last salary is owed (`hr-last-salary.test.ts`, `books-people.test.ts`); a closed month (`hr-salaries.test.ts`); the
+  academic year (`hr-leave.test.ts`, `hr-appraisals.test.ts`); what waits (`needs.test.ts`, `hr-dashboard.test.ts`); My page
+  (`hr-my.test.ts`); the screens (`hr.spec.ts`).
+
 ### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).
 - **Branch**: `claude/s1-return`, from `claude/s1-fees`.

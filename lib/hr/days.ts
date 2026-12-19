@@ -47,6 +47,15 @@ export function schoolYear(day: string): { from: string; to: string } {
   return { from, to: `${Number(from.slice(0, 4)) + 1}-03-31` };
 }
 
+/** Of a person's employments the one they are in on a day, else the one that starts or started last. */
+export function employmentOn<E extends { joinedOn: string; lastDay: string | null }>(
+  own: readonly E[],
+  day: string,
+): E | null {
+  const latest = [...own].sort((a, b) => b.joinedOn.localeCompare(a.joinedOn));
+  return latest.find((e) => e.joinedOn <= day && (!e.lastDay || e.lastDay >= day)) ?? latest[0] ?? null;
+}
+
 type Leave = { from: string; to: string; half: boolean; decision: "paid_medical" | "paid_special" | "unpaid" | null };
 
 /** How many days a leave counts: its working days, or half a day. */

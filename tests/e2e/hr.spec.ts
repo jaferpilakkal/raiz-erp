@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import sharp from "sharp";
 import { formatMonth } from "../../lib/format";
@@ -40,10 +40,21 @@ test.afterAll(async () => {
   await sql.end();
 });
 
+const find = async (page: Page, q: string) => {
+  await page.getByLabel("Emirates ID or name, searched in both institutions").fill(q);
+  await page.getByRole("button", { name: "Find" }).click();
+};
+
 test("HR adds a staff member, and the profile opens", async ({ page }) => {
   await signIn(page, "hr.lc@raiz.test");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staff" }).click();
   await page.getByRole("link", { name: "Add staff" }).click();
+  // first find the person (H4); what was typed is never in the address
+  const found = page.getByTestId("found");
+  await find(page, NAME);
+  await expect(found).toContainText("No one by this name in either institution.");
+  expect(page.url()).not.toContain("Khadija");
+  await found.getByRole("link", { name: "Add a new person" }).click();
   await page.getByLabel("Full name").fill(NAME);
   await page.getByLabel("Date of birth").fill("1996-06-09");
   await page.getByLabel("Gender").selectOption("Female");
@@ -76,7 +87,7 @@ test("HR adds a staff member, and the profile opens", async ({ page }) => {
   await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeVisible();
   profile = page.url();
   await expect(page.getByTestId("salary").getByRole("row").nth(1)).toContainText("now2,2009004003,500");
-  const visa = page.getByTestId("documents").getByRole("row", { name: /^Visa/ });
+  const visa = page.getByTestId("work-documents").getByRole("row", { name: /^Visa/ }); // the employer's, not the person's
   await expect(visa).toContainText("15 days");
   const [file] = await Promise.all([page.waitForEvent("popup"), visa.getByRole("link", { name: "Open Visa" }).click()]);
   await file.close();
@@ -126,6 +137,31 @@ test("an admin gives the login its first role; HR removes the person and takes i
   await expect(page.getByRole("listitem").filter({ hasText: "Last working day" })).toBeVisible();
   await page.getByRole("button", { name: "Take back the leaving" }).click();
   await expect(page.getByRole("link", { name: "Remove staff member" })).toBeVisible();
+
+  // a move starts the employment at the other institution, for its HR to complete, and is taken back too
+  await page.getByRole("link", { name: "Remove staff member" }).click();
+  await dialog.getByLabel("Last working day").fill(inDays(30));
+  await dialog.getByLabel("Reason").selectOption("Moves to the other institution");
+  await expect(dialog).toContainText("starts one at Raiz Global from the next day");
+  await expect(dialog.getByLabel("Keep the roles here")).toHaveCount(0); // whoever gives roles may
+  await dialog.getByRole("button", { name: "Remove staff member" }).click();
+  const earlier = page.getByTestId("earlier");
+  await expect(page.getByRole("listitem").filter({ hasText: "Raiz Global since" })).toBeVisible();
+  await page.getByRole("link", { name: "Staff" }).first().click();
+  await page.getByRole("link", { name: "Add staff" }).click();
+  await find(page, NAME);
+  await expect(page.getByTestId("found")).toContainText("leaves Raiz Learning Centre on");
+  await signOut(page);
+
+  await signIn(page, "admin@raiz.test"); // HR work at Raiz Global is the super admin's here
+  await page.goto("/hr?institution=11111111-1111-4111-8111-111111111111");
+  await page.getByRole("link", { name: new RegExp(`Complete the job and salary of ${NAME}`) }).click();
+  await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeVisible();
+  await expect(earlier.getByRole("row").nth(1)).toContainText("Raiz Learning Centre");
+  await page.goto(profile);
+  await page.getByRole("button", { name: "Take back the leaving" }).click();
+  await expect(page.getByRole("link", { name: "Remove staff member" })).toBeVisible();
+  await expect(earlier).toHaveCount(0);
   await signOut(page);
 
   await signIn(page, "admin.lc@raiz.test"); // an admin gives roles in their own institution

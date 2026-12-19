@@ -17,8 +17,6 @@ import { pointsFor, type Held, type Mark } from "@/lib/hr/appraisal";
 import { employedOn, itsPerson, rolesByUser, teachesAt } from "./staff";
 
 const started = sql`coalesce(${appraisal.finishedOn}, ${appraisal.startedOn})`;
-/** The year an appraisal is listed under: the one it was finished in, else the one it was started in. */
-const yearOf = sql<string>`to_char(${started}, 'YYYY')`;
 const filled = alias(userProfile, "filled");
 const title = alias(hrListItem, "title");
 
@@ -62,7 +60,7 @@ async function read(where: SQL | undefined, q: Db | Tx = db()) {
     .from(appraisal)
     .innerJoin(staffEmployment, eq(staffEmployment.id, appraisal.employmentId))
     .innerJoin(staffMember, itsPerson)
-    .innerJoin(title, eq(title.id, staffEmployment.jobTitleId))
+    .leftJoin(title, eq(title.id, staffEmployment.jobTitleId)) // none yet after a move
     .leftJoin(filled, eq(filled.userId, appraisal.filledBy))
     .where(where)
     .orderBy(asc(appraisal.state), desc(started), asc(sql`lower(${staffMember.fullName})`), asc(appraisal.id));
@@ -74,23 +72,12 @@ async function read(where: SQL | undefined, q: Db | Tx = db()) {
 }
 export type AppraisalRow = Awaited<ReturnType<typeof read>>[number];
 
-/** A year's appraisals of everybody employed or teaching at an institution, the open ones first. Who sees which is the page's. */
-export const appraisalList = (institutionId: string, year: string) =>
-  read(and(or(eq(staffEmployment.institutionId, institutionId), exists(teachesAt(institutionId))), eq(yearOf, year)));
+/** The appraisals of everybody employed or teaching at an institution, the open ones first. Who sees which, and of which year, is the page's. */
+export const appraisalList = (institutionId: string) =>
+  read(or(eq(staffEmployment.institutionId, institutionId), exists(teachesAt(institutionId))));
 export const appraisalOf = async (id: string, q?: Db | Tx) => (await read(eq(appraisal.id, id), q))[0] ?? null;
 export const appraisalsOf = (employmentId: string) => read(eq(appraisal.employmentId, employmentId));
 export const appraisalsToFill = () => read(eq(appraisal.state, "to_fill"));
-
-/** The years the lists offer, the newest first: this one and those that have something. */
-export async function appraisalYears(institutionId: string, today: string): Promise<string[]> {
-  const rows = await db()
-    .selectDistinct({ year: yearOf })
-    .from(appraisal)
-    .innerJoin(staffEmployment, eq(staffEmployment.id, appraisal.employmentId))
-    .innerJoin(staffMember, itsPerson)
-    .where(or(eq(staffEmployment.institutionId, institutionId), exists(teachesAt(institutionId))));
-  return [...new Set([today.slice(0, 4), ...rows.map((r) => r.year)])].sort().reverse();
-}
 
 /** The points a person is marked on, as HR's list has them now (H13). */
 export const pointsOf = (institutionId: string, held: Held, q: Db | Tx = db()) =>
@@ -146,20 +133,9 @@ async function warnings(where: SQL | undefined, q: Db | Tx = db()) {
   return rows.map((r) => ({ ...r, addedAs: r.addedById ? (roles.get(r.addedById) ?? "") : "" }));
 }
 export type WarningRow = Awaited<ReturnType<typeof warnings>>[number];
-const warningYear = sql<string>`to_char(${staffWarning.givenOn}, 'YYYY')`;
-export const warningList = (institutionId: string, year: string) =>
-  warnings(and(eq(staffEmployment.institutionId, institutionId), eq(warningYear, year)));
+export const warningList = (institutionId: string) => warnings(eq(staffEmployment.institutionId, institutionId));
 export const warningsOf = (employmentId: string, q?: Db | Tx) =>
   warnings(eq(staffWarning.employmentId, employmentId), q);
-export async function warningYears(institutionId: string, today: string): Promise<string[]> {
-  const rows = await db()
-    .selectDistinct({ year: warningYear })
-    .from(staffWarning)
-    .innerJoin(staffEmployment, eq(staffEmployment.id, staffWarning.employmentId))
-    .innerJoin(staffMember, itsPerson)
-    .where(and(eq(staffEmployment.institutionId, institutionId), isNull(staffWarning.removedAt)));
-  return [...new Set([today.slice(0, 4), ...rows.map((r) => r.year)])].sort().reverse();
-}
 
 /** A warning's file, with whose it is; null when there is none. */
 export async function warningFile(id: string) {

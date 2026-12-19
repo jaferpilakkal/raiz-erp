@@ -7,8 +7,10 @@ import { Seen } from "@/components/books/Seen";
 import { Dialog } from "@/components/Dialog";
 import { ADVANCE_COLUMNS } from "@/components/hr/advances";
 import { APPRAISAL_COLUMNS } from "@/components/hr/appraisals";
+import { LeavingFields } from "@/components/hr/LeavingFields";
 import { NewSalary } from "@/components/hr/NewSalary";
-import { BankFields, FileFields, JobFields, PersonFields } from "@/components/hr/StaffFields";
+import { BankFields, EarlierFields, FileFields, JobFields, PersonFields } from "@/components/hr/StaffFields";
+import { BankView, FilesView, PersonView } from "@/components/hr/StaffViews";
 import { WARNING_COLUMNS, WarningFields } from "@/components/hr/warnings";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
@@ -25,7 +27,6 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { Select } from "@/components/ui/select";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tag } from "@/components/ui/tag";
@@ -47,17 +48,17 @@ import { today } from "@/lib/db/applications";
 import { appraisalsOf, warningsOf } from "@/lib/db/hr/appraisals";
 import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
 import { advancesOf, lastSalaryOf, personSlips } from "@/lib/db/hr/salaries";
-import { loginOf, sectionOf, staffRecord } from "@/lib/db/hr/staff";
-import { formatIban, formatMonth, formatPhone } from "@/lib/format";
+import { filesIn, loginOf, sectionOf, staffRecord, type Employment } from "@/lib/db/hr/staff";
+import { hrYears } from "@/lib/db/hr/years";
+import { formatDate, formatMonth } from "@/lib/format";
 import { periodText } from "@/lib/hr/appraisal";
-import { leftText } from "@/lib/hr/expiry";
-import { daysText, leaveTotals, schoolYear } from "@/lib/hr/days";
-import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER, LEAVING_REASON } from "@/lib/hr/labels";
+import { daysText, employmentOn, leaveTotals } from "@/lib/hr/days";
+import { CONTRACT_TYPE, FILES_OF, LEAVING_REASON, type FilesOf } from "@/lib/hr/labels";
 import type { StaffSection } from "@/lib/validators/hr";
 import { GRANT_ROLES } from "@/lib/validators/masters";
 import { warningsStamp } from "@/lib/workflows/hr/warnings";
 
-/** H3, a staff profile: everything about one person, each part read-only behind its own switch. */
+/** H3, a staff profile: the person, then one employment, each part read-only behind its own switch. */
 export default async function StaffProfilePage({
   params,
   searchParams,
@@ -69,12 +70,19 @@ export default async function StaffProfilePage({
   const user = await requireUser();
   const r = z.uuid().safeParse(id).success ? await staffRecord(id) : null;
   if (!r || !authorize(user, "hr.read", r.member).ok) notFound();
-  const { member: m, lists, salaries, files } = r;
+  const { member: m, lists, salaries, files, employments } = r;
+  const own = employments.find((e) => e.id === id)!;
+  if (own.beforeRaiz) notFound(); // only its dates are kept, as a line on the next one
   const day = today();
   const closed = !authorize(user, "hr.manage", m).ok;
+  // what is the person's own is corrected by the HR that employs them now
+  const now = employmentOn(employments, day)!;
+  const personClosed = !authorize(user, "hr.manage", now).ok;
+  const goneOn = employments.findLast((e) => e.joinedOn > m.joinedOn!); // the one after this
+  const earlier = employments.filter((e) => e.joinedOn < m.joinedOn!);
   const active = !m.lastDay || m.lastDay >= day;
   const here = `/hr/staff/${id}`;
-  const year = schoolYear(day);
+  const { now: year } = await hrYears(m.institutionId, day);
   const [login, leaves, holidays, advances, slips, last, appraisals, warnings] = await Promise.all([
     loginOf(m.userId),
     leavesOf(id, year),
@@ -89,12 +97,6 @@ export default async function StaffProfilePage({
   const manages = institutionsFor(user, "staff.manage"); // null: every institution
   const listed = (item: string | null) => lists.find((l) => l.id === item)?.name;
   const unlock = (section: string) => unlockAction.bind(null, "staff", section, id);
-  const part = (section: StaffSection) => ({
-    closed,
-    onUnlock: unlock(section),
-    onSave: saveStaffAction.bind(null, id, section),
-  });
-  const seen = (section: StaffSection) => <Seen value={stamp(sectionOf(m, section))} />;
   const file = (kind: string, label: string) => (
     <a
       href={`/api/staff-files/${id}/${kind}`}
@@ -106,10 +108,34 @@ export default async function StaffProfilePage({
       Open
     </a>
   );
+  const part = (section: StaffSection) => ({
+    closed: section === "job" ? closed : personClosed,
+    onUnlock: unlock(section),
+    onSave: saveStaffAction.bind(null, id, section),
+  });
+  const papers = (of: FilesOf) => ({
+    closed: of === "person" ? personClosed : closed,
+    onUnlock: unlock(of === "person" ? "documents" : "work_documents"),
+    onSave: saveStaffFilesAction.bind(null, id, of),
+    view: <FilesView files={files} part={of} day={day} file={file} />,
+    fields: (
+      <>
+        <Seen value={stamp(filesIn(files, of))} />
+        <FileFields files={files} kinds={FILES_OF[of]} />
+      </>
+    ),
+  });
+  const seen = (section: StaffSection) => <Seen value={stamp(sectionOf(m, section))} />;
 
   const current = salaries.find((s) => s.month <= day.slice(0, 7));
   const allowances = lists.filter((l) => l.kind === "allowance");
   const paid = allowances.filter((a) => salaries.some((s) => s.allowances[a.id]));
+  const others = login.places.filter((p) => p.id !== m.institutionId);
+  // back here only while nobody employs them, from the last employment they had here
+  const comesBack =
+    employments.every((e) => e.lastDay && e.lastDay < day) &&
+    employments.find((e) => e.institutionId === m.institutionId)?.id === id;
+  const complete = !!m.jobTitleId && salaries.length > 0;
 
   return (
     <Page template="record" className="grid gap-5">
@@ -128,6 +154,7 @@ export default async function StaffProfilePage({
               </>
             )}
             {m.leavingReason && LEAVING_REASON[m.leavingReason]}
+            {goneOn && `${goneOn.institutionName} since ${formatDate(goneOn.joinedOn)}`}
           </MetaList>
         }
         actions={
@@ -139,42 +166,36 @@ export default async function StaffProfilePage({
               </Link>
             )}
             {!closed &&
-              (active && m.lastDay ? (
-                !last?.run && (
-                  <ActionForm action={takeBackLeavingAction.bind(null, id)} submit="Take back the leaving" />
-                )
-              ) : (
-                <Link
-                  href={`${here}?dialog=${active ? "remove" : "active"}`}
-                  scroll={false}
-                  className={buttonVariants({ variant: "secondary" })}
-                >
-                  {active ? "Remove staff member" : "Make active again"}
-                  <LinkPending />
-                </Link>
-              ))}
+              (active && m.lastDay
+                ? !last?.run && (
+                    <ActionForm action={takeBackLeavingAction.bind(null, id)} submit="Take back the leaving" />
+                  )
+                : (active ? complete : comesBack) && (
+                    <Link
+                      href={`${here}?dialog=${active ? "remove" : "active"}`}
+                      scroll={false}
+                      className={buttonVariants({ variant: "secondary" })}
+                    >
+                      {active ? "Remove staff member" : "Make active again"}
+                      <LinkPending />
+                    </Link>
+                  ))}
           </div>
         }
       />
+      <h2 className="text-lg font-semibold">Person, one for both institutions</h2>
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
         <LockSection
           title="Person"
           {...part("person")}
           grid
           view={
-            <DescriptionList
-              columns={2}
-              items={[
-                { label: "Full name", value: m.fullName },
-                { label: "Date of birth", value: <DateText value={m.dob} /> },
-                { label: "Gender", value: m.gender && GENDER[m.gender] },
-                { label: "Nationality", value: m.nationality },
-                { label: "Mobile", value: m.mobile && formatPhone(m.mobile) },
-                { label: "Email", value: m.email },
-                { label: "Emergency contact number", value: m.emergencyMobile && formatPhone(m.emergencyMobile) },
-                { label: "Photo", value: m.photoPath && file("photo", "Open photo") },
-              ]}
-            />
+            <>
+              <PersonView m={m} file={file} />
+              <p className="mt-3 text-sm text-muted-foreground">
+                Kept once for the person, in both institutions. The HR that employs them may correct it.
+              </p>
+            </>
           }
           fields={
             <>
@@ -183,6 +204,59 @@ export default async function StaffProfilePage({
             </>
           }
         />
+        <LockSection title="Their documents" {...papers("person")} />
+        <LockSection
+          title="Bank"
+          {...part("bank")}
+          grid
+          view={<BankView m={m} />}
+          fields={
+            <>
+              {seen("bank")}
+              <BankFields r={m} />
+            </>
+          }
+        />
+        <LockSection
+          title="Login and roles"
+          closed={now.id !== id || !active || login.superAdmin || !authorize(user, "staff.manage", m).ok}
+          onUnlock={unlock("login")}
+          onSave={saveStaffLoginAction.bind(null, id)}
+          view={
+            login.superAdmin ? (
+              <p className="text-sm">Super Admin, all institutions</p>
+            ) : (
+              <DescriptionList
+                inline
+                items={login.places.map((p) => ({
+                  label: p.name,
+                  value: p.held.map((role) => ROLE_LABEL[role]).join(", ") || "none",
+                }))}
+              />
+            )
+          }
+          fields={
+            <>
+              <RoleInstitutions
+                roles={GRANT_ROLES.map((role) => [role, ROLE_LABEL[role]])}
+                lines={login.places.filter((p) => !manages || manages.includes(p.id))}
+              />
+              <p className="text-sm text-muted-foreground">
+                {m.userId
+                  ? "Without a role the login opens only My page."
+                  : m.email
+                    ? `The first role sends an invitation to ${m.email}.`
+                    : "A login needs an email. Add it under Person first."}{" "}
+                The job title gives no role.
+              </p>
+            </>
+          }
+        />
+      </div>
+      <h2 className="text-lg font-semibold">
+        Employment at {r.institutionName}, since <DateText value={m.joinedOn} />
+      </h2>
+      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
         <LockSection
           title="Job"
           {...part("job")}
@@ -193,7 +267,6 @@ export default async function StaffProfilePage({
               items={[
                 { label: "Job title", value: listed(m.jobTitleId) },
                 { label: "Department", value: listed(m.departmentId) },
-                { label: "Employed by", value: r.institutionName },
                 { label: "Joining date", value: <DateText value={m.joinedOn} /> },
                 { label: "Contract type", value: m.contractType && CONTRACT_TYPE[m.contractType] },
                 { label: "Probation ends", value: m.probationEnds && <DateText value={m.probationEnds} /> },
@@ -205,7 +278,8 @@ export default async function StaffProfilePage({
           fields={
             <>
               {seen("job")}
-              <JobFields r={m} lists={lists} employer={r.institutionName} />
+              <JobFields r={m} lists={lists} />
+              <EarlierFields institutions={login.places} />
             </>
           }
         />
@@ -220,7 +294,7 @@ export default async function StaffProfilePage({
               testId="salary"
               rows={salaries}
               rowId={(s) => s.id}
-              empty={null}
+              empty={<EmptyState>No salary yet.</EmptyState>}
               columns={[
                 {
                   key: "from",
@@ -254,107 +328,7 @@ export default async function StaffProfilePage({
             </>
           }
         />
-        <LockSection
-          title="Bank"
-          {...part("bank")}
-          grid
-          view={
-            <DescriptionList
-              columns={2}
-              items={[
-                { label: "Bank", value: m.bank },
-                { label: "IBAN", value: m.iban && formatIban(m.iban) },
-              ]}
-            />
-          }
-          fields={
-            <>
-              {seen("bank")}
-              <BankFields r={m} />
-            </>
-          }
-        />
-        <LockSection
-          title="Login and roles"
-          closed={!active || login.superAdmin || !authorize(user, "staff.manage", m).ok}
-          onUnlock={unlock("login")}
-          onSave={saveStaffLoginAction.bind(null, id)}
-          view={
-            login.superAdmin ? (
-              <p className="text-sm">Super Admin, all institutions</p>
-            ) : (
-              <DescriptionList
-                inline
-                items={login.places.map((p) => ({
-                  label: p.name,
-                  value: p.held.map((role) => ROLE_LABEL[role]).join(", ") || "none",
-                }))}
-              />
-            )
-          }
-          fields={
-            <>
-              <RoleInstitutions
-                roles={GRANT_ROLES.map((role) => [role, ROLE_LABEL[role]])}
-                lines={login.places.filter((p) => !manages || manages.includes(p.id))}
-              />
-              <p className="text-sm text-muted-foreground">
-                {m.userId
-                  ? "Without a role there is no login."
-                  : m.email
-                    ? `The first role sends an invitation to ${m.email}.`
-                    : "A login needs an email. Add it under Person first."}{" "}
-                The job title gives no role.
-              </p>
-            </>
-          }
-        />
-        <LockSection
-          title="Documents"
-          closed={closed}
-          onUnlock={unlock("documents")}
-          onSave={saveStaffFilesAction.bind(null, id)}
-          view={
-            <Table
-              label="Documents"
-              testId="documents"
-              rows={FILE_KINDS.map((kind) => ({ kind, f: files.find((x) => x.kind === kind) }))}
-              rowId={(d) => d.kind}
-              empty={null}
-              columns={[
-                { key: "kind", header: "Document", cell: (d) => FILE_LABEL[d.kind] },
-                { key: "number", header: "Number", cell: (d) => d.f?.number },
-                {
-                  key: "expires",
-                  header: "Expires",
-                  cell: ({ kind, f }) => {
-                    if (kind === "spouse_emirates_id") return !f && "If applicable";
-                    const left = f?.expiresOn && leftText(day, f.expiresOn);
-                    return (
-                      f?.expiresOn && (
-                        <span className="inline-flex flex-wrap items-center gap-x-3">
-                          <DateText value={f.expiresOn} />
-                          {left && <Badge role={left.role}>{left.text}</Badge>}
-                        </span>
-                      )
-                    );
-                  },
-                },
-                {
-                  key: "open",
-                  header: "File",
-                  cell: ({ kind, f }) => f?.path && file(kind, `Open ${FILE_LABEL[kind]}`),
-                },
-              ]}
-            />
-          }
-          fields={
-            <>
-              <Seen value={stamp(files)} />
-              <FileFields files={files} />
-            </>
-          }
-        />
+        <LockSection title="Documents of this employment" {...papers("employment")} />
         <Section
           title="Appraisals"
           actions={
@@ -419,7 +393,7 @@ export default async function StaffProfilePage({
           }
         />
         <Section
-          title={`Leave, ${formatMonth(year.from)} to ${formatMonth(year.to)}`}
+          title={`Leave, ${formatMonth(year.startDate)} to ${formatMonth(year.endDate)}`}
           actions={
             <Link
               href={`/hr/leave?${new URLSearchParams({ institution: m.institutionId, person: id, from: year.from.slice(0, 7) })}`}
@@ -481,49 +455,85 @@ export default async function StaffProfilePage({
           />
         </Section>
       </div>
-      {!closed && dialog === "remove" && active && !m.lastDay && (
+      {earlier.length > 0 && (
+        <Section title="Earlier employments">
+          <Earlier rows={earlier} all={employments} opens={(e) => !e.beforeRaiz && authorize(user, "hr.read", e).ok} />
+        </Section>
+      )}
+      {!closed && dialog === "remove" && active && !m.lastDay && complete && (
         <Dialog title={`Remove ${m.fullName}?`} closeHref={here} closeButton={false}>
           <DialogForm action={removeStaffAction.bind(null, id)} submit="Remove staff member" closeHref={here}>
-            <Field label="Last working day" required>
-              <DateField name="lastDay" required />
-            </Field>
-            <Field label="Reason" required>
-              <Select name="reason" defaultValue="" required>
-                <option value="">Choose</option>
-                {Object.entries(LEAVING_REASON).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="grid gap-2 text-sm">
-              <p className="font-semibold">After that day, Raiz</p>
-              <ul className="grid list-disc gap-1 pl-5">
-                <li>moves them to Inactive and ends their login, if they have one;</li>
-                <li>takes them off any class-teacher place;</li>
-                <li>takes them out of the month&apos;s draft: their last salary is worked out on its own.</li>
-              </ul>
-              <p className="text-muted-foreground">
-                Stays for good: their record, documents, leave and salary slips. Until the last working day the leaving
-                can be taken back.
-              </p>
-            </div>
+            <LeavingFields
+              other={others.length === 1 ? others[0] : undefined}
+              mayKeep={!login.superAdmin && authorize(user, "staff.manage", m).ok}
+            />
           </DialogForm>
         </Dialog>
       )}
-      {!closed && dialog === "active" && !active && (
+      {!closed && dialog === "active" && comesBack && (
         <Dialog title={`Make ${m.fullName} active again?`} closeHref={here} closeButton={false}>
           <DialogForm action={makeActiveAgainAction.bind(null, id)} submit="Make active again" closeHref={here}>
             <Field label="New joining date" required>
               <DateField name="joinedOn" required />
             </Field>
             <p className="text-sm text-muted-foreground">
-              The same record goes on, so the history stays together. An admin gives the login its roles again.
+              A new employment of the same person, with the job and salary they left with. The old one keeps its
+              history, under Earlier employments. An admin gives the login its roles again.
             </p>
           </DialogForm>
         </Dialog>
       )}
     </Page>
+  );
+}
+
+/** The employments before this one (H3): its own HR and the super admin open one kept in Raiz; others see the line. */
+function Earlier({ rows, all, opens }: { rows: Employment[]; all: Employment[]; opens: (e: Employment) => boolean }) {
+  return (
+    <Table
+      label="Earlier employments"
+      testId="earlier"
+      rows={rows}
+      rowId={(e) => e.id}
+      empty={null}
+      columns={[
+        { key: "at", header: "Institution", cell: (e) => <InstitutionName name={e.institutionName} /> },
+        {
+          key: "dates",
+          header: "Dates",
+          cell: (e) => (
+            <>
+              <DateText value={e.joinedOn} /> to <DateText value={e.lastDay} />
+            </>
+          ),
+        },
+        {
+          key: "why",
+          header: "Ended",
+          cell: (e) => {
+            const next = all.findLast((n) => n.joinedOn > e.joinedOn);
+            return e.reason === "moved" && next
+              ? `Moved to ${next.institutionName}`
+              : e.reason && LEAVING_REASON[e.reason];
+          },
+        },
+        {
+          key: "open",
+          header: "",
+          type: "actions",
+          cell: (e) =>
+            opens(e) && (
+              <Link
+                href={`/hr/staff/${e.id}`}
+                prefetch={false}
+                className={ROW_LINK}
+                aria-label={`Open the employment at ${e.institutionName} from ${formatDate(e.joinedOn)}`}
+              >
+                Open
+              </Link>
+            ),
+        },
+      ]}
+    />
   );
 }

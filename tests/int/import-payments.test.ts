@@ -17,6 +17,7 @@ import { cancelReceipt } from "@/lib/workflows/collection/money";
 import { type ImportRow } from "@/lib/workflows/collection/import-csv";
 import { main as importMain } from "@/scripts/ops/import-payments";
 import { countTestData, wipeIn } from "@/scripts/ops/wipe-test-data";
+import { cleanBooks, testBooks, yearAt } from "./books";
 import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, yearOf } from "./forms";
 import { assertMoneyHeld } from "./money";
 
@@ -525,6 +526,32 @@ describe("importPayments: the year is each child's own institution's (ADR-048)",
       (await mine()).filter((p) => p.enrolmentId === id).map((p) => [p.institutionId, p.academicYearId, p.amount]);
     expect(await at(lc)).toEqual([[RLC, YEAR, 100]]);
     expect(await at(global)).toEqual([[RZG, yearOf(RZG), 200]]);
+  });
+
+  it("a child with a year of that name at each institution is refused: the file does not say which was paid", async () => {
+    const id = await pupil("MOVED");
+    const { id: place } = await testBooks("IMP", null);
+    const g7 = await gradeId("GRADE-7");
+    const later = await yearAt(place, { startDate: "2098-04-01", endDate: "2099-03-31" }); // 2027-2028 by name too
+    const [fp] = await db()
+      .insert(feePlan)
+      .values({ institutionId: place, academicYearId: later, gradeId: g7, admissionType: "re_registration" })
+      .returning();
+    await db().execute(sql`
+      insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
+        admission_date, fee_plan_id, status)
+      select student_id, ${later}, ${place}, ${JUNIOR}, ${g7}, 're_registration', '2098-04-01', ${fp!.id},
+        'approved'::enrolment_status from enrolment where id = ${id}`);
+    try {
+      const r = await run([row("MOVED", 304, "100")], true);
+      expect(!r.ok && r.refusals.map((x) => x.message)).toEqual([
+        `${no("MOVED")} has a 2027-2028 enrolment at each institution: the row does not say which.`,
+      ]);
+      expect((await mine()).filter((p) => p.enrolmentId === id)).toEqual([]);
+    } finally {
+      await db().execute(sql`delete from enrolment where institution_id = ${place}`); // before cleanBooks, which takes the child
+      await cleanBooks([place]);
+    }
   });
 
   it("another year's name finds no enrolment, and writes nothing", async () => {

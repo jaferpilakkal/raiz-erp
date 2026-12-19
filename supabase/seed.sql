@@ -61,9 +61,9 @@ insert into public.staff_access (user_id, institution_id, role) values
 -- M4 (ADR-015): fictional pupils already at Raiz (the carry-over of slice 8), so the sibling search and the admission
 -- number rule have students to find. Names are the wireframe's fictional families. Enrolled in AY 2025–2026, each in
 -- their own institution's year: 2026–2027 stays without children, as in production, so the pages open on 2027–2028.
-insert into public.academic_year (id, institution_id, label, start_date, end_date) values
-  ('33333333-3333-4333-8333-333333333331', '11111111-1111-4111-8111-111111111111', '2025-2026', '2025-04-01', '2026-03-31'),
-  ('33333333-3333-4333-8333-333333333332', '22222222-2222-4222-8222-222222222222', '2025-2026', '2025-04-01', '2026-03-31');
+insert into public.academic_year (id, institution_id, label, start_date, end_date, term_months) values
+  ('33333333-3333-4333-8333-333333333331', '11111111-1111-4111-8111-111111111111', '2025-2026', '2025-04-01', '2026-03-31', '{7,480,3584}'),
+  ('33333333-3333-4333-8333-333333333332', '22222222-2222-4222-8222-222222222222', '2025-2026', '2025-04-01', '2026-03-31', '{7,480,3584}');
 
 insert into public.student (id, admission_no, full_name, dob, gender, status) values
   ('66666666-6666-4666-8666-666666666601', 'RZ-2023-044', 'Omar Rahman', '2012-02-10', 'boy', 'active'),
@@ -80,8 +80,9 @@ insert into carried values
   ('66666666-6666-4666-8666-666666666603', '77777777-7777-4777-8777-777777777703', 'RZG', 'KG-1', 'enrolled'),
   ('66666666-6666-4666-8666-666666666604', '77777777-7777-4777-8777-777777777704', 'RLC', 'GRADE-4', 'withdrawn');
 
-insert into public.fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at)
-select c.plan, i.id, y.id, g.id, 're_registration', now()
+insert into public.fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from,
+  term_months)
+select c.plan, i.id, y.id, g.id, 're_registration', now(), y.start_date, y.term_months
 from carried c
 join public.institution i on i.short_code = c.inst
 join public.academic_year y on y.institution_id = i.id and y.label = '2025-2026'

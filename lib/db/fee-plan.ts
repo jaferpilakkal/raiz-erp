@@ -1,7 +1,7 @@
 import { asc, eq, getTableColumns } from "drizzle-orm";
 import { feeInput, withRemoved, type Live, type PlanRow } from "@/lib/applications/fee-plan";
 import { computeFeePlan } from "@/lib/fees";
-import { joinTicks } from "@/lib/fees/terms";
+import { joinTicks, type FeeYear } from "@/lib/fees/terms";
 import { db, type Db, type Tx } from "./client";
 import { loadFeeStructure, loadTransport, NoTuitionRate } from "./fee-structure";
 import { academicYear, area, discount, feePlan, feePlanLine } from "./schema";
@@ -16,6 +16,19 @@ export const engineDiscount = (d: typeof discount.$inferSelect) => ({
   flat: d.flatAmount,
 });
 
+/** The year as the fees read it: an institution's own, and the one an approved plan keeps (ADR-050). */
+export const feeYearColumns = { startDate: academicYear.startDate, termMonths: academicYear.termMonths };
+export const keptYearColumns = { monthsFrom: feePlan.monthsFrom, termMonths: feePlan.termMonths };
+export const keptYear = (p: Pick<typeof feePlan.$inferSelect, "monthsFrom" | "termMonths">): FeeYear => ({
+  startDate: p.monthsFrom!, // every frozen plan has both (check fee_plan_frozen_year)
+  termMonths: p.termMonths!,
+});
+export async function feeYear(exec: Exec, academicYearId: string): Promise<FeeYear> {
+  const [y] = await exec.select(feeYearColumns).from(academicYear).where(eq(academicYear.id, academicYearId));
+  if (!y) throw new Error("No such academic year");
+  return y;
+}
+
 /** What pricing a form needs from it. */
 export type PlanFacts = {
   feePlanId: string | null;
@@ -28,16 +41,6 @@ export type PlanFacts = {
   /** The confirmed admission date: an unfrozen plan's ticks follow it and the year's start (plan M11 decision 3). */
   admissionDate?: string | null;
 };
-
-/** The months and one-time term a date joins in, for the year; undefined while no date is confirmed. */
-export async function joinFor(exec: Exec, academicYearId: string, admissionDate: string | null | undefined) {
-  if (!admissionDate) return undefined;
-  const [y] = await exec
-    .select({ start: academicYear.startDate })
-    .from(academicYear)
-    .where(eq(academicYear.id, academicYearId));
-  return y ? joinTicks(admissionDate, y.start) : undefined;
-}
 
 /** The structure a form is priced from; null when its grade has no tuition rate this year (masters not set up). */
 async function liveFor(exec: Exec, f: PlanFacts): Promise<Live | null> {
@@ -72,20 +75,23 @@ export async function loadPlan(exec: Exec, f: PlanFacts, opts: { structure?: boo
   const frozen = !!plan?.frozenAt;
   // a frozen plan still offers the structure's selected fee types to add; the letter does not need them
   const live = frozen && opts.structure === false ? null : await liveFor(exec, f);
+  const year = frozen ? keptYear(plan) : await feeYear(exec, f.academicYearId);
   const input =
     frozen || live
       ? feeInput(
           {
             frozen,
+            year,
             admissionType: frozen ? plan.admissionType : f.admissionType,
             rows,
             discounts: discounts.map(engineDiscount),
           },
           live,
-          frozen ? undefined : await joinFor(exec, f.academicYearId, f.admissionDate),
+          // while no date is confirmed, every month and Term 1
+          f.admissionDate ? joinTicks(f.admissionDate, year) : undefined,
         )
       : null;
-  return { plan: plan ?? null, rows, discounts, live, input };
+  return { plan: plan ?? null, year, rows, discounts, live, input };
 }
 
 /** Screen 6: the plan as the engine computes it, every line for the switch (removed ones too), and what can be added. */

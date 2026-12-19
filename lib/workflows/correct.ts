@@ -7,12 +7,13 @@ import {
   type RepriceChanges,
 } from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
-import { engineDiscount, joinFor, loadPlan } from "@/lib/db/fee-plan";
+import { engineDiscount, loadPlan } from "@/lib/db/fee-plan";
 import { loadFeeStructure, NoTuitionRate } from "@/lib/db/fee-structure";
 import { application, division, enrolment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { computeFeePlan, type FeeInput } from "@/lib/fees";
+import { joinTicks } from "@/lib/fees/terms";
 import type { CorrectInput } from "@/lib/validators/review";
 import { freezePlan } from "./fees";
 import { lockForm } from "./form";
@@ -65,12 +66,8 @@ export async function correctApplication(actorId: string, id: string, input: Cor
     if (reprice || dateMoved) {
       const p = await loadPlan(tx, a, { structure: false }); // approved: the frozen plan alone
       // the ticks follow a moved admission date (plan M13, decision 11); a grade or type alone keeps them
-      const [from, to] = dateMoved
-        ? [
-            await joinFor(tx, a.academicYearId, a.admissionDate),
-            await joinFor(tx, a.academicYearId, input.admissionDate),
-          ]
-        : [];
+      const joined = (date: string | null) => (date ? joinTicks(date, p.year) : undefined);
+      const [from, to] = dateMoved ? [joined(a.admissionDate), joined(input.admissionDate)] : [];
       const moved = from && to ? { from, to } : undefined;
       let next: FeeInput;
       if (reprice) {
@@ -85,14 +82,15 @@ export async function correctApplication(actorId: string, id: string, input: Cor
           );
         }
         next = repriceInput(
+          p.year,
           p.rows,
           p.discounts.map(engineDiscount),
           structure,
           input.admissionType,
-          moved?.to ?? (await joinFor(tx, a.academicYearId, a.admissionDate)),
+          moved?.to ?? joined(a.admissionDate),
           moved,
         );
-      } else next = { ...p.input!, diff: { ...p.input!.diff, ...moveTicks(p.input!.diff!, moved) } };
+      } else next = { ...p.input!, diff: { ...p.input!.diff, ...moveTicks(p.year, p.input!.diff!, moved) } };
       const was = computeFeePlan(p.input!);
       const after = computeFeePlan(next);
       const fees = feeFingerprint(after);

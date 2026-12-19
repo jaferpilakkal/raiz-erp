@@ -388,6 +388,7 @@ const unlockBy = (label) => async (page) => {
   await cap(page, "43-masters-programs", "/masters/programs");
   await cap(page, "44-masters-grades", "/masters/grades");
   await cap(page, "45-masters-years", "/masters/years");
+  await cap(page, "45b-masters-years-unlocked", "/masters/years", unlockBy());
   await cap(page, "46-masters-staff-access", "/masters/staff");
   await cap(page, "47-masters-staff-members", "/masters/staff-members");
   const fees = `/masters/fees${E.DIV_INST ? `?inst=${E.DIV_INST}` : ""}`;

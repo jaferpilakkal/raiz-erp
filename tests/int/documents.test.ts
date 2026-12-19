@@ -36,7 +36,9 @@ import { pgError } from "@/lib/workflows/form";
 import { saveAcademicYears, saveGrades, saveInstitution, savePrograms } from "@/lib/workflows/masters";
 import { setSiblingVerdict } from "@/lib/workflows/review";
 import { activityLog } from "@/lib/db/review";
+import { monthAt } from "@/lib/fees/terms";
 import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OLD_YEAR, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+import { frozenPlan } from "@/tests/factories";
 
 // Storage in memory: CI's check job has no Storage key; the real private buckets are exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -58,6 +60,12 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
 const TAG = `m6doc-${Date.now()}`;
 const f = fixtures(TAG);
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+/** The billed months the seed's 2027–2028 has, as Masters posts them: every save of a year sends its months. */
+const MONTHS = {
+  billed: { [YEAR]: [4, 5, 6, 9, 10, 11, 12, 13, 14, 15].map((m) => monthAt(m - 4, "2027-04")).join() },
+  term2: { [YEAR]: "2027-09" },
+  term3: { [YEAR]: "2028-01" },
+};
 const paid: string[] = []; // receipt numbers of the payments this file inserted
 const extraPlans: string[] = []; // plans made directly by a test, deleted after the enrolments that use them
 afterAll(async () => {
@@ -374,11 +382,12 @@ describe("masters changes reach the letters that print them, and only those (the
         label: { [YEAR]: y.label },
         startDate: { [YEAR]: start },
         endDate: { [YEAR]: end },
+        ...MONTHS,
         open: { [YEAR]: "on" },
       });
     const before = [await count(lcLetter), await count(globalLetter)];
     try {
-      expect(await dates("2027-09-01", "2028-06-30")).toEqual({ ok: true }); // the dates before M10's migration
+      expect(await dates("2027-04-05", "2028-04-30")).toEqual({ ok: true }); // the approved children's months stay in it
       expect([await count(lcLetter), await count(globalLetter)]).toEqual(before);
     } finally {
       await dates(y.startDate, y.endDate);
@@ -401,6 +410,7 @@ describe("masters changes reach the letters that print them, and only those (the
         label: { [YEAR]: label },
         startDate: { [YEAR]: y.startDate },
         endDate: { [YEAR]: y.endDate },
+        ...MONTHS,
         open: { [YEAR]: "on" },
       });
 
@@ -621,7 +631,7 @@ describe("Codex round 1 on #10", () => {
           academicYearId: OLD_YEAR,
           gradeId: g6,
           admissionType: "new",
-          frozenAt: new Date(),
+          ...frozenPlan(),
         })
         .returning();
       const [e] = await tx

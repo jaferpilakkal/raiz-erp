@@ -239,7 +239,7 @@ test("Month shows what is owed up to that month; a month clears the term and a t
   const list = page.getByTestId("fee-students");
   await expect(list.getByRole("columnheader", { name: "Pending" })).toBeVisible();
   await pick(page, "Term", "Term 2", /term=2/);
-  await pick(page, "Month", "To Oct", /month=5/);
+  await pick(page, "Month", "To Oct", /month=2027-10/);
   await expect(page).not.toHaveURL(/term=2/);
   await expect(list.getByRole("columnheader", { name: "Due to Oct" })).toBeVisible();
   await expect(list.getByRole("columnheader", { name: "Pending" })).toHaveCount(0);

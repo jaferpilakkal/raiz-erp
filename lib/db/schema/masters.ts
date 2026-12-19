@@ -15,7 +15,15 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { EVERY_MONTH, type TermMonths } from "../../fees/terms";
 import { staffMember } from "./hr";
+
+/**
+ * The billed months of Terms 1, 2 and 3, each a mask counted from the calendar month of the year's first day (bit 0;
+ * lib/fees/terms.ts, ADR-050): every term has a month, and no term's month comes before an earlier term's.
+ */
+export const termMonthsInOrder = (c: AnyPgColumn) =>
+  sql`coalesce(cardinality(${c}) = 3 and ${c}[1] > 0 and ${c}[2] > 0 and ${c}[3] > 0 and ${c}[1] < (${c}[2] & -${c}[2]) and ${c}[2] < (${c}[3] & -${c}[3]), false)`;
 
 /**
  * An institution's own year, any first and last day (ADR-048). Which one is current is worked out from the dates
@@ -34,11 +42,17 @@ export const academicYear = pgTable(
     endDate: date("end_date").notNull(),
     /** Offered on the parent form (screen 3). */
     openOnForm: boolean("open_on_form").notNull().default(false),
+    termMonths: integer("term_months").array().$type<TermMonths>().notNull(),
   },
   (t) => [
     unique("academic_year_institution_label").on(t.institutionId, t.label),
     unique("academic_year_id_institution").on(t.id, t.institutionId), // lets a row name (year, institution) together
     check("academic_year_dates", sql`${t.startDate} < ${t.endDate}`),
+    check("academic_year_term_months", termMonthsInOrder(t.termMonths)),
+    check(
+      "academic_year_months_inside",
+      sql`${t.termMonths}[3] < power(2, (extract(year from ${t.endDate}) - extract(year from ${t.startDate})) * 12 + extract(month from ${t.endDate}) - extract(month from ${t.startDate}) + 1)`,
+    ),
   ],
 );
 
@@ -200,16 +214,20 @@ export const feeType = pgTable(
     appliesTo: feeAppliesTo("applies_to").notNull(),
     sortOrder: integer("sort_order").notNull(),
     isActive: boolean("is_active").notNull().default(true),
-    /** The months a monthly fee charges (bit 0 = April … bit 9 = March); all ten for a one-time fee (owner, 7 Dec 2026, ADR-038). */
-    monthMask: smallint("month_mask").notNull().default(1023),
+    /**
+     * The months a monthly fee charges (owner, 7 Dec 2026, ADR-038), counted as the year's own are; EVERY_MONTH for
+     * every month the year bills, and for a one-time fee.
+     */
+    monthMask: integer("month_mask").notNull().default(EVERY_MONTH),
     /** The term a one-time fee falls in; null for a monthly fee. */
     term: smallint("term"),
   },
   (t) => [
     ownYear("fee_type", t),
     unique("fee_type_inst_year_name").on(t.institutionId, t.academicYearId, t.name),
-    check("fee_type_month_mask", sql`${t.monthMask} between 1 and 1023`),
-    check("fee_type_months_monthly", sql`${t.chargeBasis} = 'monthly' or ${t.monthMask} = 1023`),
+    check("fee_type_month_mask", sql`${t.monthMask} >= 0`),
+    // EVERY_MONTH, written out: a constraint takes no parameters
+    check("fee_type_months_monthly", sql`${t.chargeBasis} = 'monthly' or ${t.monthMask} = 2147483647`),
     check("fee_type_term", sql`${t.term} between 1 and 3`),
     check("fee_type_term_basis", sql`(${t.chargeBasis} = 'one_time') = (${t.term} is not null)`),
   ],

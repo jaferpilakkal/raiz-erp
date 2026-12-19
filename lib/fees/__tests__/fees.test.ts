@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { computeFeePlan, discountLabel, tuitionBreakdown } from "../index";
 import { monthFigures } from "../terms";
 import type { Discount, FeeInput } from "../types";
-import { aisha, daniel, hannah, lcGrade7, sibling } from "../../../tests/factories";
+import {
+  aisha,
+  aprilYear,
+  daniel,
+  hannah,
+  lcGrade7,
+  septemberYear,
+  sibling,
+  ten,
+  tenSlots,
+} from "../../../tests/factories";
 
 const officer = (name: string, percent: number, flat: number): Discount => ({ kind: "officer", name, percent, flat });
 const letter = (input: FeeInput) => computeFeePlan(input).letter.map((l) => `${l.label}: ${l.value}`);
@@ -181,7 +191,7 @@ describe("discounts", () => {
 
 describe("structure and the student's own changes", () => {
   it("new admissions pay registration and the new tuition rate", () => {
-    const plan = computeFeePlan({ structure: lcGrade7, admissionType: "new", transport: null });
+    const plan = computeFeePlan({ year: aprilYear, structure: lcGrade7, admissionType: "new", transport: null });
     expect(plan.lines[0]).toMatchObject({ key: "registration", amount: 200, standardAmount: 200 });
     expect(plan.tuition.annual).toBe(6800);
     expect(plan.totals.year).toBe(7950);
@@ -255,7 +265,7 @@ describe("terms and ticked months (plan M11, decisions 6 and 7)", () => {
     ...input,
     diff: { ...input.diff, ...diff },
   });
-  const OCT = 0b1111110000; // April–September unticked
+  const OCT = ten(0b1111110000); // April–September unticked
 
   it("with every month ticked and every one-time fee in Term 1, terms are on admission + Term 1, Term 2, Term 3", () => {
     expect(computeFeePlan(aisha).terms).toEqual([3317, 3622, 2716]);
@@ -264,15 +274,18 @@ describe("terms and ticked months (plan M11, decisions 6 and 7)", () => {
   });
 
   it("Aisha with December transport unticked: 3,317 · 3,292 · 2,716 = 9,325", () => {
-    const plan = computeFeePlan(withDiff(aisha, { months: { transport: 1023 & ~(1 << 6) } }));
+    const plan = computeFeePlan(withDiff(aisha, { months: { transport: ten(1023 & ~(1 << 6)) } }));
     expect(plan.terms).toEqual([3317, 3292, 2716]);
     expect(plan.totals.year).toBe(9325);
-    expect(plan.lines.find((l) => l.key === "transport")).toMatchObject({ annual: 2970, months: 1023 & ~(1 << 6) });
+    expect(plan.lines.find((l) => l.key === "transport")).toMatchObject({
+      annual: 2970,
+      months: ten(1023 & ~(1 << 6)),
+    });
     expect(plan.yearly[2]).toMatchObject({ monthly: 1190, total: 3292 });
   });
 
   it("Daniel with November and December transport unticked: 3,840 · 3,160 · 2,940", () => {
-    const plan = computeFeePlan(withDiff(daniel, { months: { transport: 1023 & ~(1 << 5) & ~(1 << 6) } }));
+    const plan = computeFeePlan(withDiff(daniel, { months: { transport: ten(1023 & ~(1 << 5) & ~(1 << 6)) } }));
     expect(plan.terms).toEqual([3840, 3160, 2940]);
   });
 
@@ -282,7 +295,7 @@ describe("terms and ticked months (plan M11, decisions 6 and 7)", () => {
     expect(plan.terms).toEqual([0, 3316, 2716]);
     expect(plan.lines.find((l) => l.key === "transport")?.annual).toBe(6 * 330);
     expect(plan.lines.find((l) => l.key === "robotics")?.annual).toBe(300);
-    expect(plan.lines.find((l) => l.key === "books")).toMatchObject({ term: 2, months: 1023 });
+    expect(plan.lines.find((l) => l.key === "books")).toMatchObject({ term: 2, months: ten(1023) });
     expect(plan.lines.find((l) => l.key === "tuition")).toMatchObject({ annual: 3152, months: OCT });
     expect(plan.totals).toEqual({
       oneTime: 600,
@@ -307,7 +320,7 @@ describe("terms and ticked months (plan M11, decisions 6 and 7)", () => {
   });
 
   it("a term with every month unticked is 0", () => {
-    const plan = computeFeePlan(withDiff(hannah, { months: { tuition: 0b1110000111 } }));
+    const plan = computeFeePlan(withDiff(hannah, { months: { tuition: ten(0b1110000111) } }));
     expect(plan.terms[1]).toBe(0);
     expect(plan.yearly[2]).toMatchObject({ months: 0, tuition: 0, total: 0 });
   });
@@ -318,7 +331,7 @@ describe("transport by area (plan M13 decision 1)", () => {
   const moved: FeeInput = {
     ...aisha,
     moreTransport: [{ areaId: "wathba", area: "Al Wathba", monthly: 380 }],
-    diff: { ...aisha.diff, months: { transport: 0b0000111000, "transport:wathba": 0b1111000000 } },
+    diff: { ...aisha.diff, months: { transport: ten(0b0000111000), "transport:wathba": ten(0b1111000000) } },
   };
   const plan = computeFeePlan(moved);
 
@@ -357,8 +370,9 @@ describe("a month's own figure and a fee type's months and term (owner, 7 Dec 20
     ...input,
     diff: { ...input.diff, ...diff },
   });
-  const only = (slot: number, figure: number) => Array.from({ length: 10 }, (_, i) => (i === slot ? figure : null));
-  const SEP_MAR = 0b1111111000;
+  const only = (slot: number, figure: number) =>
+    tenSlots(Array.from({ length: 10 }, (_, i) => (i === slot ? figure : null)));
+  const SEP_MAR = ten(0b1111111000);
 
   it("no figures: every golden stays as it is", () => {
     expect(computeFeePlan(withDiff(aisha, { monthAmounts: {} })).totals.year).toBe(9655);
@@ -370,7 +384,7 @@ describe("a month's own figure and a fee type's months and term (owner, 7 Dec 20
     expect(plan.totals.year).toBe(9729);
     const tuition = plan.lines.find((l) => l.key === "tuition")!;
     expect(tuition.annual).toBe(5329);
-    expect(monthFigures(tuition, plan.tuition.terms)).toEqual([526, 526, 525, 600, 526, 525, 525, 526, 525, 525]);
+    expect(monthFigures(tuition, plan)).toEqual(tenSlots([526, 526, 525, 600, 526, 525, 525, 526, 525, 525]));
     expect(plan.tuition.terms).toEqual([1577, 2102, 1576]); // the breakdown itself is the letter's 30/40/30
   });
 
@@ -378,7 +392,7 @@ describe("a month's own figure and a fee type's months and term (owner, 7 Dec 20
     const plan = computeFeePlan({ ...withDiff(aisha, { monthAmounts: { tuition: only(3, 600) } }), discounts: [] });
     const tuition = plan.lines.find((l) => l.key === "tuition")!;
     expect(plan.tuition.terms).toEqual([1890, 2520, 1890]);
-    expect(monthFigures(tuition, plan.tuition.terms).slice(3, 7)).toEqual([600, 630, 630, 630]);
+    expect(monthFigures(tuition, plan).slice(5, 9)).toEqual([600, 630, 630, 630]);
     expect(plan.terms[1]).toBe(600 + 3 * 630 + 4 * 380); // September, October–December, transport and robotics
   });
 
@@ -394,14 +408,14 @@ describe("a month's own figure and a fee type's months and term (owner, 7 Dec 20
 
   it("an unticked month counts 0 whatever its figure", () => {
     const plan = computeFeePlan(
-      withDiff(aisha, { months: { transport: 1023 & ~(1 << 6) }, monthAmounts: { transport: only(6, 200) } }),
+      withDiff(aisha, { months: { transport: ten(1023 & ~(1 << 6)) }, monthAmounts: { transport: only(6, 200) } }),
     );
     expect(plan.terms).toEqual([3317, 3292, 2716]);
     expect(
       monthFigures(
         plan.lines.find((l) => l.key === "transport")!,
-        plan.tuition.terms,
-      )[6],
+        plan,
+      )[8],
     ).toBeNull();
   });
 
@@ -416,13 +430,50 @@ describe("a month's own figure and a fee type's months and term (owner, 7 Dec 20
     expect(plan.lines.find((l) => l.key === "robotics")).toMatchObject({ months: SEP_MAR, annual: 350 });
     expect(plan.lines.find((l) => l.key === "books")).toMatchObject({ term: 2 });
     expect(plan.terms).toEqual([3317 - 150 - 600, 3622 + 600, 2716]);
-    const own = computeFeePlan(withDiff({ ...aisha, structure }, { months: { robotics: 1023 }, terms: { books: 1 } }));
+    const own = computeFeePlan(
+      withDiff({ ...aisha, structure }, { months: { robotics: ten(1023) }, terms: { books: 1 } }),
+    );
     expect(own.terms).toEqual([3317, 3622, 2716]);
   });
 
-  it("refuses a figure list that is not ten months, or a figure below 0", () => {
-    expect(() => computeFeePlan(withDiff(aisha, { monthAmounts: { transport: [100] } }))).toThrow(RangeError);
+  it("refuses a figure list longer than a year can be, or a figure below 0", () => {
+    expect(() => computeFeePlan(withDiff(aisha, { monthAmounts: { transport: Array(32).fill(100) } }))).toThrow(
+      RangeError,
+    );
     expect(() => computeFeePlan(withDiff(aisha, { monthAmounts: { transport: only(0, -1) } }))).toThrow(RangeError);
     expect(() => computeFeePlan(withDiff(aisha, { monthAmounts: { transport: only(0, 1.5) } }))).toThrow(RangeError);
+  });
+});
+
+describe("the year's own months and terms (ADR-050)", () => {
+  it("a September to June year of ten months bills the same year, shared over its own terms", () => {
+    const plan = computeFeePlan({ ...aisha, year: septemberYear });
+    expect(plan.totals.year).toBe(9655);
+    expect(plan.tuition.terms).toEqual([1577, 2102, 1576]); // 30/40/30 whatever the months
+    expect(plan.yearly.map((y) => y.months)).toEqual([null, 4, 3, 3, 10]);
+    expect(plan.terms).toEqual([600 + 1577 + 4 * 380, 2102 + 3 * 380, 1576 + 3 * 380]);
+    const tuition = plan.lines.find((l) => l.key === "tuition")!;
+    expect(monthFigures(tuition, plan)).toEqual([395, 394, 394, 394, 701, 701, 700, 526, 525, 525]);
+  });
+
+  it("a year that bills July too: eleven months of the monthly fees, the same tuition over one month more", () => {
+    const [t1, t2, t3] = aprilYear.termMonths;
+    const year = { ...aprilYear, termMonths: [t1, t2 | (1 << 3), t3] as [number, number, number] };
+    const plan = computeFeePlan({ ...aisha, year });
+    expect(plan.totals).toMatchObject({ monthlyPerYear: 11 * 380, tuition: 5255, year: 600 + 11 * 380 + 5255 });
+    expect(plan.terms).toEqual([3317, 2102 + 5 * 380, 2716]);
+    const tuition = plan.lines.find((l) => l.key === "tuition")!;
+    expect(monthFigures(tuition, plan).slice(3, 9)).toEqual([421, null, 421, 420, 420, 420]);
+  });
+
+  it("a tick in a month the year does not bill counts nowhere", () => {
+    const july = computeFeePlan({ ...aisha, diff: { ...aisha.diff, months: { transport: ten(1023) | (1 << 3) } } });
+    expect(july.totals.year).toBe(9655);
+    expect(july.lines.find((l) => l.key === "transport")?.months).toBe(ten(1023));
+  });
+
+  it("a line with every month unticked bills nothing", () => {
+    const plan = computeFeePlan({ ...aisha, diff: { ...aisha.diff, months: { transport: 0, tuition: 0 } } });
+    expect(plan.totals).toMatchObject({ tuition: 0, monthlyPerYear: 500, year: 1100 });
   });
 });

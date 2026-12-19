@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EVERY_MONTH } from "@/lib/fees/terms";
 import { blank } from "./application";
 
 // Screen 6 (fees and approve). Every schema is strict: an unexpected key is refused, never written (standards §1.4).
@@ -30,10 +31,10 @@ export const feesInput = z
     addLabel: label,
     addBasis: z.enum(["one_time", "monthly"], { error: "Choose one-time or monthly" }).default("one_time"),
     addAmount: optMoney,
-    // the added fee's months (a mask, bit 0 = April) or term (ADR-038); absent = the fee type's own, else all / Term 1
+    // the added fee's months (a mask over the year) or term (ADR-038); absent = the fee type's own, else all / Term 1
     addMonths: z.preprocess(
       blank,
-      z.coerce.number().int().min(1, "Tick at least one month").max(1023, "Tick at least one month").optional(),
+      z.coerce.number().int().min(1, "Tick at least one month").max(EVERY_MONTH).optional(),
     ),
     addTerm: z.preprocess(
       blank,

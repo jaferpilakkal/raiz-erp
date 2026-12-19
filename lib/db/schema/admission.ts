@@ -16,8 +16,9 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { EVERY_MONTH, type TermMonths } from "../../fees/terms";
 import { userProfile } from "./access";
-import { area, division, feeType, grade, institution, institutionProgram, ownYear } from "./masters";
+import { area, division, feeType, grade, institution, institutionProgram, ownYear, termMonthsInOrder } from "./masters";
 
 export const admissionType = pgEnum("admission_type", ["new", "re_registration"]);
 export const applicationStatus = pgEnum("application_status", ["submitted", "needs_info", "approved", "rejected"]);
@@ -63,11 +64,24 @@ export const feePlan = pgTable(
       .references(() => grade.id),
     admissionType: admissionType("admission_type").notNull(),
     frozenAt: timestamp("frozen_at", { withTimezone: true }),
+    /**
+     * The year as it was at approval (ADR-050): the first day its lines' months count from, and its terms' billed
+     * months. The plan keeps them, so a year that changes later never moves an approved child's fees.
+     */
+    monthsFrom: date("months_from"),
+    termMonths: integer("term_months").array().$type<TermMonths>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     version: integer("version").notNull().default(1),
   },
   // exists only so an enrolment can name (plan, institution, year) together
-  (t) => [ownYear("fee_plan", t), unique("fee_plan_id_institution_year").on(t.id, t.institutionId, t.academicYearId)],
+  (t) => [
+    ownYear("fee_plan", t),
+    unique("fee_plan_id_institution_year").on(t.id, t.institutionId, t.academicYearId),
+    check(
+      "fee_plan_frozen_year",
+      sql`${t.frozenAt} is null or (${t.monthsFrom} is not null and ${termMonthsInOrder(t.termMonths)})`,
+    ),
+  ],
 );
 
 export const feePlanLine = pgTable(
@@ -90,13 +104,13 @@ export const feePlanLine = pgTable(
     isOverridden: boolean("is_overridden").notNull().default(false),
     isRemoved: boolean("is_removed").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
-    /** Bit i set = month i+1 of the 10-month year is charged (1023 = all ten). */
-    monthMask: smallint("month_mask").notNull().default(1023),
+    /** The months charged, counted from the plan's own year once frozen (`monthsFrom`), else the institution's. */
+    monthMask: integer("month_mask").notNull().default(EVERY_MONTH),
     /** The term a one-time line falls in; null for every other basis. */
     term: smallint("term"),
     /**
-     * A month's own figure for this student (owner, 7 Dec 2026, ADR-038): ten slots in month_mask's bit order, each
-     * null (the usual figure) or whole dirhams; null when no month has one. Written only on a frozen plan (F2).
+     * A month's own figure for this student (owner, 7 Dec 2026, ADR-038): a slot per month in month_mask's bit order,
+     * each null (the usual figure) or whole dirhams; null when no month has one. Written only on a frozen plan (F2).
      */
     monthAmounts: integer("month_amounts").array().$type<(number | null)[]>(),
   },
@@ -110,11 +124,11 @@ export const feePlanLine = pgTable(
     uniqueIndex("fee_plan_line_transport_area")
       .on(t.feePlanId, t.areaId)
       .where(sql`${t.kind} = 'transport'`),
-    check("fee_plan_line_month_mask", sql`${t.monthMask} between 0 and 1023`),
+    check("fee_plan_line_month_mask", sql`${t.monthMask} >= 0`),
     check("fee_plan_line_term", sql`${t.term} between 1 and 3`),
     check(
       "fee_plan_line_month_amounts",
-      sql`${t.monthAmounts} is null or (array_ndims(${t.monthAmounts}) = 1 and cardinality(${t.monthAmounts}) = 10 and 0 <= all(${t.monthAmounts}))`,
+      sql`${t.monthAmounts} is null or (array_ndims(${t.monthAmounts}) = 1 and cardinality(${t.monthAmounts}) between 1 and 31 and 0 <= all(${t.monthAmounts}))`,
     ),
     check("fee_plan_line_term_basis", sql`(${t.chargeBasis} = 'one_time') = (${t.term} is not null)`),
     check("fee_plan_line_tuition_kept", sql`${t.kind} <> 'tuition' or not ${t.isRemoved}`),

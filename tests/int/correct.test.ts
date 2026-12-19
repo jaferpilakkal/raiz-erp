@@ -34,6 +34,7 @@ import { saveFees } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
 import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
+import { ten } from "@/tests/factories";
 
 // Owner decision, 23 Nov 2026 ("Option A", ADR-023): grade, admission type and date corrected after approval behind
 // "Officer confirms"' switch on screen 5. The real server actions, with only the session and Next's cache stubbed.
@@ -285,7 +286,8 @@ describe("a grade corrected after approval (Option A)", () => {
 });
 
 describe("a correction keeps the ticks (plan M13, decision 11)", () => {
-  const DEC = 1 << 6;
+  const ALL = ten(1023); // the ten billed months
+  const DEC = ten(1 << 6);
   /** An approved transport pupil whose December transport the accountant unticked by hand. */
   async function withDecemberOff() {
     const id = await approved(undefined, { transportOptIn: "yes" });
@@ -295,7 +297,7 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     const [{ version }] = await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId));
     const r = await saveFeeLines(
       COLLECTOR,
-      feeLinesInput.parse({ enrolmentId: e.id, version, rows: [{ id: t.id, mask: 1023 & ~DEC }] }),
+      feeLinesInput.parse({ enrolmentId: e.id, version, rows: [{ id: t.id, mask: ALL & ~DEC }] }),
       "2027-04-01",
     );
     expect(r).toMatchObject({ ok: true });
@@ -335,8 +337,8 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
   it("a grade correction keeps the hand-unticked December transport, re-pricing the rest", async () => {
     const { id, e } = await withDecemberOff();
     expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
-    expect((await transport(e.feePlanId)).monthMask).toBe(1023 & ~DEC);
-    expect((await line(id, "Transportation fee"))?.months).toBe(1023 & ~DEC);
+    expect((await transport(e.feePlanId)).monthMask).toBe(ALL & ~DEC);
+    expect((await line(id, "Transportation fee"))?.months).toBe(ALL & ~DEC);
     expect((await line(id, "Tuition fee"))?.amount).toBe(6500);
   });
 
@@ -345,14 +347,13 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     const april = "2027-04-01";
     officer();
     expect(await correctAction(id, fd(await form(id, { admissionDate: april })))).toEqual({ ok: true });
-    expect((await transport(e.feePlanId)).monthMask).toBe(1023 & ~DEC); // April join: nothing moved
+    expect((await transport(e.feePlanId)).monthMask).toBe(ALL & ~DEC); // April join: nothing moved
     const before = (await fees(id)).totals.year;
     const { preview, second } = await correct(id, { admissionDate: "2027-09-01" });
     expect(second).toEqual({ ok: true });
     expect(preview.yearly.at(-1)).toMatchObject({ when: "Year", before });
     const t = await transport(e.feePlanId);
-    expect(t.monthMask).toBe(0b1110111000); // Apr-Jun off (Jul, Aug are not billed), December off, the rest on
-    expect(t.monthMask & 0b0000000111).toBe(0);
+    expect(t.monthMask).toBe(ten(0b1110111000)); // Apr-Jun off (Jul, Aug are not billed), December off, the rest on
     expect(preview.yearly.at(-1)!.after).toBe((await fees(id)).totals.year);
     expect(preview.yearly.at(-1)!.after).toBeLessThan(before);
   });
@@ -385,7 +386,7 @@ describe("a line only the corrected grade has (plan M13, decision 11)", () => {
     expect(code((await correct(id, { admissionDate: "2027-11-15" })).second)).toBe("ok"); // join Nov, Term 2
     expect(await line(id, `Club ${TAG} fee`)).toBeUndefined(); // GRADE-7 has neither
     expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
-    expect(await line(id, `Club ${TAG} fee`)).toMatchObject({ months: 0b1111100000, annual: 500 });
+    expect(await line(id, `Club ${TAG} fee`)).toMatchObject({ months: ten(0b1111100000), annual: 500 });
     expect(await line(id, `Kit ${TAG} fee`)).toMatchObject({ term: 2, annual: 80 });
   });
 });

@@ -10,7 +10,7 @@ import type {
   TuitionBreakdown,
   YearRow,
 } from "./types";
-import { MONTHS_OF_TERM, monthSplit, type Term } from "./terms";
+import { billedMonths, bitsOf, EVERY_MONTH, monthSplit, type Term } from "./terms";
 
 export type * from "./types";
 
@@ -22,15 +22,11 @@ export const discountLabel = (name: string) =>
   /\bdiscount$/i.test(name.trim()) ? name.trim() : `${name.trim()} discount`;
 
 const TERMS = [1, 2, 3] as const;
-const ALL = 1023; // every month ticked
 const aed = new Intl.NumberFormat("en-US");
 
 /** `pct`% of `x` in whole dirhams, halves rounded up. */
 const pctOf = (x: Aed, pct: number) => Math.floor((x * pct + 50) / 100);
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
-/** Ticked months of `mask` that fall in term `t`, as bit indexes. */
-const tickedIn = (mask: number, t: Term) => MONTHS_OF_TERM[t].filter((b) => mask & (1 << b));
-const popcount = (mask: number) => TERMS.reduce((n, t) => n + tickedIn(mask, t).length, 0);
 
 /** Annual tuition → minus total percent → minus flat → 30/40/30, term 3 takes the remainder. Never below 0. */
 export function tuitionBreakdown(annual: Aed, discounts: Discount[] = []): TuitionBreakdown {
@@ -44,6 +40,7 @@ export function tuitionBreakdown(annual: Aed, discounts: Discount[] = []): Tuiti
 }
 
 export function computeFeePlan({
+  year: feeYear,
   structure,
   admissionType,
   transport,
@@ -51,6 +48,9 @@ export function computeFeePlan({
   diff = {},
   discounts = [],
 }: FeeInput): FeePlan {
+  const billed = billedMonths(feeYear.termMonths);
+  /** Ticked months of `mask` that fall in term `t`, as bit indexes. */
+  const tickedIn = (mask: number, t: Term) => bitsOf(mask & feeYear.termMonths[t - 1]);
   const overrides = diff.overrides ?? {};
   const removed = new Set(diff.removed ?? []);
   const added = diff.added ?? [];
@@ -65,7 +65,7 @@ export function computeFeePlan({
     ...discounts.flatMap((d) => [d.percent, d.flat]),
   ];
   const figures = Object.values(diff.monthAmounts ?? {});
-  if (figures.some((f) => f.length !== 10)) throw new RangeError("A line has ten months");
+  if (figures.some((f) => f.length > 31)) throw new RangeError("A year has at most 31 months");
   amounts.push(...figures.flat().filter((n) => n !== null));
   if (!amounts.every((n) => Number.isSafeInteger(n) && n >= 0)) throw new RangeError("Fees are whole dirhams ≥ 0");
   if (removed.has("tuition")) throw new Error("Tuition cannot be removed");
@@ -81,7 +81,8 @@ export function computeFeePlan({
   const push = (line: Omit<FeeLine, "annual" | "months" | "term">) => {
     if (removed.has(line.key)) return;
     const type = line.kind === "fee_type" ? own.get(line.key) : undefined;
-    const mask = line.basis === "monthly" ? (diff.months?.[line.key] ?? type?.months ?? ALL) : ALL;
+    const mask =
+      billed & (line.basis === "monthly" ? (diff.months?.[line.key] ?? type?.months ?? EVERY_MONTH) : EVERY_MONTH);
     const monthAmounts = line.basis === "monthly" ? diff.monthAmounts?.[line.key] : undefined;
     lines.push({
       ...line,
@@ -118,14 +119,13 @@ export function computeFeePlan({
     });
   const t = std("tuition", isNew ? structure.tuition.annualNew : structure.tuition.annualRereg);
   const tuition = tuitionBreakdown(t.amount, discounts);
-  const tuitionMask = diff.months?.tuition ?? ALL;
+  const tuitionMask = billed & (diff.months?.tuition ?? EVERY_MONTH);
   const tuitionFigures = diff.monthAmounts?.tuition;
   // Each term's tuition is shared over its months; only the ticked months are billed, each at its share or its own figure.
   const tuitionTerms = TERMS.map((term, i) => {
-    const shares = monthSplit(tuition.terms[i], MONTHS_OF_TERM[term].length);
-    return sum(
-      MONTHS_OF_TERM[term].flatMap((b, j) => (tuitionMask & (1 << b) ? [tuitionFigures?.[b] ?? shares[j]] : [])),
-    );
+    const bits = tickedIn(billed, term);
+    const shares = monthSplit(tuition.terms[i], bits.length);
+    return sum(bits.flatMap((b, j) => (tuitionMask & (1 << b) ? [tuitionFigures?.[b] ?? shares[j]] : [])));
   }) as [Aed, Aed, Aed];
   const tuitionNet = sum(tuitionTerms);
   lines.push({
@@ -163,7 +163,7 @@ export function computeFeePlan({
       monthly: monthlyIn(t),
       total: tuitionTerms[i] + monthlyIn(t),
     })),
-    { when: "Year", months: popcount(tuitionMask), tuition: tuitionNet, monthly: monthlyYear, total: year },
+    { when: "Year", months: bitsOf(tuitionMask).length, tuition: tuitionNet, monthly: monthlyYear, total: year },
   ];
 
   // Letter order (wireframe screen 7): one-time fees, transport / year, other monthly fees / year, terms, totals.
@@ -199,6 +199,7 @@ export function computeFeePlan({
   if (tuition.annual - tuition.percentAmount - tuition.flatAmount < 0) warnings.push("discount_exceeds_tuition");
 
   return {
+    year: feeYear,
     lines,
     tuition,
     totals: { oneTime, monthlyPerMonth: monthly, monthlyPerYear: monthlyYear, tuition: tuitionNet, year },

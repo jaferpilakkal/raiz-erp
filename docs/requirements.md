@@ -50,7 +50,8 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 > grades, academic years (dates, terms' starts, billed months, open to the parent form), next grade and transport areas.
 > Where this document says otherwise (a global program catalogue, "KG-1 means KG-1 everywhere", a fixed ten months,
 > April to March, one list of areas, one admission format to start), the drawing wins; the plan of stage 1 rewrites
-> these parts. **Built so far (PR 2):** each institution's own academic years, below.
+> these parts. **Built so far:** each institution's own academic years, below (PR 2), with their terms' starts and billed months
+> (PR 3, P2.3).
 
 - Hierarchy: Institution → Program → Grade → Division (class) → Student.
 - **Programs are a global catalogue** linked many-to-many to institutions. No "shared/specific" flag; the link decides.
@@ -265,7 +266,8 @@ From screen 13:
 - "New forms" means any form not yet approved: a form submitted before a fee change but approved after it gets the new fee.
 - Rounding: halves round up; term 3 absorbs the remainder.
 - Coordinators can unlock student details and divisions, but not fees, discounts or masters.
-- Term months: term 1 Apr–Jun, term 2 Sep–Dec, term 3 Jan–Mar, Jul–Aug off (fits 3 + 4 + 3; not stated by the client).
+- Term months: term 1 Apr–Jun, term 2 Sep–Dec, term 3 Jan–Mar, Jul–Aug off (fits 3 + 4 + 3; not stated by the client). Since
+  stage 1 (PR 3) each academic year says its own in Masters; this is what today's years say.
 - Status changes stay a normal action, not behind the switch.
 
 Added by engineering (12 Nov 2026):
@@ -553,10 +555,13 @@ the union, institution by institution.
   the Pending tab cannot be ticked for a fee reminder there. Export keeps to the open tab: the box is not part of it.
 
 ## P2.3 Months, terms and the student's fees (F0, F2)
-- Ten billable months: **Term 1** April–June, **Term 2** September–December, **Term 3** January–March. A term is
-  **due** from its first day: 1 April, 1 September, 1 January. **Pending** = what is due so far and unpaid;
+- **The year says its billed months** and the month Terms 2 and 3 start in (Masters, Academic years; stage 1, ADR-050). Today's years
+  have ten: **Term 1** April–June, **Term 2** September–December, **Term 3** January–March. A term is **due** from the first of its
+  first billed month, or from the year's first day when that is later: 1 April, 1 September, 1 January. **Pending** = what is due so far and unpaid;
   a student's own figure for today is labelled **"Pending now"** on every screen (owner, 13 Dec 2026).
-- Every monthly line, **tuition included**, has ten month ticks, all ticked at first. Unticking a month removes its
+- An approved child keeps the billed months the year had at their approval: a month added later changes nobody's fees. A month that an
+  approved child has ticked cannot leave the year's billed months or change its term.
+- Every monthly line, **tuition included**, has a tick for each billed month, all ticked at first. Unticking a month removes its
   amount from its term; term, year and pending follow. Whole months only (no part months).
 - Tuition stays 30 / 40 / 30 (Part 1 §4.5). Each term's tuition is shared across its months in whole dirhams; when it
   does not divide evenly the first months take one dirham more (5,255 → 526 · 526 · 525 | 526 · 526 · 525 · 525 |
@@ -682,9 +687,9 @@ The owner's three answers, and the lead's decisions on the points an independent
   – 30 June (M9b masters) and is corrected by a migration in M10. Phase 1's Emirates-ID check reads the year's end,
   which moves to 31 March.
 - **The term of a date**, one rule everywhere (a fee added later, where a monthly fee's ticks start, the mid-year
-  joiner, the receipt's `{T}`): up to 30 June → Term 1 (dates before the year starts included, except for the receipt's `{T}`: the owner,
-  18 Dec 2026, Q11), 1 July – 31 December
-  → Term 2, from 1 January → Term 3.
+  joiner, the receipt's `{T}`): up to the end of Term 1's last billed month → Term 1 (dates before the year starts included, except
+  for the receipt's `{T}`: the owner, 18 Dec 2026, Q11), then up to the end of Term 2's → Term 2, then Term 3. In today's years: up to
+  30 June, 1 July – 31 December, from 1 January.
 - **Fees and discounts after approval change only in fee collection** (the owner): F2 has the discounts box screen 6
   has (sibling, the officer's discount with its reason), behind the switch; screen 6 shows fees and discounts without
   its switch, with Open fees.

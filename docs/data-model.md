@@ -427,8 +427,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   checked in `saveReceiptSettings` (and for a new institution's defaults in `saveInstitution`) with every institution
   row locked first: the two formats of one institution differ, and neither equals another institution's format with
   the counter width ignored (`sameFormat`). A changed format or first number affects the next number only.
-- **fee_plan_line** gains `month_mask` smallint NOT NULL DEFAULT 1023 (bit 0 = April … bit 9 = March; CHECK 0–1023),
-  used by monthly and tuition lines, and `term` smallint (1–3), present exactly for one-time lines (backfilled 1).
+- **fee_plan_line** gains `month_mask` (since `s1_months` an integer ≥ 0, a month being its place in the year: below), used by monthly and tuition lines, and `term` smallint (1–3), present exactly for one-time lines (backfilled 1).
   The partial unique "one transport line per plan" becomes one per (plan, area), so an area change adds the new area
   as a second transport line; tuition stays one per plan.
 - **document** gains kinds `receipt`, `credit_note`, `refund_letter`, reasons `payment`, `refund`, `cancellation`,
@@ -470,8 +469,16 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 
 ### Decided after the plan-ready review (24 Nov 2026; requirements P2.11)
 - **academic_year** (since `s1_years` each institution's own, §3): 2027–2028 becomes 1 April 2027 – 31 March 2028 by migration (M10; built as
-  `m10_academic_year_april`, the seed's fictional 2026–2027 likewise; no letter or card prints the year's dates). `termOf(date, year)` is worked
-  out from the year's start: up to 30 June 1 (earlier dates included), July–December 2, from 1 January 3.
+  `m10_academic_year_april`, the seed's fictional 2026–2027 likewise; no letter or card prints the year's dates). 
+- **The year's months** (ADR-050; `s1_months`). A month is its place in the year, bit 0 = the calendar month of the first day.
+  `academic_year.term_months integer[3]` NOT NULL: the billed months of Terms 1, 2 and 3 as masks, in order, none empty, inside the
+  year (CHECKs). An April year of today is `{7,480,3584}`: April to June, September to December, January to March. `termOf(date, year)`
+  is Term 1 up to the end of its last billed month (earlier dates included), then Term 2 up to the end of its own, then 3.
+  `fee_plan.months_from date` and `fee_plan.term_months integer[3]` are the year as it was at approval: set exactly from then on
+  (`fee_plan_frozen_year`). Money and columns of an approved child come from the plan's copy, due dates from the year.
+  `month_mask` 2147483647 means every month the year bills: the default of `fee_type` and of a plan not yet approved; an approved
+  plan holds its months one by one. A change of a year that takes away a month an approved child has ticked, or moves it to
+  another term, is refused (`saveAcademicYears`).
 - **document_print** (new, insert-only): `document_id`, `via` (`print`, `download`, `email`), `by`, `at`. The
   first row is the original; a later render says COPY. `document` itself stays unchangeable (M6's trigger).
 - **payment.imported** boolean: a carried-over payment keeps its original number in `receipt_no`, has no receipt
@@ -496,8 +503,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   (M13); `letterFacts` (`lib/db/documents.ts`) reads the plan as it is now and must follow the letter rule of P2.11
   (M11 for mid-year joiners, M13 for the rest); the test-data wipe (`scripts/ops/wipe-test-data.ts`) learns each new
   table in the milestone that adds it, money tables included, and resets `number_counter`.
-- **Built in M11** (`docs/plans/M11.md`; migration `m11_months_terms`): `fee_plan_line.month_mask` (smallint, default
-  1023, 0–1023) and `term` (1–3, set exactly on one-time lines; existing ones backfilled to 1); one tuition line per
+- **Built in M11** (`docs/plans/M11.md`; migration `m11_months_terms`): `fee_plan_line.month_mask` (ten places then; the
+  year's own months since `s1_months`, above) and `term` (1–3, set exactly on one-time lines; existing ones backfilled to 1); one tuition line per
   plan and one transport line per area (`fee_plan_line_transport_area`). Before approval the ticks come from the
   confirmed admission date on read (`joinFor` → `joinTicks`), pre-approval rows store a placeholder `term = 1`, and
   `freezePlan` writes the real values; a row added to a frozen plan takes the join date's ticks at once; a grade or
@@ -557,7 +564,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `fee_change_note`.
 - **Officer scope:** fee actions by an admission officer only while the enrolment is `approved` with no division.
 - **Mid-year joiner:** at approval, monthly and tuition lines get the months before the admission month unticked,
-  and one-time lines the term of the admission month (July and August count as Term 2).
+  and one-time lines the term of the admission month (a month between two terms counts to the next one).
 - **Withdrawal:** at the status change, every month after the effective date's month is unticked on every monthly
   and tuition line, in the same transaction.
 - **Letter:** until the first payment a fee or discount save re-issues the letter; after it a new version for any
@@ -570,8 +577,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - `termTotals(plan)`: each term's total from the lines, their month masks and terms, discounts applied to tuition as
   today. With every month ticked it equals the letter's yearly table (Aisha 3,317 · 3,622 · 2,716 = 9,655, the 600
   one-time fees in Term 1).
-- `allocate(amount, owed[3])`, `vatSplit(amount)` (ADR-025), `termOf(date, academicYear)` (to 30 June 1, earlier dates
-  included; July–December 2; from 1 January 3), `isDue(term, today)`.
+- `allocate(amount, owed[3])`, `vatSplit(amount)` (ADR-025), `termOf(date, year)`, `termStart(term, year)` and
+  `isDue(term, today, year)`, where `year` is the first day and the three terms' billed months (ADR-050).
 - Goldens: Aisha with December transport unticked 3,317 · 3,292 · 2,716 = 9,325; Daniel (KG-1 new, Al Wathba) with
   November–December transport unticked 3,840 · 3,160 · 2,940, Term 2 overpaid 760 after paying 3,920; VAT 960 →
   914.29 + 45.71, 1,292 → 1,230.48 + 61.52, 760 → 723.81 + 36.19.
@@ -579,12 +586,12 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 ## 11. The owner's changes of 7 Dec 2026 (ADR-038; plan `docs/plans/changes-7dec.md`)
 Three additive changes, each with a default that leaves every existing row's figures as they are.
 
-- **fee_type** gains `month_mask smallint NOT NULL DEFAULT 1023` (CHECK 1–1023; CHECK `charge_basis = 'monthly' OR
-  month_mask = 1023`) and `term smallint` (CHECK 1–3; CHECK `(charge_basis = 'one_time') = (term IS NOT NULL)`; the
+- **fee_type** gains `month_mask` (since `s1_months` `integer NOT NULL DEFAULT 2147483647`, every month the year bills; CHECK ≥ 0;
+  CHECK `charge_basis = 'monthly' OR month_mask = 2147483647`) and `term smallint` (CHECK 1–3; CHECK `(charge_basis = 'one_time') = (term IS NOT NULL)`; the
   migration sets 1 on existing one-time types before adding the check). A type's grades stay its `fee_type_amount`
   rows; a new type is created with them in one transaction. `copyFees` carries both columns to the next year.
-- **fee_plan_line** gains `month_amounts integer[]` (nullable; CHECK `month_amounts IS NULL OR (cardinality = 10 AND
-  0 <= ALL(month_amounts))`; nulls inside mean "the usual figure"). Written only on a frozen plan (F2); an all-null
+- **fee_plan_line** gains `month_amounts integer[]` (nullable; since `s1_months` one slot per calendar month of the year, CHECK 1 to
+  31 slots, each null or ≥ 0; nulls inside mean "the usual figure"). Written only on a frozen plan (F2); an all-null
   save stores null. Every copy of a line (freeze, F2 saves, the drizzle row type through `planLineColumns`) carries
   it.
 - **application** and **student** gain `emirates_id_doc_path`, `sponsor_emirates_id_doc_path`, `passport_doc_path`,
@@ -635,7 +642,7 @@ lines and term totals), Remove division (a delete, refused by the workflow while
 composite FK from `enrolment` refuses it in the database too), card pages and the QR (the card snapshot's `qr` text and
 facts; a new version when they change), the dashboard (read queries).
 
-**Collection maths addition** (`lib/fees`, golden tests): `owedThroughMonth(term totals, lines, tuition terms, month)`:
+**Collection maths addition** (`lib/fees`, golden tests): `owedThroughMonth(plan, month)`:
 per term, the whole total once the month is past the term's last month, 0 before its first, else the month figures of
 its lines up to the month plus its one-time lines (from the term's first billed month: its first month, or for a pupil
 who joins mid-term the first month any line is ticked), capped at the term's total. Due to a month = Σ terms max(owed − paid,

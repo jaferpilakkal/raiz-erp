@@ -2,6 +2,7 @@
 // institution's year of the name picked. The rules are lib/years.ts; `day` is today in the UAE.
 import { asc, inArray, sql } from "drizzle-orm";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
+import { billedMonths, bitsOf, monthAt } from "@/lib/fees/terms";
 import { openingYear, yearOn } from "@/lib/years";
 import { db } from "./client";
 import { academicYear } from "./schema";
@@ -15,6 +16,7 @@ export async function yearsOf(institutionIds: readonly string[] | null) {
       label: academicYear.label,
       startDate: academicYear.startDate,
       endDate: academicYear.endDate,
+      termMonths: academicYear.termMonths,
       openOnForm: academicYear.openOnForm,
       hasChildren: sql<boolean>`exists (select 1 from enrolment e where e.academic_year_id = "academic_year"."id")`,
     })
@@ -70,6 +72,7 @@ export const yearNames = async (ids: string[]) =>
  * A list's year picker: the names of the shown institutions' years, newest first, and the years the list reads. Two
  * years of one name are picked together, each institution's own. Without a known name it opens on each institution's
  * opening year; while those have different names no name is chosen (`value` "") and the picker offers "Current".
+ * `months` are the calendar months those years bill, "2027-04" first.
  */
 export async function pickYears(
   user: AuthUser,
@@ -84,10 +87,14 @@ export async function pickYears(
   const names = namesOf(years).reverse();
   const current = namesOf(open);
   const value = f.year && names.includes(f.year) ? f.year : current.length === 1 ? current[0]! : "";
+  const picked = value ? years.filter((y) => y.label === value) : open;
   return {
     names,
     value,
     differ: current.length > 1,
-    yearIds: (value ? years.filter((y) => y.label === value) : open).map((y) => y.id),
+    yearIds: picked.map((y) => y.id),
+    months: [
+      ...new Set(picked.flatMap((y) => bitsOf(billedMonths(y.termMonths)).map((b) => monthAt(b, y.startDate)))),
+    ].sort(),
   };
 }

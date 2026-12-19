@@ -19,9 +19,12 @@ import {
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
+import type { TermMonths } from "@/lib/fees/terms";
 import { collectInput } from "@/lib/validators/collection";
 import { postEntry } from "@/lib/workflows/books/post";
 import { collectPayment } from "@/lib/workflows/collection/collect";
+import { monthsIn } from "@/lib/years";
+import { frozenPlan } from "@/tests/factories";
 import { gradeId, JUNIOR } from "./forms";
 import { rolesFor } from "./users";
 
@@ -67,34 +70,43 @@ export async function yearAt(
   over: Partial<Omit<typeof academicYear.$inferInsert, "id" | "institutionId">> = {},
 ): Promise<string> {
   const y = { label: "2027-2028", startDate: "2027-04-01", endDate: "2028-03-31", ...over };
+  // today's pattern as far as the year goes; a shorter year bills its first three months, one a term
+  const n = monthsIn(y);
+  const termMonths: TermMonths = n < 10 ? [1, 2, 4] : [7, 480, 3584 & (2 ** n - 1)];
   const [made] = await withActor(SUPER, "test", (tx) =>
     tx
       .insert(academicYear)
-      .values({ ...y, institutionId })
+      .values({ termMonths, ...y, institutionId })
       .onConflictDoUpdate({ target: [academicYear.institutionId, academicYear.label], set: { label: y.label } })
       .returning({ id: academicYear.id }),
   );
   return made!.id;
 }
 
-/** A Grade 7 pupil who owes 9,000 of tuition, by term 2,700, 3,600 and 2,700 (30/40/30): the enrolment's id. */
+/** A Grade 7 pupil who owes 9,000 of tuition, by term 2,700, 3,600 and 2,700 (30/40/30), all year: the enrolment's id. */
 export async function pupil(institutionId: string, name?: string, yearId?: string): Promise<string> {
   const tuition = { annualNew: 9000, annualRereg: 9000 };
+  const academicYearId = yearId ?? (await yearAt(institutionId));
+  const [year] = await db()
+    .select({ startDate: academicYear.startDate, termMonths: academicYear.termMonths })
+    .from(academicYear)
+    .where(eq(academicYear.id, academicYearId));
   const plan = computeFeePlan({
+    year: year!,
     structure: { tuition, feeTypes: [] },
     admissionType: "re_registration",
     transport: null,
   });
   const at = {
     institutionId,
-    academicYearId: yearId ?? (await yearAt(institutionId)),
+    academicYearId,
     gradeId: await gradeId("GRADE-7"),
     admissionType: "re_registration" as const,
   };
   return withActor(SUPER, "test", async (tx) => {
     const [fp] = await tx
       .insert(feePlan)
-      .values({ ...at, frozenAt: new Date() })
+      .values({ ...at, ...frozenPlan(year) })
       .returning({ id: feePlan.id });
     await tx.insert(feePlanLine).values(
       plan.lines.map((l, i) => ({
@@ -126,7 +138,7 @@ export async function pupil(institutionId: string, name?: string, yearId?: strin
         ...at,
         studentId: s.id,
         programId: JUNIOR,
-        admissionDate: "2027-04-01",
+        admissionDate: year!.startDate,
         feePlanId: fp.id,
         status: "approved",
       })

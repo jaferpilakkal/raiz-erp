@@ -3,7 +3,7 @@ import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { daniel } from "@/tests/factories";
+import { daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
@@ -53,7 +53,7 @@ async function daniel1(label: string) {
       academicYearId: YEAR_RZG,
       gradeId: grade,
       admissionType: "new",
-      frozenAt: new Date(),
+      ...frozenPlan(),
     })
     .returning();
   const home = await areaId("Al Wathba");
@@ -112,7 +112,7 @@ async function overpaidDaniel(label: string) {
       feeLinesInput.parse({
         enrolmentId: id,
         version: fp!.version,
-        rows: [{ id: t.id, mask: 1023 & ~(3 << 5) }],
+        rows: [{ id: t.id, mask: ten(1023 & ~(3 << 5)) }],
         reason: "away in November",
       }),
       TODAY,

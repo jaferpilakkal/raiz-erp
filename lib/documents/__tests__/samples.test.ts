@@ -18,7 +18,7 @@ import { renderReceiptPdf } from "@/lib/documents/pdf/receipt";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "@/lib/documents/pdf/refund";
 import { renderSlipsPdf } from "@/lib/documents/pdf/slip";
 import { SLIP_TEMPLATE } from "@/lib/documents/slip";
-import { aisha } from "../../../tests/factories";
+import { aisha, aprilYear } from "../../../tests/factories";
 
 const out = process.env.DOC_SAMPLES ?? "";
 const save = (name: string, pdf: Buffer) => writeFileSync(join(out, `${name}.pdf`), pdf);
@@ -147,7 +147,7 @@ const receiptFacts = (amount: number, split: [number, number, number]): ReceiptF
     gradeName: "GRADE-7",
     divisionName: "A",
     yearLabel: "2027-2028",
-    yearStart: "2027-04-01",
+    year: aprilYear,
   },
   payment: {
     amount,

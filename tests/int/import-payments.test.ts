@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { aisha } from "@/tests/factories";
+import { aisha, frozenPlan } from "@/tests/factories";
 import { db } from "@/lib/db/client";
 import { changeLog, discount, enrolment, feePlan, feePlanLine, payment, termEntry } from "@/lib/db/schema";
 import { computeFeePlan } from "@/lib/fees";
@@ -41,7 +41,7 @@ async function pupil(label: string, frozen = true, inst = RLC) {
       academicYearId: yearOf(inst),
       gradeId: g7,
       admissionType: "re_registration",
-      frozenAt: frozen ? new Date() : null,
+      ...(frozen && frozenPlan()),
     })
     .returning();
   await db()

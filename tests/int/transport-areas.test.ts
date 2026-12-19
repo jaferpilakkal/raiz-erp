@@ -8,6 +8,7 @@ import { withActor } from "@/lib/db/with-actor";
 import { approveApplication } from "@/lib/workflows/approve";
 import { correctApplication } from "@/lib/workflows/correct";
 import { areaId, code, fixtures, gradeId, OFFICER, row, view } from "./forms";
+import { ten } from "@/tests/factories";
 
 // M13 task 1: a frozen plan can hold one transport line per area; both read back and a correction keeps both.
 const f = fixtures(`m13transport-${Date.now()}`);
@@ -36,7 +37,10 @@ describe("transport by area (plan M13 decision 1)", () => {
     const wathba = await areaId("Al Wathba");
     // Baniyas Apr–Jun, Al Wathba from September: the second row is inserted directly with its own area
     await withActor(OFFICER, "test", async (tx) => {
-      await tx.update(feePlanLine).set({ monthMask: 0b0000000111 }).where(eq(feePlanLine.id, first.id));
+      await tx
+        .update(feePlanLine)
+        .set({ monthMask: ten(0b0000000111) })
+        .where(eq(feePlanLine.id, first.id));
       await tx.insert(feePlanLine).values({
         feePlanId: first.feePlanId,
         kind: "transport",
@@ -46,7 +50,7 @@ describe("transport by area (plan M13 decision 1)", () => {
         amount: 380,
         standardAmount: 380,
         sortOrder: 99,
-        monthMask: 0b1111111000,
+        monthMask: ten(0b1111111000),
       });
     });
     const expected = [
@@ -96,7 +100,7 @@ describe("transport by area (plan M13 decision 1)", () => {
         amount: 380,
         standardAmount: 380,
         sortOrder: 99,
-        monthMask: 0b1111111000,
+        monthMask: ten(0b1111111000),
       });
     });
     const a = await row(id);

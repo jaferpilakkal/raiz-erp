@@ -3,6 +3,7 @@ import { renderNumber } from "@/lib/applications/admission-no";
 import { db } from "@/lib/db/client";
 import { academicYear, institution, numberCounter } from "@/lib/db/schema";
 import { termOf } from "@/lib/fees/terms";
+import { feeYearColumns } from "./fee-plan";
 
 export type NumberKind = "receipt" | "credit_note";
 
@@ -19,7 +20,7 @@ export const numberColumns = (kind: NumberKind) =>
 export async function nextNumber(institutionId: string, kind: NumberKind, yearId: string, today: string) {
   const { format, start } = numberColumns(kind);
   const [r] = await db()
-    .select({ format, start, yearStart: academicYear.startDate, last: numberCounter.last })
+    .select({ format, start, year: feeYearColumns, last: numberCounter.last })
     .from(institution)
     .innerJoin(academicYear, eq(academicYear.id, yearId))
     .leftJoin(
@@ -33,5 +34,5 @@ export async function nextNumber(institutionId: string, kind: NumberKind, yearId
     .where(eq(institution.id, institutionId));
   if (!r) return null;
   const n = Math.max((r.last ?? 0) + 1, r.start);
-  return renderNumber(r.format, Number(r.yearStart.slice(0, 4)), termOf(today, r.yearStart), n);
+  return renderNumber(r.format, Number(r.year.startDate.slice(0, 4)), termOf(today, r.year), n);
 }

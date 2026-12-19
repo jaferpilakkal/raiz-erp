@@ -7,6 +7,7 @@ import { academicYear, institution, numberCounter } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { NoNumbersLeft, takeNumber } from "@/lib/workflows/collection/numbers";
 import { RLC } from "./forms";
+import { aprilYear } from "@/tests/factories";
 
 // The receipt and credit-note counter (ADR-027, plan M10 task 5), on two fictional years of its own.
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -31,8 +32,8 @@ beforeAll(async () => {
     tx
       .insert(academicYear)
       .values([
-        { institutionId: RLC, label: "2091-2092", startDate: "2091-04-01", endDate: "2092-03-31" },
-        { institutionId: RLC, label: "2092-2093", startDate: "2092-04-01", endDate: "2093-03-31" },
+        { ...aprilYear, institutionId: RLC, label: "2091-2092", startDate: "2091-04-01", endDate: "2092-03-31" },
+        { ...aprilYear, institutionId: RLC, label: "2092-2093", startDate: "2092-04-01", endDate: "2093-03-31" },
       ])
       .returning({ id: academicYear.id }),
   );

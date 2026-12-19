@@ -37,14 +37,14 @@ import {
   tuitionRate,
 } from "@/lib/db/schema";
 import { SIBLING_DISCOUNT, tuitionBreakdown } from "@/lib/fees";
-import { chargedLabel } from "@/lib/fees/terms";
+import { billedMonths, bitsOf, chargedLabel, type FeeYear } from "@/lib/fees/terms";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 import { openingYear } from "@/lib/years";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
 /** How a fee type is charged: "Monthly, Sep–Mar", "One-time, Term 2" (ADR-038). */
-const charged = (t: typeof feeType.$inferSelect) =>
-  chargedLabel({ basis: t.chargeBasis, months: t.monthMask, term: t.term ?? undefined });
+const charged = (t: typeof feeType.$inferSelect, year: FeeYear) =>
+  chargedLabel({ basis: t.chargeBasis, months: t.monthMask, term: t.term ?? undefined }, year);
 const APPLIES = {
   new_admissions: "New admissions only",
   all_in_grade: "All students in the grade",
@@ -172,7 +172,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       header: t.name,
       sub: (
         <>
-          {t.appliesTo === "new_admissions" ? "new only" : charged(t).toLowerCase()}
+          {t.appliesTo === "new_admissions" ? "new only" : charged(t, year).toLowerCase()}
           {t.appliesTo === "selected" && ", selected"}
         </>
       ),
@@ -196,8 +196,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       </Hint>
     </span>
   );
+  const billed = bitsOf(billedMonths(year.termMonths)).length;
   const rules: [string, string][] = [
-    ["Year", "10 billable months: Term 1 = 3, Term 2 = 4, Term 3 = 3"],
+    [
+      "Year",
+      `Its billed months, set in Masters, Academic years. This year ${billed}: ${year.termMonths
+        .map((m, t) => `Term ${t + 1} = ${bitsOf(m).length}`)
+        .join(", ")}. A term starts on its first billed month; the months between terms count to the next`,
+    ],
     ["Terms", "30%, 40% and 30% of tuition. Terms 1 and 2 round to whole dirhams; Term 3 takes the remainder"],
     ["Registration", "New admissions only; 0 for re-registration"],
     ["Discounts", "Tuition only. Every other fee is always the standard amount"],
@@ -206,7 +212,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       "10%, when a sibling who joined Raiz earlier is active at any Raiz institution; age is not checked; officer verifies",
     ],
     ["Officer discount", "Percent added to the sibling percent, then flat amount off tuition, split 30/40/30"],
-    ["Monthly fees", "Transport 10 months; a monthly fee type the months set on it"],
+    ["Monthly fees", "Transport × the year's billed months; a monthly fee type × the months set on it"],
     ["Rounding", "Whole dirhams everywhere, no fils"],
     [
       "Changes",
@@ -359,7 +365,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               ...types.map((t) => ({
                 id: t.id,
                 name: t.name,
-                charged: charged(t),
+                charged: charged(t, year),
                 applies: <>{APPLIES[t.appliesTo]}</>,
               })),
               {
@@ -376,7 +382,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               {
                 id: "transportation",
                 name: "Transportation",
-                charged: chargedLabel({ basis: "monthly" }),
+                charged: chargedLabel({ basis: "monthly" }, year),
                 applies: <>Students who opt in</>,
               },
             ]}
@@ -406,6 +412,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                     cell: (t) =>
                       t.chargeBasis === "monthly" ? (
                         <MonthTicks
+                          year={year}
                           name={`timing.${t.id}.months`}
                           defaultMask={t.monthMask}
                           label={<span className="sr-only">{`${t.name} months`}</span>}
@@ -422,7 +429,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 ]}
               />
             )}
-            <NewFeeTypeFields grades={grades} />
+            <NewFeeTypeFields year={year} grades={grades} />
           </div>
         }
       />
@@ -444,9 +451,9 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 { key: "month", header: "Per month", type: "money", cell: (a) => rateOf(a.id)! },
                 {
                   key: "year",
-                  header: "Per year (10 months, AED)",
+                  header: `Per year (× ${billed} billed months, AED)`,
                   type: "numeric",
-                  cell: (a) => <Money value={rateOf(a.id)! * 10} bare />,
+                  cell: (a) => <Money value={rateOf(a.id)! * billed} bare />,
                 },
               ]}
             />

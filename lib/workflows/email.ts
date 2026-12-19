@@ -14,7 +14,7 @@ import type { ReceiptSnapshot } from "@/lib/documents/receipt";
 import { slipFileName } from "@/lib/documents/slip";
 import { emailOn, withMailbox } from "@/lib/email/mailer";
 import { message, uniqueAddresses, type MailFacts } from "@/lib/email/messages";
-import { MONTH_SHORT } from "@/lib/fees/terms";
+import { monthName } from "@/lib/fees/terms";
 import { formatClass, formatMoney, formatMonth } from "@/lib/format";
 import { recordPrints } from "./collection/print";
 
@@ -274,7 +274,7 @@ export async function feeReminders(user: AuthUser, f: CollectionFilters, ids: st
             kind: "fee_reminder",
             enrolmentId: r.id,
             amount: r.pending,
-            lines: [`This is for the fees up to ${MONTH_SHORT[f.month - 1]}.`],
+            lines: [`This is for the fees up to ${monthName(0, f.month, true)}.`],
           }
         : {
             kind: "fee_reminder",

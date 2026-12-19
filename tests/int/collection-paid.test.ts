@@ -3,7 +3,7 @@ import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aisha } from "@/tests/factories";
+import { aisha, frozenPlan } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { discount, division, feePlan, feePlanLine, institution } from "@/lib/db/schema";
@@ -42,7 +42,7 @@ async function pupil(label: string, withDivision = false) {
       academicYearId: YEAR,
       gradeId: g7,
       admissionType: "re_registration",
-      frozenAt: new Date(),
+      ...frozenPlan(),
     })
     .returning();
   await db()
@@ -159,10 +159,13 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     ]);
     expect((await row()).pending).toBe(3622);
     // the monthly view (ADR-041): Term 1 is paid; to September she owes Term 2's first month, 526 + 380
-    const toMonth = async (month: number, payment?: "pending" | "paid") =>
+    const toMonth = async (month: string, payment?: "pending" | "paid") =>
       (await collectionList(COLLECTOR, { yearIds: YEARS, divisionId: div, month, payment }, TODAY)).rows;
-    const due = async (month: number) => (await toMonth(month)).find((r) => r.id === id)!.pending;
-    expect([await due(3), await due(4), await due(5), await due(7), await due(10)]).toEqual([0, 906, 1812, 3622, 6338]);
+    const due = async (month: string) => (await toMonth(month)).find((r) => r.id === id)!.pending;
+    const months = ["2027-06", "2027-09", "2027-10", "2027-12", "2028-03"];
+    const owed = [];
+    for (const month of months) owed.push(await due(month));
+    expect(owed).toEqual([0, 906, 1812, 3622, 6338]);
 
     expect(await pay(COLLECTOR, id, 2000, { reference: "POS-2" })).toMatchObject({ ok: true });
     expect(await cells()).toEqual([
@@ -174,10 +177,10 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     expect((await list("pending")).rows.map((r) => r.id).sort()).toEqual([id, other].sort());
     expect((await list("paid")).rows).toHaveLength(0);
     // 2,000 of Term 2 covers September and October (1,812): paid up to October, 717 short to November
-    expect([await due(4), await due(5), await due(6)]).toEqual([0, 0, 717]);
-    expect((await toMonth(5, "paid")).map((r) => r.id)).toEqual([id]);
-    expect((await toMonth(5, "pending")).map((r) => r.id)).toEqual([other]);
-    expect((await toMonth(6, "pending")).map((r) => r.id).sort()).toEqual([id, other].sort());
+    expect([await due("2027-09"), await due("2027-10"), await due("2027-11")]).toEqual([0, 0, 717]);
+    expect((await toMonth("2027-10", "paid")).map((r) => r.id)).toEqual([id]);
+    expect((await toMonth("2027-10", "pending")).map((r) => r.id)).toEqual([other]);
+    expect((await toMonth("2027-11", "pending")).map((r) => r.id).sort()).toEqual([id, other].sort());
     const f = (await studentFees(COLLECTOR, id, TODAY))!;
     expect(f.terms.map((t) => [t.paid, t.state])).toEqual([
       [3317, "Paid"],

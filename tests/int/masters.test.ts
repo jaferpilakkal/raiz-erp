@@ -26,6 +26,7 @@ import {
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
+import { EVERY_MONTH, monthAt } from "@/lib/fees/terms";
 import {
   saveFeeTypes,
   copyFees,
@@ -41,6 +42,7 @@ import { feeTypesInput } from "@/lib/validators/masters";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
 import { broken, fixtures, row, YEAR_RZG, yearOf } from "./forms";
 import { authUserFor } from "./users";
+import { aprilYear } from "@/tests/factories";
 
 const YEAR = "33333333-3333-4333-8333-333333333333";
 const RZG = "11111111-1111-4111-8111-111111111111";
@@ -58,6 +60,14 @@ const lastLogId = async () =>
   )[0].m ?? 0;
 const logsAfter = (id: number) => db().select().from(changeLog).where(gt(changeLog.id, id));
 const cleanups: (() => Promise<unknown>)[] = [];
+/** The billed months the years form posts: `n` from the first one on, Terms 2 and 3 from the third and the fifth. */
+const months = (first: string, n = 10) => {
+  const at = (b: number) => monthAt(b, first);
+  return { billed: Array.from({ length: n }, (_, b) => at(b)).join(), term2: at(2), term3: at(4) };
+};
+/** The same for a year the form shows. */
+const yearMonths = (id: string, first: string) =>
+  Object.fromEntries(Object.entries(months(first)).map(([k, v]) => [k, { [id]: v }]));
 afterAll(async () => {
   for (const undo of cleanups.reverse()) await undo();
 });
@@ -102,7 +112,7 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
     it(`${inst} ${name}: new and re-registration`, async () => {
       const at = inst === "RZG" ? RZG : RLC;
       const structure = await loadFeeStructure(at, yearOf(at), await gradeId(name));
-      const fresh = computeFeePlan({ structure, admissionType: "new", transport: null });
+      const fresh = computeFeePlan({ year: aprilYear, structure, admissionType: "new", transport: null });
       expect(fresh.letter.slice(0, 3).map((l) => `${l.label} ${l.value}`)).toEqual([
         `Registration fee ${reg}`,
         `Books & activity fee ${books}`,
@@ -110,7 +120,7 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
       ]);
       expect([fresh.tuition.annual, ...fresh.tuition.terms]).toEqual([tNew, ...termsNew]);
       expect(fresh.totals.year).toBe(reg + books + uniform + tNew);
-      const rereg = computeFeePlan({ structure, admissionType: "re_registration", transport: null });
+      const rereg = computeFeePlan({ year: aprilYear, structure, admissionType: "re_registration", transport: null });
       expect([rereg.tuition.annual, ...rereg.tuition.terms]).toEqual([tRereg, ...termsRereg]);
       expect(rereg.totals.year).toBe(books + uniform + tRereg); // registration 0 for re-registration
     });
@@ -123,14 +133,16 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
       expect(transport).toEqual({ area: name, monthly });
       expect(await loadTransport(RZG, YEAR_RZG, a.id)).toEqual({ area: name, monthly });
       const structure = await loadFeeStructure(RLC, YEAR, await gradeId("GRADE-7"));
-      const plan = computeFeePlan({ structure, admissionType: "re_registration", transport });
+      const plan = computeFeePlan({ year: aprilYear, structure, admissionType: "re_registration", transport });
       expect(plan.lines.find((l) => l.kind === "transport")?.annual).toBe(monthly * 10);
     }
   });
 
   it("Hannah (GRADE-7 re-reg, no transport, no discount) = 7,250 from the database", async () => {
     const structure = await loadFeeStructure(RLC, YEAR, await gradeId("GRADE-7"));
-    expect(computeFeePlan({ structure, admissionType: "re_registration", transport: null }).totals.year).toBe(7250);
+    expect(
+      computeFeePlan({ year: aprilYear, structure, admissionType: "re_registration", transport: null }).totals.year,
+    ).toBe(7250);
   });
 
   it("a zone the institution does not price loads as no transport", async () => {
@@ -236,10 +248,12 @@ describe("master changes behind the switch are audited with the actor", () => {
       basis: "monthly",
       appliesTo: "selected",
       amount: 50,
-      months: 1023,
+      months: EVERY_MONTH,
     });
     // selected: absent from a plan until set for the student, so the sheet goldens stay as they are
-    expect(computeFeePlan({ structure, admissionType: "new", transport: null }).totals.year).toBe(8050);
+    expect(computeFeePlan({ year: aprilYear, structure, admissionType: "new", transport: null }).totals.year).toBe(
+      8050,
+    );
   });
 
   it("a new one-time type for all grades gets its term and one amount each; its term then changes (ADR-038)", async () => {
@@ -257,7 +271,7 @@ describe("master changes behind the switch are audited with the actor", () => {
         await tx.delete(feeType).where(eq(feeType.id, ft.id));
       });
     cleanups.push(drop);
-    expect(ft).toMatchObject({ chargeBasis: "one_time", term: 2, monthMask: 1023 });
+    expect(ft).toMatchObject({ chargeBasis: "one_time", term: 2, monthMask: EVERY_MONTH });
     const amounts = await db().select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, ft.id));
     expect(amounts.length).toBeGreaterThan(1); // every grade RLC runs
     expect(amounts.every((a) => a.amount === 120)).toBe(true);
@@ -364,7 +378,9 @@ describe("copy from another centre", () => {
     const input = { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: own };
     expect(await copyFees(ADMIN, input)).toEqual({ ok: true });
     const structure = await loadFeeStructure(inst.id, own, await gradeId("GRADE-7"));
-    expect(computeFeePlan({ structure, admissionType: "re_registration", transport: null }).totals.year).toBe(7250);
+    expect(
+      computeFeePlan({ year: aprilYear, structure, admissionType: "re_registration", transport: null }).totals.year,
+    ).toBe(7250);
     const [baniyas] = await db().select().from(area).where(eq(area.name, "Baniyas"));
     expect(await loadTransport(inst.id, own, baniyas.id)).toEqual({ area: "Baniyas", monthly: 330 });
     expect(await copyFees(ADMIN, input)).toMatchObject({ ok: false, error: { code: "already_has_fees" } });
@@ -415,7 +431,7 @@ describe("institutions, programs, grades and years", () => {
     expect(
       await saveAcademicYears(ADMIN, {
         institutionId: inst.id,
-        newYear: { label: "2099-2100", startDate: "2099-09-01", endDate: "2100-06-30" },
+        newYear: { label: "2099-2100", startDate: "2099-09-01", endDate: "2100-06-30", ...months("2099-09") },
       }),
     ).toEqual({ ok: true });
     cleanups.push(() =>
@@ -548,6 +564,7 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
         label: { [ya]: "2027-2028", [yb]: "2040-2041" }, // the other institution's year in the same form is not read
         startDate: { [ya]: "2027-08-01", [yb]: "2040-04-01" },
         endDate: { [ya]: "2028-07-31", [yb]: "2041-03-31" },
+        ...yearMonths(ya, "2027-08"),
         open: { [ya]: "on" },
       }),
     ).toEqual({ ok: true });
@@ -556,7 +573,7 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
     const open = async (id: string) =>
       (await db().select({ o: academicYear.openOnForm }).from(academicYear).where(eq(academicYear.id, id)))[0].o;
     expect([await open(ya), await open(yb)]).toEqual([true, false]);
-    const unticked = { institutionId: a, label: { [ya]: "2027-2028" } };
+    const unticked = { institutionId: a, label: { [ya]: "2027-2028" }, ...yearMonths(ya, "2027-08") };
     expect(await saveAcademicYears(ADMIN, unticked)).toEqual({ ok: true });
     expect(await open(ya)).toBe(false);
   });
@@ -564,7 +581,7 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
   it("a year of 18 months saves; one over 31 months, one ending before it starts and an overlap are refused by name", async () => {
     const a = await place("YRC");
     const add = (label: string, startDate: string, endDate: string) =>
-      saveAcademicYears(ADMIN, { institutionId: a, newYear: { label, startDate, endDate } });
+      saveAcademicYears(ADMIN, { institutionId: a, newYear: { label, startDate, endDate, ...months(startDate, 6) } });
     expect(await add("2027-2028", "2027-04-01", "2028-09-30")).toEqual({ ok: true });
     expect(await add("2029-2032", "2029-04-01", "2031-11-30")).toMatchObject({
       ok: false,
@@ -578,9 +595,13 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
     expect(await yearsAt(a)).toHaveLength(1);
     // the database refuses the overlap too, without the workflow
     const direct = withActor(ADMIN, "test", (tx) =>
-      tx
-        .insert(academicYear)
-        .values({ institutionId: a, label: "2028-2029", startDate: "2028-09-30", endDate: "2029-03-31" }),
+      tx.insert(academicYear).values({
+        institutionId: a,
+        label: "2028-2029",
+        startDate: "2028-09-30",
+        endDate: "2029-03-31",
+        termMonths: [1, 2, 4],
+      }),
     );
     expect(await broken(direct)).toBe("academic_year_no_overlap");
     // another institution's year may cover the same days
@@ -591,7 +612,8 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
     const a = await place("YRE");
     const [omar] = await db().select().from(student).where(eq(student.admissionNo, "RZ-2023-044"));
     // a pupil of the other institution takes Omar's place in a year over the same days as his own 2025–2026
-    const same = await yearAt(a, { label: "2025-2026", startDate: "2026-01-01", endDate: "2026-12-31" });
+    const days = { startDate: "2026-01-01", endDate: "2026-12-31" };
+    const same = await yearAt(a, { label: "2025-2026", ...days, termMonths: [1, 2, 4] });
     const there = await pupil(a, undefined, same);
     const move = (tx: Parameters<Parameters<typeof withActor>[2]>[0]) =>
       tx.update(enrolment).set({ studentId: omar.id }).where(eq(enrolment.id, there));
@@ -668,6 +690,68 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
       ),
     ).toBe("enrolment_no_overlap");
     expect(await yearsAt(a)).toMatchObject([{ to: "2027-12-31" }]);
+  });
+
+  it("the months an approved child has ticked stay as they are; any other one is free to change (ADR-050)", async () => {
+    const a = await place("YRH");
+    const ya = await yearAt(a);
+    const [club] = await withActor(ADMIN, "test", (tx) =>
+      tx
+        .insert(feeType)
+        .values({
+          institutionId: a,
+          academicYearId: ya,
+          name: "Club",
+          chargeBasis: "monthly",
+          appliesTo: "selected",
+          sortOrder: 1,
+          monthMask: 0b111 << 5, // September to November
+        })
+        .returning(),
+    );
+    const TEN = ["04", "05", "06", "09", "10", "11", "12"].map((m) => `2027-${m}`);
+    const all = [...TEN, "2028-01", "2028-02", "2028-03"];
+    const save = (billed: string[], term2 = "2027-09", over: Record<string, string> = {}) =>
+      saveAcademicYears(ADMIN, {
+        institutionId: a,
+        label: { [ya]: "2027-2028" },
+        billed: { [ya]: billed.join(",") },
+        term2: { [ya]: term2 },
+        term3: { [ya]: "2028-01" },
+        ...Object.fromEntries(Object.entries(over).map(([k, v]) => [k, { [ya]: v }])),
+      });
+    const now = async () => (await db().select().from(academicYear).where(eq(academicYear.id, ya)))[0];
+    const refused = (message: string) => ({ ok: false, error: { code: "months_used", message } });
+    try {
+      // nobody is approved yet: a month can go and come back
+      expect(await save(all.slice(0, -1))).toEqual({ ok: true });
+      expect(await save(all)).toEqual({ ok: true });
+      await pupil(a, undefined, ya);
+      expect(await save(all.slice(0, -1))).toEqual(
+        refused("2027–2028: 1 approved child has Mar 2028 ticked, so it stays a billed month of Term 3."),
+      );
+      await pupil(a, undefined, ya);
+      expect(await save(all, "2027-06")).toEqual(
+        refused("2027–2028: 2 approved children have Jun 2027 ticked, so it stays a billed month of Term 1."),
+      );
+      expect((await now()).termMonths).toEqual([7, 480, 3584]);
+      // July joins Term 2, and the year may end later
+      expect(await save([...all, "2027-07"], "2027-07", { endDate: "2028-04-30" })).toEqual({ ok: true });
+      expect(await now()).toMatchObject({ termMonths: [7, 488, 3584], endDate: "2028-04-30" });
+      // the first day in March: the same months, each now one place later, and the club's go along
+      expect(await save([...all, "2027-07"], "2027-07", { startDate: "2027-03-15" })).toEqual({ ok: true });
+      expect(await now()).toMatchObject({ startDate: "2027-03-15", termMonths: [14, 976, 7168] });
+      const [after] = await db().select().from(feeType).where(eq(feeType.id, club.id));
+      expect(after.monthMask).toBe(0b111 << 6);
+      // every term has a month, in order
+      for (const [billed, term2] of [
+        [all, "2028-02"],
+        [all.slice(0, 7), "2027-09"],
+      ] as const)
+        expect(await save([...billed], term2)).toMatchObject({ ok: false, error: { code: "months" } });
+    } finally {
+      await withActor(ADMIN, "cleanup", (tx) => tx.delete(feeType).where(eq(feeType.id, club.id)));
+    }
   });
 
   it("a withdrawn child holds the days up to the leaving day, and none when they left before the year began", async () => {

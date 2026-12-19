@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 3: terms and billed months are the year's own, branch `claude/s1-months` (19 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 3 (tasks 3.1 to 3.5; line A2; DR-22, DR-54).
+- **Branch**: `claude/s1-months`, from `claude/s1-years`.
+- **Built**: migration `20261219165723_s1_months` and ADR-050. A month is its calendar place in the year; each year says which months its
+  terms bill; an approved child's plan keeps the months the year had then. The engine takes the year as an argument, and due dates,
+  what is due now, the statement, the reminders, joiners, leavers and receipt numbers read it. Masters has Billed months, Term 2
+  starts and Term 3 starts (`components/YearsFields.tsx`). It refuses to take away a month an approved child has ticked. The
+  month columns, ticks and the Month picker follow the year.
+- **Other than the plan said**: one column `term_months` instead of three, on the year and on the plan (ADR-050, decision 2); the
+  September to June cases stand together in `tests/int/september-year.test.ts`, not one in each file.
+- **Found on the way**: the years form was read twice, the second time without its months, so every save would have been refused; found
+  by the typecheck, fixed in the validator. Moving a first day from April to March ticked March by itself; a month still there now
+  keeps its own tick.
+- **Tests**: every golden figure unchanged; a September to June year and one of eleven billed months in the engine; the year's and the
+  plan's checks at the database; July added to a year leaves an approved child as they were; a ticked month cannot leave or change its
+  term, an unticked one can be added, the last day still changes; screens 10 and F1 in the browser.
+- **Checks before the pull request**: CI's first run was red on four tests, all still written for the old months (two saves of a year
+  without its months, a month as a number, a month's short name); fixed in `3847d83`, `check` green on `7c46959`. The browser suite: 137
+  passed, one opened the list with the old month address (fixed in `adaee3d`), two waited for it; then all 140 passed.
+- **Pictures** compared with screens 10, 11, F1 and F2 at 1440 and 375 px: as drawn. The unlocked years form had no picture;
+  its first one showed the Year box squashed on a phone, fixed with a least width.
+
 ### Stage 1, PR 2: academic years per institution, branch `claude/s1-years` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 2 (tasks 2.1 to 2.7; lines A2, A7, A8; DR-08, 54, 79).
 - **Before it**: the owner cleared production's test data (the plan's one clearing), about 15:40 UTC: 14 applications, 13 students,
@@ -39,14 +61,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#288](https://github.com/jaferpilakkal/raiz-erp/pull/288). CI's first run was red on 20 tests in four files, all in how the
   tests set up their years, none in the app; fixed in `42128c8`; `check` and `e2e` green since.
 - **Review, round 1** (Codex on `42128c8`): two year saves at once could each pass the overlap check the other broke. Fixed in
-  `b022dca`: one save at a time per institution, with a test of two at once.
+  `b022dca`: one change of a year's days at a time, at either institution, with a test of two at once.
 - **Review, round 2** (on `b022dca`), all three fixed in the next commit: "+ New division" said whether an institution has a year before
   it asked whether the person may know; Manual entry missed the year that contains today while nobody is in it yet (January to
   March 2027), so until April it now asks for the school year; Masters marked no year once the last one was over, now it stays
   Current. `d4ee2b8`.
 - **Review, round 3** (on `d4ee2b8`): the go-live import, for a child with a year of the same name at each institution, took one of the
   two at random. Fixed in the next commit: such a row is refused by name. Three rounds (workflow §10): the owner is asked before a
-  fourth.
+  fourth (Q35): "Yes, review again", asked for at 18:31 UTC.
+- **Review, round 4** (on `de6fb8d`): no findings.
+- **Merged** as `9d04263` (18:43 UTC); main's files are those CI had tested.
+- **`db-push`**: dry run 50525324346 (this migration and nothing else), applied by 50525688437, then 50525786637 says up to date.
+  The rows it moves are those the plan names, and the divisions, which the plan keeps and ties to the year (task 2.1).
+- **Smoke test** (50525408533): red at first, `/apply` 500, because the new code was there before its table (the plan's "Between a
+  merge and its `db-push`"); `/apply` 200 after the push, the same run green when run again. About five minutes.
+- **Live check**: Masters' years, both institutions' fees and divisions, the dashboard, Submissions, Manual entry (it asks for the
+  school year), Students, Fee accounts and the parent form, looked at: in order, no errors.
 
 ### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).

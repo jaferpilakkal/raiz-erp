@@ -7,11 +7,12 @@ import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
-import { academicYear, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
+import { enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
+import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import type { StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
-import { afterMonth, monthIndexOf } from "@/lib/fees/terms";
+import { billedMonths, monthsTo } from "@/lib/fees/terms";
 import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
 import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
@@ -91,29 +92,26 @@ export async function saveStudentDocuments(
 async function untickAfter(
   tx: Tx,
   actorId: string,
-  e: { id: string; feePlanId: string; academicYearId: string },
+  e: { id: string; feePlanId: string },
   date: string,
   reason: string | null,
 ) {
   const [fp] = await tx
-    .select({ frozenAt: feePlan.frozenAt })
+    .select({ frozenAt: feePlan.frozenAt, ...keptYearColumns })
     .from(feePlan)
     .where(eq(feePlan.id, e.feePlanId))
     .for("update");
   if (!fp?.frozenAt) return;
-  const [y] = await tx
-    .select({ start: academicYear.startDate })
-    .from(academicYear)
-    .where(eq(academicYear.id, e.academicYearId));
-  const at = monthIndexOf(date, y!.start);
-  if (at >= 9) return; // after March every month is still charged: nothing to untick, so no version, note or letter
-  const keep = afterMonth(1023, at);
+  const year = keptYear(fp);
+  const keep = monthsTo(date, year.startDate);
+  // in the last billed month or later every month is still charged: nothing to untick, so no version, note or letter
+  if (!(billedMonths(year.termMonths) & ~keep)) return;
   await tx
     .update(feePlanLine)
     .set({ monthMask: sql`${feePlanLine.monthMask} & ${keep}` })
     .where(and(eq(feePlanLine.feePlanId, e.feePlanId), sql`${feePlanLine.chargeBasis} <> 'one_time'`));
   const month = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
-  const what = at < 0 ? "all months unticked" : `months after ${month} unticked`;
+  const what = keep === 0 ? "all months unticked" : `months after ${month} unticked`;
   await recordPlanChange(tx, actorId, e, `Withdrawn from ${formatDate(date)}: ${what}`, reason);
 }
 
@@ -142,7 +140,6 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
       .returning({
         studentId: enrolment.studentId,
         feePlanId: enrolment.feePlanId,
-        academicYearId: enrolment.academicYearId,
       });
     if (moved) {
       // shortcut: one enrolment per student in Phase 1, so nothing else keeps them active; revisit with promotion

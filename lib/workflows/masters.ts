@@ -1,12 +1,15 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, isNull, max, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
 import { sameFormat } from "@/lib/applications/admission-no";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
+import { feeYearColumns, keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import { hrStarted, withoutRecord } from "@/lib/db/hr/start";
 import {
   academicYear,
   area,
+  feePlan,
+  feePlanLine,
   feeType,
   feeTypeAmount,
   grade,
@@ -24,7 +27,8 @@ import type { AuthUser, Grant } from "@/lib/authz";
 import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
-import { formatYear } from "@/lib/format";
+import { bitsOf, EVERY_MONTH, monthAt, monthOf, moveMonths, termMonthsOf, type FeeYear } from "@/lib/fees/terms";
+import { formatMonth, formatYear } from "@/lib/format";
 import { MAX_YEAR_MONTHS, monthsIn, overlap } from "@/lib/years";
 import {
   copyFeesInput,
@@ -394,25 +398,105 @@ export async function saveGrades(actorId: string, input: GradesInput): Promise<M
 }
 
 /**
- * One institution's years (screen 10, ADR-048): their names, days and the parent form tick. A refusal names the year.
- * The database refuses an overlap too, and one that would put a child in two years at once.
+ * Why a year cannot get these months: one that an approved child has ticked would no longer be billed, or be in another
+ * term, so its fees would not match when they are due. Null when it can. A month nobody has ticked is free to change.
+ */
+async function keptMonths(tx: Tx, yearId: string, next: FeeYear): Promise<string | null> {
+  const plans = await tx
+    .select({ ...keptYearColumns, mask: sql<number>`bit_or(${feePlanLine.monthMask})` })
+    .from(feePlan)
+    .innerJoin(feePlanLine, eq(feePlanLine.feePlanId, feePlan.id))
+    .where(
+      and(
+        eq(feePlan.academicYearId, yearId),
+        isNotNull(feePlan.frozenAt),
+        eq(feePlanLine.isRemoved, false),
+        ne(feePlanLine.chargeBasis, "one_time"),
+      ),
+    )
+    .groupBy(feePlan.id);
+  const lost = new Map<string, { term: number; children: number }>();
+  for (const p of plans) {
+    const own = keptYear(p);
+    own.termMonths.forEach((months, t) => {
+      for (const at of bitsOf(months & p.mask).map((b) => monthAt(b, own.startDate))) {
+        const b = monthOf(at, next.startDate);
+        if (b >= 0 && bitsOf(next.termMonths[t]!).includes(b)) continue;
+        lost.set(at, { term: t + 1, children: (lost.get(at)?.children ?? 0) + 1 });
+      }
+    });
+  }
+  const [first] = [...lost].sort(([a], [b]) => a.localeCompare(b));
+  if (!first) return null;
+  const [at, { term, children }] = first;
+  return (
+    `${children === 1 ? "1 approved child has" : `${children} approved children have`} ${formatMonth(at)} ticked, ` +
+    `so it stays a billed month of Term ${term}.`
+  );
+}
+
+/** A year whose first day moved to another month: the ticks of its fee types and of forms not yet approved move along. */
+async function followYear(tx: Tx, yearId: string, old: FeeYear, next: FeeYear) {
+  const types = await tx
+    .select({ id: feeType.id, mask: feeType.monthMask })
+    .from(feeType)
+    .where(and(eq(feeType.academicYearId, yearId), ne(feeType.monthMask, EVERY_MONTH)));
+  for (const { id, mask } of types)
+    await tx
+      .update(feeType)
+      .set({ monthMask: moveMonths(mask, old, next) })
+      .where(eq(feeType.id, id));
+  const lines = await tx
+    .select({ id: feePlanLine.id, mask: feePlanLine.monthMask })
+    .from(feePlanLine)
+    .innerJoin(feePlan, eq(feePlan.id, feePlanLine.feePlanId))
+    .where(and(eq(feePlan.academicYearId, yearId), isNull(feePlan.frozenAt), ne(feePlanLine.monthMask, EVERY_MONTH)));
+  for (const { id, mask } of lines)
+    await tx
+      .update(feePlanLine)
+      .set({ monthMask: moveMonths(mask, old, next) })
+      .where(eq(feePlanLine.id, id));
+}
+
+/**
+ * One institution's years (screen 10, ADR-048, ADR-050): their names, days, billed months, terms and the parent form
+ * tick. A refusal names the year. The database refuses an overlap too, and one that would put a child in two years at
+ * once. An approved child keeps the months of their plan; forms not yet approved follow the year.
  */
 export async function saveAcademicYears(actorId: string, input: YearsInput): Promise<MasterResult> {
-  const { institutionId, label, startDate, endDate, open, newYear } = yearsInput.parse(input);
+  const { institutionId, label, startDate, endDate, billed, term2, term3, open, newYear } = yearsInput.parse(input);
   const { label: newLabel, startDate: newStart, endDate: newEnd } = newYear;
   if (newLabel && (!newStart || !newEnd))
     return fail("dates_required", "Enter the first and last day of the new year.");
   return withActor(actorId, "unlock", async (tx) => {
-    const before = await tx.select().from(academicYear).where(eq(academicYear.institutionId, institutionId));
-    const after = before.map((y) => ({
-      ...y,
-      label: label[y.id] ?? y.label,
-      startDate: startDate[y.id] ?? y.startDate,
-      endDate: endDate[y.id] ?? y.endDate,
-      openOnForm: label[y.id] ? open[y.id] === "on" : y.openOnForm,
-    }));
+    const before = await tx
+      .select()
+      .from(academicYear)
+      .where(eq(academicYear.institutionId, institutionId))
+      .orderBy(asc(academicYear.startDate))
+      .for("update"); // an approval under way holds its year (approveApplication)
+    const after = before.map((y) => {
+      if (!label[y.id]) return y;
+      const start = startDate[y.id] ?? y.startDate;
+      const months = termMonthsOf(start, billed[y.id] ?? [], term2[y.id] ?? null, term3[y.id] ?? null);
+      return {
+        ...y,
+        label: label[y.id]!,
+        startDate: start,
+        endDate: endDate[y.id] ?? y.endDate,
+        termMonths: months?.join() === y.termMonths.join() ? y.termMonths : months, // the same array: not changed
+        openOnForm: open[y.id] === "on",
+      };
+    });
     const added = newLabel
-      ? { institutionId, label: newLabel, startDate: newStart!, endDate: newEnd!, openOnForm: newYear.open === "on" }
+      ? {
+          institutionId,
+          label: newLabel,
+          startDate: newStart!,
+          endDate: newEnd!,
+          termMonths: termMonthsOf(newStart!, newYear.billed, newYear.term2, newYear.term3),
+          openOnForm: newYear.open === "on",
+        }
       : null;
     const all = added ? [...after, added] : after;
     for (const [i, y] of all.entries()) {
@@ -422,16 +506,25 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
         return fail("too_long", `${name} is ${monthsIn(y)} months long. A year is at most ${MAX_YEAR_MONTHS} months.`);
       const other = all.slice(0, i).find((o) => overlap(o, y));
       if (other) return fail("overlap", `${formatYear(other.label)} and ${name} overlap. A day belongs to one year.`);
+      if (!y.termMonths || y.termMonths[2] >= 2 ** monthsIn(y))
+        return fail("months", `${name}: tick its billed months and choose the ones Terms 2 and 3 start in, in order.`);
     }
     const moved: string[] = [];
     for (const y of after) {
-      const { id, ...now } = y;
+      const { id, termMonths, ...now } = y;
       const was = before.find((b) => b.id === id)!;
-      if (!changed(was, now)) continue;
-      await tx.update(academicYear).set(now).where(eq(academicYear.id, id));
+      const year: FeeYear = { startDate: now.startDate, termMonths: termMonths! };
+      if (!changed(was, { ...now, termMonths })) continue;
+      const refusal = await keptMonths(tx, id, year);
+      if (refusal) return fail("months_used", `${formatYear(now.label)}: ${refusal}`);
+      await tx
+        .update(academicYear)
+        .set({ ...now, ...year })
+        .where(eq(academicYear.id, id));
+      if (monthOf(now.startDate, was.startDate)) await followYear(tx, id, was, year);
       if (changed(was, { label: now.label, startDate: now.startDate, endDate: now.endDate })) moved.push(id);
     }
-    if (added) await tx.insert(academicYear).values(added);
+    if (added) await tx.insert(academicYear).values({ ...added, termMonths: added.termMonths! });
     if (moved.length) await refreshDocumentsIn(tx, inScope.years(moved)); // the year is the letter's title and on the cards
     return ok;
   });
@@ -550,12 +643,12 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
     if (t.length || f.length || z.length)
       return fail("already_has_fees", "This institution already has fees for this year.");
     const [into] = await tx
-      .select({ label: academicYear.label })
+      .select({ label: academicYear.label, ...feeYearColumns })
       .from(academicYear)
       .where(and(eq(academicYear.id, year), eq(academicYear.institutionId, to)));
     if (!into) return fail("not_found", "Choose one of this institution's years.");
     const [theirs] = await tx
-      .select({ id: academicYear.id })
+      .select({ id: academicYear.id, ...feeYearColumns })
       .from(academicYear)
       .where(and(eq(academicYear.label, into.label), eq(academicYear.institutionId, from)));
     if (!theirs) return fail("no_year", `The other institution has no year ${formatYear(into.label)} to copy from.`);
@@ -579,7 +672,12 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
     for (const { id: fromId, ...type } of types) {
       const [{ id }] = await tx
         .insert(feeType)
-        .values({ ...type, institutionId: to, academicYearId: year })
+        .values({
+          ...type,
+          monthMask: moveMonths(type.monthMask, theirs, into),
+          institutionId: to,
+          academicYearId: year,
+        })
         .returning({ id: feeType.id });
       const amounts = (await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, fromId))).filter((a) =>
         grades.has(a.gradeId),

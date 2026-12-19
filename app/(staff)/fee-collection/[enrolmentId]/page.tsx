@@ -38,13 +38,11 @@ import { MODE, REFUND_MODES } from "@/lib/documents/receipt";
 import { emailOn } from "@/lib/email/mailer";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { discountLabel } from "@/lib/fees";
+import { monthColumns } from "@/lib/fees/terms";
 import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPhone, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 
-const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
-const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
-const TERM_STARTS = [0, 3, 7]; // the month column each term begins at
 /** Only what the client form prices with (no dates or audit columns cross to the browser). */
 const forClient = (r: PlanRow): PlanRow => ({
   id: r.id,
@@ -161,6 +159,7 @@ export default async function StudentFeesPage({
   const mailTo = uniqueAddresses(parents?.get(enrolmentId) ?? []);
   const mailed = shown?.documentId ? sends?.get(shown.documentId) : undefined;
 
+  const months = monthColumns(fees.feeYear);
   const linesView = (
     <ScrollBox className="overflow-x-auto">
       <Table
@@ -198,20 +197,19 @@ export default async function StudentFeesPage({
               </span>
             ),
           },
-          ...MONTHS.map((m, i) => ({
-            key: `m${i}`,
-            header: m,
+          ...months.map(({ bit, name, term, span }) => ({
+            key: `m${bit}`,
+            header: name,
             type: "numeric" as const,
-            shaded: TERM_STARTS.filter((s) => s <= i).length === fees.currentTerm,
+            shaded: term === fees.currentTerm,
             cell: (l: (typeof lines)[number]) => {
               if (l.basis !== "one_time") {
-                const f = l.figures[i];
+                const f = l.figures[bit];
                 return f === null || f === undefined ? "" : <Money value={f} bare />;
               }
               // a one-time fee sits under its term: one cell across that term's months
-              const first = TERM_STARTS.indexOf(i);
-              if (first < 0) return "";
-              return { span: SPANS[first]!, content: l.term === first + 1 ? <Money value={l.amount} bare /> : "" };
+              if (!span) return "";
+              return { span, content: l.term === term ? <Money value={l.amount} bare /> : "" };
             },
           })),
           {
@@ -228,10 +226,12 @@ export default async function StudentFeesPage({
         totals={{
           particular: "Term total",
           ...Object.fromEntries(
-            TERM_STARTS.map((start, i) => [
-              `m${start}`,
-              { span: SPANS[i]!, content: <Money value={terms[i]!.total} bare /> },
-            ]),
+            months
+              .filter((m) => m.span)
+              .map(({ bit, term, span }) => [
+                `m${bit}`,
+                { span, content: <Money value={terms[term - 1]!.total} bare /> },
+              ]),
           ),
           year: <Money value={year.total} bare />,
         }}
@@ -406,6 +406,7 @@ export default async function StudentFeesPage({
           <FeeLinesForm
             enrolmentId={enrolmentId}
             version={plan.version}
+            year={fees.feeYear}
             admissionType={plan.admissionType}
             rows={plan.rows.map(forClient)}
             discounts={plan.discounts}

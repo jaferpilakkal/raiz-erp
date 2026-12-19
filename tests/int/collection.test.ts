@@ -12,6 +12,7 @@ import { headerOf } from "@/lib/export";
 import { exportPending, pendingExport } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
 import { BUDS, gradeId, JUNIOR, OLD_YEARS, RLC, RZG, YEAR, yearOf, YEARS } from "./forms";
+import { tenSlots } from "@/tests/factories";
 
 // M11 task 7: the fee collection list. Fictional pupils written straight in SQL (as scale.test does), each with a
 // frozen plan of tuition 6,800 (Terms 2,040 · 2,720 · 2,040), then deleted again.
@@ -42,8 +43,9 @@ async function seed(tag: string, g: Group) {
   await db().transaction(async (tx) => {
     await tx.execute(sql`create temp table seeded on commit drop as
       select n, gen_random_uuid() stu, gen_random_uuid() plan from generate_series(1, ${g.n}) n`);
-    await tx.execute(sql`insert into fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at)
-      select plan, ${g.inst}, ${yearOf(g.inst)}, ${g.grade}, 'new', now() from seeded`);
+    await tx.execute(sql`insert into fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from,
+        term_months)
+      select plan, ${g.inst}, ${yearOf(g.inst)}, ${g.grade}, 'new', now(), '2027-04-01', '{7,480,3584}' from seeded`);
     if (g.lines !== false)
       await tx.execute(sql`insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
         select plan, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, 6800, 6800, 0 from seeded`);
@@ -249,23 +251,24 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     const a1 = async (f: Partial<CollectionFilters>, today = day) =>
       (await mineOf(ADMIN, f, today)).rows.find((x) => x.studentName.endsWith("A 1"))!.pending;
     const byMonth = [];
-    for (const month of [1, 2, 3, 4, 5, 7, 8, 10]) byMonth.push(await a1({ month }));
+    const picked = ["2027-04", "2027-05", "2027-06", "2027-09", "2027-10", "2027-12", "2028-01", "2028-03"];
+    for (const month of picked) byMonth.push(await a1({ month }));
     expect(byMonth).toEqual([680, 1360, 2040, 2720, 3400, 4760, 5440, 6800]);
-    const pending = await mineOf(ADMIN, { month: 2, payment: "pending" }, day);
+    const pending = await mineOf(ADMIN, { month: "2027-05", payment: "pending" }, day);
     expect(names(pending)).toEqual(["A 1", "A 2", "A 3", "B 1", "B 2", "C 1", "D 1", "D 2"]);
     expect(pending.rows.every((r) => r.pending === 1360)).toBe(true);
-    expect(names(await mineOf(ADMIN, { month: 2, payment: "paid" }, day))).toEqual(["E 1"]);
+    expect(names(await mineOf(ADMIN, { month: "2027-05", payment: "paid" }, day))).toEqual(["E 1"]);
     // the tabs count by the month too
-    const open = await collectionList(ADMIN, { yearIds: YEARS, month: 2, payment: "pending" }, day);
+    const open = await collectionList(ADMIN, { yearIds: YEARS, month: "2027-05", payment: "pending" }, day);
     expect(open.rows.length).toBe(open.counts.pending);
     expect(open.counts.pending + open.counts.paid).toBe(open.counts.all);
     // the month is the picker's, not today's: in March nothing is due by term, yet April is still owed to April
-    expect(await a1({ month: 1 }, "2027-03-01")).toBe(680);
+    expect(await a1({ month: "2027-04" }, "2027-03-01")).toBe(680);
     expect((await mineOf(ADMIN, { payment: "pending" }, "2027-03-01")).rows).toEqual([]);
     // a term given with a month is ignored
-    expect(await a1({ month: 10, term: 1 })).toBe(6800);
+    expect(await a1({ month: "2028-03", term: 1 })).toBe(6800);
     // the terms themselves stay as they are: due by term
-    const row = (await mineOf(ADMIN, { month: 2 }, day)).rows.find((x) => x.studentName.endsWith("A 1"))!;
+    const row = (await mineOf(ADMIN, { month: "2027-05" }, day)).rows.find((x) => x.studentName.endsWith("A 1"))!;
     expect(row.terms.map((t) => t.state)).toEqual(["Unpaid", "Unpaid", "Not due"]);
   });
 
@@ -383,7 +386,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
       ]);
 
       // with a month the amount is what is owed up to it (680 a month: to October 3,400), in every format
-      const month = { ...f, payment: "pending" as const, month: 5 };
+      const month = { ...f, payment: "pending" as const, month: "2027-10" };
       const due = await pendingExport(SEED_ADMIN, month, day, "pdf");
       expect(headerOf(due.columns[6]!)).toBe("Due to Oct");
       expect(due.rows.find((r) => r[0] === `${TAG} A 1`)![6]).toBe(3400);
@@ -398,8 +401,8 @@ describe("Pending CSV (plan M11 decision 11)", () => {
         [
           ["csv", null],
           ["xlsx", null],
-          ["csv", 5],
-          ["pdf", 5],
+          ["csv", "2027-10"],
+          ["pdf", "2027-10"],
         ].sort(),
       );
     } finally {
@@ -419,7 +422,9 @@ describe("Pending CSV (plan M11 decision 11)", () => {
         ["pdf", "application/pdf", "pdf"],
         ["exe", "text/csv", "csv"],
       ]) {
-        const res = await GET(new NextRequest(`http://localhost/api/fee-collection/export?month=5&format=${format}`));
+        const res = await GET(
+          new NextRequest(`http://localhost/api/fee-collection/export?month=2027-10&format=${format}`),
+        );
         expect(res.status).toBe(200);
         expect(res.headers.get("content-type")).toContain(type);
         expect(res.headers.get("content-disposition")).toBe(`attachment; filename="fee-pending.${ext}"`);
@@ -427,7 +432,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
       }
       const log = (await logs(SEED_ADMIN.id)) as unknown as { filters: Record<string, unknown> }[];
       expect(log.map((l) => l.filters.format).sort()).toEqual(["csv", "pdf", "xlsx"]);
-      expect(log.every((l) => l.filters.month === 5)).toBe(true);
+      expect(log.every((l) => l.filters.month === "2027-10")).toBe(true);
     } finally {
       vi.doUnmock("@/lib/auth");
       await db().execute(
@@ -479,7 +484,7 @@ describe("studentFees (F2)", () => {
       )
     )[0]!.id;
 
-  it("gives the terms, the year and each line's ten months from the engine", async () => {
+  it("gives the terms, the year and each line's months from the engine", async () => {
     const f = (await studentFees(COLLECTOR, await idOf("A-1"), "2027-11-15"))!;
     expect(f.terms.map((t) => [t.total, t.state])).toEqual([
       [2040, "Unpaid"],
@@ -488,7 +493,7 @@ describe("studentFees (F2)", () => {
     ]);
     expect(f.year).toEqual({ total: 6800, paid: 0, dueNow: 4760, toCome: 2040 });
     expect(f.lines).toHaveLength(1);
-    expect(f.lines[0]!.figures).toEqual([680, 680, 680, 680, 680, 680, 680, 680, 680, 680]);
+    expect(f.lines[0]!.figures).toEqual(tenSlots(Array(10).fill(680)));
     expect(f.header).toMatchObject({ fatherName: "Fictional Father", fatherPhone: "+971 50 111 1111" });
   });
 

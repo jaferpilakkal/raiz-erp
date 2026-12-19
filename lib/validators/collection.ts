@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CollectionFilters } from "@/lib/db/collection";
+import { EVERY_MONTH } from "@/lib/fees/terms";
 import { yearName } from "./application";
 
 // a blank or unknown value (an "All" picker sends "") is dropped, never an error: the list and its CSV read alike
@@ -11,8 +12,7 @@ const filterSchema = z.object({
   division: field(z.uuid()),
   payment: field(z.enum(["pending", "paid", "overpaid", "all"])),
   term: field(z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))),
-  // the monthly view (ADR-041): a billable month, 1 = April … 10 = March
-  month: field(z.coerce.number().int().min(1).max(10)),
+  month: field(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)), // the monthly view (ADR-041): "2027-10"
 });
 
 /**
@@ -94,8 +94,8 @@ const dirhams = z
 const version = z.number().int().min(0).max(2_147_483_647);
 const reason = z.string().trim().max(300, "Keep the reason under 300 characters").default("");
 
-// an added monthly fee's months (ADR-038); absent = this month to March
-const addMonths = z.number().int().min(1, "Tick at least one month").max(1023).optional();
+// an added monthly fee's months (ADR-038); absent = this month to the year's last
+const addMonths = z.number().int().min(1, "Tick at least one month").max(EVERY_MONTH).optional();
 
 export const feeLinesInput = z.strictObject({
   enrolmentId: z.uuid(),
@@ -104,11 +104,11 @@ export const feeLinesInput = z.strictObject({
     .array(
       z.strictObject({
         id: z.uuid(),
-        mask: z.number().int().min(0).max(1023).optional(),
+        mask: z.number().int().min(0).max(EVERY_MONTH).optional(),
         amount: dirhams.optional(),
         removed: z.boolean().optional(),
-        // a month's own figure, ten slots April first; null = the usual figure (owner, 7 Dec 2026, ADR-038)
-        figures: z.array(dirhams.nullable()).length(10).optional(),
+        // a month's own figure by its place in the plan's year; null = the usual figure (owner, 7 Dec 2026, ADR-038)
+        figures: z.array(dirhams.nullable()).min(1).max(31).optional(),
       }),
     )
     .max(100)

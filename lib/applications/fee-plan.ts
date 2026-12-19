@@ -10,7 +10,7 @@ import {
   type FeeStructure,
   type PlanDiff,
 } from "@/lib/fees";
-import { monthFigures, moveJoin, type Term } from "@/lib/fees/terms";
+import { billedMonths, bitsOf, monthFigures, monthName, moveJoin, type FeeYear, type Term } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
 
 /** A fee_plan_line row as the plan reads it (transport rows carry their area's name). */
@@ -27,15 +27,22 @@ export type PlanRow = {
   sortOrder: number;
   areaName: string | null;
   areaId: string | null;
-  /** Ticked months (bit 0 = April … bit 9 = March); read only from a frozen plan. */
+  /** Ticked months, counted from the plan's own year; read only from a frozen plan. */
   monthMask: number;
   /** The term of a one-time line; read from a frozen plan, and before it from an added line's row. */
   term: number | null;
-  /** A month's own figure (ten slots, null = the usual figure); null when none. Frozen plans only (owner, 7 Dec 2026). */
+  /** A month's own figure, by its place in the plan's year (null = the usual figure); null when none. Frozen plans only (owner, 7 Dec 2026). */
   monthAmounts: (number | null)[] | null;
 };
 
-export type Plan = { frozen: boolean; admissionType: AdmissionType; rows: PlanRow[]; discounts: Discount[] };
+export type Plan = {
+  frozen: boolean;
+  /** The plan's own year once frozen (the months as they were at approval), else the institution's (ADR-050). */
+  year: FeeYear;
+  admissionType: AdmissionType;
+  rows: PlanRow[];
+  discounts: Discount[];
+};
 export type Live = { structure: FeeStructure; transport: { area: string; monthly: number } | null };
 /** A line of the plan, removed ones included, so the ✕ can be taken back. */
 export type CandidateLine = FeeLine & { removed: boolean };
@@ -129,6 +136,7 @@ export function feeInput(plan: Plan, live: Live | null, join?: { mask: number; t
   if (!base) throw new Error("An unfrozen plan needs the fee structure");
   const selected = new Set(base.structure.feeTypes.filter((f) => f.appliesTo === "selected").map((f) => f.key));
   const input: FeeInput = {
+    year: plan.year,
     ...base,
     admissionType: plan.admissionType,
     diff: diffOf(plan.rows, plan.frozen, selected),
@@ -222,13 +230,14 @@ type Join = { mask: number; term: Term };
  * 11): masks by `moveJoin`, one-time rows in the old join term go to the new one, every other tick and term stays. Without
  * `moved` they are the rows' own.
  */
-export function moveTicks(old: Pick<PlanDiff, "months" | "terms">, moved?: { from: Join; to: Join }) {
+export function moveTicks(year: FeeYear, old: Pick<PlanDiff, "months" | "terms">, moved?: { from: Join; to: Join }) {
   if (!moved) return { months: old.months, terms: old.terms };
   const first = (m: number) => 31 - Math.clz32(m & -m); // lowest set bit = the join month
   const { from, to } = moved;
+  const billed = billedMonths(year.termMonths);
   return {
     months: Object.fromEntries(
-      Object.entries(old.months ?? {}).map(([k, m]) => [k, moveJoin(m, first(from.mask), first(to.mask))]),
+      Object.entries(old.months ?? {}).map(([k, m]) => [k, moveJoin(m, first(from.mask), first(to.mask), billed)]),
     ),
     terms: Object.fromEntries(Object.entries(old.terms ?? {}).map(([k, t]) => [k, t === from.term ? to.term : t])),
   };
@@ -243,6 +252,7 @@ export function moveTicks(old: Pick<PlanDiff, "months" | "terms">, moved?: { fro
  * transport and one-off lines and goes back to the sheet's on tuition and fee-type lines, as an amount set by hand does.
  */
 export function repriceInput(
+  year: FeeYear,
   rows: PlanRow[],
   discounts: Discount[],
   structure: FeeStructure,
@@ -258,6 +268,7 @@ export function repriceInput(
   for (const [k, v] of Object.entries(old.overrides)) if (k.startsWith("transport")) overrides[k] = v;
   const base = frozenBase(rows);
   const input: FeeInput = {
+    year,
     structure,
     admissionType,
     transport: base.transport,
@@ -266,7 +277,7 @@ export function repriceInput(
       overrides,
       removed: old.removed,
       added: old.added,
-      ...moveTicks(old, moved),
+      ...moveTicks(year, old, moved),
       monthAmounts: Object.fromEntries(
         Object.entries(old.monthAmounts ?? {}).filter(
           ([k]) => k.startsWith("transport") || old.added.some((a) => a.key === k),
@@ -313,19 +324,6 @@ export type RepriceChanges = ReturnType<typeof repriceChanges>;
 export const feeFingerprint = (p: FeePlan) =>
   JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total), p.terms]);
 
-const MONTH_NAMES = [
-  "April",
-  "May",
-  "June",
-  "September",
-  "October",
-  "November",
-  "December",
-  "January",
-  "February",
-  "March",
-];
-
 /**
  * A fee change in words for the plan's note (plan M13, decision 13): per line the months unticked or ticked (with
  * their figures added up) and the amount set, then each term whose total moved, joined with " · ".
@@ -333,6 +331,7 @@ const MONTH_NAMES = [
 export function changeSummary(before: FeePlan, after: FeePlan): string {
   const was = new Map(before.lines.map((l) => [l.key, l]));
   const now = new Set(after.lines.map((l) => l.key));
+  const { startDate, termMonths } = after.year;
   const nameOf = (l: FeeLine) =>
     l.kind === "transport" ? (l.key === "transport" ? "transport" : `${l.area} transport`) : l.label.toLowerCase();
   const parts: string[] = [];
@@ -344,9 +343,7 @@ export function changeSummary(before: FeePlan, after: FeePlan): string {
       continue;
     }
     const moved = (verb: string, bits: number, plan: FeePlan, line: FeeLine) => {
-      const months = MONTH_NAMES.flatMap((m, i) =>
-        bits & (1 << i) ? [{ m, v: monthFigures(line, plan.tuition.terms)[i] ?? 0 }] : [],
-      );
+      const months = bitsOf(bits).map((b) => ({ m: monthName(b, startDate), v: monthFigures(line, plan)[b] ?? 0 }));
       if (months.length)
         parts.push(
           `${verb} ${months.map((x) => x.m).join(", ")} ${name} (${formatAed(months.reduce((n, x) => n + x.v, 0))})`,
@@ -355,11 +352,10 @@ export function changeSummary(before: FeePlan, after: FeePlan): string {
     moved("unticked", b.months & ~l.months, before, b);
     moved("ticked", l.months & ~b.months, after, l);
     // a month's own figure set or cleared (owner, 7 Dec 2026), in a month ticked after the change
-    const figures = monthFigures(l, after.tuition.terms);
-    MONTH_NAMES.forEach((m, i) => {
-      if ((b.monthAmounts?.[i] ?? null) !== (l.monthAmounts?.[i] ?? null) && l.months & (1 << i))
-        parts.push(`${name} ${m} set to ${formatAed(figures[i] ?? 0)}`);
-    });
+    const figures = monthFigures(l, after);
+    for (const i of bitsOf(l.months & billedMonths(termMonths)))
+      if ((b.monthAmounts?.[i] ?? null) !== (l.monthAmounts?.[i] ?? null))
+        parts.push(`${name} ${monthName(i, startDate)} set to ${formatAed(figures[i] ?? 0)}`);
     if (b.amount !== l.amount && l.basis !== "termly") parts.push(`${name} set to ${formatAed(l.amount)}`);
   }
   for (const b of before.lines) if (!now.has(b.key)) parts.push(`removed ${nameOf(b)}`);

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { renderNumber } from "@/lib/applications/admission-no";
 import type { Tx } from "@/lib/db/client";
+import { feeYear } from "@/lib/db/fee-plan";
 import { numberColumns, type NumberKind } from "@/lib/db/numbers";
 import { institution } from "@/lib/db/schema";
 import { termOf } from "@/lib/fees/terms";
@@ -20,7 +21,7 @@ export async function takeNumber(
   p: { institutionId: string; kind: NumberKind; academicYearId: string; on: string },
 ): Promise<string> {
   const { format, start } = numberColumns(p.kind);
-  const [r] = await tx.execute<{ n: number; format: string; year_start: string }>(sql`
+  const [r] = await tx.execute<{ n: number; format: string }>(sql`
     with taken as (
       insert into number_counter (institution_id, kind, academic_year_id, last)
       select ${institution.id}, ${p.kind}::number_kind, ${p.academicYearId}::uuid, ${start}
@@ -29,11 +30,11 @@ export async function takeNumber(
         do update set last = greatest(number_counter.last + 1, excluded.last)
       returning last
     )
-    select taken.last as n, ${format} as format, academic_year.start_date::text as year_start
-    from taken, ${institution}, academic_year
-    where ${institution.id} = ${p.institutionId}::uuid and academic_year.id = ${p.academicYearId}::uuid`);
-  if (!r) throw new Error("No such institution or academic year");
-  const no = renderNumber(r.format, Number(r.year_start.slice(0, 4)), termOf(p.on, r.year_start), r.n);
+    select taken.last as n, ${format} as format
+    from taken, ${institution} where ${institution.id} = ${p.institutionId}::uuid`);
+  if (!r) throw new Error("No such institution");
+  const year = await feeYear(tx, p.academicYearId);
+  const no = renderNumber(r.format, Number(year.startDate.slice(0, 4)), termOf(p.on, year), r.n);
   if (!no) throw new NoNumbersLeft(`No ${p.kind.replace("_", " ")} numbers left in ${r.format} this year`);
   return no;
 }

@@ -7,11 +7,11 @@ import type { Tx } from "@/lib/db/client";
 import { collectionScope } from "@/lib/db/collection";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { loadTransport } from "@/lib/db/fee-structure";
-import { academicYear, discount, enrolment, feeChangeNote, feePlan, feePlanLine, payment } from "@/lib/db/schema";
+import { discount, enrolment, feeChangeNote, feePlan, feePlanLine, payment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
-import { joinTicks, termOf } from "@/lib/fees/terms";
+import { billedMonths, joinTicks } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
 import type { DiscountInput, FeeLinesInput } from "@/lib/validators/collection";
 
@@ -45,10 +45,6 @@ async function open(tx: Tx, actor: AuthUser, input: { enrolmentId: string; versi
     .for("update");
   if (!fp?.frozenAt) return refuse("not_frozen");
   if (fp.version !== input.version) return refuse("stale");
-  const [y] = await tx
-    .select({ start: academicYear.startDate })
-    .from(academicYear)
-    .where(eq(academicYear.id, e.academicYearId));
   const read = async () => {
     const p = await loadPlan(
       tx,
@@ -57,7 +53,7 @@ async function open(tx: Tx, actor: AuthUser, input: { enrolmentId: string; versi
     );
     return { ...p, result: computeFeePlan(p.input!) };
   };
-  return { e, version: fp.version, yearStart: y!.start, read };
+  return { e, version: fp.version, read };
 }
 
 /** The reason is needed once the student has a payment that is not cancelled (decision 6). */
@@ -116,6 +112,8 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
     const o = await open(tx, actor, input);
     if ("ok" in o) return o;
     const before = await o.read();
+    // a month the plan does not bill has no tick and no figure: a month the year gained later is not this child's
+    const unbilled = ~billedMonths(before.year.termMonths);
     const byId = new Map(before.rows.map((r) => [r.id, r]));
     const updates: { id: string; set: Partial<Line> }[] = [];
     const seen = new Set<string>();
@@ -126,7 +124,7 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
       const oneTime = row.chargeBasis === "one_time";
       const set: Partial<Line> = {};
       if (r.mask !== undefined) {
-        if (oneTime) return refuse("invalid");
+        if (oneTime || r.mask & unbilled) return refuse("invalid");
         if (r.mask !== row.monthMask) set.monthMask = r.mask;
         if (row.isRemoved && r.mask) set.isRemoved = false; // a line removed on screen 6 comes back by ticking its months
       }
@@ -143,6 +141,7 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
       }
       if (r.figures !== undefined) {
         if (oneTime) return refuse("invalid"); // a one-time fee has no months
+        if (r.figures.some((f, b) => f !== null && unbilled & (1 << b))) return refuse("invalid");
         const figures = r.figures.some((f) => f !== null) ? r.figures : null; // all usual: no figures kept
         if (JSON.stringify(figures) !== JSON.stringify(row.monthAmounts)) set.monthAmounts = figures;
       }
@@ -151,7 +150,8 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
 
     let add: Line | null = null;
     const sortOrder = Math.max(-1, ...before.rows.map((r) => r.sortOrder)) + 1;
-    const join = joinTicks(today, o.yearStart);
+    const join = joinTicks(today, before.year);
+    if (input.add && "months" in input.add && (input.add.months ?? 0) & unbilled) return refuse("invalid");
     if (input.add?.type === "particular") {
       const { label, basis, amount, months, term } = input.add;
       add = {
@@ -162,8 +162,8 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
         amount,
         standardAmount: null,
         sortOrder,
-        // the officer's months or term (ADR-038), else this month to March or this term
-        ...(basis === "one_time" ? { term: term ?? termOf(today, o.yearStart) } : { monthMask: months ?? join.mask }),
+        // the officer's months or term (ADR-038), else this month to the year's last or this term
+        ...(basis === "one_time" ? { term: term ?? join.term } : { monthMask: months ?? join.mask }),
       };
     } else if (input.add) {
       const { areaId } = input.add;

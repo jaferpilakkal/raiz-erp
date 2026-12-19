@@ -64,6 +64,7 @@ async function cleanup(tag: string) {
     await tx.execute(sql`create temp table gone on commit drop as
       select fee_plan_id from enrolment where student_id in (${mine})`);
     await tx.execute(sql`delete from enrolment where student_id in (${mine})`);
+    await tx.execute(sql`delete from guardian where student_id in (${mine})`);
     await tx.execute(sql`delete from student where id in (${mine})`);
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);

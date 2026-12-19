@@ -97,13 +97,15 @@ describe("the accounts list", () => {
     expect(await refused(set({ name: "Other income" }))).toBe("");
   });
   it("an account is never deleted, so an institution cannot go while it has accounts", async () => {
+    const accounts = () => db().$count(bookAccount, eq(bookAccount.institutionId, none.id));
+    const before = await accounts();
     const remove = withActor(SUPER, "test", (tx) =>
       tx.delete(bookAccount).where(eq(bookAccount.id, none.account.others)),
     );
     expect(await refused(remove)).toBe("books_account_fixed");
     const whole = withActor(SUPER, "test", (tx) => tx.delete(institution).where(eq(institution.id, none.id)));
     expect(await refused(whole)).toContain("violates foreign key constraint");
-    expect(await db().$count(bookAccount, eq(bookAccount.institutionId, none.id))).toBe(25);
+    expect(await accounts()).toBe(before);
   });
 });
 

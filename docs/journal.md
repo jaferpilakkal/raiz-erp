@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1's plan, branch `claude/stage-1-plan` (19 Dec)
+- **Asked**: status Next 00 (the owner, 19 Dec 2026, on approving the drawings): the plan of stage 1, every task naming its
+  line or DR and its test, the count made both ways before the owner sees it; nothing built before the owner's yes.
+- **Plan**: written by cloud run `cloud-20261219T1036Z` from the audit's §8, §10.4, §11 and the agreed list, after #284
+  (the drawings, with Codex's last three points of 19 Dec fixed by the same run) merged as `ad5306c` at 15:13 UAE.
+  `docs/plans/stage-1.md`: 12 technical decisions, 7 small gaps decided for the owner to overrule, 22 tasks on a
+  long-lived branch `stage-1`; the count: 46 findings and 29 lines, each with a task, and every task with its lines.
+- **Branch**: `claude/stage-1-plan` from `main` at `ad5306c`. Asked as Q34 (the owner's yes on the plan).
+
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
 - **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match
   the result with the report, and give the finalized report.

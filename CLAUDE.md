@@ -26,7 +26,8 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 - **Whole dirhams everywhere.** Money is an integer count of AED; never floats, never fils. Halves round up;
   tuition term 3 takes the remainder so the three terms always add up. The one exception (the owner, 24 Nov 2026,
   ADR-025): the VAT split on a receipt, credit note or refund letter is in fils, worked out and stored as integer
-  fils, never floats.
+  fils, never floats. That is the rule for fees; the books (ADR-042) and payroll keep integer fils
+  throughout, since bills and a day's salary carry them (`docs/remaining-portals.md` §1.5).
 - **Lock switch, no "edit".** Every saved section is a read-only record behind a small unlabelled 🔒 switch.
   Switching on asks once, records who unlocked, relocks on save, cancel or leaving. The word "edit" (Edit, editable,
   edit mode) never appears in UI text, labels, routes or component names. Workflow actions (approve, request info,

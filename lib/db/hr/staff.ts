@@ -21,9 +21,8 @@ import type { StaffFilters, StaffSection } from "@/lib/validators/hr";
 /** Whose an employment is: how every read joins the two. */
 export const itsPerson = eq(staffMember.id, staffEmployment.staffId);
 
-const { id: _, ...person } = getTableColumns(staffMember);
 /** A person with one employment: `id` is the employment's, `staffId` the person's. */
-export const RECORD = { ...person, ...getTableColumns(staffEmployment) };
+export const RECORD = { ...getTableColumns(staffMember), ...getTableColumns(staffEmployment) };
 export type StaffRecord = Omit<typeof staffMember.$inferSelect, "id"> & typeof staffEmployment.$inferSelect;
 
 /** Employed on a day: their last working day is not over yet. */

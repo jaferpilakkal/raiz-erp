@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 5: the person and the employment apart, branch `claude/s1-staff` (19 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 5 (tasks 5.1 to 5.6; lines B1, B2; DR-01, 02, 21, 58, 76, 82).
+- **Branch**: `claude/s1-staff`, from `claude/s1-programs`.
+- **Built**: migration `20261219193906_s1_staff` and ADR-051. `staff_member` is the person, `staff_employment` who employs them, one at a
+  time at either institution. Salary, leave, bonus, advance, salary line, appraisal and warning name the employment; a visa and a work
+  permit too; the Emirates ID is one person's. Every HR read, save, file and screen works on the employment; the screens are as they were.
+  Salary lines, advances and payments are tied to one institution, down to the account the money leaves from. The first join (H13)
+  takes a name's classes and its book along, and "Nobody: take the name off" clears it from its classes. The two halves of an entry between the
+  institutions are tied by key. The wipe script, the seed and the HR picture script follow.
+- **Data**: each person and each bare name gets one employment with the same id, so no finalized month is rewritten. It stops with the count
+  if two records hold one Emirates ID.
+- **Tests**: everybody in the HR tests has an earlier employment, with ids unlike their own; each of the seven refused the person's id;
+  overlaps at one institution and across both; another institution's account; the earlier visa; the join's classes and books.
+- **Checks before the PR**: 841 of 842 database tests at the first run (50533378701); the one red named the employment where the books
+  want the person, a mistake of the test. The HR pictures (captures 50533389274) compared with the drawing: as drawn.
+
 ### Stage 1, PR 4: programs, grades and areas per institution, branch `claude/s1-programs` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 4 (tasks 4.1 to 4.6; lines A1, A3; DR-20, 54, 78).
 - **Branch**: `claude/s1-programs`, from `claude/s1-months`.
@@ -31,6 +47,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Other than the plan said**: nothing was needed for a mail's institution (it has its key since M18).
 - **Tests**: the same names at both, renamed at one; a crafted save naming the other's program, grade or area refused; an area added
   at one; each wrong pairing refused by the database, by name; Copy fees by name; the browser's screen 10 and parent form.
+- **PR**: [#290](https://github.com/jaferpilakkal/raiz-erp/pull/290), opened 19 Dec. Its whole browser run on the branch first: 141 of 141 (captures
+  50530011655), the pictures as drawn.
+- **Review**: Codex, round 1 on `98dd876`, one P2, right: screen 10 read every program before showing only the institutions the person
+  may see. Fixed in `677d1f4`, with the same gap in the dashboard's grade read.
 
 ### Stage 1, PR 3: terms and billed months are the year's own, branch `claude/s1-months` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 3 (tasks 3.1 to 3.5; line A2; DR-22, DR-54).

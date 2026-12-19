@@ -14,7 +14,7 @@ institution ──< program ──< grade (its own programs and grades)
    │  │  └──< tuition_rate (inst, year, grade)
    │  ├─────< fee_type (inst, year) ──< fee_type_amount (grade)
    │  ├─────< transport_rate (inst, year, area)
-   │  ├─────< staff_member            user_profile ──< staff_access >── institution
+   │  ├─────< staff_employment >── staff_member ──> user_profile ──< staff_access >── institution
    │  └─────< division (inst, year, grade)
    │
 application (the submission; status submitted/needs_info/approved/rejected) ──> fee_plan
@@ -73,8 +73,8 @@ change_log  ← trigger on every audited table
   books and uniform are `all_in_grade`; club-type fees are `selected`. Tuition and transport are **not** fee types.
 - **fee_type_amount**: `fee_type_id`, `grade_id`, `amount` int ≥ 0; PK (fee_type_id, grade_id). No row = "—", the
   fee type does not apply to that grade.
-- **staff_member**: `id`, `institution_id`, `full_name`, `is_active`. Class teachers in Phase 1 (no login). The HR
-  portal later links or replaces this.
+- **staff_member**, **staff_employment**: a class teacher of Phase 1 is a person with only a name, and an employment without
+  a joining date that says where. What HR adds: section 14.
 - **division**: `id`, `institution_id`, `academic_year_id`, `program_id`, `grade_id`, `name` (`7-A`),
   `class_teacher_id` → staff_member (nullable), `capacity` int > 0.
   UNIQUE (institution_id, academic_year_id, grade_id, name); UNIQUE (id, institution_id, academic_year_id, grade_id)
@@ -667,7 +667,7 @@ where it came from. Every table is audited and has RLS on with no policy.
 - **book_item**: one thing still open (a bill, a debt, a deposit, a payment on its way to the bank, an amount to check, a cash
   difference). Its balance is the sum of its lines. Only `note` changes.
 - **book_entry** and **book_line**: one event and its sides. A mistake is a new entry of the kind `reversal`. `late`: its own
-  day was closed already. `pair_id` joins the two halves of an event between the institutions. A payment, its cancel,
+  day was closed already. `pair_id` is the first half's id on both halves of an event between the institutions. A payment, its cancel,
   the choice of its account and a refund each post once (partial unique indexes).
 - **day_close**, **day_close_box**, **day_close_collector**: a closed day, what each box should have held and what was
   counted, what each collector handed over. **receipt_flag**: a receipt that is not right, until a note settles it.
@@ -686,16 +686,20 @@ and HR its `people` functions, inside their own transactions. Balances and repor
 every read (`lib/books`, no I/O); none is stored.
 
 ## 14. The HR portal (M18; ADR-046, ADR-047; plan `docs/plans/M18.md`)
-A person works for one institution. Salaries are whole dirhams; a month's figures are integer fils. Every table is audited
+A person has one employer at a time (ADR-049, ADR-051). Salaries are whole dirhams; a month's figures are integer fils. Every table is audited
 and has RLS on with no policy.
 
-- **staff_member** (the table of Phase 1's class-teacher names, grown): one person, with a login (`user_id`) or without. A
-  row without `joined_on` is only a name; with it, `staff_member_complete` asks for everything a salary needs. `last_day`
-  with its reason is the leaving; the login is refused from the day after, whatever `is_active` still says.
+- **staff_member**: a person, once for both institutions, with a login (`user_id`) or without: name, date of birth, contact,
+  photo, bank account. All of the details or only a name (`staff_member_complete`).
+- **staff_employment**: the person employed by one institution: title, department, dates, contract, ministry number. One
+  without `joined_on` only says where a name belongs. `last_day` with its reason is the leaving; without another employment the
+  login is refused from the day after, whatever `is_active` still says. Everything below that is paid, given or decided names
+  the employment, never the person.
 - **hr_list_item**: the short lists of H13 (job titles, departments, allowances, appraisal points). One already used is
   switched off, never deleted. **hr_setting**: what the bank's file needs of an institution. **holiday**: its days off.
 - **staff_salary**, **staff_salary_allowance**: a salary "from" a month. A raise is a new row.
-- **staff_file**: Emirates ID, passport, visa, work permit, spouse's ID: number, end date, file.
+- **staff_file**: the person's Emirates ID, passport and spouse's ID, and an employment's visa and work permit: number, end
+  date, file.
 - **staff_leave**: entered by whoever hears of it; `decision` null is "to verify". Removed, never deleted.
 - **salary_adjustment** (a bonus, a deduction or an arrear of a month that is open), **salary_advance** (added by HR, paid
   out by the accountant, taken back by the salaries).
@@ -708,7 +712,9 @@ and has RLS on with no policy.
   login without a record. **bell_read**: the moment each login has read its bell to; the items themselves are worked out.
   **staff_expiry_mail**: which end date was told to HR at which step (60 days, 30, over), so nothing is told twice.
 
-**What the database refuses**: a change to a run, a line, a part, a payment or a finished appraisal; a line whose columns do
+**What the database refuses**: two employments of one person that overlap, at either institution; an Emirates ID on a second
+person; an employment that changes its person or institution; an advance, a line or a payment that crosses the institutions, or an
+account of the other one; a change to a run, a line, a part, a payment or a finished appraisal; a line whose columns do
 not add up; a second salary for one person in one month; a month finalized twice. Two leaves of one person never overlap:
 the workflow locks the person first.
 

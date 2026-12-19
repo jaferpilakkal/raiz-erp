@@ -131,10 +131,12 @@ commit; `pnpm db:generate` reports no change after the task's migration.
 - [ ] **0. The plan**: this file, the roadmap entry, journal, status. Check: its PR is in `main` with the owner's yes.
 - [ ] **1. Years per institution, the schema** (decisions 1, 2; DR-79, A2): migration with `academic_year.institution_id`,
   `academic_year_month`, `open_to_form`, the exclusion constraint, the backfill, composite FKs on the eight tables, the
-  enrolment non-overlap check; drop `is_current` only after task 3 (it stays read until then). Check, integration: a Raiz
+  enrolment non-overlap check; `importPayments` finds each row's year by its student's institution and the label, not
+  by the label alone (DR-79); drop `is_current` only after task 3 (it stays read until then). Check, integration: a Raiz
   Global row cannot point at Raiz Learning Centre's year; two overlapping years of one institution are refused; one
   child cannot have enrolments over the same months at both institutions; the seed backfills to two years per
-  institution; `pnpm test:int` green.
+  institution; one import file with students of both institutions writes every row to its own institution's
+  2027–2028; `pnpm test:int` green.
 - [ ] **2. Months and terms from the year** (decision 3; DR-22, DR-54 term dates, A2): `terms.ts` and its callers take the
   year's months. Check, unit: the golden tests unchanged; a year from 1 September gives its own terms and due dates; a
   year with eleven billed months bills eleven. Integration: F2 and the receipt read the stored months.
@@ -211,7 +213,7 @@ commit; `pnpm db:generate` reports no change after the task's migration.
   A1's example; a payment of 4,200 against months owing 4,213.50 settles them with a 13.50 difference (fils, ADR-025);
   e2e: the switch and the VAT form.
 - [ ] **18. Small ones** (DR-50, DR-54): a child cannot be its own sibling; the institution's tone from Masters, not its
-  name; `IMPORT_YEAR` from the chosen year. Check: unit and integration for each.
+  name; `IMPORT_YEAR` stays a label, its year looked up per institution (task 1). Check: unit and integration for each.
 - [ ] **19. The database's guards** (DR-20, DR-21, DR-36, DR-37, DR-52, DR-53, DR-59, DR-72): composite FKs and the fee
   type trigger (validated on the seed first); deferred constraint triggers for term entries and carry pairs; leave
   without overlap as an exclusion constraint; append-only and TRUNCATE guards on the listed tables; the retention

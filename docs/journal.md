@@ -26,6 +26,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `docs/plans/stage-1.md`: 12 technical decisions, 7 small gaps decided for the owner to overrule, 22 tasks on a
   long-lived branch `stage-1`; the count: 46 findings and 29 lines, each with a task, and every task with its lines.
 - **Branch**: `claude/stage-1-plan` from `main` at `ad5306c`. Asked as Q34 (the owner's yes on the plan).
+- **Review**: CI green on `c65d842`; Codex (P1): the go-live import finds its year by label alone, which two `2027-2028`
+  rows would break; task 1 now looks it up per student's institution, with a mixed-institution import test.
 
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
 - **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match

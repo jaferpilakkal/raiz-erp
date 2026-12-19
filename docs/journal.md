@@ -31,6 +31,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Its review of `f05c44b` (P2): task 3 lacked §10.4 item 15's fallback after the last year; added with its unit test.
 - **Stop (19 Dec, 16:00 UAE)**: Codex's review of `9126c43` (P2): tasks 0 and 21 have no line or finding, so the count is
   not exact. Third round with a finding: §11 stops here; left for the owner with Q34.
+- **Two plans at once**: the owner's session had started a session for the same plan at about 15:00 UAE; it found the branch
+  free, and the cloud run pushed its plan at 15:20 UAE while that session was still reading. One plan is kept, on this
+  branch and in this PR ([PR 285](https://github.com/jaferpilakkal/raiz-erp/pull/285)): the session's, because the owner's
+  session asked for small PRs that each ship into `main`, the files of every task, the test data per PR and the date. Taken
+  over from the cloud run's plan: the roadmap entry, Q34 and Codex's P1 on the import (a file with children of both
+  institutions, task 2.7). Its P2s: the year after the last one is in task 2.2, and no task here is without a line or an item.
+- **The plan now**: 16 PRs, 83 tasks, 13 gaps and 14 technical decisions. The order: what changes the data's shape first. The
+  test data is cleared once before PR 2, with the owner's yes, so that no migration has to change a payment.
+- **The count, by script**: 43 lines = 28 here + 13 later + 2 already right; 82 items = 46 here + 33 later + 3 closed; every task
+  names a line or an item, its files (all exist) and its test. The script was tried on planted mistakes; a second reader then read every line and item against its tasks (eleven points corrected). The cloud run's "29
+  lines" is 28.
+- **To `docs/deferred-items.md`**: a separate database login for the app; discount, VAT rate and mailbox per institution.
 
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
 - **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match

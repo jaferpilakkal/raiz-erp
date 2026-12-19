@@ -369,7 +369,7 @@ Fee collection and HR lands where it belongs; Accounts' Add menu and VAT as v1.2
 only the app refuses today.
 **Prerequisites.** The eight drawings approved by the owner on 19 Dec 2026 (#284); the audit
 `docs/audits/data-relations-2026-12.md` §8, §10, §11; the agreed list `docs/audits/agreed-2026-12.md`.
-**Scope.** The 46 findings of the work order's stage 1 and the agreed lines A1, A2, A3, A5, A6, A7, A8, A11, B1, B2, B4,
+**Scope.** Sixteen small PRs into `main`, one after the other (83 tasks). The 46 findings of the work order's stage 1 and the agreed lines A1, A2, A3, A5, A6, A7, A8, A11, B1, B2, B4,
 B5, C3, D1–D8, E1–E7.
 **Not in this stage.** Stages 2 to 6 of the work order; A4, A9, A10's student absences, A13, A14, B6 to B9, C1, C2, C4, C5.
 **Done means.** Every line and finding of the stage has its test passing and its screen compared with its drawing; the

@@ -69,3 +69,7 @@ Teacher, transportation coordination, bus/van, parent, store, accounts and HR po
 client document (`initial client doc.pdf`) and follow after Phase 1.
 
 - Dropping `user_profile.role` for an `is_super_admin` boolean: a later cleanup (ADR-040, `docs/plans/roles.md`).
+- A separate database login for the app, without the right to change tables or switch guards off (DR-37 says "consider"; not
+  in stage 1, 19 Dec 2026, `docs/plans/stage-1.md` decision 11): it needs a new secret in three places.
+- The sibling discount, the VAT rate and the mailbox per institution: held once for both until the two first differ (DR-81,
+  decided 18 Dec 2026).

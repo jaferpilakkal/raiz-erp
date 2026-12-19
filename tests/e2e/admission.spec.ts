@@ -4,7 +4,7 @@ import { PDFDocument } from "pdf-lib";
 import postgres from "postgres";
 import sharp from "sharp";
 import { PUBLIC_FORM_LIMIT } from "../../lib/applications/form-limit";
-import { fillForm, sendForm, signIn, signOut, submitForm, unlock } from "./helpers";
+import { fillForm, parentForm, sendForm, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Fictional local seed users (supabase/seed.sql), helpers in ./helpers. Run after `pnpm db:reset`.
 const RUN = Date.now().toString(36); // names are unique per run so reruns never collide
@@ -114,6 +114,51 @@ test.describe("answers kept on the phone (owner, 13 Dec 2026)", () => {
     await expect(page.getByTestId("reference")).toBeVisible();
     await expect.poll(() => kept(page)).toBe("");
   });
+});
+
+test("two years open: the form asks School year and files it there; none open: it says the form is closed", async ({
+  browser,
+}) => {
+  const name = nextName("Two years");
+  const staff = await browser.newPage();
+  await signIn(staff, "admin@raiz.test");
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": ip(7) } });
+  const page = await ctx.newPage();
+  const asks = page.getByLabel("School year");
+  try {
+    await parentForm(staff, "Raiz Learning Centre", "2026-2027", true);
+    await page.goto("/apply");
+    await fillForm(page, name, "Raiz Global");
+    await expect(asks).toHaveCount(0); // Raiz Global has one year open
+    await fillForm(page, name, "Raiz Learning Centre");
+    await expect(asks).toHaveValue("");
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Confirm and submit" })).toBeHidden(); // it must be answered first
+    await asks.selectOption({ label: "2026–2027" });
+    await sendForm(page);
+    await expect(page.getByTestId("reference")).toBeVisible();
+    const sql = postgres(process.env.DATABASE_URL!);
+    const [filed] = await sql<{ label: string; inst: string }[]>`
+      select y.label, y.institution_id as inst from application a join academic_year y on y.id = a.academic_year_id
+      where a.student_name = ${name}`;
+    await sql.end();
+    expect(filed).toEqual({ label: "2026-2027", inst: RLC });
+    // it waits, so it is on Submissions though next year is the one being entered
+    await expect((await rows(staff, name)).getByRole("link", { name, exact: true })).toBeVisible();
+
+    await parentForm(staff, "Raiz Learning Centre", "2026-2027", false);
+    await parentForm(staff, "Raiz Learning Centre", "2027-2028", false);
+    await parentForm(staff, "Raiz Global", "2027-2028", false);
+    await page.goto("/apply");
+    await expect(page.getByText("The admission form is closed.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Review", exact: true })).toHaveCount(0);
+  } finally {
+    await parentForm(staff, "Raiz Learning Centre", "2026-2027", false);
+    for (const institution of ["Raiz Learning Centre", "Raiz Global"])
+      await parentForm(staff, institution, "2027-2028", true);
+  }
+  await ctx.close();
+  await staff.close();
 });
 
 test("the submission appears for exactly the right staff", async ({ browser }) => {

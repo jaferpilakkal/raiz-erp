@@ -48,7 +48,11 @@ vi.mock("@/lib/db/collection", () => ({ paymentEnrolmentId: async () => E1 }));
 vi.mock("@/lib/db/refund-requests", () => ({
   refundRequestScope: async () => ({ institutionId: INST, enrolmentId: E1 }),
 }));
-vi.mock("@/lib/db/applications", () => ({ today: () => "2027-11-15", currentYear: async () => ({ id: id(0) }) }));
+vi.mock("@/lib/db/applications", () => ({ today: () => "2027-11-15" }));
+vi.mock("@/lib/db/years", () => ({
+  openingYears: async () => [{ id: id(0) }],
+  pickYears: async () => ({ yearIds: [id(0)] }),
+}));
 vi.mock("@/lib/db/divisions", () => ({ divisionInstitution: async () => INST }));
 vi.mock("@/lib/documents/read", () => ({ readDocument: async () => null }));
 vi.mock("@/lib/workflows/applications", () => ({ submitApplication: workflow }));

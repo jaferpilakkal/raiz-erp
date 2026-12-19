@@ -1,9 +1,10 @@
 import type { AuthUser } from "@/lib/authz";
 import { listApplications, type Filters } from "@/lib/db/applications";
-import { academicYears, studentsList, type StudentFilters } from "@/lib/db/students";
+import { studentsList, type StudentFilters } from "@/lib/db/students";
+import { yearNames } from "@/lib/db/years";
 import { env } from "@/lib/env";
 import type { ListExport } from "@/lib/export";
-import { formatAdmissionType, formatClass, formatYear } from "@/lib/format";
+import { formatAdmissionType, formatClass, formatYears } from "@/lib/format";
 import { FLAG_LABEL } from "./flags";
 import { SIBLING_FILTER_LABEL, siblingLabel, STATUS_LABEL, STUDENT_STATUS_LABEL, transportLabel } from "./labels";
 
@@ -57,12 +58,11 @@ export async function applicationsExport(user: AuthUser, f: Filters): Promise<Li
 
 /** Screen 12's Export: the list's rows and columns, without its cap. */
 export async function studentsExport(user: AuthUser, f: StudentFilters): Promise<ListExport> {
-  const [rows, years] = await Promise.all([studentsList(user, f, { limit: null }), academicYears()]);
-  const year = years.find((y) => y.id === f.yearId)?.label;
+  const [rows, years] = await Promise.all([studentsList(user, f, { limit: null }), yearNames(f.yearIds)]);
   return {
     title: "Students",
     filters: words([
-      year && formatYear(year, { ay: true }),
+      years.length > 0 && formatYears(years, { ay: true }),
       f.institutionId && (rows[0]?.institutionName ?? "One institution"),
       f.divisionId
         ? rows[0]

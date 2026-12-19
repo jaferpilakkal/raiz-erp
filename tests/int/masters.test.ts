@@ -1,20 +1,26 @@
 import "./setup";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
-import { and, eq, gt, max } from "drizzle-orm";
+import { and, eq, gt, max, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadAuthUser, visibleInstitutions } from "@/lib/auth/profile";
 import { db } from "@/lib/db/client";
 import { loadFeeStructure, loadTransport } from "@/lib/db/fee-structure";
 import {
   academicYear,
+  application,
   area,
   changeLog,
+  division,
+  enrolment,
+  feePlan,
   feeType,
   feeTypeAmount,
   grade,
   institution,
   institutionProgram,
+  numberCounter,
   program,
+  student,
   transportRate,
   tuitionRate,
 } from "@/lib/db/schema";
@@ -32,8 +38,8 @@ import {
   saveTransport,
 } from "@/lib/workflows/masters";
 import { feeTypesInput } from "@/lib/validators/masters";
-import { cleanBooks } from "./books";
-import { broken } from "./forms";
+import { cleanBooks, pupil, testBooks, yearAt } from "./books";
+import { broken, fixtures, row, YEAR_RZG } from "./forms";
 import { authUserFor } from "./users";
 
 const YEAR = "33333333-3333-4333-8333-333333333333";
@@ -114,7 +120,7 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
       const [a] = await db().select().from(area).where(eq(area.name, name));
       const transport = await loadTransport(RLC, YEAR, a.id);
       expect(transport).toEqual({ area: name, monthly });
-      expect(await loadTransport(RZG, YEAR, a.id)).toEqual({ area: name, monthly });
+      expect(await loadTransport(RZG, YEAR_RZG, a.id)).toEqual({ area: name, monthly });
       const structure = await loadFeeStructure(RLC, YEAR, await gradeId("GRADE-7"));
       const plan = computeFeePlan({ structure, admissionType: "re_registration", transport });
       expect(plan.lines.find((l) => l.kind === "transport")?.annual).toBe(monthly * 10);
@@ -130,13 +136,13 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
     const name = `Raiz Global only ${Date.now()}`;
     await saveTransport(ADMIN, {
       institutionId: RZG,
-      academicYearId: YEAR,
+      academicYearId: YEAR_RZG,
       monthly: {},
       newArea: { name, monthly: 300 },
     });
     const [a] = await db().select().from(area).where(eq(area.name, name));
     cleanups.push(async () => {
-      await saveTransport(ADMIN, { institutionId: RZG, academicYearId: YEAR, monthly: { [a.id]: null } });
+      await saveTransport(ADMIN, { institutionId: RZG, academicYearId: YEAR_RZG, monthly: { [a.id]: null } });
       await withActor(ADMIN, "cleanup", (tx) => tx.delete(area).where(eq(area.id, a.id)));
     });
     expect(await loadTransport(RLC, YEAR, a.id)).toBeNull();
@@ -185,7 +191,7 @@ describe("master changes behind the switch are audited with the actor", () => {
   it("refuses tuition for a grade whose program the institution does not run", async () => {
     const r = await saveFeeTable(ADMIN, {
       institutionId: RZG,
-      academicYearId: YEAR,
+      academicYearId: YEAR_RZG,
       tuition: { [await gradeId("GRADE-1")]: { annualNew: 1, annualRereg: 1 } },
       amount: {},
     });
@@ -279,16 +285,16 @@ describe("master changes behind the switch are audited with the actor", () => {
     expect(
       await saveTransport(ADMIN, {
         institutionId: RZG,
-        academicYearId: YEAR,
+        academicYearId: YEAR_RZG,
         monthly: {},
         newArea: { name, monthly: 300 },
       }),
     ).toEqual({ ok: true });
     const [a] = await db().select().from(area).where(eq(area.name, name));
     cleanups.push(() => withActor(ADMIN, "cleanup", (tx) => tx.delete(area).where(eq(area.id, a.id))));
-    expect(await loadTransport(RZG, YEAR, a.id)).toEqual({ area: name, monthly: 300 });
-    await saveTransport(ADMIN, { institutionId: RZG, academicYearId: YEAR, monthly: { [a.id]: null } });
-    expect(await loadTransport(RZG, YEAR, a.id)).toBeNull();
+    expect(await loadTransport(RZG, YEAR_RZG, a.id)).toEqual({ area: name, monthly: 300 });
+    await saveTransport(ADMIN, { institutionId: RZG, academicYearId: YEAR_RZG, monthly: { [a.id]: null } });
+    expect(await loadTransport(RZG, YEAR_RZG, a.id)).toBeNull();
   });
 });
 
@@ -345,12 +351,21 @@ describe("copy from another centre", () => {
       }).then(() => cleanBooks([inst.id])),
     );
 
-    const input = { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: YEAR };
+    // the copy goes into the new centre's own year of the same name (ADR-048)
+    const alone = await yearAt(inst.id, { label: "2031-2032", startDate: "2031-04-01", endDate: "2032-03-31" });
+    expect(
+      await copyFees(ADMIN, { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: alone }),
+    ).toMatchObject({ ok: false, error: { code: "no_year" } });
+    expect(
+      await copyFees(ADMIN, { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: YEAR }),
+    ).toMatchObject({ ok: false, error: { code: "not_found" } }); // the other institution's year
+    const own = await yearAt(inst.id);
+    const input = { fromInstitutionId: RLC, toInstitutionId: inst.id, academicYearId: own };
     expect(await copyFees(ADMIN, input)).toEqual({ ok: true });
-    const structure = await loadFeeStructure(inst.id, YEAR, await gradeId("GRADE-7"));
+    const structure = await loadFeeStructure(inst.id, own, await gradeId("GRADE-7"));
     expect(computeFeePlan({ structure, admissionType: "re_registration", transport: null }).totals.year).toBe(7250);
     const [baniyas] = await db().select().from(area).where(eq(area.name, "Baniyas"));
-    expect(await loadTransport(inst.id, YEAR, baniyas.id)).toEqual({ area: "Baniyas", monthly: 330 });
+    expect(await loadTransport(inst.id, own, baniyas.id)).toEqual({ area: "Baniyas", monthly: 330 });
     expect(await copyFees(ADMIN, input)).toMatchObject({ ok: false, error: { code: "already_has_fees" } });
   });
 
@@ -398,24 +413,18 @@ describe("institutions, programs, grades and years", () => {
     });
     expect(
       await saveAcademicYears(ADMIN, {
+        institutionId: inst.id,
         newYear: { label: "2099-2100", startDate: "2099-09-01", endDate: "2100-06-30" },
       }),
     ).toEqual({ ok: true });
-    const [year] = await db().select().from(academicYear).where(eq(academicYear.label, "2099-2100"));
-    expect(await saveAcademicYears(ADMIN, { current: year.id })).toEqual({ ok: true });
     cleanups.push(() =>
       withActor(ADMIN, "cleanup", async (tx) => {
-        await tx.update(academicYear).set({ isCurrent: false }).where(eq(academicYear.id, year.id));
-        await tx.update(academicYear).set({ isCurrent: true }).where(eq(academicYear.id, YEAR));
-        await tx.delete(academicYear).where(eq(academicYear.id, year.id));
         await tx.delete(grade).where(eq(grade.programId, prog.id));
         await tx.delete(institutionProgram).where(eq(institutionProgram.programId, prog.id));
         await tx.delete(program).where(eq(program.id, prog.id));
       }).then(() => cleanBooks([inst.id])),
     );
 
-    const [{ isCurrent: seededStillCurrent }] = await db().select().from(academicYear).where(eq(academicYear.id, YEAR));
-    expect(seededStillCurrent).toBe(false); // only one current year
     const logs = await logsAfter(before);
     // a new institution gets its accounts list (m17_books) and HR's short lists (m18_staff) with it
     expect(new Set(logs.map((l) => l.tableName))).toEqual(
@@ -445,5 +454,175 @@ describe("institutions, programs, grades and years", () => {
     ).rejects.toMatchObject({
       cause: { code: "23503" },
     });
+  });
+});
+
+describe("each institution's own years (ADR-048; A2, A8)", () => {
+  const f = fixtures("years");
+  const places: string[] = [];
+  const place = async (name: string) => {
+    const { id } = await testBooks(name, null);
+    places.push(id);
+    return id;
+  };
+  afterAll(async () => {
+    await f.cleanup();
+    await cleanBooks(places);
+  });
+  const yearsAt = (institutionId: string) =>
+    db()
+      .select({ label: academicYear.label, from: academicYear.startDate, to: academicYear.endDate })
+      .from(academicYear)
+      .where(eq(academicYear.institutionId, institutionId))
+      .orderBy(academicYear.startDate);
+
+  it("each of the eight tables refuses the other institution's year", async () => {
+    const at = { institutionId: RLC, academicYearId: YEAR_RZG };
+    const g7 = await gradeId("GRADE-7");
+    const [baniyas] = await db().select().from(area).where(eq(area.name, "Baniyas"));
+    const plan = { ...at, gradeId: g7, admissionType: "new" as const };
+    const form = await row(await f.submit());
+    const [omar] = await db().select({ id: student.id }).from(student).where(eq(student.admissionNo, "RZ-2023-044"));
+    expect(
+      await broken(
+        db()
+          .insert(tuitionRate)
+          .values({ ...at, programId: JUNIOR, gradeId: g7, annualNew: 1, annualRereg: 1 }),
+      ),
+    ).toBe("tuition_rate_year_fk");
+    expect(
+      await broken(
+        db()
+          .insert(transportRate)
+          .values({ ...at, areaId: baniyas.id, monthlyFee: 1 }),
+      ),
+    ).toBe("transport_rate_year_fk");
+    expect(
+      await broken(
+        db()
+          .insert(feeType)
+          .values({ ...at, name: "Club", chargeBasis: "monthly", appliesTo: "selected", sortOrder: 99 }),
+      ),
+    ).toBe("fee_type_year_fk");
+    expect(
+      await broken(
+        db()
+          .insert(division)
+          .values({ ...at, programId: JUNIOR, gradeId: g7, name: "Z", capacity: 1 }),
+      ),
+    ).toBe("division_year_fk");
+    expect(await broken(db().insert(feePlan).values(plan))).toBe("fee_plan_year_fk");
+    expect(
+      await broken(
+        db()
+          .insert(numberCounter)
+          .values({ ...at, kind: "receipt", last: 1 }),
+      ),
+    ).toBe("number_counter_year_fk");
+    expect(
+      await broken(
+        db()
+          .insert(application)
+          .values({ ...form, id: undefined, reference: `YRS-${Date.now()}`, academicYearId: YEAR_RZG }),
+      ),
+    ).toBe("application_year_fk");
+    // the enrolment's own key: its plan's would refuse it first, so that plan is written with the keys off
+    const enrolled = db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      const [theirs] = await tx.insert(feePlan).values(plan).returning();
+      await tx.execute(sql`set local session_replication_role = origin`);
+      await tx
+        .insert(enrolment)
+        .values({ ...at, studentId: omar.id, programId: JUNIOR, gradeId: g7, feePlanId: theirs.id });
+    });
+    expect(await broken(enrolled)).toBe("enrolment_year_fk");
+  });
+
+  it("saving one institution's years leaves the other's as they were; the parent form tick goes with the save", async () => {
+    const [a, b] = [await place("YRA"), await place("YRB")];
+    const [ya, yb] = [await yearAt(a), await yearAt(b)];
+    expect(
+      await saveAcademicYears(ADMIN, {
+        institutionId: a,
+        label: { [ya]: "2027-2028", [yb]: "2040-2041" }, // the other institution's year in the same form is not read
+        startDate: { [ya]: "2027-08-01", [yb]: "2040-04-01" },
+        endDate: { [ya]: "2028-07-31", [yb]: "2041-03-31" },
+        open: { [ya]: "on" },
+      }),
+    ).toEqual({ ok: true });
+    expect(await yearsAt(a)).toEqual([{ label: "2027-2028", from: "2027-08-01", to: "2028-07-31" }]);
+    expect(await yearsAt(b)).toEqual([{ label: "2027-2028", from: "2027-04-01", to: "2028-03-31" }]);
+    const open = async (id: string) =>
+      (await db().select({ o: academicYear.openOnForm }).from(academicYear).where(eq(academicYear.id, id)))[0].o;
+    expect([await open(ya), await open(yb)]).toEqual([true, false]);
+    const unticked = { institutionId: a, label: { [ya]: "2027-2028" } };
+    expect(await saveAcademicYears(ADMIN, unticked)).toEqual({ ok: true });
+    expect(await open(ya)).toBe(false);
+  });
+
+  it("a year of 18 months saves; one over 31 months, one ending before it starts and an overlap are refused by name", async () => {
+    const a = await place("YRC");
+    const add = (label: string, startDate: string, endDate: string) =>
+      saveAcademicYears(ADMIN, { institutionId: a, newYear: { label, startDate, endDate } });
+    expect(await add("2027-2028", "2027-04-01", "2028-09-30")).toEqual({ ok: true });
+    expect(await add("2029-2032", "2029-04-01", "2031-11-30")).toMatchObject({
+      ok: false,
+      error: { code: "too_long", message: expect.stringContaining("2029–2032 is 32 months long") },
+    });
+    expect(await add("2029-2030", "2029-04-01", "2029-04-01")).toMatchObject({ ok: false, error: { code: "dates" } });
+    expect(await add("2028-2029", "2028-09-30", "2029-03-31")).toMatchObject({
+      ok: false,
+      error: { code: "overlap", message: expect.stringContaining("2027–2028 and 2028–2029 overlap") },
+    });
+    expect(await yearsAt(a)).toHaveLength(1);
+    // the database refuses the overlap too, without the workflow
+    const direct = withActor(ADMIN, "test", (tx) =>
+      tx
+        .insert(academicYear)
+        .values({ institutionId: a, label: "2028-2029", startDate: "2028-09-30", endDate: "2029-03-31" }),
+    );
+    expect(await broken(direct)).toBe("academic_year_no_overlap");
+    // another institution's year may cover the same days
+    expect(await yearAt(await place("YRD"))).toBeTruthy();
+  });
+
+  it("one child is never in two years at once, whichever institution they are at", async () => {
+    const a = await place("YRE");
+    const [omar] = await db().select().from(student).where(eq(student.admissionNo, "RZ-2023-044"));
+    // a pupil of the other institution takes Omar's place in a year over the same days as his own 2025–2026
+    const same = await yearAt(a, { label: "2025-2026", startDate: "2026-01-01", endDate: "2026-12-31" });
+    const there = await pupil(a, undefined, same);
+    const move = (tx: Parameters<Parameters<typeof withActor>[2]>[0]) =>
+      tx.update(enrolment).set({ studentId: omar.id }).where(eq(enrolment.id, there));
+    expect(await broken(withActor(ADMIN, "test", move))).toBe("enrolment_no_overlap");
+    // a year that begins once his own has ended is taken; moving it back over those days is then refused
+    const later = { startDate: "2026-04-01", endDate: "2026-12-31" };
+    class Undo extends Error {}
+    const back = withActor(ADMIN, "test", async (tx) => {
+      await tx.update(academicYear).set(later).where(eq(academicYear.id, same));
+      await move(tx);
+      await tx.execute(sql`set constraints all immediate`);
+      expect(
+        await broken(
+          tx.transaction((sp) =>
+            sp.update(academicYear).set({ startDate: "2026-03-31" }).where(eq(academicYear.id, same)),
+          ),
+        ),
+      ).toBe("enrolment_no_overlap");
+      throw new Undo();
+    });
+    await expect(back).rejects.toThrow(Undo);
+  });
+
+  it("a withdrawn child holds the days up to the leaving day, and none when they left before the year began", async () => {
+    const days = async (status: string, on: string | null) =>
+      (
+        await db().execute<{ d: string }>(
+          sql`select enrolment_days(${status}::enrolment_status, ${on}::date, '2027-04-01', '2028-03-31')::text as d`,
+        )
+      )[0].d;
+    expect(await days("enrolled", null)).toBe("[2027-04-01,2028-04-01)");
+    expect(await days("withdrawn", "2027-06-01")).toBe("[2027-04-01,2027-06-02)");
+    expect(await days("withdrawn", "2027-03-01")).toBe("empty");
   });
 });

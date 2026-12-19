@@ -59,9 +59,11 @@ insert into public.staff_access (user_id, institution_id, role) values
   ('99999999-9999-4999-8999-999999999999', '22222222-2222-4222-8222-222222222222', 'hr');
 
 -- M4 (ADR-015): fictional pupils already at Raiz (the carry-over of slice 8), so the sibling search and the admission
--- number rule have students to find. Names are the wireframe's fictional families. Enrolled in AY 2026–2027.
-insert into public.academic_year (id, label, start_date, end_date, is_current) values
-  ('33333333-3333-4333-8333-333333333332', '2026-2027', '2026-04-01', '2027-03-31', false); -- April to March (M10)
+-- number rule have students to find. Names are the wireframe's fictional families. Enrolled in AY 2025–2026, each in
+-- their own institution's year: 2026–2027 stays without children, as in production, so the pages open on 2027–2028.
+insert into public.academic_year (id, institution_id, label, start_date, end_date) values
+  ('33333333-3333-4333-8333-333333333331', '11111111-1111-4111-8111-111111111111', '2025-2026', '2025-04-01', '2026-03-31'),
+  ('33333333-3333-4333-8333-333333333332', '22222222-2222-4222-8222-222222222222', '2025-2026', '2025-04-01', '2026-03-31');
 
 insert into public.student (id, admission_no, full_name, dob, gender, status) values
   ('66666666-6666-4666-8666-666666666601', 'RZ-2023-044', 'Omar Rahman', '2012-02-10', 'boy', 'active'),
@@ -69,7 +71,7 @@ insert into public.student (id, admission_no, full_name, dob, gender, status) va
   ('66666666-6666-4666-8666-666666666603', 'RZ-2025-067', 'Riya Menon', '2022-01-20', 'girl', 'active'),
   ('66666666-6666-4666-8666-666666666604', 'RZ-2022-015', 'Leo Fernandes', '2015-09-03', 'boy', 'withdrawn');
 
--- M5: every enrolment has its own fee plan. These pupils' 2026–2027 fees predate the system, so their plans are
+-- M5: every enrolment has its own fee plan. These pupils' 2025–2026 fees predate the system, so their plans are
 -- frozen and hold no lines.
 create temp table carried (id uuid, plan uuid, inst text, grade text, status text);
 insert into carried values
@@ -79,20 +81,22 @@ insert into carried values
   ('66666666-6666-4666-8666-666666666604', '77777777-7777-4777-8777-777777777704', 'RLC', 'GRADE-4', 'withdrawn');
 
 insert into public.fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at)
-select c.plan, i.id, '33333333-3333-4333-8333-333333333332', g.id, 're_registration', now()
+select c.plan, i.id, y.id, g.id, 're_registration', now()
 from carried c
 join public.institution i on i.short_code = c.inst
+join public.academic_year y on y.institution_id = i.id and y.label = '2025-2026'
 join public.institution_program ip on ip.institution_id = i.id
 join public.grade g on g.program_id = ip.program_id and g.name = c.grade;
 
 -- M9: a withdrawn enrolment says why and from when.
 insert into public.enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, status, fee_plan_id,
   status_reason, status_effective_date)
-select c.id, '33333333-3333-4333-8333-333333333332', i.id, g.program_id, g.id, c.status::public.enrolment_status, c.plan,
+select c.id, y.id, i.id, g.program_id, g.id, c.status::public.enrolment_status, c.plan,
   case when c.status = 'withdrawn' then 'Family moved to another emirate' end,
-  case when c.status = 'withdrawn' then date '2027-01-15' end
+  case when c.status = 'withdrawn' then date '2026-01-15' end
 from carried c
 join public.institution i on i.short_code = c.inst
+join public.academic_year y on y.institution_id = i.id and y.label = '2025-2026'
 join public.institution_program ip on ip.institution_id = i.id
 join public.grade g on g.program_id = ip.program_id and g.name = c.grade;
 

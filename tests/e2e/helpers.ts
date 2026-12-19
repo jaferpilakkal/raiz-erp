@@ -87,6 +87,21 @@ export async function unlock(page: Page, section: string | Locator) {
   await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
 }
 
+/** Opens or closes a year of an institution to the parent form (screen 10 → Academic years), as a signed-in super admin. */
+export async function parentForm(page: Page, institution: string, year: string, open: boolean) {
+  await page.goto("/masters/years");
+  const box = page.locator("section", { has: page.getByRole("heading", { name: `Academic years · ${institution}` }) });
+  await unlock(page, box);
+  await box
+    .getByRole("row")
+    .filter({ has: page.locator(`input[value="${year}"]`) })
+    .getByRole("checkbox")
+    .setChecked(open);
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  return box;
+}
+
 /**
  * Saves F3's payment. An amount above Pending asks first (requirements P2.5; the owner, 8 Dec 2026), and what is due
  * depends on the day the suite runs: before the year starts nothing is, so every payment asks.

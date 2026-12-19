@@ -22,7 +22,7 @@ import { computeFeePlan, type FeeInput } from "@/lib/fees";
 import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
-import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR } from "./forms";
+import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR, yearOf, YEARS } from "./forms";
 import { assertMoneyHeld } from "./money";
 
 // The real unlock action with only the session stubbed (M13 task 8: F2's two switches record who unlocked).
@@ -60,7 +60,7 @@ async function pupil(label: string, o: { who?: FeeInput; withDivision?: boolean;
     .insert(feePlan)
     .values({
       institutionId: inst,
-      academicYearId: YEAR,
+      academicYearId: yearOf(inst),
       gradeId: grade,
       admissionType: input.admissionType,
       frozenAt: o.unfrozen ? null : new Date(),
@@ -101,7 +101,7 @@ async function pupil(label: string, o: { who?: FeeInput; withDivision?: boolean;
       values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status, division_id)
-    select s.id, ${YEAR}, ${inst}, ${isDaniel ? BUDS : JUNIOR}, ${grade}, ${input.admissionType}::admission_type,
+    select s.id, ${yearOf(inst)}, ${inst}, ${isDaniel ? BUDS : JUNIOR}, ${grade}, ${input.admissionType}::admission_type,
       '2027-04-01', ${fp!.id},
       ${o.withDivision ? "enrolled" : "approved"}::enrolment_status, ${o.withDivision ? div : null}::uuid from s returning id`);
   made.push(r!.id);
@@ -174,9 +174,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   // receipts took numbers: leave the counters as found, as collect.test.ts does (masters.spec expects the first next)
-  await db().execute(
-    sql`delete from number_counter where institution_id in (${RLC}, ${RZG}) and academic_year_id = ${YEAR}`,
-  );
+  await db().execute(sql`delete from number_counter where institution_id in (${RLC}, ${RZG})`);
   for (const [id, t] of trn)
     await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn: t }).where(eq(institution.id, id)));
   if (!made.length) return;
@@ -296,7 +294,7 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
       [false, "Overpaid"],
     ]);
     const list = (payment: "paid" | "overpaid") =>
-      collectionList(COLLECTOR, { yearId: YEAR, divisionId: div, payment }, TODAY);
+      collectionList(COLLECTOR, { yearIds: YEARS, divisionId: div, payment }, TODAY);
     const overpaid = await list("overpaid");
     const paid = await list("paid");
     expect(overpaid.rows.map((r) => r.id)).toContain(id);

@@ -20,7 +20,22 @@ import { recordInputs, type RecordSave } from "@/lib/validators/students";
 import { submitApplication } from "@/lib/workflows/applications";
 import { confirmApplication } from "@/lib/workflows/review";
 import { changeStatus, exportStudents, saveStudentSection } from "@/lib/workflows/students";
-import { areaId, broken, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, RZG, view, YEAR } from "./forms";
+import {
+  areaId,
+  broken,
+  code,
+  fixtures,
+  gradeId,
+  JUNIOR,
+  OFFICER,
+  OLD_YEARS,
+  OMAR,
+  RLC,
+  RZG,
+  view,
+  YEAR,
+  YEARS,
+} from "./forms";
 
 const TAG = `m9stu-${Date.now()}`;
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
@@ -340,7 +355,6 @@ describe("the student record behind the switch (screen 12)", () => {
 });
 
 describe("screen 12 list and export (studentsList)", () => {
-  const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
   const user = (role: Role, ...institutionIds: string[]): AuthUser => ({
     id: role === "super_admin" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : OFFICER,
     ...rolesFor(role, institutionIds),
@@ -350,7 +364,7 @@ describe("screen 12 list and export (studentsList)", () => {
   const ADMIN = user("super_admin");
 
   it("lists a year's enrolments in the user's institutions, by name, with each filter and the search", async () => {
-    const prev = await studentsList(ADMIN, { yearId: PREV_YEAR });
+    const prev = await studentsList(ADMIN, { yearIds: OLD_YEARS });
     expect(prev.map((r) => [r.admissionNo, r.studentName, r.enrolmentStatus, r.studentStatus])).toEqual([
       ["RZ-2024-118", "Aisha Rahman", "enrolled", "active"],
       ["RZ-2022-015", "Leo Fernandes", "withdrawn", "withdrawn"],
@@ -358,14 +372,14 @@ describe("screen 12 list and export (studentsList)", () => {
       ["RZ-2025-067", "Riya Menon", "enrolled", "active"],
     ]);
     expect(
-      (await studentsList(user("admission_officer", RLC), { yearId: PREV_YEAR })).map((r) => r.studentName),
+      (await studentsList(user("admission_officer", RLC), { yearIds: OLD_YEARS })).map((r) => r.studentName),
     ).toEqual(["Aisha Rahman", "Leo Fernandes", "Omar Rahman"]);
     expect(
-      (await studentsList(user("academic_coordinator", RZG), { yearId: PREV_YEAR })).map((r) => r.studentName),
+      (await studentsList(user("academic_coordinator", RZG), { yearIds: OLD_YEARS })).map((r) => r.studentName),
     ).toEqual(["Riya Menon"]);
-    expect(await studentsList(user("admission_officer"), { yearId: PREV_YEAR })).toEqual([]);
-    const names = async (f: Omit<StudentFilters, "yearId">) =>
-      (await studentsList(ADMIN, { yearId: PREV_YEAR, ...f })).map((r) => r.studentName);
+    expect(await studentsList(user("admission_officer"), { yearIds: OLD_YEARS })).toEqual([]);
+    const names = async (f: Omit<StudentFilters, "yearIds">) =>
+      (await studentsList(ADMIN, { yearIds: OLD_YEARS, ...f })).map((r) => r.studentName);
     expect(await names({ institutionId: RZG })).toEqual(["Riya Menon"]);
     expect(await names({ status: "withdrawn" })).toEqual(["Leo Fernandes"]);
     expect(await names({ gradeId: await gradeId("GRADE-9") })).toEqual(["Omar Rahman"]);
@@ -373,7 +387,7 @@ describe("screen 12 list and export (studentsList)", () => {
     expect(await names({ q: "rz-2025" })).toEqual(["Riya Menon"]);
 
     const e = await enrolledEnrolment();
-    const [row] = await studentsList(ADMIN, { yearId: YEAR, divisionId: e.divisionId! });
+    const [row] = await studentsList(ADMIN, { yearIds: YEARS, divisionId: e.divisionId! });
     expect(row).toMatchObject({ id: e.id, admissionNo: e.no, divisionName: `${TAG}-${divisions.length - 1}` });
     expect(row.gradeName).toBe("GRADE-7");
   });
@@ -398,7 +412,7 @@ describe("screen 12 list and export (studentsList)", () => {
       changed: (await view(changed)).result!.totals.year,
     };
     for (const id of [plain, changed]) expect(code(await approveApplication(OFFICER, id))).toBe("ok");
-    const rows = await studentsList(ADMIN, { yearId: YEAR, q: TAG });
+    const rows = await studentsList(ADMIN, { yearIds: YEARS, q: TAG });
     const byForm = async (id: string) => {
       const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
       return rows.find((r) => r.id === e.id)!;
@@ -411,7 +425,7 @@ describe("screen 12 list and export (studentsList)", () => {
   it("the export holds the same rows and is recorded in export_log", async () => {
     const mine = () => db().select().from(exportLog).where(eq(exportLog.what, "students_csv"));
     const seen = new Set((await mine()).map((r) => r.id));
-    const f = { yearId: PREV_YEAR, institutionId: RLC };
+    const f = { yearIds: OLD_YEARS, institutionId: RLC };
     const csv = (await exportStudents(ADMIN, f)).toString();
     const lines = csv.trim().split("\r\n");
     expect(lines[0]).toBe("Adm. no.,Student,Institution,Grade · division,Type,Fee,Enrolment,Student status");

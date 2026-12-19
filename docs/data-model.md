@@ -7,10 +7,11 @@ disable with `is_active` rather than deletes for masters, `ON DELETE RESTRICT` b
 
 ## 1. The shape in one picture
 ```
-academic_year                 program ──< grade
-      │                          │
+                              program ──< grade
+                                 │
 institution ──< institution_program          area
    │  │  │                                     │
+   ├─────< academic_year (its own years; every (inst, year) below is a pair of one institution)
    │  │  └──< tuition_rate (inst, year, grade) │
    │  ├─────< fee_type (inst, year) ──< fee_type_amount (grade)
    │  ├─────< transport_rate (inst, year, area)
@@ -43,8 +44,14 @@ change_log  ← trigger on every audited table
 ## 3. Tables
 
 ### Masters
-- **academic_year**: `id`, `label` text unique (`2027-2028`), `start_date`, `end_date`, `is_current` bool. Partial
-  unique index: at most one `is_current = true`.
+- **academic_year** (ADR-048; `s1_years`): `id`, `institution_id`, `label` (`2027-2028`), `start_date`, `end_date`,
+  `open_on_form` bool (the parent form offers it). Each institution has its own; UNIQUE (institution_id, label), UNIQUE (id,
+  institution_id), and one institution's years never share a day (exclusion `academic_year_no_overlap`). A year may be any
+  length up to 31 calendar months (the workflow; it only stops a slip of the pen). No stored "current": `lib/years.ts`
+  works it out from the dates (`yearOn`: the year that contains the day, in a gap the next, after the last the last;
+  `openingYear`: the next one while that one has no children) and `lib/db/years.ts` reads it per institution.
+  **Every table that names an institution and a year names the institution's own**: `<table>_year_fk` (academic_year_id,
+  institution_id) on transport_rate, tuition_rate, fee_type, division, enrolment, application, fee_plan and number_counter.
 - **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`,
   `phone` ("+971…", nullable; migration `institution_phone`), `logo_path`, `letterhead_path`, `admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
   ≥ 1) for "next free" (ADR-019), `is_main` bool (one institution at most: `institution_one_main`), `is_active`.
@@ -126,7 +133,10 @@ within a grade and year ("7-a" is "7-A").
   `admission_type`, `admission_date`, `status` enum (`approved`, `enrolled`, `completed`, `withdrawn`),
   `status_reason`, `status_effective_date`, `transport_opt_in`, `pickup_point`, `fee_plan_id` UNIQUE NOT NULL,
   `approved_by`, `approved_at`, `allocated_by`, `allocated_at`, `version`.
-  UNIQUE (student_id, academic_year_id). FK (division_id, institution_id, academic_year_id, grade_id) → division:
+  UNIQUE (student_id, academic_year_id), and a child's enrolments never overlap in dates, whichever institution they are
+  at (trigger `enrolment_no_overlap`, on the enrolment and on a year whose dates move; a withdrawn one holds its days up
+  to the leaving day: SQL function `enrolment_days`, `s1_years`).
+  FK (division_id, institution_id, academic_year_id, grade_id) → division:
   a student can only sit in a division of their own institution, year and grade. Composite FKs to
   institution_program and grade as above.
   Built in M4 (ADR-015) with `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`,
@@ -178,7 +188,7 @@ within a grade and year ("7-a" is "7-A").
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
 - **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` (no FK, as change_log: a staff account stays deletable), `record` enum (`application`, `enrolment`,
   `division`, `masters`), `record_id` uuid (required unless masters; for masters the institution, program or staff
-  member, null for the program and year lists), `academic_year_id` → academic_year (masters fee table, fee types,
+  member, null for the program list), `academic_year_id` → academic_year (masters fee table, fee types,
   transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
   RLS on, audited like export_log; index (record, record_id, at). No family data: retention and the wipe keep it.
 - **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for
@@ -221,7 +231,7 @@ transaction (one enrolment per year, so nothing else can keep the student active
 ## 5. Integrity rules the database enforces (not just the app)
 1. Admission number unique across the whole group (`student.admission_no` UNIQUE) and never claimed by two open
    applications (partial unique index on `application.admission_no`).
-2. One enrolment per student per academic year.
+2. One enrolment per student per academic year, and never two whose days overlap, at whichever institution.
 3. An enrolment, division, tuition rate or application can only name a grade whose program the institution runs
    (composite FKs through `institution_program` and `grade (id, program_id)`).
 4. A student's division belongs to the student's institution, year and grade (composite FK).
@@ -274,7 +284,7 @@ transaction (one enrolment per year, so nothing else can keep the student active
   hand-maintained list of "printed fields" — the snapshot builder *is* the list.
   Built in M6 (`lib/documents/refresh.ts`): approval writes letter v1 in its own transaction; every fee or discount
   save on an approved form refreshes its letter (`bump` in `lib/workflows/fees.ts`); masters saves of what letters
-  print (institution record, program, grade and academic year names) refresh the letters in that scope
+  print (institution record, program, grade and the institution's own academic year names) refresh the letters in that scope
   (`refreshLetters`). A refresh locks the enrolment row, so two saves never write the same version. Details sections
   close once a form is decided, so nothing else changes a printed detail until student details unlock (M9).
   Built in M8: `refreshDocuments(tx, enrolment, reason)` rebuilds the letter and both cards and writes a version per
@@ -458,7 +468,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   per address and attempt; "Send again" adds rows.
 
 ### Decided after the plan-ready review (24 Nov 2026; requirements P2.11)
-- **academic_year**: 2027–2028 becomes 1 April 2027 – 31 March 2028 by migration (M10; built as
+- **academic_year** (since `s1_years` each institution's own, §3): 2027–2028 becomes 1 April 2027 – 31 March 2028 by migration (M10; built as
   `m10_academic_year_april`, the seed's fictional 2026–2027 likewise; no letter or card prints the year's dates). `termOf(date, year)` is worked
   out from the year's start: up to 30 June 1 (earlier dates included), July–December 2, from 1 January 3.
 - **document_print** (new, insert-only): `document_id`, `via` (`print`, `download`, `email`), `by`, `at`. The

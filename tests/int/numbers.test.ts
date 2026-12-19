@@ -31,8 +31,8 @@ beforeAll(async () => {
     tx
       .insert(academicYear)
       .values([
-        { label: "2091-2092", startDate: "2091-04-01", endDate: "2092-03-31" },
-        { label: "2092-2093", startDate: "2092-04-01", endDate: "2093-03-31" },
+        { institutionId: RLC, label: "2091-2092", startDate: "2091-04-01", endDate: "2092-03-31" },
+        { institutionId: RLC, label: "2092-2093", startDate: "2092-04-01", endDate: "2093-03-31" },
       ])
       .returning({ id: academicYear.id }),
   );

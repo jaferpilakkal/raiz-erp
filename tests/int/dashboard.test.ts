@@ -6,8 +6,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { dashboardData, feeDashboard } from "@/lib/db/dashboard";
+import { collectionList } from "@/lib/db/collection";
+import { today } from "@/lib/db/applications";
+import { allocationQueue } from "@/lib/db/divisions";
 import { pendingRefundRequests } from "@/lib/db/refund-requests";
-import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
+import { studentsList } from "@/lib/db/students";
+import { openingYears, pickYears } from "@/lib/db/years";
+import { cleanBooks, pupil as child, testBooks, yearAt } from "./books";
+import { BUDS, gradeId, JUNIOR, RLC, RZG, yearOf, YEARS } from "./forms";
 
 // PR 6 task 24: the dashboard's fee and grade figures, per role and institution. Fictional pupils written straight in SQL
 // (a frozen plan of tuition 6,800: Terms 2,040 · 2,720 · 2,040) with money rows beside them; every figure is read before
@@ -28,7 +34,7 @@ const ACCOUNTANT = as("accountant", [RLC]);
 const ADMIN = as("super_admin", []);
 
 const fees = async (who: AuthUser, institutionId?: string) =>
-  (await feeDashboard(who, { yearId: YEAR, institutionId }, TODAY))!;
+  (await feeDashboard(who, { yearIds: YEARS, institutionId }, TODAY))!;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const diff = (a: Awaited<ReturnType<typeof fees>>, b: Awaited<ReturnType<typeof fees>>) => ({
   year: {
@@ -52,14 +58,14 @@ const ids: Record<string, string> = {};
 async function pupil(label: string, inst: string, program: string, grade: string) {
   const [r] = await db().execute<{ id: string }>(sql`
     with p as (insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type, frozen_at)
-        values (${inst}, ${YEAR}, ${grade}, 'new', now()) returning id),
+        values (${inst}, ${yearOf(inst)}, ${grade}, 'new', now()) returning id),
       l as (insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
         select id, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, 6800, 6800, 0 from p),
       s as (insert into student (admission_no, full_name, dob, gender, status)
         values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
-    select s.id, ${YEAR}, ${inst}, ${program}, ${grade}, 'new', '2027-04-01', p.id, 'enrolled'::enrolment_status from s, p
+    select s.id, ${yearOf(inst)}, ${inst}, ${program}, ${grade}, 'new', '2027-04-01', p.id, 'enrolled'::enrolment_status from s, p
     returning id`);
   ids[label] = r!.id;
 }
@@ -244,9 +250,7 @@ describe("the dashboard's fee figures", () => {
     expect(await waiting(RZG)).toBe(0); // the accountant of Raiz Learning Centre does not decide Raiz Global's
     expect(await waiting(RLC)).toBe(await waiting());
     expect(await pendingRefundRequests(ADMIN, RLC)).toBeGreaterThanOrEqual(1);
-    const nobody = await dashboardData(as("admission_officer", []));
-    expect(nobody!.admissions).toBe(false);
-    expect(nobody!.fees).toBeNull();
+    expect(await dashboardData(as("admission_officer", []))).toBeNull(); // no institution, so no year and no figures
   });
 });
 
@@ -265,5 +269,78 @@ describe("students by grade", () => {
     // narrowed by the filter
     const only = await dashboardData(ADMIN, { institutionId: RZG });
     expect(only!.grades.every((g) => g.institutionId === RZG)).toBe(true);
+  });
+});
+
+describe("the current year is each institution's own (A8)", () => {
+  let a = "";
+  let b = "";
+  let here = "";
+  let there = "";
+  const both = () => as("admission_officer", [a, b]);
+  const day = (n: number) => new Date(Date.parse(today()) + n * 86_400_000).toISOString().slice(0, 10);
+  beforeAll(async () => {
+    [a, b] = [(await testBooks("DYA", null)).id, (await testBooks("DYB", null)).id];
+    // today is in a's year; b's only year ended a month ago, so b still shows that one
+    const ya = await yearAt(a, { label: "2097-2098", startDate: day(-100), endDate: day(200) });
+    const yb = await yearAt(b, { label: "2096-2097", startDate: day(-400), endDate: day(-30) });
+    [here, there] = [await child(a, `${TAG} Here`, ya), await child(b, `${TAG} There`, yb)];
+    await yearAt(a, { label: "2098-2099", startDate: day(201), endDate: day(500), openOnForm: true });
+  }, 60_000);
+  afterAll(() => cleanBooks([a, b]));
+
+  it("a person at both, whose current years differ, sees each one's own on the dashboard and in every list", async () => {
+    const who = both();
+    const d = (await dashboardData(who))!;
+    expect(d.years.sort()).toEqual(["2096-2097", "2097-2098"]);
+    expect(d.fees!.year.total).toBe(18_000); // 9,000 each
+    expect((await dashboardData(who, { institutionId: b }))!.years).toEqual(["2096-2097"]);
+
+    const years = await pickYears(who, "fee.read", {}, today());
+    expect([years.value, years.differ, years.names]).toEqual(["", true, ["2098-2099", "2097-2098", "2096-2097"]]);
+    const ids = [here, there].sort();
+    const fees = await collectionList(who, { yearIds: years.yearIds }, today());
+    expect(fees.rows.map((r) => r.id).sort()).toEqual(ids);
+    expect((await studentsList(who, { yearIds: years.yearIds })).map((r) => r.id).sort()).toEqual(ids);
+    const queue = await allocationQueue(as("academic_coordinator", [a, b]));
+    expect(queue.rows.map((r) => r.id).sort()).toEqual(ids);
+    expect(queue.years).toHaveLength(2);
+
+    // a name picks each institution's year of that name; one institution alone opens on its own year
+    const picked = await pickYears(who, "fee.read", { year: "2097-2098" }, today());
+    expect((await studentsList(who, { yearIds: picked.yearIds })).map((r) => r.id)).toEqual([here]);
+    expect(await pickYears(who, "fee.read", { institutionId: b }, today())).toMatchObject({
+      value: "2096-2097",
+      differ: false,
+    });
+    // an institution outside the person's own has no years for them
+    expect((await pickYears(as("admission_officer", [a]), "fee.read", { institutionId: b }, today())).yearIds).toEqual(
+      [],
+    );
+  });
+
+  it("opening next year to parents moves nothing: in January Pending now still counts the year that runs", async () => {
+    const { id } = await testBooks("DYC", null);
+    try {
+      const owes = await child(id); // 2027–2028
+      const next = await yearAt(id, {
+        label: "2028-2029",
+        startDate: "2028-04-01",
+        endDate: "2029-03-31",
+        openOnForm: true,
+      });
+      await child(id, undefined, next); // already entered for next year
+      const january = "2028-01-15";
+      const years = await openingYears([id], january);
+      expect(years.map((y) => y.label)).toEqual(["2027-2028"]);
+      const yearIds = years.map((y) => y.id);
+      const f = (await feeDashboard(ADMIN, { yearIds, institutionId: id }, january))!;
+      expect(f.pendingNow.amount).toBe(9_000);
+      expect(f.topOwing.map((r) => r.enrolmentId)).toEqual([owes]);
+      // its first day comes, and the next year is the current one by itself
+      expect((await openingYears([id], "2028-04-01")).map((y) => y.label)).toEqual(["2028-2029"]);
+    } finally {
+      await cleanBooks([id]);
+    }
   });
 });

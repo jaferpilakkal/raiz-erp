@@ -7,24 +7,19 @@ import { NextRequest } from "next/server";
 import { toCsv } from "@/lib/applications/csv";
 import { applicationsExport } from "@/lib/applications/export";
 import type { AuthUser } from "@/lib/authz";
-import { listApplications, statusCounts } from "@/lib/db/applications";
+import { listApplications, statusCounts, today } from "@/lib/db/applications";
 import { dashboardData } from "@/lib/db/dashboard";
 import { db } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
 import { rateLimit } from "@/lib/db/rate-limit";
-import {
-  academicYear,
-  application,
-  area,
-  changeLog,
-  exportLog,
-  grade,
-  program,
-  rateLimit as rateLimitTable,
-} from "@/lib/db/schema";
+import { application, area, changeLog, exportLog, grade, program, rateLimit as rateLimitTable } from "@/lib/db/schema";
+import { admissionOptions } from "@/lib/db/admission-options";
 import { applicationInput } from "@/lib/validators/application";
 import { exportApplications, submitApplication } from "@/lib/workflows/applications";
+import { cleanBooks, testBooks, yearAt } from "./books";
+import { OLD_YEAR } from "./forms";
 
+const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
 const BUDS = "44444444-4444-4444-8444-444444444444";
@@ -205,28 +200,79 @@ describe("scope: every list is filtered through the caller's institutions", () =
       ["xlsx", "submissions_csv", 1],
     ]);
   });
-  it("lists only the current academic year", async () => {
-    const [old] = await db()
-      .insert(academicYear)
-      .values({ label: `${TAG}-old`, startDate: "2025-04-01", endDate: "2026-03-31", isCurrent: false })
-      .returning();
-    const [cur] = await db().select().from(application).where(eq(application.id, created[0]));
-    const [prev] = await db()
-      .insert(application)
-      .values({
-        ...cur,
-        id: crypto.randomUUID(),
-        reference: `${TAG}-old`,
-        academicYearId: old.id,
-        studentName: `${TAG} Last Year`,
-      })
-      .returning();
+  it("shows last year's forms only while they wait", async () => {
+    const [cur] = await db().select().from(application).where(eq(application.id, created[1]));
+    const old = async (name: string, over: Partial<typeof application.$inferInsert>) => {
+      const [made] = await db()
+        .insert(application)
+        .values({
+          ...cur,
+          id: crypto.randomUUID(),
+          reference: `${TAG}-${name}`,
+          academicYearId: OLD_YEAR,
+          studentName: `${TAG} ${name}`,
+          ...over,
+        })
+        .returning();
+      created.push(made.id);
+    };
+    await old("Waits Since Last Year", {});
+    await old("Rejected Last Year", { status: "rejected", rejectionReason: "Fictional" });
     try {
-      expect(names(await listApplications(admin, mine))).not.toContain("Last Year");
+      const listed = names(await listApplications(admin, mine));
+      expect(listed).toContain("Waits Since Last Year");
+      expect(listed).not.toContain("Rejected Last Year");
     } finally {
-      await db().delete(application).where(eq(application.id, prev.id));
-      await db().delete(academicYear).where(eq(academicYear.id, old.id));
+      await db()
+        .delete(application)
+        .where(inArray(application.id, created.splice(-2)));
     }
+  });
+});
+
+describe("the school years a form may be for (A8)", () => {
+  let place = "";
+  const options = async (manual = false) =>
+    (await admissionOptions(manual ? { institutionIds: [place] } : undefined)).institutions.find((i) => i.id === place);
+  const day = (n: number) => new Date(Date.parse(today()) + n * 86_400_000).toISOString().slice(0, 10);
+  const send = async (source: "public_form" | "manual", year?: string) => {
+    const r = await submitApplication(
+      source === "manual" ? ADMIN_ID : null,
+      source,
+      form({ institutionId: place, programId: JUNIOR, gradeId: grade3, year }),
+      null,
+    );
+    if (r.ok) created.push(r.id);
+    return r;
+  };
+  const yearOfForm = async (r: Awaited<ReturnType<typeof send>>) =>
+    r.ok ? (await db().select().from(application).where(eq(application.id, r.id)))[0].academicYearId : r.error.code;
+  afterAll(async () => {
+    await cleanBooks([place]);
+  });
+
+  it("closed: not offered to parents and refused on the server; the office still enters a form for the current year", async () => {
+    ({ id: place } = await testBooks("APY", null));
+    const now = await yearAt(place, { label: "2096-2097", startDate: day(-100), endDate: day(200) });
+    expect(await options()).toBeUndefined();
+    expect(await send("public_form")).toMatchObject({ ok: false, error: { code: "no_open_year" } });
+    expect(await send("public_form", "2096-2097")).toMatchObject({ ok: false, error: { code: "no_open_year" } });
+    expect((await options(true))?.years).toEqual(["2096-2097"]);
+    expect(await yearOfForm(await send("manual"))).toBe(now);
+  });
+
+  it("one open: the form takes it, and a year that is not open is refused by name", async () => {
+    const next = await yearAt(place, { label: "2097-2098", startDate: day(201), endDate: day(500), openOnForm: true });
+    expect((await options())?.years).toEqual(["2097-2098"]);
+    expect(await yearOfForm(await send("public_form"))).toBe(next);
+    expect(await send("public_form", "2096-2097")).toMatchObject({ ok: false, error: { code: "no_open_year" } });
+  });
+
+  it("two open: the year must be picked, and the form goes into the one picked", async () => {
+    const last = await yearAt(place, { label: "2098-2099", startDate: day(501), endDate: day(800), openOnForm: true });
+    expect((await options())?.years).toEqual(["2097-2098", "2098-2099"]);
+    expect(await send("public_form")).toMatchObject({ ok: false, error: { code: "year_required", field: "year" } });
+    expect(await yearOfForm(await send("public_form", "2098-2099"))).toBe(last);
   });
 });
 
@@ -271,6 +317,14 @@ describe("filters, search and flags", () => {
       "duplicate",
     ]);
     expect(flagged.find((r) => !r.siblingClaimed)!.flags).toEqual(["photo_missing", "duplicate"]);
+    // the same child at the other institution, whose year is its own, and last year's form of a child of that name
+    const twin = { studentName: `${TAG} Twice`, dob: "2021-05-05" };
+    await submit({ institutionId: RZG, programId: BUDS, gradeId: kg1, ...twin });
+    const rlc = await submit({ institutionId: RLC, programId: JUNIOR, gradeId: grade3, ...twin });
+    const twice = async () => (await listApplications(admin, { q: `${TAG} Twice` })).map((r) => r.flags);
+    expect((await twice()).every((x) => x.includes("duplicate"))).toBe(true);
+    await db().update(application).set({ academicYearId: OLD_YEAR }).where(eq(application.id, rlc.id));
+    expect((await twice()).some((x) => x.includes("duplicate"))).toBe(false);
   });
 });
 

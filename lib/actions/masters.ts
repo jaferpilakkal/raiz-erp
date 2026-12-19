@@ -37,6 +37,8 @@ import type { ActionResult } from "./auth";
 const DB_ERRORS: Record<string, [string, string]> = {
   "23505": ["duplicate", "That name or code is already used."],
   "23503": ["in_use", "It is still used by fees or records, so it cannot be removed."],
+  // the years' own overlap is refused in the workflow, with their names; this is the children's (s1_years)
+  "23P01": ["overlap", "With these dates a child would be in two years at once. Check the first and last days."],
   "40001": ["busy", "Someone else saved at the same moment. Try again."],
   "40P01": ["busy", "Someone else saved at the same moment. Try again."],
 };
@@ -153,8 +155,8 @@ export async function saveGradesAction(programId: string, form: FormData) {
   return guarded("masters.manage", gradesInput, { ...formToObject(form), programId }, saveGrades);
 }
 
-export async function saveYearsAction(form: FormData) {
-  return guarded("masters.manage", yearsInput, formToObject(form), saveAcademicYears);
+export async function saveYearsAction(institutionId: string, form: FormData) {
+  return guarded("masters.manage", yearsInput, { ...formToObject(form), institutionId }, saveAcademicYears);
 }
 
 export async function saveStaffAccessAction(userId: string, form: FormData): Promise<ActionResult> {

@@ -1,5 +1,5 @@
 // Screen 12 reads: the students list and the opened student's record (M9a).
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
@@ -32,7 +32,8 @@ export const enrolmentScope = async (id: string) =>
   )[0] ?? null;
 
 export type StudentFilters = {
-  yearId: string;
+  /** The year of each institution shown (`pickYears`). */
+  yearIds: string[];
   institutionId?: string;
   gradeId?: string;
   divisionId?: string;
@@ -47,7 +48,7 @@ export type StudentFilters = {
 export async function studentsList(user: AuthUser, f: StudentFilters, opts: { limit?: number | null } = {}) {
   const ids = institutionsFor(user, "student.unlock.details");
   const c: (SQL | undefined)[] = [
-    eq(enrolment.academicYearId, f.yearId),
+    inArray(enrolment.academicYearId, f.yearIds),
     ids === null ? undefined : ids.length ? inArray(enrolment.institutionId, [...ids]) : sql`false`,
   ];
   if (f.institutionId) c.push(eq(enrolment.institutionId, f.institutionId));
@@ -138,15 +139,8 @@ async function feesOf(planIds: string[]) {
   return out;
 }
 
-/** The year picker: newest first. */
-export const academicYears = () =>
-  db()
-    .select({ id: academicYear.id, label: academicYear.label, isCurrent: academicYear.isCurrent })
-    .from(academicYear)
-    .orderBy(desc(academicYear.startDate));
-
-/** The "Grade · division" filter: the grades and divisions that have students this year in the user's institutions. */
-export async function classChoices(user: AuthUser, yearId: string, action: Action) {
+/** The "Grade · division" filter: the grades and divisions that have students in these years in the user's institutions. */
+export async function classChoices(user: AuthUser, yearIds: string[], action: Action) {
   const ids = institutionsFor(user, action);
   const rows = await db()
     .selectDistinct({
@@ -161,7 +155,7 @@ export async function classChoices(user: AuthUser, yearId: string, action: Actio
     .leftJoin(division, eq(division.id, enrolment.divisionId))
     .where(
       and(
-        eq(enrolment.academicYearId, yearId),
+        inArray(enrolment.academicYearId, yearIds),
         ids === null ? undefined : ids.length ? inArray(enrolment.institutionId, [...ids]) : sql`false`,
       ),
     )

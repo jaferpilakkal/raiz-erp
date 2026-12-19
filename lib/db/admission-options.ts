@@ -1,9 +1,12 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "./client";
+import { today } from "./applications";
 import { area, grade, institution, institutionProgram, program } from "./schema";
+import { formYears } from "./years";
 
 export type AdmissionOptions = {
-  institutions: { id: string; name: string }[];
+  /** `years`: the names of the years a form may be for there (`formYears`), oldest first. */
+  institutions: { id: string; name: string; years: string[] }[];
   programs: { id: string; name: string; institutionIds: string[] }[];
   grades: { id: string; name: string; programId: string }[];
   areas: { id: string; name: string }[];
@@ -17,14 +20,25 @@ export const schoolPhones = () =>
     .where(and(eq(institution.isActive, true), isNotNull(institution.phone)))
     .orderBy(asc(institution.name));
 
-/** What the admission form's dropdowns offer. `institutionIds` limits the list (manual entry: the caller's institutions). */
-export async function admissionOptions(institutionIds?: readonly string[] | null): Promise<AdmissionOptions> {
-  const scope = institutionIds ? inArray(institution.id, [...institutionIds]) : undefined;
-  const institutions = await db()
-    .select({ id: institution.id, name: institution.name })
-    .from(institution)
-    .where(and(eq(institution.isActive, true), scope))
-    .orderBy(asc(institution.name));
+/**
+ * What the admission form's dropdowns offer. An institution with no year open is not offered. `manual`: the office's
+ * own form, for the caller's institutions (null: all).
+ */
+export async function admissionOptions(manual?: {
+  institutionIds: readonly string[] | null;
+}): Promise<AdmissionOptions> {
+  const ids = manual?.institutionIds ?? null;
+  const [active, years] = await Promise.all([
+    db()
+      .select({ id: institution.id, name: institution.name })
+      .from(institution)
+      .where(and(eq(institution.isActive, true), ids ? inArray(institution.id, [...ids]) : undefined))
+      .orderBy(asc(institution.name)),
+    formYears(ids, !!manual, today()),
+  ]);
+  const institutions = active
+    .map((i) => ({ ...i, years: years.filter((y) => y.institutionId === i.id).map((y) => y.label) }))
+    .filter((i) => i.years.length);
   const links = await db()
     .select({ id: program.id, name: program.name, institutionId: institutionProgram.institutionId })
     .from(program)

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { authorize, type AuthUser } from "@/lib/authz";
 import type { CardSnapshot } from "@/lib/documents/cards";
-import { currentYear } from "./applications";
+import { today } from "./applications";
 import { db } from "./client";
 import { latestDocument } from "./documents";
 import { classTeacherOf } from "./hr/staff";
@@ -21,6 +21,7 @@ import {
   staffMember,
   student,
 } from "./schema";
+import { namesOf, openingYears } from "./years";
 
 /** The institution a division belongs to: what every division action authorizes against. Null when unknown. */
 export const divisionInstitution = async (id: string) =>
@@ -81,7 +82,7 @@ export async function rollOf(divisionId: string) {
 }
 
 /**
- * Screen 8: what one user may see for the current year: one institution's grade, or every division of the user's
+ * Screen 8: what one user may see for each institution's own current year: one institution's grade, or every division of the user's
  * institutions ("all", owner, 7 Dec 2026). Picks outside the user's scope fall back to their first institution, grade
  * and division, so a crafted id shows nothing of another centre. The queue and a new division need one grade.
  */
@@ -89,14 +90,18 @@ export async function divisionScreen(
   user: AuthUser,
   pick: { institutionId?: string; gradeId?: string; divisionId?: string },
 ) {
-  const [institutions, year] = await Promise.all([visibleInstitutions(user, "division.manage"), currentYear()]);
+  const institutions = await visibleInstitutions(user, "division.manage");
   const allInstitutions = pick.institutionId === "all" && institutions.length > 1;
   const inst = allInstitutions
     ? null
     : (institutions.find((i) => i.id === pick.institutionId) ?? institutions[0] ?? null);
+  const scope = inst ? [inst.id] : institutions.map((i) => i.id);
+  const current = await openingYears(scope, today());
+  const years = namesOf(current);
+  const yearIds = current.map((y) => y.id);
   const empty = {
     institutions,
-    year,
+    years,
     allInstitutions,
     allGrades: allInstitutions,
     institution: inst,
@@ -108,7 +113,7 @@ export async function divisionScreen(
     division: null,
     roll: [],
   };
-  if ((!inst && !allInstitutions) || !year) return empty;
+  if ((!inst && !allInstitutions) || !years.length) return empty;
   const grades = inst
     ? await db()
         .select({ id: grade.id, name: grade.name })
@@ -125,7 +130,6 @@ export async function divisionScreen(
   const g = allGrades ? null : (grades.find((x) => x.id === pick.gradeId) ?? grades[0] ?? null);
   if (!allGrades && !g) return { ...empty, grades };
 
-  const scope = inst ? [inst.id] : institutions.map((i) => i.id);
   const [divisions, queue] = await Promise.all([
     db()
       .select({
@@ -147,7 +151,7 @@ export async function divisionScreen(
       .where(
         and(
           inArray(division.institutionId, scope),
-          eq(division.academicYearId, year.id),
+          inArray(division.academicYearId, yearIds),
           g ? eq(division.gradeId, g.id) : undefined,
         ),
       )
@@ -165,7 +169,7 @@ export async function divisionScreen(
           .where(
             and(
               eq(enrolment.institutionId, inst.id),
-              eq(enrolment.academicYearId, year.id),
+              inArray(enrolment.academicYearId, yearIds),
               eq(enrolment.gradeId, g.id),
               eq(enrolment.status, "approved"),
               isNull(enrolment.divisionId),
@@ -195,7 +199,7 @@ export async function divisionScreen(
   ]);
   return {
     institutions,
-    year,
+    years,
     allInstitutions,
     allGrades,
     institution: inst,
@@ -214,9 +218,12 @@ export async function divisionScreen(
  * with the divisions of their own grade and year (owner, 23 Nov 2026: allocate from one list, not grade by grade).
  */
 export async function allocationQueue(user: AuthUser) {
-  const [institutions, year] = await Promise.all([visibleInstitutions(user, "enrolment.allocate"), currentYear()]);
+  const institutions = await visibleInstitutions(user, "enrolment.allocate");
   const ids = institutions.map((i) => i.id);
-  if (!year || !ids.length) return { institutions, year, rows: [] };
+  const current = await openingYears(ids, today());
+  const years = namesOf(current);
+  const yearIds = current.map((y) => y.id);
+  if (!years.length) return { institutions, years, rows: [] };
   const [rows, divisions] = await Promise.all([
     db()
       .select({
@@ -235,7 +242,7 @@ export async function allocationQueue(user: AuthUser) {
       .where(
         and(
           inArray(enrolment.institutionId, ids),
-          eq(enrolment.academicYearId, year.id),
+          inArray(enrolment.academicYearId, yearIds),
           eq(enrolment.status, "approved"),
           isNull(enrolment.divisionId),
         ),
@@ -251,12 +258,12 @@ export async function allocationQueue(user: AuthUser) {
         gradeId: division.gradeId,
       })
       .from(division)
-      .where(and(inArray(division.institutionId, ids), eq(division.academicYearId, year.id)))
+      .where(and(inArray(division.institutionId, ids), inArray(division.academicYearId, yearIds)))
       .orderBy(asc(division.name)),
   ]);
   return {
     institutions,
-    year,
+    years,
     rows: rows.map((r) => ({
       ...r,
       divisions: divisions.filter((d) => d.institutionId === r.institutionId && d.gradeId === r.gradeId),

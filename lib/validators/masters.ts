@@ -217,16 +217,20 @@ const label = z
   .trim()
   .regex(/^\d{4}-\d{4}$/, "Label like 2027-2028");
 const day = z.iso.date();
+/** One institution's years (screen 10). Current is worked out from the dates, so it is not sent. */
 export const yearsInput = z.object({
+  institutionId: id,
   label: z.record(id, label).default({}),
   startDate: z.record(id, day).default({}),
   endDate: z.record(id, day).default({}),
-  current: id.optional(),
+  /** The years ticked open on the parent form. */
+  open: z.record(id, z.literal("on")).default({}),
   newYear: z
     .object({
       label: z.preprocess(blank, label.nullable()).default(null),
       startDate: z.preprocess(blank, day.nullable()).default(null),
       endDate: z.preprocess(blank, day.nullable()).default(null),
+      open: z.literal("on").optional(),
     })
     .default({ label: null, startDate: null, endDate: null }),
 });
@@ -279,6 +283,7 @@ export const staffMembersInput = z.object({
 export type StaffMembersInput = z.input<typeof staffMembersInput>;
 
 export const copyFeesInput = z
+  // the year is the receiving institution's; the source's is its own year of the same name
   .object({ fromInstitutionId: id, toInstitutionId: id, academicYearId: id })
   .refine((c) => c.fromInstitutionId !== c.toInstitutionId, { message: "Pick another institution to copy from" });
 export type CopyFeesInput = z.input<typeof copyFeesInput>;

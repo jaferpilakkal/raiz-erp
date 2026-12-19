@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
-import { currentYear } from "@/lib/db/applications";
+import { today } from "@/lib/db/applications";
+import { pickYears } from "@/lib/db/years";
 import { exportResponse, parseFormat } from "@/lib/export";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { exportStudents } from "@/lib/workflows/students";
@@ -13,8 +14,8 @@ export async function GET(req: NextRequest) {
   if (!may(user, "student.unlock.details")) return new NextResponse(null, { status: 403 });
   const sp = Object.fromEntries(req.nextUrl.searchParams);
   const { year, ...f } = parseStudentFilters(sp);
-  const yearId = year ?? (await currentYear())?.id;
-  if (!yearId) return new NextResponse(null, { status: 404 });
+  const { yearIds } = await pickYears(user, "student.unlock.details", { ...f, year }, today());
+  if (!yearIds.length) return new NextResponse(null, { status: 404 });
   const format = parseFormat(sp.format);
-  return exportResponse(await exportStudents(user, { ...f, yearId }, format), format, "students");
+  return exportResponse(await exportStudents(user, { ...f, yearIds }, format), format, "students");
 }

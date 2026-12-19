@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { signIn, unlock } from "./helpers";
+import { parentForm, signIn, unlock } from "./helpers";
 
 const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
@@ -52,6 +52,39 @@ test("an amount that is not whole dirhams is refused and the section stays unloc
   await fees.getByRole("button", { name: "Cancel" }).click();
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("fee-table").getByRole("row", { name: /Grade 1\b/ })).toContainText("6,500");
+});
+
+test("each institution's years are its own box: first and last day, the parent form tick, Current worked out", async ({
+  page,
+}) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/masters/years");
+  const lc = section(page, /^Academic years · Raiz Learning Centre$/);
+  const global = section(page, /^Academic years · Raiz Global$/);
+  const row = (box: typeof lc) => box.getByRole("row").filter({ hasText: "2027–2028" });
+  for (const box of [lc, global]) {
+    await expect(box.getByRole("columnheader")).toHaveText(["Year", "First day", "Last day", "Parent form", "Now"]);
+    await expect(row(box)).toContainText("Open");
+    await expect(box.getByText("Current", { exact: true })).toHaveCount(1); // worked out from today, never two
+  }
+
+  // a year that overlaps another of the same institution is refused by name, and the box stays unlocked
+  await unlock(page, lc);
+  const typed = lc.getByRole("row").filter({ has: page.locator('input[value="2027-2028"]') });
+  await typed.getByLabel("First day").fill("2027-03-01");
+  await lc.getByRole("button", { name: "Save" }).click();
+  await expect(lc.getByRole("alert")).toContainText("2026–2027 and 2027–2028 overlap");
+  await expect(lc.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await lc.getByRole("button", { name: "Cancel" }).click();
+
+  // closed for one institution: the other's tick is as it was
+  await parentForm(page, "Raiz Global", "2027-2028", false);
+  try {
+    await expect(row(global)).toContainText("Closed");
+    await expect(row(lc)).toContainText("Open");
+  } finally {
+    await parentForm(page, "Raiz Global", "2027-2028", true);
+  }
 });
 
 test("an academic coordinator cannot open masters", async ({ page }) => {

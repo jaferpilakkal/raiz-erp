@@ -8,7 +8,6 @@ import { allocate } from "@/lib/fees/terms";
 import type { ImportRow } from "./import-csv";
 import { termPosition } from "./collect";
 
-export const IMPORT_YEAR = "2027-2028";
 export const IMPORT_FROM = "2026-04-01";
 const MODES = ["pos", "cash", "nomod", "account_transfer", "other"] as const;
 type Mode = (typeof MODES)[number];
@@ -43,12 +42,13 @@ const byCounter = (a: string, b: string) => counterOf(a) - counterOf(b) || byNum
 /**
  * Checks every row of the file, collecting every refusal before anything is written (decision 4), and with `apply`
  * and no refusal writes it all. Without `apply` it only reads. `by` is the super admin recorded as the actor and as
- * `created_by`; `today` (UAE date) bounds Received on. Rows of one student are applied in Received-on order.
+ * `created_by`; `year` is the name of the year the payments belong to, and each student's own institution's year of that
+ * name takes them. `today` (UAE date) bounds Received on. Rows of one student are applied in Received-on order.
  */
 export async function importPayments(
   rows: ImportRow[],
   by: string,
-  opts: { apply: boolean; today: string; now?: Date },
+  opts: { year: string; apply: boolean; today: string; now?: Date },
 ): Promise<ImportResult> {
   return withActor(by, "import", async (tx) => {
     const refusals: Refusal[] = [];
@@ -126,7 +126,11 @@ export async function importPayments(
             enrolment,
             and(
               eq(enrolment.studentId, student.id),
-              eq(enrolment.academicYearId, sql`(select id from ${academicYear} where label = ${IMPORT_YEAR})`),
+              // the year belongs to the enrolment's own institution (enrolment_year_fk)
+              inArray(
+                enrolment.academicYearId,
+                tx.select({ id: academicYear.id }).from(academicYear).where(eq(academicYear.label, opts.year)),
+              ),
             ),
           )
           .leftJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
@@ -160,7 +164,7 @@ export async function importPayments(
       if (dup.has(r.line)) continue;
       const s = byNo.get(r.admissionNo);
       if (!s) refuse(r.line, `No student has admission number ${r.admissionNo}.`);
-      else if (!s.id) refuse(r.line, `${r.admissionNo} has no ${IMPORT_YEAR} enrolment.`);
+      else if (!s.id) refuse(r.line, `${r.admissionNo} has no ${opts.year} enrolment.`);
       else if (!s.frozenAt) refuse(r.line, `${r.admissionNo}'s fee plan is not frozen yet, so it has no fees to pay.`);
       else perStudent.set(r.admissionNo, [...(perStudent.get(r.admissionNo) ?? []), r]);
     }

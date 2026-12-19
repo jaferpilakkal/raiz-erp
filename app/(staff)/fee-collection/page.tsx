@@ -12,7 +12,8 @@ import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { collectionList, type PaymentFilter } from "@/lib/db/collection";
 import { parentAddresses } from "@/lib/db/email";
-import { academicYears, classChoices } from "@/lib/db/students";
+import { classChoices } from "@/lib/db/students";
+import { pickYears } from "@/lib/db/years";
 import { emailOn } from "@/lib/email/mailer";
 import { amountLabel, MONTH_SHORT } from "@/lib/fees/terms";
 import { formatClass, formatGrade, formatYear } from "@/lib/format";
@@ -46,12 +47,12 @@ export default async function FeeCollectionPage({
   const user = await requireUser();
   if (!may(user, "fee.read")) notFound();
   const { year, ...f } = parseCollectionFilters(await searchParams);
-  const years = await academicYears();
-  const yearId = years.find((y) => y.id === year)?.id ?? years.find((y) => y.isCurrent)?.id ?? years[0]?.id;
-  if (!yearId) notFound();
+  const years = await pickYears(user, "fee.read", { ...f, year }, today());
+  if (!years.names.length) notFound();
+  const { yearIds } = years;
   const [institutions, classes] = await Promise.all([
     visibleInstitutions(user, "fee.read"),
-    classChoices(user, yearId, "fee.read"),
+    classChoices(user, yearIds, "fee.read"),
   ]);
   const grades = classes
     .filter((c) => c.value.startsWith("grade:"))
@@ -61,7 +62,7 @@ export default async function FeeCollectionPage({
     .filter((c) => c.value.startsWith("division:") && (!gradeName || c.label.startsWith(`${gradeName} \u00b7 `)))
     .map((c) => ({ id: c.value.slice(9), label: c.label }));
   const divisionId = divisions.some((d) => d.id === f.divisionId) ? f.divisionId : undefined;
-  const { rows, all, counts } = await collectionList(user, { ...f, divisionId, yearId }, today());
+  const { rows, all, counts } = await collectionList(user, { ...f, divisionId, yearIds }, today());
   const payment = f.payment ?? "all";
   // the Pending tab can remind the parents by email (the owner, 8 Dec 2026): only while email is set up
   const reminding = payment === "pending" && emailOn();
@@ -71,7 +72,7 @@ export default async function FeeCollectionPage({
   const qs = (over: Record<string, string | undefined> = {}) => {
     const p = new URLSearchParams();
     const cur = {
-      year: yearId,
+      year: years.value,
       institution: f.institutionId,
       grade: f.gradeId,
       division: divisionId,
@@ -102,10 +103,11 @@ export default async function FeeCollectionPage({
         filters={
           <>
             <Field label="Academic year">
-              <Select className="w-auto" name="year" defaultValue={yearId}>
-                {years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {formatYear(y.label, { ay: true })}
+              <Select key={years.value} className="w-auto" name="year" defaultValue={years.value}>
+                {years.differ && <option value="">Current</option>}
+                {years.names.map((y) => (
+                  <option key={y} value={y}>
+                    {formatYear(y, { ay: true })}
                   </option>
                 ))}
               </Select>
@@ -177,7 +179,7 @@ export default async function FeeCollectionPage({
             <ActionForm id="remind" action={sendRemindersAction} submit="Send fee reminder">
               {/* the list's own filters: the server works the amounts out again under them */}
               {Object.entries({
-                year: yearId,
+                year: years.value,
                 institution: f.institutionId,
                 grade: f.gradeId,
                 division: divisionId,

@@ -5,17 +5,9 @@ import { renderList, type ExportFormat } from "@/lib/export";
 import { newReference } from "@/lib/applications/reference";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { AuthUser } from "@/lib/authz";
-import type { Filters } from "@/lib/db/applications";
-import {
-  academicYear,
-  application,
-  area,
-  exportLog,
-  grade,
-  institution,
-  institutionProgram,
-  program,
-} from "@/lib/db/schema";
+import { today, type Filters } from "@/lib/db/applications";
+import { formYears } from "@/lib/db/years";
+import { application, area, exportLog, grade, institution, institutionProgram, program } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
 import type { ApplicationInput } from "@/lib/validators/application";
@@ -23,9 +15,16 @@ import type { DocumentKey, DocumentParts } from "@/lib/validators/documents";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 type SubmitError = {
-  code: "no_open_year" | "unavailable" | "too_large" | "not_an_image" | "photo_not_stored" | "document_not_stored";
+  code:
+    | "no_open_year"
+    | "year_required"
+    | "unavailable"
+    | "too_large"
+    | "not_an_image"
+    | "photo_not_stored"
+    | "document_not_stored";
   message: string;
-  field?: "photo" | "gradeId" | "areaId" | `doc.${DocumentKey}`;
+  field?: "year" | "photo" | "gradeId" | "areaId" | `doc.${DocumentKey}`;
 };
 export type SubmitResult = { ok: true; id: string; reference: string } | { ok: false; error: SubmitError };
 
@@ -53,10 +52,18 @@ const fail = (code: SubmitError["code"], message: string, field?: SubmitError["f
 export async function submitApplication(
   actorId: string | null,
   source: "public_form" | "manual",
-  input: ApplicationInput,
+  { year: yearName, ...input }: ApplicationInput,
   photo: Buffer | null,
   parts?: DocumentParts,
 ): Promise<SubmitResult> {
+  // the chosen institution's own year: the one the form names, or its only open one
+  const years = (await formYears([input.institutionId], source === "manual", today())).filter(
+    (y) => !yearName || y.label === yearName,
+  );
+  if (years.length > 1) return fail("year_required", "Choose the school year.", "year");
+  const [year] = years;
+  if (!year) return fail("no_open_year", "The admission form is closed for this institution.");
+
   const id = crypto.randomUUID();
   const jpeg = photo ? await processPhoto(photo) : null; // decode before opening a transaction
   if (jpeg && !jpeg.ok) return fail(jpeg.reason, PHOTO_ERROR[jpeg.reason], "photo");
@@ -72,12 +79,6 @@ export async function submitApplication(
 
   try {
     const result = await withActor(actorId, source, async (tx): Promise<SubmitResult> => {
-      const [year] = await tx
-        .select({ id: academicYear.id })
-        .from(academicYear)
-        .where(eq(academicYear.isCurrent, true));
-      if (!year) return fail("no_open_year", "Admissions are not open yet.");
-
       // Institution ⟷ program ⟷ grade (also enforced by composite FKs) and "still active", with a friendly message.
       const [open] = await tx
         .select({ id: grade.id })
@@ -117,17 +118,15 @@ export async function submitApplication(
         stored = true;
       }
 
-      const { institutionId, ...rest } = input;
       for (let attempt = 0; ; attempt++) {
         const reference = newReference();
         try {
           // savepoint: a reference collision must not abort the whole transaction
           await tx.transaction((sp) =>
             sp.insert(application).values({
-              ...rest,
+              ...input,
               id,
               reference,
-              institutionId,
               academicYearId: year.id,
               source,
               submittedByUserId: actorId,

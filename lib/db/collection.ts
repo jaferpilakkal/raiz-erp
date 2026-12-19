@@ -55,7 +55,8 @@ export function collectionScope(user: AuthUser): SQL | null {
 
 export type PaymentFilter = "pending" | "paid" | "overpaid" | "all";
 export type CollectionFilters = {
-  yearId: string;
+  /** The year of each institution shown (`pickYears`). */
+  yearIds: string[];
   institutionId?: string;
   gradeId?: string;
   divisionId?: string;
@@ -101,7 +102,7 @@ const mother = alias(guardian, "mother");
 export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
   const scope = collectionScope(user);
   if (!scope) throw new Error("Fee collection is not open to this user");
-  const c: (SQL | undefined)[] = [scope, eq(enrolment.academicYearId, f.yearId)];
+  const c: (SQL | undefined)[] = [scope, inArray(enrolment.academicYearId, f.yearIds)];
   if (f.institutionId) c.push(eq(enrolment.institutionId, f.institutionId));
   if (f.gradeId) c.push(eq(enrolment.gradeId, f.gradeId));
   if (f.divisionId) c.push(eq(enrolment.divisionId, f.divisionId));
@@ -212,7 +213,7 @@ export type CollectionRow = Awaited<ReturnType<typeof collectionList>>["rows"][n
  */
 export async function feeFigures(
   user: AuthUser,
-  f: { yearId: string; institutionId?: string },
+  f: { yearIds: string[]; institutionId?: string },
   today: string,
   /** the whole list for the same filters, when the caller has it already: the pending ones are read from it */
   all?: Awaited<ReturnType<typeof collectionList>>,

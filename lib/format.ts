@@ -95,6 +95,10 @@ export function formatYear(label: string, opts: { ay?: boolean } = {}): string {
   return opts.ay ? `AY ${text}` : text;
 }
 
+/** Several years by name: "2027–2028 and 2028–2029" (two institutions whose current years differ). */
+export const formatYears = (labels: readonly string[], opts: { ay?: boolean } = {}) =>
+  formatYear(labels.map((l) => formatYear(l)).join(" and "), opts);
+
 /** "new" → "New admission" ("New" with `short`, for a column headed "Type"); "re_registration" → "Re-registration". */
 export function formatAdmissionType(type: string, opts: { short?: boolean } = {}): string {
   if (type === "new") return opts.short ? "New" : "New admission";

@@ -7,6 +7,7 @@ import { authorize, may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { institutionOf } from "@/lib/db/review";
 import { enrolmentScope } from "@/lib/db/students";
+import { pickYears } from "@/lib/db/years";
 import { readDocument } from "@/lib/documents/read";
 import { emailAfter } from "@/lib/email/after";
 import { emailOn } from "@/lib/email/mailer";
@@ -67,8 +68,8 @@ export async function sendRemindersAction(_prev: ActionResult | undefined, form:
   if (!may(user, "fee.read")) return NOT_FOUND;
   if (!emailOn()) return refuse("off", "Email is not set up.");
   const { year, ...f } = parseCollectionFilters(input as Record<string, string>);
-  if (!year) return refuse("invalid", "Reload the page and try again.");
-  const owing = (await feeReminders(user, { ...f, yearId: year }, parsed.data, today())).filter(
+  const { yearIds } = await pickYears(user, "fee.read", { ...f, year }, today());
+  const owing = (await feeReminders(user, { ...f, yearIds }, parsed.data, today())).filter(
     (r) => authorize(user, "fee.read", { institutionId: r.institutionId }).ok,
   );
   const jobs = owing.flatMap((r) => (r.job ? [r.job] : []));

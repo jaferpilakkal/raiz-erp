@@ -1,0 +1,39 @@
+// Which of an institution's own years a day belongs to, and which one a page opens on (audit §10.4 items 10 and 15). The
+// current year is worked out from the dates, never stored (ADR-048). Days are "YYYY-MM-DD", so they compare as text.
+export type YearDates = { startDate: string; endDate: string };
+
+/** The most calendar months a year may touch, so only a slip like 2072 for 2027 is refused. */
+export const MAX_YEAR_MONTHS = 31;
+
+/** Calendar months from the first day's to the last day's, both counted: 1 April to 31 March is 12. */
+export const monthsIn = (y: YearDates) => {
+  const month = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+  return month(y.endDate) - month(y.startDate) + 1;
+};
+
+export const overlap = (a: YearDates, b: YearDates) => a.startDate <= b.endDate && b.startDate <= a.endDate;
+
+const inOrder = <Y extends YearDates>(years: readonly Y[]) =>
+  [...years].sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+/** One institution's year on a day: the one that contains it; between two years the next; after the last, the last. */
+export function yearOn<Y extends YearDates>(years: readonly Y[], day: string): Y | null {
+  const sorted = inOrder(years);
+  return sorted.find((y) => day <= y.endDate) ?? sorted.at(-1) ?? null;
+}
+
+/** The year after it, if the institution has one. */
+export const yearAfter = <Y extends YearDates>(years: readonly Y[], y: YearDates): Y | null =>
+  inOrder(years).find((n) => n.startDate > y.endDate) ?? null;
+
+/**
+ * The year one institution's pages open on: the day's, or the next one while the day's has no children in Raiz (until
+ * April 2027 they are still in the sheet).
+ */
+export function openingYear<Y extends YearDates & { hasChildren: boolean }>(
+  years: readonly Y[],
+  day: string,
+): Y | null {
+  const now = yearOn(years, day);
+  return now && !now.hasChildren ? (yearAfter(years, now) ?? now) : now;
+}

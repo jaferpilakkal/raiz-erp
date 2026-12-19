@@ -175,33 +175,33 @@ makes a super admin and stays), and a `staff_access` row that says `super_admin`
 Migration `s1_years`. **Test data:** cleared before it (above). The shared 2027–2028 becomes one year for each institution; its fee
 types, tuition and transport prices move to their own institution's; 2026–2027 is added for both where missing, dates only.
 
-- [ ] **2.1 The table and its keys** (A2; DR-79). Years carry their institution; tuition, transport, fee types, divisions, enrolments,
+- [x] **2.1 The table and its keys** (A2; DR-79). Years carry their institution; tuition, transport, fee types, divisions, enrolments,
   applications, fee plans and number counters are tied to (year, institution); one child's enrolments never overlap in dates,
   whichever institution they are at. Files: `lib/db/schema/masters.ts`, `lib/db/schema/admission.ts`, `lib/db/schema/collection.ts`,
   `supabase/seed.sql`. Test: `tests/int/masters.test.ts`, each of the eight tables refuses the other institution's year;
   overlapping years and overlapping enrolments refused.
-- [ ] **2.2 The current year is worked out** (A8; DR-08). `lib/years.ts` (new) and `lib/db/years.ts` (new): the year that contains the day;
+- [x] **2.2 The current year is worked out** (A8; DR-08). `lib/years.ts` (new) and `lib/db/years.ts` (new): the year that contains the day;
   a page opens on the next one while this one has no children; in a gap the next, after the last the last. Test:
   `lib/__tests__/years.test.ts` (new), each case, and two institutions with different dates.
-- [ ] **2.3 Every list and the dashboard use it** (A8; DR-08). Files: `lib/db/dashboard.ts`, `lib/db/students.ts`, `lib/db/divisions.ts`,
+- [x] **2.3 Every list and the dashboard use it** (A8; DR-08). Files: `lib/db/dashboard.ts`, `lib/db/students.ts`, `lib/db/divisions.ts`,
   `lib/db/collection.ts`, `lib/actions/divisions.ts`, `app/(staff)/students/page.tsx`, `app/(staff)/fee-collection/page.tsx`,
   `app/(staff)/masters/fees/page.tsx`, `app/api/students/export/route.ts`, `app/api/fee-collection/export/route.ts`. Test:
   `tests/int/dashboard.test.ts`, in January 2028 with 2028–2029 open, Pending now still counts 2027–2028; a person with roles at both
   institutions, whose current years differ, sees each institution's own year on the dashboard and in every list;
   `tests/e2e/filters.spec.ts`.
-- [ ] **2.4 Submissions shows waiting forms of every year** (A8; DR-08), and its tabs count what they list; the dashboard's counts keep
+- [x] **2.4 Submissions shows waiting forms of every year** (A8; DR-08), and its tabs count what they list; the dashboard's counts keep
   to the current year. Files: `lib/db/applications.ts`, `app/(staff)/submissions/page.tsx`. Test: `tests/int/review.test.ts`, forms of
   two years in one list and in its tabs' counts, and not in the dashboard's.
-- [ ] **2.5 The parent form offers the years ticked open** (A8; DR-08). With two open it asks School year; with none it says the form is
+- [x] **2.5 The parent form offers the years ticked open** (A8; DR-08). With two open it asks School year; with none it says the form is
   closed. Files: `app/(public)/apply/page.tsx`, `components/AdmissionForm.tsx`, `lib/validators/application.ts`,
   `lib/workflows/applications.ts`. Test: `tests/int/applications.test.ts`, a closed year refused on the server;
   `tests/e2e/admission.spec.ts`.
-- [ ] **2.6 Masters: an institution's years** (A2, A8; DR-79). First and last day, the parent form tick, Current worked out. Copy fees
+- [x] **2.6 Masters: an institution's years** (A2, A8; DR-79). First and last day, the parent form tick, Current worked out. Copy fees
   writes into the other institution's own year of the same name, and is refused when it has none. Files:
   `app/(staff)/masters/(setup)/years/page.tsx`, `lib/workflows/masters.ts`, `lib/validators/masters.ts`. Test:
   `tests/int/masters.test.ts`, saving one institution's year leaves the other's as it was; a year of 18 months saves, one over 31
   months is refused; fees copied land in the target's own year; `tests/e2e/masters.spec.ts`.
-- [ ] **2.7 The go-live import finds its institution's year** (DR-79, DR-54). Each row takes the year of its own student's
+- [x] **2.7 The go-live import finds its institution's year** (DR-79, DR-54). Each row takes the year of its own student's
   institution, by the name given to the script, not one fixed in the code. Files: `lib/workflows/collection/import.ts`, `scripts/ops/import-payments.ts`. Test:
   `tests/int/import-payments.test.ts`, one file with children of both institutions.
 

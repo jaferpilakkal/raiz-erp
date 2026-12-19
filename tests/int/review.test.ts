@@ -7,7 +7,9 @@ import {
   sameChild,
 } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
+import { listApplications, statusCounts, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
+import { dashboardData } from "@/lib/db/dashboard";
 import { activityLog, getReview, numberOwner, searchSiblings, suggestAdmissionNo } from "@/lib/db/review";
 import { application, area, changeLog, enrolment, feePlan, grade, institution, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
@@ -21,11 +23,13 @@ import {
   saveApplicationSection,
   setSiblingVerdict,
 } from "@/lib/workflows/review";
+import { cleanBooks, pupil, testBooks, yearAt } from "./books";
+import { YEAR, YEAR_RZG } from "./forms";
+import { authUserFor } from "./users";
 
 // Seed (supabase/seed.sql): institutions, the current year, officers, and the fictional carried-over pupils.
 const RLC = "22222222-2222-4222-8222-222222222222";
 const JUNIOR = "55555555-5555-4555-8555-555555555555";
-const YEAR = "33333333-3333-4333-8333-333333333333";
 const OFFICER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"; // Raiz Learning Centre officer
 const OMAR = "RZ-2023-044"; // active, Raiz Learning Centre, GRADE-9, born 2012
 const AISHA = "RZ-2024-118"; // active, Raiz Learning Centre, born 2014
@@ -187,7 +191,7 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
       .set({ admissionNoFormat: "RG/{YY}/{NNNN}", admissionNoStart: 50 })
       .where(eq(institution.id, RZG));
     try {
-      expect(await suggestAdmissionNo(YEAR, RZG)).toBe("RG/27/0050");
+      expect(await suggestAdmissionNo(YEAR_RZG, RZG)).toBe("RG/27/0050");
       expect(await suggestAdmissionNo(YEAR, RLC)).toBe(rlcBefore); // Raiz Learning Centre's sequence is untouched
     } finally {
       await db()
@@ -204,6 +208,48 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
       ok: false,
       error: { code: "invalid", fields: { gradeId: expect.any(String) } },
     });
+  });
+});
+
+describe("forms of two years (A8, audit §10.4 item 15)", () => {
+  it("Submissions and its tabs hold the waiting forms of every year; the dashboard counts the current year's", async () => {
+    const { id } = await testBooks("SUB", null);
+    const day = (n: number) => new Date(Date.parse(today()) + n * 86_400_000).toISOString().slice(0, 10);
+    const years = [
+      await yearAt(id, { label: "2095-2096", startDate: day(-500), endDate: day(-101) }),
+      await yearAt(id, { label: "2096-2097", startDate: day(-100), endDate: day(200) }),
+      await yearAt(id, { label: "2097-2098", startDate: day(201), endDate: day(500), openOnForm: true }),
+    ];
+    await pupil(id, undefined, years[1]); // the year that contains today has a child, so the pages open on it
+    const like = await row(await submit());
+    const add = (year: number, over: Partial<typeof application.$inferInsert> = {}) =>
+      db()
+        .insert(application)
+        .values({
+          ...like,
+          id: crypto.randomUUID(),
+          reference: `${TAG}-${crypto.randomUUID()}`,
+          institutionId: id,
+          academicYearId: years[year],
+          ...over,
+        });
+    try {
+      for (const y of [0, 1, 2]) await add(y); // last year's, this year's and next year's, each waiting
+      await add(0, { status: "rejected", rejectionReason: "Fictional" }); // last year's, done
+      await add(1, { status: "rejected", rejectionReason: "Fictional" });
+      const officer = authUserFor(OFFICER, "admission_officer", id);
+      const listed = await listApplications(officer, {});
+      const counts = await statusCounts(officer, {});
+      expect(listed).toHaveLength(4);
+      expect(counts).toMatchObject({ all: 4, submitted: 3, rejected: 1 });
+      for (const status of ["submitted", "rejected"] as const)
+        expect(await listApplications(officer, { status })).toHaveLength(counts[status]!);
+      const d = await dashboardData(officer);
+      expect(d!.years).toEqual(["2096-2097"]);
+      expect(d!.counts).toMatchObject({ all: 2, submitted: 1, rejected: 1 });
+    } finally {
+      await cleanBooks([id]);
+    }
   });
 });
 

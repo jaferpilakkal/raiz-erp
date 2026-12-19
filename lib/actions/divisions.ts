@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
-import { currentYear } from "@/lib/db/applications";
+import { today } from "@/lib/db/applications";
+import { openingYears } from "@/lib/db/years";
 import { divisionInstitution } from "@/lib/db/divisions";
 import { emailAfter } from "@/lib/email/after";
 import { formToObject } from "@/lib/validators/masters";
@@ -57,15 +58,15 @@ async function guarded<S extends z.ZodType>(
   return result;
 }
 
-/** "+ New division" for the grade picked on screen 8, in the current academic year. */
+/** "+ New division" for the grade picked on screen 8, in the institution's current academic year. */
 export async function createDivisionAction(
   institutionId: string,
   gradeId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  const year = await currentYear();
-  if (!year) return { ok: false, error: { code: "no_year", message: "No academic year is current." } };
+  const [year] = z.uuid().safeParse(institutionId).success ? await openingYears([institutionId], today()) : [];
+  if (!year) return { ok: false, error: { code: "no_year", message: "This institution has no academic year yet." } };
   return guarded(
     "division.manage",
     newDivisionInput,

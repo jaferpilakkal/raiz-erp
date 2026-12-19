@@ -24,7 +24,7 @@ import { percents, sharePercent } from "@/lib/charts";
 import { DASHBOARD_SCOPE, listApplications } from "@/lib/db/applications";
 import { dashboardData } from "@/lib/db/dashboard";
 import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
-import { formatAdmissionType, formatGrade, formatMoney, formatYear, oldestNote } from "@/lib/format";
+import { formatAdmissionType, formatGrade, formatMoney, formatYears, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { institutionTone } from "@/lib/institutions";
@@ -63,7 +63,9 @@ export default async function DashboardPage({
   const canReview = may(user, "application.review");
   const [data, queue] = await Promise.all([
     dashboardData(user, f),
-    canReview ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE }) : [],
+    canReview
+      ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE, currentYear: true })
+      : [],
   ]);
   // each person gets the parts of their role: admissions for roles that review or allocate, fees for roles that read fees
   const fees = data?.fees ?? null;
@@ -123,7 +125,7 @@ export default async function DashboardPage({
             </ScopeBar>
           )}
           {showAdmissions && (
-            <Section title={`Admissions ${formatYear(data.year, { ay: true })}`}>
+            <Section title={`Admissions ${formatYears(data.years, { ay: true })}`}>
               <Figures counts>
                 <Figure label="Awaiting approval" value={counts.submitted}>
                   <Note>{data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}</Note>
@@ -210,7 +212,7 @@ export default async function DashboardPage({
             </div>
           )}
           {fees && (
-            <Section title={`Fees ${formatYear(data.year, { ay: true })}`}>
+            <Section title={`Fees ${formatYears(data.years, { ay: true })}`}>
               <Figures testId="fee-figures">
                 <OwedTile value={fees.pendingNow.amount} testId="pending-now">
                   <p data-testid="figure-note">{count(fees.pendingNow.students, "student")}</p>
@@ -320,12 +322,12 @@ export default async function DashboardPage({
           <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2" data-testid="charts">
             {!canReview && intake}
             {fees && (
-              <ChartCard title="Money received by month" note="April to March, net of refunds" testId="chart-months">
+              <ChartCard title="Money received by month" note={`${fees.span}, net of refunds`} testId="chart-months">
                 <ChartColumns
                   label="Money received by month"
                   empty="No money has been received this year."
                   columns={fees.byMonth.map((m) => {
-                    // money dated before or after the year's twelve months has a column of its own, two words long
+                    // money dated before or after the year's months has a column of its own, two words long
                     const outside = /^(Before|After) /.exec(m.label)?.[1];
                     return {
                       label: m.label,

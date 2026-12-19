@@ -1,0 +1,94 @@
+// Each institution's own academic years (ADR-048) as the pages read them: the year an institution opens on, and every
+// institution's year of the name picked. The rules are lib/years.ts; `day` is today in the UAE.
+import { asc, inArray, sql } from "drizzle-orm";
+import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
+import { openingYear } from "@/lib/years";
+import { db } from "./client";
+import { academicYear } from "./schema";
+
+/** Every year of these institutions (null: of all), oldest first. */
+export async function yearsOf(institutionIds: readonly string[] | null) {
+  return db()
+    .select({
+      id: academicYear.id,
+      institutionId: academicYear.institutionId,
+      label: academicYear.label,
+      startDate: academicYear.startDate,
+      endDate: academicYear.endDate,
+      openOnForm: academicYear.openOnForm,
+      hasChildren: sql<boolean>`exists (select 1 from enrolment e where e.academic_year_id = "academic_year"."id")`,
+    })
+    .from(academicYear)
+    .where(institutionIds ? inArray(academicYear.institutionId, [...institutionIds]) : undefined)
+    .orderBy(asc(academicYear.startDate), asc(academicYear.institutionId));
+}
+export type InstitutionYear = Awaited<ReturnType<typeof yearsOf>>[number];
+
+const opening = (years: InstitutionYear[], day: string) =>
+  [...new Set(years.map((y) => y.institutionId))].flatMap(
+    (i) =>
+      openingYear(
+        years.filter((y) => y.institutionId === i),
+        day,
+      ) ?? [],
+  );
+
+/** The year each of these institutions' pages open on: one per institution that has any. */
+export const openingYears = async (institutionIds: readonly string[] | null, day: string) =>
+  opening(await yearsOf(institutionIds), day);
+
+/** Each institution's opening year and the ones after it, by id. */
+export async function yearsFromOpening(institutionIds: readonly string[] | null, day: string) {
+  const years = await yearsOf(institutionIds);
+  const from = new Map(opening(years, day).map((y) => [y.institutionId, y.startDate]));
+  return years.filter((y) => y.startDate >= from.get(y.institutionId)!).map((y) => y.id);
+}
+
+/**
+ * The years a form may be for, oldest first: the ones ticked open on the parent form. The office's Manual entry has the
+ * institution's current year as well, so a child who joins once the form has closed can still be entered.
+ */
+export async function formYears(institutionIds: readonly string[] | null, manual: boolean, day: string) {
+  const years = await yearsOf(institutionIds);
+  const also = manual ? opening(years, day) : [];
+  return years.filter((y) => y.openOnForm || also.includes(y));
+}
+
+/** Each name once, in the order given. */
+export const namesOf = (years: { label: string }[]) => [...new Set(years.map((y) => y.label))];
+
+/** The names of these years, for the head of a printed list. */
+export const yearNames = async (ids: string[]) =>
+  namesOf(
+    await db()
+      .select({ label: academicYear.label })
+      .from(academicYear)
+      .where(inArray(academicYear.id, ids))
+      .orderBy(asc(academicYear.startDate)),
+  );
+
+/**
+ * A list's year picker: the names of the shown institutions' years, newest first, and the years the list reads. Two
+ * years of one name are picked together, each institution's own. Without a known name it opens on each institution's
+ * opening year; while those have different names no name is chosen (`value` "") and the picker offers "Current".
+ */
+export async function pickYears(
+  user: AuthUser,
+  action: Action,
+  f: { institutionId?: string; year?: string },
+  day: string,
+) {
+  const mine = institutionsFor(user, action);
+  const shown = f.institutionId ? [f.institutionId].filter((i) => !mine || mine.includes(i)) : mine;
+  const years = await yearsOf(shown);
+  const open = opening(years, day);
+  const names = namesOf(years).reverse();
+  const current = namesOf(open);
+  const value = f.year && names.includes(f.year) ? f.year : current.length === 1 ? current[0]! : "";
+  return {
+    names,
+    value,
+    differ: current.length > 1,
+    yearIds: (value ? years.filter((y) => y.label === value) : open).map((y) => y.id),
+  };
+}

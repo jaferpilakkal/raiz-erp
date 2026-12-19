@@ -20,10 +20,9 @@ import {
 } from "@/lib/workflows/divisions";
 import { changeStatus } from "@/lib/workflows/students";
 import { saveStaffMembers } from "@/lib/workflows/masters";
-import { broken, fixtures, gradeId, OFFICER, RLC, RZG, waiterFor, YEAR } from "./forms";
+import { broken, fixtures, gradeId, OFFICER, OLD_YEAR, RLC, RZG, waiterFor, YEAR, yearOf } from "./forms";
 
 const TAG = `m7div-${Date.now()}`;
-const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const f = fixtures(TAG);
@@ -89,7 +88,7 @@ async function newDivision(over: { institutionId?: string; yearId?: string; grad
     .insert(division)
     .values({
       institutionId: over.institutionId ?? RLC,
-      academicYearId: over.yearId ?? YEAR,
+      academicYearId: over.yearId ?? yearOf(over.institutionId ?? RLC),
       programId,
       gradeId: g,
       name: `${TAG}-${divisions.length}`,
@@ -117,7 +116,7 @@ describe("enrolment → division (data-model §5.4)", () => {
     const set = (d: string) => broken(db().update(enrolment).set({ divisionId: d }).where(eq(enrolment.id, e.id)));
     expect(await set((await newDivision({ grade: "GRADE-8" })).id)).toBe("enrolment_division_fk");
     expect(await set((await newDivision({ institutionId: RZG, grade: "KG-1" })).id)).toBe("enrolment_division_fk");
-    expect(await set((await newDivision({ yearId: PREV_YEAR })).id)).toBe("enrolment_division_fk");
+    expect(await set((await newDivision({ yearId: OLD_YEAR })).id)).toBe("enrolment_division_fk");
     expect(await set((await newDivision()).id)).toBe("");
   });
 });
@@ -465,7 +464,7 @@ describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
     const d = await newDivision({ capacity: 2 });
     await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id, b.id] });
     const s = await divisionScreen(coordinatorOf(RLC), { gradeId: d.gradeId, divisionId: d.id });
-    expect(s.year?.id).toBe(YEAR);
+    expect(s.years).toEqual(["2027-2028"]);
     expect(s.divisions.find((x) => x.id === d.id)).toMatchObject({ allocated: 2, capacity: 2, teacher: null });
     expect(s.queue.map((q) => q.id)).toContain(c.id);
     expect(s.queue.map((q) => q.id)).not.toContain(a.id);
@@ -524,7 +523,7 @@ describe("allocationQueue (owner, 23 Nov 2026): every grade's waiting students o
     await allocateDivision(COORD, { divisionId: d.id, enrolment: [placed.id] });
 
     const q = await allocationQueue(coordinatorOf(RLC));
-    expect(q.year?.id).toBe(YEAR);
+    expect(q.years).toEqual(["2027-2028"]);
     const ids = q.rows.map((r) => r.id);
     expect(ids).toContain(waiting.id);
     expect(ids).not.toContain(placed.id); // Enrolled now

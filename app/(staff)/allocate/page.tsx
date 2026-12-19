@@ -24,7 +24,7 @@ import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
 import { authorize, may } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
-import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
+import { formatAdmissionType, formatGrade, formatSeats, formatYears, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 
@@ -42,7 +42,7 @@ export default async function AllocatePage({
   if (!may(user, "enrolment.allocate")) notFound();
   const sp = await searchParams;
   const { allocated } = sp;
-  const [{ institutions, year, rows: queue }, done] = await Promise.all([
+  const [{ institutions, years, rows: queue }, done] = await Promise.all([
     allocationQueue(user),
     typeof allocated === "string" ? allocatedStudent(user, allocated) : null,
   ]);
@@ -82,7 +82,7 @@ export default async function AllocatePage({
       <PageHeader
         title="Allocation"
         count={rows.length}
-        meta={year && <MetaList>{formatYear(year.label, { ay: true })}</MetaList>}
+        meta={years.length > 0 && <MetaList>{formatYears(years, { ay: true })}</MetaList>}
       />
       <ReloadOnChange>
         <FilterBar

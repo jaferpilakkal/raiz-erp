@@ -259,9 +259,9 @@ client's.
 - [ ] Dry run — owner, in a new PowerShell window in the repository, on `main`, with `DATABASE_URL` and `SUPABASE_URL`
       typed as in B10 (the secret key is not needed):
       ```powershell
-      pnpm exec tsx scripts/ops/import-payments.ts --file <the filled csv> --by <the super admin's email> --confirm ajuktuguejaucjmuqvfw
+      pnpm exec tsx scripts/ops/import-payments.ts --file <the filled csv> --year 2027-2028 --by <the super admin's email> --confirm ajuktuguejaucjmuqvfw
       ```
-      It writes nothing. Any fault is listed by line with "nothing was written" (an unknown admission number, no
+      `--year` is the year's name; each payment goes into that year of its own student's institution. It writes nothing. Any fault is listed by line with "nothing was written" (an unknown admission number, no
       2027–2028 enrolment, a plan not yet approved, a receipt number repeated or already in the system, a bad date
       or mode, an amount over the student's balance); the client's office corrects the file and the owner runs it
       again until it ends "Nothing changed. Check the report against the sheet…".

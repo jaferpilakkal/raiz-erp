@@ -36,7 +36,7 @@ import { pgError } from "@/lib/workflows/form";
 import { saveAcademicYears, saveGrades, saveInstitution, savePrograms } from "@/lib/workflows/masters";
 import { setSiblingVerdict } from "@/lib/workflows/review";
 import { activityLog } from "@/lib/db/review";
-import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OLD_YEAR, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
 
 // Storage in memory: CI's check job has no Storage key; the real private buckets are exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -369,7 +369,13 @@ describe("masters changes reach the letters that print them, and only those (the
     const [y] = await db().select().from(academicYear).where(eq(academicYear.id, YEAR));
     expect([y.label, y.startDate, y.endDate]).toEqual(["2027-2028", "2027-04-01", "2028-03-31"]);
     const dates = (start: string, end: string) =>
-      saveAcademicYears(ADMIN, { label: { [YEAR]: y.label }, startDate: { [YEAR]: start }, endDate: { [YEAR]: end } });
+      saveAcademicYears(ADMIN, {
+        institutionId: RLC,
+        label: { [YEAR]: y.label },
+        startDate: { [YEAR]: start },
+        endDate: { [YEAR]: end },
+        open: { [YEAR]: "on" },
+      });
     const before = [await count(lcLetter), await count(globalLetter)];
     try {
       expect(await dates("2027-09-01", "2028-06-30")).toEqual({ ok: true }); // the dates before M10's migration
@@ -391,9 +397,11 @@ describe("masters changes reach the letters that print them, and only those (the
       savePrograms(ADMIN, { name: { [JUNIOR]: name }, runBy: { [JUNIOR]: [RLC] } });
     const relabel = (label: string) =>
       saveAcademicYears(ADMIN, {
+        institutionId: RLC,
         label: { [YEAR]: label },
         startDate: { [YEAR]: y.startDate },
         endDate: { [YEAR]: y.endDate },
+        open: { [YEAR]: "on" },
       });
 
     const [lc, global] = [await count(lcLetter), await count(globalLetter)];
@@ -404,7 +412,8 @@ describe("masters changes reach the letters that print them, and only those (the
       expect(await count(lcLetter)).toBe(lc + 2);
       expect(await count(globalLetter)).toBe(global); // another institution, program and grade
       expect(await relabel("2027-2029")).toEqual({ ok: true });
-      expect(snap((await letters(globalLetter)).at(-1)!).title).toBe("ADMISSION FORM 2027-2029");
+      expect(snap((await letters(lcLetter)).at(-1)!).title).toBe("ADMISSION FORM 2027-2029");
+      expect(await count(globalLetter)).toBe(global); // its own institution's year kept its name (A7)
     } finally {
       await renameGrade("GRADE-7");
       await renameProgram(progName);
@@ -592,7 +601,6 @@ describe("review fixes (code review, 17 Nov)", () => {
 describe("Codex round 1 on #10", () => {
   it("a re-registration that changes printed person details gives the pupil's earlier letters a new version too", async () => {
     // a pupil with last year's enrolment and its letter (made directly: approval only writes the current year)
-    const PREV = "33333333-3333-4333-8333-333333333332";
     const [s] = await db()
       .insert(student)
       .values({
@@ -608,13 +616,19 @@ describe("Codex round 1 on #10", () => {
     const { e, planId } = await withActor(OFFICER, "test", async (tx) => {
       const [p] = await tx
         .insert(feePlan)
-        .values({ institutionId: RLC, academicYearId: PREV, gradeId: g6, admissionType: "new", frozenAt: new Date() })
+        .values({
+          institutionId: RLC,
+          academicYearId: OLD_YEAR,
+          gradeId: g6,
+          admissionType: "new",
+          frozenAt: new Date(),
+        })
         .returning();
       const [e] = await tx
         .insert(enrolment)
         .values({
           studentId: s.id,
-          academicYearId: PREV,
+          academicYearId: OLD_YEAR,
           institutionId: RLC,
           programId: JUNIOR,
           gradeId: g6,

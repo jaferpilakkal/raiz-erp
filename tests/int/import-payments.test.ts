@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { aisha } from "@/tests/factories";
 import { db } from "@/lib/db/client";
 import { changeLog, discount, enrolment, feePlan, feePlanLine, payment, termEntry } from "@/lib/db/schema";
@@ -17,7 +17,7 @@ import { cancelReceipt } from "@/lib/workflows/collection/money";
 import { type ImportRow } from "@/lib/workflows/collection/import-csv";
 import { main as importMain } from "@/scripts/ops/import-payments";
 import { countTestData, wipeIn } from "@/scripts/ops/wipe-test-data";
-import { gradeId, JUNIOR, RLC, YEAR } from "./forms";
+import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, yearOf } from "./forms";
 import { assertMoneyHeld } from "./money";
 
 // M16 task 2: the go-live carry-over on fictional pupils with Aisha's plan (Terms 3,317 · 3,622 · 2,716 = 9,655).
@@ -30,14 +30,14 @@ const students: string[] = [];
 const no = (label: string) => `${TAG.toUpperCase()}-${label}`;
 const rcpt = (n: number) => `${TAG}-T${n}`; // a sheet's own numbers: free text, unique
 
-async function pupil(label: string, frozen = true) {
+async function pupil(label: string, frozen = true, inst = RLC) {
   const plan = computeFeePlan(aisha);
-  const g7 = await gradeId("GRADE-7");
+  const g7 = await gradeId(inst === RLC ? "GRADE-7" : "KG-1");
   const [fp] = await db()
     .insert(feePlan)
     .values({
-      institutionId: RLC,
-      academicYearId: YEAR,
+      institutionId: inst,
+      academicYearId: yearOf(inst),
       gradeId: g7,
       admissionType: "re_registration",
       frozenAt: frozen ? new Date() : null,
@@ -75,7 +75,7 @@ async function pupil(label: string, frozen = true) {
       values (${no(label)}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
-    select s.id, ${YEAR}, ${RLC}, ${JUNIOR}, ${g7}, 're_registration', '2027-04-01', ${fp!.id},
+    select s.id, ${yearOf(inst)}, ${inst}, ${inst === RLC ? JUNIOR : BUDS}, ${g7}, 're_registration', '2027-04-01', ${fp!.id},
       'approved'::enrolment_status from s returning id, student_id as sid`);
   made.push(r!.id);
   students.push(r!.sid);
@@ -94,7 +94,8 @@ const row = (label: string, n: number, amount: string, over: Partial<ImportRow> 
   note: "",
   ...over,
 });
-const run = (rows: ImportRow[], apply: boolean) => importPayments(rows, ADMIN_ID, { apply, today: TODAY, now: NOW });
+const run = (rows: ImportRow[], apply: boolean, year = "2027-2028") =>
+  importPayments(rows, ADMIN_ID, { year, apply, today: TODAY, now: NOW });
 const mine = () =>
   db()
     .select()
@@ -126,11 +127,6 @@ const receiptDocs = async () =>
     )
   )[0]!.n;
 
-beforeAll(async () => {
-  const [y] = await db().execute<{ label: string }>(sql`select label from academic_year where id = ${YEAR}`);
-  expect(y!.label).toBe("2027-2028"); // the year the script carries into
-}, 60_000);
-
 afterAll(async () => {
   if (!made.length) return;
   const ids = sql`(${sql.join(
@@ -148,6 +144,25 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from discount where fee_plan_id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
+  });
+});
+
+describe("importPayments: the year is each child's own institution's (ADR-048)", () => {
+  it("one file with children of both institutions goes into each one's own year of that name", async () => {
+    const [lc, global] = [await pupil("BOTH-LC"), await pupil("BOTH-RZG", true, RZG)];
+    const rows = [row("BOTH-LC", 301, "100"), row("BOTH-RZG", 302, "200")];
+    const r = await run(rows, true);
+    expect(r.ok && r.report.institutions.map((i) => i.name).sort()).toEqual(["Raiz Global", "Raiz Learning Centre"]);
+    const at = async (id: string) =>
+      (await mine()).filter((p) => p.enrolmentId === id).map((p) => [p.institutionId, p.academicYearId, p.amount]);
+    expect(await at(lc)).toEqual([[RLC, YEAR, 100]]);
+    expect(await at(global)).toEqual([[RZG, yearOf(RZG), 200]]);
+  });
+
+  it("another year's name finds no enrolment, and writes nothing", async () => {
+    await pupil("OTHER-YEAR");
+    const r = await run([row("OTHER-YEAR", 303, "100")], true, "2026-2027");
+    expect(!r.ok && r.refusals.map((x) => x.message).join()).toMatch(/has no 2026-2027 enrolment/);
   });
 });
 
@@ -484,7 +499,8 @@ describe("the script", () => {
     return p;
   };
   const out: string[] = [];
-  const go = (args: string[]) => importMain([...args, "--by", "admin@raiz.test"], (s) => out.push(s));
+  const go = (args: string[]) =>
+    importMain([...args, "--year", "2027-2028", "--by", "admin@raiz.test"], (s) => out.push(s));
 
   it("a dry run prints the report and writes nothing; --apply with the wrong count refuses; the right count writes", async () => {
     const s = await pupil("S");
@@ -511,9 +527,10 @@ describe("the script", () => {
     out.length = 0;
     await expect(go(["--file", p, "--apply", "2"])).rejects.toThrow(/2 refusals: nothing was written/);
     expect(out.filter((l) => l.startsWith("Line "))).toHaveLength(2);
-    await expect(importMain(["--file", p, "--by", "nobody@raiz.test"], () => {})).rejects.toThrow(
-      /not an active super admin/,
-    );
+    await expect(importMain(["--file", p, "--by", "admin@raiz.test"], () => {})).rejects.toThrow(/Missing --year/);
+    await expect(
+      importMain(["--file", p, "--year", "2027-2028", "--by", "nobody@raiz.test"], () => {}),
+    ).rejects.toThrow(/not an active super admin/);
   });
 });
 

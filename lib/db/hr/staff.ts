@@ -176,7 +176,7 @@ export async function loginOf(userId: string | null) {
 /** Everything on one person's page (H3); null for an unknown id or a bare name. */
 export async function staffRecord(id: string) {
   const [row] = await db()
-    .select({ member: staffMember, institutionName: institution.name })
+    .select({ member: staffMember, institutionName: institution.name, institutionTone: institution.tone })
     .from(staffMember)
     .innerJoin(institution, eq(institution.id, staffMember.institutionId))
     .where(and(eq(staffMember.id, id), isNotNull(staffMember.joinedOn)));

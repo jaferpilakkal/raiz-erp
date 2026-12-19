@@ -13,9 +13,9 @@ import { refreshDocuments } from "@/lib/documents/refresh";
 import { activityLog } from "@/lib/db/review";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
-import { savePrograms } from "@/lib/workflows/masters";
+import { saveAreas, savePrograms } from "@/lib/workflows/masters";
 import { saveStudentPhoto } from "@/lib/workflows/students";
-import { fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { areaId, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
 
 // Storage in memory: CI's check job has no Storage key; the real private bucket is exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -185,6 +185,23 @@ describe("a printed change is a new card version; old versions are kept (ADR-008
       expect(ot[0]).toEqual(ot1);
     } finally {
       await rename("GRADE-7");
+    }
+  });
+
+  it("an area renamed at one institution leaves the other's cards, though the child now lives in it (Codex on #290)", async () => {
+    const a = await approvedEnrolment();
+    const d = await newDivision();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id] });
+    const theirs = await areaId("Baniyas", RZG);
+    await withActor(ADMIN, "test", (tx) =>
+      tx.update(student).set({ areaId: theirs }).where(eq(student.id, a.studentId)),
+    );
+    const rename = (name: string) => saveAreas(ADMIN, { institutionId: RZG, name: { [theirs]: name } });
+    try {
+      expect(await rename("Baniyas Example")).toEqual({ ok: true });
+      expect((await versions(a.id, "ot_card")).length).toBe(1);
+    } finally {
+      await rename("Baniyas");
     }
   });
 

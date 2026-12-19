@@ -372,7 +372,7 @@ export async function saveAreas(actorId: string, input: AreasInput): Promise<Mas
       return fail("area_mismatch", "An area belongs to another institution.");
     const renamed = areas.filter((a) => changed(a, { name: name[a.id] })).map((a) => a.id);
     for (const id of renamed) await tx.update(area).set({ name: name[id] }).where(eq(area.id, id));
-    if (renamed.length) await refreshDocumentsIn(tx, inScope.areas(renamed));
+    if (renamed.length) await refreshDocumentsIn(tx, inScope.areas(renamed, institutionId));
     return ok;
   });
 }

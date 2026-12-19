@@ -181,7 +181,7 @@ export async function numberConflict(
 }
 
 /**
- * Sibling search across all institutions (requirements §2): name, admission number, grade, institution and active,
+ * Sibling search across all institutions (requirements §2): name, admission number, grade, institution (with its colour) and active,
  * nothing else (data-model §8). Grade and institution come from the student's latest enrolment.
  */
 export async function searchSiblings(q: string) {
@@ -204,6 +204,7 @@ export async function searchSiblings(q: string) {
       admissionNo: student.admissionNo,
       gradeName: grade.name,
       institutionName: institution.name,
+      institutionTone: institution.tone,
       active: sql<boolean>`${student.status} = 'active'`,
     })
     .from(student)

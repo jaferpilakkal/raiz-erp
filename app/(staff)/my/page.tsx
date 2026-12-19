@@ -39,7 +39,7 @@ export default async function MyPage() {
         title="My page"
         meta={
           <MetaList>
-            {r && <InstitutionName name={r.institutionName} />}
+            {r && <InstitutionName name={r.institutionName} tone={r.institutionTone} />}
             {user.fullName}
             {roleText(user)}
           </MetaList>

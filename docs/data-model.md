@@ -390,7 +390,7 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
   photo stays at `applications/<id>/…` (nothing needs it moved). Since 20 Nov 2026 the form's photo is named the same
   way, `applications/<id>/photo-<12 hex>.jpg` (`photoPathFor`, the public form and screen 5 alike), so a replacement
   is a new object and the audit shows the change; forms from before keep `photo.jpg`.
-- The sibling search endpoint returns only name, grade, institution, admission number and active flag.
+- The sibling search endpoint returns only name, grade, institution (with its colour), admission number and active flag.
 - The "Possible duplicate" flag (M3) compares name + date of birth against every form this year in **any**
   institution, so an officer can learn that a same-name, same-birthday form exists somewhere they cannot open. This
   is less than the sibling search already discloses, and catching one child applied to both institutions is the

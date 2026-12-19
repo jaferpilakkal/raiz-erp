@@ -386,15 +386,17 @@ describe("status moves (UPDATE … WHERE status = expected)", () => {
 });
 
 describe("sibling search across all institutions, minimal fields (data-model §8)", () => {
-  it("finds a pupil by name or admission number and returns exactly the five fields", async () => {
+  it("finds a pupil by name or admission number and returns exactly the five fields, the institution with its colour", async () => {
     const hits = await searchSiblings("omar rah");
     const omar = hits.find((h) => h.admissionNo === OMAR)!;
-    expect(Object.keys(omar).sort()).toEqual(["active", "admissionNo", "fullName", "gradeName", "institutionName"]);
+    const shown = ["active", "admissionNo", "fullName", "gradeName", "institutionName", "institutionTone"];
+    expect(Object.keys(omar).sort()).toEqual(shown);
     expect(omar).toEqual({
       fullName: "Omar Rahman",
       admissionNo: OMAR,
       gradeName: "GRADE-9",
       institutionName: "Raiz Learning Centre",
+      institutionTone: "purple",
       active: true,
     });
     expect(await searchSiblings(LEO.toLowerCase())).toEqual([expect.objectContaining({ active: false })]);

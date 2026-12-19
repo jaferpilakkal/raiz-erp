@@ -186,9 +186,12 @@ types, tuition and transport prices move to their own institution's; 2026–2027
 - [ ] **2.3 Every list and the dashboard use it** (A8; DR-08). Files: `lib/db/dashboard.ts`, `lib/db/students.ts`, `lib/db/divisions.ts`,
   `lib/db/collection.ts`, `lib/actions/divisions.ts`, `app/(staff)/students/page.tsx`, `app/(staff)/fee-collection/page.tsx`,
   `app/(staff)/masters/fees/page.tsx`, `app/api/students/export/route.ts`, `app/api/fee-collection/export/route.ts`. Test:
-  `tests/int/dashboard.test.ts`, in January 2028 with 2028–2029 open, Pending now still counts 2027–2028; `tests/e2e/filters.spec.ts`.
-- [ ] **2.4 Submissions shows waiting forms of every year** (A8; DR-08). Files: `lib/db/applications.ts`. Test:
-  `tests/int/review.test.ts`, forms of two years in one list.
+  `tests/int/dashboard.test.ts`, in January 2028 with 2028–2029 open, Pending now still counts 2027–2028; a person with roles at both
+  institutions, whose current years differ, sees each institution's own year on the dashboard and in every list;
+  `tests/e2e/filters.spec.ts`.
+- [ ] **2.4 Submissions shows waiting forms of every year** (A8; DR-08), and its tabs count what they list; the dashboard's counts keep
+  to the current year. Files: `lib/db/applications.ts`, `app/(staff)/submissions/page.tsx`. Test: `tests/int/review.test.ts`, forms of
+  two years in one list and in its tabs' counts, and not in the dashboard's.
 - [ ] **2.5 The parent form offers the years ticked open** (A8; DR-08). With two open it asks School year; with none it says the form is
   closed. Files: `app/(public)/apply/page.tsx`, `components/AdmissionForm.tsx`, `lib/validators/application.ts`,
   `lib/workflows/applications.ts`. Test: `tests/int/applications.test.ts`, a closed year refused on the server;

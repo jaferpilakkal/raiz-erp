@@ -53,7 +53,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   wait, what the clearing deletes, "every screen matches") and task 10.7 lacked four files. The owner: "Approve with corrections" (Q34 A).
   Corrected in `b67654c`; then out of draft, the last `@codex review` and `approved`.
 - **Codex on `b67654c`**, one P2: decision 2 allowed a year 15 months at most, which A2 ("any first and last day") does not say.
-  The month fields are wider now: 31 months, and only a longer year, a typing slip, is refused.
+  The month fields are wider now: 31 months, and only a longer year, a typing slip, is refused (`fc6611b`).
+- **Codex on `fc6611b`**, two P2s, both a missing test: a person at both institutions whose current years differ (task 2.3), and the
+  Submissions tabs' counts (task 2.4). Both added. The owner's yes covered one last read, so another is asked for only with theirs (§10).
 
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
 - **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match

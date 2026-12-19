@@ -12,6 +12,7 @@ import {
   feeChangeNote,
   feePlan,
   grade,
+  guardian,
   student,
 } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
@@ -150,8 +151,19 @@ export function fixtures(tag: string) {
     if (students.length) await db().delete(enrolment).where(inArray(enrolment.studentId, students));
     if (forms.length)
       await db().update(application).set({ siblingStudentId: null }).where(inArray(application.id, forms));
-    if (forms.length) await db().delete(student).where(inArray(student.createdFromApplicationId, forms));
-    if (students.length) await db().delete(student).where(inArray(student.id, students));
+    // guardians first: nothing goes along with a student (migration s1_guards)
+    const pupils = [
+      ...(forms.length ? [inArray(student.createdFromApplicationId, forms)] : []),
+      ...(students.length ? [inArray(student.id, students)] : []),
+    ];
+    const theirs = db()
+      .select({ id: student.id })
+      .from(student)
+      .where(or(...pupils));
+    await db().delete(guardian).where(inArray(guardian.studentId, theirs));
+    await db()
+      .delete(student)
+      .where(or(...pupils));
     if (forms.length) await db().delete(application).where(inArray(application.id, forms));
     if (plans.length) await db().delete(feePlan).where(inArray(feePlan.id, plans));
   }

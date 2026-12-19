@@ -145,6 +145,9 @@ export async function cleanBooks(ids: string[]) {
       "day_close",
       "month_close",
       "books",
+      "hr_setting",
+      "holiday",
+      "hr_list_item",
       "book_account",
     ])
       // prettier-ignore

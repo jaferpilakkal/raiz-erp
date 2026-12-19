@@ -543,6 +543,23 @@ describe("email_send in the database", () => {
     const [r] = await rowsOf("applicationId", id);
     const values = { kind: "form_received", toAddress: PARENT, status: "sent" } as const;
     expect(await broken(db().insert(emailSend).values(values))).toBe("email_send_subject");
+    // each kind names what it is about and nothing else (DR-72)
+    for (const other of [
+      { applicationId: id, institutionId: RLC },
+      { applicationId: id, enrolmentId: made[0] },
+      { kind: "fee_reminder", applicationId: id },
+      { kind: "approved", applicationId: id },
+      { kind: "staff_expiry", enrolmentId: made[0] },
+      { kind: "salary_slip", institutionId: RLC },
+    ] as const)
+      expect(
+        await broken(
+          db()
+            .insert(emailSend)
+            .values({ ...values, ...other }),
+        ),
+        JSON.stringify(other),
+      ).toBe("email_send_subject");
     expect(
       await broken(
         db()

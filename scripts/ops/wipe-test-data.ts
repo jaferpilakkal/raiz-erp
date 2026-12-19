@@ -28,6 +28,7 @@ import {
   enrolment,
   feeChangeNote,
   feePlan,
+  guardian,
   hrStart,
   monthClose,
   numberCounter,
@@ -192,8 +193,9 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
   await tx.delete(enrolment).where(sql`true`);
+  await tx.delete(guardian).where(sql`true`);
   // One statement: a student names the form that made it and a form its sibling student, and these foreign keys
-  // (NO ACTION) are checked at the statement's end, when both are gone. Guardians cascade.
+  // (NO ACTION) are checked at the statement's end, when both are gone.
   await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
   await tx.delete(feePlan).where(sql`true`); // lines and discounts cascade
   // the staff records: the logins, the class teachers' bare names and HR's lists stay, as the other masters

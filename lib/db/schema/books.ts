@@ -58,7 +58,7 @@ export const bookAccountType = pgEnum("book_account_type", [
 
 /**
  * The accounts list (remaining-portals §2.3). Raiz's own accounts are made with the institution (trigger) and found by
- * `key`, so a new name never breaks a posting; the rest are added in Setup. One already used is switched off, not deleted.
+ * `key`, so a new name never breaks a posting; the rest are added in Setup. One is switched off, never deleted (trigger).
  */
 export const bookAccount = pgTable(
   "book_account",
@@ -66,7 +66,7 @@ export const bookAccount = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     institutionId: uuid("institution_id")
       .notNull()
-      .references(() => institution.id, { onDelete: "cascade" }),
+      .references(() => institution.id),
     type: bookAccountType("type").notNull(),
     key: text("key"),
     name: text("name").notNull(),

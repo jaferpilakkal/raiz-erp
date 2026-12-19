@@ -1,4 +1,12 @@
-_Last updated: 19 Dec 2026, 15:15 UAE (cloud run `cloud-20261219T1036Z`, branch `claude/data-relations-audit`, docs only): Codex's one point on `d595bbb` (P2: which year a page opens on when an institution's years leave a gap) settled in the audit §10.4 item 15: the next year, and with none after it the last one; its next review's two points also fixed (the Year-end drawing's settled admission-number question removed; AGENTS.md's money rule says the books and payroll keep fils, as CLAUDE.md does). PR #284 then merges by itself. **Next (Next 00):** the plan of stage 1._
+_Last updated: 19 Dec 2026, 18:15 UAE (the owner's session, lease `owner-20261219T1318Z`, branch `claude/s1-guards`): **stage 1's PR 1 is built** (the database protects its records: tasks 1.1 to 1.6, migration `20261219133512_s1_guards`, no screen changes). The plan ([PR 285](https://github.com/jaferpilakkal/raiz-erp/pull/285)) had one more point from Codex, fixed: a year may have any length (A2), not 15 months at most. **Next:** both merge, `db-push` of the migration, the live check; then the owner clears the test data, and PR 2._
+
+_Earlier: 19 Dec 2026, 17:30 UAE (the owner's session, lease `owner-20261219T1318Z`, branch `claude/stage-1-plan`, docs only): **the owner approved stage 1's plan (Q34)**, word for word "Approve with corrections", after this session had checked it against the agreed list: 28 of 28 lines and 46 of 46 items have a task, none of the 83 tasks goes against a line. Three sentences corrected: what may wait if the days run short (task 12.5 may not), what the clearing deletes (Accounts' start, opening balances, directors and suppliers and HR's start too), and which two places still differ from their drawing after the stage; task 10.7 names its other four files. **Next:** [PR 285](https://github.com/jaferpilakkal/raiz-erp/pull/285) merges, then PR 1 of the plan on `claude/s1-guards`; before PR 2 the owner clears the test data with an agent beside them._
+
+_Earlier: 19 Dec 2026, 16:45 UAE (the plan session the owner's session started, lease `owner-20261219T1154Z`, branch `claude/stage-1-plan`, docs only): **stage 1's plan waits for the owner's yes (Q34)**, `docs/plans/stage-1.md`, [PR 285](https://github.com/jaferpilakkal/raiz-erp/pull/285): sixteen small PRs into `main` in order, 83 tasks, each with its line or DR, its files and its test; what happens to the test data per PR; the date. Counted by script both ways: 28 lines and 46 items, no misses. It takes the place of the cloud run's plan on the same branch (written at the same time; what it had better is taken in); Codex's three points on that one are covered here, and its three on this one are fixed; after three rounds it was not asked again (§10), so the last fix is unread by it. On the yes: out of draft, one last `@codex review`, `approved`. With the yes goes one more: clearing production's test data once, before PR 2. Nothing is built before it._
+
+_Earlier: 19 Dec 2026, 16:00 UAE (cloud run `cloud-20261219T1036Z`, branch `claude/stage-1-plan`, docs only): **PR #284 merged** (`ad5306c`, 15:13 UAE; the drawings, with Codex's last three points fixed by this run; smoke test green; no migration, no live check needed). **Stage 1's plan is written**, `docs/plans/stage-1.md`, PR #285 (draft, CI green): 22 tasks, every one of the 46 findings and 29 agreed lines with a task; it waits for the owner's yes (Q34). **Stop (§11): three Codex rounds on #285**, each with one finding, the first two fixed; the third (P2, `9126c43`: tasks 0 and 21 are process steps with no line or finding, so the two-way count is not exact; the easy fix is to move them out of the task list) is left for the owner with Q34. Nothing is built. WhatsApp window closed (the owner's last message 11 Dec 18:29 UAE): Q34 and the stop not sent._
+
+_Earlier: 19 Dec 2026, 15:15 UAE (cloud run `cloud-20261219T1036Z`, branch `claude/data-relations-audit`, docs only): Codex's one point on `d595bbb` (P2: which year a page opens on when an institution's years leave a gap) settled in the audit §10.4 item 15: the next year, and with none after it the last one; its next review's two points also fixed (the Year-end drawing's settled admission-number question removed; AGENTS.md's money rule says the books and payroll keep fils, as CLAUDE.md does). PR #284 then merges by itself. **Next (Next 00):** the plan of stage 1._
 
 _Earlier: 19 Dec 2026, 14:23 UAE (the owner's session, lease `owner-20261219T1022Z`, branch `claude/data-relations-audit`, docs only): **the owner approved all eight drawings** (Accounts v1.2, HR v1.2, Admission v1.1, Fee v0.5, Teachers, Transportation, Parents and Year end v1.1). PR #284 merges them. **Next (Next 00):** the plan of stage 1, `docs/plans/stage-1.md`, in a fresh session; nothing is built before the owner has approved it. Codex's last point taken in: the person-paid example of Record an expense has the Total with VAT box too (line E1)._
 
@@ -700,6 +708,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261219T1036Z`** (19 Dec 15:30 UAE): took the lease (the owner's had been released); fixed Codex's three points on #284, which merged as `ad5306c`; wrote stage 1's plan on `claude/stage-1-plan` (its PR, no `approved` label: Q34). Stopped at 16:00 UAE: three Codex rounds on #285 (its third point open, see the top line). **Next**: the third point is settled (the plan now in #285 has no task without a line or an item). A runner sends Q34 once the WhatsApp window is open; on the owner's yes, `approved` on #285 (out of draft), then PR 1 of the plan on `claude/s1-guards`, into `main` (no branch `stage-1`).
 - **PC run `pc-20261216T0613Z`** (16 Dec 10:13 UAE): took the lease (`pc-20261216T0513Z`'s had lapsed at 09:26 UAE). The HR dashboard timed out (504 after 5 minutes); the HR live check stays pending. No WhatsApp reply, window closed. No `db-push` owed. The main checkout is still on `claude/accounts-practice-setup`, so it was not fast-forwarded.
 - **PC run `pc-20261216T0513Z`** (16 Dec 09:13 UAE): took the lease (`cloud-20261216T0436Z`'s had lapsed at 08:38 UAE). The HR dashboard answered 500, then 504 after a reload; the HR live check stays pending. No WhatsApp reply, window closed. No `db-push` owed. The main checkout is still on `claude/accounts-practice-setup`, so it was not fast-forwarded.
 - **Cloud run `cloud-20261216T0436Z`** (16 Dec 08:36 UAE): took the lease (`pc-20261216T0413Z`'s had lapsed at 08:24 UAE). Records only: live site unchanged as far as the cloud can see, no reply, no `db-push` owed.
@@ -1153,8 +1162,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## Next
 00. **Stage 1 of the audit's work order** (the owner approved the drawings on 19 Dec 2026): the built portals put right
    before real data goes in, and before Teachers starts. What it holds: `docs/audits/data-relations-2026-12.md` §11, Stage 1; what
-   was agreed and where it is drawn: `docs/audits/agreed-2026-12.md`. First its plan, `docs/plans/stage-1.md`: every task names
-   its line (A1, E5 …) or DR number and its test, and the count is made both ways before the owner sees it.
+   was agreed and where it is drawn: `docs/audits/agreed-2026-12.md`. Its plan, `docs/plans/stage-1.md`,
+   approved by the owner on 19 Dec 2026 (Q34): sixteen PRs into `main`, one after the other. **PR 1 is built** (`claude/s1-guards`);
+   then its `db-push` and live check; before PR 2 the owner clears the test data with an agent beside them.
 0. **The owner's changes of 8 Dec 2026**: `docs/plans/changes-8dec.md`, six PRs in order: 1 lists (Excel and PDF
    exports, the Month picker, the call list; **done**, #173), 2 money (paying ahead asks, the accountant refunds, refund requests; one
    migration; **done**, #174), 3 divisions, cards and activity (**done**, #175), 4 today's collection (**done**, #176), 5 every email (replaces M15; one migration; merged as `fad804c`, #177, migration applied, live check passed; Q32 B and Q33 merged as `6425c5a`, #179, live check passed), 6
@@ -1212,6 +1222,16 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+**Q34: answered** (the owner, 19 Dec 2026 ~17:17 UAE, in the app, word for word: "Approve with corrections", to "Approve the stage 1 plan
+with the three corrections, test-data clearing included?"): A, with the three corrections now in the plan. The clearing is run by the
+owner, in their own terminal, after PR 1 and before PR 2. The question was: Stage 1's plan,
+`docs/plans/stage-1.md`: sixteen small PRs into `main`, one after the other: the data's shape first (years, months, programs and areas,
+staff), then documents, numbers and fees, then HR's screens and logins, then Accounts' Add menu and VAT; thirteen small gaps
+decided in it for you to overrule. The yes also covers clearing the test data on the live site once, before PR 2, and the rows of
+test data the plan names under each PR.
+A) Approve it as written, the clearing included (recommended: every line and item has a task, and these changes are cheapest now).
+B) Change something first (say what).
+
 **Q33: settled** (the owner, 10 Dec 2026 ~03:55 UAE, in the chat of cloud session `cloud-20261209T2340Z`, word for
 word: "Q33. Required email id is better and mothers"): every mail to the family goes to the form's required Email ID
 (the student's own after approval) and the mother's Email ID, never the father's (requirements P2.8). Built on

@@ -18,6 +18,58 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).
+- **Plan**: the plan's own tasks; no screen changes.
+- **Branch**: `claude/s1-guards`, from the approved plan's branch.
+- **Built**: migration `20261219133512_s1_guards`. Twelve more tables refuse TRUNCATE. The yearly purge's switch no longer opens the
+  copies of a form that is still there, so the purge deletes the mails' copies after the forms. The leftover roles go and two
+  CHECKs keep them out. No cascade from a student or an institution; an account is never deleted; eleven "who" columns of HR
+  without a foreign key. One main institution; every paper and mail names what its kind is about and nothing else; a row without
+  an `id` is logged under its key; the bell's reading is not logged.
+- **Found on the way**: the appraisal guard left out the three "who" columns only because deleting a login emptied them; it keeps
+  every column now. Six test clean-ups leaned on the cascades and delete the parts themselves.
+- **Tests**: each rule at the database, and each new check run once with the mistake it is there for.
+
+### Stage 1's plan, branch `claude/stage-1-plan` (19 Dec)
+- **Asked**: status Next 00 (the owner, 19 Dec 2026, on approving the drawings): the plan of stage 1, every task naming its
+  line or DR and its test, the count made both ways before the owner sees it; nothing built before the owner's yes.
+- **Plan**: written by cloud run `cloud-20261219T1036Z` from the audit's §8, §10.4, §11 and the agreed list, after #284
+  (the drawings, with Codex's last three points of 19 Dec fixed by the same run) merged as `ad5306c` at 15:13 UAE.
+  `docs/plans/stage-1.md`: 12 technical decisions, 7 small gaps decided for the owner to overrule, 22 tasks on a
+  long-lived branch `stage-1`; the count: 46 findings and 29 lines, each with a task, and every task with its lines.
+- **Branch**: `claude/stage-1-plan` from `main` at `ad5306c`. Asked as Q34 (the owner's yes on the plan).
+- **Review**: CI green on `c65d842`; Codex (P1): the go-live import finds its year by label alone, which two `2027-2028`
+  rows would break; task 1 now looks it up per student's institution, with a mixed-institution import test.
+  Its review of `f05c44b` (P2): task 3 lacked §10.4 item 15's fallback after the last year; added with its unit test.
+- **Stop (19 Dec, 16:00 UAE)**: Codex's review of `9126c43` (P2): tasks 0 and 21 have no line or finding, so the count is
+  not exact. Third round with a finding: §11 stops here; left for the owner with Q34.
+- **Two plans at once**: the owner's session had started a session for the same plan at about 15:00 UAE; it found the branch
+  free, and the cloud run pushed its plan at 15:20 UAE while that session was still reading. One plan is kept, on this
+  branch and in this PR ([PR 285](https://github.com/jaferpilakkal/raiz-erp/pull/285)): the session's, because the owner's
+  session asked for small PRs that each ship into `main`, the files of every task, the test data per PR and the date. Taken
+  over from the cloud run's plan: the roadmap entry, Q34 and Codex's P1 on the import (a file with children of both
+  institutions, task 2.7). Its P2s: the year after the last one is in task 2.2, and no task here is without a line or an item.
+- **The plan now**: 16 PRs, 83 tasks, 13 gaps and 14 technical decisions. The order: what changes the data's shape first. The
+  test data is cleared once before PR 2, with the owner's yes, so that no migration has to change a payment.
+- **The count, by script**: 43 lines = 28 here + 13 later + 2 already right; 82 items = 46 here + 33 later + 3 closed; every task
+  names a line or an item, its files (all exist) and its test. The script was tried on planted mistakes; a second reader then read every line and item against its tasks (eleven points corrected). The cloud run's "29
+  lines" is 28.
+- **Codex on this plan**: `340b3a3`, one P2: keeping the test payments would have paused the money guards; that option is out of
+  the plan and of Q34. `247782d`, one P1: task 1.3 emptied `user_profile.role` whole, which is what makes a super admin; it keeps
+  that value now, and the other "Test data" lines were checked against the code. `98b8ad3`, one P1: task 7.2 left out the runbook's
+  step that prefixes the sheets' receipt numbers; it names the runbook and ADR-027 now, and every PR updates the runbooks and ADRs
+  it changes. Three rounds, so no fourth was asked for (workflow §10): the owner decides.
+- **To `docs/deferred-items.md`**: a separate database login for the app; discount, VAT rate and mailbox per institution.
+- **The owner's check and yes (19 Dec, 17:17 UAE)**: the owner's session read the plan (`86a72e0`) against the agreed list, the audit, the
+  four drawings and the code: no line or item without a task, none against a line; three sentences around the tasks were wrong (what may
+  wait, what the clearing deletes, "every screen matches") and task 10.7 lacked four files. The owner: "Approve with corrections" (Q34 A).
+  Corrected in `b67654c`; then out of draft, the last `@codex review` and `approved`.
+- **Codex on `b67654c`**, one P2: decision 2 allowed a year 15 months at most, which A2 ("any first and last day") does not say.
+  The month fields are wider now: 31 months, and only a longer year, a typing slip, is refused (`fc6611b`).
+- **Codex on `fc6611b`**, two P2s, both a missing test: a person at both institutions whose current years differ (task 2.3), and the
+  Submissions tabs' counts (task 2.4). Both added. The owner's yes covered one last read, so another is asked for only with theirs (§10).
+
 ### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
 - **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match
   the result with the report, and give the finalized report.

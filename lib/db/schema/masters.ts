@@ -61,6 +61,9 @@ export const institution = pgTable(
     creditNoteStart: integer("credit_note_start").notNull().default(1),
   },
   (t) => [
+    uniqueIndex("institution_one_main")
+      .on(t.isMain)
+      .where(sql`${t.isMain}`),
     check("institution_admission_no_start_positive", sql`${t.admissionNoStart} >= 1`),
     check("institution_receipt_no_start_range", sql`${t.receiptNoStart} between 1 and 999999`),
     check("institution_credit_note_start_range", sql`${t.creditNoteStart} between 1 and 999999`),

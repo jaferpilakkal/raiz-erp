@@ -194,7 +194,7 @@ export const guardian = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     studentId: uuid("student_id")
       .notNull()
-      .references(() => student.id, { onDelete: "cascade" }),
+      .references(() => student.id),
     relation: guardianRelation("relation").notNull(),
     fullName: text("full_name").notNull(),
     profession: text("profession"),

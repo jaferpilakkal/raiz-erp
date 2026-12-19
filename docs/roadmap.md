@@ -362,6 +362,19 @@ every login belongs to a staff record; nobody sees a salary they may not see; th
 drawing's own month, kept every later task simple; pictures of every screen beside the drawing found what no test could (a
 jumbled form on one role's screen); a check must use the value that is saved, not the form's own field.
 
+## Stage 1 — The built portals put right before real data  (the audit's work order, stage 1; plan: `docs/plans/stage-1.md`, approved by the owner on 19 Dec 2026)
+**Objective.** Each institution keeps its own years, programs, grades, areas, number formats and documents (ADR-048); a
+staff member is one person with one employment at a time (ADR-049); money around the books' start and at the edges of
+Fee collection and HR lands where it belongs; Accounts' Add menu and VAT as v1.2 draws them; the database refuses what
+only the app refuses today.
+**Prerequisites.** The eight drawings approved by the owner on 19 Dec 2026 (#284); the audit
+`docs/audits/data-relations-2026-12.md` §8, §10, §11; the agreed list `docs/audits/agreed-2026-12.md`.
+**Scope.** Sixteen small PRs into `main`, one after the other (83 tasks). The 46 findings of the work order's stage 1 and the agreed lines A1, A2, A3, A5, A6, A7, A8, A11, B1, B2, B4,
+B5, C3, D1–D8, E1–E7.
+**Not in this stage.** Stages 2 to 6 of the work order; A4, A9, A10's student absences, A13, A14, B6 to B9, C1, C2, C4, C5.
+**Done means.** Every line and finding of the stage has its test passing and its screen compared with its drawing; the
+fee engine's goldens and October 2027's payroll unchanged; the migrations applied by `db-push` and the live check passed.
+
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its

@@ -9,6 +9,7 @@ import { db } from "@/lib/db/client";
 import { changeLog, institution, unlockEvent } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { saveInstitution, saveReceiptSettings } from "@/lib/workflows/masters";
+import { cleanBooks } from "./books";
 import { code, OFFICER, RLC, RZG } from "./forms";
 
 // The real server actions, with only the session stubbed: what a crafted request would reach.
@@ -81,8 +82,7 @@ afterAll(async () => {
     await tx.execute(sql`set local session_replication_role = replica`);
     await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlierUnlocks));
   });
-  if (made.length)
-    await withActor(ADMIN, "cleanup", (tx) => tx.delete(institution).where(inArray(institution.id, made)));
+  if (made.length) await cleanBooks(made);
 });
 
 describe("receipt settings on the institution record (F7)", () => {

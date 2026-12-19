@@ -1,13 +1,13 @@
 // Every mail the system writes (ADR-029; widened by the owner on 8 Dec 2026, plan changes-8dec PR 5). A mail goes out
 // after its step is saved, never inside that step's transaction; one message per address; every attempt is a row in
 // `email_send`. This file is the only writer of that table (guard test).
-import { inArray, sql } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { collectionList, type CollectionFilters } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
 import { enrolmentMail, formMail, hrMail, parentAddresses, requestMail, slipMail } from "@/lib/db/email";
-import { changeLog, document, emailSend } from "@/lib/db/schema";
+import { document, emailSend } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
@@ -287,19 +287,13 @@ export async function feeReminders(user: AuthUser, f: CollectionFilters, ids: st
 }
 
 /**
- * The mails of forms being purged (retention, requirements §6 Q10): the rows and their audit copies go with the
- * form, inside the purge's own transaction (the only one the two triggers let delete, migration `email_send`).
+ * The mails of forms being purged (retention, requirements §6 Q10): a rejected form's, inside the purge's own
+ * transaction, the only one the trigger lets delete them (migration s1_guards). Returns which, for their audit copies.
  */
 export async function purgeFormEmails(tx: Tx, applicationIds: string[]) {
   const gone = await tx
     .delete(emailSend)
     .where(inArray(emailSend.applicationId, applicationIds))
     .returning({ id: emailSend.id });
-  if (gone.length)
-    await tx.delete(changeLog).where(
-      sql`${changeLog.tableName} = 'email_send' and ${inArray(
-        changeLog.rowId,
-        gone.map((g) => g.id),
-      )}`,
-    );
+  return gone.map((g) => g.id);
 }

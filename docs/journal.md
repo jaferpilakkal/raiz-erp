@@ -84,6 +84,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   example lacked the total with VAT), fixed.
 - **Approved (19 Dec)**: the owner, on all eight drawings: "Approved." Versions and dates marked on the drawings, CLAUDE.md,
   the requirements and the blueprint; stage 1 set as Next 00 in the status.
+- **Review (19 Dec, cloud run `cloud-20261219T1036Z`)**: Codex's review of `d595bbb` had one point (P2: no year contains
+  today when an institution's years leave a gap); settled in §10.4 item 15: the next year opens, and with none after it
+  the last one.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole

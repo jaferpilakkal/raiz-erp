@@ -1154,8 +1154,10 @@ What the answers left for a builder to guess, settled here so the plan does not 
 15. **Which year a page opens on (DR-08, found by the closed check of 19 Dec 2026).** The current year is worked out from
     the dates, never stored. Submissions shows the forms still waiting of every year. The other lists and the dashboard
     keep the year picker the drawings show and open on the year that contains today; while that year has no children in
-    Raiz (January to March 2027, when 2026–2027 is still in the sheet) they open on the next one. Where both
-    institutions show together, the picker lists the years by name and takes each institution's own year of that name.
+    Raiz (January to March 2027, when 2026–2027 is still in the sheet) they open on the next one. On a day no year
+    contains (two years of one institution need not touch), they open on the next year, and with none after it on the
+    last one. Where both institutions show together, the picker lists the years by name and takes each institution's
+    own year of that name.
 
 ### 10.5 New questions, 18 Dec 2026
 

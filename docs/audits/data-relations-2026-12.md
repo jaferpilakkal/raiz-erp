@@ -628,7 +628,7 @@ from the start year's digits (`lib/fees/terms.ts:10-14, 76-81, 111-114`, repeate
 after money exists. *Goes wrong:* a year typed from 1 September gets April terms; two years with the same start year
 issue the same receipt numbers and the unique index refuses every payment; editing a year in use re-terms past payments.
 *Fix:* check start = 1 April and end = a year later less a day; no overlaps; no date edits once enrolments exist.
-**Q10.** Data migration: no. *Decided (18 Dec 2026):* this replaces the fix above (Q10): the dates are data, per institution, with no overlap inside one; months, terms, due dates and the receipt year come from them; a date change is allowed unless it moves a billed month that has a payment or a tick (§10.4).
+**Q10.** Data migration: no. *Decided (18 Dec 2026):* this replaces the fix above (Q10): the dates are data, per institution, with no overlap inside one; months, terms, due dates and the receipt year come from them; a date change is allowed unless it moves a billed month that has a payment or a tick (§10.4). Data migration: yes (terms' start dates and billed months get a place on the year; the fixed ten months of `lib/fees/terms.ts:17-20` go).
 
 **DR-23 · Receipt numbers are unique across both institutions, not per institution.** `payment_receipt_no_unique`
 (`lib/db/schema/collection.ts:93-95`); the import refuses a number the other institution used (`import.ts:78-107`).
@@ -666,7 +666,7 @@ refuses once started (`lib/workflows/hr/start.ts:19`) although `login.ts:47` tel
 in HR setup"; the trigger only checks a record with that login exists (`m18_start.sql:13`). *Goes wrong:* a super admin
 who is also an employee, or an orphan login, never gets a My page or slips; a login whose only record is a bare name
 passes as "has a record". *Fix:* a super-admin "link login to record" workflow; the trigger requires `joined_on is not
-null`. Data migration: trigger only. *Second pass:* `saveStaffAccess` checks only that a record exists, not the last day (`masters.ts:466`), and `endLeavers` skips records already inactive (`leaving.ts:84`), so a leaver given roles again in Masters keeps them. *Decided (18 Dec 2026):* a role needs a person with a current employment at either institution (Q21: nobody signs in who is employed by neither institution, the super admin aside); a login with no role passes and opens My page.
+null`. Data migration: trigger only. *Second pass:* `saveStaffAccess` checks only that a record exists, not the last day (`masters.ts:466`), and `endLeavers` skips records already inactive (`leaving.ts:84`), so a leaver given roles again in Masters keeps them. *Decided (18 Dec 2026):* a role needs a person with a current employment at either institution (Q21: nobody signs in who is employed by neither institution, the super admin aside); a login with no role passes and opens My page, so taking off a person's last role is allowed (`lib/workflows/staff-rules.ts:43-44` refuses it today).
 
 **DR-29 · A staff member who is also a parent has no design.** One email is one Supabase login; `staff_member` email is
 unique (`hr.ts:103`); `loadAuthUser` refuses a login with no role or past the last day (`lib/auth/profile.ts:35-36`);
@@ -766,7 +766,7 @@ institution, or a check that they match. **Q5.** Data migration: no. **Closed (Q
 `collect.ts:188-193`, `money.ts:175-180, 413-418`, `numbers.ts:36`, `terms.ts:10-14`. *Goes wrong:* in May 2028 a payment
 for a 2027-28 debt prints "RLC-T3-2027-0412" while "RLC-T1-2028-0003" already exists: two series grow at once and numbers
 no longer follow issue dates. *Fix:* decide with the accountant whether numbers follow the issue date's year (and whether
-the tax authority minds). **Q11.** Data migration: no. *Decided (18 Dec 2026):* Q11: the series of that institution's year containing the day the money is received; credit notes and refund letters likewise (§10.4).
+the tax authority minds). **Q11.** Data migration: no. *Decided (18 Dec 2026):* Q11: the series of that institution's year containing the day the money is received; credit notes and refund letters, the day they are issued (§10.4 item 10). It also covers money taken before the year starts, which comes with the first real receipts, so it is in stage 1.
 
 **DR-47 · Who owns the fee plan is not enforced.** Blueprint §3: Admission until the first payment, then Fee collection;
 the guard test lets both write the plan tables at any time (`lib/__tests__/guards.test.ts:153`). *Goes wrong:* an
@@ -841,7 +841,7 @@ its own years (Q10, ADR-048): `academic_year.label` is unique across both and on
 longer stops one child having two enrolments over the same months, one at each institution; the import finds its year by
 label (`lib/workflows/collection/import.ts:129`). *Goes wrong:* a Raiz Global row points at Raiz Learning Centre's year,
 which sets its terms and receipt series; a child is billed by both for the same months. *Fix:* `academic_year` gets an
-institution, a unique (institution, label) and one current year per institution; composite foreign keys to
+institution, a unique (institution, label), and no stored current year (it is worked out from the dates, §10.4 item 15); composite foreign keys to
 `academic_year(id, institution_id)`; a check that a student's enrolments never overlap in dates. Data migration: yes.
 
 **DR-80 · An accountant writes the other institution's books without a role there.** "Paid for the other institution"
@@ -1137,8 +1137,11 @@ What the answers left for a builder to guess, settled here so the plan does not 
 9. **Same-year return (Q8, DR-30).** The withdrawn enrolment is reopened: months from the return month are ticked again,
    a division and bus place are chosen again, the letter gets a new version, refunds and credit notes from the withdrawal
    stay as issued, and the person is active again.
-10. **Number series (Q11, DR-46).** Receipts, credit notes and refund letters take the series, and `{T}`, of that
-    institution's year containing the day they are issued; a day between two years takes the next year.
+10. **Number series (Q11, DR-46).** A receipt takes the series, and `{T}`, of that institution's year containing the day
+    the money is **received**, whichever year it pays for; a credit note or refund letter, the day it is issued. A day
+    between two years takes the next year. So both institutions keep 2026–2027 too (its dates only, no children): money
+    received on 28 March 2027 for 2027–2028 is Term 3 of 2026. The sheet numbers 2026–2027 receipts until 31 March, so
+    that year's first number is set above what the sheet will reach (a first number per year, DR-51).
 11. **Family login (Q12, DR-05).** The student's email is the login; it sees every child whose form gives that email;
     siblings with different emails have a login each, and the office can add a child to a login.
 12. **Pick-up pin (Q15, DR-57).** Until the coordinator verifies it, the bus list marks the pin not verified.
@@ -1147,7 +1150,12 @@ What the answers left for a builder to guess, settled here so the plan does not 
     every role and the login.
 14. **The year the parent form offers (DR-08).** Each academic year has a tick, open to the parent form (screen 10, v1.1):
     the form offers the chosen institution's open years, so a family applies for next year while this one runs; with
-    two open, the parent picks one. The dashboard and the lists read the year that contains today.
+    two open, the parent picks one.
+15. **Which year a page opens on (DR-08, found by the closed check of 19 Dec 2026).** The current year is worked out from
+    the dates, never stored. Submissions shows the forms still waiting of every year. The other lists and the dashboard
+    keep the year picker the drawings show and open on the year that contains today; while that year has no children in
+    Raiz (January to March 2027, when 2026–2027 is still in the sheet) they open on the next one. Where both
+    institutions show together, the picker lists the years by name and takes each institution's own year of that name.
 
 ### 10.5 New questions, 18 Dec 2026
 
@@ -1171,36 +1179,43 @@ stage 1 on 18 Dec 2026 for that reason.
 
 **Stage 1 — Now, before real data goes in (built portals: Admission, Fee collection, Accounts, HR).** Q21 and Q22
 are answered (§10.5).
-- Institutions apart (ADR-048): DR-79 (years per institution and their keys), DR-78 (programs, grades, areas per
-  institution), DR-32 (documents re-versioned only for the changing institution's open years), DR-81 (admission formats).
+- Institutions apart (ADR-048): DR-79 (years per institution and their keys) with DR-22 (year dates as data) and DR-08
+  (the current year, the forms' years, what each page opens on), DR-78 (programs, grades, areas per
+  institution), DR-32 (documents re-versioned only for the changing institution's open years), DR-81 (admission formats, the books' financial year).
 - HR, the staff split (ADR-049), before real staff are entered: DR-01 with DR-02, DR-19, DR-28, DR-73 and DR-82;
   then DR-62 (a leaver's overpayment booked), DR-35 (backdated start), DR-76 (join leftovers).
 - Accounts: DR-13, DR-14, DR-15 (money around the books' start), DR-34, DR-33, DR-64 (people by id), DR-65 (one record
   of an early advance), DR-66 (pre-go-live receipt cancelled later), DR-75 (runbook lines), DR-80 (entries made for the
   other institution).
-- Fee collection: DR-23 (receipt number per institution), DR-24 (credit-note numbers across tables), DR-25 (refund request
-  decided once, its institution tied), DR-26 (correction needs a reason and a note), DR-69 (withdrawal's loose ends).
+- Fee collection: DR-46 (the number follows the year the money is received), DR-23 (receipt number per institution), DR-24 (credit-note numbers across tables), DR-25 (refund request
+  decided once, its institution tied), DR-26 (correction needs a reason and a note), DR-69 (withdrawal's loose ends),
+  DR-51 (a first number per year), DR-60 (a closed year's fees).
+- Admission: DR-30 (a withdrawn child comes back in the same year).
+- The drawings' own changes: Accounts v1.2 (the Add menu, its names and categories, VAT: lines D1 to D8 and E1 to E7 of
+  `agreed-2026-12.md`), HR v1.2 and the admission drawing v1.1.
+- Small, with the part they touch: DR-50 (a child cannot be its own sibling), DR-54 (names and dates in code), DR-55 (the
+  appraisal year), DR-58 (books).
 - Database: DR-20 and DR-21 (composite keys; validate rows on production first), DR-36 and DR-37 (guards, TRUNCATE,
   retention), DR-52, DR-53, DR-59, DR-72.
 
 **Stage 2 — Before Teachers (M19).** DR-03 (role taken ends the class), DR-04 (leave seen where the person teaches),
 DR-27 (Teacher given at the teaching institution), DR-39 (acting teacher), DR-40 (division removed, not deleted), DR-17
-(circulars with a year), DR-56 (leaving through the owners' functions), DR-71 (class teacher's "since").
+(circulars with a year), DR-44 (a holiday added later is not counted as an absence), DR-56 (leaving through the owners' functions), DR-71 (class teacher's "since").
 
 **Stage 3 — Before Transportation.** DR-07 (area, pick-up and transport on the enrolment), DR-16 (one bus record), DR-38
-(crew records), DR-41 (places and the order per trip), DR-18 (next year follows), DR-68 (transport lines written only by
+(crew records), DR-41 (places and the order per trip), DR-18 (next year follows: area and bus), DR-68 (transport lines written only by
 Transportation), DR-57 (the pick-up pin).
 
 **Stage 4 — Before Parents.** DR-05 (family, its login), DR-29 (the parent login apart from staff), DR-42 (the office
 after a move), DR-67 (one Nomod account per institution), DR-71 (the family on mail records).
 
-**Stage 5 — Before Re-registration and year end (and before the first year end).** DR-06 (withdrawal across years), DR-08
-(current year per institution), DR-09 (copy fees forward), DR-10 (old debts in sight), DR-11 (next-grade setting), DR-22
-(year dates as data), DR-30 (same-year return), DR-43 (Approved at year end), DR-46 (number series), DR-49 (year end's
+**Stage 5 — Before Re-registration and year end (and before the first year end).** DR-06 (withdrawal across years), DR-18
+(next year follows: the sibling discount), DR-09 (copy fees forward), DR-10 (old debts in sight), DR-11 (next-grade
+setting), DR-43 (Approved at year end), DR-49 (year end's
 records in §5.1), DR-31 (switch-off), DR-63 (Alumni set and allowed back), DR-71 (status dates, the re-registration
 form's columns).
 
-**Stage 6 — The documents.** `data-model.md` changes with each stage's schema (§9); the rest of §9 in one pass. DR-12
+**Stage 6 — The documents (DR-61).** `data-model.md` changes with each stage's schema (§9); the rest of §9 in one pass. DR-12
 (Accounts with a third institution), DR-47, DR-48, DR-74 (an entry for work done for the other institution, when first
 needed) and the remaining Lows follow when a third institution, Store or a shared employee comes.
 

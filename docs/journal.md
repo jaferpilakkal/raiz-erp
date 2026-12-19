@@ -69,6 +69,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   VAT tick both ways, Setup lacked the financial year, and a few lines were stale. New, by the lead: each year has a tick
   "open to the parent form" (audit §10.4 item 14); the financial year is a per-institution setting (DR-81). The docs
   that disagreed were aligned; `requirements.md` §4.1 points at screen 10 v1.1 until stage 1 rewrites it.
+- **The closed check (19 Dec)**: the owner: "each check finds a new problem … meticulously match the agreed one and the
+  drawing … how can I be sure the plan is aligned". The open reading was replaced by one list of 43 agreed lines
+  (`docs/audits/agreed-2026-12.md`) and one question per line. The lead read Accounts, HR and the admission drawing in
+  full; three read-only reviewers read the other five drawings and the built portals' code; the lead checked every quote
+  in the files. Fixed: old wording in HR (drivers) and admission (one role, "× 10", the same-year return); the answers of
+  18 Dec written into Fee, Teachers, Transportation, Parents and Year end, approved four days before them. Decided by the
+  lead: which year a page opens on (audit §10.4 item 15, without which "the year that contains today" would have emptied
+  the office's lists until April), a route's trip on its bus, opening re-registration ticks the year open. DR-08, DR-22,
+  DR-30 and DR-46 moved to stage 1; eight findings without a named stage got one; the Accounts v1.2, HR v1.2 and
+  admission v1.1 changes were named in stage 1. `origin/main` (#283) merged in.
 
 ### Data relations audit, the whole project, branch `claude/data-relations-audit`
 - **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole
@@ -241,6 +251,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   "Accounts has not started here yet", and Setup shows its Go-live, Money accounts (Cash in hand), Directors and Expense
   categories sections, each behind its 🔒. The screens with books in them are **still not seen live**: they can be checked
   once the owner has practised Setup (status, 15 Dec 23:30).
+- **The two finds fixed, 16 Dec 2026, branch `claude/accounts-fixes`** (the owner: "Yes, fix both"; lease
+  `owner-20261216T1113Z`): Entries' grey note in the last column ("Cancel in Fee collection", "Reversed where it was
+  entered") now wraps at 8 rem, so the table fits from 1024 px, where the shared table stops scrolling sideways (tried
+  on the live page first: 1032 → 1009 px, the window's width); a fee entry whose receipt is cancelled shows no note
+  (`putRight` in `lib/books/kinds.ts`; `entriesList` now says `cancelled`), as the drawing shows it only on a live
+  payment. Tests: a unit test of `putRight`, and `books-fees` checks that only the cancelled payment is marked.
 - **Practice Setup and the live check with books, 16 Dec 2026, about 00:30 UAE** (the owner: "Set up with fake
   details"; done in the owner's signed-in browser on production, made-up details only). Both institutions: a bank account
   "Practice Bank", a petty-cash box "Practice petty cash" (held by Sara Test at Raiz Global, Ravi Test at Raiz Learning

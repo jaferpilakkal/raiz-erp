@@ -22,7 +22,7 @@ import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { reverseEntryAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
-import { BY_RAIZ, entryLabel, mayReverse } from "@/lib/books/kinds";
+import { BY_RAIZ, entryLabel, mayReverse, putRight } from "@/lib/books/kinds";
 import { today } from "@/lib/db/applications";
 import { entriesList, entryFilters, type EntryRow } from "@/lib/db/books/entries";
 import { booksScope } from "@/lib/db/books/scope";
@@ -123,7 +123,10 @@ export default async function EntriesPage({
             Reverse
           </Link>
         ) : (
-          <span className="text-xs text-muted-foreground">{BY_RAIZ[e.kind] ?? "Super admin only"}</span>
+          // wraps, so the table fits from 1024 px, where it stops scrolling sideways
+          <span className="inline-block max-w-32 whitespace-normal text-xs text-muted-foreground">
+            {putRight(e.kind, e.cancelled) ?? "Super admin only"}
+          </span>
         ),
     },
   ];

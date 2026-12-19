@@ -192,7 +192,7 @@ ul.tight li{margin-bottom:3px}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Fee collection wireframe — Phase 2<br><b style="color:#fff">v0.4 · agreed 24 Nov 2026</b> · 24 Nov 2026 · AY 2027–2028</div>
+  <div class="sub">Fee collection wireframe — Phase 2<br><b style="color:#fff">v0.5 · to approve, 18 Dec 2026</b> · v0.4 agreed 24 Nov 2026 · 24 Nov 2026 · AY 2027–2028</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">F0 · Scope, terms &amp; months</a>
@@ -453,7 +453,7 @@ ul.tight li{margin-bottom:3px}
           <div class="scroll">
           <table>
             <tr><th>Date</th><th>Receipt no.</th><th>Mode</th><th>Reference</th><th>Paid to</th><th class="n">Amount</th><th></th></tr>
-            <tr><td>28 Mar 2027</td><td>RLC-T1-2027-0006</td><td>Cash</td><td>—</td><td>Term 1</td><td class="n">600</td><td><span class="btn sm">PDF</span></td></tr>
+            <tr><td>28 Mar 2027</td><td>RLC-T3-2026-0006</td><td>Cash</td><td>—</td><td>Term 1</td><td class="n">600</td><td><span class="btn sm">PDF</span></td></tr>
             <tr><td>3 Apr 2027</td><td>RLC-T1-2027-0219</td><td>Account transfer</td><td>TRF 88213</td><td>Term 1</td><td class="n">2,717</td><td><span class="btn sm">PDF</span></td></tr>
             <tr><td>7 Sep 2027</td><td>RLC-T2-2027-0861</td><td>Nomod</td><td>05-1187</td><td>Term 2</td><td class="n">2,000</td><td><span class="btn sm">PDF</span></td></tr>
             <tr class="tot"><td colspan="5">Paid this year</td><td class="n">5,317</td><td></td></tr>
@@ -468,7 +468,7 @@ ul.tight li{margin-bottom:3px}
             December · Term 2 3,622 → 3,292</li>
             <li>7 Sep · Accountant collected 2,000 · Nomod · RLC-T2-2027-0861</li>
             <li>3 Apr · Accountant collected 2,717 · Account transfer · RLC-T1-2027-0219</li>
-            <li>28 Mar · Admission officer collected 600 · Cash · RLC-T1-2027-0006</li>
+            <li>28 Mar · Admission officer collected 600 · Cash · RLC-T3-2026-0006</li>
           </ul></div>
       </div>
     </div>
@@ -796,8 +796,9 @@ ul.tight li{margin-bottom:3px}
         <div class="fld"><label>First number</label><div class="val">1</div></div>
       </div>
       <p class="small" style="margin:-3px 0 9px">Next: <b>RLC-T2-2027-1343</b>. <code>{T}</code> is the term of the
-      payment date: up to 30 June <b>1</b> (payments before the year starts included), July–December <b>2</b>,
-      from 1 January <b>3</b>; a year token is required; <code>{YYYY}</code> the academic year;
+      payment date: up to 30 June <b>1</b>, July–December <b>2</b>,
+      from 1 January <b>3</b>; a year token is required; <code>{YYYY}</code> the academic year
+      the money is received in;
       <code>{N…}</code> the counter, which restarts each academic year and is never reused.</p>
       <div class="row r2">
         <div class="fld"><label>Credit note format</label><div class="val">RLC-CN-{YYYY}-{NNNN}</div></div>
@@ -823,8 +824,8 @@ ul.tight li{margin-bottom:3px}
         <tr><td>Payments log, CSV</td><td>✓</td><td>✓</td><td>—</td><td>—</td></tr>
         <tr><td>Receipt settings</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
       </table></div>
-      <p class="small" style="margin:8px 0 0">The <b>Accountant</b> is a new role in Staff access, one role per person
-      and limited to the institutions the super admin gives them, like officers. "Until a division" means the student
+      <p class="small" style="margin:8px 0 0">The <b>Accountant</b> is a new role in Staff access, given per
+      institution like every role. "Until a division" means the student
       is approved and not yet placed in a division.</p></div>
   </div>
 </section>
@@ -871,7 +872,7 @@ ul.tight li{margin-bottom:3px}
 <section class="screen" id="decisions">
   <div class="crumb">Build</div>
   <h2 class="shead">Decisions, assumptions &amp; slices</h2>
-  <p class="sdesc"><b>v0.4, agreed by the owner for the client on 24 Nov 2026.</b> The owner's answers of 24 Nov 2026, the assumptions the owner confirmed, and
+  <p class="sdesc"><b>v0.4, agreed by the owner for the client on 24 Nov 2026; v0.5 adds the last three rows of the decision log (18 Dec 2026), to approve.</b> The owner's answers of 24 Nov 2026, the assumptions the owner confirmed, and
   the recommendations from a look at standard fee software and UAE rules that the owner accepted. For the client to
   agree next.</p>
 
@@ -924,6 +925,9 @@ ul.tight li{margin-bottom:3px}
       <tr><td><b>Words</b> (owner, 13 Dec 2026)</td><td>"Nothing due" replaces "Fully paid" (tab, filter, exports); what the tab counts is unchanged. What a family owes today is "Pending now" on every screen. What is left for later is "Not yet due". After a payment: "Next student". Voiding a receipt: "Cancel receipt" and "Keep receipt". Requirements P2.13, ADR-044.</td></tr>
       <tr><td><b>Paying ahead before the year</b> (owner, 10 Dec 2026, Q32 B)</td><td>While nothing is due yet, F3 does not ask for a payment that stays within the first term that still owes; only what goes past it asks.</td></tr>
       <tr><td><b>Who is emailed</b> (owner, 10 Dec 2026, Q33)</td><td>The form's required Email ID (the student's own after approval) and the mother's Email ID, the same address once; the father's is not written to. Replaces "the father's and mother's email on file" on F4 and F8.</td></tr>
+      <tr><td><b>Year dates</b> (owner, 18 Dec 2026, Q10)</td><td>Each institution sets its years' first and last day, its terms' start dates and its billed months (screen 10). The ten months and the April, September and January dates in this drawing are today's pattern. Replaces the fixed dates in Months and terms, Ticking months, Term of a date, Due dates and F8.</td></tr>
+      <tr><td><b>Receipt number's year</b> (owner, 18 Dec 2026, Q11)</td><td>The number takes the term and year in which the money is received, whichever year it pays for: 28 March 2027 is RLC-T3-2026-…, also for 2027–2028. Credit notes and refund letters likewise. Replaces "dates before the year starts included" for the receipt's {T}.</td></tr>
+      <tr><td><b>Roles</b> (owner, 7 and 18 Dec 2026)</td><td>Given per institution, and one person can hold several. Replaces "one role per person" on F7.</td></tr>
     </table></div>
   </div>
 
@@ -942,9 +946,8 @@ ul.tight li{margin-bottom:3px}
         own series.</li>
         <li><b>VAT on tuition:</b> 5% on every line, as today (now a decision above).</li>
         <li><b>Afternoon ("AN") students</b> are divisions like any other; nothing different in fees.</li>
-        <li><b>Receipt number token {T}</b> is the term of the payment date: up to 30 June 1 (payments before the year
-        starts included), July–December 2, from 1 January 3. A payment
-        on 15 Feb 2028 for 2027–2028 is <code>RLC-T3-2027-…</code>.</li>
+        <li><b>Receipt number token {T}</b> is the term of the payment date: up to 30 June 1, July–December 2, from 1
+        January 3, with the year the money is received in. A payment on 15 Feb 2028 is <code>RLC-T3-2027-…</code>.</li>
       </ul></div>
 
     <div class="box"><h4>Slices</h4>

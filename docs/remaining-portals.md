@@ -76,8 +76,8 @@ Roles are given per institution, and a person with several roles gets all their 
 
 Everyone keeps their Release 1 rights.
 
-**"The office"** in this file means the admission officer and the institution admin of the child's institution, and the
-super admin.
+**"The office"** in this file means the admission officer and the institution admin of the child's institution (after a
+move, the first institution's too: the owner, 18 Dec 2026, Q18), and the super admin.
 
 ### 1.2 People and logins
 
@@ -111,6 +111,7 @@ super admin.
   office can change it.
 - **Siblings** are joined into one family, so one login sees every child whose form gives its email (blueprint D1).
   Siblings with different emails have a login each, and the office can add a child to a login.
+- **A parent who is also staff** has two logins, even with one email (the owner, 18 Dec 2026, Q2).
 - **When a child leaves** (the owner, 14 Dec 2026): leave, transport and circulars stop on the leaving day. Fees and documents stay open to
   the parent until nothing is owed either way; then the child is no longer shown, and a family with no other child
   loses its login. The leaving certificate (§10.6) is also emailed, because a family that owes nothing is closed on the
@@ -869,7 +870,10 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
 - **A full bus warns,** and the coordinator may go ahead with a reason.
 - **A new area the route does not cover:** the coordinator picks a new route in the same step.
 - **A skipped month** keeps the student's seat.
-- **Pick-up order** (the owner, 14 Dec 2026): each student on a route has an order number, set by the coordinator.
+- **Pick-up order** (the owner, 14 Dec 2026): each student on a trip has an order number, set by the coordinator.
+  A route says which trip of its bus it is on; routes on the same trip share the seats and the order (18 Dec 2026, Q4).
+- **Pick-up pin** (the owner, 18 Dec 2026, Q15): the parent places it on the map and the coordinator verifies it; until
+  then the bus list marks it not verified.
 
 ### 5.5 Fee effects
 - **Fees change automatically.** The coordinator has no access to fee collection: before saving, they see only the
@@ -897,6 +901,7 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
 | Student taken off "transport required" | stops from the next month |
 | Student's area changed | the new area's rate from the month of the move |
 | Parent opts out of a future month | that month unticked |
+| Area changed or bus stopped after re-registration | next year changes with it, by itself (the owner, 18 Dec 2026, Q6) |
 
 ### 5.6 Adding a student mid-year
 1. **Add student:** search by name or admission number.
@@ -915,7 +920,7 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
 - The parent is emailed the decision.
 
 ### 5.8 Printable list per bus
-One page for each route of the bus: students in pick-up order, pick-up points and parents' phones, for the supervisor, who has no login. On the coordinator's
+One page for each trip of the bus, both institutions' children together: students in pick-up order, pick-up points and parents' phones, for the supervisor, who has no login. On the coordinator's
 screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 2026). **There is no bus attendance.**
 
 ### 5.9 Live bus tracking (the step after this portal)
@@ -937,8 +942,9 @@ screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 202
 - **Profile:** the child's name, photo, admission number, grade, division and class teacher, and the guardians'
   contacts and the health section (§10.7). Read-only.
 - **Change my contact details or health notes:** a request to the office (institution admin, admission officer). They update the
-  record behind the switch, or decline with a reason. A phone number, email or address is changed once, for every child
-  of the family; health is each child's own.
+  record behind the switch, or decline with a reason. A phone number or address is changed once, for every child
+  of the family; health is each child's own. Only the saving institution's children get new cards; the other's follow when
+  its office next saves the child (the owner, 18 Dec 2026, Q17).
 - **Fees:**
   - total, pending, and this month's amount due;
   - **Pay now:** a Nomod payment link, for this month or for everything pending (§10.1);
@@ -1102,7 +1108,7 @@ on 14 Dec 2026.
 | Teachers | On a day a class has no teacher or its teacher is away, the coordinator records its absences and answers its requests. |
 | Teachers | Rejecting a leave request asks for a reason, which the parent sees. A wrong absence is removed behind the switch. |
 | Teachers | The office's page of a student gets Health, Transport, Absences, Remarks and Report cards. |
-| Transportation | Seats are counted over all routes of a bus. A bus that makes two separate trips has its seats entered for both together. |
+| Transportation | Seats are counted for each trip of a bus, over both institutions' children (changed 18 Dec 2026, Q4). |
 | Transportation | Every change that moves fees asks for a reason; so does declining a request. |
 | Transportation | An area cannot be taken off a route while a student from it rides there. |
 | Transportation | A route given to another bus takes its students with it. A newly placed student goes to the end of the order. |
@@ -1115,7 +1121,7 @@ on 14 Dec 2026.
 | Parents | One family record, shared by both institutions: a phone number or address is changed once, for every child. |
 | Parents | Declining a contact or health request asks for a reason, which the parent sees. |
 | Parents | An online payment nobody can place waits under "Payments to match" (§10.1). |
-| Year end | From the first day of re-registration the admission form also takes new families for next year. After the last day parents can no longer answer; the office still can. |
+| Year end | From the first day of re-registration, which ticks next year open to the parent form, the admission form also takes new families for next year. After the last day parents can no longer answer; the office still can. |
 | Year end | Phone, email, health, photo and Emirates ID change at approval. Home address, area and transport change on the new year's first day (1 April today, Q10), so this year's bus, fees and OT card stay right. |
 | Year end | KG 2 is asked by Raiz Global and approved by Raiz Learning Centre. |
 | Year end | A sibling discount stays only if the brother or sister has a place next year too. Other discounts are given again by the office. |

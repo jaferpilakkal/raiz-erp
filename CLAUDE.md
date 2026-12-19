@@ -125,6 +125,7 @@ Playwright · GitHub Actions (every job on GitHub's own runners, free since the 
 | The UI redesign's plan: fourteen stages, the proposed system, the numbers each stage must meet (ADR-037) | `docs/plans/ui-redesign.md` |
 | The brand and design audit of 13 Dec 2026 with six sample pages, and the plan that builds them (ADR-044) | `docs/design/brand-audit/`, `docs/plans/brand-redesign.md` |
 | How all nine portals fit together: shared data and owners, which change affects which portal, what the tables must change for it, build order | `docs/blueprint.md` |
+| What was agreed on 18 Dec 2026, line by line: where each line is drawn, what the app does today, which item builds it; every plan is counted against it | `docs/audits/agreed-2026-12.md` (the audit behind it: `docs/audits/data-relations-2026-12.md`) |
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
 | Accounts portal (M17, in `main` since 14 Dec 2026): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026; v1.2 (the Add menu by intent, income categories) drawn 18 Dec 2026, awaiting approval | `docs/wireframes/raiz-accounts-wireframe.html` |
 | HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what); v1.2 (person and employment, invited logins, moves) drawn 18 Dec 2026, awaiting approval | `docs/wireframes/raiz-hr-wireframe.html` |

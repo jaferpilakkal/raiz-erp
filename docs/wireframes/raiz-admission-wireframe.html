@@ -177,7 +177,7 @@ ul.tight li{margin-bottom:3px}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Phase 1 wireframe — Admission Portal<br><b style="color:#fff">v1.1 · screen 10 changed, to approve</b> · 18 Dec 2026 · AY 2027–2028</div>
+  <div class="sub">Phase 1 wireframe — Admission Portal<br><b style="color:#fff">v1.1 · screens 1, 3, 10, 12 changed, to approve</b> · 18 Dec 2026 · AY 2027–2028</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">0 · Scope &amp; journey</a>
@@ -324,7 +324,7 @@ at the other. Changing one never touches the other.</pre>
           <tr><td><b>Application</b></td><td>the form fields + admission type (new / re-registration) + sibling claim + transport opt-in + status</td></tr>
           <tr><td><b>Student</b></td><td>admission no., name, DOB, Emirates ID, guardians, area, photo, status (Active / Withdrawn / Alumni)</td></tr>
           <tr><td><b>Enrolment</b></td><td>student × academic year → institution, program, grade, division, admission type, sibling discount (verified by, elder sibling), officer discount (type, percent, flat), fee plan, status</td></tr>
-          <tr><td><b>FeeType</b></td><td>institution + year → name, charged (one-time / monthly × 10), applies to (all students in grade / selected students), amount per grade</td></tr>
+          <tr><td><b>FeeType</b></td><td>institution + year → name, charged (one-time / monthly, for the year's billed months), applies to (all students in grade / selected students), amount per grade</td></tr>
           <tr><td><b>Tuition</b></td><td>institution + program + grade + year → annual tuition (new), annual tuition (re-registration)</td></tr>
           <tr><td><b>TransportZone</b></td><td>institution + year → area, monthly fee</td></tr>
           <tr><td><b>FeePlan</b></td><td><b>the student's own copy</b> of fee lines, made from the fee structure: particular, charged (one-time / monthly), amount, standard amount, changed / added marker. Exactly what the letter prints.</td></tr>
@@ -365,8 +365,8 @@ at the other. Changing one never touches the other.</pre>
 <section class="screen" id="login">
   <div class="crumb">Shell</div>
   <h2 class="shead">Login, roles &amp; institution access</h2>
-  <p class="sdesc">Each person has <b>one role</b>. Officers and coordinators work in one institution by default; the
-  super admin can give them more, and they then manage all of them from one dashboard.</p>
+  <p class="sdesc">Roles are given <b>per institution</b>, and one person can hold several (ADR-040, ADR-049). Officers and
+  coordinators work in one institution by default; with a role in both, they manage both from one dashboard.</p>
 
   <div class="cols c2">
     <div>
@@ -408,9 +408,10 @@ at the other. Changing one never touches the other.</pre>
             <tr><td><b>Joseph Thomas</b></td><td>Academic Coordinator</td><td>Raiz Learning Centre</td></tr>
           </table>
           <div class="box"><h4>Reshma Nair <span class="lock on">🔓<span class="sw"></span>unlocked</span></h4>
-            <div class="fld"><label>Role</label><div class="inp sel">Admission Officer</div></div>
-            <div class="fld"><label>Institutions she works in</label>
-              <div style="font-size:12px;line-height:1.9">☑ Raiz Learning Centre<br>☑ Raiz Global</div></div>
+            <div class="fld"><label>Roles at Raiz Learning Centre</label>
+              <div style="font-size:12px;line-height:1.9">☑ Admission Officer · ☐ Academic Coordinator · ☐ Accountant</div></div>
+            <div class="fld"><label>Roles at Raiz Global</label>
+              <div style="font-size:12px;line-height:1.9">☑ Admission Officer · ☐ Academic Coordinator · ☐ Accountant</div></div>
             <div class="btns"><button class="btn sm p">Save</button><button class="btn sm">Cancel</button></div>
             <p class="small" style="margin:9px 0 0">Shown unlocked, as the super admin is mid-change. Her dashboard then
             shows submissions from both institutions together, with an institution column and filter. Fees for each
@@ -490,6 +491,7 @@ at the other. Changing one never touches the other.</pre>
     <div class="topbar"><div class="logo">RZ</div><b>Admission Form 2027–2028</b></div>
     <div class="body">
       <div class="box" style="margin-bottom:13px"><h4>Admission</h4>
+        <p class="small" style="margin:0 0 9px"><b>School year</b> 2027–2028 ▾ · asked only while the institution has two years open (v1.1)</p>
         <div class="row r3">
           <div class="fld"><label>Institution</label><div class="inp sel">Raiz Learning Centre</div></div>
           <div class="fld"><label>Program</label><div class="inp sel">RAIZ JUNIOR SCHOLAR</div></div>
@@ -1317,6 +1319,7 @@ at the other. Changing one never touches the other.</pre>
               <tr><td class="small">Needs info</td><td class="small">→ Approved · Rejected</td></tr>
               <tr><td class="small">Approved</td><td class="small">→ Enrolled (by allocation) · Withdrawn</td></tr>
               <tr><td class="small">Enrolled</td><td class="small">→ Completed · Withdrawn</td></tr>
+              <tr><td class="small">Withdrawn</td><td class="small">→ Approved (comes back in the same year, on the same fees; a division is given again)</td></tr>
             </table>
           </div>
           <div class="box"><h4>Student status <span class="r">lifelong</span></h4>
@@ -1337,17 +1340,20 @@ at the other. Changing one never touches the other.</pre>
 <section class="screen" id="slices">
   <div class="crumb">Build</div>
   <h2 class="shead">Decisions, slices &amp; assumptions</h2>
-  <p class="sdesc"><b>v1.0, final for Phase 1; screen 10 v1.1 (18 Dec 2026) is to approve, its changes listed first.</b> Everything agreed, and how Phase 1 gets built. Deferred items live in
+  <p class="sdesc"><b>v1.0, final for Phase 1; v1.1 (18 Dec 2026: screen 10, and a line on screens 1, 3 and 12) is to approve, its changes listed first.</b> Everything agreed, and how Phase 1 gets built. Deferred items live in
   <b>docs/deferred-items.md</b>, not here.</p>
 
   <div class="box am" style="margin-bottom:16px"><h4>Changed on 18 December 2026 · v1.1, to approve <span class="r">ADR-048: the two institutions are separate in everything</span></h4>
     <table style="background:#fff">
-      <tr><th>Topic</th><th>Change (screen 10)</th></tr>
+      <tr><th>Topic</th><th>Change (screen 10; others named)</th></tr>
       <tr><td><b>Institutions apart</b></td><td>Screen 10 shows one institution at a time, and all it keeps is its own. Where both hold the same today, each keeps a copy; changing one never changes the other.</td></tr>
       <tr><td><b>Programs &amp; grades</b></td><td>Each institution keeps its own (DR-78). Replaces “Programs: Global catalogue” in the decision log.</td></tr>
       <tr><td><b>Transport areas</b></td><td>Each institution keeps its own list; the parent form offers only the chosen institution's areas (DR-78).</td></tr>
       <tr><td><b>Academic years</b></td><td>Per institution: any first and last day, terms' start dates and billed months (today Apr–Jun, Sep–Mar), changeable unless a billed month with a payment or a tick would move (Q10, DR-22). A term starts on its first billed month; the months between terms count to the next. Monthly fees count the year's billed months. Replaces the “Months” assumption and every “× 10” below.</td></tr>
-      <tr><td><b>Current year</b></td><td>One per institution: the year that contains today; the next becomes current by itself (DR-08, DR-79). The parent form offers the years ticked open.</td></tr>
+      <tr><td><b>Current year</b></td><td>One per institution: the year that contains today; the next becomes current by itself (DR-08, DR-79). The parent form offers the years ticked open, and asks which (screen 3).</td></tr>
+      <tr><td><b>The year a page opens on</b></td><td>Submissions shows the waiting forms of every year. Every other list, and the dashboard, opens on the year that contains today; while that year has no children in Raiz (until 1 April 2027) it opens on the next one. The year picker is as drawn.</td></tr>
+      <tr><td><b>Back in the same year</b></td><td>Screen 12: a withdrawn child may come back in the same year, on the same fees (Q8, DR-30).</td></tr>
+      <tr><td><b>Roles</b></td><td>Screens 1 and 10: given per institution, several to one person (the owner, 7 Dec 2026, ADR-040); the old sentence “one role” is gone.</td></tr>
       <tr><td><b>Next grade</b></td><td>A setting per institution, behind the switch: KG-2 → GRADE-1 at Raiz Learning Centre, the same admission number; GRADE-9 → Alumni (Q9, DR-11).</td></tr>
       <tr><td><b>Numbers</b></td><td>Each institution's admission number format is its own, never the same as the other's (DR-81), shown in its box on screen 10; receipt series follow the year the money is received (DR-46).</td></tr>
       <tr><td><b>New versions</b></td><td>A saved change re-versions only that institution's documents of open years (Q17, DR-32). Narrows “affected documents regenerate” under Changing data.</td></tr>
@@ -1395,7 +1401,7 @@ at the other. Changing one never touches the other.</pre>
       <tr><td><b>Dashboard</b> (owner, 8 Dec 2026)</td><td>Charts and percentages for admissions and fees, today's collection and pending now; the design is approved before it is built (Q31). Plan <code>docs/plans/changes-8dec.md</code>.</td></tr>
       <tr><td><b>Approval in one place</b> (owner, 7 Dec 2026, Q27 C)</td><td>Until the officer confirms, "Officer confirms" sits on the Fees tab above Approve, so confirming and approving happen on one page; Details links there, and keeps the confirmed record behind the switch after it. ADR-039.</td></tr>
       <tr><td><b>Allocation, several at once</b> (owner, 7 Dec 2026, Q27 C)</td><td>With one grade chosen, the coordinator's Allocation list gets ticks and screen 8's "Move selected to" bar; each row keeps its own Allocate. ADR-039.</td></tr>
-      <tr><td><b>Roles</b> (owner, 7 Dec 2026)</td><td>A person can hold several roles, given per institution; a new Institution Admin runs one institution (staff, fee structure, receipts, refunds) and the admission officer collects fees for the whole year, not only until a division. Screen 10's Staff shows a tick per role for each institution. ADR-040.</td></tr>
+      <tr><td><b>Roles</b> (owner, 7 Dec 2026)</td><td>A person can hold several roles, given per institution; a new Institution Admin runs one institution (staff, fee structure, receipts, refunds) and the admission officer collects fees for the whole year, not only until a division. Screen 10's Staff shows a tick per role for each institution. Replaces “One role per person” above. ADR-040.</td></tr>
     </table>
   </div>
 

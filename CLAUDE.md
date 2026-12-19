@@ -17,24 +17,32 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 3. `docs/workflow.md` — how work is done here: inspect → plan → tests → implement → verify → record.
 
 ## Product rules that never bend
-- **UI source of truth** is `docs/wireframes/raiz-admission-wireframe.html` v1.0 (15 screens) for what is on each
+- **UI source of truth** is `docs/wireframes/raiz-admission-wireframe.html` v1.1 (15 screens; its changes of 18 Dec 2026 approved 19 Dec) for what is on each
   screen: its fields, options, actions, their order and the flows. Screen 13 is the client-agreed decision log. Build
   what is drawn. Do not add features, fields or options the wireframe lacks. How it looks (type, colour, spacing,
   components, app shell) comes from the design system, not from the drawing's grey sketch style (ADR-018). For
-  Phase 2 the same holds for `docs/wireframes/raiz-fee-wireframe.html` v0.4 (screens F0–F9, decision log on F9),
-  agreed by the owner for the client on 24 Nov 2026; `docs/requirements.md` Part 2 is its written form.
+  Phase 2 the same holds for `docs/wireframes/raiz-fee-wireframe.html` v0.5 (screens F0–F9, decision log on F9),
+  agreed by the owner for the client on 24 Nov and 19 Dec 2026; `docs/requirements.md` Part 2 is its written form.
 - **Whole dirhams everywhere.** Money is an integer count of AED; never floats, never fils. Halves round up;
   tuition term 3 takes the remainder so the three terms always add up. The one exception (the owner, 24 Nov 2026,
   ADR-025): the VAT split on a receipt, credit note or refund letter is in fils, worked out and stored as integer
-  fils, never floats.
+  fils, never floats. That is the rule for fees; the books (ADR-042) and payroll keep integer fils
+  throughout, since bills and a day's salary carry them (`docs/remaining-portals.md` §1.5).
 - **Lock switch, no "edit".** Every saved section is a read-only record behind a small unlabelled 🔒 switch.
   Switching on asks once, records who unlocked, relocks on save, cancel or leaving. The word "edit" (Edit, editable,
   edit mode) never appears in UI text, labels, routes or component names. Workflow actions (approve, request info,
   reject, verify, allocate, update status) are ordinary buttons, not behind the switch.
+- **The two institutions are separate in everything** (the owner, 18 Dec 2026, ADR-048). Masters, years, prices, number
+  series, books, payment providers, documents and staff employment belong to one institution; never make a thing common
+  because it is the same today. A human is one person (a student, a staff member) with a record under each institution.
+  The one exception: a bus is one record for both. Staff: a person with one employer at a time (moves and re-hires keep
+  the history), one optional login (staff without a role are invited from HR and see only their own page), roles per
+  institution (ADR-049).
 - **Documents come from completing a step**, never from a "generate" button: admission letter on approval, ID card +
   OT card on allocation; in Phase 2 the receipt on payment, the refund letter and credit notes on refund or
   cancellation. A change to any printed detail of a letter or card creates a new version; old versions are kept
-  (after a family's first payment the letter keeps its fees, requirements P2.11). Money documents never change or
+  (after a family's first payment the letter keeps its fees, requirements P2.11); a change made in one institution
+  re-versions only that institution's documents of open years (Q17, ADR-048). Money documents never change or
   get versions (ADR-026); the term statement is a print view, not a stored document.
 - **Student ≠ Enrolment.** A student is a person with one admission number for life. Grade, division, fee plan and
   status belong to one academic year (the enrolment). Each enrolment has its **own fee plan**; changing one student's
@@ -118,10 +126,11 @@ Playwright · GitHub Actions (every job on GitHub's own runners, free since the 
 | The UI redesign's plan: fourteen stages, the proposed system, the numbers each stage must meet (ADR-037) | `docs/plans/ui-redesign.md` |
 | The brand and design audit of 13 Dec 2026 with six sample pages, and the plan that builds them (ADR-044) | `docs/design/brand-audit/`, `docs/plans/brand-redesign.md` |
 | How all nine portals fit together: shared data and owners, which change affects which portal, what the tables must change for it, build order | `docs/blueprint.md` |
-| Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
-| Accounts portal (M17, in `main` since 14 Dec 2026): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |
-| HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what) | `docs/wireframes/raiz-hr-wireframe.html` |
-| Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v1.0, approved by the owner on 14 Dec 2026 | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
+| What was agreed on 18 Dec 2026, line by line: where each line is drawn, what the app does today, which item builds it; every plan is counted against it | `docs/audits/agreed-2026-12.md` (the audit behind it: `docs/audits/data-relations-2026-12.md`) |
+| Phase 2 — Fee collection: the wireframe v0.5, agreed by the owner for the client on 24 Nov 2026 (v0.4) and 19 Dec 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
+| Accounts portal (M17, in `main` since 14 Dec 2026): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026; v1.2 (the Add menu by intent, income categories, VAT) approved 19 Dec 2026, built in stage 1 | `docs/wireframes/raiz-accounts-wireframe.html` |
+| HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what); v1.2 (person and employment, invited logins, moves) approved 19 Dec 2026, built in stage 1 | `docs/wireframes/raiz-hr-wireframe.html` |
+| Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v1.1, approved by the owner on 19 Dec 2026 (v1.0 on 14 Dec) | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
 | What the five portals besides Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |

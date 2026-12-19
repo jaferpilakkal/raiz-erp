@@ -1484,3 +1484,69 @@ place for the mailbox's password). A queue service (a dependency and a cost noth
 
 **Consequences.** Work that needs more than one run a day, such as the invitations sent 40 an hour when the Parents portal
 starts, needs another trigger then. The owner sets the secret once in Vercel.
+
+---
+
+## ADR-048 — The two institutions are separate in everything
+**Status:** Accepted (the owner, 18 Dec 2026, with the answers to the data relations audit's questions) · **Date:** 18 Dec
+2026 · `docs/audits/data-relations-2026-12.md` §10.1
+
+**Context.** Raiz Global and Raiz Learning Centre share many things today: the same area prices, one Nomod account, the
+same April-to-March year, one current year, one receipt number space. The audit found that every place built on "the same
+today" breaks once the two differ (DR-08, DR-22, DR-23, DR-45, DR-67).
+
+**Decision.** *Treat both institutions as separate in the app* (the owner's rule of thumb).
+1. **Everything an institution keeps is its own:** masters, academic years and their dates, fee and price lists, number
+   series, books and accounts, payment providers, documents, holidays, circulars, and every staff employment.
+2. **Nothing is made common because it is the same today.** Where both use the same value, each holds its own copy, and
+   changing one never changes the other. A change made in one institution re-versions only that institution's documents
+   of open years (Q17).
+3. **A human stays one person.** People are shared: a student keeps one admission number for life, a family and its
+   guardians are people too (so a sibling at either institution counts for the sibling discount, Q22), and a staff
+   member is one person; under
+   that person each institution has its own record (an enrolment, an employment); a person has one employer at a time
+   (ADR-049). A login is the person's, never an institution's; roles are given per institution.
+4. **Money never crosses.** A payment, a payout and a salary belong to one institution; work done for the other is charged
+   by a planned entry in the books, never worked out from roles (Q20).
+5. **The one exception is a bus.** One bus record serves both institutions (Q4, asked twice); each institution keeps its
+   own children, places and fees on it.
+
+**Alternatives.** Shared masters with per-institution overrides (less to enter today, but every override is a rule to get
+wrong, and the owner expects the two to differ).
+
+**Consequences.** Things common today become per institution when their portal or stage is built: the current year and
+the year's dates (DR-08, DR-22), receipt numbers (DR-23), area prices (DR-45), Nomod (DR-67), staff employment (DR-01).
+Values entered once today are entered once per institution.
+
+---
+
+## ADR-049 — Staff: a person with one employer at a time, one login, roles per institution
+**Status:** Accepted (the owner, 18 Dec 2026, following the client: one employer per person) · **Date:** 18 Dec 2026 ·
+supersedes ADR-046 point 1 where they differ · `docs/audits/data-relations-2026-12.md` §10.3
+
+**Context.** `staff_member` is one person employed by one institution, with the login on it, and a login exists only with a
+role (ADR-046). A person cannot move between the institutions or be re-hired with their history. The owner first allowed a
+person to be employed by both (Q1); the client wants one employer per person, and the owner followed the client once the
+lead showed what two would cost (one absence reaching two payrolls, two slips a month, an employment HR cannot see).
+
+**Decision.**
+1. **A person** (one per human; one Emirates ID, one person) and **employments**, at most one current at a time, which
+   the database holds. A move to the other institution or a re-hire ends one employment and starts another, so salary,
+   allowances, leave, advances, appraisals, warnings and slips stay with the employment they belong to, paid by that
+   institution's books. Each HR sees its own institution's employments.
+2. **The login is the person's,** optional, and separate from a parent login. Staff with a role sign in to their work and
+   My page; staff without a role are invited from the HR portal and see only My page. It ends with the last day of the
+   person's employment, and stays through a move.
+3. **Roles are per login and institution,** given at that institution by whoever may give them there (its admin in HR,
+   or the coordinator adding a person to the teachers list, as drawn), with no need for an employment there: a person
+   employed by one institution may work at the other through a role. They end with the employment; on a move, the old
+   institution's roles are taken off unless its admin keeps them. A Super Admin stays outside this rule (ADR-046).
+   Salary never follows a role; a charge for work done at the other institution is planned in Accounts (Q20).
+
+**Alternatives.** Two current employments per person (the owner's first answer to Q1): one absence would have to reach
+two payrolls (DR-77), with two slips a month and a second employment hidden from each HR. Dropping the one-at-a-time rule
+later opens it, if it is ever needed. A second staff record for a move (two records of one human: DR-02). A login only
+with a role (staff without one could not see their own slips).
+
+**Consequences.** The largest schema change of the audit (DR-01), made before the Teachers portal and before real staff
+are entered: every HR table moves from the staff record to the employment.

@@ -18,6 +18,98 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The data relations audit run again and finalized, branch `claude/data-relations-audit` (18 Dec)
+- **Asked**: the owner, from a new session: find the audit prompt in the earlier conversation, run the audit again, match
+  the result with the report, and give the finalized report.
+- **Plan**: the approved prompt and the six reviewer briefs of 17 Dec, reused as they were, each told not to open
+  `docs/audits/`, the status or the journal; then the lead matched every finding and read the code behind each new one.
+- **Result**: `docs/audits/data-relations-2026-12.md` final: 76 findings (0 Critical, 19 High, 37 Medium, 20 Low), 20 owner
+  questions, the work order extended, and a new §12 comparing the passes. 55 of 61 first findings found again, none
+  contradicted; DR-30, DR-34, DR-45, DR-50, DR-51 and DR-60 re-checked by the lead and kept. 15 new (DR-62 to DR-76);
+  23 existing findings gained evidence. Not taken in: an "admin of every institution" claim (the check reads every
+  institution row), "refresh open years only" (left to the owner as Q17), an unverified admission-series claim.
+- **Also**: Codex's P2 on DR-32 answered (the fix keeps the versioning rule; narrowing it is Q17); PR #283 asked for a
+  Codex re-review of its merge from `main` and merged at 15:18 UAE.
+- **Not done**: no database queried, no test run, no code changed.
+- **The owner's answers (18 Dec, 16:45 UAE)**: recorded in the audit's §10.1, with the rule that the two institutions are
+  separate in everything (ADR-048, CLAUDE.md, a pointer at the top of `remaining-portals.md` and `blueprint.md`). Q4, Q6,
+  Q9, Q15, Q19 and Q17's closed years asked again (§10.2).
+- **The rest of the answers and the final check (18 Dec, 18:30 UAE)**: Q4, Q6, Q9, Q15, Q19 answered, Q17's closed years
+  left to the lead (kept as issued); the staff model agreed (ADR-049). Two fresh reviewers checked every finding against the
+  answers and swept the code for shared data; the lead verified the new claims in the code (shared programs, areas and
+  years; the books' entry for the other institution; the policy constants) and added DR-77 to DR-82, a *Decided* note on
+  35 findings, the lead's decisions (§10.4), Q21 and Q22 (§10.5) and a new work order. A third reviewer aligned
+  `blueprint.md` and `remaining-portals.md` with the decisions; the lead read its diff.
+- **Q21 and Q22 (18 Dec, evening)**: Q21 no, Q22 a sibling at either institution counts (§10.5, ADR-048 point 3). The
+  owner asked whether two employers per person is worth its complexity (the client wants one); the lead's view is in the chat.
+- **One employer at a time (18 Dec, evening)**: the owner followed the client after the lead's comparison; ADR-049, the
+  audit (§10.3, §10.4, DR-77 closed), CLAUDE.md, the blueprint and the portals' requirements changed to match.
+- **Accounts' Add menu (18 Dec, night)**: the owner brought a menu modelled on Zoho Books, Xero, QuickBooks and Tally; the
+  lead checked it against the drawing and the code (four forms it left out kept, a supplier refund added under Expenses,
+  a person's expense folded into Record an expense, names made verbs, two names per form, income to collect later given
+  a category). Written in remaining-portals §2.3 and §2.5; the drawing follows.
+- **Three drawings (18 Dec, night)**: three agents drew Accounts v1.2, HR v1.2 and screen 10 of the admission drawing
+  (v1.1) in parallel from the recorded decisions; the lead checked each report, fixed what they left (screens 0b and 11's
+  shared programs and fixed months, HR's slips from before Raiz kept salaries, a move to complete on H1, Paid by in the
+  requirements, My page's leave) and defined a term's start (audit §10.4 item 1).
+- **VAT in income and expenses (18 Dec, night)**: the client asked for income and expenses shown including VAT, with VAT
+  owed and VAT to reclaim kept as they are; the owner added a switch to Without VAT on each figure, a filter for expenses
+  with VAT, the VAT tick both ways, and the VAT payment or refund as its own group on Add, its months ticked one by one
+  and its amount typed as on the return. The lead checked it in the books' code (VAT lines sit apart today, the VAT
+  summary, a closed month refuses new entries) and wrote the engineering in remaining-portals §2.5 points 7 to 9:
+  the books stay without VAT and the figures add it back by entry; a settlement clears its months whole, the gap is a
+  VAT difference account; only closed months can be settled, once each. Drawn in Accounts v1.2 (A1, A2, A3, A9, A10, A11).
+- **Final check of the three drawings (18 Dec, night)**: before approving, the owner asked for one. Three fresh reviewers
+  each held one drawing against the settled list and the docs; the lead checked every finding in the files. Fixed: the
+  admission drawing's screen 0b still showed one program catalogue and one role per user, the year rows tagged next year
+  current, the term-start rule and the year the parent form offers were not drawn, "× 10" read as a rule, the open-years
+  rule for new versions stopped at screen 10, and Raiz Global's numbers used Raiz Learning Centre's format; HR's Add staff
+  let HR choose the employer, leaving did not end roles, a teacher's leave entered where they teach was not drawn, the
+  slip was not in the 15 Dec layout, and H14 missed three changes; Accounts' bill and other-institution forms lacked the
+  VAT tick both ways, Setup lacked the financial year, and a few lines were stale. New, by the lead: each year has a tick
+  "open to the parent form" (audit §10.4 item 14); the financial year is a per-institution setting (DR-81). The docs
+  that disagreed were aligned; `requirements.md` §4.1 points at screen 10 v1.1 until stage 1 rewrites it.
+- **The closed check (19 Dec)**: the owner: "each check finds a new problem … meticulously match the agreed one and the
+  drawing … how can I be sure the plan is aligned". The open reading was replaced by one list of 43 agreed lines
+  (`docs/audits/agreed-2026-12.md`) and one question per line. The lead read Accounts, HR and the admission drawing in
+  full; three read-only reviewers read the other five drawings and the built portals' code; the lead checked every quote
+  in the files. Fixed: old wording in HR (drivers) and admission (one role, "× 10", the same-year return); the answers of
+  18 Dec written into Fee, Teachers, Transportation, Parents and Year end, approved four days before them. Decided by the
+  lead: which year a page opens on (audit §10.4 item 15, without which "the year that contains today" would have emptied
+  the office's lists until April), a route's trip on its bus, opening re-registration ticks the year open. DR-08, DR-22,
+  DR-30 and DR-46 moved to stage 1; eight findings without a named stage got one; the Accounts v1.2, HR v1.2 and
+  admission v1.1 changes were named in stage 1. `origin/main` (#283) merged in.
+- **Review (19 Dec)**: CI green on `6f5852c`; seven open Codex points answered, three of them with a change (one email with
+  two logins, fils in the books, H5's leaving list); its review of `6f5852c` had one more (P2: the person-paid expense
+  example lacked the total with VAT), fixed.
+- **Approved (19 Dec)**: the owner, on all eight drawings: "Approved." Versions and dates marked on the drawings, CLAUDE.md,
+  the requirements and the blueprint; stage 1 set as Next 00 in the status.
+- **Review (19 Dec, cloud run `cloud-20261219T1036Z`)**: Codex's review of `d595bbb` had one point (P2: no year contains
+  today when an institution's years leave a gap); settled in §10.4 item 15: the next year opens, and with none after it
+  the last one. Its review of `6170343` had two more (P2): the Year-end drawing still asked whether a child keeps one
+  admission number from KG 2 to Grade 1 (settled 18 Dec, Q9: one for life), row removed; AGENTS.md's money rule now says,
+  as CLAUDE.md does, that the books and payroll keep integer fils. The P3 on CLAUDE.md's institution rule: the owner's
+  own rule (ADR-048), noted.
+
+### Data relations audit, the whole project, branch `claude/data-relations-audit`
+- **Asked**: the owner, 17 Dec 2026, in an app session: a comprehensive audit of how data relate across the whole
+  project, built and yet to build: a staff member is a person and a teacher a role, salary belongs to the person,
+  entities tied to the right scope (common, institution, academic year), changes reaching every place they must, so
+  that a new institution or the next year cannot break it. "I dont want you to edit the code."
+- **Plan**: the prompt was refined twice with the owner (scope: Admission, Fee collection, Accounts, HR, the four approved
+  drawings, Store). Six read-only reviewers in parallel (foundations; Admission and Fee collection; Accounts; HR and the
+  person/role model; the four drawings; database enforcement, hard-coding and documents), then a cross-check by the
+  lead, who re-read the code behind every High finding.
+- **Result**: `docs/audits/data-relations-2026-12.md`: entity register, one diagram, a change matrix, twelve scenarios,
+  61 findings (0 Critical, 18 High, 31 Medium, 12 Low), the documents that disagree with the code, 16 questions for the
+  owner and a work order in six stages. The Accounts reviewer's one Critical (a salary month paid after the books'
+  go-live posts nothing) was graded High: the bank match catches it.
+- **Not done**: no database queried, no test run, no code changed. Teachers (M19) is not planned until the owner has
+  read the audit and answered Q1, Q2 and Q13.
+- **Codex (18 Dec)**: one P2 on DR-32: its fix (refresh open years only) would narrow the CLAUDE.md rule that a changed
+  printed detail versions every affected document. Accepted: the fix now keeps the rule and moves the refresh after the
+  save, in batches; narrowing it is the owner's new question Q17 (stage 5).
+
 ### PC run 16 Dec 02:13 UAE: HR's migrations found applied, the live site times out, branch `claude/records-16dec-pc-0215`
 - **Found**: `main` at `8874c36` (#258, HR). `db-push` 49653752874 (01:38 UAE) pushed exactly the nine `m18_*` migrations and applied them; 49655384308 (01:46 UAE) says "Remote database is up to date". CI on `main` and the smoke test were green (21:06 UTC).
 - **Live check, 02:20 to 02:42 UAE: not passed.** `/hr` and `/dashboard` (signed in as super admin) gave "504 FUNCTION_INVOCATION_TIMEOUT" (`bom1`) after 5 minutes; at 02:33 `/hr` loaded (HR dashboard, Raiz Global: nothing waits, nobody away, salaries of Dec 2026 a draft with 0 people, 0 active staff), the staff list loaded next, `/hr/staff/new` timed out again. Signed-out `/dashboard` and `/hr` redirect to `/login` at once; `/apply` 200 at 02:25, then 500, 200, 200 at 02:39. Nothing was written on production. At 02:47 `/hr/staff` showed "Staff 0" with its empty list while the tab kept loading; the console held the earlier 504s and "Minified React error #412". First suspect: the bell, the layout's only streamed part (`lib/db/bell.ts`: for a super admin about twenty parallel reads per page, against at most 10 connections per instance).

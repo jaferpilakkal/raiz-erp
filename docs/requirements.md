@@ -46,6 +46,12 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 ## 4. Confirmed requirements by area
 
 ### 4.1 Organisation
+> **Changing (screen 10 v1.1, approved 19 Dec 2026; ADR-048):** each institution keeps its own programs,
+> grades, academic years (dates, terms' starts, billed months, open to the parent form), next grade and transport areas.
+> Where this document says otherwise (a global program catalogue, "KG-1 means KG-1 everywhere", a fixed ten months,
+> April to March, one list of areas, one admission format to start), the drawing wins; the plan of stage 1 rewrites
+> these parts.
+
 - Hierarchy: Institution → Program → Grade → Division (class) → Student.
 - **Programs are a global catalogue** linked many-to-many to institutions. No "shared/specific" flag; the link decides.
   Today: Raiz Global ↔ Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) ↔ Raiz Junior Scholar (GRADE-1 … 9).
@@ -465,7 +471,7 @@ Raised at M4 (14 Nov 2026):
 For the user (engineering): see `docs/status.md` → Decisions pending.
 
 ## 7. Sources
-- `docs/wireframes/raiz-admission-wireframe.html` v1.0 (screens 0–13) and the three SVG diagrams beside it.
+- `docs/wireframes/raiz-admission-wireframe.html` v1.1 (screens 0–13) and the three SVG diagrams beside it.
 - `docs/initial client doc.pdf` — the nine portals; interface 1 is Phase 1.
 - `docs/raiz phase 1 initial wireframes cha.txt` — client's numbered change list.
 - Google Sheets "FEE QUOTATIONS" (fees, sibling rates, transport zones) and "ADMISSION FORM 2027-2028 (Responses)"
@@ -477,7 +483,7 @@ For the user (engineering): see `docs/status.md` → Decisions pending.
 
 # Part 2 — Phase 2, Fee collection
 
-The written form of `docs/wireframes/raiz-fee-wireframe.html` v0.4 (screens F0–F9, decision log on F9), agreed by
+The written form of `docs/wireframes/raiz-fee-wireframe.html` v0.5 (screens F0–F9, decision log on F9), agreed by
 the owner for the client on 24 Nov 2026, plus the client brief (interface 2: collect fee, invoice, refund, refund
 letter) and the items parked for it in `docs/deferred-items.md`. How it fits the other portals:
 `docs/blueprint.md`. Labels as in Part 1; everything below is **Confirmed** (the owner, 24 Nov 2026) unless marked.
@@ -622,7 +628,8 @@ the union, institution by institution.
   PR 4); the log has no institution picker of its own.
 - Per institution, behind the switch (screen 10): TRN, bank name, account name, account number, IBAN; **receipt
   number format** and first number; **credit note format** and first number, set as admission numbers are (ADR-019).
-  `{T}` in a format is the term of the payment date (P2.11); `{YYYY}` the academic year (a year token is required); the counter restarts each academic year and a number is
+  `{T}` in a format is the term of the payment date (P2.11); `{YYYY}` the academic year (a year token is required; both
+  follow the year the money is received, whichever year it pays for: the owner, 18 Dec 2026, Q11); the counter restarts each academic year and a number is
   never reused. A changed format affects the next number only.
 
 ## P2.8 Email to parents (F4, F8)
@@ -660,7 +667,8 @@ The owner's three answers, and the lead's decisions on the points an independent
   – 30 June (M9b masters) and is corrected by a migration in M10. Phase 1's Emirates-ID check reads the year's end,
   which moves to 31 March.
 - **The term of a date**, one rule everywhere (a fee added later, where a monthly fee's ticks start, the mid-year
-  joiner, the receipt's `{T}`): up to 30 June → Term 1 (dates before the year starts included), 1 July – 31 December
+  joiner, the receipt's `{T}`): up to 30 June → Term 1 (dates before the year starts included, except for the receipt's `{T}`: the owner,
+  18 Dec 2026, Q11), 1 July – 31 December
   → Term 2, from 1 January → Term 3.
 - **Fees and discounts after approval change only in fee collection** (the owner): F2 has the discounts box screen 6
   has (sibling, the officer's discount with its reason), behind the switch; screen 6 shows fees and discounts without

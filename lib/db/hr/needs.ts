@@ -9,6 +9,7 @@ import {
   salaryRun,
   staffFile,
   staffLeave,
+  staffEmployment,
   staffMember,
   userProfile,
 } from "@/lib/db/schema";
@@ -16,27 +17,33 @@ import { daysAfter, lastWorkingDay } from "@/lib/hr/days";
 import { hrNeeds, type Ending, type HrOpen, type Need } from "@/lib/hr/needs";
 import { holidaysOf } from "./leave";
 import { lastSalaryOf, salaryMonths } from "./salaries";
-import { employedOn } from "./staff";
+import { employedOn, itsFiles, itsPerson } from "./staff";
 
 /** Documents and contracts of people employed today that end within 60 days, or have ended. */
 export async function endingPapers(institutionId: string, today: string): Promise<Ending[]> {
   const soon = daysAfter(today, 60);
-  const here = and(eq(staffMember.institutionId, institutionId), isNotNull(staffMember.joinedOn), employedOn(today));
+  const here = and(
+    eq(staffEmployment.institutionId, institutionId),
+    isNotNull(staffEmployment.joinedOn),
+    employedOn(today),
+  );
   const [files, contracts] = await Promise.all([
     db()
       .select({
-        staffId: staffFile.staffId,
+        employmentId: staffEmployment.id,
         name: staffMember.fullName,
         paper: staffFile.kind,
         on: staffFile.expiresOn,
       })
-      .from(staffFile)
-      .innerJoin(staffMember, eq(staffMember.id, staffFile.staffId))
+      .from(staffEmployment)
+      .innerJoin(staffMember, itsPerson)
+      .innerJoin(staffFile, itsFiles)
       .where(and(here, lte(staffFile.expiresOn, soon))),
     db()
-      .select({ staffId: staffMember.id, name: staffMember.fullName, on: staffMember.contractEnds })
-      .from(staffMember)
-      .where(and(here, lte(staffMember.contractEnds, soon))),
+      .select({ employmentId: staffEmployment.id, name: staffMember.fullName, on: staffEmployment.contractEnds })
+      .from(staffEmployment)
+      .innerJoin(staffMember, itsPerson)
+      .where(and(here, lte(staffEmployment.contractEnds, soon))),
   ]);
   return [
     ...files.map((f) => ({ ...f, on: f.on! })),
@@ -49,13 +56,13 @@ async function payrollDue(institutionId: string, runs: { month: string }[], draf
   const month = runs.length ? drafts[0] : today.slice(0, 7);
   if (today < `${month}-25`) return null;
   const [somebody] = await db()
-    .select({ id: staffMember.id })
-    .from(staffMember)
+    .select({ id: staffEmployment.id })
+    .from(staffEmployment)
     .where(
       and(
-        eq(staffMember.institutionId, institutionId),
-        lte(staffMember.joinedOn, monthEnd(month)),
-        sql`(${staffMember.lastDay} is null or ${staffMember.lastDay} > ${monthEnd(month)})`,
+        eq(staffEmployment.institutionId, institutionId),
+        lte(staffEmployment.joinedOn, monthEnd(month)),
+        sql`(${staffEmployment.lastDay} is null or ${staffEmployment.lastDay} > ${monthEnd(month)})`,
       ),
     )
     .limit(1);
@@ -74,28 +81,29 @@ async function leavers(institutionId: string, today: string): Promise<HrOpen["le
     .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryRun.id))
     .where(
       and(
-        eq(salaryLine.staffId, staffMember.id),
+        eq(salaryLine.employmentId, staffEmployment.id),
         eq(salaryRun.kind, "last"),
-        sql`${salaryLine.month} >= date_trunc('month', ${staffMember.lastDay})`,
+        sql`${salaryLine.month} >= date_trunc('month', ${staffEmployment.lastDay})`,
       ),
     );
   const left = await q
     .select({
-      id: staffMember.id,
+      id: staffEmployment.id,
       name: staffMember.fullName,
-      institutionId: staffMember.institutionId,
-      lastDay: staffMember.lastDay,
+      institutionId: staffEmployment.institutionId,
+      lastDay: staffEmployment.lastDay,
     }) // prettier-ignore
-    .from(staffMember)
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
     .where(
       and(
-        eq(staffMember.institutionId, institutionId),
-        isNotNull(staffMember.joinedOn),
-        lte(staffMember.lastDay, today),
+        eq(staffEmployment.institutionId, institutionId),
+        isNotNull(staffEmployment.joinedOn),
+        lte(staffEmployment.lastDay, today),
         notExists(paid),
       ),
     )
-    .orderBy(asc(staffMember.lastDay), asc(staffMember.id));
+    .orderBy(asc(staffEmployment.lastDay), asc(staffEmployment.id));
   const found = await Promise.all(left.map(async (m) => ({ ...m, last: await lastSalaryOf(m, today) })));
   return found.flatMap(({ id, name, lastDay, last }) =>
     last ? [{ id, name, lastDay: lastDay!, finalizedAt: last.run?.finalizedAt ?? null }] : [],
@@ -104,9 +112,9 @@ async function leavers(institutionId: string, today: string): Promise<HrOpen["le
 
 export async function needsOf(institutionId: string, today: string): Promise<Need[]> {
   const q = db();
-  const here = eq(staffMember.institutionId, institutionId);
+  const here = eq(staffEmployment.institutionId, institutionId);
   const { runs, drafts } = await salaryMonths(institutionId, today);
-  const due = sql<string>`to_char(coalesce(max(${appraisal.finishedOn}), ${staffMember.joinedOn}) + interval '1 year', 'YYYY-MM-DD')`;
+  const due = sql<string>`to_char(coalesce(max(${appraisal.finishedOn}), ${staffEmployment.joinedOn}) + interval '1 year', 'YYYY-MM-DD')`;
   const [ending, payroll, gone, leaves, toFinish, noAppraisal] = await Promise.all([
     endingPapers(institutionId, today),
     payrollDue(institutionId, runs, drafts, today),
@@ -122,23 +130,26 @@ export async function needsOf(institutionId: string, today: string): Promise<Nee
         at: staffLeave.enteredAt,
       })
       .from(staffLeave)
-      .innerJoin(staffMember, eq(staffMember.id, staffLeave.staffId))
+      .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
+      .innerJoin(staffMember, itsPerson)
       .where(and(here, isNull(staffLeave.decision), isNull(staffLeave.removedAt))),
     q
       .select({ id: appraisal.id, name: staffMember.fullName, filledBy: userProfile.fullName, at: appraisal.movedAt })
       .from(appraisal)
-      .innerJoin(staffMember, eq(staffMember.id, appraisal.staffId))
+      .innerJoin(staffEmployment, eq(staffEmployment.id, appraisal.employmentId))
+      .innerJoin(staffMember, itsPerson)
       .leftJoin(userProfile, eq(userProfile.userId, appraisal.filledBy))
       .where(and(here, eq(appraisal.state, "to_finish")))
       .orderBy(asc(appraisal.movedAt)),
     q
       .select({ name: staffMember.fullName, last: max(appraisal.finishedOn), due })
-      .from(staffMember)
-      .leftJoin(appraisal, eq(appraisal.staffId, staffMember.id))
-      .where(and(here, isNotNull(staffMember.joinedOn), isNull(staffMember.lastDay)))
-      .groupBy(staffMember.id)
+      .from(staffEmployment)
+      .innerJoin(staffMember, itsPerson)
+      .leftJoin(appraisal, eq(appraisal.employmentId, staffEmployment.id))
+      .where(and(here, isNotNull(staffEmployment.joinedOn), isNull(staffEmployment.lastDay)))
+      .groupBy(staffEmployment.id, staffMember.id)
       .having(sql`bool_and(${appraisal.id} is null or ${appraisal.state} = 'finished') and ${due} <= ${today}`)
-      .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id)),
+      .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id)),
   ]);
   const unpaid = runs.filter((r) => !r.paidOn).map((r) => ({ month: r.month, at: r.finalizedAt }));
   return hrNeeds({ institutionId, ending, payroll, unpaid, leavers: gone, leaves, toFinish, noAppraisal }, today);

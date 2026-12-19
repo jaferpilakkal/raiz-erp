@@ -174,7 +174,7 @@ const ticked = z.literal("on").optional();
 /** A leave (H6): whole days, or half of one. */
 export const leaveInput = z
   .object({
-    staffId: z.uuid("Choose a person"),
+    employmentId: z.uuid("Choose a person"),
     length: z.enum(["days", "half"], { error: "Choose whole days or half a day" }),
     from: day,
     to: optional(day),
@@ -285,10 +285,10 @@ export const bonusInput = z
     who: z.record(id, z.object({ ok: ticked, amount: z.string().default("") })).default({}),
   })
   .transform(({ who, ...d }, ctx) => {
-    const rows = Object.entries(who).flatMap(([staffId, w]) => {
+    const rows = Object.entries(who).flatMap(([employmentId, w]) => {
       if (!w.ok) return [];
       const fils = money.safeParse(w.amount);
-      if (fils.success) return [{ staffId, fils: fils.data }];
+      if (fils.success) return [{ employmentId, fils: fils.data }];
       ctx.addIssue({ code: "custom", path: ["who"], message: "Enter an amount for everyone ticked" });
       return [];
     });
@@ -296,29 +296,39 @@ export const bonusInput = z
     return { ...d, kind: "bonus" as const, rows };
   });
 export const deductionInput = z
-  .object({ institutionId: id, month: aMonth, staffId: z.uuid("Choose a person"), amount: money, what: what("Reason") })
-  .transform(({ staffId, amount, ...d }) => ({ ...d, kind: "deduction" as const, rows: [{ staffId, fils: amount }] }));
+  .object({
+    institutionId: id,
+    month: aMonth,
+    employmentId: z.uuid("Choose a person"),
+    amount: money,
+    what: what("Reason"),
+  })
+  .transform(({ employmentId, amount, ...d }) => ({
+    ...d,
+    kind: "deduction" as const,
+    rows: [{ employmentId, fils: amount }],
+  }));
 /** Only for a bonus, deduction or advance of a finalized month: one from leave is made by itself. */
 export const arrearInput = z
   .object({
     institutionId: id,
     month: aMonth,
-    staffId: z.uuid("Choose a person"),
+    employmentId: z.uuid("Choose a person"),
     sign: z.enum(["plus", "minus"], { error: "Choose plus or minus" }),
     amount: money,
     what: what("Reason"),
   })
-  .transform(({ staffId, amount, sign, ...d }) => ({
+  .transform(({ employmentId, amount, sign, ...d }) => ({
     ...d,
     kind: "arrear" as const,
-    rows: [{ staffId, fils: sign === "minus" ? -amount : amount }],
+    rows: [{ employmentId, fils: sign === "minus" ? -amount : amount }],
   }));
 export type AdjustmentsInput = z.output<typeof bonusInput> | z.output<typeof deductionInput> | z.output<typeof arrearInput>; // prettier-ignore
 
 export const advanceInput = z
   .object({
     institutionId: id,
-    staffId: z.uuid("Choose a person"),
+    employmentId: z.uuid("Choose a person"),
     amount: money,
     months: z.coerce.number({ error: "Choose over how many months" }).int().min(1).max(MOST_MONTHS),
     first: aMonth,
@@ -339,7 +349,7 @@ export const finalizeLastInput = finalizeInput.pick({ seen: true });
 
 // ---- Appraisals (H10) and warnings (H11) ----
 export const startAppraisalInput = z
-  .object({ staffId: z.uuid("Choose a person"), from: aMonth, to: aMonth })
+  .object({ employmentId: z.uuid("Choose a person"), from: aMonth, to: aMonth })
   .refine((d) => d.from <= d.to, { path: ["to"], message: "The last month cannot be before the first" });
 export type StartAppraisalInput = z.output<typeof startAppraisalInput>;
 export const fillAppraisalInput = z.object({
@@ -360,7 +370,7 @@ export const finishAppraisalInput = z.looseObject({ seen, raise: ticked }).trans
 export type FinishAppraisalInput = z.output<typeof finishAppraisalInput>;
 
 export const addWarningInput = z.object({
-  staffId: z.uuid("Choose a person"),
+  employmentId: z.uuid("Choose a person"),
   givenOn: day,
   reason: need("Reason", 500),
   doc: z.object({ warning: partTokens }).default({ warning: [] }),

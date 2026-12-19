@@ -22,7 +22,7 @@ const { unlockAction } = await import("@/lib/actions/unlock");
 const { GET } = await import("@/app/api/staff-files/[id]/[kind]/route");
 
 const as = (role: Role, ...institutionIds: string[]) => {
-  session.user = { id: OFFICER, ...rolesFor(role, institutionIds), isActive: true, institutionIds, fullName: "Test", email: null, staffId: null } satisfies SessionUser; // prettier-ignore
+  session.user = { id: OFFICER, ...rolesFor(role, institutionIds), isActive: true, institutionIds, fullName: "Test", email: null, employmentId: null } satisfies SessionUser; // prettier-ignore
 };
 let a: TestBooks;
 let b: TestBooks;
@@ -54,8 +54,8 @@ it("a form that names two people is checked for the one it would be saved for", 
     const fields = { reason: "Late", givenOn: "2026-01-12", length: "days", from: "2026-01", to: "2026-12" };
     for (const [k, v] of Object.entries(fields)) form.set(k, v);
     if (action === addLeaveAction) for (const k of ["from", "to"]) form.set(k, "2026-01-12");
-    form.append("staffId", person);
-    form.append("staffId", theirs);
+    form.append("employmentId", person);
+    form.append("employmentId", theirs);
     expect(code(await action(undefined, form)), action.name).toBe("not_found");
   }
 });

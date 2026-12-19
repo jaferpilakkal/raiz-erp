@@ -29,7 +29,7 @@ export function LeaveFields({
   return (
     <>
       <Field label="Who" required>
-        <Select name="staffId" value={who} onChange={(e) => setWho(e.target.value)} required>
+        <Select name="employmentId" value={who} onChange={(e) => setWho(e.target.value)} required>
           <option value="">Choose</option>
           {people.map((p) => (
             <option key={p.id} value={p.id}>

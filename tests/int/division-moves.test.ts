@@ -32,7 +32,7 @@ const as = (id: string, role: Role, ...institutionIds: string[]) => {
     institutionIds,
     fullName: "Test",
     email: null,
-    staffId: null,
+    employmentId: null,
   } satisfies SessionUser;
 };
 const coordinator = () => as(COORD, "academic_coordinator", RLC);

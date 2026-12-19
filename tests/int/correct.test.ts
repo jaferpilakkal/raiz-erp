@@ -60,7 +60,7 @@ const as = (id: string, role: Role, ...institutionIds: string[]) => {
     institutionIds,
     fullName: "Test",
     email: null,
-    staffId: null,
+    employmentId: null,
   } satisfies SessionUser;
 };
 const officer = () => as(OFFICER, "admission_officer", RLC);

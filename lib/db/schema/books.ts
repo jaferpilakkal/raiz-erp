@@ -111,7 +111,10 @@ export const bookParty = pgTable(
   (t) => [
     unique("book_party_id_institution").on(t.id, t.institutionId),
     uniqueIndex("book_party_name").on(t.institutionId, sql`lower(${t.name})`),
-    unique("book_party_staff").on(t.institutionId, t.staffId),
+    // one that takes new entries; HR's first join can give a person a second, switched off, with what it was owed (DR-58)
+    uniqueIndex("book_party_staff")
+      .on(t.institutionId, t.staffId)
+      .where(sql`${t.isActive}`),
     unique("book_party_other").on(t.institutionId, t.otherId),
     check(
       "book_party_who",
@@ -169,6 +172,7 @@ export const bookItem = pgTable(
       foreignColumns: [refund.id, refund.institutionId],
     }),
     unique("book_item_id_account").on(t.id, t.accountId, t.institutionId),
+    unique("book_item_id_institution").on(t.id, t.institutionId),
     index("book_item_account").on(t.accountId),
     index("book_item_party").on(t.partyId),
     index("book_item_payment").on(t.paymentId),
@@ -243,8 +247,8 @@ export const bookEntry = pgTable(
     paymentId: uuid("payment_id"),
     refundId: uuid("refund_id"),
     reversesId: uuid("reverses_id").unique(),
-    /** The same event in the other institution's books. */
-    pairId: uuid("pair_id"),
+    /** One event in both institutions' books: the id of the half written first, on both halves. */
+    pairId: uuid("pair_id").references((): AnyPgColumn => bookEntry.id),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => userProfile.userId),
@@ -273,7 +277,7 @@ export const bookEntry = pgTable(
       foreignColumns: [t.id, t.institutionId],
     }),
     index("book_entry_institution_date").on(t.institutionId, t.entryDate),
-    index("book_entry_pair").on(t.pairId),
+    unique("book_entry_pair").on(t.pairId, t.institutionId),
     // a payment, its cancel, its account and a refund each post once
     uniqueIndex("book_entry_payment_once")
       .on(t.paymentId, t.kind)

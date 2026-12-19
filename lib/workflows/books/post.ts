@@ -5,7 +5,8 @@ import type { Line, Place } from "@/lib/books/rules";
 import type { Tx } from "@/lib/db/client";
 import { bookAccount, bookEntry, bookItem, bookLine, books, dayClose } from "@/lib/db/schema";
 
-export type EntryHead = Omit<typeof bookEntry.$inferInsert, "id" | "createdAt">;
+/** `id` only for the first half of an entry between the institutions: both halves name it in `pairId`. */
+export type EntryHead = Omit<typeof bookEntry.$inferInsert, "createdAt">;
 
 /**
  * The institution's books, held open until the transaction ends so that no day or month closes meanwhile: the go-live

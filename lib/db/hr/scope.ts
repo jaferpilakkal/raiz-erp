@@ -2,7 +2,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
-import { institution, staffMember } from "@/lib/db/schema";
+import { institution, staffEmployment } from "@/lib/db/schema";
 
 export type HrOf = { id: string; name: string };
 
@@ -22,7 +22,11 @@ export async function hrScope(
   return all.length ? { all, one: all.find((i) => i.id === chosen) ?? all[0] } : null;
 }
 
-/** The institution that employs a person; null when there is no such record. */
-export const staffInstitution = async (staffId: string): Promise<string | null> =>
-  (await db().select({ id: staffMember.institutionId }).from(staffMember).where(eq(staffMember.id, staffId)))[0]?.id ??
-  null;
+/** The institution of an employment; null when there is no such record. */
+export const staffInstitution = async (employmentId: string): Promise<string | null> =>
+  (
+    await db()
+      .select({ id: staffEmployment.institutionId })
+      .from(staffEmployment)
+      .where(eq(staffEmployment.id, employmentId))
+  )[0]?.id ?? null;

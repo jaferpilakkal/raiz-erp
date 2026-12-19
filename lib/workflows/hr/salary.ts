@@ -17,10 +17,10 @@ const REFUSALS = {
 };
 
 /** The person, locked, with their next salary still to come: `month` is not finalized for them, and they are there in it. */
-async function openTo(tx: Tx, staffId: string, institutionId: string, month: string) {
-  const m = await lockStaff(tx, staffId);
+async function openTo(tx: Tx, employmentId: string, institutionId: string, month: string) {
+  const m = await lockStaff(tx, employmentId);
   if (!m || m.institutionId !== institutionId) throw new Refused("not_found", "This person is not available to you.");
-  if (await paidSince(tx, staffId, month))
+  if (await paidSince(tx, employmentId, month))
     throw new Refused("finalized", `${m.fullName}'s salary of ${formatMonth(month)} is finalized.`);
   if (m.joinedOn.slice(0, 7) > month)
     throw new Refused("not_employed", `${m.fullName} joins in ${formatMonth(m.joinedOn)}.`);
@@ -37,12 +37,12 @@ export function addAdjustments(actorId: string, input: AdjustmentsInput): Promis
     "salary",
     async (tx) => {
       const { drafts } = await salaryMonths(institutionId, today(), tx);
-      for (const { staffId, fils } of [...rows].sort((a, b) => a.staffId.localeCompare(b.staffId))) {
-        const m = await openTo(tx, staffId, institutionId, month);
+      for (const { employmentId, fils } of [...rows].sort((a, b) => a.employmentId.localeCompare(b.employmentId))) {
+        const m = await openTo(tx, employmentId, institutionId, month);
         // the month itself is open, or it is the month of their last salary, which does not wait for the others
         if (!drafts.includes(month) && m.lastMonth !== month)
           return fail("finalized", `${formatMonth(month)} is not open. Reload the page.`);
-        await tx.insert(salaryAdjustment).values({ staffId, kind, month: `${month}-01`, fils, what, enteredBy: actorId }); // prettier-ignore
+        await tx.insert(salaryAdjustment).values({ employmentId, kind, month: `${month}-01`, fils, what, enteredBy: actorId }); // prettier-ignore
       }
       return done;
     },
@@ -57,7 +57,7 @@ export function removeAdjustment(actorId: string, id: string): Promise<BooksResu
     "salary",
     async (tx) => {
       const [a] = await tx.select().from(salaryAdjustment).where(eq(salaryAdjustment.id, id));
-      if (!a || !(await lockStaff(tx, a.staffId))) return NOT_THERE;
+      if (!a || !(await lockStaff(tx, a.employmentId))) return NOT_THERE;
       const gone = await tx.delete(salaryAdjustment).where(eq(salaryAdjustment.id, id)).returning({ id: salaryAdjustment.id }); // prettier-ignore
       return gone.length ? done : NOT_THERE;
     },
@@ -67,15 +67,21 @@ export function removeAdjustment(actorId: string, id: string): Promise<BooksResu
 
 /** An advance, or a loan over more months (H9). Nobody owes it before the accountant has paid it out. */
 export function addAdvance(actorId: string, input: AdvanceInput): Promise<BooksResult> {
-  const { staffId, institutionId, fils, months, first } = input;
+  const { employmentId, institutionId, fils, months, first } = input;
   return run(actorId, "advance", async (tx) => {
-    const m = await openTo(tx, staffId, institutionId, first);
+    const m = await openTo(tx, employmentId, institutionId, first);
     if (m.lastDay && m.lastDay < today()) return fail("left", `${m.fullName} has left.`);
     const { drafts } = await salaryMonths(institutionId, today(), tx);
     if (first < drafts.at(-1)!) return fail("finalized", `${formatMonth(first)} is finalized. Choose a later first month.`); // prettier-ignore
-    await tx
-      .insert(salaryAdvance)
-      .values({ staffId, fils, months, firstMonth: `${first}-01`, addedOn: today(), addedBy: actorId });
+    await tx.insert(salaryAdvance).values({
+      employmentId,
+      institutionId,
+      fils,
+      months,
+      firstMonth: `${first}-01`,
+      addedOn: today(),
+      addedBy: actorId,
+    });
     return done;
   });
 }
@@ -87,7 +93,7 @@ export function removeAdvance(actorId: string, id: string): Promise<BooksResult>
     "advance",
     async (tx) => {
       const [a] = await tx.select().from(salaryAdvance).where(eq(salaryAdvance.id, id));
-      if (!a || !(await lockStaff(tx, a.staffId))) return NOT_THERE;
+      if (!a || !(await lockStaff(tx, a.employmentId))) return NOT_THERE;
       const gone = await tx.delete(salaryAdvance).where(eq(salaryAdvance.id, id)).returning({ id: salaryAdvance.id });
       return gone.length ? done : NOT_THERE;
     },

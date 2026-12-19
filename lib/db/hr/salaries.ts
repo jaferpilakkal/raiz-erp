@@ -1,13 +1,14 @@
 // The month's salaries (H7), its advances (H9), and what Finalize and the last salary are worked out from. The draft is
 // never stored: it is worked out on each read, by the function Finalize uses (plan M18, decision 3).
 import { alias } from "drizzle-orm/pg-core";
-import { and, asc, between, desc, eq, gt, gte, inArray, isNull, lte, min, or, sql, sum } from "drizzle-orm";
+import { and, asc, between, desc, eq, gt, gte, inArray, isNull, lte, min, ne, or, sql, sum } from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   bookLine,
   hrListItem,
+  institution,
   salaryAdjustment,
   salaryAdvance,
   salaryAdvancePart,
@@ -16,6 +17,7 @@ import {
   salaryPart,
   salaryRun,
   staffLeave,
+  staffEmployment,
   staffMember,
   staffSalary,
   staffSalaryAllowance,
@@ -25,6 +27,7 @@ import type { SlipLine, SlipSnapshot } from "@/lib/documents/slip";
 import { monthBefore } from "@/lib/hr/days";
 import { FIGURES, salaryLine as workOut, type Person } from "@/lib/payroll";
 import { holidaysOf } from "./leave";
+import { itsPerson } from "./staff";
 
 const ym = (c: typeof salaryRun.month | typeof staffSalary.fromMonth | typeof salaryPart.month | typeof salaryAdvance.firstMonth | typeof salaryLine.month) => sql<string>`to_char(${c}, 'YYYY-MM')`; // prettier-ignore
 /** Integer fils added up in the database. */
@@ -33,9 +36,9 @@ const fils = (c: typeof bookLine.amountFils | typeof salaryAdvancePart.fils) => 
 /** Who is in a month's salaries: employed to its end. A leaver's last salary is on its own. */
 const inMonthTo = (institutionId: string, end: string) =>
   and(
-    eq(staffMember.institutionId, institutionId),
-    lte(staffMember.joinedOn, end),
-    or(isNull(staffMember.lastDay), gt(staffMember.lastDay, end)),
+    eq(staffEmployment.institutionId, institutionId),
+    lte(staffEmployment.joinedOn, end),
+    or(isNull(staffEmployment.lastDay), gt(staffEmployment.lastDay, end)),
   );
 
 /**
@@ -62,7 +65,8 @@ export async function salaryMonths(institutionId: string, today: string, q: Db |
   const now = today.slice(0, 7);
   if (!runs.length) return { runs, drafts: [now, monthBefore(now)] };
   let next = nextMonth(runs[0].month);
-  while (next < now && !(await q.$count(staffMember, inMonthTo(institutionId, monthEnd(next))))) next = nextMonth(next);
+  while (next < now && !(await q.$count(staffEmployment, inMonthTo(institutionId, monthEnd(next)))))
+    next = nextMonth(next);
   return { runs, drafts: [next] };
 }
 export type SalaryMonths = Awaited<ReturnType<typeof salaryMonths>>;
@@ -73,7 +77,7 @@ export async function advancesOf(staffIds: string[], q: Db | Tx = db()) {
   const rows = await q
     .select({
       id: salaryAdvance.id,
-      staffId: salaryAdvance.staffId,
+      employmentId: salaryAdvance.employmentId,
       name: staffMember.fullName,
       fils: salaryAdvance.fils,
       months: salaryAdvance.months,
@@ -83,8 +87,9 @@ export async function advancesOf(staffIds: string[], q: Db | Tx = db()) {
       itemId: salaryAdvance.itemId,
     })
     .from(salaryAdvance)
-    .innerJoin(staffMember, eq(staffMember.id, salaryAdvance.staffId))
-    .where(inArray(salaryAdvance.staffId, staffIds))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, salaryAdvance.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .where(inArray(salaryAdvance.employmentId, staffIds))
     .orderBy(desc(salaryAdvance.addedOn), asc(salaryAdvance.id));
   const ids = rows.map((r) => r.id);
   const items = rows.flatMap((r) => r.itemId ?? []);
@@ -123,31 +128,36 @@ export async function draftOf(
   const end = monthEnd(month);
   const members = await q
     .select({
-      id: staffMember.id,
+      id: staffEmployment.id,
       name: staffMember.fullName,
       jobTitle: hrListItem.name,
       department: department.name,
-      joinedOn: sql<string>`${staffMember.joinedOn}`,
-      lastDay: staffMember.lastDay,
-      ministryNo: staffMember.ministryNo,
+      joinedOn: sql<string>`${staffEmployment.joinedOn}`,
+      lastDay: staffEmployment.lastDay,
+      ministryNo: staffEmployment.ministryNo,
       iban: sql<string>`${staffMember.iban}`,
       bank: sql<string>`${staffMember.bank}`,
     })
-    .from(staffMember)
-    .innerJoin(hrListItem, eq(hrListItem.id, staffMember.jobTitleId))
-    .innerJoin(department, eq(department.id, staffMember.departmentId))
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .innerJoin(hrListItem, eq(hrListItem.id, staffEmployment.jobTitleId))
+    .innerJoin(department, eq(department.id, staffEmployment.departmentId))
     .where(
       only
-        ? and(eq(staffMember.id, only), eq(staffMember.institutionId, institutionId), lte(staffMember.joinedOn, end))
+        ? and(
+            eq(staffEmployment.id, only),
+            eq(staffEmployment.institutionId, institutionId),
+            lte(staffEmployment.joinedOn, end),
+          )
         : inMonthTo(institutionId, end),
     )
-    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id));
+    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id));
   const ids = members.map((m) => m.id);
   if (!ids.length) return [];
   const [pay, leaves, adjustments, advances, settled, last, [{ first }], holidays] = await Promise.all([
     q
       .select({
-        staffId: staffSalary.staffId,
+        employmentId: staffSalary.employmentId,
         from: ym(staffSalary.fromMonth),
         basic: staffSalary.basic,
         name: hrListItem.name,
@@ -156,12 +166,12 @@ export async function draftOf(
       .from(staffSalary)
       .leftJoin(staffSalaryAllowance, eq(staffSalaryAllowance.salaryId, staffSalary.id))
       .leftJoin(hrListItem, eq(hrListItem.id, staffSalaryAllowance.allowanceId))
-      .where(inArray(staffSalary.staffId, ids))
+      .where(inArray(staffSalary.employmentId, ids))
       .orderBy(asc(staffSalary.fromMonth), asc(hrListItem.sort), asc(hrListItem.name)),
     q
       .select({
         id: staffLeave.id,
-        staffId: staffLeave.staffId,
+        employmentId: staffLeave.employmentId,
         from: staffLeave.fromDate,
         to: staffLeave.toDate,
         half: staffLeave.halfDay,
@@ -170,29 +180,32 @@ export async function draftOf(
         removed: sql<boolean>`(${staffLeave.removedAt} is not null)`,
       })
       .from(staffLeave)
-      .where(and(inArray(staffLeave.staffId, ids), lte(staffLeave.fromDate, end)))
+      .where(and(inArray(staffLeave.employmentId, ids), lte(staffLeave.fromDate, end)))
       .orderBy(asc(staffLeave.fromDate), asc(staffLeave.id)),
     q
       .select()
       .from(salaryAdjustment)
-      .where(and(inArray(salaryAdjustment.staffId, ids), eq(salaryAdjustment.month, `${month}-01`)))
+      .where(and(inArray(salaryAdjustment.employmentId, ids), eq(salaryAdjustment.month, `${month}-01`)))
       .orderBy(asc(salaryAdjustment.enteredAt), asc(salaryAdjustment.id)),
     advancesOf(ids, q),
     q
       .select({
-        staffId: salaryLine.staffId,
+        employmentId: salaryLine.employmentId,
         month: ym(salaryPart.month),
         leaveId: salaryPart.leaveId,
         fils: salaryPart.fils,
       })
       .from(salaryPart)
       .innerJoin(salaryLine, eq(salaryLine.id, salaryPart.lineId))
-      .where(inArray(salaryLine.staffId, ids)),
+      .where(inArray(salaryLine.employmentId, ids)),
     q
-      .selectDistinctOn([salaryLine.staffId], { staffId: salaryLine.staffId, carried: salaryLine.carried })
+      .selectDistinctOn([salaryLine.employmentId], {
+        employmentId: salaryLine.employmentId,
+        carried: salaryLine.carried,
+      })
       .from(salaryLine)
-      .where(inArray(salaryLine.staffId, ids))
-      .orderBy(asc(salaryLine.staffId), desc(salaryLine.month)),
+      .where(inArray(salaryLine.employmentId, ids))
+      .orderBy(asc(salaryLine.employmentId), desc(salaryLine.month)),
     q
       .select({ first: sql<string | null>`to_char(${min(salaryRun.month)}, 'YYYY-MM')` })
       .from(salaryRun)
@@ -200,7 +213,7 @@ export async function draftOf(
     holidaysOf(institutionId, undefined, q),
   ]);
   return members.map((m) => {
-    const mine = <T extends { staffId: string }>(rows: T[]) => rows.filter((r) => r.staffId === m.id);
+    const mine = <T extends { employmentId: string }>(rows: T[]) => rows.filter((r) => r.employmentId === m.id);
     const salary: Person["salary"][number][] = [];
     for (const { from, basic, name, amount } of mine(pay)) {
       const s = salary.at(-1)?.from === from ? salary.at(-1)! : { from, basic, allowances: [] };
@@ -221,7 +234,7 @@ export async function draftOf(
           .map((a) => ({ ...a, on: a.paidOn ?? a.addedOn }))
           .reverse(),
         settled: mine(settled),
-        carried: last.find((l) => l.staffId === m.id)?.carried ?? 0,
+        carried: last.find((l) => l.employmentId === m.id)?.carried ?? 0,
       },
       { month, first: first ?? month, holidays, last: only !== undefined },
     );
@@ -244,28 +257,25 @@ export type DraftRow = Awaited<ReturnType<typeof draftOf>>[number];
 /** Every advance of an institution's people (H9): the ones not back yet, or the ones that are. */
 export async function advanceList(institutionId: string, state: "open" | "recovered", q: Db | Tx = db()) {
   const given = await q
-    .selectDistinct({ id: salaryAdvance.staffId })
+    .selectDistinct({ id: salaryAdvance.employmentId })
     .from(salaryAdvance)
-    .innerJoin(staffMember, eq(staffMember.id, salaryAdvance.staffId))
-    .where(eq(staffMember.institutionId, institutionId));
+    .innerJoin(staffEmployment, eq(staffEmployment.id, salaryAdvance.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .where(eq(staffEmployment.institutionId, institutionId));
   const rows = await advancesOf(given.map((s) => s.id), q); // prettier-ignore
   return rows.filter((a) => (a.paidOn !== null && a.owed <= 0) === (state === "recovered"));
 }
 /** The one advance's employer, for whoever may act on it; null when there is none. */
 export const advanceInstitution = async (id: string): Promise<string | null> =>
-  (
-    await db()
-      .select({ id: staffMember.institutionId })
-      .from(salaryAdvance)
-      .innerJoin(staffMember, eq(staffMember.id, salaryAdvance.staffId))
-      .where(eq(salaryAdvance.id, id))
-  )[0]?.id ?? null;
+  (await db().select({ id: salaryAdvance.institutionId }).from(salaryAdvance).where(eq(salaryAdvance.id, id)))[0]?.id ??
+  null;
 export const adjustmentInstitution = async (id: string): Promise<string | null> =>
   (
     await db()
-      .select({ id: staffMember.institutionId })
+      .select({ id: staffEmployment.institutionId })
       .from(salaryAdjustment)
-      .innerJoin(staffMember, eq(staffMember.id, salaryAdjustment.staffId))
+      .innerJoin(staffEmployment, eq(staffEmployment.id, salaryAdjustment.employmentId))
+      .innerJoin(staffMember, itsPerson)
       .where(eq(salaryAdjustment.id, id))
   )[0]?.id ?? null;
 
@@ -292,7 +302,16 @@ export async function sheetOf(runId: string, q: Db | Tx = db()): Promise<SheetRo
   return lines
     .map(({ snapshot, ...l }) => {
       const { name, jobTitle, joined, items, bank, iban } = snapshot as SlipSnapshot;
-      const about = { id: l.staffId, lineId: l.id, name, jobTitle, joinedOn: joined, byHand: l.byHand, bank, iban };
+      const about = {
+        id: l.employmentId,
+        lineId: l.id,
+        name,
+        jobTitle,
+        joinedOn: joined,
+        byHand: l.byHand,
+        bank,
+        iban,
+      };
       return { ...about, line: { ...l, items }, added: [], unverified: [], waiting: [] };
     })
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
@@ -318,7 +337,8 @@ export async function slipsOf(
     })
     .from(salaryLine)
     .innerJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
-    .innerJoin(staffMember, eq(staffMember.id, salaryLine.staffId))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, salaryLine.employmentId))
+    .innerJoin(staffMember, itsPerson)
     .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
     .where(or(eq(salaryLine.id, id), eq(salaryLine.runId, id)));
   if (!rows.length) return null;
@@ -331,13 +351,36 @@ export async function slipsOf(
 }
 
 /** One person's slips, the newest first (H3). */
-export const personSlips = (staffId: string) =>
+export const personSlips = (employmentId: string) =>
   db()
     .select({ lineId: salaryLine.id, month: ym(salaryLine.month), net: salaryLine.net, paidOn: salaryPaid.paidOn })
     .from(salaryLine)
     .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
-    .where(eq(salaryLine.staffId, staffId))
+    .where(eq(salaryLine.employmentId, employmentId))
     .orderBy(desc(salaryLine.month));
+
+/** The paid slips of the person's employments besides this one, the latest employment first, then the newest slip (H12). */
+export const earlierSlips = (employmentId: string) => {
+  const current = alias(staffEmployment, "current");
+  return db()
+    .select({
+      employmentId: staffEmployment.id,
+      institutionName: institution.name,
+      joinedOn: staffEmployment.joinedOn,
+      lastDay: staffEmployment.lastDay,
+      lineId: salaryLine.id,
+      month: ym(salaryLine.month),
+      net: salaryLine.net,
+      paidOn: salaryPaid.paidOn,
+    })
+    .from(current)
+    .innerJoin(staffEmployment, and(eq(staffEmployment.staffId, current.staffId), ne(staffEmployment.id, current.id)))
+    .innerJoin(institution, eq(institution.id, staffEmployment.institutionId))
+    .innerJoin(salaryLine, eq(salaryLine.employmentId, staffEmployment.id))
+    .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
+    .where(eq(current.id, employmentId))
+    .orderBy(desc(staffEmployment.joinedOn), desc(salaryLine.month));
+};
 
 /** Whose month it is, for whoever may act on it; null when there is no such run. */
 export const runInstitution = async (id: string): Promise<string | null> =>
@@ -356,9 +399,10 @@ export const advancesToPay = (q: Db | Tx, institutionId: string) =>
       addedBy: userProfile.fullName,
     })
     .from(salaryAdvance)
-    .innerJoin(staffMember, eq(staffMember.id, salaryAdvance.staffId))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, salaryAdvance.employmentId))
+    .innerJoin(staffMember, itsPerson)
     .leftJoin(userProfile, eq(userProfile.userId, salaryAdvance.addedBy))
-    .where(and(eq(staffMember.institutionId, institutionId), isNull(salaryAdvance.paidOn)))
+    .where(and(eq(staffEmployment.institutionId, institutionId), isNull(salaryAdvance.paidOn)))
     .orderBy(asc(salaryAdvance.addedOn), asc(salaryAdvance.id));
 
 /**
@@ -372,7 +416,7 @@ export async function salariesIn(
   today: string,
 ): Promise<"none" | "open" | "done"> {
   const [start, end] = [`${month}-01`, monthEnd(month)];
-  const here = sql`from staff_member m where m.institution_id = ${institutionId} and m.joined_on <= ${end}`;
+  const here = sql`from staff_employment m where m.institution_id = ${institutionId} and m.joined_on <= ${end}`;
   const [r] = await q.execute<{
     stays: boolean;
     left: boolean;
@@ -383,7 +427,7 @@ export async function salariesIn(
     select exists (select 1 ${here} and (m.last_day is null or m.last_day > ${end})) as stays,
       exists (select 1 ${here} and m.last_day between ${start} and ${end}) as left,
       exists (select 1 ${here} and m.last_day between ${start} and ${end}
-        and not exists (select 1 from salary_line l where l.staff_id = m.id and l.month >= ${start})) as waits,
+        and not exists (select 1 from salary_line l where l.employment_id = m.id and l.month >= ${start})) as waits,
       exists (select 1 from salary_run r where r.institution_id = ${institutionId} and r.kind = 'month'
         and r.month = ${start}) as run,
       (select to_char(min(r.month), 'YYYY-MM') from salary_run r
@@ -418,7 +462,7 @@ export async function lastSalaryOf(
     .from(salaryLine)
     .innerJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
     .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryRun.id))
-    .where(and(eq(salaryLine.staffId, m.id), gte(salaryLine.month, `${left}-01`)))
+    .where(and(eq(salaryLine.employmentId, m.id), gte(salaryLine.month, `${left}-01`)))
     .orderBy(desc(salaryLine.month))
     .limit(1);
   if (line?.kind === "last") return { month: line.month, run: line, before: null };
@@ -432,17 +476,18 @@ export async function lastSalaryOf(
 /** Whoever has a last salary of their own in a month, so is not on its sheet (H7). */
 export const leaversOf = (institutionId: string, month: string) =>
   db()
-    .select({ id: staffMember.id, name: staffMember.fullName, finalizedOn: salaryRun.finalizedOn })
-    .from(staffMember)
-    .leftJoin(salaryLine, and(eq(salaryLine.staffId, staffMember.id), eq(salaryLine.month, `${month}-01`)))
+    .select({ id: staffEmployment.id, name: staffMember.fullName, finalizedOn: salaryRun.finalizedOn })
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .leftJoin(salaryLine, and(eq(salaryLine.employmentId, staffEmployment.id), eq(salaryLine.month, `${month}-01`)))
     .leftJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
     .where(
       and(
-        eq(staffMember.institutionId, institutionId),
+        eq(staffEmployment.institutionId, institutionId),
         or(
           eq(salaryRun.kind, "last"),
-          and(isNull(salaryLine.id), between(staffMember.lastDay, `${month}-01`, monthEnd(month))),
+          and(isNull(salaryLine.id), between(staffEmployment.lastDay, `${month}-01`, monthEnd(month))),
         ),
       ),
     )
-    .orderBy(asc(staffMember.lastDay), asc(staffMember.fullName));
+    .orderBy(asc(staffEmployment.lastDay), asc(staffMember.fullName));

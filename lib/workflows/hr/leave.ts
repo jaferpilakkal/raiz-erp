@@ -6,8 +6,8 @@ import { authorize, type AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
 import type { Tx } from "@/lib/db/client";
 import { holidaysOf, leaveStamp } from "@/lib/db/hr/leave";
-import { teachesAt } from "@/lib/db/hr/staff";
-import { holiday, staffLeave, staffMember } from "@/lib/db/schema";
+import { itsPerson, teachesAt } from "@/lib/db/hr/staff";
+import { holiday, staffLeave, staffEmployment, staffMember } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
 import { workingDays } from "@/lib/hr/days";
 import type { HolidaysInput, LeaveInput, VerifyInput } from "@/lib/validators/hr";
@@ -16,14 +16,15 @@ import { lockStaff, NOT_THERE, STALE } from "./staff";
 
 /** HR enters anyone's leave, the coordinator and the institution admin a teacher's. Locking the person keeps two leaves from overlapping. */
 export function addLeave(actor: AuthUser, input: LeaveInput): Promise<BooksResult> {
-  const { staffId, from, to, half, long } = input;
+  const { employmentId, from, to, half, long } = input;
   return run(actor.id, "leave", async (tx) => {
-    const m = await lockStaff(tx, staffId);
+    const m = await lockStaff(tx, employmentId);
     if (!m) return NOT_THERE;
     const teacher = await tx
-      .select({ id: staffMember.id })
-      .from(staffMember)
-      .where(and(eq(staffMember.id, staffId), exists(teachesAt(m.institutionId))));
+      .select({ id: staffEmployment.id })
+      .from(staffEmployment)
+      .innerJoin(staffMember, itsPerson)
+      .where(and(eq(staffEmployment.id, employmentId), exists(teachesAt(m.institutionId))));
     if (!teacher.length && !authorize(actor, "hr.manage", m).ok)
       return fail("not_a_teacher", "You can enter leave for teachers. HR enters it for other staff.");
     if (!teacher.length && long) return fail("not_a_teacher", "Long leave is for teachers.");
@@ -41,7 +42,7 @@ export function addLeave(actor: AuthUser, input: LeaveInput): Promise<BooksResul
       .from(staffLeave)
       .where(
         and(
-          eq(staffLeave.staffId, staffId),
+          eq(staffLeave.employmentId, employmentId),
           isNull(staffLeave.removedAt),
           lte(staffLeave.fromDate, to),
           gte(staffLeave.toDate, from),
@@ -55,15 +56,15 @@ export function addLeave(actor: AuthUser, input: LeaveInput): Promise<BooksResul
       );
     await tx
       .insert(staffLeave)
-      .values({ staffId, fromDate: from, toDate: to, halfDay: half, longLeave: long, enteredBy: actor.id });
+      .values({ employmentId, fromDate: from, toDate: to, halfDay: half, longLeave: long, enteredBy: actor.id });
     return done;
   });
 }
 
 /** A leave with its person locked first, as Finalize locks them; null when it is not there or was removed. */
 async function lockLeave(tx: Tx, id: string) {
-  const [at] = await tx.select({ staffId: staffLeave.staffId }).from(staffLeave).where(eq(staffLeave.id, id));
-  if (!at || !(await lockStaff(tx, at.staffId))) return null;
+  const [at] = await tx.select({ employmentId: staffLeave.employmentId }).from(staffLeave).where(eq(staffLeave.id, id));
+  if (!at || !(await lockStaff(tx, at.employmentId))) return null;
   const [l] = await tx
     .select()
     .from(staffLeave)

@@ -41,7 +41,7 @@ export default async function AppraisalPage({
   const user = await requireUser();
   const a = z.uuid().safeParse(id).success ? await appraisalOf(id) : null;
   if (!a || !(authorize(user, "hr.read", a).ok || fills(user, a))) notFound();
-  const r = await staffRecord(a.staffId);
+  const r = await staffRecord(a.employmentId);
   if (!r) notFound();
 
   const here = `/hr/appraisals/${id}`;

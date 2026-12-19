@@ -265,23 +265,23 @@ second, and that institution's prices and fees move to the copy; `institution_pr
 Migration `s1_staff`. **Test data:** class teachers' bare names and any staff record entered since become a person with one employment at
 the same institution, with the same ids. The migration stops with a count if two records hold the same Emirates ID.
 
-- [ ] **5.1 The two tables** (B1; DR-01). Decision 5. Files: `lib/db/schema/hr.ts`, `lib/db/schema/masters.ts`, `supabase/seed.sql`. Test:
+- [x] **5.1 The two tables** (B1; DR-01). Decision 5. Files: `lib/db/schema/hr.ts`, `lib/db/schema/masters.ts`, `supabase/seed.sql`. Test:
   `tests/int/hr-schema.test.ts`, salary, leave, advance, appraisal, warning and slip refuse a person in place of an employment.
-- [ ] **5.2 One employer at a time, one person per Emirates ID** (B2; DR-02). Files: `lib/db/schema/hr.ts`. Test:
+- [x] **5.2 One employer at a time, one person per Emirates ID** (B2; DR-02). Files: `lib/db/schema/hr.ts`. Test:
   `tests/int/hr-schema.test.ts`, overlapping employments refused at one institution and across both; a second person with the
   number refused; the same IBAN twice allowed.
-- [ ] **5.3 What belongs to the person and what to the employment** (B1; DR-82). Files: `lib/workflows/hr/staff.ts`,
+- [x] **5.3 What belongs to the person and what to the employment** (B1; DR-82). Files: `lib/workflows/hr/staff.ts`,
   `lib/workflows/hr/expiry.ts`, `lib/db/hr/staff.ts`, `app/api/staff-files/[id]/[kind]/route.ts`. Test:
   `tests/int/hr-staff.test.ts`, the employing HR gets the expiry mails; a visa of an earlier employment is not shown.
-- [ ] **5.4 HR's keys into the books and its own rows** (DR-21). Salary lines, runs, advances, their parts and paid rows tied to the
+- [x] **5.4 HR's keys into the books and its own rows** (DR-21). Salary lines, runs, advances, their parts and paid rows tied to the
   employment and its institution; an employment never changes institution. Files: `lib/db/schema/hr.ts`,
   `lib/db/schema/books.ts`. Test: `tests/int/hr-schema.test.ts`, paying from the other institution's account refused.
-- [ ] **5.5 HR works on the employment, its screens as they were** (B1; DR-01). Files: `lib/db/hr/staff.ts`, `lib/db/hr/leave.ts`,
+- [x] **5.5 HR works on the employment, its screens as they were** (B1; DR-01). Files: `lib/db/hr/staff.ts`, `lib/db/hr/leave.ts`,
   `lib/db/hr/salaries.ts`, `lib/db/hr/appraisals.ts`, `lib/db/hr/needs.ts`, `lib/db/hr/scope.ts`, `lib/workflows/hr/leave.ts`,
   `lib/workflows/hr/salary.ts`, `lib/workflows/hr/finalize.ts`, `lib/workflows/hr/appraisals.ts`, `lib/workflows/hr/warnings.ts`,
   `lib/workflows/hr/leaving.ts`, `lib/auth/profile.ts`, `lib/db/bell.ts`, `lib/db/email.ts`. Test: every `tests/int/hr-*.test.ts` and
   `tests/e2e/hr.spec.ts`, with people who have two employments (`tests/int/staff.ts`).
-- [ ] **5.6 The first join leaves nothing behind** (DR-76, DR-58). A class-teacher name joined to a record takes its classes, its place in the
+- [x] **5.6 The first join leaves nothing behind** (DR-76, DR-58). A class-teacher name joined to a record takes its classes, its place in the
   books and its opening debt along; "none" clears it from its classes; the two halves of an entry between the institutions are
   tied by key. Files: `lib/workflows/hr/start.ts`, `lib/workflows/books/party.ts`, `lib/db/schema/books.ts`. Test:
   `tests/int/hr-login.test.ts`, `tests/int/books-people.test.ts`.
@@ -364,8 +364,8 @@ Migration `s1_moves` (the fourth reason for leaving). **Test data:** nothing cha
 - [ ] **10.4 What waits after a move** (B2; DR-01). H1 and the bell: "Complete the job and salary of …" at the new institution. Files:
   `lib/hr/needs.ts`, `lib/db/hr/needs.ts`, `lib/db/hr/dashboard.ts`, `lib/db/bell.ts`. Test:
   `lib/hr/__tests__/needs.test.ts`, `tests/int/hr-dashboard.test.ts`.
-- [ ] **10.5 My page** (B1, B2; DR-01). H12: the year's leave, and the earlier employments' slips under their institution. Files:
-  `app/(staff)/my/page.tsx`, `app/api/salary-slips/[id]/route.ts`. Test: `tests/int/hr-my.test.ts`.
+- [ ] **10.5 My page** (B1, B2; DR-01). H12: the year's leave, and the earlier employments' slips under their institution (the slips came
+  with PR 5; left: one with no slips says so). Files: `app/(staff)/my/page.tsx`, `app/api/salary-slips/[id]/route.ts`. Test: `tests/int/hr-my.test.ts`.
 - [ ] **10.6 A start date inside a closed month is refused** (DR-35). Files: `lib/workflows/hr/staff.ts`, `lib/db/hr/salaries.ts`. Test:
   `tests/int/hr-salaries.test.ts`.
 - [ ] **10.7 The appraisal, leave and holiday year** (DR-55) is the employer's academic year, from its dates. Files:

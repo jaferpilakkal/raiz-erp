@@ -169,6 +169,11 @@ export async function cleanBooks(ids: string[]) {
   const pupils = sql`(select id from enrolment where ${of})`;
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
+    // a login the books named and a class teacher's name: persons with no staff record
+    const people = await tx.execute<{
+      id: string;
+    }>(sql`select staff_id as id from book_party where ${of} and staff_id is not null
+      union select staff_id from staff_employment where ${of}`);
     for (const t of [
       "receipt_flag",
       "bank_match_line",
@@ -179,7 +184,7 @@ export async function cleanBooks(ids: string[]) {
       "book_entry",
       "book_item",
       "book_party",
-      "staff_member", // a login the books named, with just its name
+      "staff_employment",
       "day_close",
       "month_close",
       "books",
@@ -190,6 +195,9 @@ export async function cleanBooks(ids: string[]) {
     ])
       // prettier-ignore
       await tx.execute(sql`delete from ${sql.identifier(t)} where ${of}`);
+    for (const { id } of people)
+      await tx.execute(sql`delete from staff_member where id = ${id}
+        and not exists (select 1 from staff_employment where staff_id = ${id})`);
     await tx.execute(sql`delete from unlock_event where ${inArray(sql`record_id`, ids)}`);
     await tx.execute(sql`delete from document where enrolment_id in ${pupils}`);
     await tx.execute(sql`delete from term_entry where enrolment_id in ${pupils}`);

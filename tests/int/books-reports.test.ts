@@ -42,8 +42,15 @@ beforeAll(async () => {
   const names = await db().select({ id: institution.id, name: institution.name }).from(institution);
   of = [school, other].map((b) => names.find((n) => n.id === b.id)!);
   // HR's part of the drawing's day (M18): an advance nobody has paid out
-  const staffId = await testStaff(school.id, { fullName: "Omar Example" });
-  const advance = { staffId, fils: 800_00, months: 1, firstMonth: "2027-10-01", addedOn: DAY };
+  const employmentId = await testStaff(school.id, { fullName: "Omar Example" });
+  const advance = {
+    employmentId,
+    institutionId: school.id,
+    fils: 800_00,
+    months: 1,
+    firstMonth: "2027-10-01",
+    addedOn: DAY,
+  };
   await withActor(SUPER, "test", (tx) => tx.insert(salaryAdvance).values(advance));
 }, 180_000);
 afterAll(async () => {

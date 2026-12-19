@@ -43,6 +43,7 @@ import {
   salaryPaid,
   salaryPart,
   salaryRun,
+  staffEmployment,
   staffExpiryMail,
   staffFile,
   staffLeave,
@@ -99,7 +100,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from document_print)::int as prints,
     (select count(*) from email_send)::int as emails,
     (select count(*) from book_entry)::int as "bookEntries",
-    (select count(*) from staff_member where joined_on is not null)::int as "staffRecords",
+    (select count(*) from staff_employment where joined_on is not null)::int as "staffRecords",
     (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files'))::int as files,
     (select count(*) from number_counter)::int as counters`);
   return c;
@@ -199,7 +200,12 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
   await tx.delete(feePlan).where(sql`true`); // lines and discounts cascade
   // the staff records: the logins, the class teachers' bare names and HR's lists stay, as the other masters
-  const records = tx.select({ id: staffMember.id }).from(staffMember).where(isNotNull(staffMember.joinedOn));
+  const records = (
+    await tx
+      .selectDistinct({ id: staffEmployment.staffId })
+      .from(staffEmployment)
+      .where(isNotNull(staffEmployment.joinedOn))
+  ).map((r) => r.id);
   await tx.update(division).set({ classTeacherId: null }).where(inArray(division.classTeacherId, records));
   await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
   await tx.delete(staffLeave).where(sql`true`); // the holidays stay, as HR's other lists
@@ -207,7 +213,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(staffExpiryMail).where(sql`true`);
   await tx.delete(staffWarning).where(sql`true`);
   await tx.delete(staffSalary).where(sql`true`); // allowances cascade
-  await tx.delete(staffMember).where(isNotNull(staffMember.joinedOn));
+  await tx.delete(staffEmployment).where(inArray(staffEmployment.staffId, records));
+  await tx.delete(staffMember).where(inArray(staffMember.id, records));
   await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each institution's first number (M10)
   return before;
 }

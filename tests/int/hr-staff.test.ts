@@ -5,8 +5,9 @@ import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { seenOf, stamp } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
+import { endingPapers } from "@/lib/db/hr/needs";
 import { filesOf, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
-import { changeLog, staffMember, staffWarning } from "@/lib/db/schema";
+import { changeLog, staffWarning } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { addStaffInput, addWarningInput, staffFilters } from "@/lib/validators/hr";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
@@ -14,7 +15,7 @@ import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/wo
 import { addWarning } from "@/lib/workflows/hr/warnings";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
-import { cleanStaff, iban, listItem, testStaff } from "./staff";
+import { addFile, cleanStaff, employ, iban, insertStaff, listItem, personOf, testStaff } from "./staff";
 
 // M18 task 2: Add staff, the profile's sections and the short lists (H2, H3, H4, H13). Storage is a map.
 const store = vi.hoisted(() => new Map<string, Buffer>());
@@ -95,7 +96,7 @@ describe("Add a staff member", () => {
       jpeg,
     );
     expect(r.member).toMatchObject({ fullName: "Khadija Example", joinedOn: "2027-10-18", userId: null });
-    expect(r.member.photoPath).toMatch(new RegExp(`^staff/${r.member.id}/photo-`));
+    expect(r.member.photoPath).toMatch(new RegExp(`^staff/${r.member.staffId}/photo-`));
     expect(r.salaries).toMatchObject([{ month: "2027-10", basic: 2200, total: 3500 }]);
     expect(r.files).toMatchObject([
       { kind: "emirates_id", number: "784-1996-0000000-1", expiresOn: null, path: null },
@@ -134,7 +135,12 @@ describe("the profile's sections", () => {
     const save = (bank: string) => saveStaffSection(OFFICER, id, "bank", { bank, iban: iban(777), seen });
     expect(code(await save("First Bank"))).toBe("ok");
     expect(code(await save("Second Bank"))).toBe("stale");
-    const [log] = await db().select().from(changeLog).where(eq(changeLog.rowId, id)).orderBy(changeLog.id).offset(1);
+    const [log] = await db()
+      .select()
+      .from(changeLog)
+      .where(eq(changeLog.rowId, await personOf(id)))
+      .orderBy(changeLog.id)
+      .offset(1);
     expect(log).toMatchObject({ actorUserId: OFFICER, reason: "unlock", changedColumns: ["bank", "iban"] });
   });
   it("joining earlier than was written brings the first salary along", async () => {
@@ -197,26 +203,60 @@ describe("the profile's sections", () => {
   });
 });
 
+describe("what is the person's and what the employment's (DR-82)", () => {
+  it("a visa of an earlier employment is not shown; the passport goes along, and its end is told to who employs", async () => {
+    const now = await testStaff(a.id, { fullName: "Moved Example", joinedOn: "2026-09-01" });
+    const before = await withActor(SUPER, "test", async (tx) => {
+      const ended = { joinedOn: "2022-01-03", lastDay: "2026-08-31", leavingReason: "resigned" as const };
+      const id = await employ(tx, await personOf(now, tx), b.id, { ...ended, isActive: false });
+      await addFile(tx, id, { kind: "visa", expiresOn: "2027-11-01" });
+      await addFile(tx, now, { kind: "passport", expiresOn: "2027-11-02" });
+      return id;
+    });
+    const kinds = async (id: string) => (await staffRecord(id))!.files.map((f) => f.kind).sort();
+    expect([await kinds(now), await kinds(before)]).toEqual([["passport"], ["passport", "visa"]]);
+    const told = async (institutionId: string) =>
+      (await endingPapers(institutionId, TODAY)).filter((e) => e.name === "Moved Example");
+    expect([await told(a.id), await told(b.id)]).toEqual([
+      [{ employmentId: now, name: "Moved Example", paper: "passport", on: "2027-11-02" }],
+      [],
+    ]);
+    // the new employer's visa is a document of its own
+    const seen = stamp(await filesOf(now));
+    const visa = { doc: {}, emiratesId: null, expiresOn: { visa: "2029-01-01", passport: "2027-11-02" }, seen };
+    expect(code(await saveStaffFiles(OFFICER, now, visa))).toBe("ok");
+    const visaOf = async (id: string) => (await filesOf(id)).find((f) => f.kind === "visa")?.expiresOn;
+    expect([await visaOf(now), await visaOf(before)]).toEqual(["2029-01-01", "2027-11-01"]);
+  });
+  it("an Emirates ID that is on another record is refused in words", async () => {
+    await added({ emiratesId: "784 1990 7654321 1" });
+    const again = await addStaff(OFFICER, await form(b.id, { emiratesId: "784 1990 7654321 1" }), null);
+    expect(again).toMatchObject({
+      ok: false,
+      error: { message: "That Emirates ID is already on another staff record." },
+    });
+  });
+});
+
 it("a second warning with the same file, refused, leaves the first one's file where it is", async () => {
   const id = await testStaff(a.id); // joined 15 January 2025
   const add = async (givenOn: string) =>
-    code(await addWarning(OFFICER, addWarningInput.parse({ staffId: id, givenOn, reason: "Late again", doc: { warning: [staged()] } }))); // prettier-ignore
+    code(await addWarning(OFFICER, addWarningInput.parse({ employmentId: id, givenOn, reason: "Late again", doc: { warning: [staged()] } }))); // prettier-ignore
   expect(await add("2026-01-15")).toBe("ok");
-  const [{ path }] = await db().select().from(staffWarning).where(eq(staffWarning.staffId, id));
+  const [{ path }] = await db().select().from(staffWarning).where(eq(staffWarning.employmentId, id));
   expect(filesStored()).toContain(`staff-files/${path}`);
   expect(await add("2025-01-01")).toBe("before_joining");
   expect(filesStored()).toContain(`staff-files/${path}`);
 });
 
 it("the list shows who works here on the day, whoever left under Inactive, and never a bare name", async () => {
-  await withActor(SUPER, "test", (tx) =>
-    tx.insert(staffMember).values({ institutionId: b.id, fullName: "Ms Example" }),
-  );
+  await withActor(SUPER, "test", (tx) => insertStaff(tx, { institutionId: b.id, fullName: "Ms Example" }));
   const here = await testStaff(b.id, { fullName: "Noor Example", lastDay: TODAY, leavingReason: "resigned" });
   const left = await testStaff(b.id, { fullName: "Ibrahim Example", lastDay: "2027-10-15", leavingReason: "resigned" });
   const ids = async (f: object) => (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id);
   expect(await ids({})).toEqual([here]);
-  expect(await ids({ status: "inactive" })).toEqual([left]);
+  expect(await ids({ status: "inactive" })).toContain(left); // and what each of them had here before
+  expect(await ids({ status: "inactive" })).not.toContain(here);
   expect(await ids({ department: await listItem(b.id, "department", "Academic") })).toEqual([]);
   expect(await ids({ jobTitle: await listItem(b.id, "job_title", "Office assistant") })).toEqual([here]);
 });

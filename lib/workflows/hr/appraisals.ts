@@ -28,24 +28,27 @@ export const finishStamp = (a: AppraisalRow, salaries: Salary[]) =>
 
 /** The appraisal as it is now, its person locked first; null when it is not there. */
 async function lockAppraisal(tx: Tx, id: string) {
-  const [at] = await tx.select({ staffId: appraisal.staffId }).from(appraisal).where(eq(appraisal.id, id));
-  const m = at && (await lockStaff(tx, at.staffId));
+  const [at] = await tx.select({ employmentId: appraisal.employmentId }).from(appraisal).where(eq(appraisal.id, id));
+  const m = at && (await lockStaff(tx, at.employmentId));
   const a = m && (await appraisalOf(id, tx));
   return a ? { m, a } : null;
 }
 
-export function startAppraisal(actorId: string, { staffId, from, to }: StartAppraisalInput): Promise<BooksResult> {
+export function startAppraisal(actorId: string, { employmentId, from, to }: StartAppraisalInput): Promise<BooksResult> {
   return run(actorId, "appraisal", async (tx) => {
-    const m = await lockStaff(tx, staffId);
+    const m = await lockStaff(tx, employmentId);
     if (!m) return NOT_THERE;
     if (m.userId === actorId) return OWN;
     if (m.lastDay && m.lastDay < today()) return fail("left", `${m.fullName} has left.`);
     if (to < m.joinedOn.slice(0, 7)) return fail("before_joining", `${m.fullName} joined in ${formatMonth(m.joinedOn)}.`); // prettier-ignore
-    const own = await tx.select({ state: appraisal.state }).from(appraisal).where(eq(appraisal.staffId, staffId));
+    const own = await tx
+      .select({ state: appraisal.state })
+      .from(appraisal)
+      .where(eq(appraisal.employmentId, employmentId));
     if (own.some((a) => a.state !== "finished"))
       return fail("open", `${m.fullName} has an appraisal that is not finished yet.`);
     await tx.insert(appraisal).values({
-      staffId,
+      employmentId,
       fromMonth: `${from}-01`,
       toMonth: `${to}-01`,
       startedOn: today(),
@@ -120,7 +123,7 @@ export function finishAppraisal(
       const { m, a } = found;
       if (m.userId === actorId) return OWN;
       if (a.state !== "to_finish") return fail("state", "This is not waiting for HR. Reload the page.");
-      if (seen !== finishStamp(a, await salariesOf(a.staffId, tx))) return STALE;
+      if (seen !== finishStamp(a, await salariesOf(a.employmentId, tx))) return STALE;
       if (raise) {
         const refused = await addSalary(tx, m, raise);
         if (refused) return refused;

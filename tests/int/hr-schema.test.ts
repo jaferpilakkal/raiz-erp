@@ -1,13 +1,22 @@
 import "./setup";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import {
+  appraisal,
   changeLog,
   hrListItem,
   hrSetting,
   institution,
+  salaryAdjustment,
+  salaryAdvance,
+  salaryLine,
+  salaryPaid,
+  salaryPart,
+  salaryRun,
+  staffEmployment,
   staffFile,
+  staffLeave,
   staffMember,
   staffSalary,
   staffSalaryAllowance,
@@ -17,7 +26,8 @@ import {
 import { withActor } from "@/lib/db/with-actor";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { broken, OFFICER } from "./forms";
-import { cleanStaff, iban, listItem, staffValues, testStaff } from "./staff";
+import { pgError } from "@/lib/workflows/form";
+import { addFile, cleanStaff, employ, iban, insertStaff, listItem, personOf, staffValues, testStaff, type StaffValues } from "./staff"; // prettier-ignore
 
 // M18 task 1: what the database keeps about a staff record, whatever the code above it does (plan M18, decision 1).
 let a: TestBooks;
@@ -38,8 +48,13 @@ const refused = async (write: Promise<unknown>) => {
     return (e as { cause?: { message?: string } }).cause?.message ?? (e as Error).message;
   }
 };
-const add = (values: typeof staffMember.$inferInsert) =>
-  withActor(SUPER, "test", (tx) => tx.insert(staffMember).values(values).returning({ id: staffMember.id }));
+const add = (values: StaffValues) => withActor(SUPER, "test", (tx) => insertStaff(tx, values));
+/** What the database says to a write, which is undone also when it is taken. */
+const tried = (write: (tx: Tx) => Promise<unknown>) =>
+  withActor(SUPER, "test", async (tx) => {
+    await write(tx);
+    throw new Error("taken");
+  }).catch((e: Error & { cause?: Error }) => pgError(e).constraint || (e.cause?.message ?? e.message));
 
 describe("the short lists", () => {
   it("every institution has the drawing's lists, the older ones too", async () => {
@@ -89,7 +104,7 @@ describe("nothing is deleted along with something else (DR-53)", () => {
     const [{ id: warning }] = await withActor(SUPER, "test", (tx) =>
       tx
         .insert(staffWarning)
-        .values({ staffId: id, givenOn: "2027-10-01", reason: "Example", addedBy: actor })
+        .values({ employmentId: id, givenOn: "2027-10-01", reason: "Example", addedBy: actor })
         .returning({ id: staffWarning.id }),
     );
     await db().execute(sql`delete from auth.users where id = ${actor}`);
@@ -103,23 +118,34 @@ describe("a staff record", () => {
   it("takes a name alone, as Masters had it", async () => {
     expect(await broken(add({ institutionId: a.id, fullName: "Ms Example" }))).toBe("");
   });
-  it.each(["dob", "gender", "nationality", "mobile", "emergencyMobile", "jobTitleId", "departmentId", "bank", "iban"])(
+  it.each(["dob", "gender", "nationality", "mobile", "emergencyMobile", "bank", "iban"])(
     "with a joining date, is refused without its %s",
     async (column) => {
       expect(await broken(add({ ...(await staffValues(a.id)), [column]: null }))).toBe("staff_member_complete");
     },
   );
+  it.each(["jobTitleId", "departmentId"])("with a joining date, is refused without its %s", async (column) => {
+    expect(await broken(add({ ...(await staffValues(a.id)), [column]: null }))).toBe("staff_employment_complete");
+  });
+  it("a bare name is not employed, and whoever is or was keeps their details", async () => {
+    const { jobTitleId, departmentId, joinedOn } = await staffValues(a.id);
+    const job = { institutionId: a.id, jobTitleId, departmentId, joinedOn };
+    expect(await refused(add({ fullName: "Ms Example", ...job }))).toBe("staff_member_incomplete");
+    const person = await personOf(await testStaff(a.id));
+    const none = { dob: null, gender: null, nationality: null, mobile: null, emergencyMobile: null, bank: null, iban: null }; // prettier-ignore
+    expect(await tried((tx) => tx.update(staffMember).set(none).where(eq(staffMember.id, person)))).toBe("staff_member_incomplete"); // prettier-ignore
+  });
   it("with everything it needs is taken, and a blank is not a detail", async () => {
     expect(await broken(add(await staffValues(a.id)))).toBe("");
     expect(await broken(add(await staffValues(a.id, { bank: "  " })))).toBe("staff_member_complete");
   });
-  it.each<[string, Partial<typeof staffMember.$inferInsert>]>([
+  it.each<[string, Partial<StaffValues>]>([
     ["staff_member_iban", { iban: "AE07 0331 2345 6789 0123 456" }],
-    ["staff_member_ministry_no", { ministryNo: "123" }],
+    ["staff_employment_ministry_no", { ministryNo: "123" }],
     ["staff_member_email_trimmed", { email: " khadija@example.com" }],
     ["staff_member_photo", { photoPath: "students/1/photo.jpg" }],
-    ["staff_member_left", { lastDay: "2027-10-15" }],
-    ["staff_member_left", { lastDay: "2025-01-14", leavingReason: "resigned" }],
+    ["staff_employment_left", { lastDay: "2027-10-15" }],
+    ["staff_employment_left", { lastDay: "2025-01-14", leavingReason: "resigned" }],
   ])("%s refuses %o", async (constraint, over) => {
     expect(await broken(add(await staffValues(a.id, over)))).toBe(constraint);
   });
@@ -130,9 +156,118 @@ describe("a staff record", () => {
   });
   it("its job title and department are its own institution's, from the right list", async () => {
     const foreign = await listItem(b.id, "job_title", "Office assistant");
-    expect(await broken(add(await staffValues(a.id, { jobTitleId: foreign })))).toBe("staff_member_job_title_fk");
+    expect(await broken(add(await staffValues(a.id, { jobTitleId: foreign })))).toBe("staff_employment_job_title_fk");
     const department = await listItem(a.id, "department", "Office");
-    expect(await refused(add(await staffValues(a.id, { jobTitleId: department })))).toBe("staff_member_wrong_list");
+    expect(await refused(add(await staffValues(a.id, { jobTitleId: department })))).toBe("staff_employment_wrong_list");
+  });
+});
+
+describe("the person and the employment apart (ADR-051)", () => {
+  const HANGS_ON: [string, (tx: Tx, employmentId: string) => Promise<unknown>][] = [
+    ["salary", (tx, employmentId) => tx.insert(staffSalary).values({ employmentId, fromMonth: "2026-01-01", basic: 1 })], // prettier-ignore
+    ["leave", (tx, employmentId) => tx.insert(staffLeave).values({ employmentId, fromDate: "2026-01-05", toDate: "2026-01-05" })], // prettier-ignore
+    ["bonus", (tx, employmentId) => tx.insert(salaryAdjustment).values({ employmentId, kind: "bonus", month: "2027-10-01", fils: 1, what: "Open day" })], // prettier-ignore
+    ["advance", (tx, employmentId) => tx.insert(salaryAdvance).values({ employmentId, institutionId: a.id, fils: 1, months: 1, firstMonth: "2027-10-01", addedOn: "2027-10-01" })], // prettier-ignore
+    ["appraisal", (tx, employmentId) => tx.insert(appraisal).values({ employmentId, fromMonth: "2026-01-01", toMonth: "2026-12-01", startedOn: "2027-01-04" })], // prettier-ignore
+    ["warning", (tx, employmentId) => tx.insert(staffWarning).values({ employmentId, givenOn: "2027-10-06", reason: "Late" })], // prettier-ignore
+    ["slip", (tx, employmentId) => slip(tx, { employmentId })],
+  ];
+  /** September's run at `a`, with one line. */
+  const slip = async (tx: Tx, line: { employmentId: string; institutionId?: string }) => {
+    const [run] = await tx
+      .insert(salaryRun)
+      .values({ institutionId: a.id, kind: "month", month: "2027-09-01", finalizedOn: "2027-09-30" })
+      .returning();
+    const [made] = await tx.insert(salaryLine).values({
+      ...{ runId: run.id, institutionId: a.id, month: "2027-09-01", basic: 100, allowances: 0, leave: 0, bonus: 0, deduction: 0 },
+      ...{ arrears: 0, advance: 0, pay: 100, net: 100, carried: 0, byHand: true, snapshot: {} },
+      ...line,
+    }).returning(); // prettier-ignore
+    return { run: run.id, line: made.id };
+  };
+  const earlier = async (id: string) => {
+    const [e] = await db()
+      .select()
+      .from(staffEmployment)
+      .where(and(eq(staffEmployment.staffId, await personOf(id)), ne(staffEmployment.id, id)));
+    return e;
+  };
+
+  it.each(HANGS_ON)("a %s hangs on the employment; the person in its place is refused", async (_, write) => {
+    const id = await testStaff(a.id);
+    const person = await personOf(id);
+    expect(await tried((tx) => write(tx, person))).toMatch(/employment.*_fk$/);
+    expect(await tried((tx) => write(tx, id))).toBe("taken");
+  });
+
+  it("one employer at a time, at one institution and across both; the next one starts the day after", async () => {
+    const person = await personOf(await testStaff(a.id, { lastDay: "2027-10-15", leavingReason: "resigned" }));
+    for (const { id } of [a, b]) {
+      expect(await tried((tx) => employ(tx, person, id, { joinedOn: "2027-10-15" }))).toBe("staff_employment_one");
+      expect(await tried((tx) => employ(tx, person, id, { joinedOn: "2027-10-16" }))).toBe("taken");
+      // one that is over, inside another
+      const inside = { joinedOn: "2026-01-05", lastDay: "2026-02-05", leavingReason: "resigned" as const };
+      expect(await tried((tx) => employ(tx, person, id, inside))).toBe("staff_employment_one");
+    }
+    const working = await personOf(await testStaff(a.id));
+    expect(await tried((tx) => employ(tx, working, b.id, { joinedOn: "2028-01-03" }))).toBe("staff_employment_one");
+  });
+
+  it("an employment never changes its person or its institution", async () => {
+    const [id, other] = [await testStaff(a.id), await testStaff(a.id)];
+    const set = (v: Partial<typeof staffEmployment.$inferInsert>) =>
+      tried((tx) => tx.update(staffEmployment).set(v).where(eq(staffEmployment.id, id)));
+    expect(await set({ institutionId: b.id })).toBe("staff_employment_fixed");
+    expect(await set({ staffId: await personOf(other) })).toBe("staff_employment_fixed");
+    expect(await set({ ministryNo: "00000000000001" })).toBe("taken");
+  });
+
+  it("an Emirates ID is one person's, an IBAN may be two people's", async () => {
+    const [one, two] = [await testStaff(a.id), await testStaff(b.id, { iban: iban(8888) })];
+    const card = { kind: "emirates_id" as const, number: "784-1990-0000000-1" };
+    await withActor(SUPER, "test", (tx) => addFile(tx, one, card));
+    expect(await tried((tx) => addFile(tx, two, card))).toBe("staff_file_emirates_id");
+    expect(await tried((tx) => addFile(tx, two, { ...card, number: "784-1990-0000000-2" }))).toBe("taken");
+    expect(await broken(add(await staffValues(a.id, { iban: iban(8888) })))).toBe("");
+  });
+
+  it("a visa names the employment it was issued for, a passport never does", async () => {
+    const id = await testStaff(a.id);
+    const staffId = await personOf(id);
+    const file = (v: Pick<typeof staffFile.$inferInsert, "kind" | "employmentId">) =>
+      tried((tx) => tx.insert(staffFile).values({ staffId, expiresOn: "2028-01-01", ...v }));
+    expect(await file({ kind: "visa" })).toBe("staff_file_of");
+    expect(await file({ kind: "passport", employmentId: id })).toBe("staff_file_of");
+    expect(await file({ kind: "visa", employmentId: await testStaff(a.id) })).toBe("staff_file_employment_fk");
+    expect(await file({ kind: "visa", employmentId: id })).toBe("taken");
+  });
+
+  it("salaries stay inside one institution and one employment, down to the account they leave from (DR-21)", async () => {
+    const [here, there] = [await testStaff(a.id), await testStaff(b.id)];
+    expect(await tried((tx) => slip(tx, { employmentId: there }))).toBe("salary_line_employment_fk");
+    expect(await tried((tx) => slip(tx, { employmentId: there, institutionId: b.id }))).toBe("salary_line_run_fk");
+    const pay = (v: Partial<typeof salaryPaid.$inferInsert>) =>
+      tried(async (tx) => {
+        const { run } = await slip(tx, { employmentId: here });
+        await tx.insert(salaryPaid).values({ runId: run, institutionId: a.id, paidOn: "2027-10-01", ...v });
+      });
+    expect(await pay({ bankFrom: b.account.cash })).toBe("salary_paid_bank_from_fk");
+    expect(await pay({ handFrom: b.account.cash })).toBe("salary_paid_hand_from_fk");
+    expect(await pay({ institutionId: b.id })).toBe("salary_paid_run_fk");
+    expect(await pay({ handFrom: a.account.cash })).toBe("taken");
+    const advance = { employmentId: here, fils: 1, months: 1, firstMonth: "2027-10-01", addedOn: "2027-10-01" };
+    expect(await tried((tx) => tx.insert(salaryAdvance).values({ ...advance, institutionId: b.id }))).toBe("salary_advance_employment_fk"); // prettier-ignore
+    const part = (whose: string) =>
+      tried(async (tx) => {
+        const { line } = await slip(tx, { employmentId: here });
+        const leave = { employmentId: whose, fromDate: "2020-03-03", toDate: "2020-03-03" };
+        const [{ id: leaveId }] = await tx.insert(staffLeave).values(leave).returning({ id: staffLeave.id });
+        await tx
+          .insert(salaryPart)
+          .values({ lineId: line, employmentId: here, month: "2027-09-01", leaveId, fils: -1 });
+      });
+    expect(await part((await earlier(here)).id)).toBe("salary_part_leave_fk"); // the same person's, another employment's
+    expect(await part(here)).toBe("taken");
   });
 });
 
@@ -141,7 +276,7 @@ describe("salary, documents and the bank details", () => {
     const id = await testStaff(a.id);
     const salary = (fromMonth: string) =>
       withActor(SUPER, "test", (tx) =>
-        tx.insert(staffSalary).values({ staffId: id, fromMonth, basic: 2500 }).returning({ id: staffSalary.id }),
+        tx.insert(staffSalary).values({ employmentId: id, fromMonth, basic: 2500 }).returning({ id: staffSalary.id }),
       );
     expect(await broken(salary("2025-01-01"))).toBe("staff_salary_staff_month");
     expect(await broken(salary("2027-11-15"))).toBe("staff_salary_month");
@@ -159,7 +294,7 @@ describe("salary, documents and the bank details", () => {
   it("a document has something in it, one of each kind", async () => {
     const id = await testStaff(a.id);
     const file = (v: Partial<typeof staffFile.$inferInsert>) =>
-      broken(withActor(SUPER, "test", (tx) => tx.insert(staffFile).values({ staffId: id, kind: "visa", ...v })));
+      broken(withActor(SUPER, "test", (tx) => addFile(tx, id, { kind: "visa", ...v })));
     expect(await file({})).toBe("staff_file_has");
     expect(await file({ path: `students/${id}/visa.pdf` })).toBe("staff_file_path");
     expect(await file({ expiresOn: "2027-11-09" })).toBe("");
@@ -172,7 +307,7 @@ describe("salary, documents and the bank details", () => {
     expect(await set(a.account.cash)).toBe("");
   });
   it("every change is in the log with who made it", async () => {
-    const id = await testStaff(a.id);
+    const id = await personOf(await testStaff(a.id));
     await withActor(OFFICER, "unlock", (tx) =>
       tx
         .update(staffMember)

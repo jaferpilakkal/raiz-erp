@@ -13,7 +13,8 @@ import { requireUser } from "@/lib/auth";
 import { institutionsFor, may } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { hrStarted } from "@/lib/db/hr/start";
-import { institution, staffMember } from "@/lib/db/schema";
+import { itsPerson } from "@/lib/db/hr/staff";
+import { institution, staffEmployment, staffMember } from "@/lib/db/schema";
 
 /**
  * Class teachers are names without a login, one list per centre (requirements §5); screen 8 picks from them. Gone once
@@ -31,9 +32,15 @@ export default async function StaffMembersPage() {
       .where(mine ? inArray(institution.id, [...mine]) : undefined)
       .orderBy(asc(institution.name)),
     db()
-      .select()
-      .from(staffMember)
-      .where(and(isNull(staffMember.joinedOn), isNull(staffMember.userId)))
+      .select({
+        id: staffMember.id,
+        fullName: staffMember.fullName,
+        isActive: staffEmployment.isActive,
+        institutionId: staffEmployment.institutionId,
+      })
+      .from(staffEmployment)
+      .innerJoin(staffMember, itsPerson)
+      .where(and(isNull(staffEmployment.joinedOn), isNull(staffMember.userId)))
       .orderBy(asc(staffMember.fullName)),
   ]);
   return insts.map((i) => {

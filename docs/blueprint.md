@@ -137,7 +137,7 @@ milestone plan of that portal starts from this table.
 | Today | Why it does not hold | Change | With |
 |---|---|---|---|
 | In the books a staff member who owes is a **login** (`book_party.user_id`) | HR's staff can have no login, so no advance could be booked for them | point it to the staff record; join the ones that exist | HR (done, M18) |
-| `staff_member` is a list of names; logins are separate | One person, two records | a person with one employer at a time, the optional login on the person (ADR-049); every login has a person | HR (one record done, M18; the split, ADR-049, before real staff) |
+| `staff_member` is a list of names; logins are separate | One person, two records | a person with one employer at a time, the optional login on the person (ADR-049); every login has a person | HR (one record done, M18; the split done, ADR-051) |
 | Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation, Parents |
 | `document`, `email_send` and `unlock_event` accept fixed kinds, and a document belongs to an enrolment | A salary slip or appraisal belongs to a staff member; certificates, reminders and invitations are new | staff documents in a table of their own; new kinds for the rest, with a number series for the certificate | HR (done, M18: its own files, slips and appraisals, and two kinds of email), Parents, Year end |
 | Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher, institution and year, acting places left out (the owner, 18 Dec 2026, Q13) | Teachers |

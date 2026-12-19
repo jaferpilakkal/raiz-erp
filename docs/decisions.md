@@ -1596,3 +1596,33 @@ of a year would share their tuition anew and change terms already paid.
 
 **Consequences.** Every golden figure is unchanged. The month columns, ticks and the Month picker follow the year, whatever its length.
 A third term's share stays what the first two leave of 30 / 40 / 30, however many months each has.
+
+## ADR-051 — A person and their employments are two tables
+**Status:** Accepted · **Date:** 19 Dec 2026 · stage 1, PR 5 (DR-01, DR-02, DR-21, DR-58, DR-76, DR-82; lines B1 and B2 of the agreed
+list) · how ADR-049 is built; takes the place of M18's one row per person
+
+**Context.** ADR-049: a person has one employer at a time, and a move or a re-hire keeps the history. `staff_member` held the person,
+the job and a fixed institution in one row, and nine tables hung on it.
+
+**Decision.**
+1. **`staff_member` is the person**, kept once for both institutions: name, date of birth, contact, photo, bank account, login.
+   **`staff_employment` is the job**: institution, title, department, dates, contract, ministry number, last day.
+2. **What an institution pays, gives or decides names the employment**: salary, allowances, leave, bonus and deduction, advance, salary
+   line, appraisal, warning. The Emirates ID, the passport and the spouse's are the person's. A visa and a work permit are issued for one
+   employer, so they name the employment as well.
+3. **The person stays what a class and the books name.** A division's class teacher and a book of Accounts are a human's: a debt does
+   not end with a job.
+4. **The database holds the rules**: no two employments of one person overlap, at either institution (exclusion constraint
+   `staff_employment_one`); one Emirates ID is one person; an employment never changes its person or institution; a salary line, an
+   advance and a payment stay inside one institution, down to the account the money leaves from. The same IBAN may be two people's.
+5. **An address and a form name the employment** (`/hr/staff/<employment>`), since each HR sees its own institution's employments.
+6. **The rows of today keep their ids**: the first employment of each person has the person's own id, so no finalized month was
+   rewritten. New ones have an id of their own, and the tests give everybody an earlier employment, so a mix-up cannot pass.
+7. **A name joined to a record is gone**: its classes and its book go to the record (H13). A book the record already has stays, and the
+   name's is switched off beside it with its debts.
+
+**Alternatives.** An institution and dates on every row that hangs on the person: each would repeat the employment and could contradict it.
+Keeping the one row and copying it for a move: two records of one human (DR-02).
+
+**Consequences.** Every HR read joins the two tables (`RECORD`, `itsPerson` in `lib/db/hr/staff.ts`). The screens are as they were; finding
+the person first, moving and re-hiring are drawn in HR v1.2 and come with PR 10, a login without a role with PR 11.

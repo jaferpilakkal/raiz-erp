@@ -24,7 +24,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const has = (a: Parameters<typeof may>[1]) => may(user, a);
   const offered: (NavLink | false)[] = [
     DASHBOARD_SCOPE.some(has) && { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
-    (!user.superAdmin || user.staffId !== null) && { href: "/my", label: "My page", icon: "my" },
+    (!user.superAdmin || user.employmentId !== null) && { href: "/my", label: "My page", icon: "my" },
     has("application.review") && {
       href: "/submissions",
       label: "Submissions",

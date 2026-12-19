@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stamp } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
 import { holidaysOf, leaveList, leaveMonths, leavePeople, leaveStamp, leavesOf } from "@/lib/db/hr/leave";
-import { changeLog, staffAccess, staffLeave, staffMember } from "@/lib/db/schema";
+import { changeLog, staffAccess, staffEmployment, staffLeave } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { leaveDays, leaveTotals, schoolYear } from "@/lib/hr/days";
 import { holidaysInput, leaveInput, verifyInput } from "@/lib/validators/hr";
@@ -34,10 +34,10 @@ afterAll(async () => {
   await cleanBooks([a.id, b.id]);
 });
 
-const add = async (staffId: string, from: string, to = from, over: object = {}, who = hr()) =>
-  code(await addLeave(who, leaveInput.parse({ staffId, length: "days", from, to, ...over })));
-const leaveOf = async (staffId: string, from: string) =>
-  (await db().select().from(staffLeave).where(and(eq(staffLeave.staffId, staffId), eq(staffLeave.fromDate, from))))[0]; // prettier-ignore
+const add = async (employmentId: string, from: string, to = from, over: object = {}, who = hr()) =>
+  code(await addLeave(who, leaveInput.parse({ employmentId, length: "days", from, to, ...over })));
+const leaveOf = async (employmentId: string, from: string) =>
+  (await db().select().from(staffLeave).where(and(eq(staffLeave.employmentId, employmentId), eq(staffLeave.fromDate, from))))[0]; // prettier-ignore
 const verify = async (id: string, values: object, seen?: string) => {
   const [l] = await db().select().from(staffLeave).where(eq(staffLeave.id, id));
   return code(await verifyLeave(SUPER, id, verifyInput.parse({ seen: seen ?? leaveStamp(l), ...values })));
@@ -139,7 +139,7 @@ describe("verifying it", () => {
     expect(await verify(id, { decision: "unpaid", unpaidFrom: "basic" })).toBe("not_found");
     expect((await leaveList(a.id, { from: "2027-10-01", person: omar })).length).toBe(0);
     expect(await add(omar, "2027-10-04")).toBe("ok");
-    expect((await db().select().from(staffLeave).where(eq(staffLeave.staffId, omar))).length).toBe(2);
+    expect((await db().select().from(staffLeave).where(eq(staffLeave.employmentId, omar))).length).toBe(2);
   });
 });
 
@@ -165,7 +165,7 @@ describe("the list and the year", () => {
   });
 
   it("every leave is in the change log", async () => {
-    const ids = (await db().select({ id: staffLeave.id }).from(staffLeave).innerJoin(staffMember, eq(staffMember.id, staffLeave.staffId)).where(eq(staffMember.institutionId, a.id))).map((l) => l.id); // prettier-ignore
+    const ids = (await db().select({ id: staffLeave.id }).from(staffLeave).innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId)).where(eq(staffEmployment.institutionId, a.id))).map((l) => l.id); // prettier-ignore
     const logged = await db().select({ id: changeLog.rowId }).from(changeLog).where(inArray(changeLog.rowId, ids));
     expect(new Set(logged.map((l) => l.id)).size).toBe(ids.length);
   });

@@ -1,13 +1,15 @@
 import "./setup";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { monthEnd } from "@/lib/books/dates";
 import { owedItems } from "@/lib/db/books/owed";
 import { db, type Tx } from "@/lib/db/client";
-import { bookAccount } from "@/lib/db/schema";
+import { bookAccount, bookParty } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { partyNamed } from "@/lib/workflows/books/party";
+import { movePartyTo, partyNamed, partyOfStaff } from "@/lib/workflows/books/party";
 import { payOutAdvance, paySalaries, postSalaryMonth } from "@/lib/workflows/books/people";
 import { ago, balance, cleanBooks, close, entries, SUPER, testBooks, TODAY, type TestBooks } from "./books";
+import { cleanStaff, insertStaff, personOf, testStaff } from "./staff";
 
 // M17 task 15, what HR will call: salary counts in the month worked (the owner, 13 Dec 2026). The wireframe's
 // September, on last month.
@@ -35,7 +37,10 @@ beforeAll(async () => {
     return b.id;
   });
 });
-afterAll(() => cleanBooks([a.id]));
+afterAll(async () => {
+  await cleanStaff([a.id]);
+  await cleanBooks([a.id]);
+});
 
 describe("what HR posts (remaining-portals §2.6)", () => {
   it("an advance paid out is owed by the person, and is no expense", async () => {
@@ -104,4 +109,26 @@ describe("what HR posts (remaining-portals §2.6)", () => {
     expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "salary", lines: { salary: 500, people_owe: -500 } });
     expect(await owedItems(db(), a.id, "owed_to")).toEqual([]);
   });
+});
+
+it("a name joined to a record brings its book along; beside a book the record has, it is switched off (DR-58)", async () => {
+  const name = (fullName: string) =>
+    post(async (tx) => personOf(await insertStaff(tx, { institutionId: a.id, fullName }), tx));
+  const [one, two] = [await name("Ms One"), await name("Ms Two")];
+  const record = await personOf(await testStaff(a.id));
+  const [first, second] = await post(async (tx) => [
+    await partyOfStaff(tx, a.id, one),
+    await partyOfStaff(tx, a.id, two),
+  ]);
+  await post((tx) => movePartyTo(tx, one, record));
+  await post((tx) => movePartyTo(tx, two, record));
+  const of = async (id: string) => {
+    const [p] = await db().select().from(bookParty).where(eq(bookParty.id, id));
+    return [p.staffId, p.isActive];
+  };
+  expect([await of(first), await of(second)]).toEqual([
+    [record, true],
+    [record, false],
+  ]);
+  expect(await post((tx) => partyOfStaff(tx, a.id, record))).toBe(first);
 });

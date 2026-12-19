@@ -48,15 +48,15 @@ export async function octoberStaff(institutionId: string): Promise<Staff> {
 /** A leave entered and, with a decision, verified. Its id. */
 export async function leaveTaken(
   institutionId: string,
-  staffId: string,
+  employmentId: string,
   from: string,
   values: object = {},
   decision?: object,
 ) {
   // prettier-ignore
-  const add = leaveInput.parse({ staffId, length: "days", from, to: from, ...values });
+  const add = leaveInput.parse({ employmentId, length: "days", from, to: from, ...values });
   if (code(await addLeave(authUserFor(SUPER, "hr", institutionId), add)) !== "ok") throw new Error(`leave ${from}`);
-  const [l] = await db().select().from(staffLeave).where(and(eq(staffLeave.staffId, staffId), eq(staffLeave.fromDate, from))); // prettier-ignore
+  const [l] = await db().select().from(staffLeave).where(and(eq(staffLeave.employmentId, employmentId), eq(staffLeave.fromDate, from))); // prettier-ignore
   if (decision) {
     const r = await verifyLeave(SUPER, l.id, verifyInput.parse({ seen: leaveStamp(l), ...decision }));
     if (!r.ok) throw new Error(r.error.message);
@@ -66,10 +66,16 @@ export async function leaveTaken(
 export const unpaid = (unpaidFrom: string) => ({ decision: "unpaid", unpaidFrom });
 
 /** An advance as HR adds it; not paid out yet. */
-export async function advance(institutionId: string, staffId: string, amount: string, months: number, first: string) {
-  const r = await addAdvance(SUPER, advanceInput.parse({ institutionId, staffId, amount, months, first }));
+export async function advance(
+  institutionId: string,
+  employmentId: string,
+  amount: string,
+  months: number,
+  first: string,
+) {
+  const r = await addAdvance(SUPER, advanceInput.parse({ institutionId, employmentId, amount, months, first }));
   if (!r.ok) throw new Error(r.error.message);
-  const [a] = await db().select().from(salaryAdvance).where(eq(salaryAdvance.staffId, staffId));
+  const [a] = await db().select().from(salaryAdvance).where(eq(salaryAdvance.employmentId, employmentId));
   return a.id;
 }
 
@@ -79,7 +85,7 @@ export async function octoberEntries(institutionId: string, s: Staff) {
   const who = Object.fromEntries([s.Ahmed, s.Sara, s.Salma].map((id) => [id, { ok: "on", amount: "300" }]));
   for (const input of [
     bonusInput.parse({ ...month, what: "Open day", who }),
-    deductionInput.parse({ ...month, staffId: s.Hana, amount: "50", what: "Lost entry card" }),
+    deductionInput.parse({ ...month, employmentId: s.Hana, amount: "50", what: "Lost entry card" }),
   ]) {
     const r = await addAdjustments(SUPER, input);
     if (!r.ok) throw new Error(r.error.message);

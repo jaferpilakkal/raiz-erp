@@ -28,7 +28,7 @@ import { addAdjustments } from "@/lib/workflows/hr/salary";
 import { balance, cleanBooks, entries, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance, leaveTaken, octoberEntries, octoberStaff, unpaid, type Staff } from "./october";
-import { cleanStaff, testStaff } from "./staff";
+import { cleanStaff, personOf, testStaff } from "./staff";
 
 // M18 task 7: Finalize, Paid and the advances the accountant pays out (H8, A6; remaining-portals §2.6, §3.6). The
 // drawing's October 2027 at a school whose books started in September, after a September finalized before it.
@@ -195,7 +195,7 @@ describe("a school whose Accounts starts later", () => {
     expect(await db().select().from(salaryAdvance).where(eq(salaryAdvance.id, id))).toMatchObject([{ paidOn: "2027-10-20", itemId: null }]); // prettier-ignore
     await withActor(SUPER, "test", async (tx) => {
       await tx.insert(books).values({ institutionId: b.id, goLive: "2027-10-28", startedBy: SUPER });
-      const partyId = await partyOfStaff(tx, b.id, dana);
+      const partyId = await partyOfStaff(tx, b.id, await personOf(dana));
       const what = "Salary advance";
       await postEntry(
         tx,
@@ -207,7 +207,7 @@ describe("a school whose Accounts starts later", () => {
     const bonus = bonusInput.parse({ institutionId: b.id, month: "2027-09", what: "Eid", who: { [dana]: { ok: "on", amount: "100" } } }); // prettier-ignore
     expect(code(await addAdjustments(SUPER, bonus))).toBe("ok");
     expect(code(await finalize(b.id, "2027-10"))).toBe("order");
-    await db().delete(salaryAdjustment).where(eq(salaryAdjustment.staffId, dana));
+    await db().delete(salaryAdjustment).where(eq(salaryAdjustment.employmentId, dana));
     expect(code(await finalize(b.id, "2027-10"))).toBe("ok");
     expect((await entries(b.id)).at(-1)).toMatchObject({ lines: { salary: 4000, people_owe: -300, salaries_to_pay: -3700 } }); // prettier-ignore
     expect(await owedItems(db(), b.id, "owed_to")).toMatchObject([{ who: "Dana Example", fils: 300_00 }]);

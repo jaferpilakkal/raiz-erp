@@ -76,7 +76,7 @@ const as = (role: Role, ...institutionIds: string[]): SessionUser => ({
   institutionIds,
   fullName: "Test",
   email: null,
-  staffId: null,
+  employmentId: null,
 });
 const officer = as("admission_officer", RLC);
 

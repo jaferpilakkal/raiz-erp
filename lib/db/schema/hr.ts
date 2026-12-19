@@ -62,18 +62,15 @@ export const contractType = pgEnum("contract_type", ["full_time", "part_time", "
 export const leavingReason = pgEnum("leaving_reason", ["resigned", "contract_ended", "terminated"]);
 
 /**
- * One person employed by one institution, with a login or without (ADR-046). A row without `joined_on` is only a name:
- * a class teacher typed in Masters before HR, or a login's owner the books knew. It is in no salary until it is complete.
+ * A person, kept once for both institutions (ADR-051): who they are, their own papers, their bank account and their
+ * login. Who employs them, and all that follows from it, hangs on `staffEmployment`. One with only a name is a class
+ * teacher typed in Masters before HR, or a login's owner the books knew.
  */
 export const staffMember = pgTable(
   "staff_member",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    institutionId: uuid("institution_id")
-      .notNull()
-      .references(() => institution.id),
     fullName: text("full_name").notNull(),
-    isActive: boolean("is_active").notNull().default(true),
     /** Their login, if they have one. */
     userId: uuid("user_id")
       .unique()
@@ -86,6 +83,42 @@ export const staffMember = pgTable(
     mobile: text("mobile"),
     emergencyMobile: text("emergency_mobile"),
     photoPath: text("photo_path"),
+    bank: text("bank"),
+    /** Not unique: two people may share one account. */
+    iban: text("iban"),
+  },
+  (t) => [
+    uniqueIndex("staff_member_email").on(sql`lower(${t.email})`),
+    // only a name, or everything an employment needs (the triggers staff_employment_guard and staff_member_kept ask it
+    // of whoever is or was employed)
+    check(
+      "staff_member_complete",
+      sql`num_nonnulls(${t.dob}, ${t.gender}, nullif(trim(${t.nationality}), ''), nullif(trim(${t.mobile}), ''),
+        nullif(trim(${t.emergencyMobile}), ''), nullif(trim(${t.bank}), ''), ${t.iban}) in (0, 7)`,
+    ),
+    check("staff_member_iban", sql`${t.iban} ~ '^AE[0-9]{21}$'`),
+    check("staff_member_email_trimmed", sql`${t.email} = trim(${t.email}) and ${t.email} <> ''`),
+    check("staff_member_photo", sql`${t.photoPath} ~ '^staff/[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.jpg$'`),
+  ],
+);
+
+/**
+ * A person employed by one institution from a day on, until their last (ADR-051): their job, and through it their
+ * salary, leave, advances, appraisals, warnings and slips. One at a time per person (the exclusion constraint
+ * staff_employment_one), always of the same institution (trigger). Without `joined_on` it is only a name's place: the
+ * institution the name was typed for. It is in no salary until it is complete.
+ */
+export const staffEmployment = pgTable(
+  "staff_employment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    isActive: boolean("is_active").notNull().default(true),
     jobTitleId: uuid("job_title_id"),
     departmentId: uuid("department_id"),
     joinedOn: date("joined_on"),
@@ -94,56 +127,54 @@ export const staffMember = pgTable(
     contractEnds: date("contract_ends"),
     /** The labour ministry's person number, 14 digits; without it the person is paid by hand. */
     ministryNo: text("ministry_no"),
-    bank: text("bank"),
-    iban: text("iban"),
-    /** The last working day. The login is refused from the day after it. */
+    /** The last working day. Without another employment the login is refused from the day after it. */
     lastDay: date("last_day"),
     leavingReason: leavingReason("leaving_reason"),
   },
   (t) => [
-    unique("staff_member_id_institution").on(t.id, t.institutionId),
-    uniqueIndex("staff_member_email").on(sql`lower(${t.email})`),
+    unique("staff_employment_id_institution").on(t.id, t.institutionId),
+    unique("staff_employment_id_staff").on(t.id, t.staffId),
     foreignKey({
-      name: "staff_member_job_title_fk",
+      name: "staff_employment_job_title_fk",
       columns: [t.jobTitleId, t.institutionId],
       foreignColumns: [hrListItem.id, hrListItem.institutionId],
     }),
     foreignKey({
-      name: "staff_member_department_fk",
+      name: "staff_employment_department_fk",
       columns: [t.departmentId, t.institutionId],
       foreignColumns: [hrListItem.id, hrListItem.institutionId],
     }),
     check(
-      "staff_member_complete",
-      sql`${t.joinedOn} is null or (${t.dob} is not null and ${t.gender} is not null and ${notBlank(t.nationality)}
-        and ${notBlank(t.mobile)} and ${notBlank(t.emergencyMobile)} and ${t.jobTitleId} is not null
-        and ${t.departmentId} is not null and ${notBlank(t.bank)} and ${t.iban} is not null)`,
+      "staff_employment_complete",
+      sql`${t.joinedOn} is null or (${t.jobTitleId} is not null and ${t.departmentId} is not null)`,
     ),
-    check("staff_member_iban", sql`${t.iban} ~ '^AE[0-9]{21}$'`),
-    check("staff_member_ministry_no", sql`${t.ministryNo} ~ '^[0-9]{14}$'`),
-    check("staff_member_email_trimmed", sql`${t.email} = trim(${t.email}) and ${t.email} <> ''`),
-    check("staff_member_photo", sql`${t.photoPath} ~ '^staff/[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.jpg$'`),
+    check("staff_employment_ministry_no", sql`${t.ministryNo} ~ '^[0-9]{14}$'`),
     check(
-      "staff_member_left",
-      sql`(${t.lastDay} is null) = (${t.leavingReason} is null) and (${t.lastDay} is null or ${t.lastDay} >= ${t.joinedOn})`,
+      "staff_employment_left",
+      sql`(${t.lastDay} is null) = (${t.leavingReason} is null)
+        and (${t.lastDay} is null or (${t.joinedOn} is not null and ${t.lastDay} >= ${t.joinedOn}))`,
     ),
   ],
 );
+
+/** What hangs on an employment names it, never the person. */
+const employment = () =>
+  uuid("employment_id")
+    .notNull()
+    .references(() => staffEmployment.id);
 
 /** A salary "from" a month, in whole dirhams (§3.3): a raise is a new row, and a month keeps the one it was paid on. */
 export const staffSalary = pgTable(
   "staff_salary",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: employment(),
     /** The first day of the month it starts in. */
     fromMonth: date("from_month").notNull(),
     basic: integer("basic").notNull(),
   },
   (t) => [
-    unique("staff_salary_staff_month").on(t.staffId, t.fromMonth),
+    unique("staff_salary_staff_month").on(t.employmentId, t.fromMonth),
     check("staff_salary_month", firstOfMonth(t.fromMonth)),
     check("staff_salary_basic", sql`${t.basic} >= 0`),
   ],
@@ -171,7 +202,11 @@ export const staffFileKind = pgEnum("staff_file_kind", [
   "spouse_emirates_id",
 ]);
 
-/** A person's own documents (H3), one row each; a renewed one replaces what is here, the log keeps the old. */
+/**
+ * A person's documents (H3), one row each; a renewed one replaces what is here, the log keeps the old. The Emirates ID,
+ * the passport and the spouse's are the person's; a visa and a work permit are issued for one employer, so they name the
+ * employment too.
+ */
 export const staffFile = pgTable(
   "staff_file",
   {
@@ -179,13 +214,24 @@ export const staffFile = pgTable(
     staffId: uuid("staff_id")
       .notNull()
       .references(() => staffMember.id),
+    employmentId: uuid("employment_id"),
     kind: staffFileKind("kind").notNull(),
     number: text("number"),
     expiresOn: date("expires_on"),
     path: text("path"),
   },
   (t) => [
-    unique("staff_file_staff_kind").on(t.staffId, t.kind),
+    unique("staff_file_staff_kind").on(t.staffId, t.kind, t.employmentId).nullsNotDistinct(),
+    // one Emirates ID is one person, in both institutions
+    uniqueIndex("staff_file_emirates_id")
+      .on(t.number)
+      .where(sql`${t.kind} = 'emirates_id'`),
+    foreignKey({
+      name: "staff_file_employment_fk",
+      columns: [t.employmentId, t.staffId],
+      foreignColumns: [staffEmployment.id, staffEmployment.staffId],
+    }),
+    check("staff_file_of", sql`(${t.kind} in ('visa', 'work_permit')) = (${t.employmentId} is not null)`),
     check("staff_file_has", sql`${t.number} is not null or ${t.expiresOn} is not null or ${t.path} is not null`),
     check("staff_file_path", sql`${t.path} ~ '^staff/[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.pdf$'`),
   ],
@@ -259,9 +305,7 @@ export const staffLeave = pgTable(
   "staff_leave",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: employment(),
     fromDate: date("from_date").notNull(),
     toDate: date("to_date").notNull(),
     halfDay: boolean("half_day").notNull().default(false),
@@ -278,7 +322,8 @@ export const staffLeave = pgTable(
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },
   (t) => [
-    index("staff_leave_staff").on(t.staffId, t.fromDate),
+    unique("staff_leave_id_employment").on(t.id, t.employmentId),
+    index("staff_leave_staff").on(t.employmentId, t.fromDate),
     check("staff_leave_dates", sql`${t.fromDate} <= ${t.toDate}`),
     check("staff_leave_half", sql`not ${t.halfDay} or (${t.fromDate} = ${t.toDate} and not ${t.longLeave})`),
     check("staff_leave_verified", sql`(${t.decision} is null) = (${t.verifiedAt} is null)`),
@@ -296,9 +341,7 @@ export const salaryAdjustment = pgTable(
   "salary_adjustment",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: employment(),
     kind: salaryAdjustmentKind("kind").notNull(),
     month: date("month").notNull(),
     fils: integer("fils").notNull(),
@@ -307,7 +350,7 @@ export const salaryAdjustment = pgTable(
     enteredAt: timestamp("entered_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index("salary_adjustment_staff_month").on(t.staffId, t.month),
+    index("salary_adjustment_staff_month").on(t.employmentId, t.month),
     check("salary_adjustment_month", firstOfMonth(t.month)),
     check("salary_adjustment_fils", sql`${t.fils} <> 0 and (${t.kind} = 'arrear' or ${t.fils} > 0)`),
     check("salary_adjustment_what", notBlank(t.what)),
@@ -319,9 +362,8 @@ export const salaryAdvance = pgTable(
   "salary_advance",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: uuid("employment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
     fils: integer("fils").notNull(),
     /** Taken back over this many months, from `first_month`. */
     months: smallint("months").notNull(),
@@ -334,10 +376,21 @@ export const salaryAdvance = pgTable(
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     /** What the person owes in the books; null where Accounts had not started on that day. */
-    itemId: uuid("item_id").references(() => bookItem.id),
+    itemId: uuid("item_id"),
   },
   (t) => [
-    index("salary_advance_staff").on(t.staffId),
+    unique("salary_advance_id_employment").on(t.id, t.employmentId),
+    index("salary_advance_staff").on(t.employmentId),
+    foreignKey({
+      name: "salary_advance_employment_fk",
+      columns: [t.employmentId, t.institutionId],
+      foreignColumns: [staffEmployment.id, staffEmployment.institutionId],
+    }),
+    foreignKey({
+      name: "salary_advance_item_fk",
+      columns: [t.itemId, t.institutionId],
+      foreignColumns: [bookItem.id, bookItem.institutionId],
+    }),
     check("salary_advance_fils", sql`${t.fils} > 0`),
     check("salary_advance_months", sql`${t.months} between 1 and 24`),
     check("salary_advance_first", firstOfMonth(t.firstMonth)),
@@ -361,10 +414,16 @@ export const salaryRun = pgTable(
     finalizedBy: uuid("finalized_by"),
     finalizedAt: timestamp("finalized_at", { withTimezone: true }).notNull().defaultNow(),
     /** Salaries to pay, in the books; null where nothing was posted. */
-    itemId: uuid("item_id").references(() => bookItem.id),
+    itemId: uuid("item_id"),
   },
   (t) => [
-    unique("salary_run_id_month").on(t.id, t.month),
+    unique("salary_run_id_month").on(t.id, t.month, t.institutionId),
+    unique("salary_run_id_institution").on(t.id, t.institutionId),
+    foreignKey({
+      name: "salary_run_item_fk",
+      columns: [t.itemId, t.institutionId],
+      foreignColumns: [bookItem.id, bookItem.institutionId],
+    }),
     uniqueIndex("salary_run_month")
       .on(t.institutionId, t.month)
       .where(sql`${t.kind} = 'month'`),
@@ -379,9 +438,8 @@ export const salaryLine = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     runId: uuid("run_id").notNull(),
     month: date("month").notNull(),
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: uuid("employment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
     basic: integer("basic").notNull(),
     allowances: integer("allowances").notNull(),
     leave: integer("leave").notNull(),
@@ -398,12 +456,18 @@ export const salaryLine = pgTable(
     snapshot: jsonb("snapshot").notNull(),
   },
   (t) => [
-    // nobody has two salaries in one month (plan M18, gap 6)
-    unique("salary_line_staff_month").on(t.staffId, t.month),
+    // no employment has two salaries in one month (plan M18, gap 6)
+    unique("salary_line_staff_month").on(t.employmentId, t.month),
+    unique("salary_line_id_employment").on(t.id, t.employmentId),
     foreignKey({
       name: "salary_line_run_fk",
-      columns: [t.runId, t.month],
-      foreignColumns: [salaryRun.id, salaryRun.month],
+      columns: [t.runId, t.month, t.institutionId],
+      foreignColumns: [salaryRun.id, salaryRun.month, salaryRun.institutionId],
+    }),
+    foreignKey({
+      name: "salary_line_employment_fk",
+      columns: [t.employmentId, t.institutionId],
+      foreignColumns: [staffEmployment.id, staffEmployment.institutionId],
     }),
     check(
       "salary_line_adds_up",
@@ -419,42 +483,86 @@ export const salaryPart = pgTable(
   "salary_part",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    lineId: uuid("line_id")
-      .notNull()
-      .references(() => salaryLine.id),
+    lineId: uuid("line_id").notNull(),
+    /** The line's, and so the leave's too: never somebody else's, nor an earlier employment's. */
+    employmentId: uuid("employment_id").notNull(),
     month: date("month").notNull(),
-    leaveId: uuid("leave_id").references(() => staffLeave.id),
+    leaveId: uuid("leave_id"),
     fils: integer("fils").notNull(),
   },
-  (t) => [index("salary_part_line").on(t.lineId), check("salary_part_month", firstOfMonth(t.month))],
+  (t) => [
+    index("salary_part_line").on(t.lineId),
+    foreignKey({
+      name: "salary_part_line_fk",
+      columns: [t.lineId, t.employmentId],
+      foreignColumns: [salaryLine.id, salaryLine.employmentId],
+    }),
+    foreignKey({
+      name: "salary_part_leave_fk",
+      columns: [t.leaveId, t.employmentId],
+      foreignColumns: [staffLeave.id, staffLeave.employmentId],
+    }),
+    check("salary_part_month", firstOfMonth(t.month)),
+  ],
 );
 
 /** What a line took back of an advance. Insert-only. */
 export const salaryAdvancePart = pgTable(
   "salary_advance_part",
   {
-    lineId: uuid("line_id")
-      .notNull()
-      .references(() => salaryLine.id),
-    advanceId: uuid("advance_id")
-      .notNull()
-      .references(() => salaryAdvance.id),
+    lineId: uuid("line_id").notNull(),
+    advanceId: uuid("advance_id").notNull(),
+    /** The line's and the advance's, one and the same. */
+    employmentId: uuid("employment_id").notNull(),
     fils: integer("fils").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.lineId, t.advanceId] }), check("salary_advance_part_fils", sql`${t.fils} > 0`)],
+  (t) => [
+    primaryKey({ columns: [t.lineId, t.advanceId] }),
+    foreignKey({
+      name: "salary_advance_part_line_fk",
+      columns: [t.lineId, t.employmentId],
+      foreignColumns: [salaryLine.id, salaryLine.employmentId],
+    }),
+    foreignKey({
+      name: "salary_advance_part_advance_fk",
+      columns: [t.advanceId, t.employmentId],
+      foreignColumns: [salaryAdvance.id, salaryAdvance.employmentId],
+    }),
+    check("salary_advance_part_fils", sql`${t.fils} > 0`),
+  ],
 );
 
 /** A run marked Paid: the day, and the accounts the bank file and the rest by hand left from. Insert-only. */
-export const salaryPaid = pgTable("salary_paid", {
-  runId: uuid("run_id")
-    .primaryKey()
-    .references(() => salaryRun.id),
-  paidOn: date("paid_on").notNull(),
-  paidBy: uuid("paid_by"),
-  paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
-  bankFrom: uuid("bank_from").references(() => bookAccount.id),
-  handFrom: uuid("hand_from").references(() => bookAccount.id),
-});
+export const salaryPaid = pgTable(
+  "salary_paid",
+  {
+    runId: uuid("run_id").primaryKey(),
+    /** The run's: only its own accounts pay it. */
+    institutionId: uuid("institution_id").notNull(),
+    paidOn: date("paid_on").notNull(),
+    paidBy: uuid("paid_by"),
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
+    bankFrom: uuid("bank_from"),
+    handFrom: uuid("hand_from"),
+  },
+  (t) => [
+    foreignKey({
+      name: "salary_paid_run_fk",
+      columns: [t.runId, t.institutionId],
+      foreignColumns: [salaryRun.id, salaryRun.institutionId],
+    }),
+    foreignKey({
+      name: "salary_paid_bank_from_fk",
+      columns: [t.bankFrom, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    foreignKey({
+      name: "salary_paid_hand_from_fk",
+      columns: [t.handFrom, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+  ],
+);
 
 /** To fill in, then to finish by HR, then finished for good. */
 export const appraisalState = pgEnum("appraisal_state", ["to_fill", "to_finish", "finished"]);
@@ -467,9 +575,7 @@ export const appraisal = pgTable(
   "appraisal",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: employment(),
     /** The first day of the first and of the last month it is about. */
     fromMonth: date("from_month").notNull(),
     toMonth: date("to_month").notNull(),
@@ -491,7 +597,7 @@ export const appraisal = pgTable(
     movedAt: timestamp("moved_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index("appraisal_staff").on(t.staffId),
+    index("appraisal_staff").on(t.employmentId),
     check("appraisal_months", sql`${firstOfMonth(t.fromMonth)} and ${firstOfMonth(t.toMonth)} and ${t.fromMonth} <= ${t.toMonth}`), // prettier-ignore
     check(
       "appraisal_filled",
@@ -509,9 +615,7 @@ export const staffWarning = pgTable(
   "staff_warning",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: employment(),
     givenOn: date("given_on").notNull(),
     reason: text("reason").notNull(),
     path: text("path"),
@@ -520,22 +624,20 @@ export const staffWarning = pgTable(
     removedAt: timestamp("removed_at", { withTimezone: true }),
   },
   (t) => [
-    index("staff_warning_staff").on(t.staffId, t.givenOn),
+    index("staff_warning_staff").on(t.employmentId, t.givenOn),
     check("staff_warning_reason", notBlank(t.reason)),
     check("staff_warning_path", sql`${t.path} ~ '^staff/[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.pdf$'`),
   ],
 );
 
 /**
- * What the daily mail has told HR: a person's document or contract, the date on it and the step it had reached (§3.7).
- * A new date starts the steps again.
+ * What the daily mail has told the HR that employs a person: a document or the contract, the date on it and the step it
+ * had reached (§3.7). A new date starts the steps again, and so does a new employer.
  */
 export const staffExpiryMail = pgTable(
   "staff_expiry_mail",
   {
-    staffId: uuid("staff_id")
-      .notNull()
-      .references(() => staffMember.id),
+    employmentId: employment(),
     /** A `staff_file_kind`, or "contract". */
     paper: text("paper").notNull(),
     endsOn: date("ends_on").notNull(),
@@ -543,7 +645,7 @@ export const staffExpiryMail = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.staffId, t.paper, t.endsOn, t.step] }),
+    primaryKey({ columns: [t.employmentId, t.paper, t.endsOn, t.step] }),
     check("staff_expiry_mail_step", sql`${t.step} in ('60', '30', 'expired')`),
   ],
 );

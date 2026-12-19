@@ -10,7 +10,7 @@ import { FILE_LABEL, type StaffFileKind } from "./labels";
 export type Need = Action & { key: string; at: Date };
 
 /** A person's document or contract with its last day. */
-export type Ending = { staffId: string; name: string; paper: StaffFileKind | "contract"; on: string };
+export type Ending = { employmentId: string; name: string; paper: StaffFileKind | "contract"; on: string };
 
 export type HrOpen = {
   institutionId: string;
@@ -45,13 +45,13 @@ export const endingNeeds = (ending: Ending[], today: string): Need[] =>
       const { role } = leftText(today, e.on)!;
       const left = daysLeft(today, e.on);
       return {
-        key: `ends:${e.staffId}:${e.paper}:${e.on}:${expiryStep(today, e.on)}`,
+        key: `ends:${e.employmentId}:${e.paper}:${e.on}:${expiryStep(today, e.on)}`,
         at: start(left < 0 ? daysAfter(e.on, 1) : daysAfter(e.on, left <= 30 ? -30 : -60)),
         tag: left < 0 ? "Expired" : due(left).tag,
         role,
         text: `${e.name}'s ${paperName(e.paper)} ${left < 0 ? "ended" : "ends"} on ${formatDate(e.on)}`,
         link: "Open",
-        href: `/hr/staff/${e.staffId}`,
+        href: `/hr/staff/${e.employmentId}`,
       };
     });
 

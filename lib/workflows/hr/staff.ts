@@ -1,12 +1,19 @@
-// A staff record (H3, H4): the only writer of staff_member, staff_salary and staff_file. Every action has authorized the
-// actor in the person's institution; a section's save runs behind its 🔒 switch (audit reason "unlock").
+// A staff record (H3, H4), a person with one employment (ADR-051): the only writer of staff_member, staff_employment,
+// staff_salary and staff_file. Every action has authorized the actor in the employment's institution; a section's save runs behind its 🔒 switch (audit reason "unlock").
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { stamp } from "@/lib/books/seen";
-import type { Tx } from "@/lib/db/client";
-import { filesOf, salariesOf, sectionOf } from "@/lib/db/hr/staff";
-import { salaryLine, staffFile, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
+import { db, type Tx } from "@/lib/db/client";
+import { filesOf, itsPerson, RECORD, salariesOf, sectionOf, type StaffRecord } from "@/lib/db/hr/staff";
+import {
+  salaryLine,
+  staffEmployment,
+  staffFile,
+  staffMember,
+  staffSalary,
+  staffSalaryAllowance,
+} from "@/lib/db/schema";
 import { formatMonth } from "@/lib/format";
 import { FILE_LABEL, type StaffFileKind } from "@/lib/hr/labels";
 import { processPhoto } from "@/lib/uploads/photo";
@@ -20,28 +27,39 @@ const BUCKET = "staff-files";
 export const NOT_THERE = fail("not_found", "This person is not available to you.");
 export const STAFF_REFUSALS: Record<string, string> = {
   staff_member_email: "That email is already on another staff record.",
-  staff_member_job_title_fk: "Choose a job title of this institution.",
-  staff_member_department_fk: "Choose a department of this institution.",
-  staff_member_left: "The joining date cannot be after the last working day.",
-  staff_member_wrong_list: "Choose the job title and the department from their lists.",
+  staff_file_emirates_id: "That Emirates ID is already on another staff record.",
+  staff_employment_one: "This person is already employed in that time. One person has one employer at a time.",
+  staff_employment_job_title_fk: "Choose a job title of this institution.",
+  staff_employment_department_fk: "Choose a department of this institution.",
+  staff_employment_left: "The joining date cannot be after the last working day.",
+  staff_employment_wrong_list: "Choose the job title and the department from their lists.",
   staff_salary_wrong_list: "Choose an allowance of this institution.",
   staff_salary_allowance_allowance_id_hr_list_item_id_fk: "Choose an allowance of this institution.",
   salary_month_finalized:
     "That month is finalized: choose a later first month. What was paid too little comes as an arrear.",
 };
 
-/** The person, locked for the rest of the save; a bare name is nobody's record yet. */
-export async function lockStaff(tx: Tx, id: string) {
-  const [m] = await tx.select().from(staffMember).where(eq(staffMember.id, id)).for("update");
+/** The employment and its person, locked for the rest of the save; a bare name is nobody's record yet. */
+export async function lockStaff(tx: Tx, id: string): Promise<(StaffRecord & { joinedOn: string }) | null> {
+  const [m] = await tx
+    .select(RECORD)
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .where(eq(staffEmployment.id, id))
+    .for("update");
   return m?.joinedOn ? { ...m, joinedOn: m.joinedOn } : null;
 }
 
+/** Whose it is: a photo and the documents are stored under the person, before the save that names them opens. */
+const personOf = async (id: string): Promise<string | undefined> =>
+  (await db().select({ id: staffEmployment.staffId }).from(staffEmployment).where(eq(staffEmployment.id, id)))[0]?.id;
+
 /** A finalized month they are in, from the month of `day` on. */
-export async function paidSince(tx: Tx, staffId: string, day: string): Promise<boolean> {
+export async function paidSince(tx: Tx, employmentId: string, day: string): Promise<boolean> {
   const [line] = await tx
     .select({ id: salaryLine.id })
     .from(salaryLine)
-    .where(and(eq(salaryLine.staffId, staffId), gte(salaryLine.month, firstDay(day))))
+    .where(and(eq(salaryLine.employmentId, employmentId), gte(salaryLine.month, firstDay(day))))
     .limit(1);
   return !!line;
 }
@@ -63,8 +81,8 @@ async function writeSalary(
   }
   const [salary] = await tx
     .insert(staffSalary)
-    .values({ staffId: id, fromMonth: firstDay(month), basic })
-    .onConflictDoUpdate({ target: [staffSalary.staffId, staffSalary.fromMonth], set: { basic } })
+    .values({ employmentId: id, fromMonth: firstDay(month), basic })
+    .onConflictDoUpdate({ target: [staffSalary.employmentId, staffSalary.fromMonth], set: { basic } })
     .returning({ id: staffSalary.id });
   await tx.delete(staffSalaryAllowance).where(eq(staffSalaryAllowance.salaryId, salary.id));
   const rows = [...amounts].filter(([, amount]) => amount).map(([allowanceId, amount]) => ({ salaryId: salary.id, allowanceId, amount })); // prettier-ignore
@@ -111,18 +129,20 @@ async function storePhoto(staffId: string, bytes: Buffer) {
     : { ok: true as const, path };
 }
 
-/** Add a staff member (H4): the record, the salary it starts on and whatever documents came with it. */
+/** Add a staff member (H4): the person, their employment, the salary it starts on and whatever documents came with it. */
 export async function addStaff(
   actorId: string,
   input: AddStaffInput,
   photo: Buffer | null,
 ): Promise<BooksResult & { id?: string }> {
   const { doc, emiratesId, expiresOn, basic, allowance, newAllowance, newAllowanceAmount, ...columns } = input;
-  const id = randomUUID();
-  const stored = await storeFiles(id, doc);
+  const { institutionId, jobTitleId, departmentId, joinedOn, contractType, probationEnds, contractEnds, ministryNo, ...person } = columns; // prettier-ignore
+  const job = { institutionId, jobTitleId, departmentId, joinedOn, contractType, probationEnds, contractEnds, ministryNo }; // prettier-ignore
+  const [id, staffId] = [randomUUID(), randomUUID()];
+  const stored = await storeFiles(staffId, doc);
   if (!stored.ok) return stored;
   // shortcut: a photo whose save then fails leaves an unused file, as a student's does; harmless
-  const image = photo && (await storePhoto(id, photo));
+  const image = photo && (await storePhoto(staffId, photo));
   if (image && !image.ok) {
     await dropFiles(stored.docs);
     return image;
@@ -131,14 +151,15 @@ export async function addStaff(
     actorId,
     "add_staff",
     async (tx) => {
-      await tx.insert(staffMember).values({ id, ...columns, photoPath: image?.path });
-      await writeSalary(tx, { id, institutionId: input.institutionId }, input.joinedOn, {
+      await tx.insert(staffMember).values({ id: staffId, ...person, photoPath: image?.path });
+      await tx.insert(staffEmployment).values({ id, staffId, ...job });
+      await writeSalary(tx, { id, institutionId }, joinedOn, {
         basic,
         allowance,
         newAllowance,
         newAllowanceAmount,
       });
-      await writeFiles(tx, id, { emiratesId, expiresOn }, stored.docs);
+      await writeFiles(tx, { id, staffId }, { emiratesId, expiresOn }, stored.docs);
       return done;
     },
     STAFF_REFUSALS,
@@ -167,7 +188,9 @@ export async function saveStaffSection<S extends StaffSection>(
   input: StaffSave[S],
   photo: Buffer | null = null,
 ): Promise<BooksResult> {
-  const image = photo && (await storePhoto(id, photo));
+  const staffId = await personOf(id);
+  if (!staffId) return NOT_THERE;
+  const image = photo && (await storePhoto(staffId, photo));
   if (image && !image.ok) return image;
   return run(
     actorId,
@@ -183,17 +206,19 @@ export async function saveStaffSection<S extends StaffSection>(
         if (await paidSince(tx, id, since))
           return fail("salary_finalized", "This joining date cannot be taken: a month with this person is finalized.");
       }
-      await tx
-        .update(staffMember)
-        .set({ ...columns, ...(image && { photoPath: image.path }) })
-        .where(eq(staffMember.id, id));
+      if ("joinedOn" in columns) await tx.update(staffEmployment).set(columns).where(eq(staffEmployment.id, id));
+      else
+        await tx
+          .update(staffMember)
+          .set({ ...columns, ...(image && { photoPath: image.path }) })
+          .where(eq(staffMember.id, staffId));
       // joined earlier than was written: the first salary starts with the person
       const joined = "joinedOn" in columns && firstDay(columns.joinedOn);
       if (joined) {
         const [first] = await tx
           .select()
           .from(staffSalary)
-          .where(eq(staffSalary.staffId, id))
+          .where(eq(staffSalary.employmentId, id))
           .orderBy(asc(staffSalary.fromMonth))
           .limit(1);
         if (first && first.fromMonth > joined)
@@ -235,11 +260,11 @@ export function saveSalary(actorId: string, id: string, input: SalaryInput): Pro
 /** Each document's number, date and new file; one left with nothing is no document. */
 async function writeFiles(
   tx: Tx,
-  staffId: string,
+  m: { id: string; staffId: string },
   { emiratesId, expiresOn }: Pick<StaffFilesInput, "emiratesId" | "expiresOn">,
   docs: Doc[],
 ) {
-  const own = await filesOf(staffId, tx);
+  const own = await filesOf(m.id, tx);
   for (const kind of Object.keys(FILE_LABEL) as StaffFileKind[]) {
     const before = own.find((f) => f.kind === kind);
     const row = {
@@ -247,18 +272,20 @@ async function writeFiles(
       expiresOn: kind === "spouse_emirates_id" ? null : (expiresOn[kind] ?? null),
       path: docs.find((d) => d.kind === kind)?.path ?? before?.path ?? null,
     };
-    const which = and(eq(staffFile.staffId, staffId), eq(staffFile.kind, kind));
     if (!row.number && !row.expiresOn && !row.path) {
-      if (before) await tx.delete(staffFile).where(which);
-    } else if (before) await tx.update(staffFile).set(row).where(which);
-    else await tx.insert(staffFile).values({ staffId, kind, ...row });
+      if (before) await tx.delete(staffFile).where(eq(staffFile.id, before.id));
+    } else if (before) await tx.update(staffFile).set(row).where(eq(staffFile.id, before.id));
+    // issued for one employer (DR-82): the next one does not see it
+    else await tx.insert(staffFile).values({ staffId: m.staffId, employmentId: ["visa", "work_permit"].includes(kind) ? m.id : null, kind, ...row }); // prettier-ignore
   }
 }
 
 /** The documents behind their switch. A renewed file replaces what the record shows; the old one stays stored. */
 export async function saveStaffFiles(actorId: string, id: string, input: StaffFilesInput): Promise<BooksResult> {
+  const staffId = await personOf(id);
+  if (!staffId) return NOT_THERE;
   const kept = (await filesOf(id)).flatMap((f) => f.path ?? []);
-  const stored = await storeFiles(id, input.doc, kept);
+  const stored = await storeFiles(staffId, input.doc, kept);
   if (!stored.ok) return stored;
   const saved = await run(
     actorId,
@@ -266,7 +293,7 @@ export async function saveStaffFiles(actorId: string, id: string, input: StaffFi
     async (tx) => {
       if (!(await lockStaff(tx, id))) return NOT_THERE;
       if (input.seen !== stamp(await filesOf(id, tx))) return STALE;
-      await writeFiles(tx, id, input, stored.docs);
+      await writeFiles(tx, { id, staffId }, input, stored.docs);
       return done;
     },
     STAFF_REFUSALS,

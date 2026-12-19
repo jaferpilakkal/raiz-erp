@@ -82,10 +82,10 @@ async function guarded<S extends z.ZodType, R extends BooksResult>(
 }
 
 const isId = (v: string) => z.uuid().safeParse(v).success;
-const employer = (staffId: string) => async () => (isId(staffId) ? staffInstitution(staffId) : null);
+const employer = (employmentId: string) => async () => (isId(employmentId) ? staffInstitution(employmentId) : null);
 
 /** Of the person the form names: the checked value, which is what is saved, never the form's own (it may hold two). */
-const employerNamed = (d: { staffId: string }) => staffInstitution(d.staffId);
+const employerNamed = (d: { employmentId: string }) => staffInstitution(d.employmentId);
 
 /** The photo of a form, read only once its sender may save it; its bytes are checked by the workflow. */
 async function photoOf(form: FormData): Promise<Buffer | null> {
@@ -112,22 +112,26 @@ export async function addStaffAction(
 }
 
 /** Person, Job or Bank on a profile (H3), behind its switch. */
-export async function saveStaffAction(staffId: string, section: StaffSection, form: FormData): Promise<ActionResult> {
+export async function saveStaffAction(
+  employmentId: string,
+  section: StaffSection,
+  form: FormData,
+): Promise<ActionResult> {
   if (!Object.hasOwn(staffInputs, section)) return NOT_FOUND; // a crafted section name
-  return guarded("hr.manage", staffInputs[section], form, employer(staffId), async (actorId, data) =>
-    saveStaffSection(actorId, staffId, section, data, section === "person" ? await photoOf(form) : null),
+  return guarded("hr.manage", staffInputs[section], form, employer(employmentId), async (actorId, data) =>
+    saveStaffSection(actorId, employmentId, section, data, section === "person" ? await photoOf(form) : null),
   );
 }
 
-export async function saveSalaryAction(staffId: string, form: FormData): Promise<ActionResult> {
-  return guarded("hr.manage", salaryInput, form, employer(staffId), (actorId, data) =>
-    saveSalary(actorId, staffId, data),
+export async function saveSalaryAction(employmentId: string, form: FormData): Promise<ActionResult> {
+  return guarded("hr.manage", salaryInput, form, employer(employmentId), (actorId, data) =>
+    saveSalary(actorId, employmentId, data),
   );
 }
 
-export async function saveStaffFilesAction(staffId: string, form: FormData): Promise<ActionResult> {
-  return guarded("hr.manage", staffFilesInput, form, employer(staffId), (actorId, data) =>
-    saveStaffFiles(actorId, staffId, data),
+export async function saveStaffFilesAction(employmentId: string, form: FormData): Promise<ActionResult> {
+  return guarded("hr.manage", staffFilesInput, form, employer(employmentId), (actorId, data) =>
+    saveStaffFiles(actorId, employmentId, data),
   );
 }
 
@@ -137,44 +141,46 @@ export async function saveHrListsAction(institutionId: string, form: FormData): 
 }
 
 /** Login and roles on a profile (H3): whoever gives roles today, each role in an institution they manage. */
-export async function saveStaffLoginAction(staffId: string, form: FormData): Promise<ActionResult> {
+export async function saveStaffLoginAction(employmentId: string, form: FormData): Promise<ActionResult> {
   const parsed = staffAccessInput.pick({ grants: true }).safeParse(formToObject(form));
   if (!parsed.success) return { ok: false, error: { code: "invalid", message: "Check the roles." } };
   const user = await requireUser();
-  const places = [await employer(staffId)(), ...parsed.data.grants.map((g) => g.institutionId)];
+  const places = [await employer(employmentId)(), ...parsed.data.grants.map((g) => g.institutionId)];
   if (places.some((institutionId) => !institutionId || !authorize(user, "staff.manage", { institutionId }).ok))
     return NOT_FOUND;
-  const r = await saveStaffLogin(user, staffId, parsed.data.grants);
+  const r = await saveStaffLogin(user, employmentId, parsed.data.grants);
   if (r.ok) revalidatePath("/hr", "layout");
   return r;
 }
 
 /** Remove a staff member (H5): the last working day and the reason. */
 export async function removeStaffAction(
-  staffId: string,
+  employmentId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  return guarded("hr.manage", leavingInput, form, employer(staffId), (actorId, data) =>
-    removeStaff(actorId, staffId, data),
+  return guarded("hr.manage", leavingInput, form, employer(employmentId), (actorId, data) =>
+    removeStaff(actorId, employmentId, data),
   );
 }
 
 export async function takeBackLeavingAction(
-  staffId: string,
+  employmentId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  return guarded("hr.manage", z.object({}), form, employer(staffId), (actorId) => takeBackLeaving(actorId, staffId));
+  return guarded("hr.manage", z.object({}), form, employer(employmentId), (actorId) =>
+    takeBackLeaving(actorId, employmentId),
+  );
 }
 
 export async function makeActiveAgainAction(
-  staffId: string,
+  employmentId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  return guarded("hr.manage", comeBackInput, form, employer(staffId), (actorId, data) =>
-    makeActiveAgain(actorId, staffId, data),
+  return guarded("hr.manage", comeBackInput, form, employer(employmentId), (actorId, data) =>
+    makeActiveAgain(actorId, employmentId, data),
   );
 }
 
@@ -289,12 +295,12 @@ export async function finalizeMonthAction(
 }
 /** H5: the last salary of whoever left. */
 export async function finalizeLastAction(
-  staffId: string,
+  employmentId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  return guarded("hr.manage", finalizeLastInput, form, employer(staffId), (actorId, data) =>
-    finalizeLast(actorId, staffId, data),
+  return guarded("hr.manage", finalizeLastInput, form, employer(employmentId), (actorId, data) =>
+    finalizeLast(actorId, employmentId, data),
   );
 }
 export async function markPaidAction(
@@ -382,8 +388,8 @@ export async function removeAppraisalAction(
 export async function addWarningAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   return guarded("hr.manage", addWarningInput, form, employerNamed, addWarning);
 }
-export async function saveWarningsAction(staffId: string, form: FormData): Promise<ActionResult> {
-  return guarded("hr.manage", warningsInput, form, employer(staffId), (actorId, data) =>
-    saveWarnings(actorId, staffId, data),
+export async function saveWarningsAction(employmentId: string, form: FormData): Promise<ActionResult> {
+  return guarded("hr.manage", warningsInput, form, employer(employmentId), (actorId, data) =>
+    saveWarnings(actorId, employmentId, data),
   );
 }

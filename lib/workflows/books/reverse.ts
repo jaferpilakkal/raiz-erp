@@ -36,11 +36,12 @@ export async function reverseEntry(
             .where(eq(bookEntry.pairId, entry.pairId))
             .orderBy(asc(bookEntry.institutionId))
         : [entry];
-      const pairId = entry.pairId && randomUUID();
-      for (const e of halves)
+      const first = randomUUID();
+      for (const [i, e] of halves.entries())
         await postEntry(
           tx,
           {
+            id: i ? undefined : first,
             institutionId: e.institutionId,
             kind: "reversal",
             entryDate: today,
@@ -49,7 +50,7 @@ export async function reverseEntry(
             purchasedFrom: e.purchasedFrom,
             note: reason,
             reversesId: e.id,
-            pairId,
+            pairId: entry.pairId && first,
             createdBy: actorId,
           },
           opposite(await linesOf(tx, e.id)),

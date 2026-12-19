@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { advanceList, draftOf, salaryMonths } from "@/lib/db/hr/salaries";
-import { salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffMember, staffSalary } from "@/lib/db/schema";
+import { salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffEmployment, staffSalary } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { below85, type Column } from "@/lib/payroll";
 import { advanceInput, arrearInput, bonusInput, deductionInput } from "@/lib/validators/hr";
@@ -86,7 +86,7 @@ describe("what HR adds (H7)", () => {
     const own = await db()
       .select()
       .from(salaryAdjustment)
-      .where(inArray(salaryAdjustment.staffId, [s.Rana, s.Lina]));
+      .where(inArray(salaryAdjustment.employmentId, [s.Rana, s.Lina]));
     expect(own.every((r) => r.enteredBy === SUPER && r.month === "2027-10-01")).toBe(true);
     for (const r of own) expect(code(await removeAdjustment(SUPER, r.id))).toBe("ok");
     expect(code(await removeAdjustment(SUPER, own[0].id))).toBe("not_found");
@@ -97,22 +97,23 @@ describe("what HR adds (H7)", () => {
     const arrear = (over: object) =>
       addAdjustments(
         SUPER,
-        arrearInput.parse({ institutionId: a.id, ...month, staffId: s.Omar, sign: "minus", amount: "100", what: "September's bonus was 100 too high", ...over }), // prettier-ignore
+        arrearInput.parse({ institutionId: a.id, ...month, employmentId: s.Omar, sign: "minus", amount: "100", what: "September's bonus was 100 too high", ...over }), // prettier-ignore
       );
     expect(code(await arrear({}))).toBe("ok");
     expect((await line("Omar")).arrears).toBe(-100_00);
     expect(code(await arrear({ sign: "plus" }))).toBe("ok");
     expect((await line("Omar")).arrears).toBe(0);
     expect(code(await arrear({ month: "2027-11" }))).toBe("finalized");
-    expect(code(await arrear({ month: "2027-09", staffId: s.Khadija }))).toBe("not_employed");
-    expect(code(await arrear({ staffId: s.Ibrahim }))).toBe("ok"); // in the month he left: on his last salary
+    expect(code(await arrear({ month: "2027-09", employmentId: s.Khadija }))).toBe("not_employed");
+    expect(code(await arrear({ employmentId: s.Ibrahim }))).toBe("ok"); // in the month he left: on his last salary
     expect(code(await arrear({ institutionId: b.id }))).toBe("not_found"); // the other school's HR
     await db().delete(salaryAdjustment).where(eq(salaryAdjustment.kind, "arrear"));
   });
 
   it("an amount is dirhams with at most two decimals, and never nothing", () => {
     const deduct = (amount: string) =>
-      deductionInput.safeParse({ institutionId: a.id, ...month, staffId: s.Omar, amount, what: "Lost card" }).success;
+      deductionInput.safeParse({ institutionId: a.id, ...month, employmentId: s.Omar, amount, what: "Lost card" })
+        .success;
     expect(["50", "1,000.50", "0", "", "-5", "1.234", "9999999"].map(deduct)).toEqual([true, true, false, false, false, false, false]); // prettier-ignore
   });
 });
@@ -134,9 +135,9 @@ describe("advances (H9)", () => {
 
   it("starts in a month that is still open, for somebody who works here", async () => {
     const add = (over: object) =>
-      addAdvance(SUPER, advanceInput.parse({ institutionId: a.id, staffId: s.Rana, amount: "500", months: "2", first: "2027-10", ...over })); // prettier-ignore
+      addAdvance(SUPER, advanceInput.parse({ institutionId: a.id, employmentId: s.Rana, amount: "500", months: "2", first: "2027-10", ...over })); // prettier-ignore
     expect(code(await add({ first: "2027-08" }))).toBe("finalized");
-    expect(code(await add({ staffId: s.Ibrahim }))).toBe("left");
+    expect(code(await add({ employmentId: s.Ibrahim }))).toBe("left");
     expect(code(await add({ institutionId: b.id }))).toBe("not_found");
   });
 });
@@ -151,7 +152,7 @@ describe("a finalized month never changes (the database's own rules)", () => {
         .values({ institutionId: b.id, kind: "month", month: "2027-09-01", finalizedOn: "2027-09-30" })
         .returning();
       await tx.insert(salaryLine).values({
-        runId: run.id, month: "2027-09-01", staffId: person, basic: 3000_00, allowances: 1000_00, leave: 0, bonus: 0,
+        runId: run.id, institutionId: b.id, month: "2027-09-01", employmentId: person, basic: 3000_00, allowances: 1000_00, leave: 0, bonus: 0,
         deduction: 0, arrears: 0, advance: 0, pay: 4000_00, net: 4000_00, carried: 0, byHand: true, snapshot: {},
       }); // prettier-ignore
     });
@@ -164,18 +165,18 @@ describe("a finalized month never changes (the database's own rules)", () => {
   const write = (fn: Parameters<typeof withActor>[2]) => raises(withActor(SUPER, "test", fn));
 
   it("no line, run, adjustment or salary of it is written again", async () => {
-    const of = eq(salaryLine.staffId, person);
+    const of = eq(salaryLine.employmentId, person);
     expect(await write((tx) => tx.update(salaryLine).set({ bonus: 1 }).where(of))).toContain("rows are kept");
     expect(await write((tx) => tx.delete(salaryLine).where(of))).toContain("rows are kept");
     expect(await write((tx) => tx.delete(salaryRun).where(eq(salaryRun.institutionId, b.id)))).toContain(
       "rows are kept",
     );
-    const bonus = { staffId: person, kind: "bonus" as const, fils: 100, what: "Late" };
+    const bonus = { employmentId: person, kind: "bonus" as const, fils: 100, what: "Late" };
     expect(await write((tx) => tx.insert(salaryAdjustment).values({ ...bonus, month: "2027-09-01" }))).toBe("salary_month_finalized"); // prettier-ignore
-    const pay = and(eq(staffSalary.staffId, person), eq(staffSalary.fromMonth, "2027-01-01"));
+    const pay = and(eq(staffSalary.employmentId, person), eq(staffSalary.fromMonth, "2027-01-01"));
     expect(await write((tx) => tx.update(staffSalary).set({ basic: 1 }).where(pay))).toBe("salary_month_finalized");
-    expect(await write((tx) => tx.insert(staffSalary).values({ staffId: person, fromMonth: "2027-09-01", basic: 1 }))).toBe("salary_month_finalized"); // prettier-ignore
-    expect(await write((tx) => tx.insert(staffSalary).values({ staffId: person, fromMonth: "2027-10-01", basic: 3500 }))).toBe("nothing"); // prettier-ignore
+    expect(await write((tx) => tx.insert(staffSalary).values({ employmentId: person, fromMonth: "2027-09-01", basic: 1 }))).toBe("salary_month_finalized"); // prettier-ignore
+    expect(await write((tx) => tx.insert(staffSalary).values({ employmentId: person, fromMonth: "2027-10-01", basic: 3500 }))).toBe("nothing"); // prettier-ignore
   });
 
   it("only the next month is open, and nobody has two salaries in one month", async () => {
@@ -193,9 +194,9 @@ describe("a finalized month never changes (the database's own rules)", () => {
   it("a month that is over with nobody in it is passed over, so whoever joins later can be paid", async () => {
     await withActor(SUPER, "test", (tx) =>
       tx
-        .update(staffMember)
+        .update(staffEmployment)
         .set({ lastDay: "2027-10-15", leavingReason: "resigned" })
-        .where(eq(staffMember.id, person)),
+        .where(eq(staffEmployment.id, person)),
     );
     expect((await salaryMonths(b.id, "2027-10-25")).drafts).toEqual(["2027-10"]); // somebody may still join
     expect((await salaryMonths(b.id, "2027-12-10")).drafts).toEqual(["2027-12"]);

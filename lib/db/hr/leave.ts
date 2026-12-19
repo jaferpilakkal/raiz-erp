@@ -4,9 +4,9 @@ import { alias } from "drizzle-orm/pg-core";
 import { nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { holiday, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
+import { holiday, staffLeave, staffEmployment, staffMember, userProfile } from "@/lib/db/schema";
 import type { LeaveFilters } from "@/lib/validators/hr";
-import { rolesByUser, teachesAt } from "./staff";
+import { itsPerson, rolesByUser, teachesAt } from "./staff";
 
 /** An institution's holidays, the first one first; `within` a year when given. */
 export const holidaysOf = (institutionId: string, within?: { from: string; to: string }, q: Db | Tx = db()) =>
@@ -26,19 +26,20 @@ export type HolidayRow = Awaited<ReturnType<typeof holidaysOf>>[number];
 export const leavePeople = (institutionId: string, since: string) =>
   db()
     .select({
-      id: staffMember.id,
+      id: staffEmployment.id,
       name: staffMember.fullName,
       teacher: sql<boolean>`(${exists(teachesAt(institutionId))})`,
     })
-    .from(staffMember)
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
     .where(
       and(
-        eq(staffMember.institutionId, institutionId),
-        isNotNull(staffMember.joinedOn),
-        or(isNull(staffMember.lastDay), gte(staffMember.lastDay, since)),
+        eq(staffEmployment.institutionId, institutionId),
+        isNotNull(staffEmployment.joinedOn),
+        or(isNull(staffEmployment.lastDay), gte(staffEmployment.lastDay, since)),
       ),
     )
-    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id));
+    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id));
 export type LeavePerson = Awaited<ReturnType<typeof leavePeople>>[number];
 
 /** What the Verify dialog showed when it was opened. */
@@ -58,7 +59,7 @@ export async function leaveList(institutionId: string, f: LeaveFilters & { from:
   const rows = await db()
     .select({
       id: staffLeave.id,
-      staffId: staffLeave.staffId,
+      employmentId: staffLeave.employmentId,
       name: staffMember.fullName,
       from: staffLeave.fromDate,
       to: staffLeave.toDate,
@@ -73,15 +74,16 @@ export async function leaveList(institutionId: string, f: LeaveFilters & { from:
       verifiedAt: staffLeave.verifiedAt,
     })
     .from(staffLeave)
-    .innerJoin(staffMember, eq(staffMember.id, staffLeave.staffId))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
+    .innerJoin(staffMember, itsPerson)
     .leftJoin(entered, eq(entered.userId, staffLeave.enteredBy))
     .leftJoin(verified, eq(verified.userId, staffLeave.verifiedBy))
     .where(
       and(
-        eq(staffMember.institutionId, institutionId),
+        eq(staffEmployment.institutionId, institutionId),
         isNull(staffLeave.removedAt),
         or(gte(staffLeave.toDate, f.from), isNull(staffLeave.decision)),
-        f.person ? eq(staffLeave.staffId, f.person) : undefined,
+        f.person ? eq(staffLeave.employmentId, f.person) : undefined,
         f.state && state[f.state],
       ),
     )
@@ -96,8 +98,9 @@ export async function leaveMonths(institutionId: string, today: string): Promise
   const [first] = await db()
     .select({ day: sql<string | null>`min(${staffLeave.fromDate})` })
     .from(staffLeave)
-    .innerJoin(staffMember, eq(staffMember.id, staffLeave.staffId))
-    .where(and(eq(staffMember.institutionId, institutionId), isNull(staffLeave.removedAt)));
+    .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .where(and(eq(staffEmployment.institutionId, institutionId), isNull(staffLeave.removedAt)));
   const now = today.slice(0, 7);
   const months = [now];
   for (let m = (first.day ?? today).slice(0, 7); m < now; m = nextMonth(m)) months.splice(1, 0, m);
@@ -105,7 +108,7 @@ export async function leaveMonths(institutionId: string, today: string): Promise
 }
 
 /** One person's leaves that touch a year (H3); their holidays decide what each counts. */
-export const leavesOf = (staffId: string, year: { from: string; to: string }) =>
+export const leavesOf = (employmentId: string, year: { from: string; to: string }) =>
   db()
     .select({
       from: staffLeave.fromDate,
@@ -116,7 +119,7 @@ export const leavesOf = (staffId: string, year: { from: string; to: string }) =>
     .from(staffLeave)
     .where(
       and(
-        eq(staffLeave.staffId, staffId),
+        eq(staffLeave.employmentId, employmentId),
         isNull(staffLeave.removedAt),
         lte(staffLeave.fromDate, year.to),
         gte(staffLeave.toDate, year.from),
@@ -127,8 +130,9 @@ export const leavesOf = (staffId: string, year: { from: string; to: string }) =>
 export const leaveInstitution = async (id: string): Promise<string | null> =>
   (
     await db()
-      .select({ id: staffMember.institutionId })
+      .select({ id: staffEmployment.institutionId })
       .from(staffLeave)
-      .innerJoin(staffMember, eq(staffMember.id, staffLeave.staffId))
+      .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
+      .innerJoin(staffMember, itsPerson)
       .where(eq(staffLeave.id, id))
   )[0]?.id ?? null;

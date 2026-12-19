@@ -18,15 +18,15 @@ export async function mailEndingPapers(day: string) {
     const told = await db()
       .select()
       .from(staffExpiryMail)
-      .where(inArray(staffExpiryMail.staffId, [...new Set(ending.map((e) => e.staffId))])); // prettier-ignore
+      .where(inArray(staffExpiryMail.employmentId, [...new Set(ending.map((e) => e.employmentId))])); // prettier-ignore
     const fresh = ending
       .map((e) => ({ ...e, step: expiryStep(day, e.on)! }))
-      .filter((e) => !told.some((t) => t.staffId === e.staffId && t.paper === e.paper && t.endsOn === e.on && t.step === e.step)); // prettier-ignore
+      .filter((e) => !told.some((t) => t.employmentId === e.employmentId && t.paper === e.paper && t.endsOn === e.on && t.step === e.step)); // prettier-ignore
     if (!fresh.length) continue;
     const lines = endingNeeds(fresh, day).map((n) => `${n.text}.`);
     const mail = await sendEmail({ kind: "staff_expiry", institutionId: id, lines }, null);
     if (mail.state !== "sent") continue;
-    const rows = fresh.map((e) => ({ staffId: e.staffId, paper: e.paper, endsOn: e.on, step: e.step }));
+    const rows = fresh.map((e) => ({ employmentId: e.employmentId, paper: e.paper, endsOn: e.on, step: e.step }));
     await withActor(null, "email", (tx) => tx.insert(staffExpiryMail).values(rows).onConflictDoNothing());
   }
 }

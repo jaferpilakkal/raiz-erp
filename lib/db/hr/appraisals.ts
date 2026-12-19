@@ -7,13 +7,14 @@ import {
   hrListItem,
   institution,
   staffAccess,
+  staffEmployment,
   staffMember,
   staffWarning,
   userProfile,
 } from "@/lib/db/schema";
 import type { AppraisalSnapshot } from "@/lib/documents/appraisal";
 import { pointsFor, type Held, type Mark } from "@/lib/hr/appraisal";
-import { employedOn, rolesByUser, teachesAt } from "./staff";
+import { employedOn, itsPerson, rolesByUser, teachesAt } from "./staff";
 
 const started = sql`coalesce(${appraisal.finishedOn}, ${appraisal.startedOn})`;
 /** The year an appraisal is listed under: the one it was finished in, else the one it was started in. */
@@ -34,11 +35,11 @@ export async function heldBy(userIds: string[], q: Db | Tx = db()) {
 
 const columns = {
   id: appraisal.id,
-  staffId: appraisal.staffId,
+  employmentId: appraisal.employmentId,
   userId: staffMember.userId,
   name: staffMember.fullName,
   jobTitle: title.name,
-  institutionId: staffMember.institutionId,
+  institutionId: staffEmployment.institutionId,
   from: sql<string>`to_char(${appraisal.fromMonth}, 'YYYY-MM')`,
   to: sql<string>`to_char(${appraisal.toMonth}, 'YYYY-MM')`,
   state: appraisal.state,
@@ -59,8 +60,9 @@ async function read(where: SQL | undefined, q: Db | Tx = db()) {
   const rows = await q
     .select(columns)
     .from(appraisal)
-    .innerJoin(staffMember, eq(staffMember.id, appraisal.staffId))
-    .innerJoin(title, eq(title.id, staffMember.jobTitleId))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, appraisal.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .innerJoin(title, eq(title.id, staffEmployment.jobTitleId))
     .leftJoin(filled, eq(filled.userId, appraisal.filledBy))
     .where(where)
     .orderBy(asc(appraisal.state), desc(started), asc(sql`lower(${staffMember.fullName})`), asc(appraisal.id));
@@ -74,9 +76,9 @@ export type AppraisalRow = Awaited<ReturnType<typeof read>>[number];
 
 /** A year's appraisals of everybody employed or teaching at an institution, the open ones first. Who sees which is the page's. */
 export const appraisalList = (institutionId: string, year: string) =>
-  read(and(or(eq(staffMember.institutionId, institutionId), exists(teachesAt(institutionId))), eq(yearOf, year)));
+  read(and(or(eq(staffEmployment.institutionId, institutionId), exists(teachesAt(institutionId))), eq(yearOf, year)));
 export const appraisalOf = async (id: string, q?: Db | Tx) => (await read(eq(appraisal.id, id), q))[0] ?? null;
-export const appraisalsOf = (staffId: string) => read(eq(appraisal.staffId, staffId));
+export const appraisalsOf = (employmentId: string) => read(eq(appraisal.employmentId, employmentId));
 export const appraisalsToFill = () => read(eq(appraisal.state, "to_fill"));
 
 /** The years the lists offer, the newest first: this one and those that have something. */
@@ -84,8 +86,9 @@ export async function appraisalYears(institutionId: string, today: string): Prom
   const rows = await db()
     .selectDistinct({ year: yearOf })
     .from(appraisal)
-    .innerJoin(staffMember, eq(staffMember.id, appraisal.staffId))
-    .where(or(eq(staffMember.institutionId, institutionId), exists(teachesAt(institutionId))));
+    .innerJoin(staffEmployment, eq(staffEmployment.id, appraisal.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .where(or(eq(staffEmployment.institutionId, institutionId), exists(teachesAt(institutionId))));
   return [...new Set([today.slice(0, 4), ...rows.map((r) => r.year)])].sort().reverse();
 }
 
@@ -125,7 +128,7 @@ async function warnings(where: SQL | undefined, q: Db | Tx = db()) {
   const rows = await q
     .select({
       id: staffWarning.id,
-      staffId: staffWarning.staffId,
+      employmentId: staffWarning.employmentId,
       name: staffMember.fullName,
       givenOn: staffWarning.givenOn,
       reason: staffWarning.reason,
@@ -134,7 +137,8 @@ async function warnings(where: SQL | undefined, q: Db | Tx = db()) {
       addedById: staffWarning.addedBy,
     })
     .from(staffWarning)
-    .innerJoin(staffMember, eq(staffMember.id, staffWarning.staffId))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, staffWarning.employmentId))
+    .innerJoin(staffMember, itsPerson)
     .leftJoin(added, eq(added.userId, staffWarning.addedBy))
     .where(and(isNull(staffWarning.removedAt), where))
     .orderBy(desc(staffWarning.givenOn), desc(staffWarning.addedAt), asc(staffWarning.id));
@@ -144,23 +148,26 @@ async function warnings(where: SQL | undefined, q: Db | Tx = db()) {
 export type WarningRow = Awaited<ReturnType<typeof warnings>>[number];
 const warningYear = sql<string>`to_char(${staffWarning.givenOn}, 'YYYY')`;
 export const warningList = (institutionId: string, year: string) =>
-  warnings(and(eq(staffMember.institutionId, institutionId), eq(warningYear, year)));
-export const warningsOf = (staffId: string, q?: Db | Tx) => warnings(eq(staffWarning.staffId, staffId), q);
+  warnings(and(eq(staffEmployment.institutionId, institutionId), eq(warningYear, year)));
+export const warningsOf = (employmentId: string, q?: Db | Tx) =>
+  warnings(eq(staffWarning.employmentId, employmentId), q);
 export async function warningYears(institutionId: string, today: string): Promise<string[]> {
   const rows = await db()
     .selectDistinct({ year: warningYear })
     .from(staffWarning)
-    .innerJoin(staffMember, eq(staffMember.id, staffWarning.staffId))
-    .where(and(eq(staffMember.institutionId, institutionId), isNull(staffWarning.removedAt)));
+    .innerJoin(staffEmployment, eq(staffEmployment.id, staffWarning.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .where(and(eq(staffEmployment.institutionId, institutionId), isNull(staffWarning.removedAt)));
   return [...new Set([today.slice(0, 4), ...rows.map((r) => r.year)])].sort().reverse();
 }
 
 /** A warning's file, with whose it is; null when there is none. */
 export async function warningFile(id: string) {
   const [w] = await db()
-    .select({ path: staffWarning.path, userId: staffMember.userId, institutionId: staffMember.institutionId })
+    .select({ path: staffWarning.path, userId: staffMember.userId, institutionId: staffEmployment.institutionId })
     .from(staffWarning)
-    .innerJoin(staffMember, eq(staffMember.id, staffWarning.staffId))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, staffWarning.employmentId))
+    .innerJoin(staffMember, itsPerson)
     .where(and(eq(staffWarning.id, id), isNull(staffWarning.removedAt)));
   return w ?? null;
 }
@@ -172,10 +179,13 @@ export const schoolOf = async (tx: Tx, id: string) =>
 /** Whoever can have an appraisal started: employed here today, with the roles that decide who fills it in. */
 export async function appraisalPeople(institutionId: string, today: string) {
   const rows = await db()
-    .select({ id: staffMember.id, name: staffMember.fullName, userId: staffMember.userId })
-    .from(staffMember)
-    .where(and(eq(staffMember.institutionId, institutionId), isNotNull(staffMember.joinedOn), employedOn(today)))
-    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id));
+    .select({ id: staffEmployment.id, name: staffMember.fullName, userId: staffMember.userId })
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .where(
+      and(eq(staffEmployment.institutionId, institutionId), isNotNull(staffEmployment.joinedOn), employedOn(today)),
+    )
+    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id));
   const held = await heldBy(rows.flatMap((r) => r.userId ?? []));
   return rows.map((r) => ({ ...r, held: (r.userId && held.get(r.userId)) || ([] as Held) }));
 }

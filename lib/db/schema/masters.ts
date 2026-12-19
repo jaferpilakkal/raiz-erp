@@ -43,8 +43,13 @@ export const academicYear = pgTable(
     /** Offered on the parent form (screen 3). */
     openOnForm: boolean("open_on_form").notNull().default(false),
     termMonths: integer("term_months").array().$type<TermMonths>().notNull(),
+    /** The first receipt and credit-note number of the year (screen 10's Receipts box, ADR-027): a new year starts at 1. */
+    receiptStart: integer("receipt_start").notNull().default(1),
+    creditNoteStart: integer("credit_note_start").notNull().default(1),
   },
   (t) => [
+    check("academic_year_receipt_start_range", sql`${t.receiptStart} between 1 and 999999`),
+    check("academic_year_credit_note_start_range", sql`${t.creditNoteStart} between 1 and 999999`),
     unique("academic_year_institution_label").on(t.institutionId, t.label),
     unique("academic_year_id_institution").on(t.id, t.institutionId), // lets a row name (year, institution) together
     check("academic_year_dates", sql`${t.startDate} < ${t.endDate}`),
@@ -92,8 +97,6 @@ export const institution = pgTable(
     iban: text("iban"),
     receiptNoFormat: text("receipt_no_format").notNull(),
     creditNoteFormat: text("credit_note_format").notNull(),
-    receiptNoStart: integer("receipt_no_start").notNull().default(1),
-    creditNoteStart: integer("credit_note_start").notNull().default(1),
   },
   (t) => [
     uniqueIndex("institution_one_main")
@@ -101,8 +104,6 @@ export const institution = pgTable(
       .where(sql`${t.isMain}`),
     check("institution_tone", sql`${t.tone} in ('green', 'purple')`),
     check("institution_admission_no_start_positive", sql`${t.admissionNoStart} >= 1`),
-    check("institution_receipt_no_start_range", sql`${t.receiptNoStart} between 1 and 999999`),
-    check("institution_credit_note_start_range", sql`${t.creditNoteStart} between 1 and 999999`),
   ],
 );
 

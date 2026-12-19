@@ -34,6 +34,7 @@ import { saveFees } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
 import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
+import { clearNumbers } from "./money";
 import { ten } from "@/tests/factories";
 
 // Owner decision, 23 Nov 2026 ("Option A", ADR-023): grade, admission type and date corrected after approval behind
@@ -80,13 +81,13 @@ beforeAll(async () => {
   earlierUnlocks = (await db().select({ id: unlockEvent.id }).from(unlockEvent)).map((e) => e.id);
 });
 afterAll(async () => {
-  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`); // receipts took numbers
   // unlock events are append-only (a trigger refuses deletes); this file's own fictional ones go, with triggers off
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlierUnlocks));
   });
   await f.cleanup();
+  await clearNumbers(RLC); // receipts took numbers
   if (testFeeTypes.length) {
     await db().delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, testFeeTypes));
     await db().delete(feeType).where(inArray(feeType.id, testFeeTypes)); // after the cleanup: no plan line holds them now

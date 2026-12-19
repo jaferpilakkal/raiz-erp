@@ -11,7 +11,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { gradeId, JUNIOR, RLC, YEAR, YEARS } from "./forms";
-import { assertMoneyHeld } from "./money";
+import { assertMoneyHeld, clearNumbers } from "./money";
 import { collectionList, studentFees } from "@/lib/db/collection";
 import { exportPending } from "@/lib/workflows/collection/export";
 
@@ -92,12 +92,10 @@ const pay = (who: AuthUser, enrolmentId: string, amount: number, over: Record<st
   );
 let trn: string | null;
 const setTrn = (v: string | null) => db().update(institution).set({ trn: v }).where(eq(institution.id, RLC));
-const clearCounter = () =>
-  db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
 beforeAll(async () => {
   [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
   await setTrn("100000000000003"); // fictional; a receipt needs it
-  await clearCounter();
+  await clearNumbers(RLC);
   [{ id: div }] = await db()
     .insert(division)
     .values({
@@ -129,7 +127,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from division where id = ${div}`);
   });
-  await clearCounter();
+  await clearNumbers(RLC);
   await setTrn(trn);
   await db().execute(sql`delete from export_log where actor_user_id = ${ADMIN_ID} and what = 'fee_pending_csv'`);
 });

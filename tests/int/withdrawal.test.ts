@@ -13,7 +13,7 @@ import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { changeStatus } from "@/lib/workflows/students";
 import { areaId, gradeId, JUNIOR, RLC, YEAR } from "./forms";
-import { assertMoneyHeld } from "./money";
+import { assertMoneyHeld, clearNumbers } from "./money";
 
 // The refresh runs last in a withdrawal's transaction, so a test can fail it to prove the unticks roll back with it.
 vi.mock("@/lib/documents/refresh", async (orig) => {
@@ -125,7 +125,6 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`); // receipts took numbers
   await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RLC)));
   if (!made.length) return;
   await db().transaction(async (tx) => {
@@ -155,6 +154,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan where id in ${list(planIds)}`);
     await tx.delete(student).where(inArray(student.id, studentIds));
   });
+  await clearNumbers(RLC);
   await db().delete(division).where(eq(division.id, div));
 });
 

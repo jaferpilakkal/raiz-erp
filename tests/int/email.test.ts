@@ -30,6 +30,7 @@ import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
 import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR_RZG, YEARS } from "./forms";
+import { clearNumbers } from "./money";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec tasks 19 and 20): every mail, with a stub transport.
 // Per kind: who it goes to, what is attached, the row in `email_send`; a refused send leaves the save in place.
@@ -165,7 +166,6 @@ beforeEach(() => {
 
 afterAll(async () => {
   useTransport(null);
-  await db().execute(sql`delete from number_counter where institution_id = ${RZG} and academic_year_id = ${YEAR_RZG}`);
   await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RZG)));
   const ofForms = f.forms.length
     ? (await db().select({ id: enrolment.id }).from(enrolment).where(inArray(enrolment.applicationId, f.forms))).map(
@@ -209,6 +209,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from guardian where student_id in (${students})`);
     await tx.execute(sql`delete from student where id in (${students})`);
   });
+  await clearNumbers(RZG);
   await f.cleanup();
 }, 60_000);
 

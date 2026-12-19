@@ -44,9 +44,7 @@ async function receiptsForm(institutionId: string) {
   const [i] = await db().select().from(institution).where(eq(institution.id, institutionId));
   return form({
     receiptNoFormat: i.receiptNoFormat,
-    receiptNoStart: String(i.receiptNoStart),
     creditNoteFormat: i.creditNoteFormat,
-    creditNoteStart: String(i.creditNoteStart),
     ...(i.trn ? { trn: i.trn } : {}),
   });
 }

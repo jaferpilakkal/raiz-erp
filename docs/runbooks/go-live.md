@@ -165,7 +165,8 @@ Previews must never reach production: set these for the Production environment o
       - TRN (15 digits), bank, account name, account number and IBAN: they print on every receipt, credit note and
         refund letter.
       - Receipt number format, e.g. `RLC-T{T}-{YYYY}-{NNNN}` (`{T}` the term of the payment date, `{YYYY}` the
-        academic year; a year token is required), and its First number.
+        academic year the money is received in; a year token is required), and its First number, which is that year's alone:
+        a new year starts at 1.
       - Credit note format, e.g. `RLC-CN-{YYYY}-{NNNN}` (it must differ from the receipt format), and its First
         number (1, unless the sheet already issued credit notes).
       - The receipt First number is set again in B12, after the sheet's last number. A changed format or number
@@ -253,9 +254,7 @@ client's.
       before 1 April 2026, not after today), `amount` (whole AED), `mode` (`pos`, `cash`, `nomod`,
       `account_transfer`, `other`; `other` needs a `note`), `reference`, `note`. Only payments for AY 2027–2028;
       2026–2027 stays in the sheet. Give it to the owner over a channel only they read.
-      A receipt number must be unique across **both** institutions (the system keeps one list): if the two sheets
-      share numbers (both start at 1001, say), the office prefixes each with its institution's letters, the same
-      way in the file as the client wants it read later.
+      Receipt numbers go in as they are on the sheet. Each institution's are its own: both sheets may start at 1001.
 - [ ] Dry run — owner, in a new PowerShell window in the repository, on `main`, with `DATABASE_URL` and `SUPABASE_URL`
       typed as in B10 (the secret key is not needed):
       ```powershell
@@ -277,7 +276,8 @@ client's.
       imported money that a fee change leaves overpaid is refunded as
       any refund. Clear the values: `Remove-Item Env:DATABASE_URL`.
 - [ ] First receipt numbers — client's super admin, screen 10, each institution's Receipts box behind its 🔒: set
-      "First number" to continue after the highest imported receipt number the report printed for that institution,
+      "First number" to continue after the highest imported receipt number the report printed for that institution (it is
+      the first number of the year today is in, 2026–2027 until 31 March 2027, and must be above every number on that year's sheet),
       Save, read "Next: …". Agent reads it back with the client; nothing else is set by the script.
 - [ ] Spot check — client: three students' fees pages show the imported payments under their original numbers and
       no PDF; the Payments log's total for the day range matches the report's sum.

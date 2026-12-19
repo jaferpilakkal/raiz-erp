@@ -30,6 +30,7 @@ import {
   feePlan,
   guardian,
   hrStart,
+  issuedNumber,
   monthClose,
   numberCounter,
   payment,
@@ -154,6 +155,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["fee_change_note", "fee_change_note_no_change"],
     ["refund", "refund_no_change"],
     ["payment", "payment_guard"],
+    ["issued_number", "issued_number_no_change"],
     ["appraisal", "appraisal_guard"],
     ...SALARY_GUARDS,
   ] as const;
@@ -191,6 +193,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(refundRequest).where(sql`true`); // names its refund and its enrolment
   await tx.delete(refund).where(sql`true`); // after the entries, documents and requests that name it
   await tx.delete(payment).where(sql`true`);
+  await tx.delete(issuedNumber).where(sql`true`); // the numbers those had
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
   await tx.delete(enrolment).where(sql`true`);
@@ -215,7 +218,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(staffSalary).where(sql`true`); // allowances cascade
   await tx.delete(staffEmployment).where(inArray(staffEmployment.staffId, records));
   await tx.delete(staffMember).where(inArray(staffMember.id, records));
-  await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each institution's first number (M10)
+  await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each year's first number, which stays
   return before;
 }
 

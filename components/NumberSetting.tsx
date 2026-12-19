@@ -54,7 +54,8 @@ export function NumberSetting({
   formatName: string;
   formatLabel: string;
   formatDefault: string;
-  startName: string;
+  /** Null when there is no year to have a first number. */
+  startName: string | null;
   startDefault: number;
   /** The start year of the current academic year; null when there is none (no preview then). */
   yearStart: number | null;
@@ -92,17 +93,19 @@ export function NumberSetting({
           onChange={(e) => setFormat(e.target.value)}
         />
       </Field>
-      <Field label="First number" required>
-        <Input
-          name={startName}
-          type="number"
-          min={1}
-          max={999999}
-          defaultValue={startDefault}
-          required
-          onChange={(e) => setStart(e.target.value)}
-        />
-      </Field>
+      {startName && (
+        <Field label="First number" required>
+          <Input
+            name={startName}
+            type="number"
+            min={1}
+            max={999999}
+            defaultValue={startDefault}
+            required
+            onChange={(e) => setStart(e.target.value)}
+          />
+        </Field>
+      )}
     </>
   );
 }

@@ -3,11 +3,12 @@ import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aisha, frozenPlan } from "@/tests/factories";
+import { aisha, aprilYear, frozenPlan } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
-import { nextNumber } from "@/lib/db/numbers";
+import { nextNumber, seriesYear } from "@/lib/db/numbers";
 import {
+  academicYear,
   discount,
   division,
   enrolment,
@@ -24,7 +25,7 @@ import { collectInput } from "@/lib/validators/collection";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR } from "./forms";
-import { assertMoneyHeld } from "./money";
+import { assertMoneyHeld, clearNumbers } from "./money";
 
 // M12 task 4: collectPayment on fictional pupils with Aisha's plan (Terms 3,317 · 3,622 · 2,716). `today` and the
 // instant of the write are passed in, so the dates are the school year's, not the machine's.
@@ -112,11 +113,10 @@ const entries = async (enrolmentId: string) =>
       .where(eq(termEntry.enrolmentId, enrolmentId))
       .orderBy(termEntry.createdAt, termEntry.term)
   ).map((e) => [e.term, e.amount]);
+const nextReceipt = async () => nextNumber((await seriesYear(db(), RLC, TODAY))!, "receipt", TODAY);
 const seqOf = (no: string) => Number(no.slice(-4));
 const setTrn = (trn: string | null) =>
   withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RLC)));
-const clearCounter = () =>
-  db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
 
 /** Term 1 paid 3,317 and Term 2 paid 2,000: what Aisha has paid before the cases below. */
 async function aishaPaid(label: string) {
@@ -136,7 +136,7 @@ let trn: string | null;
 beforeAll(async () => {
   [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
   await setTrn("100000000000003"); // fictional
-  await clearCounter();
+  await clearNumbers(RLC);
   [{ id: div }] = await db()
     .insert(division)
     .values({
@@ -169,7 +169,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from division where id = ${div}`);
   });
-  await clearCounter();
+  await clearNumbers(RLC);
   await setTrn(trn);
 });
 
@@ -223,7 +223,7 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
 
   it("refuses over the year's balance, a date after today and a missing TRN, and takes no number for them", async () => {
     const id = await aishaPaid("C");
-    const first = (await nextNumber(RLC, "receipt", YEAR, TODAY))!;
+    const first = (await nextReceipt())!;
     expect(await pay(COLLECTOR, id, 4339)).toEqual({ ok: false, code: "over_balance" }); // balance is 4,338
     const tomorrow = { mode: "cash", reference: "", receivedOn: "2027-11-16" };
     expect(await pay(COLLECTOR, id, 100, tomorrow)).toEqual({ ok: false, code: "invalid" });
@@ -232,14 +232,14 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     await setTrn("  ");
     expect(await pay(COLLECTOR, id, 100)).toEqual({ ok: false, code: "no_trn" });
     await setTrn("100000000000003");
-    expect(await nextNumber(RLC, "receipt", YEAR, TODAY)).toBe(first);
+    expect(await nextReceipt()).toBe(first);
     expect(await pay(COLLECTOR, id, 100)).toMatchObject({ ok: true, receiptNo: first });
     await assertMoneyHeld(id);
   });
 
   it("two collectors at once for two students get consecutive numbers", async () => {
     const [a, b] = [await pupil("D"), await pupil("E")];
-    const first = seqOf((await nextNumber(RLC, "receipt", YEAR, TODAY))!);
+    const first = seqOf((await nextReceipt())!);
     const rs = await Promise.all([pay(COLLECTOR, a, 1000), pay(SUPER, b, 1000)]);
     expect(rs.map((r) => (r.ok ? seqOf(r.receiptNo) : -1)).sort((a, b) => a - b)).toEqual([first, first + 1]);
     await assertMoneyHeld(a);
@@ -332,17 +332,46 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     await assertMoneyHeld(id);
   });
 
+  it("a receipt is in the series of the year the money is received in, whichever year it is for (A6)", async () => {
+    const id = await pupil("W"); // a child of 2027–2028
+    const dates = { label: "2028-2029", startDate: "2028-04-01", endDate: "2029-03-31" };
+    const [next] = await withActor(ADMIN_ID, "test", (tx) =>
+      tx
+        .insert(academicYear)
+        .values({ ...aprilYear, institutionId: RLC, ...dates })
+        .returning({ id: academicYear.id }),
+    );
+    try {
+      const early = await pay(COLLECTOR, id, 100, { receivedOn: "2027-03-28" });
+      expect(early).toMatchObject({ ok: true, receiptNo: "RLC-T3-2026-0001" });
+      const day = "2028-05-10"; // a debt of 2027–2028, paid in the next year
+      const input = collectInput.parse({ enrolmentId: id, amount: 100, mode: "cash", receivedOn: day });
+      const late = await collectPayment(COLLECTOR, input, day, new Date(`${day}T10:00:00+04:00`));
+      expect(late).toMatchObject({ ok: true, receiptNo: "RLC-T1-2028-0001" });
+      const paid = await db().select().from(payment).where(eq(payment.enrolmentId, id));
+      expect(paid.map((p) => p.academicYearId)).toEqual([YEAR, YEAR]); // the fees stay the child's own year's
+    } finally {
+      await withActor(ADMIN_ID, "cleanup", async (tx) => {
+        await tx.delete(numberCounter).where(eq(numberCounter.academicYearId, next!.id));
+        await tx.delete(academicYear).where(eq(academicYear.id, next!.id));
+      });
+    }
+  });
+
   it("a number the format cannot print: no_numbers_left, no payment row, the counter unchanged", async () => {
     const id = await pupil("X");
-    const setRlc = (v: { receiptNoFormat: string; receiptNoStart: number }) =>
-      withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set(v).where(eq(institution.id, RLC)));
+    const set = (receiptNoFormat: string, receiptStart: number) =>
+      withActor(ADMIN_ID, "test", async (tx) => {
+        await tx.update(institution).set({ receiptNoFormat }).where(eq(institution.id, RLC));
+        await tx.update(academicYear).set({ receiptStart }).where(eq(academicYear.id, YEAR));
+      });
     const [was] = await db()
-      .select({ f: institution.receiptNoFormat, s: institution.receiptNoStart })
+      .select({ f: institution.receiptNoFormat })
       .from(institution)
       .where(eq(institution.id, RLC));
     try {
-      await clearCounter();
-      await setRlc({ receiptNoFormat: `${"A".repeat(29)}{T}{YYYY}{N}`, receiptNoStart: 999999 }); // 40 characters at 999999
+      await clearNumbers(RLC);
+      await set(`${"A".repeat(29)}{T}{YYYY}{N}`, 999999); // 40 characters at 999999
       expect(await pay(COLLECTOR, id, 100)).toMatchObject({ ok: true });
       const before = await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RLC));
       expect(before.map((c) => c.last)).toEqual([999999]);
@@ -353,8 +382,8 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
       ).toEqual([999999]);
       await assertMoneyHeld(id);
     } finally {
-      await setRlc({ receiptNoFormat: was!.f, receiptNoStart: was!.s });
-      await clearCounter();
+      await set(was!.f, 1);
+      await clearNumbers(RLC);
     }
   });
 

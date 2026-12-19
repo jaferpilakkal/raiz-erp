@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { confirmFromList, savePayment, signIn, signOut, submitForm, unlock } from "./helpers";
+import { clearNumbers, confirmFromList, savePayment, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // M17: the Accounts portal, in Raiz Learning Centre's books. Fictional names and figures (the wireframe's).
 test.describe.configure({ mode: "serial" });
@@ -33,7 +33,7 @@ test.afterAll(async () => {
     if (!paidBy) return;
     for (const t of ["document", "term_entry", "payment"])
       await tx`delete from ${tx(t)} where enrolment_id = ${paidBy}`;
-    await tx`delete from number_counter where institution_id = ${RLC}`; // masters.spec expects the first number next
+    await clearNumbers(tx, RLC);
     await tx`update institution set trn = ${trn} where id = ${RLC}`;
   });
   await sql.end();

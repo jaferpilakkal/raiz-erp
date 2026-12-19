@@ -211,21 +211,21 @@ test("each institution has its own phone number, changed behind the switch and s
   }
 });
 
-test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's Next, a format in use refused", async ({
+test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's Next, one format for both kinds refused", async ({
   page,
 }) => {
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters?id=${RZG}`);
-  await expect(section(page, /^Receipts$/)).toContainText(/RZG-T[1-3]-2027-0001/);
+  await expect(section(page, /^Receipts$/)).toContainText(/RZG-T[1-3]-\d{4}-0001/);
 
   await page.goto(`/masters?id=${RLC}`);
   const box = section(page, /^Receipts$/);
-  await expect(box).toContainText(/RLC-T[1-3]-2027-0001/);
+  await expect(box).toContainText(/RLC-T[1-3]-\d{4}-0001/);
   await unlock(page, box);
   const format = box.getByLabel(/^Receipt number format/);
-  await format.fill("RZG-T{T}-{YYYY}-{NNN}");
+  await format.fill("RLC-CN-{YYYY}-{NNN}");
   await box.getByRole("button", { name: "Save" }).click();
-  await expect(box.getByRole("alert")).toContainText("Raiz Global already numbers with RZG-T{T}-{YYYY}-{NNNN}");
+  await expect(box.getByRole("alert")).toContainText("Receipts and credit notes need different formats.");
   await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "true");
 
   await format.fill("RLC-T{T}-{YYYY}-{NNNN}");
@@ -235,7 +235,7 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
   await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(box).toContainText("100 2345 6789 0003");
   await expect(box).toContainText("AE07 0331 2345 6789 0123 456");
-  await expect(box).toContainText(/RLC-T[1-3]-2027-0001/);
+  await expect(box).toContainText(/RLC-T[1-3]-\d{4}-0001/);
 });
 
 test("Staff access offers the four roles per institution and the Super Admin tick", async ({ page }) => {

@@ -136,11 +136,9 @@ describe("receipt settings (F7, plan M10 decision 5)", () => {
   const base = {
     institutionId: A,
     receiptNoFormat: "RLC-T{T}-{YYYY}-{NNNN}",
-    receiptNoStart: "1",
     creditNoteFormat: "RLC-CN-{YYYY}-{NNNN}",
-    creditNoteStart: "1",
   };
-  const parse = (over: Record<string, string>) => receiptSettingsInput.safeParse({ ...base, ...over });
+  const parse = (over: Record<string, unknown>) => receiptSettingsInput.safeParse({ ...base, ...over });
   it("bank fields and the TRN are optional; blank is stored as nothing", () => {
     expect(receiptSettingsInput.parse({ ...base, trn: "", iban: "", bankName: "" })).toMatchObject({
       trn: null,
@@ -148,7 +146,6 @@ describe("receipt settings (F7, plan M10 decision 5)", () => {
       bankName: null,
       bankAccountName: null,
       bankAccountNo: null,
-      receiptNoStart: 1,
     });
   });
   it("TRN: 15 digits, typed with spaces, stored without", () => {
@@ -167,8 +164,12 @@ describe("receipt settings (F7, plan M10 decision 5)", () => {
   it("formats follow the number-format rules; first numbers run 1 to 999999", () => {
     expect(parse({ receiptNoFormat: "RLC-{NNNN}" }).success).toBe(false); // no year
     expect(parse({ creditNoteFormat: "RLC-CN{T}-{YYYY}-{NNNN}" }).success).toBe(false);
-    expect(parse({ receiptNoStart: "0" }).success).toBe(false);
-    expect(parse({ creditNoteStart: "1000000" }).success).toBe(false);
-    expect(parse({ receiptNoStart: "250" }).data?.receiptNoStart).toBe(250);
+    const year = (over: Record<string, string>) =>
+      parse({ year: { id: A, receiptStart: "1", creditNoteStart: "1", ...over } });
+    expect(year({ receiptStart: "0" }).success).toBe(false);
+    expect(year({ creditNoteStart: "1000000" }).success).toBe(false);
+    expect(year({ receiptStart: "250" }).data?.year?.receiptStart).toBe(250);
+    expect(year({ id: "" }).success).toBe(false); // the first numbers are always a year's
+    expect(parse({}).data?.year).toBeUndefined();
   });
 });

@@ -41,7 +41,7 @@ import {
   requestRefund,
 } from "@/lib/workflows/collection/money";
 import { areaId, BUDS, gradeId, RLC, RZG, YEAR_RZG } from "./forms";
-import { assertMoneyHeld } from "./money";
+import { assertMoneyHeld, clearNumbers } from "./money";
 
 // M14 task 4: refundOverpaid on Daniel (KG-1 new, Al Wathba; Al Wathba terms 3,840 · 3,920 · 2,940).
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -162,7 +162,6 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await db().execute(sql`delete from number_counter where institution_id = ${RZG} and academic_year_id = ${YEAR_RZG}`);
   for (const [id, t] of trn)
     await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn: t }).where(eq(institution.id, id)));
   if (!made.length) return;
@@ -196,6 +195,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan where id in ${plans}`);
     await tx.execute(sql`delete from student where id in ${students}`);
   });
+  await clearNumbers(RZG);
 });
 
 describe("refundOverpaid (plan M14 decision 3)", () => {

@@ -25,7 +25,7 @@ import { cancelInput, collectInput, refundInput } from "@/lib/validators/collect
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { gradeId, JUNIOR, RLC, YEAR } from "./forms";
-import { assertMoneyHeld } from "./money";
+import { assertMoneyHeld, clearNumbers } from "./money";
 
 // M14 task 5: cancelReceipt on Aisha (Grade 7 re-registration; terms 3,317 · 3,622 · ...), fictional pupils.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -120,7 +120,7 @@ async function wrongAmount(label: string) {
 beforeAll(async () => {
   [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
   await setTrn("100000000000003");
-  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
+  await clearNumbers(RLC);
 }, 60_000);
 
 afterAll(async () => {
@@ -147,7 +147,7 @@ afterAll(async () => {
       await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
     });
   }
-  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
+  await clearNumbers(RLC);
   await setTrn(trn);
 });
 

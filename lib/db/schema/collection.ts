@@ -26,8 +26,9 @@ import { institution, ownYear } from "./masters";
 export const numberKind = pgEnum("number_kind", ["receipt", "credit_note"]);
 
 /**
- * The last receipt or credit-note number issued per institution and academic year (ADR-027). Made on first use and
- * taken inside the transaction that writes the payment, so numbers are gap-free and two collectors queue.
+ * The last receipt or credit-note number issued per institution and academic year (ADR-027): the year the money is
+ * received in, or the credit note is issued in, whichever year it is for. Made on first use and taken inside the
+ * transaction that writes the payment, so numbers are gap-free and two collectors queue.
  */
 export const numberCounter = pgTable(
   "number_counter",
@@ -44,6 +45,23 @@ export const numberCounter = pgTable(
     primaryKey({ columns: [t.institutionId, t.kind, t.academicYearId] }),
     check("number_counter_last_positive", sql`${t.last} >= 1`),
   ],
+);
+
+/**
+ * Every receipt and credit-note number an institution's documents have (stage 1, decision 8): written by the triggers of
+ * `payment` and `refund` (`number_issued`), never changed, so two documents can never share one. The other institution
+ * may have the same number.
+ */
+export const issuedNumber = pgTable(
+  "issued_number",
+  {
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    kind: numberKind("kind").notNull(),
+    number: text("number").notNull(),
+  },
+  (t) => [primaryKey({ name: "issued_number_pk", columns: [t.institutionId, t.kind, t.number] })],
 );
 
 export const paymentMode = pgEnum("payment_mode", ["pos", "cash", "nomod", "account_transfer", "other", "cheque"]);
@@ -66,7 +84,7 @@ export const payment = pgTable(
     mode: paymentMode("mode").notNull(),
     reference: text("reference"),
     note: text("note"),
-    receiptNo: text("receipt_no").notNull(), // unique: the index payment_receipt_no_unique below
+    receiptNo: text("receipt_no").notNull(), // unique in its institution: payment_receipt_no_unique below, issued_number
     /** A carried-over payment from the sheet: keeps its original number, has no receipt document or VAT split. */
     imported: boolean("imported").notNull().default(false),
     beforeVatFils: integer("before_vat_fils"),
@@ -78,7 +96,7 @@ export const payment = pgTable(
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelledBy: uuid("cancelled_by").references(() => userProfile.userId),
     cancelReason: text("cancel_reason"),
-    creditNoteNo: text("credit_note_no").unique(),
+    creditNoteNo: text("credit_note_no"), // unique in its institution, with the refunds': issued_number
   },
   (t) => [
     foreignKey({
@@ -90,12 +108,8 @@ export const payment = pgTable(
     unique("payment_id_institution").on(t.id, t.institutionId),
     // a cancelled imported payment frees its sheet number for the corrected row (M16 Q8 A)
     uniqueIndex("payment_receipt_no_unique")
-      .on(t.receiptNo)
+      .on(t.institutionId, t.receiptNo)
       .where(sql`not (${t.imported} and ${t.cancelledAt} is not null)`),
-    // the trigger payment_own_receipt_no looks a new receipt of ours up among those left out above
-    index("payment_cancelled_imported_receipt_no")
-      .on(t.receiptNo)
-      .where(sql`${t.imported} and ${t.cancelledAt} is not null`),
     check("payment_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
     check("payment_received_on", sql`${t.receivedOn} <= (${t.createdAt} at time zone 'Asia/Dubai')::date`),
     check(
@@ -135,7 +149,7 @@ export const refund = pgTable(
     mode: paymentMode("mode").notNull(),
     reference: text("reference"),
     reason: text("reason").notNull(),
-    creditNoteNo: text("credit_note_no").notNull().unique(),
+    creditNoteNo: text("credit_note_no").notNull(), // unique in its institution: issued_number
     beforeVatFils: integer("before_vat_fils").notNull(),
     vatFils: integer("vat_fils").notNull(),
     createdBy: uuid("created_by")

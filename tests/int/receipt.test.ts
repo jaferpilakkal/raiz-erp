@@ -17,6 +17,7 @@ import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { recordPrint } from "@/lib/workflows/collection/print";
 import { gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
+import { clearNumbers } from "./money";
 
 // M12 task 6: the receipt document, its print record and who may read it. Fictional pupils, Aisha's plan.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -97,15 +98,13 @@ const receiptOf = async (r: Awaited<ReturnType<typeof pay>>) => {
   const [d] = await db().select().from(document).where(eq(document.id, r.documentId));
   return d!;
 };
-const clearCounter = () =>
-  db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
 
 beforeAll(async () => {
   [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
   await withActor(ADMIN_ID, "test", (tx) =>
     tx.update(institution).set({ trn: "100000000000003" }).where(eq(institution.id, RLC)),
   );
-  await clearCounter();
+  await clearNumbers(RLC);
   [{ id: div }] = await db()
     .insert(division)
     .values({
@@ -141,7 +140,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from division where id = ${div}`);
   });
-  await clearCounter();
+  await clearNumbers(RLC);
   await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RLC)));
 });
 

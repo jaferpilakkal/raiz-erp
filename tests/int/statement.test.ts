@@ -13,6 +13,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { areaId, gradeId, JUNIOR, RLC, YEAR } from "./forms";
+import { clearNumbers } from "./money";
 
 // M14 task 8: the term statement (F4) on Aisha (Grade 7 re-registration, Robotics club, Baniyas transport), fictional.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -88,12 +89,11 @@ let id = "";
 beforeAll(async () => {
   [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
   await setTrn("100000000000003");
-  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
+  await clearNumbers(RLC);
   id = await pupil("A");
 }, 60_000);
 
 afterAll(async () => {
-  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
   await setTrn(trn);
   if (!made.length) return;
   const mine = sql`(${sql.join(
@@ -116,6 +116,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from discount where fee_plan_id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
   });
+  await clearNumbers(RLC);
 });
 
 describe("termStatement (plan M14 decision 10, F4)", () => {

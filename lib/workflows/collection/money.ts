@@ -175,7 +175,6 @@ async function refundIn(tx: Tx, actor: AuthUser, e: Locked, input: RefundInput, 
   const creditNoteNo = await takeNumber(tx, {
     institutionId: e.institutionId,
     kind: "credit_note",
-    academicYearId: e.academicYearId,
     on: today,
   });
   const [r] = await tx
@@ -413,7 +412,6 @@ export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: 
         creditNoteNo = await takeNumber(tx, {
           institutionId: e.institutionId,
           kind: "credit_note",
-          academicYearId: e.academicYearId,
           on: today,
         });
       }

@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 7: receipt and credit-note numbers, branch `claude/s1-numbers` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 7 (tasks 7.1 to 7.4; line A6; DR-23, 24, 46, 51).
+- **Branch**: `claude/s1-numbers`, from `claude/s1-documents`.
+- **Built**: migration `s1_numbers` and a note on ADR-027. A receipt is numbered in the institution's year that the money is received in,
+  whichever year it pays for; a credit note in that of the day it is issued. The first numbers belong to the year, and screen 10's
+  Receipts box says which year's they are. Each institution's numbers are its own: the same format and the same sheet numbers may be used
+  at both. The new table `issued_number` holds every number on a document once, so a cancellation and a refund cannot share one.
+- **Data**: the numbers already issued are listed and stay; each institution's first numbers move to its year of the day it runs.
+- **Tests**: 28 March 2027 gives `RLC-T3-2026-0001` for a child of 2027–2028, and that child's debt paid in May 2028
+  `RLC-T1-2028-0001` (`collect.test.ts`); the next year starts at 1 (`numbers.test.ts`); both sheets with receipt 1001
+  (`import-payments.test.ts`); a credit-note number on two documents refused, either way round (`refund-schema.test.ts`).
+
 ### Stage 1, PR 6: documents and admission numbers of one institution, branch `claude/s1-documents` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 6 (tasks 6.1, 6.2; lines A5, A7; DR-32, DR-81).
 - **Branch**: `claude/s1-documents`, from `claude/s1-staff`.

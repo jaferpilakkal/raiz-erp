@@ -208,6 +208,7 @@ export async function cleanBooks(ids: string[]) {
       "refund",
       "payment",
       "number_counter",
+      "issued_number",
       "enrolment",
       "fee_plan",
       "application",

@@ -337,7 +337,7 @@ describe("a wrong imported payment, cancelled, comes in again under its sheet nu
           .insert(payment)
           .values({ ...ourCopy, receiptNo: rcpt(190) }),
       ),
-    ).toBe("payment_receipt_no_unique");
+    ).toBe("issued_number_pk");
     expect(await run([row("R8", 190, "3317")], true)).toMatchObject({ ok: true });
     const rows = await db()
       .select()
@@ -526,6 +526,23 @@ describe("importPayments: the year is each child's own institution's (ADR-048)",
       (await mine()).filter((p) => p.enrolmentId === id).map((p) => [p.institutionId, p.academicYearId, p.amount]);
     expect(await at(lc)).toEqual([[RLC, YEAR, 100]]);
     expect(await at(global)).toEqual([[RZG, yearOf(RZG), 200]]);
+  });
+
+  it("each institution has its own sheet: both may hold receipt 1001, none of them twice (A6)", async () => {
+    await pupil("SAME-LC");
+    await pupil("SAME-RZG", true, RZG);
+    const both = [row("SAME-LC", 1001, "100"), row("SAME-RZG", 1001, "200")];
+    expect(await run(both, true)).toMatchObject({ ok: true });
+    const held = (await mine()).filter((p) => p.receiptNo === rcpt(1001)).map((p) => [p.institutionId, p.amount]);
+    expect(held.sort()).toEqual([
+      [RZG, 200],
+      [RLC, 100],
+    ]);
+    const again = await run([row("SAME-RZG", 1001, "1"), row("SAME-LC", 1002, "1"), row("SAME-LC", 1002, "1")], false);
+    expect(!again.ok && again.refusals.map((x) => x.message)).toEqual([
+      expect.stringContaining("already in the system"),
+      expect.stringContaining("already on line"),
+    ]);
   });
 
   it("a child with a year of that name at each institution is refused: the file does not say which was paid", async () => {

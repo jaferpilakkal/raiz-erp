@@ -20,3 +20,17 @@ export async function assertMoneyHeld(enrolmentId: string) {
   expect(r!.bad).toBe(0);
   expect(r!.below).toBe(0);
 }
+
+/**
+ * Gives back the numbers that deleted test receipts and credit notes had, and starts every series of the institution
+ * again: the next file expects the first number. Both are kept by trigger, so they go with the triggers off.
+ */
+export const clearNumbers = (institutionId: string) =>
+  db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.execute(sql`delete from number_counter where institution_id = ${institutionId}`);
+    await tx.execute(sql`delete from issued_number i where i.institution_id = ${institutionId}
+      and not exists (select 1 from payment p where p.institution_id = i.institution_id
+        and i.number in (p.receipt_no, p.credit_note_no))
+      and not exists (select 1 from refund r where r.institution_id = i.institution_id and r.credit_note_no = i.number)`);
+  });

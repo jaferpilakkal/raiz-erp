@@ -171,7 +171,10 @@ export const uaeIban = z
 /** Typed with spaces, stored without; blank is nothing. */
 const compact = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, "").toUpperCase() || null : (v ?? null));
 
-/** Screen 10's Receipts box (F7, plan M10 decision 5). Clashes with other formats are checked in the save. */
+/**
+ * Screen 10's Receipts box (F7, plan M10 decision 5). The first numbers are those of the year shown, posted with it; an
+ * institution with no year yet has none.
+ */
 export const receiptSettingsInput = z.object({
   institutionId: id,
   trn: z
@@ -184,9 +187,8 @@ export const receiptSettingsInput = z.object({
     )
     .default(null),
   receiptNoFormat,
-  receiptNoStart: firstNumber,
   creditNoteFormat,
-  creditNoteStart: firstNumber,
+  year: z.object({ id, receiptStart: firstNumber, creditNoteStart: firstNumber }).optional(),
   bankName: optText,
   bankAccountName: optText,
   bankAccountNo: optText,

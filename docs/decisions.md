@@ -750,6 +750,11 @@ formats (two kinds, both institutions) compared with `{N…}` reduced to `{N}`, 
 read again after, so two saves at once cannot both pass; the UNIQUE on issued numbers (M12) is the backstop for
 overlaps the comparison cannot see (a literal `T1` against `{T}`, a format given up earlier in the year). A new
 institution gets `<SHORT_CODE>-T{T}-{YYYY}-{NNNN}` and `<SHORT_CODE>-CN-{YYYY}-{NNNN}` and is refused if they clash.
+Changed in stage 1 (20 Dec 2026, PR 7; the owner, 18 Dec 2026, Q11 and ADR-048): a number is in the series of the institution's
+year the money is received in, whichever year it pays for, and a credit note in that of the day it is issued; each year has a first
+number of its own, 1 for a new one. Numbers are unique in their own institution, no longer across both: another institution's
+format is not compared, and a sheet's numbers come in as they are. `issued_number` lists every number on a document, so a receipt's
+cancellation and a refund cannot share a credit-note number, which the two UNIQUEs on separate tables could not see.
 TRN and IBAN (15 digits; `AE` + 21 digits passing the ISO 13616 mod-97 check) are typed with spaces and stored
 without; the bank fields are optional; a receipt is refused while the TRN is empty (M12).
 

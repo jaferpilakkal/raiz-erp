@@ -300,19 +300,19 @@ drawn. Numbers already given stay.
 Migration `s1_numbers`. **Test data:** numbers already issued are listed in the new table and stay; the first number moves from
 the institution to its current year.
 
-- [ ] **7.1 The series of the year the money is received** (A6; DR-46). Term and year from the institution's year that contains the day;
+- [x] **7.1 The series of the year the money is received** (A6; DR-46). Term and year from the institution's year that contains the day;
   credit notes and refund letters by the day they are issued; between two years, the next. Files:
   `lib/workflows/collection/numbers.ts`, `lib/workflows/collection/collect.ts`, `lib/workflows/collection/money.ts`,
   `lib/db/numbers.ts`, `components/NumberSetting.tsx`. Test: `tests/int/numbers.test.ts`, 28 March 2027 gives `RLC-T3-2026-…` for a
   child of 2027–2028; a 2027–2028 debt paid in May 2028 gives `RLC-T1-2028-…`; two collectors at once get two numbers.
-- [ ] **7.2 A receipt number is unique in its own institution** (A6; DR-23). The import and the trigger stop refusing the other's numbers; the
-  check that the two formats differ goes, and so does the runbook's step that puts letters before a sheet's numbers: they are
+- [x] **7.2 A receipt number is unique in its own institution** (A6; DR-23). The import and the trigger stop refusing the other's numbers; the
+  check against the other institution's formats goes (one institution's own two still differ), and so does the runbook's step that puts letters before a sheet's numbers: they are
   imported as they are. Files: `lib/db/schema/collection.ts`, `lib/workflows/collection/import.ts`, `lib/workflows/masters.ts`,
   `docs/runbooks/go-live.md`, `docs/decisions.md` (a note on ADR-027). Test: `tests/int/import-payments.test.ts`, both sheets with receipt 1001;
   `tests/int/payments-schema.test.ts`.
-- [ ] **7.3 No two documents with one number** (DR-24). Decision 8. Files: `lib/db/schema/collection.ts`. Test:
+- [x] **7.3 No two documents with one number** (DR-24). Decision 8. Files: `lib/db/schema/collection.ts`. Test:
   `tests/int/refund-schema.test.ts`, a refund with a cancelled receipt's credit-note number refused.
-- [ ] **7.4 A first number per year** (A6; DR-51). Files: `lib/db/schema/masters.ts`, `lib/db/numbers.ts`,
+- [x] **7.4 A first number per year** (A6; DR-51). Files: `lib/db/schema/masters.ts`, `lib/db/numbers.ts`,
   `app/(staff)/masters/(setup)/page.tsx`, `docs/runbooks/go-live.md` (2026–2027's first number is set above the sheet's). Test:
   `tests/int/numbers.test.ts`, the next year starts at 1.
 

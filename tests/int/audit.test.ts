@@ -140,6 +140,7 @@ describe("schema guards", () => {
     "staff_member",
     "staff_employment",
     "hr_list_item",
+    "issued_number",
   ];
   it.each(KEPT)("%s cannot be emptied at once", async (table) => {
     const why = await db()

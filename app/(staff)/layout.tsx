@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { Suspense } from "react";
 import { Bell } from "@/components/Bell";
+import { InstitutionTones } from "@/components/ui/institution-name";
 import { Toaster } from "@/components/ui/toast";
 import { StaffNav, type NavLink } from "@/components/StaffNav";
 import { logoutAction } from "@/lib/actions/auth";
@@ -8,6 +9,7 @@ import { requireUser, type SessionUser } from "@/lib/auth";
 import { may, roleText } from "@/lib/authz";
 import { DASHBOARD_SCOPE } from "@/lib/db/applications";
 import { bell } from "@/lib/db/bell";
+import { institutionTones } from "@/lib/db/institutions";
 import { pendingRefundRequests } from "@/lib/db/refund-requests";
 import { formatDateTime } from "@/lib/format";
 
@@ -162,7 +164,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         }
       />
       <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-        {children}
+        <InstitutionTones tones={await institutionTones()}>{children}</InstitutionTones>
       </main>
       <Toaster />
     </div>

@@ -152,7 +152,6 @@ export const institutionInput = z.object({
   phone: schoolPhone,
   admissionNoFormat,
   admissionNoStart: firstNumber,
-  programs: ids,
 });
 export type InstitutionInput = z.input<typeof institutionInput>;
 
@@ -195,23 +194,24 @@ export const receiptSettingsInput = z.object({
 });
 export type ReceiptSettingsInput = z.input<typeof receiptSettingsInput>;
 
+const sequence = z.coerce.number().int().min(1).max(99);
+/** One institution's programs, each with its grades in order (screen 10). */
 export const programsInput = z.object({
+  institutionId: id,
   name: z.record(id, name).default({}),
-  runBy: z.record(id, ids).default({}),
-  newProgram: z.object({ name: optName, runBy: ids }).default({ name: null, runBy: [] }),
+  grade: z.record(id, name).default({}),
+  sequence: z.record(id, sequence).default({}),
+  /** "+ Grade", by program. */
+  newGrade: z
+    .record(id, z.object({ name: optName, sequence: z.preprocess(blank, sequence.nullable()).default(null) }))
+    .default({}),
+  newProgram: z.object({ name: optName }).default({ name: null }),
 });
 export type ProgramsInput = z.input<typeof programsInput>;
 
-const sequence = z.coerce.number().int().min(1).max(99);
-export const gradesInput = z.object({
-  programId: id,
-  name: z.record(id, name).default({}),
-  sequence: z.record(id, sequence).default({}),
-  newGrade: z
-    .object({ name: optName, sequence: z.preprocess(blank, sequence.nullable()).default(null) })
-    .default({ name: null, sequence: null }),
-});
-export type GradesInput = z.input<typeof gradesInput>;
+/** One institution's transport areas, by name (screen 10). */
+export const areasInput = z.object({ institutionId: id, name: z.record(id, name).default({}) });
+export type AreasInput = z.input<typeof areasInput>;
 
 const label = z
   .string()

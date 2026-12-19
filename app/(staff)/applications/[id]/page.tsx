@@ -41,7 +41,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const confirmed = r.admissionNo !== null;
   const [activeGrades, activeAreaList, suggestion, photo] = await Promise.all([
     gradeChoices(r.institutionId),
-    activeAreas(),
+    activeAreas(r.institutionId),
     suggestAdmissionNo(r.academicYearId, r.institutionId),
     signedUrl("photos", r.photoPath),
   ]);

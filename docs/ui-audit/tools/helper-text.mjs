@@ -89,10 +89,10 @@ const ROWS = [
   [89, "{NUMBER_NOTE}</p>", "masters/(setup)/page", 2], // the same paragraph shown a second time, under the form
   [90, "TRN (15 digits)", "masters/(setup)/page"],
   [91, "Receipt number format ({T} for the term)", "masters/(setup)/page"],
-  [92, 'placeholder="+ Grade"', "grades/page"],
-  [93, 'placeholder="+ Year, e.g. 2028-2029"', "years/page"],
+  [92, 'placeholder="+ Grade"', "programs-section"],
+  [93, 'placeholder="+ Year, e.g. 2028-2029"', "years-section"],
   [94, 'placeholder="+ Staff member"', "staff-members/page"],
-  [95, 'placeholder="+ Program"', "program-catalogue"],
+  [95, 'placeholder="+ Program"', "programs-section"],
   [96, 'placeholder="+ Area"', "masters/fees/page"],
   [97, "Institutions (a super admin works in all)", "staff/page"],
   [100, "A dash means the fee type doesn't apply to that grade", "masters/fees/page"],

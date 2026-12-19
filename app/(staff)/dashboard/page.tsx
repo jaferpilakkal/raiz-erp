@@ -27,6 +27,7 @@ import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
 import { formatAdmissionType, formatGrade, formatMoney, formatYears, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
+import { institutionTones } from "@/lib/db/institutions";
 import { institutionTone } from "@/lib/institutions";
 
 // a list of counts: a line between rows, the number right-aligned
@@ -61,11 +62,12 @@ export default async function DashboardPage({
   const institutionId = multi && institutions.some((i) => i.id === wanted) ? wanted : undefined;
   const f = { institutionId };
   const canReview = may(user, "application.review");
-  const [data, queue] = await Promise.all([
+  const [data, queue, tones] = await Promise.all([
     dashboardData(user, f),
     canReview
       ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE, currentYear: true })
       : [],
+    institutionTones(),
   ]);
   // each person gets the parts of their role: admissions for roles that review or allocate, fees for roles that read fees
   const fees = data?.fees ?? null;
@@ -366,14 +368,16 @@ export default async function DashboardPage({
                   label="Students by grade"
                   empty="No students are enrolled yet."
                   head={["Grade", "Students"]}
-                  legend={names.length > 1 ? names.map((n) => ({ tone: institutionTone(n), label: n })) : undefined}
+                  legend={
+                    names.length > 1 ? names.map((n) => ({ tone: institutionTone(tones, n), label: n })) : undefined
+                  }
                   columns={data.grades.map((g) => ({
                     // a column is narrow: "KG 1" (it may break in two lines), and a grade by its number alone
                     label: formatGrade(g.gradeName).replace(/^Grade /, ""),
                     name: gradeLabel(g.gradeName, g.institutionName, names.length > 1),
                     value: g.n,
                     text: String(g.n),
-                    tone: institutionTone(g.institutionName),
+                    tone: institutionTone(tones, g.institutionName),
                   }))}
                 />
               </ChartCard>

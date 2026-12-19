@@ -51,19 +51,21 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 > Where this document says otherwise (a global program catalogue, "KG-1 means KG-1 everywhere", a fixed ten months,
 > April to March, one list of areas, one admission format to start), the drawing wins; the plan of stage 1 rewrites
 > these parts. **Built so far:** each institution's own academic years, below (PR 2), with their terms' starts and billed months
-> (PR 3, P2.3).
+> (PR 3, P2.3); its own programs, grades and transport areas (PR 4).
 
 - Hierarchy: Institution → Program → Grade → Division (class) → Student.
-- **Programs are a global catalogue** linked many-to-many to institutions. No "shared/specific" flag; the link decides.
-  Today: Raiz Global ↔ Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) ↔ Raiz Junior Scholar (GRADE-1 … 9).
-- A grade name means the same thing everywhere within its program ("KG-1 means KG-1 everywhere").
+- **Programs and their grades are each institution's own** (ADR-048): the same name at both is two programs, and renaming one
+  leaves the other. Today: Raiz Global has Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) has Raiz Junior
+  Scholar (GRADE-1 … 9).
+- **Transport areas too**: each institution has its own list, the parent form offers the chosen institution's, and a child
+  holds only an area of their own. Both lists start with the same eight names.
 - Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address, phone number (§4.2).
 - **Academic years are each institution's own** (ADR-048): name, first day, last day, and a tick that opens the year to the
   parent form. A year may be of any length (above 31 months it is refused as a slip), and two years of one institution
   never share a day. **The current year is worked out**: the one that contains today; between two years the next, after the
   last one the last. Pages open on the next year while the current one has no children in Raiz. A child is never in
   two years at once, whichever institution each is at.
-- Super admin creates institutions, links or creates programs, maintains grades and academic years. Staff access is
+- Super admin creates institutions and, for one institution at a time, its programs, grades, transport areas and academic years. Staff access is
   given by the super admin, and for their own institutions by an institution admin (§5, 7 Dec 2026).
 
 ### 4.2 Admission form (step 1, screen 3)
@@ -316,7 +318,9 @@ Added by engineering (12 Nov 2026):
   beside it, 13 Dec 2026, P2.13).
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy fees from another institution" fills an institution that has no fees yet for that year, with the
-  other's tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank
+  other's tuition, fee types with amounts and transport prices; it never overwrites. The copies are the institution's own: grades
+  are matched by program and grade name, an area it has not is added to its own list, and the screen says which grades
+  it left out because the institution has none by that name (ADR-048). A blank
   fee box means "—" (the fee type does not apply to that grade). The fee rules panel is shown read-only: the rules are
   fixed in the fee engine. A super admin cannot change their own role.
 - Review (M4): "Continue to fees →" saves the officer's confirmation (program · grade, type, admission number, date);

@@ -90,6 +90,15 @@ test.describe("answers kept on the phone (owner, 13 Dec 2026)", () => {
     await expect(page.getByText("Raiz Global: Pre-KG to KG 2.")).toBeVisible();
     await expect(page.getByText("Raiz Learning Centre: Grade 1 to Grade 9.")).toBeVisible();
     await expect(page.getByText("The admission letter and receipts go to this address.")).toBeVisible();
+    // the areas are the chosen institution's own (ADR-048): none before one is chosen, and the answer goes with it
+    const area = page.locator('select[name="areaId"]');
+    const institution = page.locator('select[name="institutionId"]');
+    await expect(area.locator("option")).toHaveText(["Choose…"]);
+    await institution.selectOption({ label: "Raiz Global" });
+    await area.selectOption({ label: "Baniyas" });
+    await institution.selectOption({ label: "Raiz Learning Centre" });
+    await expect(area).toHaveValue("");
+    await expect(area.locator("option", { hasText: /^Baniyas$/ })).toHaveCount(1);
     await page.setInputFiles('input[name="photo"]', { name: "kept.png", mimeType: "image/png", buffer: await png() });
     await fillForm(page, name, "Raiz Learning Centre");
     await expect.poll(() => kept(page)).toContain("Villa 1, Street 2");
@@ -154,7 +163,7 @@ test("two years open: the form asks School year and files it there; none open: i
     await expect(page.getByRole("button", { name: "Review", exact: true })).toHaveCount(0);
   } finally {
     await parentForm(staff, "Raiz Learning Centre", "2026-2027", false);
-    for (const institution of ["Raiz Learning Centre", "Raiz Global"])
+    for (const institution of ["Raiz Learning Centre", "Raiz Global"] as const)
       await parentForm(staff, institution, "2027-2028", true);
   }
   await ctx.close();

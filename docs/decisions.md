@@ -1527,6 +1527,13 @@ year by its name and open on "Current" while the two differ; a possible duplicat
 overlap the form's. The flag is now also seen by approval from the list: before, that check compared the form with itself
 and never found one.
 
+**Note, 19 Dec 2026 (stage 1, PR 4, `s1_programs_areas`).** Programs, grades and transport areas are each institution's own rows.
+`institution_program` is gone: a program names its institution, and every table that names a grade or an area names the
+institution with it, so the database refuses the other's. Three points the drawing leaves to the builder: an area has no "active"
+switch on screen 10, as before; Copy fees matches grades by program and grade name and brings a missing area along with its
+price; an institution's colour (ADR-044) is a column, `institution.tone`, purple unless set, with no control on the screen because
+none is drawn.
+
 ## ADR-049 — Staff: a person with one employer at a time, one login, roles per institution
 **Status:** Accepted (the owner, 18 Dec 2026, following the client: one employer per person) · **Date:** 18 Dec 2026 ·
 supersedes ADR-046 point 1 where they differ · `docs/audits/data-relations-2026-12.md` §10.3

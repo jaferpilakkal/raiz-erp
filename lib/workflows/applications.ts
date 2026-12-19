@@ -7,7 +7,7 @@ import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { AuthUser } from "@/lib/authz";
 import { today, type Filters } from "@/lib/db/applications";
 import { formYears } from "@/lib/db/years";
-import { application, area, exportLog, grade, institution, institutionProgram, program } from "@/lib/db/schema";
+import { application, area, exportLog, grade, institution, program } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
 import type { ApplicationInput } from "@/lib/validators/application";
@@ -84,15 +84,12 @@ export async function submitApplication(
         .select({ id: grade.id })
         .from(grade)
         .innerJoin(program, eq(program.id, grade.programId))
-        .innerJoin(
-          institutionProgram,
-          and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, input.institutionId)),
-        )
-        .innerJoin(institution, eq(institution.id, institutionProgram.institutionId))
+        .innerJoin(institution, eq(institution.id, grade.institutionId))
         .where(
           and(
             eq(grade.id, input.gradeId),
             eq(grade.programId, input.programId),
+            eq(grade.institutionId, input.institutionId),
             eq(grade.isActive, true),
             eq(program.isActive, true),
             eq(institution.isActive, true),
@@ -102,7 +99,7 @@ export async function submitApplication(
       const [zone] = await tx
         .select({ id: area.id })
         .from(area)
-        .where(and(eq(area.id, input.areaId), eq(area.isActive, true)));
+        .where(and(eq(area.id, input.areaId), eq(area.institutionId, input.institutionId), eq(area.isActive, true)));
       if (!zone) return fail("unavailable", "Choose an area from the list.", "areaId");
 
       if (jpeg?.ok && photoPath) {

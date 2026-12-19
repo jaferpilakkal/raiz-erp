@@ -84,8 +84,8 @@ describe("an institution admin's settings are their own institution's", () => {
   it("is refused years, programs, grades and institution details", async () => {
     as(ADMIN_LC, "institution_admin", RLC);
     expect(code(await masters.saveYearsAction(RLC, form()))).toBe("forbidden");
-    expect(code(await masters.saveProgramsAction(form()))).toBe("forbidden");
-    expect(code(await masters.saveGradesAction("55555555-5555-4555-8555-555555555555", form()))).toBe("forbidden");
+    expect(code(await masters.saveProgramsAction(RLC, form()))).toBe("forbidden");
+    expect(code(await masters.saveAreasAction(RLC, form()))).toBe("forbidden");
     const fields = { name: "X", shortCode: "XX", admissionNoFormat: "{YYYY}-{NNN}", admissionNoStart: "1" };
     expect(code(await masters.saveInstitutionAction(RLC, form(fields)))).toBe("forbidden");
   });

@@ -7,7 +7,7 @@ import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
-import { enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
+import { area, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import type { StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
@@ -25,6 +25,7 @@ import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments }
 
 export type StudentResult =
   { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
+const NO_AREA = "Choose an area from the list.";
 const fail = (code: string, message: string, fields?: Record<string, string>): StudentResult => ({
   ok: false,
   error: { code, message, ...(fields && { fields }) },
@@ -176,8 +177,14 @@ export async function saveStudentSection<S extends RecordSection>(
 ): Promise<StudentResult> {
   return withActor(actorId, "unlock", async (tx) => {
     const [e] = await tx
-      .select({ studentId: enrolment.studentId, transport: enrolment.transportOptIn })
+      .select({
+        studentId: enrolment.studentId,
+        transport: enrolment.transportOptIn,
+        institutionId: enrolment.institutionId,
+        areaId: student.areaId,
+      })
       .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
       .where(eq(enrolment.id, enrolmentId));
     if (!e) return fail("not_found", "This student is not available to you.");
     const { version, ...d } = input as RecordSave[RecordSection];
@@ -203,6 +210,14 @@ export async function saveStudentSection<S extends RecordSection>(
     const person = section === "student" ? studentColumns(d as RecordSave["student"]) : {};
     const school = section === "school" ? (d as RecordSave["school"]) : null;
     const { pickupPoint, ...schoolColumns } = school ?? { pickupPoint: undefined };
+    // an area of this institution's own list (ADR-048), or the one the child already has
+    if (school?.areaId && school.areaId !== e.areaId) {
+      const [own] = await tx
+        .select({ id: area.id })
+        .from(area)
+        .where(and(eq(area.id, school.areaId), eq(area.institutionId, e.institutionId)));
+      if (!own) return fail("invalid", NO_AREA, { areaId: NO_AREA });
+    }
     let saved: { id: string } | undefined;
     try {
       [saved] = await tx.transaction((sp) =>
@@ -215,8 +230,7 @@ export async function saveStudentSection<S extends RecordSection>(
     } catch (err) {
       const { code, constraint } = pgError(err);
       if (code !== "23503" || !constraint.includes("area")) throw err;
-      const message = "Choose an area from the list.";
-      return fail("invalid", message, { areaId: message });
+      return fail("invalid", NO_AREA, { areaId: NO_AREA });
     }
     if (!saved) return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
     if (school)

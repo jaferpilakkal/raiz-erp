@@ -68,7 +68,7 @@ async function pupil(label: string, o: { who?: FeeInput; withDivision?: boolean;
       ...(!o.unfrozen && frozenPlan()),
     })
     .returning();
-  const home = await areaId(isDaniel ? "Al Wathba" : "Baniyas");
+  const home = await areaId(isDaniel ? "Al Wathba" : "Baniyas", inst);
   await db()
     .insert(feePlanLine)
     .values(

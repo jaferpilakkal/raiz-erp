@@ -255,7 +255,7 @@ function sectionsOf(form: HTMLFormElement): Answers[] {
 /** "Raiz Global: Pre-KG to KG 2." for each institution, from the grades the form offers. */
 const gradesOf = (o: AdmissionOptions) =>
   o.institutions.map((i) => {
-    const run = o.programs.filter((p) => p.institutionIds.includes(i.id)).map((p) => p.id);
+    const run = o.programs.filter((p) => p.institutionId === i.id).map((p) => p.id);
     const grades = o.grades.filter((g) => run.includes(g.programId)).map((g) => formatGrade(g.name));
     if (!grades.length) return null;
     return (
@@ -295,7 +295,7 @@ export function AdmissionForm({
   const years = (places[0]?.years ?? []).filter((y) => places.every((i) => i.years.includes(y)));
   const [year, setYear] = useState(v.year ?? "");
   const activeYear = years.includes(year) ? year : years.length === 1 ? years[0] : "";
-  const programs = options.programs.filter((p) => p.institutionIds.includes(institutionId));
+  const programs = options.programs.filter((p) => p.institutionId === institutionId);
   const [programId, setProgram] = useState(v.programId ?? "");
   const activeProgram = programs.some((p) => p.id === programId)
     ? programId
@@ -303,6 +303,7 @@ export function AdmissionForm({
       ? programs[0].id
       : "";
   const grades = options.grades.filter((g) => g.programId === activeProgram);
+  const areas = options.areas.filter((a) => a.institutionId === institutionId);
 
   const [type, setType] = useState(v.admissionType ?? "");
   const [sibling, setSibling] = useState(v.siblingClaimed ?? "no");
@@ -589,10 +590,11 @@ export function AdmissionForm({
                   required
                   aria-invalid={bad("areaId")}
                   defaultValue={v.areaId ?? ""}
+                  key={institutionId}
                   className={tall}
                 >
                   <option value="">Choose…</option>
-                  {options.areas.map((a) => (
+                  {areas.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
                     </option>

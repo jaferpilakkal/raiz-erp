@@ -180,7 +180,7 @@ const routes = {
     ...(ID.approved ? [`/applications/${ID.approved}`, `/applications/${ID.approved}/fees`, `/applications/${ID.approved}/letter`] : []),
     "/allocate", divUrl, ...(ID.div[0] ? [`/divisions/${ID.div[0]}/cards`, `/print/divisions/${ID.div[0]}`] : []),
     "/students", ...(ID.enrolled ? [`/students?open=${ID.enrolled}`] : []),
-    "/masters", "/masters/programs", "/masters/grades", "/masters/years", "/masters/staff", "/masters/staff-members", "/masters/fees",
+    "/masters", "/masters/staff", "/masters/staff-members", "/masters/fees",
     "/fee-collection", "/fee-collection/payments",
     ...(fee ? [`/fee-collection/${fee}`, `/fee-collection/${fee}/collect`, `/fee-collection/${fee}/statement?term=1`, `/print/statement/${fee}?term=1`] : []),
   ],

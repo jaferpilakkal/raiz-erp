@@ -16,7 +16,6 @@ import {
   grade,
   guardian,
   institution,
-  institutionProgram,
   program,
   staffMember,
   student,
@@ -119,11 +118,7 @@ export async function divisionScreen(
         .select({ id: grade.id, name: grade.name })
         .from(grade)
         .innerJoin(program, eq(program.id, grade.programId))
-        .innerJoin(
-          institutionProgram,
-          and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, inst.id)),
-        )
-        .where(eq(grade.isActive, true))
+        .where(and(eq(grade.institutionId, inst.id), eq(grade.isActive, true)))
         .orderBy(asc(program.name), asc(grade.sequence))
     : [];
   const allGrades = allInstitutions || pick.gradeId === "all";

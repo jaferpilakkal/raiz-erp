@@ -24,7 +24,7 @@ const figures = localFont({
 
 export const metadata: Metadata = {
   title: "Raiz ERP",
-  description: "Raiz Learning Centre: admissions and students",
+  description: "Raiz: admissions and students",
 };
 
 // the browser bar takes a literal colour, not a CSS variable: brand-deep

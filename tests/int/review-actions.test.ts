@@ -5,9 +5,10 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { application, area, grade } from "@/lib/db/schema";
+import { application, grade } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
+import { areaId } from "./forms";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -39,7 +40,7 @@ const created: string[] = [];
 
 beforeAll(async () => {
   grade3 = (await db().select().from(grade).where(eq(grade.name, "GRADE-3")))[0].id;
-  const baniyas = (await db().select().from(area).where(eq(area.name, "Baniyas")))[0].id;
+  const baniyas = await areaId("Baniyas");
   const r = applicationInput.parse({
     institutionId: RLC,
     programId: JUNIOR,

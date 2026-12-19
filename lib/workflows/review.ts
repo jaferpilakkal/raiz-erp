@@ -3,7 +3,7 @@ import { STATUS_LABEL } from "@/lib/applications/labels";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { Tx } from "@/lib/db/client";
 import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
-import { application, feePlan, grade, institutionProgram, program, student } from "@/lib/db/schema";
+import { application, feePlan, grade, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
 import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
@@ -58,11 +58,14 @@ export async function gradeRun(tx: Tx, institutionId: string, gradeId: string) {
     .select({ programId: grade.programId })
     .from(grade)
     .innerJoin(program, eq(program.id, grade.programId))
-    .innerJoin(
-      institutionProgram,
-      and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, institutionId)),
-    )
-    .where(and(eq(grade.id, gradeId), eq(grade.isActive, true), eq(program.isActive, true)));
+    .where(
+      and(
+        eq(grade.id, gradeId),
+        eq(grade.institutionId, institutionId),
+        eq(grade.isActive, true),
+        eq(program.isActive, true),
+      ),
+    );
   return g;
 }
 

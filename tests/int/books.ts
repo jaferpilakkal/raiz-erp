@@ -6,6 +6,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import {
   academicYear,
+  area,
   bookAccount,
   bookParty,
   books,
@@ -14,7 +15,8 @@ import {
   feePlan,
   feePlanLine,
   institution,
-  institutionProgram,
+  grade,
+  program,
   student,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -25,7 +27,7 @@ import { postEntry } from "@/lib/workflows/books/post";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { monthsIn } from "@/lib/years";
 import { frozenPlan } from "@/tests/factories";
-import { gradeId, JUNIOR } from "./forms";
+import { gradeId } from "./forms";
 import { rolesFor } from "./users";
 
 /** Demo Super Admin (seed). */
@@ -43,7 +45,7 @@ export async function opened(fields: Record<string, string>): Promise<Record<str
   return { seen: seenOf(rows), ...fields };
 }
 
-/** A throwaway institution that runs Raiz Junior Scholar, its accounts by key; its books started on `goLive`, or not. */
+/** A throwaway institution with a Raiz Junior Scholar (Grades 3 and 7) and a Baniyas of its own, its accounts by key; its books started on `goLive`, or not. */
 export async function testBooks(name: string, goLive: string | null): Promise<TestBooks> {
   const tag = `${name}${Date.now() % 1e6}`;
   return withActor(SUPER, "test", async (tx) => {
@@ -57,7 +59,14 @@ export async function testBooks(name: string, goLive: string | null): Promise<Te
         trn: "100000000000003",
       })
       .returning({ id: institution.id });
-    await tx.insert(institutionProgram).values({ institutionId: id, programId: JUNIOR });
+    const [own] = await tx
+      .insert(program)
+      .values({ institutionId: id, name: "Raiz Junior Scholar" })
+      .returning({ id: program.id });
+    await tx
+      .insert(grade)
+      .values([3, 7].map((n) => ({ institutionId: id, programId: own!.id, name: `GRADE-${n}`, sequence: n })));
+    await tx.insert(area).values({ institutionId: id, name: "Baniyas" });
     if (goLive) await tx.insert(books).values({ institutionId: id, goLive, startedBy: SUPER });
     const rows = await tx.select().from(bookAccount).where(eq(bookAccount.institutionId, id));
     return { id, account: Object.fromEntries(rows.filter((r) => r.key).map((r) => [r.key, r.id])) };
@@ -100,7 +109,7 @@ export async function pupil(institutionId: string, name?: string, yearId?: strin
   const at = {
     institutionId,
     academicYearId,
-    gradeId: await gradeId("GRADE-7"),
+    gradeId: await gradeId("GRADE-7", institutionId),
     admissionType: "re_registration" as const,
   };
   return withActor(SUPER, "test", async (tx) => {
@@ -137,7 +146,7 @@ export async function pupil(institutionId: string, name?: string, yearId?: strin
       .values({
         ...at,
         studentId: s.id,
-        programId: JUNIOR,
+        programId: sql`(select program_id from grade where id = ${at.gradeId})`,
         admissionDate: year!.startDate,
         feePlanId: fp.id,
         status: "approved",
@@ -195,7 +204,9 @@ export async function cleanBooks(ids: string[]) {
       "application",
       "division",
       "academic_year",
-      "institution_program",
+      "grade",
+      "program",
+      "area",
     ])
       await tx.execute(sql`delete from ${sql.identifier(t)} where ${of}`);
     await tx.delete(institution).where(inArray(institution.id, ids));

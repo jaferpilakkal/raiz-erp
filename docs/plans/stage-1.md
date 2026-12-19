@@ -238,27 +238,28 @@ institutions' years get today's pattern: April to June and September to March, t
 Migration `s1_programs_areas`. **Test data:** each program and area gets its institution; one that both use today is copied for the
 second, and that institution's prices and fees move to the copy; `institution_program` is dropped.
 
-- [ ] **4.1 Programs and grades** (A1; DR-78). Files: `lib/db/schema/masters.ts`, `lib/db/schema/admission.ts`,
+- [x] **4.1 Programs and grades** (A1; DR-78). Files: `lib/db/schema/masters.ts`, `lib/db/schema/admission.ts`,
   `lib/workflows/masters.ts`, `lib/workflows/review.ts`, `lib/workflows/divisions.ts`, `lib/db/review.ts`, `lib/db/divisions.ts`.
   Test: `tests/int/masters.test.ts`, the same program name at both; renaming one leaves the other.
-- [ ] **4.2 Transport areas** (A3; DR-78). Files: `lib/db/schema/masters.ts`, `lib/workflows/masters.ts`. Test:
+- [x] **4.2 Transport areas** (A3; DR-78). Files: `lib/db/schema/masters.ts`, `lib/workflows/masters.ts`. Test:
   `tests/int/transport-areas.test.ts`, an area added at one is not at the other; a child cannot hold the other's area.
-- [ ] **4.3 Screen 10 shows one institution at a time** (A1, A3; DR-78, DR-54). Its programs and grades, years, areas and number formats;
+- [x] **4.3 Screen 10 shows one institution at a time** (A1, A3; DR-78, DR-54). Its programs and grades, years, areas and number formats;
   its colour comes from Masters, not from its name; the apply page names the institutions from the list (the logo keeps the name
   it shows). Files:
   `app/(staff)/masters/(setup)/page.tsx`, `app/(staff)/masters/(setup)/program-catalogue.tsx`,
   `app/(staff)/masters/(setup)/programs/page.tsx`, `app/(staff)/masters/(setup)/grades/page.tsx`, `lib/institutions.ts`,
   `components/ui/institution-name.tsx`, `app/(public)/apply/page.tsx`, `app/layout.tsx`. Test: `tests/e2e/masters.spec.ts`,
   `lib/__tests__/institutions.test.ts`.
-- [ ] **4.4 The parent form and manual entry offer the chosen institution's own** (A1, A3; DR-78). Files: `lib/db/admission-options.ts`,
+- [x] **4.4 The parent form and manual entry offer the chosen institution's own** (A1, A3; DR-78). Files: `lib/db/admission-options.ts`,
   `components/AdmissionForm.tsx`, `lib/workflows/applications.ts`. Test: `tests/int/applications.test.ts`, the other
   institution's area refused on the server; `tests/e2e/admission.spec.ts`.
-- [ ] **4.5 Copy fees makes separate copies** (A1, A3; DR-78). It matches programs, grades and areas by name and says what it could not
+- [x] **4.5 Copy fees makes separate copies** (A1, A3; DR-78). It matches programs, grades and areas by name and says what it could not
   match. Files: `lib/workflows/masters.ts`, `components/CopyFees.tsx`. Test: `tests/int/masters.test.ts`.
-- [ ] **4.6 Fee and class links tied in the database** (DR-20). A plan line's fee type to the plan's institution and year; a plan's grade to its
+- [x] **4.6 Fee and class links tied in the database** (DR-20). A plan line's fee type to the plan's institution and year; a plan's grade to its
   enrolment's; an application's plan; an enrolment's application; a fee amount's grade; a mail's institution. The teacher of a
   class stays a plain link. Files: `lib/db/schema/admission.ts`, `lib/db/schema/email.ts`, `lib/workflows/correct.ts`. Test:
   `tests/int/m11-schema.test.ts`, each wrong pairing refused; `tests/int/correct.test.ts`.
+  As built: a mail's institution already had its key (M18), so `lib/db/schema/email.ts` did not change.
 
 ### PR 5 · The person and the employment apart (`claude/s1-staff`)
 Migration `s1_staff`. **Test data:** class teachers' bare names and any staff record entered since become a person with one employment at

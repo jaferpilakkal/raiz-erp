@@ -385,10 +385,15 @@ const unlockBy = (label) => async (page) => {
     await p.waitForSelector('section[data-unlocked="true"] form', { timeout: 15000 });
     await p.locator('section[data-unlocked="true"]').first().scrollIntoViewIfNeeded();
   });
-  await cap(page, "43-masters-programs", "/masters/programs");
-  await cap(page, "44-masters-grades", "/masters/grades");
-  await cap(page, "45-masters-years", "/masters/years");
-  await cap(page, "45b-masters-years-unlocked", "/masters/years", unlockBy());
+  const box = (title) => async (p) => {
+    await p.getByRole("switch", { name: new RegExp(`^Unlock ${title}`) }).click();
+    await p.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
+    await p.waitForSelector('section[data-unlocked="true"] form', { timeout: 15000 });
+    await p.locator('section[data-unlocked="true"]').first().scrollIntoViewIfNeeded();
+  };
+  await cap(page, "43-masters-programs-unlocked", "/masters", box("Programs & grades"));
+  await cap(page, "44-masters-areas-unlocked", "/masters", box("Transport areas"));
+  await cap(page, "45b-masters-years-unlocked", "/masters", box("Academic years"));
   await cap(page, "46-masters-staff-access", "/masters/staff");
   await cap(page, "47-masters-staff-members", "/masters/staff-members");
   const fees = `/masters/fees${E.DIV_INST ? `?inst=${E.DIV_INST}` : ""}`;

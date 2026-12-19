@@ -74,7 +74,7 @@ async function daniel1(label: string) {
       ...frozenPlan(),
     })
     .returning();
-  const home = await areaId("Al Wathba");
+  const home = await areaId("Al Wathba", RZG);
   await db()
     .insert(feePlanLine)
     .values(

@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/masters/grades" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/masters/staff" }));
 vi.mock("@/components/LinkPending", () => ({ LinkPending: () => null }));
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -15,13 +15,13 @@ const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 describe("Tabs", () => {
   const items = [
     { href: "/masters", label: "Institutions" },
-    { href: "/masters/grades", label: "Grades" },
+    { href: "/masters/staff", label: "Staff access" },
     { href: null, label: "Letter" },
   ];
   it("marks the tab whose href is the current path, and only that one", () => {
     const out = html(createElement(Tabs, { items }));
     expect(out.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(out).toMatch(/aria-current="page"[^>]*>Grades</);
+    expect(out).toMatch(/aria-current="page"[^>]*>Staff access</);
   });
   it("an explicit current wins over the path; a null href is a span, not a link", () => {
     const out = html(createElement(Tabs, { items: [{ ...items[0]!, current: true }, items[1]!, items[2]!] }));

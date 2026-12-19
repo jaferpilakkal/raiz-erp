@@ -456,6 +456,13 @@
       "when": 1797699443890,
       "tag": "20261219165723_s1_months",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797706969545,
+      "tag": "20261219190249_s1_programs_areas",
+      "breakpoints": true
     }
   ]
 }

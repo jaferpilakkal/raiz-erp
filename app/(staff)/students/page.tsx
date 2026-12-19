@@ -315,7 +315,7 @@ async function Opened({
 }) {
   const id = o.enrolment.id;
   const [areas, photo, divisions] = await Promise.all([
-    activeAreas(),
+    activeAreas(o.enrolment.institutionId),
     signedUrl("photos", o.student.photoPath),
     canMove ? gradeDivisions(o.enrolment) : [],
   ]);

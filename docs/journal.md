@@ -34,6 +34,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: every golden figure unchanged; a September to June year and one of eleven billed months in the engine; the year's and the
   plan's checks at the database; July added to a year leaves an approved child as they were; a ticked month cannot leave or change its
   term, an unticked one can be added, the last day still changes; screens 10 and F1 in the browser.
+- **Checks before the pull request**: CI's first run was red on four tests, all still written for the old months (two saves of a year
+  without its months, a month as a number, a month's short name); fixed in `3847d83`, `check` green on `7c46959`. The browser suite: 137
+  passed, one opened the list with the old month address (fixed in `adaee3d`), two waited for it; run again.
+- **Pictures** compared with screens 10, 11, F1 and F2 at 1440 and 375 px: as drawn. The unlocked years form had no picture; it has now.
 
 ### Stage 1, PR 2: academic years per institution, branch `claude/s1-years` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 2 (tasks 2.1 to 2.7; lines A2, A7, A8; DR-08, 54, 79).

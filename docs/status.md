@@ -1,4 +1,6 @@
-_Last updated: 19 Dec 2026, 20:15 UAE (the owner's session, lease `owner-20261219T1532Z`, branch `claude/s1-years`): **stage 1's PR 2 is built** (each institution has its own academic years, tasks 2.1 to 2.7), its checks running. **The owner cleared production's test data** at about 19:40 UAE with `wipe-test-data` (14 applications, 13 students, 24 payments and all that hangs on them, the books' entries and starts; 0 left of everything, and the fee tables, divisions, five logins, money accounts, categories and HR lists are as they were: looked at on the live site, no errors). The live check of PR 1 is complete with it. **Nothing is entered on the live site until PR 5 is live.** **Next:** PR 2 merges, then at once its `db-push` (migration `20261219154830_s1_years`: the new code needs the new table) and the live check; then PR 3 (`claude/s1-months`)._
+_Last updated: 19 Dec 2026, 22:05 UAE (the owner's session, lease `owner-20261219T1532Z`): **stage 1's PR 2 waits for the owner (Q35)**: [PR 288](https://github.com/jaferpilakkal/raiz-erp/pull/288), head `de6fb8d`, `check` and `e2e` green, Codex's three rounds all answered and fixed (the last fix is unread by it). **PR 3 is built** on `claude/s1-months` (terms and billed months, tasks 3.1 to 3.5, ADR-050): its database tests pass, its browser tests and pictures run again after one test used the old month address; its pull request opens once PR 2 is merged (text ready in the journal's entry). **Next:** on "Q35 A": `@codex review` on #288, `approved` when clean, merge, at once `db-push` (`20261219154830_s1_years`), live check; then PR 3 the same way (`20261219165723_s1_months`). **Nothing is entered on the live site until PR 5 is live.**_
+
+_Earlier: 19 Dec 2026, 20:15 UAE (the owner's session, lease `owner-20261219T1532Z`, branch `claude/s1-years`): **stage 1's PR 2 is built** (each institution has its own academic years, tasks 2.1 to 2.7), its checks running. **The owner cleared production's test data** at about 19:40 UAE with `wipe-test-data` (14 applications, 13 students, 24 payments and all that hangs on them, the books' entries and starts; 0 left of everything, and the fee tables, divisions, five logins, money accounts, categories and HR lists are as they were: looked at on the live site, no errors). The live check of PR 1 is complete with it. **Nothing is entered on the live site until PR 5 is live.** **Next:** PR 2 merges, then at once its `db-push` (migration `20261219154830_s1_years`: the new code needs the new table) and the live check; then PR 3 (`claude/s1-months`)._
 
 _Earlier: 19 Dec 2026, 18:58 UAE (the owner's session, lease `owner-20261219T1318Z`): **stage 1's PR 1 is live** (the database protects its records: tasks 1.1 to 1.6, no screen changes): [PR 286](https://github.com/jaferpilakkal/raiz-erp/pull/286) merged as `886a23d` with the approved plan ([PR 285](https://github.com/jaferpilakkal/raiz-erp/pull/285)) in it, `check`, `e2e` and Codex green, the smoke test passed, migration `20261219133512_s1_guards` applied (runs 50501006166, 50501183636, 50501269674). The plan's last points from Codex, all fixed: a year may have any length (A2), not 15 months at most, and two missing tests (2.3, 2.4). Live check: sign-in page and parent form in order; **the staff screens wait for a sign-in in the app's browser.** **Next:** that, then the owner clears the test data with an agent beside them (go-live runbook B9), then PR 2 (`claude/s1-years`)._
 
@@ -1165,8 +1167,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 00. **Stage 1 of the audit's work order** (the owner approved the drawings on 19 Dec 2026): the built portals put right
    before real data goes in, and before Teachers starts. What it holds: `docs/audits/data-relations-2026-12.md` §11, Stage 1; what
    was agreed and where it is drawn: `docs/audits/agreed-2026-12.md`. Its plan, `docs/plans/stage-1.md`,
-   approved by the owner on 19 Dec 2026 (Q34): sixteen PRs into `main`, one after the other. **PR 1 is live** (#286);
-   before PR 2 (`claude/s1-years`) the owner clears the test data with an agent beside them.
+   approved by the owner on 19 Dec 2026 (Q34): sixteen PRs into `main`, one after the other. **PR 1 is live** (#286)
+   and the owner has cleared the test data; PR 2 (#288) waits for Q35; PR 3 is built on `claude/s1-months`.
 0. **The owner's changes of 8 Dec 2026**: `docs/plans/changes-8dec.md`, six PRs in order: 1 lists (Excel and PDF
    exports, the Month picker, the call list; **done**, #173), 2 money (paying ahead asks, the accountant refunds, refund requests; one
    migration; **done**, #174), 3 divisions, cards and activity (**done**, #175), 4 today's collection (**done**, #176), 5 every email (replaces M15; one migration; merged as `fad804c`, #177, migration applied, live check passed; Q32 B and Q33 merged as `6425c5a`, #179, live check passed), 6
@@ -1224,6 +1226,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+**Q35** (19 Dec 2026): may Codex look at PR 288 (stage 1, PR 2) a fourth time? It has had three rounds, every finding was fair and is
+fixed; the rule (workflow §10) is to ask after three. A) Yes, and it merges when that round is clean. B) Merge without it.
+Recommended: A.
+
 **Q34: answered** (the owner, 19 Dec 2026 ~17:17 UAE, in the app, word for word: "Approve with corrections", to "Approve the stage 1 plan
 with the three corrections, test-data clearing included?"): A, with the three corrections now in the plan. The clearing is run by the
 owner, in their own terminal, after PR 1 and before PR 2. The question was: Stage 1's plan,

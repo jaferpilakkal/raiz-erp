@@ -69,6 +69,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review, round 3** (on `d4ee2b8`): the go-live import, for a child with a year of the same name at each institution, took one of the
   two at random. Fixed in the next commit: such a row is refused by name. Three rounds (workflow §10): the owner is asked before a
   fourth (Q35): "Yes, review again", asked for at 18:31 UTC.
+- **Review, round 4** (on `de6fb8d`): no findings.
+- **Merged** as `9d04263` (18:43 UTC); main's files are those CI had tested.
+- **`db-push`**: dry run 50525324346 (this migration and nothing else), applied by 50525688437, then 50525786637 says up to date.
+  The rows it moves are those the plan names, and the divisions, which the plan keeps and ties to the year (task 2.1).
+- **Smoke test** (50525408533): red at first, `/apply` 500, because the new code was there before its table (the plan's "Between a
+  merge and its `db-push`"); `/apply` 200 after the push, the same run green when run again. About five minutes.
+- **Live check**: Masters' years, both institutions' fees and divisions, the dashboard, Submissions, Manual entry (it asks for the
+  school year), Students, Fee accounts and the parent form, looked at: in order, no errors.
 
 ### Stage 1, PR 1: the database protects its records, branch `claude/s1-guards` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 1 (tasks 1.1 to 1.6; DR-37, 52, 53, 59, 72), after the owner's yes to the plan (Q34).

@@ -157,8 +157,9 @@ Previews must never reach production: set these for the Production environment o
 ## B8. Masters checked — client
 - [ ] Screen 10: each institution's trade licence number, address, logo and letterhead entered.
 - [ ] Screen 10: each institution's admission number format and first number (ADR-019), behind the institution's 🔒:
-      "Admission number format" and "First number". Both start as `RZ-{YYYY}-{NNN}` from 1 (migration
-      `20261119132120`), so they share one series until one is changed. The record then shows "Next free: …".
+      "Admission number format" and "First number". Raiz Learning Centre starts as `RZ-{YYYY}-{NNN}` and Raiz Global as
+      `RZG-{YYYY}-{NNN}`, each from 1 (migration `20261219204812`): each counts its own series, and the other's format is
+      refused. The record then shows "Next free: …".
 - [ ] Screen 11: every fee figure checked against the FEE QUOTATIONS sheet (KG re-registration tuition is 6,000).
 - [ ] Phase 2, screen 10, each institution's **Receipts** box, behind its 🔒 — client's super admin, with the numbers
       in front of them:

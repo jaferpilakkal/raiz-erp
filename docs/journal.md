@@ -91,6 +91,30 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   difference among the expense categories; the Accounts dashboard opens ("Accounts has not started here yet", as the live books are not
   started).
 
+### The portal menu's build plan, branch `claude/portal-menu-plan` (20 Dec)
+- **Asked**: by the owner's session on the portal menu, as a session of its own: write the build plan and build it, as approved in
+  ADR-052 and drawn in `docs/wireframes/raiz-portal-menu-wireframe.html` v1.0; while any of stage 1's sixteen PRs is open, the plan
+  only.
+- **Found**: stage 1's PRs 1 to 12 merged (#298 last), 13 to 16 pushed and not merged; the lease with the stage 1 session. So
+  the plan only.
+- **Read first**: the drawing N0 to N8, ADR-052, `app/(staff)/layout.tsx`, `components/StaffNav.tsx`, `lib/authz`,
+  `lib/actions/auth.ts`, today's Dashboard and `lib/db/dashboard.ts`, every browser test and picture script that names the
+  sidebar or `/dashboard`, at `claude/s1-last-guards`, which changes neither the layout nor the sidebar.
+- **Branch**: from `claude/portal-menu-wireframe` at `6fa2edb` (PR #299, not merged yet). No lease taken: this branch holds one
+  plan and records.
+- **Plan**: `docs/plans/portal-menu.md`. PR 1, the frame and the menu page, ten tasks; PR 2, the dashboards, five. The expected
+  tiles and menus of every role are written out from N0, N2 and N4 as the tests' contract. Decided in it, technical: one pure
+  table `lib/portals`; the menu page at `/portals` in its own route group; one rule for where a login lands; a page's portal
+  worked out from its address; the dashboards at `/dashboard/admission`, `/dashboard/academics`, `/dashboard/fees`. Seven small
+  gaps of the drawing decided, for the owner to overrule (status Next 000).
+- **PR**: [#301](https://github.com/jaferpilakkal/raiz-erp/pull/301), docs only, first commit `ee3b9e3`. `main` merged in after
+  each merge that landed meanwhile (stage 1's PRs 12 to 14, and PR 299); status and journal keep the records of both sides.
+- **Review**: Codex on `ee3b9e3`, one finding (P2): between the two PRs three portals shared `/dashboard`, and a tile opens
+  a sidebar that has shown no portal yet, so an officer pressing Fee collection would have got Admission's menu. Settled in the
+  plan: the three dashboard addresses are made in PR 1 (task 1.7), each showing the shared Dashboard until PR 2; the first link
+  of every portal is an address no other portal lists, and a test holds it. PR 1 has ten tasks now, PR 2 five.
+- **Not built**: everything. The build starts when stage 1's PR 16 is merged.
+
 ### The portal menu's drawing, branch `claude/portal-menu-wireframe` (20 Dec)
 - **Asked**: the owner, 20 Dec 2026, in the app: after sign-in a menu where each entry is a portal, each login seeing the portals
   of its roles, My page as one of them, "so that we can avoid the clutter"; a super admin then sees each dashboard in its own

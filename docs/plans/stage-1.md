@@ -290,10 +290,10 @@ the same institution, with the same ids. The migration stops with a count if two
 Migration `s1_admission_format`. **Test data:** where both institutions hold the same format, Raiz Global's becomes `RZG-{YYYY}-{NNN}`, as
 drawn. Numbers already given stay.
 
-- [ ] **6.1 New versions only here, only of open years** (A7; DR-32). Files: `lib/documents/refresh.ts`, `lib/workflows/students.ts`,
+- [x] **6.1 New versions only here, only of open years** (A7; DR-32). Files: `lib/documents/refresh.ts`, `lib/workflows/students.ts`,
   `lib/workflows/approve.ts`, `lib/workflows/masters.ts`. Test: `tests/int/documents.test.ts`, a new letterhead and a changed
   student name leave the other institution's letter and a closed year's letter at their version.
-- [ ] **6.2 An identical admission number format is refused** (A5; DR-81). Files: `lib/workflows/masters.ts`, `lib/db/review.ts`,
+- [x] **6.2 An identical admission number format is refused** (A5; DR-81). Files: `lib/workflows/masters.ts`, `lib/db/review.ts`,
   `lib/db/schema/masters.ts`. Test: `tests/int/masters.test.ts`, refused with the other's name; each counts its own series.
 
 ### PR 7 · Receipt and credit-note numbers (`claude/s1-numbers`)

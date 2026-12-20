@@ -227,7 +227,9 @@ describe("the photo arrives (requirements §4.9; the upload control comes with M
     const [[id1], [letter1]] = [await versions(a.id, "id_card"), await versions(a.id, "admission_letter")];
     expect(card(id1).photo).toBeNull(); // the placeholder
 
-    expect(await saveStudentPhoto(ADMIN, a.studentId, await png("#456"))).toEqual({ ok: true });
+    expect(await saveStudentPhoto(ADMIN, { studentId: a.studentId, institutionId: RLC }, await png("#456"))).toEqual({
+      ok: true,
+    });
     const path = await photoOf(a.studentId);
     expect(path).toMatch(new RegExp(`^students/${a.studentId}/photo-[0-9a-f]{12}\\.jpg$`));
     expect(storage.has(`photos/${path}`)).toBe(true);
@@ -250,20 +252,28 @@ describe("the photo arrives (requirements §4.9; the upload control comes with M
     expect(letters[0]).toEqual(letter1);
     expect(ot.map((x) => x.version)).toEqual([1]); // the OT card prints no photo
 
-    expect(await saveStudentPhoto(ADMIN, a.studentId, await png("#456"))).toEqual({ ok: true }); // the same photo
+    expect(await saveStudentPhoto(ADMIN, { studentId: a.studentId, institutionId: RLC }, await png("#456"))).toEqual({
+      ok: true,
+    }); // the same photo
     expect((await versions(a.id, "id_card")).length).toBe(2);
   });
 
   it("refuses a file that is not an image, and an unknown student, and writes nothing", async () => {
     const a = await approvedEnrolment();
-    const r = await saveStudentPhoto(ADMIN, a.studentId, Buffer.from("not an image"));
+    const r = await saveStudentPhoto(
+      ADMIN,
+      { studentId: a.studentId, institutionId: RLC },
+      Buffer.from("not an image"),
+    );
     expect(r).toEqual({
       ok: false,
       error: { code: "not_an_image", message: "The photo must be a JPEG, PNG or WebP image." },
     });
     expect(await photoOf(a.studentId)).toBeNull();
     expect((await versions(a.id, "admission_letter")).length).toBe(1);
-    expect(await saveStudentPhoto(ADMIN, crypto.randomUUID(), await png("#456"))).toMatchObject({
+    expect(
+      await saveStudentPhoto(ADMIN, { studentId: crypto.randomUUID(), institutionId: RLC }, await png("#456")),
+    ).toMatchObject({
       ok: false,
       error: { code: "not_found" },
     });
@@ -288,7 +298,7 @@ describe("printing a division's cards (screen 9): document.read in its instituti
     await allocateDivision(COORD, { divisionId: d.id, enrolment: [zed.id, amy.id, max.id] });
     await saveStudentPhoto(
       ADMIN,
-      max.studentId,
+      { studentId: max.studentId, institutionId: RLC },
       await sharp({ create: { width: 30, height: 36, channels: 3, background: "#789" } })
         .png()
         .toBuffer(),

@@ -487,6 +487,9 @@ institutions, and free text (ADR-015).
   prefix on screen 10; separate counters follow from different formats.
 - A changed format or first number affects suggestions only. Numbers already given never change; the officer can still
   type any valid number, and duplicates stay the one hard stop.
+- **Amended 20 Dec 2026** (ADR-048, DR-81, stage 1 PR 6): two institutions never hold one format. Screen 10 refuses the
+  other's and names it, whatever the letter case or the number of digits; the column has no default, and Raiz Global
+  moved to `RZG-{YYYY}-{NNN}`, as drawn. Each counts its own series.
 
 **Alternatives.** A counter column per institution (a second source of truth that drifts from the numbers actually
 issued, and breaks when an officer types a number by hand); refusing identical formats (would block today's data,

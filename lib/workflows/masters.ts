@@ -276,6 +276,9 @@ export async function saveInstitution(
   }
   return withActor(actorId, "unlock", async (tx) => {
     const next = { ...fields, ...paths };
+    for (const o of await otherInstitutions(tx, institutionId))
+      if (sameFormat(fields.admissionNoFormat, o.admissionNoFormat))
+        return fail("format_taken", `${o.name} already numbers with ${o.admissionNoFormat}. Use another format.`);
     if (id) {
       const [before] = await tx.select().from(institution).where(eq(institution.id, id));
       await tx.update(institution).set(next).where(eq(institution.id, id));
@@ -296,20 +299,24 @@ export async function saveInstitution(
   });
 }
 
+/** Every institution row is locked first, in one order, and read again after: two saves at once cannot both pass. */
+async function otherInstitutions(tx: Tx, institutionId: string) {
+  await tx.select({ id: institution.id }).from(institution).orderBy(asc(institution.id)).for("no key update");
+  return tx.select().from(institution).where(ne(institution.id, institutionId));
+}
+
 /**
  * Whether an institution's receipt and credit-note formats clash with each other or with any other institution's
  * (plan M10, decision 4): compared with the counter width ignored, so two institutions never print the same number.
- * Every institution row is locked first, in one order, and read again after: two saves at once cannot both pass.
  */
 async function formatClash(
   tx: Tx,
   institutionId: string,
   mine: { receiptNoFormat: string; creditNoteFormat: string },
 ): Promise<MasterResult | null> {
-  await tx.select({ id: institution.id }).from(institution).orderBy(asc(institution.id)).for("update");
+  const others = await otherInstitutions(tx, institutionId);
   if (sameFormat(mine.receiptNoFormat, mine.creditNoteFormat))
     return fail("same_format", "Receipts and credit notes need different formats.");
-  const others = await tx.select().from(institution).where(ne(institution.id, institutionId));
   for (const o of others)
     for (const theirs of [o.receiptNoFormat, o.creditNoteFormat])
       for (const f of [mine.receiptNoFormat, mine.creditNoteFormat])

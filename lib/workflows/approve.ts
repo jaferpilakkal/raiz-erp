@@ -149,7 +149,7 @@ export async function approveApplication(
       .returning({ id: enrolment.id });
     await refreshDocuments(tx, enrolmentId, "approval"); // letter v1 (requirements §4.7): from approval, never a button
     // a re-registration may have changed the shared person and guardian rows, which earlier years' documents print too
-    if (owner) await refreshDocumentsIn(tx, inScope.student(studentId));
+    if (owner) await refreshDocumentsIn(tx, inScope.student(studentId, a.institutionId));
     const moved = await tx
       .update(application)
       .set({ status: "approved", reviewedBy: actorId, decidedAt: new Date(), version: sql`${application.version} + 1` })

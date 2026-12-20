@@ -76,7 +76,7 @@ export const institution = pgTable(
     logoPath: text("logo_path"),
     letterheadPath: text("letterhead_path"),
     // ADR-019: each institution's own admission-number format and starting number (screen 10)
-    admissionNoFormat: text("admission_no_format").notNull().default("RZ-{YYYY}-{NNN}"),
+    admissionNoFormat: text("admission_no_format").notNull(),
     admissionNoStart: integer("admission_no_start").notNull().default(1),
     /** The colour that stands for it, as its brochures and uniforms have it (ADR-044); a new one starts purple. */
     tone: text("tone", { enum: ["green", "purple"] })

@@ -1,10 +1,10 @@
 import "./setup";
-import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { and, eq, gt, inArray, max, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadAuthUser, visibleInstitutions } from "@/lib/auth/profile";
 import { db } from "@/lib/db/client";
 import { loadFeeStructure, loadTransport } from "@/lib/db/fee-structure";
+import { suggestAdmissionNo } from "@/lib/db/review";
 import {
   academicYear,
   application,
@@ -390,6 +390,57 @@ describe("institutions, programs, grades and years", () => {
     expect(await broken(second)).toBe("institution_one_main");
   });
 
+  it("an admission number format another institution uses is refused with its name; each counts its own (DR-81)", async () => {
+    const [rzg] = await db().select().from(institution).where(eq(institution.id, RZG));
+    const save = (admissionNoFormat: string, id?: string) =>
+      saveInstitution(ADMIN, {
+        id,
+        name: id ? rzg.name : "Third Example",
+        shortCode: id ? rzg.shortCode : "THRD",
+        tradeLicenceNo: rzg.tradeLicenceNo,
+        address: rzg.address,
+        phone: rzg.phone?.replace("+971", ""),
+        admissionNoFormat,
+        admissionNoStart: rzg.admissionNoStart,
+      });
+    const taken = {
+      ok: false,
+      error: {
+        code: "format_taken",
+        message: "Raiz Learning Centre already numbers with RZ-{YYYY}-{NNN}. Use another format.",
+      },
+    };
+    // the width of the counter makes no second series; a new institution is refused as well
+    expect(await save("rz-{YYYY}-{NNNN}", RZG)).toEqual(taken);
+    expect(await save("RZ-{YYYY}-{NNN}")).toEqual(taken);
+    const [after] = await db().select().from(institution).where(eq(institution.id, RZG));
+    expect(after.admissionNoFormat).toBe("RZG-{YYYY}-{NNN}");
+    expect(await save(after.admissionNoFormat, RZG)).toEqual({ ok: true }); // its own is no clash
+    expect(await suggestAdmissionNo(YEAR_RZG, RZG)).toMatch(/^RZG-2027-\d{3}$/);
+    expect(await suggestAdmissionNo(YEAR, RLC)).toMatch(/^RZ-2027-\d{3}$/);
+  });
+
+  it("two institutions saving one admission number format at once: exactly one succeeds (the rows are locked first)", async () => {
+    const both = await db()
+      .select()
+      .from(institution)
+      .where(inArray(institution.id, [RLC, RZG]));
+    const save = (o: (typeof both)[number], admissionNoFormat: string) =>
+      saveInstitution(ADMIN, {
+        id: o.id,
+        name: o.name,
+        shortCode: o.shortCode,
+        tradeLicenceNo: o.tradeLicenceNo,
+        address: o.address,
+        phone: o.phone?.replace("+971", ""),
+        admissionNoFormat,
+        admissionNoStart: o.admissionNoStart,
+      });
+    const results = await Promise.all(both.map((o) => save(o, "QQ-{YYYY}-{NNN}")));
+    expect(results.map((r) => (r.ok ? "ok" : r.error.code)).sort()).toEqual(["format_taken", "ok"]);
+    for (const o of both) expect(await save(o, o.admissionNoFormat)).toEqual({ ok: true }); // back as they were
+  });
+
   it("each save writes change_log rows with the actor and reason 'unlock'", async () => {
     const stamp = Date.now() % 100000;
     const before = await lastLogId();
@@ -397,7 +448,7 @@ describe("institutions, programs, grades and years", () => {
       await saveInstitution(ADMIN, {
         name: "Test School",
         shortCode: "TSCH",
-        admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
+        admissionNoFormat: "TSCH-{YYYY}-{NNN}",
         admissionNoStart: 1,
       }),
     ).toEqual({

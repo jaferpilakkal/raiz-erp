@@ -38,7 +38,11 @@ const fail = (code: string, message: string, fields?: Record<string, string>): S
  * upload control comes with M9's student record (owner decision, 18 Nov 2026), which authorizes before calling this.
  * shortcut: an upload whose transaction then fails leaves an unused file; harmless, sweep it if storage ever matters.
  */
-export async function saveStudentPhoto(actorId: string, studentId: string, bytes: Buffer): Promise<StudentResult> {
+export async function saveStudentPhoto(
+  actorId: string,
+  { studentId, institutionId }: { studentId: string; institutionId: string },
+  bytes: Buffer,
+): Promise<StudentResult> {
   if (!(await db().select({ id: student.id }).from(student).where(eq(student.id, studentId))).length)
     return fail("not_found", "This student is not available to you.");
   const r = await processPhoto(bytes);
@@ -50,7 +54,7 @@ export async function saveStudentPhoto(actorId: string, studentId: string, bytes
   if (error) return fail("photo_not_stored", "We could not store the photo. Please try again.");
   return withActor(actorId, "unlock", async (tx) => {
     await tx.update(student).set({ photoPath: path }).where(eq(student.id, studentId));
-    await refreshDocumentsIn(tx, inScope.student(studentId), "photo");
+    await refreshDocumentsIn(tx, inScope.student(studentId, institutionId), "photo");
     return { ok: true } as const;
   });
 }
@@ -257,7 +261,7 @@ export async function saveStudentSection<S extends RecordSection>(
           .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: row });
       }
     }
-    await refreshDocumentsIn(tx, inScope.student(e.studentId), "change");
+    await refreshDocumentsIn(tx, inScope.student(e.studentId, e.institutionId), "change");
     return { ok: true } as const;
   });
 }

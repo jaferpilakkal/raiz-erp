@@ -203,7 +203,7 @@ export async function startEmployment(
   const [known] = await db().select({ id: staffMember.id }).from(staffMember).where(eq(staffMember.id, staffId));
   if (!known) return NOT_THERE;
   const id = randomUUID();
-  const stored = await storeFiles(`${staffId}/${id}`, filesPart(doc, "employment"));
+  const stored = await storeFiles(id, filesPart(doc, "employment"));
   if (!stored.ok) return stored;
   const saved = await run(
     actorId,

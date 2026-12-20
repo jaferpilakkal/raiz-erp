@@ -99,7 +99,7 @@ export async function writeSalary(
 type Doc<K = StaffFileKind> = Stored & { kind: K };
 /**
  * The chosen files, each document's parts joined into one PDF named from its content, stored before the save opens.
- * `folder`: the person's, or a new one of an attempt that cleans up after itself, so it can only remove its own.
+ * `folder`: the person's, or the employment's while it is being started, so a refused start can only remove its own.
  */
 export async function storeFiles<K extends StaffFileKind | "warning">(
   folder: string,

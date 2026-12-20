@@ -46,7 +46,8 @@ export function FindStaff({ one, today }: { one: { id: string; name: string }; t
                         <LinkPending />
                       </Link>
                     ) : (
-                      p.lastDay && (
+                      p.lastDay &&
+                      p.lastDay < today && (
                         <Link href={`${add}&person=${p.staffId}`} className={buttonVariants({ variant: "secondary" })}>
                           Start an employment here
                           <LinkPending />
@@ -91,6 +92,9 @@ function Person({ p, here, today }: { p: Found; here: string; today: string }) {
           They cannot be added here. Their HR records “Moves to the other institution” on their profile, and they then
           show here to complete.
         </span>
+      )}
+      {p.lastDay && p.lastDay >= today && p.institutionId !== here && (
+        <span className="text-muted-foreground">An employment here can be started once that day is over.</span>
       )}
       {p.lastDay && p.lastDay < today && p.institutionId === here && (
         <span className="text-muted-foreground">Make them active again on their profile.</span>

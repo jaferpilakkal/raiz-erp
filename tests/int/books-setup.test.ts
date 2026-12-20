@@ -242,9 +242,16 @@ describe("the opening balances", () => {
     expect(await save({ "row.0.person": "" })).toBe("invalid"); // a typed name is nobody
     expect(await save({ "row.0.person": await personOf(await testStaff(a.id)) })).toBe("invalid"); // another school's
     expect(await save()).toBe("ok");
-    const s = await booksSetup(d.id);
-    const people = s.opening.flatMap((l) => (l.who ? [[l.key, l.person] as const] : []));
-    expect(new Map(people)).toEqual(new Map([["people_owe", one], ["owe_people", two], ["bills", null]])); // prettier-ignore
+    const named = async () =>
+      new Map((await booksSetup(d.id)).opening.flatMap((l) => (l.who ? [[l.key, l.person] as const] : [])));
+    const first = await named();
+    const outsider = first.get("bills")!; // a name of the books' own, on nobody's record
+    expect(first).toEqual(new Map([["people_owe", one], ["owe_people", two], ["bills", outsider]])); // prettier-ignore
+    // a debt whose name was typed before people were picked keeps it when the list is saved again (Codex on #298)
+    const again = async () =>
+      save({ replaces: (await booksSetup(d.id)).openingId!, "row.1.person": outsider, "row.0.amount": "510" });
+    expect([await again(), await again()]).toEqual(["ok", "ok"]);
+    expect((await named()).get("owe_people")).toBe(outsider);
   });
   it("stays once a day is closed", async () => {
     const c = await school("SETC");

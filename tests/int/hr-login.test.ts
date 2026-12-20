@@ -6,7 +6,7 @@ import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
-import { sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
+import { personToStart, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
 import { bookParty, changeLog, division, hrStart, staffAccess, staffEmployment, staffLeave, staffMember, userProfile } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
 import { joinInput, linkInput, staffFilters, startEmploymentInput } from "@/lib/validators/hr";
@@ -387,17 +387,23 @@ describe("a move to the other institution (H5, B2)", () => {
       });
     const start = async (joinedOn: string) => startEmployment(SUPER, person, await input(joinedOn));
     expect(code(await start(inDays(1)))).toBe("employed");
+    // until the last day is over nothing of the person is shown there, and nothing starts (Codex on #296)
     expect(code(await leaveOn(id, today()))).toBe("ok");
-    expect(code(await start(today()))).toBe("before_leaving");
-    const r = await start(inDays(1));
+    expect(code(await start(inDays(1)))).toBe("employed");
+    expect(await personToStart(person)).toBeNull();
+    expect(code(await takeBackLeaving(SUPER, id))).toBe("ok");
+    expect(code(await leaveOn(id, inDays(-1)))).toBe("ok");
+    expect((await personToStart(person))!.member.staffId).toBe(person);
+    expect(code(await start(inDays(-1)))).toBe("before_leaving");
+    const r = await start(today());
     expect(code(r)).toBe("ok");
+    expect(await personToStart(person)).toBeNull();
     const next = (await staffRecord((r as { id: string }).id))!;
     expect(next).toMatchObject({ member: { staffId: person, institutionId: b.id }, salaries: [{ total: 3600 }] });
     expect(next.files.map((f) => f.kind)).toEqual(["visa"]);
     expect(next.employments.map((e) => e.institutionId)).toEqual([b.id, a.id, a.id]);
     expect(code(await startEmployment(SUPER, crypto.randomUUID(), await input(inDays(1))))).toBe("not_found");
-    // it is not a move: this leaving is taken back only while the dates leave room for it
-    expect(code(await takeBackLeaving(SUPER, id))).toBe("staff_employment_one");
+    expect(code(await takeBackLeaving(SUPER, id))).toBe("over");
   });
 });
 

@@ -71,8 +71,8 @@ export async function paidSince(tx: Tx, employmentId: string, day: string): Prom
 export const firstDay = (month: string) => `${month.slice(0, 7)}-01`;
 
 /** `inClosedMonth`, in words: nobody's salary can be put into a month the accountant has closed (DR-35). */
-export const closedMonth = (day: string) =>
-  fail("month_closed", `${formatMonth(day)} is closed in Accounts, and nobody was paid for it here. Choose a joining date in a later month.`); // prettier-ignore
+export const closedMonth = (month: string) =>
+  fail("month_closed", `${formatMonth(month)} is closed in Accounts, and nobody was paid for it here. Choose a joining date in a later month.`); // prettier-ignore
 
 /** A salary line with its allowances, those of 0 left out. */
 export async function writeSalary(
@@ -98,9 +98,12 @@ export async function writeSalary(
 }
 
 type Doc<K = StaffFileKind> = Stored & { kind: K };
-/** The chosen files, each document's parts joined into one PDF named from its content, stored before the save opens. */
+/**
+ * The chosen files, each document's parts joined into one PDF named from its content, stored before the save opens.
+ * `folder`: the person's, or the employment's while it is being started, so a refused start can only remove its own.
+ */
 export async function storeFiles<K extends StaffFileKind | "warning">(
-  staffId: string,
+  folder: string,
   doc: Partial<Record<K, string[]>>,
   keep: string[] = [],
 ) {
@@ -115,7 +118,7 @@ export async function storeFiles<K extends StaffFileKind | "warning">(
         `${kind === "warning" ? "File" : FILE_LABEL[kind as StaffFileKind]}: choose the file again.`,
       );
     const hash = createHash("sha256").update(pdf).digest("hex").slice(0, 12);
-    docs.push({ kind, tokens, pdf, path: `staff/${staffId}/${kind}-${hash}.pdf` });
+    docs.push({ kind, tokens, pdf, path: `staff/${folder}/${kind}-${hash}.pdf` });
   }
   if (!(await storeDocuments(docs, keep, BUCKET)))
     return fail("document_not_stored", "We could not store the documents. Please try again.");
@@ -163,7 +166,8 @@ export async function addStaff(
     actorId,
     "add_staff",
     async (tx) => {
-      if (await inClosedMonth(tx, institutionId, joinedOn)) return closedMonth(joinedOn);
+      const closed = await inClosedMonth(tx, institutionId, joinedOn);
+      if (closed) return closedMonth(closed);
       await tx.insert(staffMember).values({ id: staffId, ...person, photoPath: image?.path });
       await tx.insert(staffEmployment).values({ id, staffId, ...job });
       await writeSalary(tx, { id, institutionId }, joinedOn, {
@@ -235,7 +239,8 @@ async function saveJob(
   if (joinedOn !== m.joinedOn) {
     if (await paidSince(tx, m.id, joinedOn < m.joinedOn ? joinedOn : m.joinedOn))
       return fail("salary_finalized", "This joining date cannot be taken: a month with this person is finalized.");
-    if (await inClosedMonth(tx, m.institutionId, joinedOn)) return closedMonth(joinedOn);
+    const closed = await inClosedMonth(tx, m.institutionId, joinedOn);
+    if (closed) return closedMonth(closed);
   }
   await tx.update(staffEmployment).set(columns).where(eq(staffEmployment.id, m.id));
   // joined earlier than was written: the first salary starts with the person

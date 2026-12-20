@@ -14,7 +14,7 @@ import { addStaffAction, startEmploymentAction } from "@/lib/actions/hr";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
 import { hrScope } from "@/lib/db/hr/scope";
-import { employmentsOf, filesIn, hrLists, staffRecord } from "@/lib/db/hr/staff";
+import { filesIn, hrLists, personToStart } from "@/lib/db/hr/staff";
 import { FILES_OF } from "@/lib/hr/labels";
 
 const GRID = "grid gap-4 sm:grid-cols-2";
@@ -30,7 +30,7 @@ export default async function AddStaffPage({
   const scope = await hrScope(user, typeof sp.institution === "string" ? sp.institution : undefined, ["hr.manage"]);
   if (!scope) notFound();
   const { all, one } = scope;
-  const known = sp.person === undefined ? null : await personToStart(sp.person);
+  const known = z.uuid().safeParse(sp.person).success ? await personToStart(sp.person as string) : null;
   if (sp.person !== undefined && !known) notFound();
   if (!known && sp.new === undefined)
     return (
@@ -111,11 +111,4 @@ export default async function AddStaffPage({
       </ActionForm>
     </Page>
   );
-}
-
-/** Somebody whose last employment has ended, or has its last day, with what is their own; null for anybody else. */
-async function personToStart(person: string | string[]) {
-  if (!z.uuid().safeParse(person).success) return null;
-  const [latest] = await employmentsOf(person as string);
-  return latest?.lastDay ? staffRecord(latest.id) : null;
 }

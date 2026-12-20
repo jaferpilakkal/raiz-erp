@@ -548,8 +548,8 @@ test.describe("on a phone", () => {
   test("Add fits the width, its forms in a picker", async ({ page }) => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/add");
-    await page.locator("select[name=form]").selectOption({ label: "Transfer" });
-    await expect(page.getByRole("heading", { name: "Transfer", level: 2 })).toBeVisible();
+    await page.locator("select[name=form]").selectOption({ label: "Transfer between accounts" });
+    await expect(page.getByRole("heading", { name: "Transfer between accounts", level: 2 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });

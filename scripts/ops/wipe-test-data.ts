@@ -54,6 +54,7 @@ import {
   staffWarning,
   student,
   termEntry,
+  vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { checkTarget } from "./create-staff";
@@ -141,6 +142,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["receipt_flag", "receipt_flag_guard"],
     ["book_line", "book_line_no_change"],
     ["book_entry_check", "book_entry_check_no_change"],
+    ["vat_settled_month", "vat_month_guard"],
     ["book_entry", "book_entry_no_change"],
     ["book_item", "book_item_guard"],
     ["bank_match_line", "bank_match_line_guard"],
@@ -179,6 +181,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     bankMatch,
     bookLine,
     bookEntryCheck,
+    vatSettledMonth,
     bookEntry,
     bookItem,
     bookParty,

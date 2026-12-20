@@ -135,7 +135,7 @@ async function reportList(report: ReportName, of: Started[], q: Query, today: st
     filters,
     chosen,
     columns: ["AED", ...columns],
-    rows: rows.map((r) => [r.label, ...r.fils.map((f) => (f === null ? "" : w.fils(f)))]),
+    rows: rows.map((r) => [r.label, ...(r.text ?? r.fils.map((f) => (f === null ? "" : w.fils(f))))]),
   };
 }
 

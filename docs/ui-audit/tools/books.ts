@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../../../lib/db/client";
 import { institution } from "../../../lib/db/schema";
 import { withActor } from "../../../lib/db/with-actor";
-import { SUPER, testBooks } from "../../../tests/int/books";
+import { closeMonthOf, SUPER, testBooks } from "../../../tests/int/books";
 import { DAY, fictionalMonth } from "../../../tests/int/fictional-month";
 import { authUserFor } from "../../../tests/int/users";
 import { on, open, run, shoot, start, type Shot } from "./shoot";
@@ -25,10 +25,20 @@ const bill = (pick: Record<string, string>, type: Record<string, string>): Shot[
   };
 };
 
+/** Ticks September on a VAT form and types what the return says. */
+const settled = (money: string, label: string, amount: string): Shot[2] => {
+  return async (page) => {
+    await page.getByRole("group", { name: "Months it settles" }).getByRole("checkbox").first().check();
+    await bill({ [money]: "Example Bank" }, { [label]: amount })!(page);
+  };
+};
+
 async function main() {
   on(DAY);
   const [school, other] = [await testBooks("FMS", null), await testBooks("FMO", null)];
   await fictionalMonth(authUserFor(SUPER, "super_admin"), school.id, other.id);
+  // September is closed, for its VAT: the drawing's dashboard still has it open
+  await closeMonthOf(school, "2027-09");
   // the drawing's two institutions, by name; the seed's step aside
   await withActor(SUPER, "pictures", async (tx) => {
     await tx.update(institution).set({ name: "Seed A" }).where(eq(institution.id, RLC));
@@ -54,10 +64,14 @@ async function main() {
     ["a2-from-supplier", add("from_supplier"), bill({ "Expense category it comes off": "Utilities - Printer" }, { Supplier: "Example Office Supplies", "Amount before VAT (AED)": "200.00" })], // prettier-ignore
     ["a2-other-institution", add("paid_for_other")],
     ["a2-transfer", add("transfer")],
+    ["a2-vat-paid", add("vat_paid"), settled("Paid from", "Amount paid", "8,300.00")],
+    ["a2-vat-refunded", add("vat_refunded"), settled("Received into", "Amount received", "100.00")],
+    ["a2-vat-none", `/accounts/add?${there}&form=vat_paid`],
     ["a2-adjustment", add("adjustment")],
     ["a3-entries", `/accounts/entries?${at}`],
     ["a6-owed", `/accounts/owed?${at}`],
     ["a9-reports", `/accounts/reports?${at}`],
+    ["a9-vat", `/accounts/reports?${at}&report=vat-summary`],
     ["a10-setup", `/accounts/setup?${at}`],
     ["a10-income-open", `/accounts/setup?${at}`, open("Income categories")],
     ["a10-opening-open", `/accounts/setup?${there}`, open("Go-live")],

@@ -14,6 +14,7 @@ import {
   monthClose,
   payment,
   refund,
+  vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
@@ -87,7 +88,7 @@ describe("the accounts list", () => {
       .leftJoin(bookAccount, and(eq(bookAccount.institutionId, institution.id), eq(bookAccount.key, "cash")))
       .where(isNull(bookAccount.id));
     expect(without).toEqual([]);
-    expect(Object.keys(a.account)).toHaveLength(25);
+    expect(Object.keys(a.account)).toHaveLength(26);
   });
   it("what an account is never changes, its name may", async () => {
     const set = (v: Partial<typeof bookAccount.$inferInsert>) =>
@@ -202,6 +203,43 @@ describe("the day an entry may be dated", () => {
       );
     expect(await close(a.id, "2027-10-15")).toContain("month_close_first_day");
     expect(await close(none.id, "2027-10-01")).toBe("books_not_started");
+  });
+});
+
+describe("a month a VAT payment settled", () => {
+  it("is closed, stays with its one entry, and is freed only by that entry's reversal", async () => {
+    const month = "2027-09-01";
+    await withActor(SUPER, "test", (tx) =>
+      tx.insert(monthClose).values({ institutionId: b.id, month, closedBy: SUPER }).onConflictDoNothing(),
+    );
+    const vat = (kind: "vat_paid" | "vat_refunded" | "transfer" | "reversal", over = {}) =>
+      post(b, "2027-10-02", [line(b.account.vat_difference!, 100), line(b.account.cash!, -100)], { kind, ...over });
+    const settle = (of: string, entryId: string) =>
+      refused(
+        withActor(SUPER, "test", (tx) =>
+          tx.insert(vatSettledMonth).values({ institutionId: b.id, month: of, entryId }),
+        ),
+      );
+    const [paid, again, other] = [await vat("vat_paid"), await vat("vat_refunded"), await vat("transfer")];
+    expect(await settle(month, other)).toBe("vat_month_fixed");
+    expect(await settle("2027-10-01", paid)).toContain("vat_settled_month_closed_fk");
+    expect(await settle(month, paid)).toBe("");
+    expect(await settle(month, again)).toContain("vat_settled_month_once");
+
+    const set = (v: Partial<typeof vatSettledMonth.$inferInsert>) =>
+      refused(
+        withActor(SUPER, "test", (tx) => tx.update(vatSettledMonth).set(v).where(eq(vatSettledMonth.entryId, paid))),
+      );
+    expect(await set({ entryId: again })).toBe("vat_month_fixed");
+    expect(await set({ freedBy: again })).toBe("vat_month_fixed");
+    const undo = await vat("reversal", { reversesId: paid });
+    expect(await set({ freedBy: undo })).toBe("");
+    expect(await set({ freedBy: null })).toBe("vat_month_fixed");
+    const remove = withActor(SUPER, "test", (tx) =>
+      tx.delete(vatSettledMonth).where(eq(vatSettledMonth.entryId, paid)),
+    );
+    expect(await refused(remove)).toBe("vat_month_fixed");
+    expect(await settle(month, again)).toBe("");
   });
 });
 

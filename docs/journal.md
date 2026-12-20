@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 14: paying VAT and getting it back, branch `claude/s1-vat-settlement` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 14 (tasks 14.1 to 14.4; lines D5, E5 to E7, and E2, E3 where the payment shows).
+- **Branch**: `claude/s1-vat-settlement`, from `claude/s1-vat-figures`.
+- **Built**: migration `s1_vat_settlement`. Add has its fifth group, **VAT**: Pay VAT to the government, and Receive a VAT refund. The closed
+  months not settled yet are ticked one by one; Raiz shows what the books say for them, and the amount is typed as on the return. The months
+  settle whole: their VAT owed and to reclaim go to zero, the money moves by the amount typed, and the gap goes to **VAT difference** in the
+  same entry. Reversing it gives the months back. The dashboard says what is not settled yet, with Pay VAT; with VAT, a payment is an expense
+  and a refund an income; without VAT only the difference is left. The VAT summary leaves these entries' own lines out and has a Settled row
+  that says which month was settled when.
+- **Decided** (technical): the VAT the books opened with counts in their first month. A return of exactly nothing is not an entry: its
+  months are ticked with the next return.
+- **Data**: each institution's accounts get the category VAT difference.
+- **Tests**: typed above, below and equal (`rules.test.ts`), one month, a quarter and four months, an open and a settled month refused
+  (`books-add.test.ts`), the reversal (`books-entries.test.ts`), the database's own refusals (`books-schema.test.ts`), the payment and the
+  refund with VAT and without (`reports.test.ts`, `books-reports.test.ts`), the screens (`accounts.spec.ts`).
+- **Also**: GitHub's jobs reserve the local Supabase ports (44320 to 44329) before they start it: twice on 20 Dec a run stopped before its
+  tests because Linux had lent one of them to another program (runs 50655193313, 50662544834).
+- **PR**: [#302](https://github.com/jaferpilakkal/raiz-erp/pull/302). **Review**: Codex, round 1 on `54bb252`: only the notice that the
+  owner reads a change under `.github/` (the ports above). The owner read what it does and approved it in chat (20 Dec 2026): "Yes, keep
+  it".
+  Round 2 on `af42a1b`: clean. `main` merged in again (PR 299, the portal menu's drawing). Round 3 on `e895c65`, P2: a VAT payment whose
+  money is an open cash difference showed as 0.00 in Entries, its export and its reversal. Fixed: the amount is everything but the VAT
+  lines. Found beside it: Profit and loss counted the cash difference as VAT in the same case, so VAT paid came to 0 there. Fixed too; a
+  test for each (`books-entries.test.ts`, `books-reports.test.ts`).
+
 ### The portal menu's drawing, branch `claude/portal-menu-wireframe` (20 Dec)
 - **Asked**: the owner, 20 Dec 2026, in the app: after sign-in a menu where each entry is a portal, each login seeing the portals
   of its roles, My page as one of them, "so that we can avoid the clutter"; a super admin then sees each dashboard in its own
@@ -61,6 +86,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: nothing changes; the figures are read differently.
 - **Tests**: 1,050.00 ↔ 1,000.00 + 50.00 and totals that do not divide (`rules.test.ts`), the drawing's figures both ways (`reports.test.ts`,
   `dashboard.test.ts`, `books-reports.test.ts`), the tick and its reversal (`books-entries.test.ts`), the form from the total (`accounts.spec.ts`).
+- **PR**: [#300](https://github.com/jaferpilakkal/raiz-erp/pull/300). **Review**: Codex, one round on `cc06045`: none.
+- **Merged** as `ed137b1` (20 Dec); `check`, `e2e` green on `cc06045`. **After merge**: no migration, smoke test green after it. Live
+  check at 1440: the Accounts dashboard, Entries, Reports and the dashboard open without an error on the new version. The books are not
+  started on the site, so the figures with VAT were seen only in the tests and their pictures.
 
 ### Stage 1, PR 12: the Add menu, branch `claude/s1-add-menu` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 12 (tasks 12.1 to 12.7; lines D1 to D8; DR-18, 33, 64, 80; gaps 9 and 10).

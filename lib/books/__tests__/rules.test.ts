@@ -267,6 +267,22 @@ const FORMS: [string, Line[] | null, [string, number][]][] = [
   ],
 ];
 
+describe("VAT settled with the government (E7)", () => {
+  // September with what the books opened with, and October: the books say 8,289.00 and 3,741.00
+  const sep = { owed: 891000, reclaim: 62100 };
+  const oct = { owed: 382500, reclaim: 8400 };
+  it.each<[string, { owed: number; reclaim: number }[], number, [string, number][]]>([
+    ["as the books say, with no difference", [sep], 828900, [["vat_owed", 8910], ["vat_reclaim", -621], ["bank", -8289]]], // prettier-ignore
+    ["more than the books say, an expense", [sep], 830000, [["vat_owed", 8910], ["vat_difference", 11], ["vat_reclaim", -621], ["bank", -8300]]], // prettier-ignore
+    ["less than the books say, the other way round", [sep, oct], 1200000, [["vat_owed", 12735], ["vat_difference", -30], ["vat_reclaim", -705], ["bank", -12000]]], // prettier-ignore
+    ["a refund lower than the books say", [{ owed: 5000, reclaim: 10000 }], -4800, [["vat_owed", 50], ["vat_difference", 2], ["vat_reclaim", -100], ["bank", 48]]], // prettier-ignore
+  ])("%s", (_, months, paid, expected) => {
+    const lines = rule.settleVat(months, paid, BANK);
+    expect(read(lines)).toEqual(expected);
+    expect(lines.reduce((sum, l) => sum + l.fils, 0)).toBe(0);
+  });
+});
+
 describe("posting rules, with the wireframe's figures", () => {
   it.each(FORMS)("%s", (_, lines, expected) => {
     expect(read(lines)).toEqual(expected);

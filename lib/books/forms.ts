@@ -1,6 +1,18 @@
 // The forms behind Add (A2): what each asks, in the drawing's order, and the lines it posts. The screen shows the two
 // sides of the same lines the server posts, so what is shown is what is saved.
-import { expense, income, move, opposite, payOff, type AccountKey, type Bill, type Line, type Place } from "./rules";
+import { formatMonth } from "@/lib/format";
+import {
+  expense,
+  income,
+  move,
+  opposite,
+  payOff,
+  settleVat,
+  type AccountKey,
+  type Bill,
+  type Line,
+  type Place,
+} from "./rules";
 
 export type Ask =
   | "date"
@@ -16,6 +28,7 @@ export type Ask =
   | "amount"
   | "figures"
   | "extras"
+  | "months"
   | "photo"
   | "note"
   | "money"
@@ -27,12 +40,14 @@ export type Form = {
   /** What happened, wherever its entries are listed (remaining-portals §2.5). */
   entry: string;
   hint: string;
-  group: "income" | "expenses" | "other";
+  group: "income" | "expenses" | "other" | "vat";
   /** Whether money comes in or goes out; not set where none moves now. */
   moves?: "in" | "out";
   fields: Field[];
   /** Shown under the fields. */
   note?: string;
+  /** It settles months of VAT (`Answers.months`): what the difference of their VAT owed and VAT to reclaim is called. */
+  settles?: string;
   /** The open items it pays off: of which account, what their total is called, whether each is ticked, and the words when there are none. */
   pays?: { key: AccountKey; total: string; ticks?: true; none: string };
 };
@@ -230,6 +245,40 @@ const forms = {
     ],
     note: "Raiz writes the other half in their books: the category and the VAT, against what they now owe this school. Their accountant sees it on their dashboard, to check. Refused if that month is closed in their books.",
   },
+  vat_paid: {
+    label: "Pay VAT to the government",
+    entry: "VAT paid",
+    hint: "The return says the school owes VAT",
+    group: "vat",
+    moves: "out",
+    fields: [
+      ask("months", "Months it settles"),
+      ask("amount", "Amount paid"),
+      paidFrom,
+      date,
+      maybe("photo", "Return or payment receipt"),
+      note,
+    ],
+    note: "After the return is filed outside Raiz. The ticked months are settled whole, whatever amount is typed: the gap between the books and the return is the VAT difference.",
+    settles: "The books say to pay",
+  },
+  vat_refunded: {
+    label: "Receive a VAT refund",
+    entry: "VAT refund received",
+    hint: "The return says VAT comes back to the school",
+    group: "vat",
+    moves: "in",
+    fields: [
+      ask("months", "Months it settles"),
+      ask("amount", "Amount received"),
+      receivedInto,
+      date,
+      maybe("photo", "Return or bank advice"),
+      note,
+    ],
+    note: "After the return is filed outside Raiz. The ticked months are settled whole, whatever amount is typed: the gap between the books and the return is the VAT difference.",
+    settles: "The books say to receive",
+  },
 } satisfies Record<string, Form>;
 export type FormKind = keyof typeof forms;
 export const FORMS: Record<FormKind, Form> = forms;
@@ -239,6 +288,7 @@ export const FORM_GROUPS: [Form["group"], string, string][] = [
   ["income", "Income", "Record money earned by the school"],
   ["expenses", "Expenses", "Record school costs and purchases"],
   ["other", "Other transactions", "Record transfers, deposits, and money lent and paid back"],
+  ["vat", "VAT", "Settle VAT with the government, after the return is filed"],
 ];
 
 export type Option = { value: string; label: string };
@@ -261,6 +311,8 @@ export type OpenItem = {
   /** The money of a payment or refund. */
   receipt?: boolean;
 };
+/** What a closed month put in VAT owed and VAT to reclaim: VAT collected and VAT paid on bills, both above zero. */
+export type VatMonth = { month: string; owed: number; reclaim: number };
 /** What the books offer a form now. Open items are the oldest first. */
 export type Choices = {
   names: Partial<Record<AccountKey, string>>;
@@ -273,6 +325,8 @@ export type Choices = {
   open: OpenItem[];
   /** The other institution, once it keeps books too. */
   other: { id: string; name: string; categories: Option[] } | null;
+  /** The closed months whose VAT is not settled yet, and the first month still open. */
+  vat: { months: VatMonth[]; open: string };
 };
 /** Under To: the money waits in To check until it is known where it went. */
 export const TO_CHECK = "to_check";
@@ -287,6 +341,7 @@ export type Answers = {
   person?: string;
   party?: string;
   items?: string[];
+  months?: string[];
   fils?: number;
   bill?: Bill;
   money?: string;
@@ -338,9 +393,16 @@ export function whoOf(kind: FormKind, a: Answers, c: Choices): string | undefine
   return personOf(kind, a, c)?.name || party || a.who || undefined;
 }
 
-/** What an entry is about: as typed, else what it pays off, else its note or the name of what happened. */
-export const whatOf = (kind: FormKind, a: Answers, c: Choices): string =>
-  a.what || [...new Set(openOf(kind, a, c).map((o) => o.what))].join(", ").slice(0, 160) || a.note || FORMS[kind].entry;
+/** The months a settlement takes: the ticked ones that are still offered, the oldest first. */
+export const monthsOf = (a: Answers, c: Choices): VatMonth[] => c.vat.months.filter((m) => a.months?.includes(m.month));
+
+/** What an entry is about: as typed, else what it pays off or settles, else its note or the name of what happened. */
+export const whatOf = (kind: FormKind, a: Answers, c: Choices): string => {
+  const of = FORMS[kind].settles
+    ? monthsOf(a, c).map((m) => formatMonth(m.month))
+    : [...new Set(openOf(kind, a, c).map((o) => o.what))];
+  return a.what || of.join(", ").slice(0, 160) || a.note || FORMS[kind].entry;
+};
 
 /** Whether the note has to say what nothing else on the form does: what to check, what income under Others was for. */
 export const needsNote = (kind: FormKind, a: Answers, c: Choices): boolean =>
@@ -390,6 +452,12 @@ export function formLines(kind: FormKind, a: Answers, c: Choices, partyId?: stri
   }
   if (!fils || !money) return null;
   switch (kind) {
+    case "vat_paid":
+    case "vat_refunded": {
+      const months = monthsOf(a, c);
+      if (!months.length || months.length < (a.months?.length ?? 0)) return null;
+      return settleVat(months, kind === "vat_paid" ? fils : -fils, money);
+    }
     case "to_person":
       return move(money, opens("people_owe"), fils);
     case "deposit_paid":

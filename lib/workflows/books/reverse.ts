@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { mayReverse } from "@/lib/books/kinds";
 import { opposite } from "@/lib/books/rules";
-import { bookEntry } from "@/lib/db/schema";
+import { bookEntry, vatSettledMonth } from "@/lib/db/schema";
 import type { ReverseInput } from "@/lib/validators/books";
 import { linesOf, postEntry } from "./post";
 import { done, fail, run, type BooksResult } from "./run";
@@ -56,6 +56,8 @@ export async function reverseEntry(
           },
           opposite(await linesOf(tx, e.id)),
         );
+      // the months a VAT payment or refund settled can be settled again
+      await tx.update(vatSettledMonth).set({ freedBy: first }).where(eq(vatSettledMonth.entryId, entry.id));
       return done;
     },
     {

@@ -69,6 +69,9 @@ export default async function AccountsDashboardPage({
   const at = (screen: string) =>
     `/accounts/${screen}${together ? "" : `?${new URLSearchParams({ institution: one.id })}`}`;
   const month = formatMonth(today().slice(0, 7)).split(" ")[0];
+  // what the next return should come to: paid to the government, or coming back from it
+  const net = d.vat.owed - d.vat.reclaim;
+  const settling = net < 0 ? ({ form: "vat_refunded", label: "Receive a VAT refund" } as const) : ({ form: "vat_paid", label: "Pay VAT" } as const); // prettier-ignore
   const result = (label: string, testId: string, r: Result, note?: ReactNode) => (
     <Figure label={label} value={<Money value={r.left} fils />} testId={testId}>
       <dl className={PAIRS}>
@@ -211,6 +214,38 @@ export default async function AccountsDashboardPage({
                   },
                   { key: "amount", header: "Amount", type: "fils", cell: (w) => w.fils },
                 ]}
+              />
+            </Section>
+            <Section
+              title="VAT not settled yet"
+              actions={
+                !together && (
+                  <Link
+                    href={`/accounts/add?${new URLSearchParams({ institution: one.id, form: settling.form })}`}
+                    className={buttonVariants({ variant: "link" })}
+                  >
+                    {settling.label}
+                  </Link>
+                )
+              }
+            >
+              <Table
+                label="VAT not settled yet"
+                testId="vat-not-settled"
+                rows={[
+                  { label: "VAT owed", fils: d.vat.owed },
+                  { label: "VAT to reclaim", fils: d.vat.reclaim },
+                ]}
+                rowId={(r) => r.label}
+                empty={null}
+                columns={[
+                  { key: "kind", header: "Kind", cell: (r) => r.label },
+                  { key: "amount", header: "Amount", type: "fils", cell: (r) => r.fils },
+                ]}
+                totals={{
+                  kind: net < 0 ? "To receive when filed" : "To pay when filed",
+                  amount: <Money value={Math.abs(net)} bare fils />,
+                }}
               />
             </Section>
           </div>

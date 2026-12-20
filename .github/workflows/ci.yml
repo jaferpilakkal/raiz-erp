@@ -55,6 +55,7 @@ jobs:
       - name: Start local Supabase and run integration tests
         if: steps.scope.outputs.docs != 'true'
         run: |
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=44320-44329 # else Linux may lend one of Supabase's ports to another program
           pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit
           pnpm test:int
       - run: pnpm build
@@ -85,6 +86,7 @@ jobs:
       - name: Start local Supabase and export its keys
         if: env.DOCS != 'true'
         run: |
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=44320-44329 # else Linux may lend one of Supabase's ports to another program
           pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector # mailpit stays: the staff invite sends a mail
           pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
           . /tmp/sb.env

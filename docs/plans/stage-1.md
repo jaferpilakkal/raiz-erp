@@ -444,14 +444,14 @@ No migration. **Test data:** nothing changes; the figures are read differently.
 ### PR 14 · Paying VAT and getting it back (`claude/s1-vat-settlement`)
 Migration `s1_vat_settlement` (decision 9). **Test data:** each institution's accounts get the category VAT difference.
 
-- [ ] **14.1 The two forms** (D5, E5, E6). Closed months not settled yet, ticked one by one; the amount typed as on the return; the ticked
+- [x] **14.1 The two forms** (D5, E5, E6). Closed months not settled yet, ticked one by one; the amount typed as on the return; the ticked
   months settle whole. Files: `lib/books/forms.ts`, `lib/books/rules.ts`, `lib/workflows/books/entries.ts`,
   `lib/db/books/add.ts`, `lib/validators/books.ts`, `lib/db/schema/books.ts`. Test: `tests/int/books-add.test.ts`, one month, a quarter and four
   months; an open month and a settled one refused.
-- [ ] **14.2 The gap settles itself** (E7). One entry, with VAT difference as an expense or an income. Files: `lib/books/rules.ts`. Test:
+- [x] **14.2 The gap settles itself** (E7). One entry, with VAT difference as an expense or an income. Files: `lib/books/rules.ts`. Test:
   `lib/books/__tests__/rules.test.ts`, typed above, below and equal; the books balance; nothing is left owed for those months.
-- [ ] **14.3 Reversing gives the months back** (E5, E6). Files: `lib/workflows/books/reverse.ts`. Test: `tests/int/books-entries.test.ts`.
-- [ ] **14.4 Where it shows** (E2, E3, E5). With VAT, a payment is the expense "VAT paid to the government" and a refund the income "VAT
+- [x] **14.3 Reversing gives the months back** (E5, E6). Files: `lib/workflows/books/reverse.ts`. Test: `tests/int/books-entries.test.ts`.
+- [x] **14.4 Where it shows** (E2, E3, E5). With VAT, a payment is the expense "VAT paid to the government" and a refund the income "VAT
   refund", on the dashboard and the profit and loss; without VAT only "VAT difference" is left. "VAT not settled yet" with Pay VAT on the
   dashboard; the VAT summary leaves the settlements' own lines out and has the Settled row; the
   opening VAT counts in the first month. Files: `lib/db/books/dashboard.ts`, `lib/db/books/reports.ts`,

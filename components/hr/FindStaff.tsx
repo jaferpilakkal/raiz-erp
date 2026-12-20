@@ -84,7 +84,7 @@ function Person({ p, here, today }: { p: Found; here: string; today: string }) {
       <span>
         <span className="font-semibold">{p.name}</span>
         {p.emiratesId && ` · ${p.emiratesId}`}
-        {` · ${left || `employed by ${p.institutionName}`}`}
+        {` · ${left || (p.joinedOn > today ? `starts at ${p.institutionName} on ${formatDate(p.joinedOn)}` : `employed by ${p.institutionName}`)}`}
       </span>
       {!p.lastDay && p.institutionId !== here && (
         <span className="text-muted-foreground">

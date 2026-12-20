@@ -139,11 +139,12 @@ describe("who may", () => {
 
 describe("a person or supplier an entry names", () => {
   it("is never deleted and keeps its kind and institution; its name may be put right (DR-36)", async () => {
+    const own = await school("SETP");
     const [{ id }] = await withActor(
       SUPER,
       "test",
       (tx) =>
-      tx.insert(bookParty).values({ institutionId: a.id, kind: "outside", name: "Exampel Printers" }).returning({ id: bookParty.id }), // prettier-ignore
+      tx.insert(bookParty).values({ institutionId: own.id, kind: "outside", name: "Exampel Printers" }).returning({ id: bookParty.id }), // prettier-ignore
     );
     const write = (fn: (tx: Tx) => Promise<unknown>) =>
       withActor(SUPER, "test", fn).then(
@@ -153,7 +154,7 @@ describe("a person or supplier an entry names", () => {
     const set = (v: Partial<typeof bookParty.$inferInsert>) =>
       write((tx) => tx.update(bookParty).set(v).where(eq(bookParty.id, id)));
     expect(await set({ kind: "director" })).toBe("books_party_fixed");
-    expect(await set({ institutionId: b.id })).toBe("books_party_fixed");
+    expect(await set({ institutionId: a.id })).toBe("books_party_fixed");
     expect(await write((tx) => tx.delete(bookParty).where(eq(bookParty.id, id)))).toBe("books_party_fixed");
     expect(await set({ name: "Example Printers" })).toBe("saved");
     expect(await set({ isActive: false })).toBe("saved");

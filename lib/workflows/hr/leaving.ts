@@ -175,6 +175,8 @@ async function nextEmployment(tx: Tx, staffId: string, job: NewJob): Promise<Ref
   if (!person || !last) return NOT_THERE;
   if (!last.lastDay)
     return fail("employed", `${last.institutionName} employs ${person.fullName} since ${formatDate(last.joinedOn)}. One person has one employer at a time.`); // prettier-ignore
+  if (last.lastDay >= today())
+    return fail("employed", `${last.institutionName} employs ${person.fullName} until ${formatDate(last.lastDay)}. A new employment can be started once that day is over.`); // prettier-ignore
   if (job.joinedOn <= last.lastDay)
     return fail("before_leaving", `The new joining date comes after ${formatDate(last.lastDay)}, their last working day at ${last.institutionName}.`); // prettier-ignore
   if (await inClosedMonth(tx, job.institutionId, job.joinedOn)) return closedMonth(job.joinedOn);

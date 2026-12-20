@@ -313,3 +313,12 @@ export async function staffRecord(id: string) {
   ]);
   return { ...row, lists, salaries, files, employments };
 }
+
+/**
+ * Somebody neither institution employs any more, with what is their own, for a new employment (H4). Null for anybody
+ * else: until the last working day is over, only the HR that employs them reads their details, documents and bank.
+ */
+export async function personToStart(staffId: string) {
+  const [latest] = await employmentsOf(staffId);
+  return latest?.lastDay && latest.lastDay < today() ? staffRecord(latest.id) : null;
+}

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -27,7 +27,7 @@ import { institutionsFor, may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { openingYears } from "@/lib/db/years";
 import { db } from "@/lib/db/client";
-import { nextNumber } from "@/lib/db/numbers";
+import { nextNumber, seriesYear } from "@/lib/db/numbers";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import { institution, numberCounter, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
@@ -48,7 +48,7 @@ const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
 // F7's rules for the receipt and credit-note formats, behind one `?` (the same words in the section and its form)
 const NoYear = "No current academic year";
 const lastMonth = (y: FeeYear, term: 1 | 2) => monthName(bitsOf(y.termMonths[term - 1]).at(-1)!, y.startDate);
-const NumberHelp = ({ terms }: { terms?: FeeYear }) => (
+const NumberHelp = ({ terms, year }: { terms?: FeeYear | null; year: { label: string } | null }) => (
   <ul className="list-disc space-y-1 ml-4">
     {terms && (
       <li>
@@ -57,9 +57,11 @@ const NumberHelp = ({ terms }: { terms?: FeeYear }) => (
       </li>
     )}
     <li>
-      The year is required: {"{YYYY}"} or {"{YY}"}, the academic year.
+      The year is required: {"{YYYY}"} or {"{YY}"}, the academic year the money is received in, whichever year it is
+      for.
     </li>
     <li>The counter, like {"{NNNN}"}, restarts each academic year and is never reused.</li>
+    {year && <li>The first number is that of {year.label}. A new year starts at 1.</li>}
     <li>A changed format applies to the next number only; issued numbers never change.</li>
   </ul>
 );
@@ -109,23 +111,25 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
       .orderBy(asc(program.name)),
   ]);
   const sel = id === "new" && shared ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
-  const [year] = sel ? await openingYears([sel.id], today()) : [];
+  const day = today();
+  const [year] = sel ? await openingYears([sel.id], day) : [];
+  const money = sel ? await seriesYear(db(), sel.id, day) : null; // the year today's receipts and credit notes count in
   const [logoUrl, letterheadUrl, nextNo, nextReceipt, nextCredit, counters] = await Promise.all([
     signedUrl("institution-assets", sel?.logoPath ?? null),
     signedUrl("institution-assets", sel?.letterheadPath ?? null),
     sel && year ? suggestAdmissionNo(year.id, sel.id) : null,
-    sel && year ? nextNumber(sel.id, "receipt", year.id, today()) : null,
-    sel && year ? nextNumber(sel.id, "credit_note", year.id, today()) : null,
-    sel && year
+    money && nextNumber(money, "receipt", day),
+    money && nextNumber(money, "credit_note", day),
+    money
       ? db()
           .select({ kind: numberCounter.kind, last: numberCounter.last })
           .from(numberCounter)
-          .where(and(eq(numberCounter.institutionId, sel.id), eq(numberCounter.academicYearId, year.id)))
+          .where(eq(numberCounter.academicYearId, money.id))
       : [],
   ]);
   // the live preview of a changed format (NumberSetting) needs the year's start, today's term and the counters used
-  const yearStart = year ? Number(year.startDate.slice(0, 4)) : null;
-  const term = year ? termOf(today(), year) : 1;
+  const startOf = (y: { startDate: string } | null | undefined) => (y ? Number(y.startDate.slice(0, 4)) : null);
+  const term = money ? termOf(day, money) : 1;
   const floorOf = (kind: "receipt" | "credit_note") => (counters.find((c) => c.kind === kind)?.last ?? 0) + 1;
 
   return (
@@ -224,7 +228,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   formatDefault={sel?.admissionNoFormat ?? ""}
                   startName="admissionNoStart"
                   startDefault={sel?.admissionNoStart ?? 1}
-                  yearStart={sel ? yearStart : null}
+                  yearStart={startOf(year)}
                   term={1}
                   floor={1}
                   next={nextNo}
@@ -268,11 +272,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                       value: (
                         <NumberExample
                           label="receipt number format"
-                          next={(year ? nextReceipt : NoYear) ?? "No numbers left in this format: set a longer one."}
+                          next={(money ? nextReceipt : NoYear) ?? "No numbers left in this format: set a longer one."}
                           template={sel.receiptNoFormat}
-                          first={sel.receiptNoStart}
+                          first={money?.receiptStart ?? 1}
                         >
-                          <NumberHelp terms={year} />
+                          <NumberHelp terms={money} year={money} />
                         </NumberExample>
                       ),
                     },
@@ -281,11 +285,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                       value: (
                         <NumberExample
                           label="credit note format"
-                          next={(year ? nextCredit : NoYear) ?? "No numbers left in this format: set a longer one."}
+                          next={(money ? nextCredit : NoYear) ?? "No numbers left in this format: set a longer one."}
                           template={sel.creditNoteFormat}
-                          first={sel.creditNoteStart}
+                          first={money?.creditNoteStart ?? 1}
                         >
-                          <NumberHelp />
+                          <NumberHelp year={money} />
                         </NumberExample>
                       ),
                     },
@@ -298,6 +302,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               }
               fields={
                 <>
+                  {money && <input type="hidden" name="year.id" value={money.id} />}
                   <Field label="TRN">
                     <Input name="trn" defaultValue={sel.trn ?? ""} inputMode="numeric" />
                   </Field>
@@ -309,28 +314,28 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     kind="receipt"
                     formatLabel="Receipt number format"
                     formatDefault={sel.receiptNoFormat}
-                    startName="receiptNoStart"
-                    startDefault={sel.receiptNoStart}
-                    yearStart={yearStart}
+                    startName={money && "year.receiptStart"}
+                    startDefault={money?.receiptStart ?? 1}
+                    yearStart={startOf(money)}
                     term={term}
                     floor={floorOf("receipt")}
                     next={nextReceipt}
                     helpLabel="receipt number format"
-                    help={<NumberHelp terms={year} />}
+                    help={<NumberHelp terms={money} year={money} />}
                   />
                   <NumberSetting
                     formatName="creditNoteFormat"
                     kind="creditNote"
                     formatLabel="Credit note format"
                     formatDefault={sel.creditNoteFormat}
-                    startName="creditNoteStart"
-                    startDefault={sel.creditNoteStart}
-                    yearStart={yearStart}
+                    startName={money && "year.creditNoteStart"}
+                    startDefault={money?.creditNoteStart ?? 1}
+                    yearStart={startOf(money)}
                     term={term}
                     floor={floorOf("credit_note")}
                     next={nextCredit}
                     helpLabel="credit note format"
-                    help={<NumberHelp />}
+                    help={<NumberHelp year={money} />}
                   />
                   <Field label="Bank name">
                     <Input name="bankName" defaultValue={sel.bankName ?? ""} />

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
+import { clearNumbers, fillForm, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec task 21): the parents' mails, read back from the local
 // mail catcher (Mailpit, the Supabase CLI's own; `playwright.config.ts` points the app at it). Two fictional students of
@@ -96,9 +96,9 @@ test.afterAll(async () => {
       await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
       await tx`delete from payment where enrolment_id in ${tx(ids)}`;
     }
+    if (rlc) await clearNumbers(tx, rlc);
   });
   if (rlc) {
-    await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
     await sql`update institution set trn = ${trn} where id = ${rlc}`;
   }
   await sql.end();

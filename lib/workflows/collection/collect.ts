@@ -112,7 +112,6 @@ export async function collectPayment(
       const receiptNo = await takeNumber(tx, {
         institutionId: e.institutionId,
         kind: "receipt",
-        academicYearId: e.academicYearId,
         on: input.receivedOn,
       });
       const [p] = await tx

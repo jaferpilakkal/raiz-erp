@@ -117,9 +117,23 @@ describe("payment", () => {
     expect(await ins({ receiptNo: a.receiptNo })).toBe("payment_receipt_no_unique");
     const b = await insert();
     await cancel(a.id, `${TAG}-CN-X`);
-    expect(await broken(cancel(b.id, `${TAG}-CN-X`))).toBe("payment_credit_note_no_unique");
+    expect(await broken(cancel(b.id, `${TAG}-CN-X`))).toBe("issued_number_pk");
     expect(await ins({ institutionId: enr.institutionId === RLC ? RZG : RLC })).toBe("payment_enrolment_fk");
     expect(await ins({ academicYearId: enr.academicYearId === YEAR ? OLD_YEAR : YEAR })).toBe("payment_enrolment_fk");
+  });
+
+  it("the other institution may use the same receipt number (A6)", async () => {
+    const other = enr.institutionId === RLC ? RZG : RLC;
+    const [theirs] = await db().select().from(enrolment).where(eq(enrolment.institutionId, other)).limit(1);
+    const a = await insert();
+    const same = { enrolmentId: theirs.id, institutionId: other, academicYearId: theirs.academicYearId };
+    expect(
+      await broken(
+        db()
+          .insert(payment)
+          .values(pay({ ...same, receiptNo: a.receiptNo })),
+      ),
+    ).toBe("");
   });
 
   it("is never inserted already cancelled, and never truncated", async () => {

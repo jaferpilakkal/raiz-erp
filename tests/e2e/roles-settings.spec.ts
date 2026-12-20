@@ -47,7 +47,7 @@ test("an institution admin opens Fees, Receipts and Class teachers of their inst
   await expect(page.getByRole("link", { name: "Add institution" })).toHaveCount(0);
   await expect(section(page, /^Raiz Learning Centre$/).getByRole("switch")).toHaveCount(0);
   const receipts = section(page, /^Receipts$/);
-  await expect(receipts).toContainText(/RLC-T[1-3]-2027-0001/);
+  await expect(receipts).toContainText(/RLC-T[1-3]-\d{4}-0001/);
   await expect(receipts.getByRole("switch")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Programs" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Academic years" })).toHaveCount(0);

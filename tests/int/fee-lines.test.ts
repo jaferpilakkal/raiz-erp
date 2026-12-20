@@ -24,7 +24,7 @@ import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/col
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
 import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR, yearOf, YEARS } from "./forms";
-import { assertMoneyHeld } from "./money";
+import { assertMoneyHeld, clearNumbers } from "./money";
 
 // The real unlock action with only the session stubbed (M13 task 8: F2's two switches record who unlocked).
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -175,8 +175,6 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  // receipts took numbers: leave the counters as found, as collect.test.ts does (masters.spec expects the first next)
-  await db().execute(sql`delete from number_counter where institution_id in (${RLC}, ${RZG})`);
   for (const [id, t] of trn)
     await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn: t }).where(eq(institution.id, id)));
   if (!made.length) return;
@@ -213,6 +211,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan where id in ${plans}`);
     await tx.execute(sql`delete from student where id in ${students}`);
   });
+  for (const id of [RLC, RZG]) await clearNumbers(id); // receipts took numbers
   await db().delete(division).where(eq(division.id, div));
 });
 

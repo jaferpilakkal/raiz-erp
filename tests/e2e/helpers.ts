@@ -1,4 +1,5 @@
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import type postgres from "postgres";
 import sharp from "sharp";
 
 // Fictional local seed users (supabase/seed.sql). Run after `pnpm db:reset`.
@@ -123,4 +124,16 @@ export async function savePayment(page: Page) {
     pending > 0 || !(await term.count()) ? pending : digits((await term.textContent())!.replace(/^Term \d/, ""));
   await page.getByRole("button", { name: /^Save payment/ }).click();
   if (amount > within) await page.getByRole("alertdialog").getByRole("button", { name: "Save payment" }).click();
+}
+
+/**
+ * Once a spec's own payments are deleted: the numbers they had are free again and each series starts at its first number,
+ * which masters.spec expects next. In the caller's transaction, with the triggers off.
+ */
+export async function clearNumbers(tx: postgres.TransactionSql, institutionId: string) {
+  await tx`delete from number_counter where institution_id = ${institutionId}`;
+  await tx`delete from issued_number i where i.institution_id = ${institutionId}
+    and not exists (select 1 from payment p where p.institution_id = i.institution_id
+      and i.number in (p.receipt_no, p.credit_note_no))
+    and not exists (select 1 from refund r where r.institution_id = i.institution_id and r.credit_note_no = i.number)`;
 }

@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
+import { clearNumbers, fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
 
 // M12 task 9: Collect fee (F3), the receipt, F2's Payments, F1's states and the payments log (F6). Fictional students
 // submitted through the public form and approved by the officer; the collecting officer is made straight in the database, and
@@ -128,6 +128,7 @@ test.afterAll(async () => {
       await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
       await tx`delete from payment where enrolment_id in ${tx(ids)}`;
     }
+    if (rlc) await clearNumbers(tx, rlc);
   });
   if (userId) {
     await sql`delete from staff_access where user_id = ${userId}`;
@@ -136,7 +137,6 @@ test.afterAll(async () => {
   }
   if (rzg) await sql`update institution set trn = ${rzgTrn} where id = ${rzg}`;
   if (rlc) {
-    await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
     await sql`update institution set trn = ${trn} where id = ${rlc}`;
   }
   await sql.end();
@@ -182,7 +182,7 @@ for (const [size, viewport, who] of [
     await expect(page.getByRole("link", { name: "Print receipt" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Next student" })).toHaveAttribute("href", "/fee-collection");
     const no = (await page.getByTestId("receipt-no").textContent())!.trim();
-    expect(no).toMatch(/^RLC-T1-\d{4}-\d{4}$/);
+    expect(no).toMatch(/^RLC-T[1-3]-\d{4}-\d{4}$/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     const href = await page.getByRole("link", { name: "Download" }).getAttribute("href");
     const pdf = await page.request.get(href!);

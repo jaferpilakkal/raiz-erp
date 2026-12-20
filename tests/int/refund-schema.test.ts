@@ -105,8 +105,27 @@ describe("refund", () => {
     expect(await ins({ amount: 0, beforeVatFils: 0, vatFils: 0 })).toBe("refund_amount");
     expect(await ins({ vatFils: 475 })).toBe("refund_vat");
     const a = await insertRefund();
-    expect(await ins({ creditNoteNo: a.creditNoteNo })).toBe("refund_credit_note_no_unique");
+    expect(await ins({ creditNoteNo: a.creditNoteNo })).toBe("issued_number_pk");
     expect(await ins({ enrolmentId: "00000000-0000-4000-8000-000000000000" })).toBe("refund_enrolment_fk");
+  });
+
+  it("never takes the credit-note number of a cancelled receipt, nor a receipt a refund's (DR-24)", async () => {
+    const cancel = (id: string, creditNoteNo: string) =>
+      db()
+        .update(payment)
+        .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo })
+        .where(eq(payment.id, id));
+    const [p, q] = [await insertPayment(), await insertPayment()];
+    expect(await broken(cancel(p.id, `${TAG}-CN-P`))).toBe("");
+    expect(
+      await broken(
+        db()
+          .insert(refund)
+          .values(ref({ creditNoteNo: `${TAG}-CN-P` })),
+      ),
+    ).toBe("issued_number_pk");
+    const r = await insertRefund();
+    expect(await broken(cancel(q.id, r.creditNoteNo))).toBe("issued_number_pk");
   });
 
   it("is never changed, deleted or truncated", async () => {

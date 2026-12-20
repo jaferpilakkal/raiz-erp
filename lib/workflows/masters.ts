@@ -289,10 +289,6 @@ export async function saveInstitution(
         receiptNoFormat: `${fields.shortCode}-T{T}-{YYYY}-{NNNN}`,
         creditNoteFormat: `${fields.shortCode}-CN-{YYYY}-{NNNN}`,
       };
-      // shortcut: a refusal here leaves this save's uploaded logo or letterhead unused in storage; rare (a default
-      // format clashes only if another institution chose it), so not worth a pre-check before the upload
-      const clash = await formatClash(tx, institutionId, formats);
-      if (clash) return clash;
       await tx.insert(institution).values({ id: institutionId, ...next, ...formats });
     }
     return ok;
@@ -306,31 +302,20 @@ async function otherInstitutions(tx: Tx, institutionId: string) {
 }
 
 /**
- * Whether an institution's receipt and credit-note formats clash with each other or with any other institution's
- * (plan M10, decision 4): compared with the counter width ignored, so two institutions never print the same number.
+ * Screen 10's Receipts box (F7): TRN, bank details, the money number formats and the year's first numbers. The next
+ * number follows them. Another institution may number alike: each one's numbers are its own (ADR-027, note of stage 1).
  */
-async function formatClash(
-  tx: Tx,
-  institutionId: string,
-  mine: { receiptNoFormat: string; creditNoteFormat: string },
-): Promise<MasterResult | null> {
-  const others = await otherInstitutions(tx, institutionId);
-  if (sameFormat(mine.receiptNoFormat, mine.creditNoteFormat))
-    return fail("same_format", "Receipts and credit notes need different formats.");
-  for (const o of others)
-    for (const theirs of [o.receiptNoFormat, o.creditNoteFormat])
-      for (const f of [mine.receiptNoFormat, mine.creditNoteFormat])
-        if (sameFormat(f, theirs))
-          return fail("format_taken", `${o.name} already numbers with ${theirs}. Use another format.`);
-  return null;
-}
-
-/** Screen 10's Receipts box (F7): TRN, bank details and the money number formats. The next number follows them. */
 export async function saveReceiptSettings(actorId: string, input: ReceiptSettingsInput): Promise<MasterResult> {
-  const { institutionId, ...fields } = receiptSettingsInput.parse(input);
+  const { institutionId, year, ...fields } = receiptSettingsInput.parse(input);
+  if (sameFormat(fields.receiptNoFormat, fields.creditNoteFormat))
+    return fail("same_format", "Receipts and credit notes need different formats.");
   return withActor(actorId, "unlock", async (tx) => {
-    const clash = await formatClash(tx, institutionId, fields);
-    if (clash) return clash;
+    if (year) {
+      const { id, ...first } = year;
+      const own = and(eq(academicYear.id, id), eq(academicYear.institutionId, institutionId));
+      if (!(await tx.update(academicYear).set(first).where(own).returning({ id: academicYear.id })).length)
+        return fail("not_found", "That academic year no longer exists. Reload the page.");
+    }
     const saved = await tx
       .update(institution)
       .set(fields)

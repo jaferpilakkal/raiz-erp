@@ -653,7 +653,8 @@ the union, institution by institution.
   export are narrowed to that institution, named under the filters with Clear (the owner's changes of 8 Dec 2026,
   PR 4); the log has no institution picker of its own.
 - Per institution, behind the switch (screen 10): TRN, bank name, account name, account number, IBAN; **receipt
-  number format** and first number; **credit note format** and first number, set as admission numbers are (ADR-019).
+  number format** and first number; **credit note format** and first number, set as admission numbers are (ADR-019). The
+  first numbers are those of the academic year the money is received in; a new year starts at 1 (stage 1, DR-51).
   `{T}` in a format is the term of the payment date (P2.11); `{YYYY}` the academic year (a year token is required; both
   follow the year the money is received, whichever year it pays for: the owner, 18 Dec 2026, Q11); the counter restarts each academic year and a number is
   never reused. A changed format affects the next number only.
@@ -716,7 +717,8 @@ The owner's three answers, and the lead's decisions on the points an independent
   terms and F2 and F6 show it as cancelled (Q7 A).
 - **Year balance** = the three terms' totals as they stand − what is paid.
 - **Receipt formats** need a year token; two formats that differ only in counter width count as the same; an
-  institution's receipt and credit-note formats differ; the database refuses a repeated number.
+  institution's receipt and credit-note formats differ; the database refuses a repeated number. Each institution's numbers
+  are its own: the two may use the same format, and their sheets may hold the same numbers (ADR-048).
 - **Who reads money documents:** receipts, credit notes and refund letters under the fee permissions (ADR-028), not the
   coordinator's `document.read`.
 

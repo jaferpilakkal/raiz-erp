@@ -20,6 +20,7 @@ import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
 import { gradeId, JUNIOR, RLC, RZG, YEAR, YEARS } from "./forms";
+import { clearNumbers } from "./money";
 
 // M12 task 8: the Payments log and its CSV on fictional pupils; dates are Dec 2027 so no other test's rows fall in range.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -103,8 +104,6 @@ const logs = () =>
     sql`select what, actor_user_id, row_count from export_log where what = 'payments_csv'`,
   );
 const clearLogs = () => db().execute(sql`delete from export_log where what = 'payments_csv'`);
-const clearCounter = () =>
-  db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`);
 const setTrn = (trn: string | null) =>
   withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RLC)));
 
@@ -114,7 +113,7 @@ let b = "";
 beforeAll(async () => {
   [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
   await setTrn("100000000000003"); // fictional
-  await clearCounter();
+  await clearNumbers(RLC);
   await clearLogs();
   a = await pupil("A");
   b = await pupil("B");
@@ -142,7 +141,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from discount where fee_plan_id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
   });
-  await clearCounter();
+  await clearNumbers(RLC);
   await clearLogs();
   await setTrn(trn);
 });

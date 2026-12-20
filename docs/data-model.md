@@ -418,22 +418,21 @@ enrolment ──> fee_plan ──< fee_plan_line (+ month_mask, term)
     ├──< fee_change_note
     └──< document (+ receipt, credit_note, refund_letter; payment_id / refund_id) ──< email_send
 institution (+ TRN, bank, receipt and credit-note formats) ──< number_counter (institution, kind, year)
+    └──< issued_number (institution, kind, number: each once)
 ```
 
 ### Changes to existing tables
 - **user_role** gains `accountant` (ADR-028 for its permissions) and `institution_admin` (ADR-040; roles are per institution in `staff_access.role`).
 - **institution** gains `trn`, `bank_name`, `bank_account_name`, `bank_account_no`, `iban` (text, nullable; a
-  receipt is refused while TRN is empty), `receipt_no_format`, `receipt_no_start`, `credit_note_format`,
-  `credit_note_start` (ADR-019's rules plus a `{T}` token and a required year token; a format is refused if another institution already uses
-  it, because receipt and credit-note numbers are unique across institutions). The migration sets
-  `<SHORT_CODE>-T{T}-{YYYY}-{NNNN}` and `<SHORT_CODE>-CN-{YYYY}-{NNNN}`, first number 1.
+  receipt is refused while TRN is empty), `receipt_no_format`, `credit_note_format` (ADR-019's rules plus a `{T}` token and a
+  required year token). The migration sets `<SHORT_CODE>-T{T}-{YYYY}-{NNNN}` and `<SHORT_CODE>-CN-{YYYY}-{NNNN}`.
+- **academic_year** holds the first numbers, `receipt_start` and `credit_note_start` (CHECK 1–999999, 1 for a new year). Until
+  `s1_numbers` (stage 1, DR-51) they were the institution's; the migration moved them to its year of that day.
   Built in M10: `user_role` gained `accountant` in a migration of its own (`m10_accountant_role`); the institution
-  columns came with `m10_institution_receipts` (formats added nullable, set from `short_code`, then NOT NULL; first
-  numbers CHECK 1–999999). TRN 15 digits and IBAN `AE` + 21 digits with ISO 13616 check digits, both stored without
-  spaces (`receiptSettingsInput`). `{T}` only in the receipt format; a credit note's format refuses it. Clashes are
-  checked in `saveReceiptSettings` (and for a new institution's defaults in `saveInstitution`) with every institution
-  row locked first: the two formats of one institution differ, and neither equals another institution's format with
-  the counter width ignored (`sameFormat`). A changed format or first number affects the next number only.
+  columns came with `m10_institution_receipts` (formats added nullable, set from `short_code`, then NOT NULL). TRN 15 digits and IBAN `AE` + 21 digits with ISO 13616 check digits, both stored without
+  spaces (`receiptSettingsInput`). `{T}` only in the receipt format; a credit note's format refuses it. The two formats of
+  one institution differ, the counter width ignored (`sameFormat`); another institution may use the same one, its numbers
+  are its own (stage 1, DR-23). A changed format or first number affects the next number only.
 - **fee_plan_line** gains `month_mask` (since `s1_months` an integer ≥ 0, a month being its place in the year: below), used by monthly and tuition lines, and `term` smallint (1–3), present exactly for one-time lines (backfilled 1).
   The partial unique "one transport line per plan" becomes one per (plan, area), so an area change adds the new area
   as a second transport line; tuition stays one per plan.
@@ -446,24 +445,28 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 ### New tables
 - **payment**: `id`, `enrolment_id`, `institution_id`, `academic_year_id` (composite FK to the enrolment's), `amount`
   int > 0, `received_on` date (not after the day it is saved), `mode` enum (`pos`, `cash`, `nomod`,
-  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE except over cancelled imported payments (a partial index, M16 Q8 A: the corrected row takes the sheet number again; a trigger keeps a receipt of ours off any used number),
+  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE in its institution except over cancelled imported payments (a partial index, M16 Q8 A: the corrected row takes the sheet number again; `issued_number` keeps a receipt of ours off any used number),
   `before_vat_fils`, `vat_fils` (CHECK sum = amount × 100), `created_by`, `created_at`; `cancelled_at`,
-  `cancelled_by`, `cancel_reason`, `credit_note_no` UNIQUE, all null or all set. A trigger refuses deletes and any
+  `cancelled_by`, `cancel_reason`, `credit_note_no`, all null or all set. A trigger refuses deletes and any
   update except setting the cancellation columns once.
 - **term_entry**: the money held against each term. `id`, `enrolment_id`, `term` 1–3, `amount` int ≠ 0 (signed),
   `kind` enum (`payment`, `cancellation`, `carry_out`, `carry_in`, `refund`), `payment_id` / `refund_id` /
   `carry_id` (the one matching the kind), `created_by`, `created_at`. Insert-only (trigger). **Paid for a term = the
   sum of its entries.**
 - **refund**: `id`, `enrolment_id`, `term`, `amount` int > 0, `refunded_on`, `mode`, `reference`, `reason` NOT NULL,
-  `credit_note_no` UNIQUE, `before_vat_fils`, `vat_fils`, `created_by`, `created_at`. Insert-only.
+  `credit_note_no`, `before_vat_fils`, `vat_fils`, `created_by`, `created_at`. Insert-only.
+- **issued_number** (`s1_numbers`, DR-24): PK (`institution_id`, `kind`, `number`), every number that is on a document. Triggers
+  list a payment's receipt and a cancellation's and a refund's credit note, so no two documents of an institution share a number,
+  whichever table they are in. Only an imported payment may repeat a listed number. Insert-only, audited, RLS on, no grants.
 - **number_counter**: PK (`institution_id`, `kind` enum (`receipt`, `credit_note`), `academic_year_id`), `last` int.
   Taken with `update … set last = last + 1 returning` inside the transaction that writes the payment, so numbers are
   gap-free and two collectors queue (ADR-027).
   Built in M10 (`lib/db/schema/collection.ts`; migrations `m10_number_counter` and `m10_number_counter_audit_rls`):
   `last` CHECK ≥ 1, FKs to `institution` and `academic_year`, the audit trigger, RLS on with no policies, no grants
   to `anon` or `authenticated`. `takeNumber` (`lib/workflows/collection/numbers.ts`) is one statement, `insert …
-  on conflict do update set last = greatest(number_counter.last + 1, start) returning`, with the start read from the
-  institution in it, and renders the number with `termOf` of the payment date; a number past the 40-character rule
+  on conflict do update set last = greatest(number_counter.last + 1, start) returning`. The year is the institution's own one that
+  the day is in (`seriesYear`; between two years the next), not the year the money is for, and `{YYYY}`, `{T}` and the start
+  come from it (stage 1, DR-46); the day is the payment date, or the one a credit note is issued on. A number past the 40-character rule
   throws `NoNumbersLeft` (`no_numbers_left`) and the caller's transaction rolls back. `nextNumber` (`lib/db/numbers.ts`)
   reads the same without writing for screen 10's "Next". The test-data wipe deletes the rows.
 - **fee_change_note** (M13): one row per F2 save of fee lines or discounts: `id`, `enrolment_id`, `fee_plan_version`
@@ -498,7 +501,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   cancellation columns and negating `cancellation` entries, no number, no document. A refund of a term overpaid by
   imported money is the ordinary refund (Q6 A, no schema change).
 - **number_counter** rows are made on first use (`insert … on conflict do update set last = greatest(last + 1,
-  start) returning`), for the academic year of the enrolment paid; raising the first number skips ahead, lowering it
+  start) returning`), for the academic year the money is received in; raising that year's first number skips ahead, lowering it
   does nothing.
 - **enrolment** gains UNIQUE (`id`, `institution_id`, `academic_year_id`) if the composite FKs need it.
 - **Discounts after approval** are written by fee collection's workflows (`fee.adjust`).
@@ -541,7 +544,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   the join), and a date correction moves them (`moveJoin`).
 - **Built in M14** (`docs/plans/M14.md`; migration `m14_refunds`): `refund`, one insert-only, audited row per refund
   of an overpaid term (term 1-3, whole-dirham amount > 0, date, mode, reference unless cash, a non-blank reason, a
-  unique `credit_note_no`, the VAT split in fils summing to amount x 100; a trigger refuses UPDATE, DELETE and
+  `credit_note_no` no other document has (`issued_number`), the VAT split in fils summing to amount x 100; a trigger refuses UPDATE, DELETE and
   TRUNCATE, RLS on, no grants). `term_entry` gains `refund_id` (composite FK to the refund's own enrolment) and
   `carry_id` (shared by a carry's `carry_out` and `carry_in`, a partial UNIQUE (`carry_id`, `kind`)); the check
   `term_entry_key` lets each kind name only its own key. `document` gains `refund_id` (composite FK, partial UNIQUE
@@ -551,7 +554,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   A credit note is dated the day it is issued; a cancellation's cites the receipt by its printed (issue) date. The
   receipt's paid figures count every entry of a term, carries and refunds listed by name.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
-  `refund`, `refund_request`, `number_counter`, `fee_change_note`, `document_print`, `document` (money kinds),
+  `refund`, `refund_request`, `number_counter` (`issued_number` is written by its triggers), `fee_change_note`, `document_print`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.
   `email_send` has one writer for every portal, `lib/workflows/email.ts`.
 - **The letter for a mid-year joiner:** each term and the yearly table count only the ticked months (a term with none

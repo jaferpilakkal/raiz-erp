@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
+import { clearNumbers, fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
 
 // M13 task 9: F2's fee lines behind the switch (the officer, after a payment too: roles change 7 Dec 2026) and screen 6
 // closed after approval. Fictional students submitted through the public form with transport (Baniyas, 330 a month).
@@ -90,6 +90,7 @@ test.afterAll(async () => {
       await tx`delete from fee_change_note where enrolment_id in ${tx(ids)}`;
       await tx`delete from payment where enrolment_id in ${tx(ids)}`;
     }
+    if (rlc) await clearNumbers(tx, rlc);
   });
   if (userId) {
     await sql`delete from staff_access where user_id = ${userId}`;
@@ -97,7 +98,6 @@ test.afterAll(async () => {
     await admin.auth.admin.deleteUser(userId);
   }
   if (rlc) {
-    await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
     await sql`update institution set trn = ${trn} where id = ${rlc}`;
   }
   await sql.end();

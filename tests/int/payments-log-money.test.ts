@@ -14,7 +14,8 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
-import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG, yearOf } from "./forms";
+import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG } from "./forms";
+import { clearNumbers } from "./money";
 
 // M14 task 8: F6 with a refund and a cancellation, on fictional pupils (Daniel at Raiz Global, Aisha at RLC), all by Nomod.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -149,9 +150,7 @@ beforeAll(async () => {
   for (const id of [RZG, RLC]) {
     trn.set(id, (await db().select({ t: institution.trn }).from(institution).where(eq(institution.id, id)))[0]!.t);
     await setTrn(id, "100000000000003"); // fictional
-    await db().execute(
-      sql`delete from number_counter where institution_id = ${id} and academic_year_id = ${yearOf(id)}`,
-    );
+    await clearNumbers(id);
   }
   // Daniel: Term 1 and Term 2 paid, then Nov + Dec transport unticked, so Term 2 is overpaid 760: refunded by Nomod
   danielId = await danielPupil("D");
@@ -204,9 +203,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const [id, t] of trn) {
-    await db().execute(
-      sql`delete from number_counter where institution_id = ${id} and academic_year_id = ${yearOf(id)}`,
-    );
     await setTrn(id, t);
   }
   if (!made.length) return;
@@ -232,6 +228,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from discount where fee_plan_id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
   });
+  for (const [id] of trn) await clearNumbers(id);
 });
 
 describe("F6 with a refund and a cancellation (plan M14 decision 9)", () => {

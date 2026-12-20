@@ -75,39 +75,8 @@ export async function importPayments(
       if (refusals.length === before) good.push({ ...r, amountN, mode: r.mode as Mode });
     }
 
-    // 2. receipt numbers: once in the file, and none yet in the system
-    const seen = new Map<string, number>();
-    const dup = new Set<number>(); // lines refused here stay out of the balance check, so its refusal names a real row
-    for (const r of rows) {
-      if (!r.receiptNo) continue;
-      const first = seen.get(r.receiptNo.toLowerCase()); // "r-55" beside "R-55" is the same sheet receipt
-      if (first !== undefined) {
-        refuse(r.line, `Receipt ${r.receiptNo} is already on line ${first}.`);
-        dup.add(r.line);
-      } else seen.set(r.receiptNo.toLowerCase(), r.line);
-    }
-    const taken = new Set(
-      (
-        await tx
-          .select({ n: sql<string>`lower(${payment.receiptNo})` })
-          .from(payment)
-          .where(
-            and(
-              inArray(sql`lower(${payment.receiptNo})`, [...seen.keys()].length ? [...seen.keys()] : [""]),
-              // a cancelled imported payment's number may take the corrected row (M16 Q8 A)
-              not(and(eq(payment.imported, true), isNotNull(payment.cancelledAt))!),
-            ),
-          )
-      ).map((p) => p.n),
-    );
-    for (const r of rows)
-      if (taken.has(r.receiptNo.toLowerCase())) {
-        refuse(r.line, `Receipt ${r.receiptNo} is already in the system.`);
-        dup.add(r.line);
-      }
-
-    // 3. the student's enrolment in the year, plan frozen
-    const nos = [...new Set(good.map((r) => r.admissionNo))];
+    // 2. the student's enrolment in the year
+    const nos = [...new Set(rows.map((r) => r.admissionNo))];
     const found = nos.length
       ? await tx
           .select({
@@ -159,7 +128,42 @@ export async function importPayments(
         .for("update");
     }
     const byNo = new Map(found.map((f) => [f.admissionNo, f]));
-    // a child who moved may have a year of this name at each institution: the file does not say which one was paid
+
+    // 3. receipt numbers: once in the file and none yet in the system, each institution's on their own (ADR-027)
+    const keyOf = (institutionId: string | null | undefined, no: string) => `${institutionId} ${no.toLowerCase()}`;
+    const key = (r: ImportRow) => keyOf(byNo.get(r.admissionNo)?.institutionId, r.receiptNo);
+    const seen = new Map<string, number>();
+    const dup = new Set<number>(); // lines refused here stay out of the balance check, so its refusal names a real row
+    for (const r of rows) {
+      if (!r.receiptNo) continue;
+      const first = seen.get(key(r)); // "r-55" beside "R-55" is the same sheet receipt
+      if (first !== undefined) {
+        refuse(r.line, `Receipt ${r.receiptNo} is already on line ${first}.`);
+        dup.add(r.line);
+      } else seen.set(key(r), r.line);
+    }
+    const taken = new Set(
+      (
+        await tx
+          .select({ institutionId: payment.institutionId, no: payment.receiptNo })
+          .from(payment)
+          .where(
+            and(
+              inArray(sql`lower(${payment.receiptNo})`, ["", ...rows.map((r) => r.receiptNo.toLowerCase())]),
+              // a cancelled imported payment's number may take the corrected row (M16 Q8 A)
+              not(and(eq(payment.imported, true), isNotNull(payment.cancelledAt))!),
+            ),
+          )
+      ).map((p) => keyOf(p.institutionId, p.no)),
+    );
+    for (const r of rows)
+      if (taken.has(key(r))) {
+        refuse(r.line, `Receipt ${r.receiptNo} is already in the system.`);
+        dup.add(r.line);
+      }
+
+    // 4. the plan is frozen. A child who moved may have a year of this name at each institution: the file does not say
+    // which one was paid
     const twice = new Set(found.filter((f) => byNo.get(f.admissionNo) !== f).map((f) => f.admissionNo));
     const perStudent = new Map<string, typeof good>();
     for (const r of good) {
@@ -176,7 +180,7 @@ export async function importPayments(
       else perStudent.set(r.admissionNo, [...(perStudent.get(r.admissionNo) ?? []), r]);
     }
 
-    // 4. the amounts against the terms, oldest date first, one student at a time (the same split as a collection)
+    // 5. the amounts against the terms, oldest date first, one student at a time (the same split as a collection)
     const students: StudentReport[] = [];
     const writes: {
       row: (typeof good)[number];
@@ -252,7 +256,7 @@ export async function importPayments(
     };
     if (!opts.apply) return { ok: true as const, applied: false, report };
 
-    // 5. the writes: a payment as collectPayment makes it, but imported, with the file's number, no VAT, no document
+    // 6. the writes: a payment as collectPayment makes it, but imported, with the file's number, no VAT, no document
     for (const w of writes.sort(
       (a, b) => a.row.receivedOn.localeCompare(b.row.receivedOn) || a.row.line - b.row.line,
     )) {

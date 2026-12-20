@@ -11,7 +11,6 @@ import {
   changeLog,
   division,
   institution,
-  numberCounter,
   refund,
   refundRequest,
   staffEmployment,
@@ -30,8 +29,9 @@ import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
 import { cleanBooks, testBooks, yearAt, type TestBooks } from "./books";
-import { code, fixtures, gradeId, OFFICER, RLC, YEAR } from "./forms";
+import { code, fixtures, gradeId, OFFICER, RLC } from "./forms";
 import { cleanStaff, insertStaff, personOf, testStaff } from "./staff";
+import { clearNumbers } from "./money";
 import { ten } from "@/tests/factories";
 
 // The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
@@ -79,8 +79,7 @@ const earlierAudit = (exec: Db | Tx) =>
 class Rollback extends Error {}
 const f = fixtures("Wipe");
 let approved: string;
-const receipt = (tx: Tx) =>
-  takeNumber(tx, { institutionId: RLC, kind: "receipt", academicYearId: YEAR, on: "2027-05-01" });
+const receipt = (tx: Tx) => takeNumber(tx, { institutionId: RLC, kind: "receipt", on: "2027-05-01" });
 
 const SUPER: AuthUser = { id: OFFICER, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
 const COLLECTOR: AuthUser = {
@@ -242,9 +241,7 @@ afterAll(async () => {
   });
   await f.cleanup();
   await setTrn(trn);
-  await withActor(null, "cleanup", (tx) =>
-    tx.delete(numberCounter).where(and(eq(numberCounter.institutionId, RLC), eq(numberCounter.academicYearId, YEAR))),
-  );
+  await clearNumbers(RLC);
 });
 
 describe("wiping the test data before go-live", () => {
@@ -304,7 +301,7 @@ describe("wiping the test data before go-live", () => {
           staffRecords: 0,
           counters: 0,
         });
-        expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the first number
+        expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the year's first number
         expect(await keptCounts(tx)).toEqual(kept);
         expect(await tx.$count(staffMember)).toBe(names); // the bare names alone; their division stays without one
         expect(await tx.$count(staffEmployment, isNotNull(staffEmployment.joinedOn))).toBe(0);
@@ -316,6 +313,7 @@ describe("wiping the test data before go-live", () => {
           "staff_file",
           "discount",
           "refund_request",
+          "issued_number",
           "books",
           "book_line",
           "book_item",
@@ -342,10 +340,10 @@ describe("wiping the test data before go-live", () => {
         expect(on).toBe("O");
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
-          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'email_send_no_change',
+          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
             'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(10).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(11).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

@@ -166,6 +166,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "refund",
     "refund_request",
     "number_counter",
+    "issued_number",
     "fee_change_note",
     "document_print",
   ];

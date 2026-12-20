@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
+import { clearNumbers, fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
 
 // M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
 // public form and approved by the officer. Each is paid Terms 1 and 2 by the officer, who then unticks December
@@ -177,6 +177,7 @@ test.afterAll(async () => {
       await tx`delete from fee_change_note where enrolment_id in ${tx(ids)}`;
       await tx`delete from payment where enrolment_id in ${tx(ids)}`;
     }
+    if (rlc) await clearNumbers(tx, rlc);
   });
   for (const id of [userId, accountantId].filter(Boolean)) {
     await sql`delete from staff_access where user_id = ${id}`;
@@ -184,7 +185,6 @@ test.afterAll(async () => {
     await admin.auth.admin.deleteUser(id);
   }
   if (rlc) {
-    await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
     await sql`update institution set trn = ${trn} where id = ${rlc}`;
   }
   await sql.end();

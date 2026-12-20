@@ -691,12 +691,18 @@ where it came from. Every table is audited and has RLS on with no policy.
   counted, what each collector handed over. **receipt_flag**: a receipt that is not right, until a note settles it.
 - **bank_match**, **bank_match_line**: a bank account's month against its statement; a line is ticked once, and what is
   not ticked stays for the next month. **month_close**: a closed month.
+- **vat_settled_month**: a closed month whose VAT an entry of the kind `vat_paid` or `vat_refunded` settled, as the return was filed.
+  One live row per institution and month (partial unique index); `freed_by` is the entry that reversed it, and the month can be
+  settled again. The entry takes the month's VAT owed and VAT to reclaim to zero, moves the money typed as on the return, and puts
+  the gap in the category **VAT difference** (`vat_difference`, made for every institution). A return of exactly nothing is not
+  an entry: its months are ticked with the next return.
 
 **What the database refuses** (triggers; the message is the name the workflows turn into a sentence): an entry whose
 lines do not add up to zero, checked at commit (`books_not_balanced`); a line added to an entry of an earlier
 transaction (`books_entry_sealed`); a date before the go-live (`books_before_go_live`) or in a closed month
 (`books_month_closed`); cash dated in a closed day (`books_day_closed`); an open item past zero (`books_item_passed`);
-any change to an entry, a line, a close, a finished match or a settled flag. An entry and a close take locks on the same `books`
+any change to an entry, a line, a close, a finished match or a settled flag; a settled month without its VAT entry, changed, or
+freed by anything but the reversal of that entry (`vat_month_fixed`). An entry and a close take locks on the same `books`
 row, so neither can miss the other.
 
 **Who writes what**: `lib/workflows/books` writes these tables and nothing else. Fee collection calls its `fees` functions,

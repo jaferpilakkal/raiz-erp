@@ -25,6 +25,7 @@ export const ACCOUNT_KEYS = [
   "card_fees",
   "bank_charges",
   "cash_over_short",
+  "vat_difference",
 ] as const;
 export type AccountKey = (typeof ACCOUNT_KEYS)[number];
 
@@ -83,6 +84,21 @@ export const income = (beforeVat: number, vat: number, category: Place, into: Pl
 
 export const refund = (beforeVat: number, vat: number, from: Place): Line[] =>
   entry([{ key: "refund" }, beforeVat], [{ key: "vat_owed" }, vat], [from, -beforeVat - vat]);
+
+/**
+ * Pay VAT to the government; with `paid` below zero, Receive a VAT refund. The months ticked are settled whole, whatever
+ * the return says, and the gap between it and the books is the VAT difference (the client, 18 Dec 2026).
+ */
+export const settleVat = (months: { owed: number; reclaim: number }[], paid: number, money: Place): Line[] => {
+  const owed = months.reduce((sum, m) => sum + m.owed, 0);
+  const reclaim = months.reduce((sum, m) => sum + m.reclaim, 0);
+  return entry(
+    [{ key: "vat_owed" }, owed],
+    [{ key: "vat_difference" }, paid - (owed - reclaim)],
+    [{ key: "vat_reclaim" }, -reclaim],
+    [money, -paid],
+  );
+};
 
 /** Transfer, Give money to a person, Pay a deposit, Take a deposit, an advance, a payout nothing matches. */
 export const move = (from: Place, to: Place, fils: number): Line[] => entry([to, fils], [from, -fils]);

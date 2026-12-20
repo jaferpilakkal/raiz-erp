@@ -15,10 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { addEntryAction } from "@/lib/actions/books";
-import { canBe, categoriesOf, FORMS, formLines, moneyOf, namesOf, needsNote, openOf, personOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
+import { canBe, categoriesOf, FORMS, formLines, moneyOf, monthsOf, namesOf, needsNote, openOf, personOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
 import { filsFrom, withTick } from "@/lib/books/money";
 import { billTotals } from "@/lib/books/rules";
-import { formatFils } from "@/lib/format";
+import { formatFils, formatMonth } from "@/lib/format";
 
 /**
  * One Add form (A2). Everything typed is held in state, so a refused save keeps it; the two sides under it are the
@@ -62,7 +62,7 @@ export function EntryForm({
   const { beforeVat } = figures;
   const worked = (fils: number) => (beforeVat ? formatFils(fils) : "");
   const bill = { ...figures, deduction: typed("deduction"), extra: typed("extra") };
-  const chosen: Answers = { ...v, items: ticks, bill: beforeVat ? bill : undefined };
+  const chosen: Answers = { ...v, items: ticks, months: ticks, bill: beforeVat ? bill : undefined };
   const owed = Math.abs(openOf(kind, chosen, choices).reduce((sum, o) => sum + o.fils, 0));
   const amount = v.amount || (form.pays && owed ? formatFils(owed) : "");
   const answers: Answers = { ...chosen, fils: filsFrom(amount) ?? undefined };
@@ -72,12 +72,27 @@ export function EntryForm({
   const backTooMuch = kind === "from_supplier" && owed > 0 && beforeVat + bill.vat > owed;
   const tooMuch = paysOff && (answers.fils ?? 0) > owed ? `Not more than ${formatFils(owed)}.` : undefined;
 
+  // a VAT return: what the books say for the months ticked, and the gap to what is typed
+  const settled = monthsOf(chosen, choices);
+  const inMonths = (k: "owed" | "reclaim") => settled.reduce((sum, m) => sum + m[k], 0);
+  const booksSay = (inMonths("owed") - inMonths("reclaim")) * (form.moves === "in" ? -1 : 1);
+  const gap = settled.length && answers.fils !== undefined ? answers.fils - booksSay : null;
+
   const parties = form.pays
     ? [...new Map(choices.open.flatMap((o) => (o.key === form.pays!.key && o.partyId ? [[o.partyId, o.who]] : [])))]
     : [];
   if (form.pays && !parties.length) return <EmptyState>{form.pays.none}</EmptyState>;
   if (kind === "paid_for_other" && !choices.other)
     return <EmptyState>The other institution has not started Accounts yet.</EmptyState>;
+
+  const { months: closed, open: openMonth } = choices.vat;
+  if (form.settles && !closed.length)
+    return (
+      <EmptyState>
+        Every closed month is settled. {formatMonth(openMonth)} is not closed yet: close it in Bank match &amp; month
+        close.
+      </EmptyState>
+    );
 
   const select = (name: Ask, label: string, options: { value: string; label: string }[], hint?: string) => (
     <Field label={label} required hint={hint}>
@@ -225,8 +240,55 @@ export function EntryForm({
       }
       case "other":
         return <Worked label={label}>{choices.other!.name}</Worked>;
+      case "months":
+        return (
+          <>
+            <fieldset className="grid content-start gap-1 text-sm sm:col-span-2">
+              <legend className="mb-1 font-semibold">{label}</legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-1">
+                {closed.map(({ month }) => (
+                  <Checkbox
+                    key={month}
+                    name={`month.${month}`}
+                    label={formatMonth(month)}
+                    checked={ticks.includes(month)}
+                    onChange={(e) => setTicks((t) => (e.target.checked ? [...t, month] : t.filter((x) => x !== month)))}
+                  />
+                ))}
+              </div>
+              <span className="text-xs text-muted-foreground">
+                Any closed month not settled yet. {formatMonth(openMonth)} is not closed yet.
+              </span>
+            </fieldset>
+            <Worked label="VAT owed in those months">
+              <Money value={inMonths("owed")} fils />
+            </Worked>
+            <Worked label="VAT to reclaim in those months">
+              <Money value={inMonths("reclaim")} fils />
+            </Worked>
+            <Worked label={form.settles!}>
+              <Money value={booksSay} fils />
+            </Worked>
+          </>
+        );
       case "amount":
-        return sum("amount", label, amount, { error: tooMuch });
+        return (
+          <>
+            {sum("amount", label, amount, { error: tooMuch, hint: form.settles && "As on the return" })}
+            {form.settles && (
+              <Worked
+                label="VAT difference"
+                hint={
+                  gap
+                    ? `${form.moves === "in" ? "Received" : "Paid"} ${gap > 0 ? "more" : "less"} than the books say`
+                    : undefined
+                }
+              >
+                {gap === null ? "Tick the months and type the amount first" : <Money value={Math.abs(gap)} fils />}
+              </Worked>
+            )}
+          </>
+        );
       case "figures":
         return (
           <>

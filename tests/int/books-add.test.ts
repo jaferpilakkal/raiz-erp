@@ -11,8 +11,9 @@ import { bookAccount, bookEntry, bookEntryCheck, bookParty, monthClose } from "@
 import { withActor } from "@/lib/db/with-actor";
 import { payOutAdvance } from "@/lib/workflows/books/people";
 import { postEntry } from "@/lib/workflows/books/post";
+import { reverseEntry } from "@/lib/workflows/books/reverse";
 import { stagePart } from "@/lib/workflows/uploads";
-import { ago, balance, cleanBooks, close, entries, SUPER, TODAY, testBooks, type TestBooks } from "./books";
+import { ago, balance, cleanBooks, close, closeMonthOf, entries, SUPER, TODAY, testBooks, type TestBooks } from "./books"; // prettier-ignore
 import { cleanStaff, listItem, personOf as personOfStaff, testStaff } from "./staff";
 import { rolesFor } from "./users";
 
@@ -449,6 +450,90 @@ describe("a closed day", () => {
     const fields = { money: bank, to: a.account.cash, amount: "1" };
     expect(await add(a, "transfer", { ...fields, date: ago(-1) })).toBe("after_today");
     expect(await add(a, "transfer", { ...fields, date: ago(41) })).toBe("books_before_go_live");
+  });
+});
+
+describe("VAT with the government (E5 to E7)", () => {
+  /** The month so many before this one, as "2026-12". */
+  const back = (n: number) =>
+    new Date(Date.UTC(Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7)) - 1 - n, 1)).toISOString().slice(0, 7);
+  // six months, the first five closed. Each has 50.00 of VAT owed and 20.00 to reclaim, the fifth 100.00 to reclaim
+  const months = [5, 4, 3, 2, 1, 0].map(back);
+  let c: TestBooks;
+  beforeAll(async () => {
+    c = await testBooks("ADDV", `${months[0]}-01`);
+    made.push(c.id);
+    await withActor(SUPER, "test", async (tx) => {
+      const head = (month: string) => ({ institutionId: c.id, entryDate: `${month}-01`, what: "Example", note: "Example", createdBy: SUPER }); // prettier-ignore
+      await postEntry(tx, { ...head(months[0]!), kind: "opening" }, [
+        { at: { key: "vat_owed" }, fils: -19_00 },
+        { at: { key: "opening" }, fils: 19_00 },
+      ]);
+      for (const [i, month] of months.entries()) {
+        const reclaim = i === 4 ? 100_00 : 20_00;
+        await postEntry(tx, { ...head(month), kind: "adjustment" }, [
+          { at: { key: "others" }, fils: -1000_00 },
+          { at: { key: "vat_owed" }, fils: -50_00 },
+          { at: { key: "bank_charges" }, fils: 400_00 },
+          { at: { key: "vat_reclaim" }, fils: reclaim },
+          { at: { key: "cash" }, fils: 650_00 - reclaim },
+        ]);
+      }
+    });
+    for (const month of months.slice(0, 5)) await closeMonthOf(c, month);
+  });
+  beforeEach(() => void as("accountant", c.id));
+  const settle = (form: "vat_paid" | "vat_refunded", amount: string, ...of: string[]) =>
+    add(c, form, { amount, money: c.account.cash, ...Object.fromEntries(of.map((m) => [`month.${m}`, "on"])) });
+  const reverseLast = async () => {
+    const input = { institutionId: c.id, entryId: (await rows(c)).at(-1)!.id, reason: "Example" };
+    expect(await reverseEntry(SUPER, input, TODAY, false)).toEqual({ ok: true });
+  };
+  const offered = async () => (await formChoices(db(), c.id)).vat.months.map((m) => m.month);
+
+  it("offers the closed months not settled yet, the first with what the books opened with", async () => {
+    expect((await formChoices(db(), c.id)).vat).toEqual({
+      months: months.slice(0, 5).map((month, i) => ({ month, owed: i ? 50_00 : 69_00, reclaim: i === 4 ? 100_00 : 20_00 })), // prettier-ignore
+      open: months[5],
+    });
+  });
+
+  it("one month, as the books say: no difference, and nothing is left owed for it", async () => {
+    expect(await settle("vat_paid", "49.00", months[0]!)).toBe("ok");
+    expect(await last(c)).toMatchObject({ kind: "vat_paid", lines: { vat_owed: 69, vat_reclaim: -20, cash: -49 } });
+    expect(await offered()).toEqual(months.slice(1, 5));
+    expect([await balance(c, "vat_owed"), await balance(c, "vat_reclaim")]).toEqual([-250, 180]);
+  });
+
+  it("a quarter, for more than the books say: the gap is the VAT difference", async () => {
+    expect(await settle("vat_paid", "95", ...months.slice(1, 4))).toBe("ok");
+    expect((await last(c)).lines).toEqual({ vat_owed: 150, vat_reclaim: -60, vat_difference: 5, cash: -95 });
+    expect(await offered()).toEqual([months[4]]);
+  });
+
+  it("refuses a month settled already, one still open, and none at all", async () => {
+    const before = (await rows(c)).length;
+    expect(await settle("vat_paid", "1", months[1]!)).toBe("not_offered");
+    expect(await settle("vat_paid", "1", months[4]!, months[1]!)).toBe("not_offered");
+    expect(await settle("vat_paid", "1", months[5]!)).toBe("not_offered");
+    expect(await settle("vat_paid", "1")).toBe("invalid");
+    expect(await rows(c)).toHaveLength(before);
+  });
+
+  it("four months at once, once the quarter is taken back; only the open month is left owed", async () => {
+    await reverseLast();
+    expect(await offered()).toEqual(months.slice(1, 5));
+    expect(await settle("vat_paid", "35", ...months.slice(1, 5))).toBe("ok");
+    expect((await last(c)).lines).toEqual({ vat_owed: 200, vat_reclaim: -160, vat_difference: -5, cash: -35 });
+    expect([await balance(c, "vat_owed"), await balance(c, "vat_reclaim")]).toEqual([-50, 20]);
+    expect(await offered()).toEqual([]);
+  });
+
+  it("a refund for a month with more to reclaim than owed", async () => {
+    await reverseLast();
+    expect(await settle("vat_refunded", "52", months[4]!)).toBe("ok");
+    expect((await last(c)).lines).toEqual({ cash: 52, vat_owed: 50, vat_reclaim: -100, vat_difference: -2 });
+    expect(await offered()).toEqual(months.slice(1, 4));
   });
 });
 

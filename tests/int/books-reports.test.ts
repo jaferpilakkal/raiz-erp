@@ -1,5 +1,5 @@
 import "./setup";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BALANCES, EXPENSES, INCOME, NEEDS_ACTION, ON_ITS_WAY, OWED_BY, OWED_TO, PROFIT, RESULTS, RESULTS_WITH_VAT, SHEET, TRIAL_TOTAL, VAT, VAT_IN, WITH_VAT } from "@/lib/books/__tests__/golden"; // prettier-ignore
@@ -8,12 +8,13 @@ import { move, type Place } from "@/lib/books/rules";
 import { accountsDashboard } from "@/lib/db/books/dashboard";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
 import { db } from "@/lib/db/client";
-import { bookAccount, exportLog, institution, salaryAdvance } from "@/lib/db/schema";
+import { bookAccount, bookEntry, exportLog, institution, salaryAdvance } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { parseReportQuery } from "@/lib/validators/books";
+import { entryInput, parseReportQuery } from "@/lib/validators/books";
+import { addEntry } from "@/lib/workflows/books/entries";
 import { postEntry } from "@/lib/workflows/books/post";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
-import { ADMIN, cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { ADMIN, cleanBooks, closeMonthOf, SUPER, testBooks, type TestBooks } from "./books";
 import { DAY, fictionalMonth, GO_LIVE } from "./fictional-month";
 import { cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
@@ -74,6 +75,7 @@ describe("the dashboard on 14 October 2027 (A1)", () => {
     expect(d.waiting.map((w) => [w.name, w.fils / 100, w.days, w.late])).toEqual(ON_ITS_WAY);
     expect({ today: result(d.today), month: result(d.month), year: result(d.year) }).toEqual({ today: RESULTS_WITH_VAT.today, month: RESULTS_WITH_VAT.month, year: RESULTS_WITH_VAT.year }); // prettier-ignore
     expect(d.since).toBe(GO_LIVE);
+    expect(d.vat).toEqual({ owed: 12_735_00, reclaim: 705_00 }); // to pay when filed: 12,030.00
     expect(d.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS_WITH_VAT.months);
     const without = { income: true, expenses: true, left: true };
     const plain = await accountsDashboard(db(), started().slice(0, 1), DAY, without);
@@ -159,7 +161,7 @@ describe("the wireframe's September and October 2027 (A9)", () => {
   });
 
   it("the VAT of each month, without what the books opened with", async () => {
-    expect([...(await rows("vat-summary")).values()]).toEqual(VAT);
+    expect([...(await rows("vat-summary")).values()]).toEqual([...VAT, []]);
   });
 
   it("the day closes, with the one that was short", async () => {
@@ -191,7 +193,7 @@ describe("the wireframe's September and October 2027 (A9)", () => {
       const input = { institutionId: school.id, entryId, reason: "Example" };
       expect(await reverseEntry(SUPER, input, DAY, true)).toEqual({ ok: true });
     };
-    const vat = async () => [...(await rows("vat-summary")).values()];
+    const vat = async () => [...(await rows("vat-summary")).values()].slice(0, 3);
 
     const paid = await adjust({ account: bank }, 1_000_00);
     expect(await vat()).toEqual(VAT);
@@ -201,6 +203,74 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     expect(await vat()).toEqual([[7_010, 3_725], VAT[1], [6_789, 3_641]]);
     await reverse(corrected);
     expect(await vat()).toEqual(VAT);
+  });
+});
+
+describe("September's VAT settled with the government (E2, E3, E5)", () => {
+  // with the 1,500.00 the books opened with, they say 8,289.00
+  const settle = async (form: "vat_paid" | "vat_refunded", amount: string) => {
+    const money = (await db().select().from(bookAccount).where(eq(bookAccount.institutionId, school.id))).find((a) => a.type === "bank")!.id; // prettier-ignore
+    const input = entryInput.parse({ institutionId: school.id, form, date: DAY, month: { "2027-09": "on" }, amount, money }); // prettier-ignore
+    expect(await addEntry(SUPER, input, DAY)).toEqual({ ok: true });
+  };
+  const back = async () => {
+    const [last] = await db().select({ id: bookEntry.id }).from(bookEntry).where(eq(bookEntry.institutionId, school.id)).orderBy(desc(bookEntry.createdAt)).limit(1); // prettier-ignore
+    const input = { institutionId: school.id, entryId: last!.id, reason: "Example" };
+    expect(await reverseEntry(SUPER, input, DAY, false)).toEqual({ ok: true });
+  };
+  const settled = async () => (await reportOf(db(), "vat-summary", of.slice(0, 1), days())).rows.at(-1)!;
+  const year = async (without?: { income: boolean; expenses: boolean; left: boolean }) => {
+    const d = await accountsDashboard(db(), [{ ...of[0]!, goLive: GO_LIVE }], DAY, without);
+    return { vat: d.vat, year: aed([d.year.income, d.year.expenses, d.year.left]) };
+  };
+  const PLAIN = { income: true, expenses: true, left: true };
+  const [income, expenses, left] = RESULTS_WITH_VAT.year as [number, number, number];
+  const [plainIncome, plainExpenses, plainLeft] = RESULTS.year as [number, number, number];
+
+  it("a month is open, then closed and not settled yet", async () => {
+    expect(await settled()).toEqual({ label: "Settled", fils: [], text: ["month open", "month open"] });
+    await closeMonthOf(school, "2027-09");
+    expect((await settled()).text).toEqual(["not yet", "month open"]);
+  });
+
+  it("a payment is an expense with the VAT in it, and only the difference without", async () => {
+    await settle("vat_paid", "8,300.00");
+    expect((await settled()).text).toEqual(["VAT paid 14 Oct 2027", "month open"]);
+    expect([...(await rows("vat-summary")).values()].slice(0, 3)).toEqual(VAT); // the payment is not October's VAT
+    const plus = await rows("profit-and-loss");
+    expect(plus.get("VAT paid to the government")).toEqual([0, 8_300, 8_300]);
+    expect(plus.has("VAT difference")).toBe(false);
+    const [sep, oct, total] = WITH_VAT.Profit!;
+    expect(plus.get("Profit")).toEqual([sep, oct - 8_300, total - 8_300]);
+    const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));
+    expect(plain.get("VAT difference")).toEqual([0, 11, 11]);
+    expect(plain.has("VAT paid to the government")).toBe(false);
+    // what is left to settle is October's alone
+    const vat = { owed: 3_825_00, reclaim: 84_00 };
+    expect(await year()).toEqual({ vat, year: [income, expenses + 8_300, left - 8_300] });
+    expect((await year(PLAIN)).year).toEqual([plainIncome, plainExpenses + 11, plainLeft - 11]);
+    const balances = await rows("trial-balance");
+    expect([balances.get("VAT owed"), balances.get("VAT to reclaim")]).toEqual([
+      [null, 3_825],
+      [84, null],
+    ]);
+  });
+
+  it("reversed, nothing is left of it and the month waits again", async () => {
+    await back();
+    expect((await settled()).text).toEqual(["not yet", "month open"]);
+    expect((await rows("profit-and-loss")).get("Profit")).toEqual(WITH_VAT.Profit);
+    expect(await year()).toEqual({ vat: { owed: 12_735_00, reclaim: 705_00 }, year: [income, expenses, left] });
+  });
+
+  it("a refund is income with the VAT in it, and only the difference without", async () => {
+    await settle("vat_refunded", "100.00"); // the return came out the other way round
+    expect((await settled()).text).toEqual(["VAT refund received 14 Oct 2027", "month open"]);
+    expect((await rows("profit-and-loss")).get("VAT refund")).toEqual([0, 100, 100]);
+    const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));
+    expect(plain.get("VAT difference")).toEqual([0, -8_389, -8_389]);
+    expect((await year()).year).toEqual([income + 100, expenses, left + 100]);
+    await back();
   });
 });
 

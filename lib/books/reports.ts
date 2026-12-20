@@ -2,6 +2,7 @@
 // from, and everything adds up to zero. Pure: no I/O. The screen and the export read the same rows.
 import { formatDate, formatMonth } from "@/lib/format";
 import { monthEnd, nextMonth, yearStart } from "./dates";
+import { FORMS } from "./forms";
 
 /** The reports of A9, by the name in their address. */
 export const REPORTS = {
@@ -29,14 +30,23 @@ export type Sum = {
   fils: number;
   /** The VAT its entries put in VAT owed and VAT to reclaim: on income and expenses only (`resultSums`). */
   vat?: number;
+  /** They settle VAT with the government: a payment, or a refund. `fils` is the VAT difference alone. */
+  settled?: keyof typeof SETTLED | null;
 };
+/** What settling VAT counts as with the VAT in the figures: the whole payment an expense, the whole refund income. */
+const SETTLED = {
+  vat_paid: { key: "vat_paid", name: "VAT paid to the government", type: "expense", sort: 9998 },
+  vat_refunded: { key: "vat_refund", name: "VAT refund", type: "income", sort: 9998 },
+} as const;
 /** The same sums with the VAT in them: money received and money spent, as the client reads them (18 Dec 2026). */
-export const includingVat = (sums: Sum[]): Sum[] => sums.map((s) => ({ ...s, fils: s.fils + (s.vat ?? 0) }));
+export const includingVat = (sums: Sum[]): Sum[] =>
+  sums.map((s) => ({ ...s, ...(s.settled && SETTLED[s.settled]), fils: s.fils + (s.vat ?? 0) }));
 /** What "VAT on the expense" leaves: the expenses whose VAT tick was on, or off. */
 export const TICKS = { with: "With VAT", no: "No VAT" } as const;
 export type Tick = keyof typeof TICKS;
 
-export type ReportRow = { label: string; fils: (number | null)[]; total?: boolean; small?: boolean };
+/** `text` stands in the amounts' place: what became of each month's VAT. */
+export type ReportRow = { label: string; fils: (number | null)[]; total?: boolean; small?: boolean; text?: string[] };
 export type Report = { columns: string[]; rows: ReportRow[] };
 
 // in the order the reports list them
@@ -96,8 +106,8 @@ export function profitAndLoss(
     { label, fils: read(ofType(sums, type), sign), total: true },
   ];
   const inside = (type: "income" | "expense", label: string, sign: 1 | -1): ReportRow[] => {
-    const vat = ofType(counted, type).map((s) => ({ ...s, fils: s.vat ?? 0 }));
-    return withoutVat ? [] : [{ label, fils: read(vat, sign), small: true }];
+    const without = ofType(counted, type).map((s) => ({ ...s, fils: minus(s.fils) }));
+    return withoutVat ? [] : [{ label, fils: read([...ofType(sums, type), ...without], sign), small: true }];
   };
   const expenses = group("expense", "Expenses", 1);
   const insideExpenses = inside("expense", "VAT inside expenses", 1);
@@ -191,8 +201,38 @@ export function balanceSheet(sums: Sum[], on: string, institutions: { id: string
   };
 }
 
-/** VAT owed against VAT to reclaim by month, for whoever files the return; the sums leave out what was paid of it. */
-export function vatSummary(sums: Sum[], from: string, to: string): Report {
+/** A closed month of an institution, with the entry that settled its VAT and its day, or nothing yet. */
+export type VatState = {
+  institutionId: string;
+  month: string;
+  kind: "vat_paid" | "vat_refunded" | null;
+  on: string | null;
+};
+/** What became of a month's VAT; of several institutions together, each one's by its name unless they are alike. */
+function settledIn(month: string, states: VatState[], institutions: { id: string; name: string; goLive?: string }[]) {
+  const each = institutions
+    .filter((i) => !i.goLive || i.goLive.slice(0, 7) <= month)
+    .map(({ id, name }) => {
+      const s = states.find((s) => s.institutionId === id && s.month === month);
+      const text = !s ? "month open" : s.kind ? `${FORMS[s.kind].entry} ${formatDate(s.on!)}` : "not yet";
+      return { name, text };
+    });
+  return new Set(each.map((e) => e.text)).size === 1
+    ? each[0]!.text
+    : each.map((e) => `${e.name}: ${e.text}`).join(", ");
+}
+
+/**
+ * VAT owed against VAT to reclaim by month, for whoever files the return, and which months are settled; the sums leave
+ * out what was paid of it.
+ */
+export function vatSummary(
+  sums: Sum[],
+  from: string,
+  to: string,
+  states: VatState[],
+  institutions: { id: string; name: string; goLive?: string }[],
+): Report {
   const months = monthColumns(from, to);
   const read = (of: Sum[], sign: 1 | -1) => months.map((m) => sign * total(of.filter((s) => s.month === m.month)) + 0);
   return {
@@ -207,6 +247,7 @@ export function vatSummary(sums: Sum[], from: string, to: string): Report {
         ),
       },
       { label: "Difference", fils: read(sums, -1), total: true },
+      { label: "Settled", fils: [], text: months.map((m) => settledIn(m.month, states, institutions)) },
     ],
   };
 }

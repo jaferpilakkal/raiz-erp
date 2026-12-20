@@ -24,9 +24,11 @@ test.afterAll(async () => {
       "day_close",
       "book_line",
       "book_entry_check",
+      "vat_settled_month",
       "book_entry",
       "book_item",
       "book_party",
+      "month_close",
       "books",
     ])
       await tx`delete from ${tx(t)} where institution_id = ${RLC}`;
@@ -145,7 +147,9 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
 
   // Pay a bill: the supplier's one open bill is ticked and its amount filled in; more than that is refused
   await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Pay a bill" }).click();
-  await page.getByLabel("Supplier").selectOption({ label: "Example Bus Company" });
+  // by its role: the phone's picker of forms has "supplier" among its names
+  const supplier = page.getByRole("combobox", { name: "Supplier" });
+  await supplier.selectOption({ label: "Example Bus Company" });
   await expect(page.getByRole("checkbox", { name: /August transport/ })).toBeChecked();
   await expect(page.getByLabel("Amount (AED)")).toHaveValue("3,150.00");
   await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
@@ -153,7 +157,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(page.getByText("Not more than 3,150.00.")).toBeVisible();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "That is more than is open now." })).toBeVisible();
-  await expect(page.getByLabel("Supplier")).toHaveValue(/.+/); // a refusal keeps what was chosen
+  await expect(supplier).toHaveValue(/.+/); // a refusal keeps what was chosen
   await page.getByLabel("Amount (AED)").fill("3,000");
   await expect(sides.getByRole("listitem")).toHaveText([
     "Bills owed: Example Bus Company3,000.00",
@@ -509,6 +513,43 @@ test("the reports read the same books, and all institutions together is the supe
   await expect(page).toHaveURL(/institution=all/);
   await expect(page.getByRole("heading", { name: "Balance sheet" })).toBeVisible();
   await expect(report).toContainText("What the school has");
+});
+
+test("VAT is paid for a closed month, and the gap to the books settles itself", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.goto("/accounts");
+  await expect(page.getByTestId("vat-not-settled")).toContainText("To pay when filed");
+  await page.getByRole("link", { name: "Pay VAT" }).click();
+  await expect(page.getByText(/^Every closed month is settled\./)).toBeVisible();
+
+  // the books began last month, with 1,900.00 of VAT owed and 400.00 to reclaim, and that month is closed
+  const before = new Date(`${TODAY.slice(0, 7)}-01T00:00:00Z`);
+  before.setUTCMonth(before.getUTCMonth() - 1);
+  const month = before.toISOString().slice(0, 10);
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    const [{ started_by: by }] = await tx`update books set go_live = ${month} where institution_id = ${RLC} returning started_by`; // prettier-ignore
+    await tx`update book_entry set entry_date = ${month} where institution_id = ${RLC} and kind = 'opening'`;
+    await tx`insert into month_close (institution_id, month, closed_by) values (${RLC}, ${month}, ${by})`;
+  });
+  await page.reload();
+  await page.getByRole("group", { name: "Months it settles" }).getByRole("checkbox").first().check();
+  await expect(page.getByText("The books say to pay").locator("..")).toContainText("1,500.00");
+  await page.getByLabel("Amount paid").fill("1,510.00");
+  await expect(page.getByText("Paid more than the books say")).toBeVisible();
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText([
+    "VAT owed1,900.00",
+    "VAT difference10.00",
+    "VAT to reclaim400.00",
+    "Example Bank1,510.00",
+  ]);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("VAT paid: saved.")).toBeVisible();
+  await page.goto("/accounts/entries");
+  await expect(page.getByRole("row", { name: /VAT paid/ }).first()).toContainText("1,510.00");
+  await page.goto("/accounts/reports?report=vat-summary");
+  await expect(page.getByTestId("report").getByRole("row", { name: /^Settled/ })).toContainText("VAT paid");
 });
 
 test("an officer has no Accounts", async ({ page }) => {

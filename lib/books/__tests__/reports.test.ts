@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balanceSheet, monthColumns, profitAndLoss, trialBalance, vatSummary, type Sum } from "../reports";
+import { balanceSheet, monthColumns, profitAndLoss, trialBalance, vatSummary, type Sum, type VatState } from "../reports"; // prettier-ignore
 import { BALANCES, EXPENSES, INCOME, PROFIT, SHEET, TRIAL_TOTAL, VAT, VAT_IN, WITH_VAT } from "./golden";
 
 const RLC = { id: "rlc", name: "Raiz Learning Centre" };
@@ -117,7 +117,54 @@ describe("the reports (A9), the wireframe's September and October", () => {
       sum("VAT to reclaim", "owed_to", "vat_reclaim", "2027-09", 221),
       sum("VAT to reclaim", "owed_to", "vat_reclaim", "2027-10", 84),
     ];
-    expect(vatSummary(vat, "2027-09-01", "2027-10-14").rows.map((x) => aed(x.fils))).toEqual(VAT);
+    const rows = vatSummary(vat, "2027-09-01", "2027-10-14", [], [RLC]).rows;
+    expect(rows.slice(0, 3).map((x) => aed(x.fils))).toEqual(VAT);
+    expect(rows[3]).toEqual({ label: "Settled", fils: [], text: ["month open", "month open"] });
+  });
+
+  it("which months are settled, by which entry, and whose when the institutions differ", () => {
+    const closed = (of: { id: string }, month: string, kind: VatState["kind"] = null, on: string | null = null) => ({ institutionId: of.id, month, kind, on }); // prettier-ignore
+    const states = [
+      closed(RLC, "2027-09", "vat_paid", "2027-10-14"),
+      closed(RLC, "2027-10"),
+      closed(RZG, "2027-10"),
+      closed(RZG, "2027-11", "vat_refunded", "2027-12-02"),
+    ];
+    const settled = (of: { id: string; name: string; goLive?: string }[]) =>
+      vatSummary([], "2027-09-01", "2027-11-30", states, of).rows.at(-1)!.text;
+    expect(settled([RLC])).toEqual(["VAT paid 14 Oct 2027", "not yet", "month open"]);
+    // Raiz Global's books start in October: September is Raiz Learning Centre's alone
+    expect(settled([RLC, { ...RZG, goLive: "2027-10-01" }])).toEqual([
+      "VAT paid 14 Oct 2027",
+      "not yet",
+      "Raiz Learning Centre: month open, Raiz Global: VAT refund received 2 Dec 2027",
+    ]);
+  });
+
+  it("VAT paid to the government is an expense and a refund income, and without VAT only the difference (E2, E3)", () => {
+    const difference = (settled: Sum["settled"], month: string, aed: number, moved: number): Sum => ({
+      ...sum("VAT difference", "expense", "vat_difference", month, aed),
+      vat: Math.round((moved - aed) * 100),
+      settled,
+    });
+    const sums = [
+      ...COUNTS,
+      difference("vat_paid", "2027-10", 11, 8_300), // paid 8,300.00 where the books said 8,289.00
+      difference("vat_refunded", "2027-10", 2, -48), // received 48.00 where they said 50.00
+    ];
+    const read = (withoutVat: boolean) =>
+      new Map(profitAndLoss(sums, "2027-09-01", "2027-10-14", { withoutVat }).rows.map((x) => [x.label, aed(x.fils)]));
+    const [plus, plain] = [read(false), read(true)];
+    expect(plus.get("VAT paid to the government")).toEqual([0, 8_300, 8_300]);
+    expect(plus.get("VAT refund")).toEqual([0, 48, 48]);
+    expect(plus.has("VAT difference")).toBe(false);
+    expect(plus.get("Profit")![1]).toBe(WITH_VAT.Profit![1] - 8_300 + 48);
+    expect(plain.get("VAT difference")).toEqual([0, 13, 13]);
+    expect([...plain.keys()].filter((k) => k.startsWith("VAT "))).toEqual(["VAT difference"]);
+    expect(plain.get("Profit")![1]).toBe(PROFIT[1]! - 13);
+    // the two figures stay apart by the VAT inside them
+    const [income, expenses] = ["VAT inside income", "VAT inside expenses"].map((k) => plus.get(k)![1]!);
+    expect(plus.get("Profit")![1]! - plain.get("Profit")![1]!).toBeCloseTo(income! - expenses!, 2);
   });
   it("a part of a month is named by its days", () => {
     expect(monthColumns("2027-09-28", "2027-11-30").map((m) => m.label)).toEqual([

@@ -13,6 +13,7 @@ import { partTokens } from "@/lib/validators/documents";
 // The Accounts portal's forms (plan M17). Amounts arrive as typed ("1,000.00") and leave as integer fils.
 
 const id = z.uuid();
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const text = (max: number, message: string) =>
   z.string().trim().min(1, message).max(max, `Keep it under ${max} characters`);
 const optional = (max: number) =>
@@ -137,13 +138,16 @@ export const entryInput = z
     extra: amount(true),
     extraReason: optional(160),
     item: z.record(id, z.literal("on")).default({}),
+    month: z.record(z.string().regex(MONTH), z.literal("on")).default({}),
     doc: z.object({ bill: partTokens }).default({ bill: [] }),
   })
   .transform((d, ctx) => {
     const { fields } = FORMS[d.form];
     const refuse = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     const asks = (a: Ask) => fields.some((f) => f.ask === a);
-    const typed = (a: Ask) => (a === "figures" ? d.beforeVat : a in d ? d[a as keyof typeof d] : true);
+    const months = Object.keys(d.month);
+    const typed = (a: Ask) =>
+      a === "figures" ? d.beforeVat : a === "months" ? months.length : a in d ? d[a as keyof typeof d] : true;
     for (const f of fields) if (!f.optional && !typed(f.ask)) refuse(f.ask, `Fill in: ${f.label}.`);
 
     const [deduction, extra] = asks("extras") ? [d.deduction, d.extra] : [0, 0];
@@ -178,6 +182,7 @@ export const entryInput = z
       deductionReason: deduction ? d.deductionReason : undefined,
       extraReason: extra ? d.extraReason : undefined,
       items: Object.keys(d.item),
+      months: asks("months") ? months : [],
       photo: asks("photo") ? d.doc.bill : [],
     };
   });
@@ -213,7 +218,7 @@ export type ReverseInput = z.output<typeof reverseInput>;
 export const lookInput = z.object({
   institutionId: id,
   entryId: id,
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  month: z.string().regex(MONTH),
 });
 export type LookInput = z.output<typeof lookInput>;
 

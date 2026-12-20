@@ -16,6 +16,7 @@ const choices: Choices = {
     deposits_held: "Deposits held",
     customers: "Owed by customers",
     vat_owed: "VAT owed",
+    vat_difference: "VAT difference",
     others: "Others",
   },
   money: [
@@ -50,6 +51,13 @@ const choices: Choices = {
     { item: "clean", key: "owe_other", partyId: "rg", who: "Raiz Global", what: "Cleaning items", dueOn: null, fils: -1050_00 }, // prettier-ignore
   ],
   other: { id: "rg-id", name: "Raiz Global", categories: [{ value: "their-cleaning", label: "Cleaning Items" }] },
+  vat: {
+    months: [
+      { month: "2027-09", owed: 8910_00, reclaim: 621_00 },
+      { month: "2027-10", owed: 50_00, reclaim: 100_00 },
+    ],
+    open: "2027-11",
+  },
 };
 const shown = (kind: FormKind, a: Answers) => {
   const lines = formLines(kind, a, choices);
@@ -83,6 +91,8 @@ describe("each form posts what the wireframe shows under it", () => {
     ["income_later", { who: "Community Club Example", category: "others", bill: { ...bill, beforeVat: 800_00, vat: 40_00 } }, { "Owed by Community Club Example": 840 }, { Others: 800, "VAT owed": 40 }], // prettier-ignore
     ["expense", { money: "khalid", category: "printer", bill: { ...bill, beforeVat: 300_00, vat: 15_00 } }, { "Utilities - Printer": 300, "VAT to reclaim": 15 }, { "Owed by Khalid Example": 315 }], // prettier-ignore
     ["from_supplier", { who: "Example Office Supplies", category: "printer", money: "bank", bill: { ...bill, beforeVat: 200_00, vat: 10_00 } }, { "Bank, Example Bank": 210 }, { "Utilities - Printer": 200, "VAT to reclaim": 10 }], // prettier-ignore
+    ["vat_paid", { months: ["2027-09"], fils: 8300_00, money: "bank" }, { "VAT owed": 8910, "VAT difference": 11 }, { "VAT to reclaim": 621, "Bank, Example Bank": 8300 }], // prettier-ignore
+    ["vat_refunded", { months: ["2027-10"], fils: 52_00, money: "bank" }, { "Bank, Example Bank": 52, "VAT owed": 50 }, { "VAT difference": 2, "VAT to reclaim": 100 }], // prettier-ignore
   ])("%s", (kind, answers, to, from) => expect(shown(kind, answers)).toEqual([to, from]));
 
   it("is in the menu under the drawing's groups and names, its entries under what happened", () => {
@@ -116,6 +126,7 @@ describe("each form posts what the wireframe shows under it", () => {
         "Return a deposit → Deposit returned",
         "Pay for the other institution → Paid for the other institution",
       ],
+      ["VAT", "Pay VAT to the government → VAT paid", "Receive a VAT refund → VAT refund received"],
     ]);
   });
 });
@@ -226,6 +237,13 @@ describe("what a form refuses or takes besides", () => {
     expect(whatOf("transfer", { note: "Cash taken to the bank" }, choices)).toBe("Cash taken to the bank");
     expect(whatOf("transfer", {}, choices)).toBe("Transfer");
     expect(whatOf("pay_bill", {}, choices)).toBe("Bill paid"); // never the form's verb
+    expect(whatOf("vat_paid", { months: ["2027-10", "2027-09"] }, choices)).toBe("Sep 2027, Oct 2027");
+  });
+
+  it("settles VAT for at least one month, and only for months still offered", () => {
+    const settle = (...months: string[]) => formLines("vat_paid", { months, fils: 100, money: "bank" }, choices);
+    expect(settle("2027-09", "2027-10")).not.toBeNull();
+    expect([settle(), settle("2027-11"), settle("2027-09", "2027-08")]).toEqual([null, null, null]);
   });
 
   it("takes a deposit from somebody on the list by the label that picks them, else from an outsider", () => {

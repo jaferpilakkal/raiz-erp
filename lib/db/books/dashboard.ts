@@ -1,4 +1,5 @@
 // What the Accounts dashboard (A1) shows: each institution's open items and days, and what both its years' sums say.
+import { sql } from "drizzle-orm";
 import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf, type WithoutVat } from "@/lib/books/dashboard"; // prettier-ignore
 import { yearStart } from "@/lib/books/dates";
 import { oldest, WAITING_KEYS } from "@/lib/books/waiting";
@@ -8,16 +9,17 @@ import { firstBusyDay, firstOpenDay } from "./day";
 import { enteredByOther } from "./entries";
 import { banksOf, firstOpenMonth } from "./month";
 import { moneyAccounts, owedItems } from "./owed";
-import { resultSums } from "./reports";
+import { resultSums, sumsOf } from "./reports";
 import { firstDay, type Started } from "./scope";
 import { onItsWay } from "./waiting";
 
 /** One institution's, or several together; each has started by `today`. `without`: which figures leave the VAT out. */
 export async function accountsDashboard(q: Db | Tx, of: Started[], today: string, without?: WithoutVat) {
   const since = [yearStart(today), firstDay(of)].sort()[1];
-  const [year, day, each] = await Promise.all([
+  const [year, day, vat, each] = await Promise.all([
     resultSums(q, of, { from: since, to: today }),
     resultSums(q, of, { from: today, to: today }),
+    sumsOf(q, of, { to: today, only: sql`a.key in ('vat_owed', 'vat_reclaim')` }),
     Promise.all(
       of.map(async (i) => {
         const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open, advances, entered] =
@@ -58,6 +60,7 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
   ]);
   const together = of.length > 1;
   const owed = each.flatMap((e) => e.owed);
+  const held = (key: string) => vat.filter((s) => s.key === key).reduce((t, s) => t + s.fils, 0);
   return {
     since,
     actions: lateFirst(each.flatMap((e) => e.actions)),
@@ -70,6 +73,8 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
         today,
       ),
     })),
+    /** VAT no return has settled yet, the month still open with it. */
+    vat: { owed: 0 - held("vat_owed"), reclaim: held("vat_reclaim") },
     today: resultOf(day, without),
     month: resultOf(year.filter((s) => s.month === today.slice(0, 7)), without), // prettier-ignore
     year: resultOf(year, without),

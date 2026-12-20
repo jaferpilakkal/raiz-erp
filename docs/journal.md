@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 14: paying VAT and getting it back, branch `claude/s1-vat-settlement` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 14 (tasks 14.1 to 14.4; lines D5, E5 to E7, and E2, E3 where the payment shows).
+- **Branch**: `claude/s1-vat-settlement`, from `claude/s1-vat-figures`.
+- **Built**: migration `s1_vat_settlement`. Add has its fifth group, **VAT**: Pay VAT to the government, and Receive a VAT refund. The closed
+  months not settled yet are ticked one by one; Raiz shows what the books say for them, and the amount is typed as on the return. The months
+  settle whole: their VAT owed and to reclaim go to zero, the money moves by the amount typed, and the gap goes to **VAT difference** in the
+  same entry. Reversing it gives the months back. The dashboard says what is not settled yet, with Pay VAT; with VAT, a payment is an expense
+  and a refund an income; without VAT only the difference is left. The VAT summary leaves these entries' own lines out and has a Settled row
+  that says which month was settled when.
+- **Decided** (technical): the VAT the books opened with counts in their first month. A return of exactly nothing is not an entry: its
+  months are ticked with the next return.
+- **Data**: each institution's accounts get the category VAT difference.
+- **Tests**: typed above, below and equal (`rules.test.ts`), one month, a quarter and four months, an open and a settled month refused
+  (`books-add.test.ts`), the reversal (`books-entries.test.ts`), the database's own refusals (`books-schema.test.ts`), the payment and the
+  refund with VAT and without (`reports.test.ts`, `books-reports.test.ts`), the screens (`accounts.spec.ts`).
+
 ### Stage 1, PR 13: income and expenses with VAT, branch `claude/s1-vat-figures` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 13 (tasks 13.1 to 13.3; lines E1 to E4).
 - **Branch**: `claude/s1-vat-figures`, from `claude/s1-add-menu`.

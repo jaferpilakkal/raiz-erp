@@ -7,7 +7,7 @@ import { FORMS, formLines, needsNote, openOf, personOf, whatOf, type Choices } f
 import { expense, payOff, type Line } from "@/lib/books/rules";
 import { adjustmentPlaces, formChoices, openItems } from "@/lib/db/books/add";
 import type { Tx } from "@/lib/db/client";
-import { bookEntry, bookEntryCheck, monthClose } from "@/lib/db/schema";
+import { bookEntry, bookEntryCheck, monthClose, vatSettledMonth } from "@/lib/db/schema";
 import { formatMonth } from "@/lib/format";
 import type { AdjustmentInput, EntryInput, LookInput } from "@/lib/validators/books";
 import { dropParts, joinStaged, removeDocuments, storeDocuments } from "@/lib/workflows/uploads";
@@ -135,6 +135,10 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
         createdBy: actorId,
       };
       await postEntry(tx, head, lines);
+      if (input.months.length)
+        await tx
+          .insert(vatSettledMonth)
+          .values(input.months.map((m) => ({ institutionId, month: `${m}-01`, entryId: id })));
       if (other) await otherHalf(tx, input, other, head, today);
       return done;
     });

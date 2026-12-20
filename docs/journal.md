@@ -35,6 +35,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   refund with VAT and without (`reports.test.ts`, `books-reports.test.ts`), the screens (`accounts.spec.ts`).
 - **Also**: GitHub's jobs reserve the local Supabase ports (44320 to 44329) before they start it: twice on 20 Dec a run stopped before its
   tests because Linux had lent one of them to another program (runs 50655193313, 50662544834).
+- **PR**: [#302](https://github.com/jaferpilakkal/raiz-erp/pull/302). **Review**: Codex, round 1 on `54bb252`: only the notice that the
+  owner reads a change under `.github/` (the ports above). The owner read what it does and approved it in chat (20 Dec 2026): "Yes, keep
+  it".
 
 ### Stage 1, PR 13: income and expenses with VAT, branch `claude/s1-vat-figures` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 13 (tasks 13.1 to 13.3; lines E1 to E4).

@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 10: HR v1.2, find, move, come back, branch `claude/s1-hr-screens` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 10 (tasks 10.1 to 10.8; lines B1 and B2; DR-01, 02, 35, 55, 62, 82; gap 6).
+- **Branch**: `claude/s1-hr-screens`, from `claude/s1-return`.
+- **Built**: migration `s1_moves`. **Add staff** asks for an Emirates ID or a name first and says whether, where and until
+  when either institution employs or employed that person; a known person gets a new employment, not a second record.
+  The **profile** has two parts, the person (their HR now, and the super admin, change it) and the employment, with Earlier
+  employments below. **Removing** somebody has a fourth reason, "Moves to the other institution": the employment there starts
+  the next day and waits on that HR's dashboard and bell for its job and salary; the login stays, this institution's roles go unless
+  its admin keeps them. Until the last day it is taken back; **Make active again** is a new employment. A login without a role
+  opens My page alone, which now shows the year's leave and each earlier employment with its slips. Nobody starts in a month that
+  Accounts has closed. Appraisals, warnings, leave and holidays go by the employer's academic year. What was paid beyond a last day is owed
+  by the person, in the books.
+- **Data**: nothing changes.
+- **Tests**: finding, each outcome, and who may change the person (`hr-staff.test.ts`); the move, its taking back, the roles and the
+  class kept or taken off, and a start by the other HR (`hr-login.test.ts`); a move in mid-month pays each side its days and an
+  overpaid last salary is owed (`hr-last-salary.test.ts`, `books-people.test.ts`); a closed month (`hr-salaries.test.ts`); the
+  academic year (`hr-leave.test.ts`, `hr-appraisals.test.ts`); what waits (`needs.test.ts`, `hr-dashboard.test.ts`); My page
+  (`hr-my.test.ts`); the screens (`hr.spec.ts`).
+- **PR**: [#296](https://github.com/jaferpilakkal/raiz-erp/pull/296). **Review**: Codex, one finding (P1): while somebody who
+  resigned still worked at one institution, the other's HR could open their details and bank on Add staff. Fixed on the find
+  result, the page and the save: an employment is started only once the last working day is over, as H4 draws it; a test.
+  Second round, two findings: a late joining date in a finalized month could bring back a later month that Accounts has closed (P1),
+  and of two starts with the same file the refused one removed the saved one's (P2). Fixed, each with a test. Third round, one
+  finding (P1), also red in CI: the new folder for a start's files broke `staff_file_path`; they go under the employment's id.
+
 ### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).
 - **Branch**: `claude/s1-return`, from `claude/s1-fees`.
@@ -31,7 +56,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   refunds (`withdrawal.test.ts`); the letter's version and the division given again (`students.test.ts`); who may
   (`student-actions.test.ts`); the form's message (`review.test.ts`); the screen (`students.spec.ts`).
 - **PR**: [#295](https://github.com/jaferpilakkal/raiz-erp/pull/295). **Review**: Codex, one finding (P2): a paid child who came back when no
-  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test.
+  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test. Second round on `ed8b5c0`: none.
+- **Merged** as `16c5998` (20 Dec); `check`, `e2e` green on `ed8b5c0`. **After merge**: `db-push` of `20261219221347_s1_return` (dry 50624270101,
+  applied 50624378460, up to date 50624484264), smoke test green after it, live check at 1440 on a site without children: Students,
+  Allocation and the dashboard open without an error.
 
 ### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).

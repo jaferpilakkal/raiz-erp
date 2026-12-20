@@ -18,9 +18,10 @@ import { addWarningAction } from "@/lib/actions/hr";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { appraisalPeople, warningList, warningYears } from "@/lib/db/hr/appraisals";
+import { appraisalPeople, warningList } from "@/lib/db/hr/appraisals";
 import { hrScope } from "@/lib/db/hr/scope";
-import { yearFilter } from "@/lib/validators/hr";
+import { hrYears, inYear } from "@/lib/db/hr/years";
+import { formatYear } from "@/lib/format";
 
 /** H11, the written warnings: each one is kept in the person's profile and seen in their login. */
 export default async function WarningsPage({
@@ -34,15 +35,15 @@ export default async function WarningsPage({
   if (!scope) notFound();
   const { all, one } = scope;
   const day = today();
-  const year = yearFilter.parse(sp).year ?? day.slice(0, 4);
   const manages = authorize(user, "hr.manage", { institutionId: one.id }).ok;
   const adding = manages && sp.add !== undefined;
-  const [rows, years, people] = await Promise.all([
-    warningList(one.id, year),
-    warningYears(one.id, day),
+  const [found, years, people] = await Promise.all([
+    warningList(one.id),
+    hrYears(one.id, day),
     adding ? appraisalPeople(one.id, day) : [],
   ]);
-  const here = `/hr/warnings?institution=${one.id}&year=${year}`;
+  const { year, rows, offered } = inYear(years, sp.year, found, (w) => w.givenOn);
+  const here = `/hr/warnings?institution=${one.id}&year=${year.id}`;
   return (
     <Page template="list">
       <BooksHeader
@@ -51,9 +52,11 @@ export default async function WarningsPage({
         one={one}
         pick={
           <Field label="Year">
-            <Select name="year" defaultValue={year} className="w-auto">
-              {[...new Set([...years, year])].map((y) => (
-                <option key={y}>{y}</option>
+            <Select name="year" defaultValue={year.id} className="w-auto">
+              {offered.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {formatYear(y.label)}
+                </option>
               ))}
             </Select>
           </Field>
@@ -85,7 +88,7 @@ export default async function WarningsPage({
           },
           ...WARNING_COLUMNS,
         ]}
-        empty={<EmptyState centered>{`No warning in ${year}.`}</EmptyState>}
+        empty={<EmptyState centered>{`No warning in ${formatYear(year.label)}.`}</EmptyState>}
       />
       {adding && (
         <Dialog title="Add warning" closeHref={here} closeButton={false}>

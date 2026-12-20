@@ -1,7 +1,24 @@
 // The month's salaries (H7), its advances (H9), and what Finalize and the last salary are worked out from. The draft is
 // never stored: it is worked out on each read, by the function Finalize uses (plan M18, decision 3).
 import { alias } from "drizzle-orm/pg-core";
-import { and, asc, between, desc, eq, gt, gte, inArray, isNull, lte, min, ne, or, sql, sum } from "drizzle-orm";
+import {
+  and,
+  asc,
+  between,
+  desc,
+  eq,
+  exists,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  min,
+  not,
+  or,
+  sql,
+  sum,
+} from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
@@ -27,7 +44,7 @@ import type { SlipLine, SlipSnapshot } from "@/lib/documents/slip";
 import { monthBefore } from "@/lib/hr/days";
 import { FIGURES, salaryLine as workOut, type Person } from "@/lib/payroll";
 import { holidaysOf } from "./leave";
-import { itsPerson } from "./staff";
+import { beforeRaiz, itsPerson } from "./staff";
 
 const ym = (c: typeof salaryRun.month | typeof staffSalary.fromMonth | typeof salaryPart.month | typeof salaryAdvance.firstMonth | typeof salaryLine.month) => sql<string>`to_char(${c}, 'YYYY-MM')`; // prettier-ignore
 /** Integer fils added up in the database. */
@@ -39,6 +56,7 @@ const inMonthTo = (institutionId: string, end: string) =>
     eq(staffEmployment.institutionId, institutionId),
     lte(staffEmployment.joinedOn, end),
     or(isNull(staffEmployment.lastDay), gt(staffEmployment.lastDay, end)),
+    not(beforeRaiz),
   );
 
 /**
@@ -70,6 +88,19 @@ export async function salaryMonths(institutionId: string, today: string, q: Db |
   return { runs, drafts: [next] };
 }
 export type SalaryMonths = Awaited<ReturnType<typeof salaryMonths>>;
+
+/**
+ * The last month that somebody starting on a day would bring back, though nobody was in it and Accounts has closed it
+ * since (DR-35), as "YYYY-MM"; null when there is none. It would be the next draft, and could never be finalized. Every
+ * month after the last finalized one counts, not only the one they start in: a finalized month comes as an arrear.
+ */
+export async function inClosedMonth(q: Db | Tx, institutionId: string, day: string): Promise<string | null> {
+  const [r] = await q.execute<{ month: string | null }>(sql`
+    select to_char(max(c.month), 'YYYY-MM') as month from month_close c
+    where c.institution_id = ${institutionId} and c.month >= ${`${day.slice(0, 7)}-01`}
+      and c.month > (select max(r.month) from salary_run r where r.institution_id = ${institutionId} and r.kind = 'month')`);
+  return r.month;
+}
 
 /** What people still owe of their advances: the book's own figure once Accounts paid it out, else what is not taken yet. */
 export async function advancesOf(staffIds: string[], q: Db | Tx = db()) {
@@ -118,7 +149,10 @@ export type AdvanceRow = Awaited<ReturnType<typeof advancesOf>>[number];
 
 const department = alias(hrListItem, "department");
 
-/** Everyone in a month's draft: employed to its end and beyond. Whoever leaves during it has a last salary of their own (`only`). */
+/**
+ * Everyone in a month's draft: employed to its end and beyond, once HR has given them a job and a salary. Whoever leaves
+ * during it has a last salary of their own (`only`).
+ */
 export async function draftOf(
   institutionId: string,
   month: string,
@@ -143,13 +177,21 @@ export async function draftOf(
     .innerJoin(hrListItem, eq(hrListItem.id, staffEmployment.jobTitleId))
     .innerJoin(department, eq(department.id, staffEmployment.departmentId))
     .where(
-      only
-        ? and(
-            eq(staffEmployment.id, only),
-            eq(staffEmployment.institutionId, institutionId),
-            lte(staffEmployment.joinedOn, end),
-          )
-        : inMonthTo(institutionId, end),
+      and(
+        exists(
+          q
+            .select({ one: sql`1` })
+            .from(staffSalary)
+            .where(eq(staffSalary.employmentId, staffEmployment.id)),
+        ),
+        only
+          ? and(
+              eq(staffEmployment.id, only),
+              eq(staffEmployment.institutionId, institutionId),
+              lte(staffEmployment.joinedOn, end),
+            )
+          : inMonthTo(institutionId, end),
+      ),
     )
     .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id));
   const ids = members.map((m) => m.id);
@@ -359,29 +401,6 @@ export const personSlips = (employmentId: string) =>
     .where(eq(salaryLine.employmentId, employmentId))
     .orderBy(desc(salaryLine.month));
 
-/** The paid slips of the person's employments besides this one, the latest employment first, then the newest slip (H12). */
-export const earlierSlips = (employmentId: string) => {
-  const current = alias(staffEmployment, "current");
-  return db()
-    .select({
-      employmentId: staffEmployment.id,
-      institutionName: institution.name,
-      joinedOn: staffEmployment.joinedOn,
-      lastDay: staffEmployment.lastDay,
-      lineId: salaryLine.id,
-      month: ym(salaryLine.month),
-      net: salaryLine.net,
-      paidOn: salaryPaid.paidOn,
-    })
-    .from(current)
-    .innerJoin(staffEmployment, and(eq(staffEmployment.staffId, current.staffId), ne(staffEmployment.id, current.id)))
-    .innerJoin(institution, eq(institution.id, staffEmployment.institutionId))
-    .innerJoin(salaryLine, eq(salaryLine.employmentId, staffEmployment.id))
-    .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
-    .where(eq(current.id, employmentId))
-    .orderBy(desc(staffEmployment.joinedOn), desc(salaryLine.month));
-};
-
 /** Whose month it is, for whoever may act on it; null when there is no such run. */
 export const runInstitution = async (id: string): Promise<string | null> =>
   (await db().select({ id: salaryRun.institutionId }).from(salaryRun).where(eq(salaryRun.id, id)))[0]?.id ?? null;
@@ -416,7 +435,8 @@ export async function salariesIn(
   today: string,
 ): Promise<"none" | "open" | "done"> {
   const [start, end] = [`${month}-01`, monthEnd(month)];
-  const here = sql`from staff_employment m where m.institution_id = ${institutionId} and m.joined_on <= ${end}`;
+  const here = sql`from staff_employment m where m.institution_id = ${institutionId} and m.joined_on <= ${end}
+    and (m.last_day is null or m.job_title_id is not null)`; // as `beforeRaiz`
   const [r] = await q.execute<{
     stays: boolean;
     left: boolean;
@@ -439,14 +459,14 @@ export async function salariesIn(
 /**
  * A leaver's last salary (H5): the month it is counted in, and its run once it is finalized. It is the month they left
  * in, or the one after the last they were paid for when the leaving was written down late. Null: they are not leaving,
- * or left before HR started paying here.
+ * or left before HR started paying here, or before Raiz did (an employment with no job).
  */
 export async function lastSalaryOf(
-  m: { id: string; institutionId: string; lastDay: string | null },
+  m: { id: string; institutionId: string; lastDay: string | null; jobTitleId: string | null },
   today: string,
   q: Db | Tx = db(),
 ) {
-  if (!m.lastDay) return null;
+  if (!m.lastDay || !m.jobTitleId) return null;
   const left = m.lastDay.slice(0, 7);
   const [line] = await q
     .select({
@@ -486,7 +506,7 @@ export const leaversOf = (institutionId: string, month: string) =>
         eq(staffEmployment.institutionId, institutionId),
         or(
           eq(salaryRun.kind, "last"),
-          and(isNull(salaryLine.id), between(staffEmployment.lastDay, `${month}-01`, monthEnd(month))),
+          and(isNull(salaryLine.id), between(staffEmployment.lastDay, `${month}-01`, monthEnd(month)), not(beforeRaiz)),
         ),
       ),
     )

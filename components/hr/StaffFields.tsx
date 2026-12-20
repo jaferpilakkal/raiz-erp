@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/select";
 import type { HrListItem, StaffFileRow } from "@/lib/db/hr/staff";
 import type { StaffRecord } from "@/lib/db/hr/staff";
 import { formatIban } from "@/lib/format";
-import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER } from "@/lib/hr/labels";
+import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER, type StaffFileKind } from "@/lib/hr/labels";
 
 // The fields of a staff record, the same on Add a staff member (H4) and behind each switch of the profile (H3).
 
@@ -66,7 +66,8 @@ export function PersonFields({ r = {} }: { r?: Member }) {
   );
 }
 
-export function JobFields({ r = {}, lists, employer }: { r?: Member; lists: HrListItem[]; employer: string }) {
+/** `employer` is named on Add, where no heading does. */
+export function JobFields({ r = {}, lists, employer }: { r?: Member; lists: HrListItem[]; employer?: string }) {
   return (
     <>
       <Field label="Job title" required>
@@ -81,9 +82,11 @@ export function JobFields({ r = {}, lists, employer }: { r?: Member; lists: HrLi
           <Options of={choices(lists, "department", r.departmentId)} />
         </Select>
       </Field>
-      <Field label="Employed by">
-        <span className="py-1 font-normal">{employer}</span>
-      </Field>
+      {employer && (
+        <Field label="Employed by">
+          <span className="py-1 font-normal">{employer}</span>
+        </Field>
+      )}
       <Field label="Joining date" required>
         <DateField name="joinedOn" defaultValue={r.joinedOn ?? ""} required />
       </Field>
@@ -106,6 +109,30 @@ export function JobFields({ r = {}, lists, employer }: { r?: Member; lists: HrLi
   );
 }
 
+/** An employment from before Raiz kept salaries: its dates alone, behind the Job switch (H3). */
+export function EarlierFields({ institutions }: { institutions: { id: string; name: string }[] }) {
+  return (
+    <fieldset className="grid gap-3 border-t border-border pt-4 sm:col-span-2 sm:grid-cols-3">
+      <legend className="sr-only">An earlier employment, from before Raiz kept salaries</legend>
+      <p className="text-sm text-muted-foreground sm:col-span-3">
+        An earlier employment from before Raiz kept salaries, if there was one. Only its dates are kept.
+      </p>
+      <Field label="Institution">
+        <Select name="earlierInstitution" defaultValue="">
+          <option value="">None</option>
+          <Options of={institutions.map((i) => [i.id, i.name])} />
+        </Select>
+      </Field>
+      <Field label="First day">
+        <DateField name="earlierFrom" />
+      </Field>
+      <Field label="Last day">
+        <DateField name="earlierTo" />
+      </Field>
+    </fieldset>
+  );
+}
+
 export function BankFields({ r = {} }: { r?: Member }) {
   return (
     <>
@@ -120,8 +147,14 @@ export function BankFields({ r = {} }: { r?: Member }) {
 }
 
 /** Each document's new file, its date and the Emirates ID's number. All optional; a new file replaces the one kept. */
-export function FileFields({ files = [] }: { files?: StaffFileRow[] }) {
-  return FILE_KINDS.map((kind) => {
+export function FileFields({
+  files = [],
+  kinds = FILE_KINDS,
+}: {
+  files?: StaffFileRow[];
+  kinds?: readonly StaffFileKind[];
+}) {
+  return kinds.map((kind) => {
     const f = files.find((x) => x.kind === kind);
     return (
       <div

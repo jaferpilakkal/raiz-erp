@@ -17,6 +17,7 @@ import { addBonusAction, addDeductionAction, finalizeLastAction, removeAdjustmen
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
+import { goLiveOf } from "@/lib/db/books/scope";
 import { advancesOf, draftOf, lastSalaryOf, seenIn, sheetOf, type SheetRow } from "@/lib/db/hr/salaries";
 import { staffRecord } from "@/lib/db/hr/staff";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
@@ -43,11 +44,13 @@ export default async function LastSalaryPage({
   const last = await lastSalaryOf(m, today());
   if (!last || !m.lastDay || !m.joinedOn) notFound();
   const { run, month, before } = last;
-  const [[row], advances] = await Promise.all([
+  const [[row], advances, goLive] = await Promise.all([
     run ? sheetOf(run.id) : (draftOf(m.institutionId, month, { only: id }) as Promise<SheetRow[]>),
     advancesOf([id]),
+    goLiveOf(m.institutionId),
   ]);
   const { line } = row;
+  const booked = goLive && goLive <= (run?.finalizedOn ?? today()); // Finalize writes it there, once the books started
 
   const here = `/hr/staff/${id}/last-salary`;
   const manages = authorize(user, "hr.manage", m).ok;
@@ -174,12 +177,17 @@ export default async function LastSalaryPage({
         )}
         {line.carried < 0 && (
           <p>
-            <Money fils value={-line.carried} /> more was paid than is due. Ask {m.fullName} for it.
+            <Money fils value={-line.carried} /> more was paid than is due.{" "}
+            {booked
+              ? `${run ? "It is" : "Finalize puts it"} in Accounts, as owed by ${m.fullName}, until it is paid back.`
+              : `Ask ${m.fullName} for it.`}
           </p>
         )}
         <p className="text-muted-foreground">
-          The law gives 14 days after the last working day. The login has ended, so the slip goes by email, or you print
-          it.
+          The law gives 14 days after the last working day.{" "}
+          {m.leavingReason === "moved"
+            ? "The login stays, so the slip also shows on My page."
+            : "The login has ended, so the slip goes by email, or you print it."}
         </p>
       </div>
       {add && (

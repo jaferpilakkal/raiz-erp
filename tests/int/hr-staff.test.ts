@@ -6,10 +6,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { seenOf, stamp } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
 import { endingPapers } from "@/lib/db/hr/needs";
-import { filesOf, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
-import { changeLog, staffWarning } from "@/lib/db/schema";
+import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
+import { filesIn, filesOf, findPeople, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff"; // prettier-ignore
+import { changeLog, staffEmployment, staffWarning } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { addStaffInput, addWarningInput, staffFilters } from "@/lib/validators/hr";
+import { addStaffInput, addWarningInput, staffFilters, startEmploymentInput } from "@/lib/validators/hr";
+import type { FilesOf } from "@/lib/hr/labels";
+import { startEmployment } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
 import { addWarning } from "@/lib/workflows/hr/warnings";
@@ -127,6 +130,8 @@ describe("Add a staff member", () => {
   });
 });
 
+const NO_EARLIER = { earlierInstitution: null, earlierFrom: null, earlierTo: null };
+
 describe("the profile's sections", () => {
   const section = async (id: string, s: "person" | "job" | "bank") => sectionOf((await staffRecord(id))!.member, s);
   it("a save changes its own columns, is in the log as an unlock, and refuses a page opened before another's save", async () => {
@@ -155,6 +160,7 @@ describe("the profile's sections", () => {
         probationEnds: null,
         contractEnds: null,
         ministryNo: "00000000000001",
+        ...NO_EARLIER,
         seen: stamp(await section(id, "job")),
       });
     expect(code(await job("2024-12-20"))).toBe("ok");
@@ -185,21 +191,26 @@ describe("the profile's sections", () => {
   });
   it("a document is renewed, and one left with nothing is none", async () => {
     const id = await testStaff(a.id);
-    const save = async (over: object) =>
-      saveStaffFiles(OFFICER, id, {
+    const save = async (part: FilesOf, over: object) =>
+      saveStaffFiles(OFFICER, id, part, {
         doc: {},
         emiratesId: null,
         expiresOn: {},
-        seen: stamp(await filesOf(id)),
+        seen: stamp(filesIn(await filesOf(id), part)),
         ...over,
       });
-    expect(code(await save({ doc: { passport: [staged()] }, expiresOn: { visa: "2027-11-09" } }))).toBe("ok");
+    // each part writes its own kinds and leaves the other's alone, whatever came with the form
+    expect(code(await save("employment", { expiresOn: { visa: "2027-11-09", passport: "2031-05-11" } }))).toBe("ok");
+    expect((await filesOf(id)).map((f) => f.kind)).toEqual(["visa"]);
+    expect(code(await save("person", { doc: { passport: [staged()], visa: [staged()] } }))).toBe("ok");
     const [passport, visa] = await filesOf(id);
-    expect([passport.kind, visa.kind]).toEqual(["passport", "visa"]);
-    expect(code(await save({ expiresOn: { passport: "2031-05-11" } }))).toBe("ok");
-    expect(await filesOf(id)).toEqual([{ ...passport, expiresOn: "2031-05-11" }]);
-    expect(code(await save({ seen: "old" }))).toBe("stale");
-    expect(code(await saveStaffFiles(OFFICER, randomUUID(), { doc: {}, emiratesId: null, expiresOn: {}, seen: "" }))).toBe("not_found"); // prettier-ignore
+    expect([passport.kind, visa.kind, visa.path]).toEqual(["passport", "visa", null]);
+    expect(code(await save("person", { expiresOn: { passport: "2031-05-11" } }))).toBe("ok");
+    expect(await filesOf(id)).toEqual([{ ...passport, expiresOn: "2031-05-11" }, visa]);
+    expect(code(await save("employment", {}))).toBe("ok");
+    expect((await filesOf(id)).map((f) => f.kind)).toEqual(["passport"]);
+    expect(code(await save("person", { seen: "old" }))).toBe("stale");
+    expect(code(await saveStaffFiles(OFFICER, randomUUID(), "person", { doc: {}, emiratesId: null, expiresOn: {}, seen: "" }))).toBe("not_found"); // prettier-ignore
   });
 });
 
@@ -222,9 +233,8 @@ describe("what is the person's and what the employment's (DR-82)", () => {
       [],
     ]);
     // the new employer's visa is a document of its own
-    const seen = stamp(await filesOf(now));
-    const visa = { doc: {}, emiratesId: null, expiresOn: { visa: "2029-01-01", passport: "2027-11-02" }, seen };
-    expect(code(await saveStaffFiles(OFFICER, now, visa))).toBe("ok");
+    const visa = { doc: {}, emiratesId: null, expiresOn: { visa: "2029-01-01" }, seen: stamp([]) };
+    expect(code(await saveStaffFiles(OFFICER, now, "employment", visa))).toBe("ok");
     const visaOf = async (id: string) => (await filesOf(id)).find((f) => f.kind === "visa")?.expiresOn;
     expect([await visaOf(now), await visaOf(before)]).toEqual(["2029-01-01", "2027-11-01"]);
   });
@@ -235,6 +245,66 @@ describe("what is the person's and what the employment's (DR-82)", () => {
       ok: false,
       error: { message: "That Emirates ID is already on another staff record." },
     });
+  });
+});
+
+describe("one person, at one institution and then the other (H3, H4, B1)", () => {
+  const ID = "784-1991-1234567-1";
+  it("the find box says whether, where and until when, by Emirates ID or name", async () => {
+    const id = await testStaff(a.id, { fullName: "Hamza 100% Example", joinedOn: "2026-09-01" });
+    await withActor(SUPER, "test", (tx) => addFile(tx, id, { kind: "emirates_id", number: ID }));
+    const staffId = await personOf(id);
+    // the employment now, not the one of 2020, and nothing of a salary, a bank or a leave
+    const found = { staffId, name: "Hamza 100% Example", emiratesId: ID, employmentId: id, institutionId: a.id };
+    const says = { ...found, institutionName: (await staffRecord(id))!.institutionName, joinedOn: "2026-09-01" };
+    expect(await findPeople({ emiratesId: ID }, a.id)).toEqual([{ ...says, lastDay: null }]);
+    expect(await findPeople({ name: "hamza 100%" }, a.id)).toHaveLength(1);
+    expect(await findPeople({ name: "Hamza_100" }, a.id)).toEqual([]); // a sign is a sign, not a wildcard
+    expect(await findPeople({ emiratesId: "784-1991-1234567-2" }, a.id)).toEqual([]);
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(staffEmployment).set({ lastDay: "2027-06-30", leavingReason: "resigned" }).where(eq(staffEmployment.id, id)),
+    ); // prettier-ignore
+    expect(await findPeople({ name: "Hamza" }, a.id)).toEqual([{ ...says, lastDay: "2027-06-30" }]);
+    // on the way to the other institution: each HR sees its own employment, until the first is over
+    const next = await withActor(SUPER, "test", (tx) => employ(tx, staffId, b.id, { joinedOn: "2027-07-01" }));
+    expect(await findPeople({ name: "Hamza" }, a.id)).toEqual([{ ...says, lastDay: "2027-06-30" }]);
+    expect(await findPeople({ name: "Hamza" }, b.id)).toMatchObject([
+      { employmentId: next, institutionId: b.id, joinedOn: "2027-07-01", lastDay: null },
+    ]);
+  });
+
+  it("the person's part is the HR's that employs them now; an employment stays its own institution's", async () => {
+    const before = await testStaff(a.id, { fullName: "Huda Example", joinedOn: "2021-01-03" });
+    expect(await personInstitution(before)).toBe(a.id);
+    const now = await withActor(SUPER, "test", async (tx) => {
+      await tx.update(staffEmployment).set({ lastDay: "2021-12-31", leavingReason: "moved", isActive: false }).where(eq(staffEmployment.id, before)); // prettier-ignore
+      return employ(tx, await personOf(before, tx), b.id, { joinedOn: "2022-01-01" });
+    });
+    expect([await personInstitution(before), await personInstitution(now)]).toEqual([b.id, b.id]);
+    expect([await staffInstitution(before), await staffInstitution(now)]).toEqual([a.id, b.id]);
+    expect(await personInstitution(randomUUID())).toBeNull();
+  });
+
+  it("an earlier employment from before Raiz is its dates alone, given again when they were wrong", async () => {
+    const id = await testStaff(a.id, { fullName: "Omar Earlier" }); // joined 15 January 2025, and was here in 2020
+    const m = async () => (await staffRecord(id))!;
+    const save = async (earlierFrom: string, earlierTo: string) => {
+      const { jobTitleId, departmentId, joinedOn, contractType, probationEnds, contractEnds, ministryNo } = (await m()).member; // prettier-ignore
+      const job = { jobTitleId: jobTitleId!, departmentId: departmentId!, joinedOn: joinedOn!, contractType, probationEnds, contractEnds, ministryNo }; // prettier-ignore
+      const seen = stamp(sectionOf((await m()).member, "job"));
+      return code(await saveStaffSection(OFFICER, id, "job", { ...job, earlierInstitution: b.id, earlierFrom, earlierTo, seen })); // prettier-ignore
+    };
+    expect(await save("2020-06-01", "2025-01-14")).toBe("staff_employment_one"); // they were here then
+    expect(await save("2023-09-10", "2025-01-14")).toBe("ok");
+    expect(await save("2023-09-01", "2025-01-14")).toBe("ok");
+    const { employments } = await m();
+    expect(employments.map((e) => [e.institutionId, e.joinedOn, e.reason, e.beforeRaiz])).toEqual([
+      [a.id, "2025-01-15", null, false],
+      [b.id, "2023-09-01", "moved", true],
+      [a.id, "2020-01-06", "contract_ended", false],
+    ]);
+    const there = await staffList(b.id, staffFilters.parse({ status: "inactive" }), TODAY);
+    expect(there.map((r) => r.name)).not.toContain("Omar Earlier"); // nothing of it is in Raiz to open
   });
 });
 
@@ -249,11 +319,40 @@ it("a second warning with the same file, refused, leaves the first one's file wh
   expect(filesStored()).toContain(`staff-files/${path}`);
 });
 
+it("an employment started twice with the same file keeps the saved one's file (Codex on #296)", async () => {
+  const id = await testStaff(a.id, { joinedOn: "2025-01-15", lastDay: "2025-06-30", leavingReason: "resigned" });
+  const person = await personOf(id);
+  const item = (kind: "job_title" | "department" | "allowance", name: string) => listItem(b.id, kind, name);
+  const start = async () =>
+    startEmployment(
+      OFFICER,
+      person,
+      startEmploymentInput.parse({
+        institutionId: b.id,
+        jobTitleId: await item("job_title", "Office assistant"),
+        departmentId: await item("department", "Office"),
+        joinedOn: "2025-09-01",
+        basic: "2600",
+        allowance: { [await item("allowance", "Housing")]: "1000", [await item("allowance", "Transport")]: "0" },
+        doc: { visa: staged() },
+      }),
+    );
+  const first = await start();
+  expect(code(first)).toBe("ok");
+  const [visa] = (await staffRecord((first as { id: string }).id))!.files;
+  const before = filesStored();
+  expect(before).toContain(`staff-files/${visa.path}`);
+  expect(code(await start())).toBe("employed");
+  expect(filesStored()).toEqual(before); // the refused one took its own file away, and only that
+});
+
 it("the list shows who works here on the day, whoever left under Inactive, and never a bare name", async () => {
-  await withActor(SUPER, "test", (tx) => insertStaff(tx, { institutionId: b.id, fullName: "Ms Example" }));
   const here = await testStaff(b.id, { fullName: "Noor Example", lastDay: TODAY, leavingReason: "resigned" });
   const left = await testStaff(b.id, { fullName: "Ibrahim Example", lastDay: "2027-10-15", leavingReason: "resigned" });
-  const ids = async (f: object) => (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id);
+  const bare = await withActor(SUPER, "test", (tx) => insertStaff(tx, { institutionId: b.id, fullName: "Ms Example" }));
+  const mine = [bare, here, left]; // others of this file work at b too
+  const ids = async (f: object) =>
+    (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id).filter((id) => mine.includes(id));
   expect(await ids({})).toEqual([here]);
   expect(await ids({ status: "inactive" })).toContain(left); // and what each of them had here before
   expect(await ids({ status: "inactive" })).not.toContain(here);

@@ -10,10 +10,11 @@ import { withActor } from "@/lib/db/with-actor";
 import { finalizeInput, paidInput, payAdvanceInput, verifyInput } from "@/lib/validators/hr";
 import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { verifyLeave } from "@/lib/workflows/hr/leave";
+import { removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
 import { advance, leaveTaken, octoberEntries, octoberStaff, type Staff } from "./october";
-import { addFile, cleanStaff, personOf } from "./staff";
+import { addFile, cleanStaff, personOf, testStaff } from "./staff";
 
 // M18 task 12: HR's home page on Monday 25 October 2027, as drawn (H1), at a school whose Accounts have not started.
 const TODAY = "2027-10-25";
@@ -107,6 +108,25 @@ it("who is away, the month's salaries, and who joined and left", async () => {
   expect([d.active, d.departments]).toEqual([12, [["Office", 12]]]);
   expect(d.joined.map((p) => [p.name, p.on])).toEqual([["Khadija Example", "2027-10-18"]]);
   expect(d.left.map((p) => [p.name, p.on])).toEqual([["Ibrahim Example", "2027-10-15"]]);
+});
+
+it("somebody who moved here waits for a job and a salary, in HR's list and in no draft (B2)", async () => {
+  const b = await testBooks("HDC", null);
+  try {
+    const id = await testStaff(b.id, { fullName: "Hamza Example" });
+    const r = await removeStaff(SUPER, id, { lastDay: TODAY, reason: "moved", to: a.id, keepsRoles: false });
+    expect(code(r)).toBe("ok");
+    const mine = async () => (await lines()).filter(([, text]) => text.includes("Hamza"));
+    expect(await mine()).toEqual([
+      ["To complete", "Complete the job and salary of Hamza Example, here from 26 Oct 2027"],
+    ]);
+    expect((await draftOf(a.id, "2027-10")).map((x) => x.name)).not.toContain("Hamza Example");
+    await ok(takeBackLeaving(SUPER, id));
+    expect(await mine()).toEqual([]);
+  } finally {
+    await cleanStaff([b.id]);
+    await cleanBooks([b.id]);
+  }
 });
 
 it("a line goes with its cause, and the next one comes", async () => {

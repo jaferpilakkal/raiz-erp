@@ -1,12 +1,12 @@
 // Leave (H6) and the days that are never leave (H13), remaining-portals §1.4.
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lte, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { holiday, staffLeave, staffEmployment, staffMember, userProfile } from "@/lib/db/schema";
 import type { LeaveFilters } from "@/lib/validators/hr";
-import { itsPerson, rolesByUser, teachesAt } from "./staff";
+import { beforeRaiz, itsPerson, rolesByUser, teachesAt } from "./staff";
 
 /** An institution's holidays, the first one first; `within` a year when given. */
 export const holidaysOf = (institutionId: string, within?: { from: string; to: string }, q: Db | Tx = db()) =>
@@ -37,6 +37,7 @@ export const leavePeople = (institutionId: string, since: string) =>
         eq(staffEmployment.institutionId, institutionId),
         isNotNull(staffEmployment.joinedOn),
         or(isNull(staffEmployment.lastDay), gte(staffEmployment.lastDay, since)),
+        not(beforeRaiz),
       ),
     )
     .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id));

@@ -10,6 +10,7 @@ const none: HrOpen = {
   payroll: null,
   unpaid: [],
   leavers: [],
+  toComplete: [],
   leaves: [],
   toFinish: [],
   noAppraisal: [],
@@ -51,6 +52,13 @@ describe("what waits for HR", () => {
       ["To finish", "Salma Example's appraisal, filled in by Maryam Example"],
       ["Due", "No appraisal for a year: Bilal Example (last one 20 Oct 2026), Noor Example (none since joining)"],
     ]);
+  });
+
+  it("somebody who moved here waits for their job and salary", () => {
+    const moved = { id: "e", name: "Hamza Example", joinedOn: "2027-11-01", at };
+    const [need] = hrNeeds({ ...none, toComplete: [moved] }, TODAY);
+    expect(need).toMatchObject({ key: "complete:e", tag: "To complete", href: "/hr/staff/e" });
+    expect(need.text).toBe("Complete the job and salary of Hamza Example, here from 1 Nov 2027");
   });
 
   it("a document comes up at 60 days, again at 30 and once it is over, each time as something new", () => {

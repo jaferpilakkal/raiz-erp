@@ -132,7 +132,7 @@ export function finishAppraisal(
         template: APPRAISAL_TEMPLATE,
         institution: await schoolOf(tx, a.institutionId),
         name: a.name,
-        jobTitle: a.jobTitle,
+        jobTitle: a.jobTitle ?? "",
         from: a.from,
         to: a.to,
         filledBy: a.filledBy ?? "",

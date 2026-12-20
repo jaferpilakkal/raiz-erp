@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { appraisalList, appraisalOf, appraisalsOf, pointsOf, warningList, warningsOf } from "@/lib/db/hr/appraisals";
+import { hrYears, inYear } from "@/lib/db/hr/years";
 import { salariesOf } from "@/lib/db/hr/staff";
 import { appraisal, staffAccess, staffWarning } from "@/lib/db/schema";
 import { today } from "@/lib/db/applications";
@@ -26,7 +27,7 @@ import {
   startAppraisal,
 } from "@/lib/workflows/hr/appraisals";
 import { addWarning, saveWarnings, warningsStamp } from "@/lib/workflows/hr/warnings";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
@@ -79,7 +80,7 @@ describe("a teacher's appraisal (H10)", () => {
     expect(await start(salma)).toBe("ok");
     expect(await start(salma)).toBe("open");
     const { id } = await open(salma);
-    expect((await appraisalList(b.id, year)).map((x) => x.name)).toEqual(["Salma Example"]); // the coordinator's list
+    expect((await appraisalList(b.id)).map((x) => x.name)).toEqual(["Salma Example"]); // the coordinator's list
     const marks = await filled(salma, [4, 5, 4, 4, 4]);
     expect(code(await fillAppraisal(hr(), id, marks))).toBe("not_found"); // HR is not who fills in a teacher's
     expect(code(await fillAppraisal(authUserFor(SUPER, "academic_coordinator", a.id), id, marks))).toBe("not_found");
@@ -137,8 +138,8 @@ describe("warnings (H11)", () => {
     expect(await add({})).toBe("ok");
     const [w] = await warningsOf(hana);
     expect(w).toMatchObject({ reason: "Late three times in one week", hasFile: false, name: "Hana Example" });
-    expect((await warningList(a.id, year)).map((x) => x.id)).toEqual([w.id]);
-    expect(await warningList(b.id, year)).toEqual([]);
+    expect((await warningList(a.id)).map((x) => x.id)).toEqual([w.id]);
+    expect(await warningList(b.id)).toEqual([]);
 
     const save = async (values: object, seen?: string) =>
       code(await saveWarnings(SUPER, hana, warningsInput.parse({ seen: seen ?? warningsStamp(await warningsOf(hana)), ...values }))); // prettier-ignore
@@ -150,4 +151,18 @@ describe("warnings (H11)", () => {
     expect(await warningsOf(hana)).toEqual([]);
     expect(await db().select().from(staffWarning).where(eq(staffWarning.id, w.id))).toHaveLength(1);
   });
+});
+
+it("a list's year is the employer's academic year, and a day between two years is in one (DR-55)", async () => {
+  expect((await hrYears(b.id, "2027-05-01")).now).toMatchObject({ id: "", label: "2027-2028" }); // none entered yet
+  const first = await yearAt(a.id, { label: "2026-2027", startDate: "2026-04-01", endDate: "2027-03-31" });
+  const second = await yearAt(a.id, { label: "2027-2028", startDate: "2027-09-01", endDate: "2028-06-30" });
+  const years = await hrYears(a.id, "2027-02-01");
+  expect([years.now.id, (await hrYears(a.id, "2027-06-15")).now.id]).toEqual([first, second]);
+  const rows = ["2025-12-01", "2027-03-31", "2027-04-01", "2029-01-01"].map((on) => ({ on }));
+  const of = (asked: unknown) => inYear(years, asked, rows, (r) => r.on);
+  expect(of(undefined).rows.map((r) => r.on)).toEqual(["2025-12-01", "2027-03-31"]); // before the first one too
+  expect(of(second).rows.map((r) => r.on)).toEqual(["2027-04-01", "2029-01-01"]); // and after the last
+  expect(of("nonsense").offered.map((y) => y.id)).toEqual([second, first]);
+  expect(inYear(years, undefined, [], () => "").offered.map((y) => y.id)).toEqual([first]);
 });

@@ -2,7 +2,10 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { today } from "@/lib/db/applications";
 import { institution, staffEmployment } from "@/lib/db/schema";
+import { employmentOn } from "@/lib/hr/days";
+import { employmentsOf } from "./staff";
 
 export type HrOf = { id: string; name: string };
 
@@ -23,10 +26,18 @@ export async function hrScope(
 }
 
 /** The institution of an employment; null when there is no such record. */
-export const staffInstitution = async (employmentId: string): Promise<string | null> =>
+const of = async (employmentId: string) =>
   (
     await db()
-      .select({ id: staffEmployment.institutionId })
+      .select({ id: staffEmployment.institutionId, staffId: staffEmployment.staffId })
       .from(staffEmployment)
       .where(eq(staffEmployment.id, employmentId))
-  )[0]?.id ?? null;
+  )[0];
+export const staffInstitution = async (employmentId: string): Promise<string | null> =>
+  (await of(employmentId))?.id ?? null;
+
+/** Whose HR corrects what is the person's own (H3): the institution that employs them now, else the last one that did. */
+export async function personInstitution(employmentId: string): Promise<string | null> {
+  const m = await of(employmentId);
+  return (m && employmentOn(await employmentsOf(m.staffId), today())?.institutionId) ?? null;
+}

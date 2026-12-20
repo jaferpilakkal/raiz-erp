@@ -1,5 +1,5 @@
 // What an institution's records say waits for HR (H1). The lines themselves are `lib/hr/needs`.
-import { and, asc, eq, isNotNull, isNull, lte, max, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lte, max, not, notExists, or, sql } from "drizzle-orm";
 import { monthEnd } from "@/lib/books/dates";
 import { db } from "@/lib/db/client";
 import {
@@ -11,13 +11,14 @@ import {
   staffLeave,
   staffEmployment,
   staffMember,
+  staffSalary,
   userProfile,
 } from "@/lib/db/schema";
 import { daysAfter, lastWorkingDay } from "@/lib/hr/days";
 import { hrNeeds, type Ending, type HrOpen, type Need } from "@/lib/hr/needs";
 import { holidaysOf } from "./leave";
 import { lastSalaryOf, salaryMonths } from "./salaries";
-import { employedOn, itsFiles, itsPerson } from "./staff";
+import { beforeRaiz, employedOn, itsFiles, itsPerson } from "./staff";
 
 /** Documents and contracts of people employed today that end within 60 days, or have ended. */
 export async function endingPapers(institutionId: string, today: string): Promise<Ending[]> {
@@ -63,6 +64,7 @@ async function payrollDue(institutionId: string, runs: { month: string }[], draf
         eq(staffEmployment.institutionId, institutionId),
         lte(staffEmployment.joinedOn, monthEnd(month)),
         sql`(${staffEmployment.lastDay} is null or ${staffEmployment.lastDay} > ${monthEnd(month)})`,
+        not(beforeRaiz),
       ),
     )
     .limit(1);
@@ -92,7 +94,8 @@ async function leavers(institutionId: string, today: string): Promise<HrOpen["le
       name: staffMember.fullName,
       institutionId: staffEmployment.institutionId,
       lastDay: staffEmployment.lastDay,
-    }) // prettier-ignore
+      jobTitleId: staffEmployment.jobTitleId,
+    })
     .from(staffEmployment)
     .innerJoin(staffMember, itsPerson)
     .where(
@@ -115,10 +118,38 @@ export async function needsOf(institutionId: string, today: string): Promise<Nee
   const here = eq(staffEmployment.institutionId, institutionId);
   const { runs, drafts } = await salaryMonths(institutionId, today);
   const due = sql<string>`to_char(coalesce(max(${appraisal.finishedOn}), ${staffEmployment.joinedOn}) + interval '1 year', 'YYYY-MM-DD')`;
-  const [ending, payroll, gone, leaves, toFinish, noAppraisal] = await Promise.all([
+  const [ending, payroll, gone, toComplete, leaves, toFinish, noAppraisal] = await Promise.all([
     endingPapers(institutionId, today),
     payrollDue(institutionId, runs, drafts, today),
     leavers(institutionId, today),
+    // somebody who moved here: their job and salary are this HR's to give (B2)
+    q
+      .select({
+        id: staffEmployment.id,
+        name: staffMember.fullName,
+        joinedOn: sql<string>`${staffEmployment.joinedOn}`,
+        at: sql`(select min(c.at) from change_log c where c.table_name = 'staff_employment'
+          and c.row_id = ${staffEmployment.id})`.mapWith((v) => new Date(v)),
+      })
+      .from(staffEmployment)
+      .innerJoin(staffMember, itsPerson)
+      .where(
+        and(
+          here,
+          isNotNull(staffEmployment.joinedOn),
+          isNull(staffEmployment.lastDay),
+          or(
+            isNull(staffEmployment.jobTitleId),
+            notExists(
+              q
+                .select({ id: staffSalary.id })
+                .from(staffSalary)
+                .where(eq(staffSalary.employmentId, staffEmployment.id)),
+            ),
+          ),
+        ),
+      )
+      .orderBy(asc(staffEmployment.joinedOn), asc(staffEmployment.id)),
     q
       .select({
         id: staffLeave.id,
@@ -152,5 +183,8 @@ export async function needsOf(institutionId: string, today: string): Promise<Nee
       .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id)),
   ]);
   const unpaid = runs.filter((r) => !r.paidOn).map((r) => ({ month: r.month, at: r.finalizedAt }));
-  return hrNeeds({ institutionId, ending, payroll, unpaid, leavers: gone, leaves, toFinish, noAppraisal }, today);
+  return hrNeeds(
+    { institutionId, ending, payroll, unpaid, leavers: gone, toComplete, leaves, toFinish, noAppraisal },
+    today,
+  );
 }

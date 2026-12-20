@@ -4,9 +4,11 @@
 import { and, eq, exists, gte, isNull, lte, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
+import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { holidaysOf, leaveStamp } from "@/lib/db/hr/leave";
 import { itsPerson, teachesAt } from "@/lib/db/hr/staff";
+import { hrYears } from "@/lib/db/hr/years";
 import { holiday, staffLeave, staffEmployment, staffMember } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
 import { workingDays } from "@/lib/hr/days";
@@ -102,9 +104,13 @@ export function removeLeave(actorId: string, id: string): Promise<BooksResult> {
   });
 }
 
-/** A school year's holidays, all in one form (H13). */
-export function saveHolidays(actorId: string, input: HolidaysInput): Promise<BooksResult> {
-  const { institutionId, year, rows, removed, added, seen } = input;
+/** An academic year's holidays, all in one form (H13). */
+export async function saveHolidays(actorId: string, input: HolidaysInput): Promise<BooksResult> {
+  const { institutionId, rows, removed, added, seen } = input;
+  const year = (await hrYears(institutionId, today())).years.find((y) => y.id === input.year);
+  if (!year) return fail("not_found", "Choose an academic year of this institution.");
+  const outside = [...Object.values(rows), ...(added ? [added] : [])].find((h) => h.to < year.from || h.from > year.to);
+  if (outside) return fail("not_in_year", `${outside.name} is not in this school year.`);
   return run(actorId, "unlock", async (tx) => {
     // one save at a time, so the second of two sees what the first changed
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`holidays:${institutionId}`}))`);

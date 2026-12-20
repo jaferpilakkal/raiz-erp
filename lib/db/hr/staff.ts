@@ -1,9 +1,25 @@
 // The staff list and a staff profile (H2, H3). A record is a person with one employment of theirs, and goes by the
 // employment's id (ADR-051). One without a joining date is only a name (ADR-046) and is not listed.
-import { and, asc, desc, eq, exists, getTableColumns, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  not,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ROLE_LABEL, type Role } from "@/lib/authz";
-import { today } from "@/lib/db/applications";
+import { escapeLike, today } from "@/lib/db/applications";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   hrListItem,
@@ -16,7 +32,8 @@ import {
   staffSalaryAllowance,
   userProfile,
 } from "@/lib/db/schema";
-import type { StaffFilters, StaffSection } from "@/lib/validators/hr";
+import { FILES_OF, type FilesOf } from "@/lib/hr/labels";
+import type { FindStaffInput, StaffFilters, StaffSection } from "@/lib/validators/hr";
 
 /** Whose an employment is: how every read joins the two. */
 export const itsPerson = eq(staffMember.id, staffEmployment.staffId);
@@ -27,6 +44,9 @@ export type StaffRecord = Omit<typeof staffMember.$inferSelect, "id"> & typeof s
 
 /** Employed on a day: their last working day is not over yet. */
 export const employedOn = (day: string) => or(isNull(staffEmployment.lastDay), gte(staffEmployment.lastDay, day));
+
+/** Before Raiz kept salaries: only its dates are entered, and nothing of it waits for anybody. */
+export const beforeRaiz = and(isNotNull(staffEmployment.lastDay), isNull(staffEmployment.jobTitleId))!;
 
 /** A person who has not left: nobody has employed them yet, or one of their employments is not over on that day. */
 export const notLeft = (day: string) =>
@@ -122,11 +142,12 @@ export async function staffList(institutionId: string, f: StaffFilters, today: s
     })
     .from(staffEmployment)
     .innerJoin(staffMember, itsPerson)
-    .innerJoin(title, eq(title.id, staffEmployment.jobTitleId))
-    .innerJoin(department, eq(department.id, staffEmployment.departmentId))
+    .leftJoin(title, eq(title.id, staffEmployment.jobTitleId)) // none yet after a move
+    .leftJoin(department, eq(department.id, staffEmployment.departmentId))
     .where(
       and(
         eq(staffEmployment.institutionId, institutionId),
+        not(beforeRaiz),
         isNotNull(staffEmployment.joinedOn),
         f.status === "active" ? employedOn(today) : lt(staffEmployment.lastDay, today),
         f.department ? eq(staffEmployment.departmentId, f.department) : undefined,
@@ -194,6 +215,65 @@ export const filesOf = (employmentId: string, q: Db | Tx = db()) =>
     .where(eq(staffEmployment.id, employmentId))
     .orderBy(asc(staffFile.kind));
 export type StaffFileRow = Awaited<ReturnType<typeof filesOf>>[number];
+/** The person's own documents, or the ones of this employment: each has its own switch (H3). */
+export const filesIn = (files: StaffFileRow[], part: FilesOf) =>
+  files.filter((f) => (FILES_OF[part] as readonly string[]).includes(f.kind));
+
+/** Every employment of a person, the latest first (H3, Earlier employments). */
+export const employmentsOf = (staffId: string, q: Db | Tx = db()) =>
+  q
+    .select({
+      id: staffEmployment.id,
+      institutionId: staffEmployment.institutionId,
+      institutionName: institution.name,
+      institutionTone: institution.tone,
+      joinedOn: sql<string>`${staffEmployment.joinedOn}`,
+      lastDay: staffEmployment.lastDay,
+      reason: staffEmployment.leavingReason,
+      isActive: staffEmployment.isActive,
+      beforeRaiz: sql<boolean>`(${beforeRaiz})`,
+    })
+    .from(staffEmployment)
+    .innerJoin(institution, eq(institution.id, staffEmployment.institutionId))
+    .where(and(eq(staffEmployment.staffId, staffId), isNotNull(staffEmployment.joinedOn)))
+    .orderBy(desc(staffEmployment.joinedOn));
+export type Employment = Awaited<ReturnType<typeof employmentsOf>>[number];
+
+/** The most the find box answers with. */
+export const FOUND = 10;
+/** Somebody either institution employs or employed, by Emirates ID or name, with their latest employment (H4). */
+export async function findPeople({ emiratesId, name }: FindStaffInput, here: string) {
+  const latest = db()
+    .selectDistinctOn([staffEmployment.staffId], getTableColumns(staffEmployment))
+    .from(staffEmployment)
+    .where(isNotNull(staffEmployment.joinedOn))
+    // somebody on the way to the other institution has two: each HR sees its own, until it is over
+    .orderBy(
+      staffEmployment.staffId,
+      desc(sql`${staffEmployment.institutionId} = ${here} and ${employedOn(today())}`),
+      desc(staffEmployment.joinedOn),
+    )
+    .as("latest");
+  return db()
+    .select({
+      staffId: staffMember.id,
+      name: staffMember.fullName,
+      emiratesId: staffFile.number,
+      employmentId: latest.id,
+      institutionId: latest.institutionId,
+      institutionName: institution.name,
+      joinedOn: sql<string>`${latest.joinedOn}`,
+      lastDay: latest.lastDay,
+    })
+    .from(staffMember)
+    .innerJoin(latest, eq(latest.staffId, staffMember.id))
+    .innerJoin(institution, eq(institution.id, latest.institutionId))
+    .leftJoin(staffFile, and(eq(staffFile.staffId, staffMember.id), eq(staffFile.kind, "emirates_id")))
+    .where(emiratesId ? eq(staffFile.number, emiratesId) : ilike(staffMember.fullName, `%${escapeLike(name ?? "")}%`))
+    .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id))
+    .limit(FOUND);
+}
+export type Found = Awaited<ReturnType<typeof findPeople>>[number];
 
 /** The columns of each section: what its switch opens, its save writes and its `seen` stands for. */
 export const SECTION_COLUMNS = {
@@ -225,6 +305,20 @@ export async function staffRecord(id: string) {
     .innerJoin(institution, eq(institution.id, staffEmployment.institutionId))
     .where(and(eq(staffEmployment.id, id), isNotNull(staffEmployment.joinedOn)));
   if (!row) return null;
-  const [lists, salaries, files] = await Promise.all([hrLists(row.member.institutionId), salariesOf(id), filesOf(id)]);
-  return { ...row, lists, salaries, files };
+  const [lists, salaries, files, employments] = await Promise.all([
+    hrLists(row.member.institutionId),
+    salariesOf(id),
+    filesOf(id),
+    employmentsOf(row.member.staffId),
+  ]);
+  return { ...row, lists, salaries, files, employments };
+}
+
+/**
+ * Somebody neither institution employs any more, with what is their own, for a new employment (H4). Null for anybody
+ * else: until the last working day is over, only the HR that employs them reads their details, documents and bank.
+ */
+export async function personToStart(staffId: string) {
+  const [latest] = await employmentsOf(staffId);
+  return latest?.lastDay && latest.lastDay < today() ? staffRecord(latest.id) : null;
 }

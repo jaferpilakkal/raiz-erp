@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthsIn, openingYear, overlap, yearAfter, yearOn } from "@/lib/years";
+import { monthsIn, openingYear, overlap, spanOf, yearAfter, yearOn } from "@/lib/years";
 
 const y = (label: string, startDate: string, endDate: string, hasChildren = true) => ({
   label,
@@ -58,6 +58,12 @@ describe("the year a page opens on", () => {
 it("finds the year after one, over a gap too", () => {
   expect(yearAfter([c, a], a)).toBe(c);
   expect(yearAfter([a, b, c], c)).toBeNull();
+});
+
+it("a year's days start where the one before ended, so a day between two is in one", () => {
+  const gap = { startDate: "2027-09-01", endDate: "2028-06-30" };
+  expect(spanOf([gap, a], gap)).toEqual({ from: "2027-04-01", to: "2028-06-30" });
+  expect(spanOf([gap, a], a)).toEqual({ from: "2026-04-01", to: "2027-03-31" });
 });
 
 it("counts the calendar months a year touches", () => {

@@ -20,11 +20,12 @@ import { removeAppraisalAction, startAppraisalAction } from "@/lib/actions/hr";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { appraisalList, appraisalPeople, appraisalYears, holdersOf, type AppraisalRow } from "@/lib/db/hr/appraisals";
+import { appraisalList, appraisalPeople, holdersOf, type AppraisalRow } from "@/lib/db/hr/appraisals";
 import { hrScope } from "@/lib/db/hr/scope";
+import { hrYears, inYear } from "@/lib/db/hr/years";
+import { formatYear } from "@/lib/format";
 import { APPRAISAL_STATE, fillerOf, fillerText, fills } from "@/lib/hr/appraisal";
 import { monthsFrom } from "@/lib/hr/days";
-import { yearFilter } from "@/lib/validators/hr";
 
 type State = AppraisalRow["state"];
 
@@ -43,22 +44,22 @@ export default async function AppraisalsPage({
   if (!scope) notFound();
   const { all, one } = scope;
   const day = today();
-  const year = yearFilter.parse(sp).year ?? day.slice(0, 4);
   const state = typeof sp.state === "string" && Object.hasOwn(APPRAISAL_STATE, sp.state) ? (sp.state as State) : null;
   const reads = authorize(user, "hr.read", { institutionId: one.id }).ok;
   const manages = authorize(user, "hr.manage", { institutionId: one.id }).ok;
   const [found, years, coordinators, hrs] = await Promise.all([
-    appraisalList(one.id, year),
-    appraisalYears(one.id, day),
+    appraisalList(one.id),
+    hrYears(one.id, day),
     holdersOf([one.id], "academic_coordinator"),
     holdersOf([one.id], "hr"),
   ]);
-  const rows = found.filter(
-    (a) => (!state || a.state === state) && ((reads && a.institutionId === one.id) || (!reads && fills(user, a))),
-  );
+  const seen = found.filter((a) => (reads ? a.institutionId === one.id : fills(user, a)));
+  // the year it was finished in, else the one it was started in
+  const { year, rows: ofYear, offered } = inYear(years, sp.year, seen, (a) => a.finishedOn ?? a.startedOn);
+  const rows = ofYear.filter((a) => !state || a.state === state);
   const names = { academic_coordinator: coordinators, hr: hrs, super_admin: [] };
 
-  const here = `/hr/appraisals?${new URLSearchParams({ institution: one.id, year, ...(state && { state }) })}`;
+  const here = `/hr/appraisals?${new URLSearchParams({ institution: one.id, year: year.id, ...(state && { state }) })}`;
   const clearHref = `/hr/appraisals?institution=${one.id}`;
   const columns: Column<AppraisalRow>[] = [
     { key: "who", header: "Who", cell: (a) => a.name },
@@ -129,9 +130,11 @@ export default async function AppraisalsPage({
           >
             <input type="hidden" name="institution" value={one.id} />
             <Field label="Year">
-              <Select className="w-auto" name="year" defaultValue={year}>
-                {[...new Set([...years, year])].map((y) => (
-                  <option key={y}>{y}</option>
+              <Select className="w-auto" name="year" defaultValue={year.id}>
+                {offered.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {formatYear(y.label)}
+                  </option>
                 ))}
               </Select>
             </Field>
@@ -157,7 +160,7 @@ export default async function AppraisalsPage({
           empty={
             <EmptyList
               what="appraisals"
-              none={`No appraisal in ${year}.`}
+              none={`No appraisal in ${formatYear(year.label)}.`}
               applied={state ? [APPRAISAL_STATE[state].label] : []}
               clearHref={clearHref}
             />

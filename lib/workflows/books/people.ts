@@ -59,6 +59,24 @@ export async function postSalaryMonth(
   return itemOf(tx, entryId, "salaries_to_pay");
 }
 
+/**
+ * More was paid than was due when somebody left, inside a month already paid: they owe it, and the salaries cost that
+ * much less (DR-62). Nothing before the books started: HR still shows it on the last salary.
+ */
+export async function postOverpaid(
+  tx: Tx,
+  { institutionId, createdBy, partyId, fils, date }: By & { partyId: string; fils: number; date: string },
+): Promise<void> {
+  const b = await openBooks(tx, institutionId);
+  if (!b || date < b.goLive) return;
+  const what = "Salary paid beyond the last day";
+  await postEntry(
+    tx,
+    { institutionId, kind: "salary", entryDate: date, what, partyId, createdBy },
+    move({ key: "salary" }, { opens: { key: "people_owe", what, partyId } }, fils),
+  );
+}
+
 /** The same marked Paid: what was owed goes down with each account HR picks. No expense, it was counted at Finalize. */
 export async function paySalaries(
   tx: Tx,

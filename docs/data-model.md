@@ -709,7 +709,10 @@ and has RLS on with no policy.
 - **staff_employment**: the person employed by one institution: title, department, dates, contract, ministry number. One
   without `joined_on` only says where a name belongs. `last_day` with its reason is the leaving; without another employment the
   login is refused from the day after, whatever `is_active` still says. Everything below that is paid, given or decided names
-  the employment, never the person.
+  the employment, never the person. Since `s1_moves` it may lack its title and department together: one that started with a move
+  waits for them and for a salary (`toComplete`), and one that has ended without them is from before Raiz, its dates alone
+  (`beforeRaiz`), which nobody opens. After a move (`leaving_reason` `moved`) `keeps_roles` says that this institution's roles and
+  class stay; otherwise they go after the last day.
 - **hr_list_item**: the short lists of H13 (job titles, departments, allowances, appraisal points). One already used is
   switched off, never deleted. **hr_setting**: what the bank's file needs of an institution. **holiday**: its days off.
 - **staff_salary**, **staff_salary_allowance**: a salary "from" a month. A raise is a new row.

@@ -15,7 +15,10 @@ export async function hrDashboard(institutionId: string, today: string) {
   ]);
   const here = active.filter((s) => s.joinedOn <= today);
   const departments = new Map<string, number>();
-  for (const { department } of here) departments.set(department, (departments.get(department) ?? 0) + 1);
+  for (const s of here) {
+    const name = s.department ?? "No department yet"; // moved here, and HR has not completed them
+    departments.set(name, (departments.get(name) ?? 0) + 1);
+  }
   return {
     needs,
     away: leaves

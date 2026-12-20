@@ -25,12 +25,13 @@ export function NewSalary({
   today: string;
 }) {
   const newest = salaries[0];
+  const months = newest ? startMonths(joinedOn, today) : [joinedOn.slice(0, 7)]; // the first one starts with the person
   return (
     <>
       <Field label="From" required>
-        <Select name="fromMonth" defaultValue="" className="w-auto" required>
+        <Select name="fromMonth" defaultValue={newest ? "" : months[0]} className="w-auto" required>
           <option value="">Choose</option>
-          {startMonths(joinedOn, today).map((month) => (
+          {months.map((month) => (
             <option key={month} value={month}>
               {formatMonth(month)}
             </option>

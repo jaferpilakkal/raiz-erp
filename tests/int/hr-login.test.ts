@@ -5,14 +5,14 @@ import { loadAuthUser } from "@/lib/auth/profile";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
-import { staffRecord } from "@/lib/db/hr/staff";
-import { bookParty, changeLog, division, hrStart, staffAccess, staffEmployment, staffMember, userProfile } from "@/lib/db/schema"; // prettier-ignore
+import { personToStart, staffRecord } from "@/lib/db/hr/staff";
+import { bookParty, changeLog, division, hrStart, staffAccess, staffEmployment, staffLeave, staffMember, userProfile } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
-import { joinInput } from "@/lib/validators/hr";
+import { joinInput, startEmploymentInput } from "@/lib/validators/hr";
 import type { StaffAccessInput } from "@/lib/validators/masters";
 import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code } from "./forms";
-import { cleanStaff, personOf, testStaff } from "./staff";
+import { cleanStaff, listItem, personOf, testStaff } from "./staff";
 import { authUserFor } from "./users";
 
 // M18 task 3: a login and its roles on the staff record, leaving, and the one join (H3, H5, H13; plan decisions 10, 11).
@@ -39,7 +39,7 @@ vi.mock("@/lib/auth/supabase", () => ({
   }),
 }));
 const { saveStaffLogin } = await import("@/lib/workflows/hr/login");
-const { makeActiveAgain, removeStaff, takeBackLeaving } = await import("@/lib/workflows/hr/leaving");
+const { endLeavers, makeActiveAgain, removeStaff, startEmployment, takeBackLeaving } = await import("@/lib/workflows/hr/leaving"); // prettier-ignore
 const { confirmJoin } = await import("@/lib/workflows/hr/start");
 const { partyNamed, partyOfStaff } = await import("@/lib/workflows/books/party");
 const { inviteStaff } = await import("@/lib/workflows/inviteStaff");
@@ -52,24 +52,29 @@ let a: TestBooks;
 let b: TestBooks;
 let room: string; // a division of this year at a
 let room2: string;
+let roomThere: string; // and one at b
 beforeAll(async () => {
   [a, b] = [await testBooks("HLA", null), await testBooks("HLB", null)];
-  const year = await yearAt(a.id); // the year its pages open on
-  const [d, d2] = await withActor(SUPER, "test", (tx) =>
-    tx.execute<{
-      id: string;
-    }>(sql`insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
-      select ${a.id}, ${year}, g.program_id, g.id, n.name, 20
-      from (select * from grade where institution_id = ${a.id} limit 1) g, (values ('HL'), ('HM')) n(name)
+  const rooms = async (institutionId: string) => {
+    const year = await yearAt(institutionId); // the year its pages open on
+    const made = await withActor(SUPER, "test", (tx) =>
+      tx.execute<{
+        id: string;
+      }>(sql`insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
+      select ${institutionId}, ${year}, g.program_id, g.id, n.name, 20
+      from (select * from grade where institution_id = ${institutionId} limit 1) g, (values ('HL'), ('HM')) n(name)
       order by n.name returning id`),
-  );
-  [room, room2] = [d.id, d2.id];
+    );
+    return made.map((d) => d.id);
+  };
+  [room, room2] = await rooms(a.id);
+  [roomThere] = await rooms(b.id);
 });
 afterAll(async () => {
   await db().delete(hrStart);
   await db()
     .delete(division)
-    .where(inArray(division.id, [room, room2]));
+    .where(inArray(division.institutionId, [a.id, b.id]));
   await cleanStaff([a.id, b.id]);
   await db().execute(sql`delete from auth.users where email like ${`%-${RUN}@example.test`}`);
   await cleanBooks([a.id, b.id]);
@@ -89,7 +94,7 @@ const withLogin = async (label: string, over: object = {}) => {
 };
 
 describe("login and roles on the record", () => {
-  it("the first role invites by email; more roles do not; none is no login", async () => {
+  it("the first role invites by email; more roles do not; none leaves only My page", async () => {
     const { id, userId } = await withLogin("omar");
     expect(mails.filter((m) => m === address("omar"))).toHaveLength(1);
     expect((await loadAuthUser(userId))?.grants).toEqual([teacher()]);
@@ -97,9 +102,9 @@ describe("login and roles on the record", () => {
     expect(code(await saveStaffLogin(superAdmin, id, both))).toBe("ok");
     expect(await rolesOf(userId)).toEqual(["accountant", "teacher"]);
     expect(code(await saveStaffLogin(superAdmin, id, []))).toBe("ok");
-    expect(await loadAuthUser(userId)).toBeNull();
+    expect(await loadAuthUser(userId)).toMatchObject({ grants: [], institutionIds: [], superAdmin: false, employmentId: id }); // prettier-ignore
     expect(code(await saveStaffLogin(superAdmin, id, [teacher()]))).toBe("ok");
-    expect(await loadAuthUser(userId)).not.toBeNull();
+    expect((await loadAuthUser(userId))?.grants).toEqual([teacher()]);
     expect(mails.filter((m) => m === address("omar"))).toHaveLength(1);
   });
   it("needs an email that has no login yet, and an admin of the place", async () => {
@@ -121,8 +126,11 @@ describe("login and roles on the record", () => {
 const roomTeacher = async (id = room) =>
   (await db().select().from(division).where(eq(division.id, id)))[0].classTeacherId;
 
+const leaveOn = (id: string, lastDay: string) =>
+  removeStaff(SUPER, id, { lastDay, reason: "resigned", to: null, keepsRoles: false });
+
 describe("leaving", () => {
-  const leave = (id: string, lastDay: string) => removeStaff(SUPER, id, { lastDay, reason: "resigned" });
+  const leave = leaveOn;
   it("on the last working day the login still works and the leaving can be taken back", async () => {
     const { id, userId } = await withLogin("yusuf");
     expect(code(await leave(id, "2025-01-14"))).toBe("before_joining");
@@ -149,13 +157,18 @@ describe("leaving", () => {
     expect(await rolesOf(userId)).toEqual(["teacher"]);
     expect(code(await takeBackLeaving(SUPER, id))).toBe("over");
     expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(-1) }))).toBe("before_leaving");
-    expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(0) }))).toBe("last_salary");
-    await left(inDays(-70)); // before HR paid anybody here: no last salary waits
-    expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(0) }))).toBe("ok");
-    const back = (await staffRecord(id))!;
-    expect(back.member).toMatchObject({ joinedOn: today(), lastDay: null, isActive: true, userId });
-    expect(back.salaries).toHaveLength(1);
+    const again = await makeActiveAgain(SUPER, id, { joinedOn: inDays(0) });
+    expect(code(again)).toBe("ok");
+    // a new employment of the same person, on the job and salary they left with; the old one is as it was
+    const [back, old] = [(await staffRecord((again as { id: string }).id))!, (await staffRecord(id))!];
+    expect(back.member).toMatchObject({ joinedOn: today(), lastDay: null, isActive: true, userId, staffId: person });
+    expect(back.member.jobTitleId).toBe(old.member.jobTitleId);
+    expect(back.salaries).toMatchObject([{ month: today().slice(0, 7), total: 3100 }]);
+    expect(old.member).toMatchObject({ joinedOn: "2025-01-15", lastDay: inDays(-1), isActive: false });
+    expect(old.salaries).toMatchObject([{ month: "2025-01", total: 3100 }]);
     expect([await roomTeacher(), await rolesOf(userId)]).toEqual([null, []]); // given again by an admin
+    expect(await loadAuthUser(userId)).toMatchObject({ grants: [], employmentId: back.member.id });
+    expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(5) }))).toBe("employed");
   });
   it("a last day that is over ends everything at once", async () => {
     const { id, userId } = await withLogin("bilal");
@@ -163,6 +176,100 @@ describe("leaving", () => {
     expect(await rolesOf(userId)).toEqual([]);
     expect((await staffRecord(id))!.member).toMatchObject({ isActive: false, userId });
     expect(code(await saveStaffLogin(superAdmin, id, [teacher()]))).toBe("left");
+  });
+});
+
+describe("a move to the other institution (H5, B2)", () => {
+  const moves = (id: string, lastDay: string, over: object = {}) =>
+    removeStaff(SUPER, id, { lastDay, reason: "moved", to: b.id, keepsRoles: false, ...over });
+  const there = async (id: string) => (await staffRecord(id))!.employments.find((e) => e.institutionId === b.id)!;
+  const teaches = (person: string, rooms: string[]) =>
+    withActor(SUPER, "test", (tx) =>
+      tx.update(division).set({ classTeacherId: person }).where(inArray(division.id, rooms)),
+    );
+
+  it("starts the employment there the next day, for its HR to complete, and is taken back until the last day", async () => {
+    const { id, userId } = await withLogin("sami");
+    expect(code(await moves(id, today(), { to: a.id }))).toBe("no_other");
+    expect((await staffRecord(id))!.member.lastDay).toBeNull(); // a refusal leaves nothing behind
+    expect(code(await moves(id, today()))).toBe("ok");
+    const next = await there(id);
+    expect(next).toMatchObject({ joinedOn: inDays(1), lastDay: null, beforeRaiz: false });
+    expect((await staffRecord(next.id))!).toMatchObject({ member: { jobTitleId: null, bank: "Example Bank" }, salaries: [] }); // prettier-ignore
+    expect(await loadAuthUser(userId)).toMatchObject({ grants: [teacher()], employmentId: id }); // still at work here
+    expect(code(await removeStaff(SUPER, next.id, { lastDay: inDays(9), reason: "resigned", to: null, keepsRoles: false }))).toBe("incomplete"); // prettier-ignore
+    expect(code(await takeBackLeaving(SUPER, id))).toBe("ok");
+    expect(await there(id)).toBeUndefined();
+    expect((await staffRecord(id))!.member).toMatchObject({ lastDay: null, leavingReason: null });
+    // once its HR has entered more than a job and a salary, the move is not undone from here
+    expect(code(await moves(id, today()))).toBe("ok");
+    const again = await there(id);
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(staffLeave)
+        .values({ employmentId: again.id, fromDate: inDays(3), toDate: inDays(3), enteredBy: SUPER }),
+    );
+    expect(code(await takeBackLeaving(SUPER, id))).toBe("started");
+    expect((await staffRecord(id))!.member.lastDay).toBe(today());
+  });
+
+  it("takes off this institution's roles and class, keeps the login and what they have at the other", async () => {
+    const { id, userId } = await withLogin("hamza");
+    expect(code(await saveStaffLogin(superAdmin, id, [teacher(), teacher(b.id)]))).toBe("ok");
+    await teaches(await personOf(id), [room, roomThere]);
+    expect(code(await moves(id, inDays(-1)))).toBe("ok"); // written down the day after
+    const next = await there(id);
+    expect(await loadAuthUser(userId)).toMatchObject({ grants: [teacher(b.id)], employmentId: next.id });
+    expect([await roomTeacher(room), await roomTeacher(roomThere)]).toEqual([null, await personOf(id)]);
+    // without a role there either, the login opens My page and nowhere else
+    expect(code(await saveStaffLogin(superAdmin, next.id, []))).toBe("ok");
+    expect(await loadAuthUser(userId)).toMatchObject({ grants: [], employmentId: next.id });
+    expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(30) }))).toBe("employed");
+  });
+
+  it("keeps this institution's roles and class when its admin says so, through the daily run too", async () => {
+    const { id, userId } = await withLogin("lubna");
+    const person = await personOf(id);
+    await teaches(person, [room2]);
+    expect(code(await moves(id, today(), { keepsRoles: true }))).toBe("ok");
+    await endLeavers(inDays(1));
+    expect((await staffRecord(id))!.member.isActive).toBe(false);
+    expect([await rolesOf(userId), await roomTeacher(room2)]).toEqual([["teacher"], person]);
+  });
+
+  it("whoever left is started at the other by its own HR, once the last day is over, with a job of its own", async () => {
+    const { id } = await withLogin("huda");
+    const person = await personOf(id);
+    const item = (kind: "job_title" | "department" | "allowance", name: string) => listItem(b.id, kind, name);
+    const input = async (joinedOn: string) =>
+      startEmploymentInput.parse({
+        institutionId: b.id,
+        jobTitleId: await item("job_title", "Office assistant"),
+        departmentId: await item("department", "Office"),
+        joinedOn,
+        basic: "2600",
+        allowance: { [await item("allowance", "Housing")]: "1000", [await item("allowance", "Transport")]: "0" },
+        expiresOn: { visa: "2029-01-01", passport: "2031-01-01" }, // the passport is not asked here: left out
+      });
+    const start = async (joinedOn: string) => startEmployment(SUPER, person, await input(joinedOn));
+    expect(code(await start(inDays(1)))).toBe("employed");
+    // until the last day is over nothing of the person is shown there, and nothing starts (Codex on #296)
+    expect(code(await leaveOn(id, today()))).toBe("ok");
+    expect(code(await start(inDays(1)))).toBe("employed");
+    expect(await personToStart(person)).toBeNull();
+    expect(code(await takeBackLeaving(SUPER, id))).toBe("ok");
+    expect(code(await leaveOn(id, inDays(-1)))).toBe("ok");
+    expect((await personToStart(person))!.member.staffId).toBe(person);
+    expect(code(await start(inDays(-1)))).toBe("before_leaving");
+    const r = await start(today());
+    expect(code(r)).toBe("ok");
+    expect(await personToStart(person)).toBeNull();
+    const next = (await staffRecord((r as { id: string }).id))!;
+    expect(next).toMatchObject({ member: { staffId: person, institutionId: b.id }, salaries: [{ total: 3600 }] });
+    expect(next.files.map((f) => f.kind)).toEqual(["visa"]);
+    expect(next.employments.map((e) => e.institutionId)).toEqual([b.id, a.id, a.id]);
+    expect(code(await startEmployment(SUPER, crypto.randomUUID(), await input(inDays(1))))).toBe("not_found");
+    expect(code(await takeBackLeaving(SUPER, id))).toBe("over");
   });
 });
 

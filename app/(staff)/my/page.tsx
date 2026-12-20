@@ -1,6 +1,7 @@
 import { APPRAISAL_COLUMNS } from "@/components/hr/appraisals";
 import { WARNING_COLUMNS } from "@/components/hr/warnings";
 import { DateText } from "@/components/ui/date-text";
+import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
@@ -10,11 +11,15 @@ import { Section } from "@/components/ui/section";
 import { type Column, ROW_LINK, Table } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { roleText } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import { appraisalsOf, warningsOf } from "@/lib/db/hr/appraisals";
-import { earlierSlips, personSlips } from "@/lib/db/hr/salaries";
+import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
+import { personSlips } from "@/lib/db/hr/salaries";
 import { staffRecord } from "@/lib/db/hr/staff";
+import { hrYears } from "@/lib/db/hr/years";
 import { formatDate, formatMonth } from "@/lib/format";
 import { periodText } from "@/lib/hr/appraisal";
+import { daysText, leaveTotals } from "@/lib/hr/days";
 
 type Slip = Awaited<ReturnType<typeof personSlips>>[number];
 const SLIP_COLUMNS: Column<Slip>[] = [
@@ -39,37 +44,49 @@ const SLIP_COLUMNS: Column<Slip>[] = [
   },
 ];
 
+/** Whose a list of slips is, beside its title. */
+const At = ({ children }: { children: string }) => <span className="text-sm text-muted-foreground">{children}</span>;
+
 /** H12, My page: what a staff member with a login sees about themselves. Nothing here can be changed. */
 export default async function MyPage() {
   const user = await requireUser();
   const id = user.employmentId;
-  if (!id)
+  const r = id ? await staffRecord(id) : null;
+  if (!id || !r)
     return (
       <Page template="record" className="grid gap-8">
         <PageHeader title="My page" />
         <EmptyState centered>HR has not added your staff record yet.</EmptyState>
       </Page>
     );
-  const [r, slips, earlier, appraisals, warnings] = await Promise.all([
-    staffRecord(id),
+  const { institutionId, joinedOn } = r.member;
+  const { now: year } = await hrYears(institutionId, today());
+  const [slips, earlier, leaves, holidays, appraisals, warnings] = await Promise.all([
     personSlips(id),
-    earlierSlips(id),
+    Promise.all(
+      r.employments
+        .filter((e) => e.joinedOn < joinedOn!)
+        .map(async (e) => ({ ...e, slips: e.beforeRaiz ? [] : await personSlips(e.id) })),
+    ),
+    leavesOf(id, year),
+    holidaysOf(institutionId, year),
     appraisalsOf(id),
     warningsOf(id),
   ]);
+  const leave = leaveTotals(leaves, year, holidays);
   return (
     <Page template="record" className="grid gap-8">
       <PageHeader
         title="My page"
         meta={
           <MetaList>
-            {r && <InstitutionName name={r.institutionName} tone={r.institutionTone} />}
+            <InstitutionName name={r.institutionName} tone={r.institutionTone} />
             {user.fullName}
             {roleText(user)}
           </MetaList>
         }
       />
-      <Section title="My salary slips">
+      <Section title="My salary slips" hint={<At>{`${r.institutionName}, since ${formatDate(joinedOn!)}`}</At>}>
         <Table
           label="My salary slips"
           caption="A slip appears once the salary is paid. It also comes by email."
@@ -80,20 +97,36 @@ export default async function MyPage() {
           empty={<EmptyState>None yet. A slip appears here, and comes by email, once the salary is paid.</EmptyState>}
         />
       </Section>
-      {earlier
-        .filter((s, i) => s.employmentId !== earlier[i - 1]?.employmentId)
-        .map((e) => (
-          <Section key={e.employmentId} title="Earlier employment">
-            <Table
-              label={`My salary slips at ${e.institutionName}`}
-              caption={`${e.institutionName}, ${formatDate(e.joinedOn!)} to ${formatDate(e.lastDay!)}`}
-              rows={earlier.filter((s) => s.employmentId === e.employmentId)}
-              rowId={(s) => s.lineId}
-              columns={SLIP_COLUMNS}
-              empty={null} // only an employment with slips is here
-            />
-          </Section>
-        ))}
+      {earlier.map((e) => (
+        <Section
+          key={e.id}
+          title="Earlier employment"
+          hint={<At>{`${e.institutionName}, ${formatDate(e.joinedOn)} to ${formatDate(e.lastDay!)}`}</At>}
+        >
+          <Table
+            label={`My salary slips at ${e.institutionName}`}
+            rows={e.slips.filter((s) => s.paidOn)}
+            rowId={(s) => s.lineId}
+            columns={SLIP_COLUMNS}
+            empty={
+              <EmptyState>
+                {e.beforeRaiz ? "Before Raiz kept salaries, so it has no slips here." : "None paid yet."}
+              </EmptyState>
+            }
+          />
+        </Section>
+      ))}
+      <Section title={`My leave, ${formatMonth(year.startDate)} to ${formatMonth(year.endDate)}`}>
+        <DescriptionList
+          inline
+          items={[
+            { label: "Days off", value: daysText(leave.off) },
+            { label: "Paid", value: daysText(leave.paid) },
+            { label: "Unpaid", value: daysText(leave.unpaid) },
+            ...(leave.open ? [{ label: "To verify", value: daysText(leave.open) }] : []),
+          ]}
+        />
+      </Section>
       <Section title="My appraisals">
         <Table
           label="My appraisals"

@@ -1,5 +1,7 @@
 // Which of an institution's own years a day belongs to, and which one a page opens on (audit §10.4 items 10 and 15). The
 // current year is worked out from the dates, never stored (ADR-048). Days are "YYYY-MM-DD", so they compare as text.
+import { nextDay } from "@/lib/books/dates";
+
 export type YearDates = { startDate: string; endDate: string };
 
 /** The most calendar months a year may touch, so only a slip like 2072 for 2027 is refused. */
@@ -20,6 +22,12 @@ const inOrder = <Y extends YearDates>(years: readonly Y[]) =>
 export function yearOn<Y extends YearDates>(years: readonly Y[], day: string): Y | null {
   const sorted = inOrder(years);
   return sorted.find((y) => day <= y.endDate) ?? sorted.at(-1) ?? null;
+}
+
+/** A year's days as `yearOn` gives them out: from the day after the year before ended, so a day between two is in one. */
+export function spanOf(years: readonly YearDates[], y: YearDates): { from: string; to: string } {
+  const before = inOrder(years).findLast((o) => o.endDate < y.startDate);
+  return { from: before ? nextDay(before.endDate) : y.startDate, to: y.endDate };
 }
 
 /** The year after it, if the institution has one. */

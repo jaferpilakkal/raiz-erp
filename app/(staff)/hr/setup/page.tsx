@@ -23,8 +23,8 @@ import { holidaysOf } from "@/lib/db/hr/leave";
 import { hrScope } from "@/lib/db/hr/scope";
 import { hrLists, type HrListItem } from "@/lib/db/hr/staff";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
+import { hrYears } from "@/lib/db/hr/years";
 import { formatMonth, formatYear } from "@/lib/format";
-import { schoolYear } from "@/lib/hr/days";
 import { proposed } from "@/lib/hr/join";
 import { LIST_LABEL } from "@/lib/hr/labels";
 
@@ -47,9 +47,8 @@ export default async function HrSetupPage({
   const scope = await hrScope(user, typeof institution === "string" ? institution : undefined);
   if (!scope) notFound();
   const { all, one } = scope;
-  const now = Number(schoolYear(today()).from.slice(0, 4));
-  const start = [now - 1, now, now + 1].find((y) => String(y) === asked) ?? now;
-  const year = schoolYear(`${start}-04-01`);
+  const { years, now } = await hrYears(one.id, today());
+  const year = years.find((y) => y.id === asked) ?? now;
   const [lists, holidays] = await Promise.all([hrLists(one.id), holidaysOf(one.id, year)]);
   const once = user.superAdmin && !(await hrStarted()) && (await joinList());
   const kinds = Object.entries(LIST_LABEL) as [HrListItem["kind"], string][];
@@ -61,10 +60,10 @@ export default async function HrSetupPage({
         one={one}
         pick={
           <Field label="School year">
-            <Select name="year" defaultValue={start} className="w-auto">
-              {[now - 1, now, now + 1].map((y) => (
-                <option key={y} value={y}>
-                  {formatYear(`${y}-${y + 1}`)}
+            <Select name="year" defaultValue={year.id} className="w-auto">
+              {years.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {formatYear(y.label)}
                 </option>
               ))}
             </Select>
@@ -73,11 +72,11 @@ export default async function HrSetupPage({
       />
       <div className="flex flex-col gap-6">
         <LockSection
-          key={`${one.id} ${start}`}
+          key={`${one.id} ${year.id}`}
           title={`Holidays, ${formatMonth(year.from)} to ${formatMonth(year.to)}`}
-          closed={!authorize(user, "hr.manage", { institutionId: one.id }).ok}
+          closed={!year.id || !authorize(user, "hr.manage", { institutionId: one.id }).ok}
           onUnlock={unlockAction.bind(null, "hr", "holidays", one.id)}
-          onSave={saveHolidaysAction.bind(null, one.id, String(start))}
+          onSave={saveHolidaysAction.bind(null, one.id, year.id)}
           view={
             <>
               <Table

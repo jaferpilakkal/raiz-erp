@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { document, documentPrint, enrolment, payment, termEntry } from "@/lib/db/schema";
 import { broken, OLD_YEAR, RLC, YEAR } from "./forms";
+import { cancelPayment, insertPayment } from "./money";
 
 // M12 task 2: the payment tables' own guards (ADR-026), written straight at the database with fictional values.
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -26,8 +27,7 @@ const pay = (over: Partial<typeof payment.$inferInsert> = {}) => ({
   createdBy: ADMIN,
   ...over,
 });
-const insert = async (over: Partial<typeof payment.$inferInsert> = {}) =>
-  (await db().insert(payment).values(pay(over)).returning())[0];
+const insert = (over: Partial<typeof payment.$inferInsert> = {}) => insertPayment(pay(over));
 /** The message a write is refused with ("" when it succeeds); a trigger's has no constraint name. */
 const refused = async (write: Promise<unknown>) => {
   try {
@@ -38,10 +38,7 @@ const refused = async (write: Promise<unknown>) => {
   }
 };
 const cancel = (id: string, credit = `${TAG}-CN-${++n}`) =>
-  db()
-    .update(payment)
-    .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo: credit })
-    .where(eq(payment.id, id));
+  cancelPayment(id, { cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo: credit });
 
 beforeAll(async () => {
   [enr] = await db()
@@ -61,14 +58,15 @@ afterAll(async () => {
       sql`delete from document_print where document_id in (select id from document where payment_id in ${mine})`,
     );
     await tx.execute(sql`delete from document where payment_id in ${mine}`);
-    await tx.execute(sql`delete from term_entry where enrolment_id = ${enr.id}`); // the seed has none
+    // the seed has none
+    await tx.execute(sql`delete from term_entry where enrolment_id = ${enr.id} or payment_id in ${mine}`);
     await tx.execute(sql`delete from payment where receipt_no like ${TAG + "%"}`);
   });
 });
 
 describe("payment", () => {
   it("refuses what the checks name", async () => {
-    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(db().insert(payment).values(pay(over)));
+    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(insert(over));
     expect(await ins({ mode: "pos", reference: null })).toBe("payment_reference");
     expect(await ins({ mode: "pos", reference: "  " })).toBe("payment_reference");
     expect(await ins({ mode: "other", note: null })).toBe("payment_note");
@@ -82,28 +80,24 @@ describe("payment", () => {
   });
 
   it("accepts cash without a reference, other with a note, and an imported one without fils or reference", async () => {
-    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(db().insert(payment).values(pay(over)));
+    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(insert(over));
     expect(await ins({ mode: "cash", reference: null })).toBe("");
     expect(await ins({ mode: "other", note: "Cheque 12" })).toBe("");
     expect(await ins({ imported: true, reference: null, beforeVatFils: null, vatFils: null })).toBe("");
   });
 
   it("payment_cancelled_together: an imported payment is cancelled with no credit note, a normal one needs one (M16 Q7)", async () => {
-    const off = (over: Partial<typeof payment.$inferInsert>) =>
-      db()
-        .update(payment)
-        .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Typing mistake", ...over });
+    const off = (id: string, creditNoteNo: string | null) =>
+      cancelPayment(id, { cancelledBy: ADMIN, cancelReason: "Typing mistake", creditNoteNo });
     const imp = () => insert({ imported: true, reference: null, beforeVatFils: null, vatFils: null });
     // an imported one cannot carry a credit note of ours
     const a = await imp();
-    expect(await broken(off({ creditNoteNo: `${TAG}-CN-I` }).where(eq(payment.id, a.id)))).toBe(
-      "payment_cancelled_together",
-    );
-    expect(await refused(off({ creditNoteNo: null }).where(eq(payment.id, a.id)))).toBe("");
+    expect(await broken(off(a.id, `${TAG}-CN-I`))).toBe("payment_cancelled_together");
+    expect(await refused(off(a.id, null))).toBe("");
     // a normal one still needs its number
     const b = await insert();
-    expect(await broken(off({ creditNoteNo: null }).where(eq(payment.id, b.id)))).toBe("payment_cancelled_together");
-    expect(await refused(off({ creditNoteNo: `${TAG}-CN-N` }).where(eq(payment.id, b.id)))).toBe("");
+    expect(await broken(off(b.id, null))).toBe("payment_cancelled_together");
+    expect(await refused(off(b.id, `${TAG}-CN-N`))).toBe("");
     // the other columns still go together
     const c = await imp();
     expect(
@@ -112,7 +106,7 @@ describe("payment", () => {
   });
 
   it("refuses a repeated receipt or credit note number, and an institution or year other than the enrolment's", async () => {
-    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(db().insert(payment).values(pay(over)));
+    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(insert(over));
     const a = await insert();
     expect(await ins({ receiptNo: a.receiptNo })).toBe("payment_receipt_no_unique");
     const b = await insert();
@@ -127,13 +121,7 @@ describe("payment", () => {
     const [theirs] = await db().select().from(enrolment).where(eq(enrolment.institutionId, other)).limit(1);
     const a = await insert();
     const same = { enrolmentId: theirs.id, institutionId: other, academicYearId: theirs.academicYearId };
-    expect(
-      await broken(
-        db()
-          .insert(payment)
-          .values(pay({ ...same, receiptNo: a.receiptNo })),
-      ),
-    ).toBe("");
+    expect(await broken(insert({ ...same, receiptNo: a.receiptNo }))).toBe("");
   });
 
   it("is never inserted already cancelled, and never truncated", async () => {
@@ -192,11 +180,7 @@ describe("term_entry, document and document_print", () => {
     expect(await ins({ paymentId: null })).toBe("term_entry_key");
     const [other] = await db().select().from(enrolment).where(ne(enrolment.id, enr.id)).limit(1);
     expect(await ins({ enrolmentId: other.id })).toBe("term_entry_payment_fk"); // another student's payment
-    expect(await ins({ amount: -5, kind: "carry_out", paymentId: null, carryId: crypto.randomUUID() })).toBe("");
-    const [t] = await db()
-      .insert(termEntry)
-      .values({ ...e, term: 1, amount: 5, kind: "payment", paymentId: p.id })
-      .returning();
+    const [t] = await db().select().from(termEntry).where(eq(termEntry.paymentId, p.id));
     expect(await refused(db().update(termEntry).set({ amount: 6 }).where(eq(termEntry.id, t.id)))).toContain(
       "are kept",
     );

@@ -1,7 +1,7 @@
 import "./setup";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import { nextNumber, seriesYear } from "@/lib/db/numbers";
 import { academicYear, institution, numberCounter } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -44,7 +44,9 @@ beforeAll(async () => {
 });
 afterEach(async () => {
   await withActor(ADMIN, "cleanup", async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // a counter never goes, by trigger
     await tx.delete(numberCounter).where(inArray(numberCounter.academicYearId, [Y1, Y2]));
+    await tx.execute(sql`set local session_replication_role = origin`);
     await tx.update(academicYear).set({ receiptStart: 1, creditNoteStart: 1 }).where(eq(academicYear.id, Y1));
     const { receiptNoFormat, creditNoteFormat } = original;
     await tx.update(institution).set({ receiptNoFormat, creditNoteFormat }).where(eq(institution.id, RLC));
@@ -90,6 +92,22 @@ describe("takeNumber and nextNumber (ADR-027)", () => {
     expect(await next()).toBe("RLC-T1-2091-0051");
     expect(await take()).toBe("RLC-T1-2091-0051");
     expect(await next("2092-05-01")).toBe("RLC-T1-2092-0001"); // each year has its own first number (DR-51)
+  });
+
+  it("the database never lets a counter go down or away (DR-36)", async () => {
+    await take();
+    await take();
+    const of = eq(numberCounter.academicYearId, Y1);
+    const write = (fn: (tx: Tx) => Promise<unknown>) =>
+      withActor(ADMIN, "test", fn).then(
+        () => "written",
+        (e: { cause?: Error }) => e.cause?.message,
+      );
+    const never = "number_counter never goes down";
+    expect(await write((tx) => tx.update(numberCounter).set({ last: 1 }).where(of))).toBe(never);
+    expect(await write((tx) => tx.update(numberCounter).set({ academicYearId: Y2 }).where(of))).toBe(never);
+    expect(await write((tx) => tx.delete(numberCounter).where(of))).toBe(never);
+    expect(await take()).toBe("RLC-T1-2091-0003");
   });
 
   it("a changed format affects the next number only", async () => {

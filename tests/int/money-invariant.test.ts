@@ -7,7 +7,7 @@ import { daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
-import { enrolment, feePlan, feePlanLine, institution, payment, termEntry } from "@/lib/db/schema";
+import { enrolment, feePlan, feePlanLine, institution, payment, refund, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import { cancelInput, collectInput, type CarryInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
@@ -15,7 +15,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, carryOverpaid, refundOverpaid } from "@/lib/workflows/collection/money";
 import { areaId, BUDS, gradeId, RZG, YEAR_RZG } from "./forms";
-import { assertMoneyHeld, clearNumbers } from "./money";
+import { assertMoneyHeld, cancelPayment, clearNumbers, insertPayment } from "./money";
 
 // M14 task 7: the money invariant over a seeded random sequence, on three Daniels (KG-1 new, Al Wathba; Al Wathba terms 3,840 · 3,920 · 2,940).
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -280,4 +280,111 @@ describe("the money invariant (plan M14 decision 11)", () => {
       expect(done[k] ?? 0, `seed=${SEED} never reached ${k}`).toBeGreaterThan(0);
     for (const id of ids) await assertMoneyHeld(id);
   }, 180_000);
+});
+
+describe("the database keeps the sums itself, when a transaction ends (DR-36)", () => {
+  const BROKEN = "fee_sums_broken";
+  type Entry = Pick<typeof termEntry.$inferInsert, "term" | "amount" | "kind" | "paymentId" | "refundId" | "carryId">;
+  let child: string;
+  let other: string;
+  let n = 0;
+  beforeAll(async () => void ([child, other] = [await daniel1("S1"), await daniel1("S2")]));
+  const said = (write: Promise<unknown>) =>
+    write.then(
+      () => "saved",
+      (e: Error & { cause?: Error }) => e.cause?.message ?? e.message,
+    );
+  const entries = (...rows: (Entry & { enrolmentId?: string })[]) =>
+    rows.map((r) => ({ enrolmentId: child, createdBy: ADMIN_ID, ...r }));
+  const put = (...rows: Parameters<typeof entries>) =>
+    said(
+      db()
+        .insert(termEntry)
+        .values(entries(...rows)),
+    );
+  const at = () => ({ enrolmentId: child, institutionId: RZG, academicYearId: YEAR_RZG, createdBy: ADMIN_ID });
+  const money = { mode: "cash" as const, beforeVatFils: 95238, vatFils: 4762, amount: 1000 };
+  const paidInto = (...terms: [number, number][]) =>
+    said(
+      db().transaction(async (tx) => {
+        const no = `${TAG}-R-${++n}`;
+        const [p] = await tx
+          .insert(payment)
+          .values({ ...at(), ...money, receivedOn: "2026-01-01", receiptNo: no })
+          .returning();
+        if (terms.length)
+          await tx
+            .insert(termEntry)
+            .values(entries(...terms.map(([term, amount]) => ({ term, amount, kind: "payment" as const, paymentId: p!.id })))); // prettier-ignore
+      }),
+    );
+
+  it("a payment is in the terms with its whole amount", async () => {
+    expect(await paidInto()).toBe(BROKEN);
+    expect(await paidInto([1, 999])).toBe(BROKEN);
+    expect(await paidInto([1, 600], [2, 400])).toBe("saved");
+  });
+
+  it("a cancelled payment is taken out of the terms it was in, and only a cancelled one", async () => {
+    const pay = () => insertPayment({ ...at(), ...money, receivedOn: "2026-01-01", receiptNo: `${TAG}-R-${++n}` });
+    const off = (no: number) => ({
+      cancelledBy: ADMIN_ID,
+      cancelReason: "Paid twice",
+      creditNoteNo: `${TAG}-CN-${no}`,
+    });
+    const p = await pay();
+    const out = { amount: -1000, kind: "cancellation" as const, paymentId: p.id };
+    expect(await put({ ...out, term: 1 })).toBe(BROKEN); // it stands
+    const alone = db()
+      .update(payment)
+      .set({ cancelledAt: new Date(), ...off(++n) });
+    expect(await said(alone.where(eq(payment.id, p.id)))).toBe(BROKEN);
+    const elsewhere = db().transaction(async (tx) => {
+      await tx
+        .update(payment)
+        .set({ cancelledAt: new Date(), ...off(++n) })
+        .where(eq(payment.id, p.id));
+      await tx.insert(termEntry).values(entries({ ...out, term: 2 }));
+    });
+    expect(await said(elsewhere)).toBe(BROKEN);
+    expect(await said(cancelPayment(p.id, off(++n)))).toBe("saved");
+  });
+
+  it("a refund entry put in the wrong term refused", async () => {
+    const back = (term: number, amount = -1000) =>
+      said(
+        db().transaction(async (tx) => {
+          const [r] = await tx
+            .insert(refund)
+            .values({
+              ...at(),
+              ...money,
+              term: 1,
+              refundedOn: "2026-01-01",
+              reason: "Paid twice",
+              creditNoteNo: `${TAG}-CN-${++n}`,
+            }) // prettier-ignore
+            .returning();
+          await tx.insert(termEntry).values(entries({ term, amount, kind: "refund", refundId: r!.id }));
+        }),
+      );
+    expect(await back(2)).toBe(BROKEN);
+    expect(await back(1, -999)).toBe(BROKEN);
+    expect(await back(1)).toBe("saved");
+  });
+
+  it("a carry leaves one term and reaches the next, of the same child", async () => {
+    const carry = (term: number, amount: number, over: { enrolmentId?: string } = {}) => {
+      const carryId = crypto.randomUUID();
+      return put(
+        { term: 1, amount: -50, kind: "carry_out", carryId },
+        { term, amount, kind: "carry_in", carryId, ...over },
+      );
+    };
+    expect(await put({ term: 1, amount: -50, kind: "carry_out", carryId: crypto.randomUUID() })).toBe(BROKEN);
+    expect(await carry(3, 50)).toBe(BROKEN);
+    expect(await carry(2, 40)).toBe(BROKEN);
+    expect(await carry(2, 50, { enrolmentId: other })).toBe(BROKEN);
+    expect(await carry(2, 50)).toBe("saved");
+  });
 });

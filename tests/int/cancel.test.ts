@@ -25,7 +25,7 @@ import { cancelInput, collectInput, refundInput } from "@/lib/validators/collect
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { gradeId, JUNIOR, RLC, YEAR } from "./forms";
-import { assertMoneyHeld, clearNumbers } from "./money";
+import { assertMoneyHeld, clearNumbers, insertPayment } from "./money";
 
 // M14 task 5: cancelReceipt on Aisha (Grade 7 re-registration; terms 3,317 · 3,622 · ...), fictional pupils.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -60,7 +60,7 @@ async function pupil(label: string) {
     .insert(feePlanLine)
     .values(
       plan.lines.map((l, i) => ({
-        feePlanId: fp!.id,
+        feePlanId: fp.id,
         kind: l.kind === "tuition" ? ("tuition" as const) : ("adhoc" as const),
         label: l.label,
         chargeBasis: l.basis,
@@ -75,7 +75,7 @@ async function pupil(label: string) {
     .insert(discount)
     .values(
       aisha.discounts!.map((d) => ({
-        feePlanId: fp!.id,
+        feePlanId: fp.id,
         kind: d.kind,
         name: d.name,
         percent: d.percent,
@@ -88,7 +88,7 @@ async function pupil(label: string) {
       values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
-    select s.id, ${YEAR}, ${RLC}, ${JUNIOR}, ${g7}, 're_registration', '2027-04-01', ${fp!.id}, 'approved' from s returning id`);
+    select s.id, ${YEAR}, ${RLC}, ${JUNIOR}, ${g7}, 're_registration', '2027-04-01', ${fp.id}, 'approved' from s returning id`);
   made.push(r!.id);
   return r!.id;
 }
@@ -223,50 +223,44 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
 
   it("an imported payment is cancelled by the super admin with no credit note, no number and no document; its money leaves the terms (M16 Q7 A)", async () => {
     const id = await pupil("D");
-    const [p] = await db()
-      .insert(payment)
-      .values({
-        enrolmentId: id,
-        institutionId: RLC,
-        academicYearId: YEAR,
-        amount: 500,
-        receivedOn: "2027-04-01",
-        mode: "cash",
-        receiptNo: `${TAG}-OLD-1`,
-        imported: true,
-        createdBy: ADMIN_ID,
-        createdAt: NOW,
-      })
-      .returning();
-    await db()
-      .insert(termEntry)
-      .values({ enrolmentId: id, term: 1, amount: 500, kind: "payment", paymentId: p!.id, createdBy: ADMIN_ID });
+    const p = await insertPayment({
+      enrolmentId: id,
+      institutionId: RLC,
+      academicYearId: YEAR,
+      amount: 500,
+      receivedOn: "2027-04-01",
+      mode: "cash",
+      receiptNo: `${TAG}-OLD-1`,
+      imported: true,
+      createdBy: ADMIN_ID,
+      createdAt: NOW,
+    });
     // an officer (no receipt.cancel) is refused and nothing changes
     const held = await counters();
-    expect(await cancel(p!.id, COLLECTOR)).toEqual({ ok: false, code: "out_of_scope" });
-    expect((await paymentOf(p!.id)).cancelledAt).toBeNull();
+    expect(await cancel(p.id, COLLECTOR)).toEqual({ ok: false, code: "out_of_scope" });
+    expect((await paymentOf(p.id)).cancelledAt).toBeNull();
 
-    expect(await cancel(p!.id)).toEqual({ ok: true, creditNoteNo: null, creditNoteId: null });
+    expect(await cancel(p.id)).toEqual({ ok: true, creditNoteNo: null, creditNoteId: null });
     expect(await counters()).toBe(held); // no number taken
-    expect(await paymentOf(p!.id)).toMatchObject({
+    expect(await paymentOf(p.id)).toMatchObject({
       imported: true,
       cancelledBy: ADMIN_ID,
       cancelReason: "Wrong amount typed",
       creditNoteNo: null,
     });
-    expect((await paymentOf(p!.id)).cancelledAt).toBeInstanceOf(Date);
-    expect(await db().select().from(document).where(eq(document.paymentId, p!.id))).toHaveLength(0);
+    expect((await paymentOf(p.id)).cancelledAt).toBeInstanceOf(Date);
+    expect(await db().select().from(document).where(eq(document.paymentId, p.id))).toHaveLength(0);
     expect((await entriesOf(id)).filter((x) => x.term === 1).reduce((t, x) => t + x.amount, 0)).toBe(0);
     expect((await entriesOf(id)).filter((x) => x.kind === "cancellation").map((x) => [x.term, x.amount])).toEqual([
       [1, -500],
     ]);
-    expect(await cancel(p!.id)).toEqual({ ok: false, code: "already_cancelled" });
+    expect(await cancel(p.id)).toEqual({ ok: false, code: "already_cancelled" });
     // F2 and F6 list it as cancelled, with no credit note
-    const [f2] = (await studentPayments(id)).filter((x) => x.id === p!.id);
+    const [f2] = (await studentPayments(id)).filter((x) => x.id === p.id);
     expect(f2).toMatchObject({ imported: true, documentId: null, cancelled: { creditNoteNo: "", creditNoteId: null } });
     const { rows } = await paymentsLog(SUPER, { from: "2026-01-01", to: "2099-12-31" });
-    expect(rows.find((r) => r.key === `p-${p!.id}`)).toMatchObject({ cancelled: true, amount: null });
-    expect(rows.find((r) => r.key === `c-${p!.id}`)).toMatchObject({
+    expect(rows.find((r) => r.key === `p-${p.id}`)).toMatchObject({ cancelled: true, amount: null });
+    expect(rows.find((r) => r.key === `c-${p.id}`)).toMatchObject({
       kind: "cancellation",
       no: `${TAG}-OLD-1`,
       note: "Cancelled · carried over from the sheet · Wrong amount typed",
@@ -276,27 +270,21 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
 
   it("an imported payment cancelled with no TRN set still works (no tax document is made)", async () => {
     const id = await pupil("N1");
-    const [p] = await db()
-      .insert(payment)
-      .values({
-        enrolmentId: id,
-        institutionId: RLC,
-        academicYearId: YEAR,
-        amount: 300,
-        receivedOn: "2027-04-01",
-        mode: "cash",
-        receiptNo: `${TAG}-OLD-2`,
-        imported: true,
-        createdBy: ADMIN_ID,
-        createdAt: NOW,
-      })
-      .returning();
-    await db()
-      .insert(termEntry)
-      .values({ enrolmentId: id, term: 1, amount: 300, kind: "payment", paymentId: p!.id, createdBy: ADMIN_ID });
+    const p = await insertPayment({
+      enrolmentId: id,
+      institutionId: RLC,
+      academicYearId: YEAR,
+      amount: 300,
+      receivedOn: "2027-04-01",
+      mode: "cash",
+      receiptNo: `${TAG}-OLD-2`,
+      imported: true,
+      createdBy: ADMIN_ID,
+      createdAt: NOW,
+    });
     await setTrn(null);
     try {
-      expect(await cancel(p!.id)).toMatchObject({ ok: true, creditNoteNo: null });
+      expect(await cancel(p.id)).toMatchObject({ ok: true, creditNoteNo: null });
     } finally {
       await setTrn("100000000000003");
     }
@@ -330,25 +318,19 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     const a = await wrongAmount("G");
     const first = await cancel(a.paymentId);
     // 200 more landed in Term 1 than it owes (written straight, as an overpaid term), then refunded
-    const [extra] = await db()
-      .insert(payment)
-      .values({
-        enrolmentId: a.id,
-        institutionId: RLC,
-        academicYearId: YEAR,
-        amount: 200,
-        receivedOn: "2027-04-12",
-        mode: "cash",
-        receiptNo: `${TAG}-X-1`,
-        beforeVatFils: 19048,
-        vatFils: 952,
-        createdBy: ADMIN_ID,
-        createdAt: NOW,
-      })
-      .returning();
-    await db()
-      .insert(termEntry)
-      .values({ enrolmentId: a.id, term: 1, amount: 200, kind: "payment", paymentId: extra!.id, createdBy: ADMIN_ID });
+    await insertPayment({
+      enrolmentId: a.id,
+      institutionId: RLC,
+      academicYearId: YEAR,
+      amount: 200,
+      receivedOn: "2027-04-12",
+      mode: "cash",
+      receiptNo: `${TAG}-X-1`,
+      beforeVatFils: 19048,
+      vatFils: 952,
+      createdBy: ADMIN_ID,
+      createdAt: NOW,
+    });
     const refunded = await refundOverpaid(
       SUPER,
       refundInput("2027-12-31").parse({

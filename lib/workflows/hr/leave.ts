@@ -118,7 +118,7 @@ export async function saveHolidays(actorId: string, input: HolidaysInput): Promi
     if (seen !== stamp(own)) return STALE;
     for (const h of own) {
       const set = rows[h.id];
-      if (removed.includes(h.id)) await tx.delete(holiday).where(eq(holiday.id, h.id));
+      if (removed.includes(h.id)) await tx.update(holiday).set({ removedAt: new Date() }).where(eq(holiday.id, h.id));
       else if (set && stamp([h.from, h.to, h.name]) !== stamp([set.from, set.to, set.name]))
         await tx.update(holiday).set({ fromDate: set.from, toDate: set.to, name: set.name }).where(eq(holiday.id, h.id)); // prettier-ignore
     }

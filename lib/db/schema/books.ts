@@ -104,6 +104,7 @@ export const bookPartyKind = pgEnum("book_party_kind", ["outside", "director", "
 /**
  * Who owes the school or is owed by it. One list for suppliers, customers and whoever gave or holds a deposit
  * (`outside`), so a name is typed once. Staff and the other institution take their name from their own record.
+ * Never deleted, and it keeps its kind and institution (trigger); a name put right stays in the change log.
  */
 export const bookParty = pgTable(
   "book_party",
@@ -384,7 +385,7 @@ export const bookLine = pgTable(
   ],
 );
 
-/** A closed day: nothing that moves cash can be dated in it (trigger). Never opened again. */
+/** A closed day: nothing that moves cash can be dated in it. Days close in order (triggers), none before it has come. */
 export const dayClose = pgTable(
   "day_close",
   {
@@ -401,6 +402,7 @@ export const dayClose = pgTable(
   (t) => [
     unique("day_close_once").on(t.institutionId, t.day),
     unique("day_close_id_institution").on(t.id, t.institutionId),
+    check("day_close_come", sql`${t.day} <= (${t.closedAt} at time zone 'Asia/Dubai')::date`),
   ],
 );
 
@@ -489,7 +491,10 @@ export const receiptFlag = pgTable(
   ],
 );
 
-/** A closed month, by its first day: nothing at all can be dated in it (trigger). Never opened again. */
+/**
+ * A closed month, by its first day: nothing at all can be dated in it. Months close in order, each after its own days
+ * (triggers) and once it is over. Never opened again.
+ */
 export const monthClose = pgTable(
   "month_close",
   {
@@ -506,6 +511,10 @@ export const monthClose = pgTable(
   (t) => [
     unique("month_close_once").on(t.institutionId, t.month),
     check("month_close_first_day", sql`extract(day from ${t.month}) = 1`),
+    check(
+      "month_close_over",
+      sql`(${t.month} + interval '1 month')::date <= (${t.closedAt} at time zone 'Asia/Dubai')::date`,
+    ),
   ],
 );
 

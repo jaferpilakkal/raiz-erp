@@ -8,14 +8,16 @@ import {
   bookEntry,
   bookItem,
   bookLine,
+  bookParty,
   changeLog,
   division,
   institution,
-  monthClose,
   refund,
   refundRequest,
   staffEmployment,
+  staffLeave,
   staffMember,
+  staffWarning,
   vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -30,7 +32,7 @@ import { refundOverpaid } from "@/lib/workflows/collection/money";
 import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
-import { cleanBooks, testBooks, yearAt, type TestBooks } from "./books";
+import { cleanBooks, closeMonthOf, testBooks, yearAt, type TestBooks } from "./books";
 import { code, fixtures, gradeId, OFFICER, RLC } from "./forms";
 import { cleanStaff, insertStaff, personOf, testStaff } from "./staff";
 import { clearNumbers } from "./money";
@@ -224,8 +226,19 @@ beforeAll(async () => {
       { ...own, entryId: entry!.id, accountId: accounts.account.refund!, amountFils: 100 },
       { ...own, entryId: entry!.id, accountId: accounts.account.bills!, itemId: bill!.id, amountFils: -100 },
     ]);
-    // a month whose VAT was paid
-    await tx.insert(monthClose).values({ ...own, month: "2027-05-01", closedBy: OFFICER });
+    await tx.insert(bookParty).values({ ...own, kind: "outside", name: "WIPE Supplier" });
+    const [job] = await tx
+      .select()
+      .from(staffEmployment)
+      .where(eq(staffEmployment.institutionId, accounts.id))
+      .limit(1);
+    await tx.insert(staffLeave).values({ employmentId: job!.id, fromDate: "2027-05-03", toDate: "2027-05-03" });
+    await tx.insert(staffWarning).values({ employmentId: job!.id, givenOn: "2027-05-04", reason: "Late" });
+  });
+  // a month whose VAT was paid
+  await closeMonthOf(accounts, "2027-05");
+  await withActor(OFFICER, "test", async (tx) => {
+    const own = { institutionId: accounts.id };
     const [paid] = await tx
       .insert(bookEntry)
       .values({ ...own, kind: "vat_paid", entryDate: "2027-06-01", what: "WIPE VAT", createdBy: OFFICER })
@@ -333,6 +346,8 @@ describe("wiping the test data before go-live", () => {
           "book_item",
           "book_party",
           "vat_settled_month",
+          "staff_leave",
+          "staff_warning",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
@@ -356,9 +371,10 @@ describe("wiping the test data before go-live", () => {
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
           sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
-            'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard')`,
+            'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard',
+            'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(12).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(16).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

@@ -11,7 +11,7 @@ import { db } from "@/lib/db/client";
 import { headerOf } from "@/lib/export";
 import { exportPending, pendingExport } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
-import { BUDS, gradeId, JUNIOR, OLD_YEARS, RLC, RZG, YEAR, yearOf, YEARS } from "./forms";
+import { BUDS, clearExports, gradeId, JUNIOR, OLD_YEARS, RLC, RZG, YEAR, yearOf, YEARS } from "./forms";
 import { tenSlots } from "@/tests/factories";
 
 // M11 task 7: the fee collection list. Fictional pupils written straight in SQL (as scale.test does), each with a
@@ -337,9 +337,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
         row_count: 3,
       });
     } finally {
-      await db().execute(
-        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
-      );
+      await clearExports(sql`actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`);
     }
   });
 
@@ -406,9 +404,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
         ].sort(),
       );
     } finally {
-      await db().execute(
-        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
-      );
+      await clearExports(sql`actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`);
     }
   });
 
@@ -436,9 +432,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
       expect(log.every((l) => l.filters.month === "2027-10")).toBe(true);
     } finally {
       vi.doUnmock("@/lib/auth");
-      await db().execute(
-        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
-      );
+      await clearExports(sql`actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`);
     }
   });
 
@@ -470,9 +464,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
       expect(await res.text()).toMatch(/^Student,Admission number,/);
     } finally {
       vi.doUnmock("@/lib/auth");
-      await db().execute(
-        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
-      );
+      await clearExports(sql`actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`);
     }
   });
 });

@@ -15,7 +15,7 @@ import { cancelInput, collectInput } from "@/lib/validators/collection";
 import { postEntry } from "@/lib/workflows/books/post";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt } from "@/lib/workflows/collection/money";
-import { ADMIN, ago, balance, cleanBooks, entries, pupil, SUPER, TODAY, testBooks, type TestBooks } from "./books";
+import { ADMIN, ago, balance, cleanBooks, close, entries, pupil, SUPER, TODAY, testBooks, type TestBooks } from "./books"; // prettier-ignore
 import { authUserFor } from "./users";
 
 // M17 task 9, Day close (A4): the wireframe's 13 October through the real actions, on the day before today.
@@ -109,6 +109,24 @@ beforeAll(async () => {
   for (const t of typed) expect(await send(addEntryAction, t as unknown as Record<string, string>)).toBe("ok");
 }, 60_000);
 afterAll(() => cleanBooks([a.id]));
+
+describe("the database keeps the days' order itself (DR-36)", () => {
+  it("a close dated ahead refused by the database, a day before its turn, and one closed already", async () => {
+    const b = await testBooks("DAYO", ago(3));
+    const put = (day: string) =>
+      withActor(SUPER, "test", (tx) => tx.insert(dayClose).values({ institutionId: b.id, day, closedBy: SUPER })).then(
+        () => "closed",
+        (e: { cause?: Error }) => e.cause?.message,
+      );
+    expect(await put(ago(2))).toBe("books_day_order");
+    expect(await put(ago(3))).toBe("closed");
+    expect(await put(ago(3))).toBe("books_day_order");
+    expect(await put(ago(1))).toBe("books_day_order");
+    await close(b, TODAY);
+    expect(await put(ago(-1))).toContain("day_close_come"); // its turn, but tomorrow has not come
+    await cleanBooks([b.id]);
+  });
+});
 
 describe("Day close (A4, plan M17 decision 8)", () => {
   it("takes the days in order, beginning with the first that has something to count", async () => {

@@ -256,6 +256,9 @@ transaction (one enrolment per year, so nothing else can keep the student active
    login goes. Who did something (`…_by` in HR's tables) has no foreign key, as the audit log's actor.
 10. A table whose rows are kept refuses TRUNCATE too. The records checks in `tests/int/audit.test.ts` find by themselves a new
    table with a DELETE guard and no TRUNCATE guard, a trigger switched off, and a grant to the Data API's roles.
+11. The rules of sums and order are kept here as well as in the workflows (`s1_last_guards`, DR-36): the terms hold what the money
+   says (§10), days and months close in their order (§13), leaves never overlap (§14), a number counter never goes down, and
+   `export_log` only grows.
 
 ## 6. Invariants the application enforces (with tests)
 - Only `approveApplication` creates students, guardians, enrolments and letter v1, in one transaction:
@@ -569,7 +572,10 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   shows 0); "Transportation fee / year" is the ticked months × the rate.
 
 ### Invariants the application enforces (with tests)
-- **Money adds up:** for every enrolment, Σ `term_entry` = Σ non-cancelled payments − Σ refunds, after every action.
+- **Money adds up:** for every enrolment, Σ `term_entry` = Σ non-cancelled payments − Σ refunds, after every action. The database
+  checks it too when a transaction ends (`fee_sums_broken`, `s1_last_guards`): a payment is in the terms with its whole amount, a
+  cancelled one is taken out of each of them, a refund leaves its own term, and a carry's two halves are the same child's,
+  opposite, one term apart.
 - **Oldest first:** a payment's entries fill terms 1 → 2 → 3, each up to what that term still owes (total − paid,
   never below 0); the payment is refused above the year's balance.
 - **Cancel** writes, for each of the payment's entries, the same amount negated (`cancellation`), sets the payment's
@@ -680,7 +686,8 @@ where it came from. Every table is audited and has RLS on with no policy.
   changes; its name, its holder and whether it is in use do. An account is never deleted (trigger). A name is used once within
   its type, so an income and an expense category may share one.
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
-  institution take their name from their own record.
+  institution take their name from their own record. Never deleted, and its kind and institution never change (trigger); a name put
+  right stays in the change log.
 - **book_item**: one thing still open (a bill, a debt, a deposit, a payment on its way to the bank, an amount to check, a cash
   difference). Its balance is the sum of its lines. Only `note` changes.
 - **book_entry** and **book_line**: one event and its sides. A mistake is a new entry of the kind `reversal`. `late`: its own
@@ -703,7 +710,9 @@ lines do not add up to zero, checked at commit (`books_not_balanced`); a line ad
 transaction (`books_entry_sealed`); a date before the go-live (`books_before_go_live`) or in a closed month
 (`books_month_closed`); cash dated in a closed day (`books_day_closed`); an open item past zero (`books_item_passed`);
 any change to an entry, a line, a close, a finished match or a settled flag; a settled month without its VAT entry, changed, or
-freed by anything but the reversal of that entry (`vat_month_fixed`). An entry and a close take locks on the same `books`
+freed by anything but the reversal of that entry (`vat_month_fixed`); a day closed before its turn (`books_day_order`) or before it has
+come (`day_close_come`); a month closed before its turn (`books_month_order`), before its last day (`books_days_open`) or before it is
+over (`month_close_over`); a person or supplier deleted or made another (`books_party_fixed`). An entry and a close take locks on the same `books`
 row, so neither can miss the other.
 
 **Around the go-live date.** What happened before it is in the opening balances, what happened on it or later is an entry, whenever
@@ -735,7 +744,8 @@ and has RLS on with no policy.
   (`beforeRaiz`), which nobody opens. After a move (`leaving_reason` `moved`) `keeps_roles` says that this institution's roles and
   class stay; otherwise they go after the last day.
 - **hr_list_item**: the short lists of H13 (job titles, departments, allowances, appraisal points). One already used is
-  switched off, never deleted. **hr_setting**: what the bank's file needs of an institution. **holiday**: its days off.
+  switched off, never deleted. **hr_setting**: what the bank's file needs of an institution. **holiday**: its days off; one taken
+  off the list keeps its row (`removed_at`).
 - **staff_salary**, **staff_salary_allowance**: a salary "from" a month. A raise is a new row.
 - **staff_file**: the person's Emirates ID, passport and spouse's ID, and an employment's visa and work permit: number, end
   date, file.
@@ -755,8 +765,8 @@ and has RLS on with no policy.
 **What the database refuses**: two employments of one person that overlap, at either institution; an Emirates ID on a second
 person; an employment that changes its person or institution; an advance, a line or a payment that crosses the institutions, or an
 account of the other one; a change to a run, a line, a part, a payment or a finished appraisal; a line whose columns do
-not add up; a second salary for one person in one month; a month finalized twice. Two leaves of one person never overlap:
-the workflow locks the person first.
+not add up; a second salary for one person in one month; a month finalized twice; two leaves of one employment that overlap
+(`staff_leave_no_overlap`, removed ones aside); a leave, a warning or a holiday deleted.
 
 **What is worked out, not stored**: the draft of an open month (`lib/payroll`), an advance's rest, the days of a leave that
 count, what ends soon, the dashboard and the bell.

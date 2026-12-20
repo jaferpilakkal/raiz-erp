@@ -104,7 +104,10 @@ export async function fictionalMonth(admin: AuthUser, school: string, other: str
         ),
         tick: Object.fromEntries(page.documents.map((d) => [d.id, "on"])),
       };
-      await must(`close ${day}`, closeDay(actor, v.closeDayInput.parse(input), last));
+      await must(
+        `close ${day}`,
+        closeDay(actor, v.closeDayInput.parse(input), last, new Date(`${last}T20:00:00+04:00`)),
+      );
     }
   };
   const person = async (name: string) => {

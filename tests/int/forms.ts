@@ -82,6 +82,13 @@ export const broken = async (write: Promise<unknown>) => {
   }
 };
 
+/** The test's own lines of the export log, which only grows: they go with the triggers off. */
+export const clearExports = (mine: SQL) =>
+  db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.execute(sql`delete from export_log where ${mine}`);
+  });
+
 /** Tracks what a test file creates, and deletes it again (integration tests restore what they change). */
 export function fixtures(tag: string) {
   const forms: string[] = [];

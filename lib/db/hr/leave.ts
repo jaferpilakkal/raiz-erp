@@ -16,6 +16,7 @@ export const holidaysOf = (institutionId: string, within?: { from: string; to: s
     .where(
       and(
         eq(holiday.institutionId, institutionId),
+        isNull(holiday.removedAt),
         within && and(lte(holiday.fromDate, within.to), gte(holiday.toDate, within.from)),
       ),
     )

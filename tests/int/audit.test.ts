@@ -141,6 +141,12 @@ describe("schema guards", () => {
     "staff_employment",
     "hr_list_item",
     "issued_number",
+    "staff_leave",
+    "staff_warning",
+    "holiday",
+    "number_counter",
+    "book_party",
+    "export_log",
   ];
   it.each(KEPT)("%s cannot be emptied at once", async (table) => {
     const why = await db()
@@ -150,6 +156,14 @@ describe("schema guards", () => {
         (e: { cause?: { message?: string } }) => e.cause?.message,
       );
     expect(why).toBe(`${table} rows are kept: a correction is a new row`);
+  });
+
+  it("the export log only grows (DR-36)", async () => {
+    const line = sql`insert into export_log (actor_user_id, what, filters, row_count) values (${ACTOR}, 'example', '{}', 1)`;
+    for (const write of [sql`update export_log set row_count = 0`, sql`delete from export_log`]) {
+      const why = await planted(line, (tx) => tx.execute(write)).catch((e: { cause?: Error }) => e.cause?.message);
+      expect(why).toBe("export_log rows are kept: a correction is a new row");
+    }
   });
 
   /** Tables that refuse or check a DELETE, row by row, and would let TRUNCATE pass. */

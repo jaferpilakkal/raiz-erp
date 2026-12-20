@@ -5,6 +5,7 @@ import { db, type Tx } from "@/lib/db/client";
 import {
   appraisal,
   changeLog,
+  holiday,
   hrListItem,
   hrSetting,
   institution,
@@ -299,6 +300,25 @@ describe("salary, documents and the bank details", () => {
     expect(await file({ path: `students/${id}/visa.pdf` })).toBe("staff_file_path");
     expect(await file({ expiresOn: "2027-11-09" })).toBe("");
     expect(await file({ number: "1" })).toBe("staff_file_staff_kind");
+  });
+  it("a leave, a warning and a holiday are switched off, never deleted (DR-36)", async () => {
+    const employmentId = await testStaff(a.id);
+    const day = { fromDate: "2027-10-05", toDate: "2027-10-05" };
+    const rows: [string, (tx: Tx) => Promise<unknown>][] = [
+      ["staff_leave", (tx) => tx.insert(staffLeave).values({ employmentId, ...day })],
+      [
+        "staff_warning",
+        (tx) => tx.insert(staffWarning).values({ employmentId, givenOn: "2027-10-06", reason: "Late" }),
+      ],
+      ["holiday", (tx) => tx.insert(holiday).values({ institutionId: a.id, ...day, name: "Example day" })],
+    ];
+    for (const [table, add] of rows)
+      expect(
+        await tried(async (tx) => {
+          await add(tx);
+          await tx.execute(sql`delete from ${sql.identifier(table)}`);
+        }),
+      ).toBe(`${table} rows are kept: a correction is a new row`);
   });
   it("the account salaries leave is the institution's own", async () => {
     const set = (paysFromId: string) =>

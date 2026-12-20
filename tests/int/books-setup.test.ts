@@ -6,9 +6,9 @@ import { today } from "@/lib/db/applications";
 import { booksScope } from "@/lib/db/books/scope";
 import { owedItems } from "@/lib/db/books/owed";
 import { booksSetup } from "@/lib/db/books/setup";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import { draftOf, salaryMonths, seenIn } from "@/lib/db/hr/salaries";
-import { bookAccount, bookParty, dayClose, unlockEvent } from "@/lib/db/schema";
+import { bookAccount, bookParty, changeLog, dayClose, unlockEvent } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { leavingInput, paidInput } from "@/lib/validators/hr";
 import { openBooks, postEntry } from "@/lib/workflows/books/post";
@@ -134,6 +134,35 @@ describe("who may", () => {
     expect(await at("accountant", b.id)).toBe(a.id); // a crafted id shows their own
     expect(await at("admission_officer")).toBeUndefined();
     expect(await at("super_admin", b.id)).toBe(b.id);
+  });
+});
+
+describe("a person or supplier an entry names", () => {
+  it("is never deleted and keeps its kind and institution; its name may be put right (DR-36)", async () => {
+    const own = await school("SETP");
+    const [{ id }] = await withActor(
+      SUPER,
+      "test",
+      (tx) =>
+      tx.insert(bookParty).values({ institutionId: own.id, kind: "outside", name: "Exampel Printers" }).returning({ id: bookParty.id }), // prettier-ignore
+    );
+    const write = (fn: (tx: Tx) => Promise<unknown>) =>
+      withActor(SUPER, "test", fn).then(
+        () => "saved",
+        (e: { cause?: Error }) => e.cause?.message,
+      );
+    const set = (v: Partial<typeof bookParty.$inferInsert>) =>
+      write((tx) => tx.update(bookParty).set(v).where(eq(bookParty.id, id)));
+    expect(await set({ kind: "director" })).toBe("books_party_fixed");
+    expect(await set({ institutionId: a.id })).toBe("books_party_fixed");
+    expect(await write((tx) => tx.delete(bookParty).where(eq(bookParty.id, id)))).toBe("books_party_fixed");
+    expect(await set({ name: "Example Printers" })).toBe("saved");
+    expect(await set({ isActive: false })).toBe("saved");
+    const [renamed] = await db()
+      .select({ old: changeLog.old })
+      .from(changeLog)
+      .where(and(eq(changeLog.rowId, id), sql`'name' = any(${changeLog.changedColumns})`));
+    expect(renamed.old).toMatchObject({ name: "Exampel Printers" });
   });
 });
 

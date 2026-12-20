@@ -246,6 +246,7 @@ if (MONEY) {
   await step("cancelled receipt", cancelled, async (id) => {
     await pay(id, 1);
     await page.goto(`${BASE}/fee-collection/${id}`);
+    await page.getByTestId("payment").getByRole("link").first().click(); // its receipt, which holds Cancel receipt
     await page.getByTestId("cancel-receipt").click();
     await page.getByLabel("Reason").fill("keyed against the wrong student");
     await page.getByRole("button", { name: "Cancel receipt" }).click();
@@ -263,7 +264,7 @@ if (MONEY) {
   await step("carry", carried, async (id) => {
     await overpay(id);
     await page.getByTestId("carry-2").click();
-    await page.getByTestId("carry-2-yes").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Carry", exact: true }).click();
     await page.getByTestId("carry-row").first().waitFor();
   });
   await step("overpaid", overpaid, overpay);
@@ -369,9 +370,6 @@ if (AFTER) {
   await page.goto(BASE + "/submissions?status=submitted", { waitUntil: "networkidle" });
   ids.submitted = (await firstHref(page, /^\/applications\/[0-9a-f-]+$/))?.split("/")[2];
   ids.approved = E.APP_APPROVED;
-  await cap(page, "11b-submissions-selected", "/submissions?status=submitted", async (p) => {
-    for (const i of [0, 1, 2]) await p.locator('main tbody input[type="checkbox"]:enabled').nth(i).check();
-  });
   await cap(page, "11c-submissions-empty", "/submissions?q=nobody+by+this+name");
   await cap(page, "12-submissions-new", "/submissions/new");
   if (ids.submitted) {

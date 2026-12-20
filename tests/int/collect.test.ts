@@ -352,7 +352,9 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
       expect(paid.map((p) => p.academicYearId)).toEqual([YEAR, YEAR]); // the fees stay the child's own year's
     } finally {
       await withActor(ADMIN_ID, "cleanup", async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`); // a counter never goes, by trigger
         await tx.delete(numberCounter).where(eq(numberCounter.academicYearId, next!.id));
+        await tx.execute(sql`set local session_replication_role = origin`);
         await tx.delete(academicYear).where(eq(academicYear.id, next!.id));
       });
     }

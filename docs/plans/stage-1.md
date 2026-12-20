@@ -489,15 +489,15 @@ What the opening list lacks of a month paid after the start comes off Opening ba
 ### PR 16 · The last checks in the database (`claude/s1-last-guards`)
 Migration `s1_last_guards`. **Test data:** no row changes; the migration stops with a count if one breaks a new rule.
 
-- [ ] **16.1 Fee sums** (DR-36). At the end of a transaction a child's term entries add up to what is held; a carry's two halves are the same
+- [x] **16.1 Fee sums** (DR-36). At the end of a transaction a child's term entries add up to what is held; a carry's two halves are the same
   child, opposite, and the next term. Files: `lib/db/schema/collection.ts`. Test: `tests/int/money-invariant.test.ts`, a refund
   entry put in the wrong term refused.
-- [ ] **16.2 Days and months close in order** (DR-36), a day never before it has come, a month only when it is over and its days are closed
+- [x] **16.2 Days and months close in order** (DR-36), a day never before it has come, a month only when it is over and its days are closed
   (decision 14). Files: `lib/db/schema/books.ts`. Test: `tests/int/books-day.test.ts`,
   `tests/int/books-month.test.ts`, a close dated ahead refused by the database.
-- [ ] **16.3 HR's records stay** (DR-36). Leaves never overlap; leave, warnings and holidays are switched off, never deleted. Files:
+- [x] **16.3 HR's records stay** (DR-36). Leaves never overlap; leave, warnings and holidays are switched off, never deleted. Files:
   `lib/db/schema/hr.ts`, `lib/workflows/hr/leave.ts`. Test: `tests/int/hr-leave.test.ts`, `tests/int/hr-schema.test.ts`.
-- [ ] **16.4 Counters, names and exports** (DR-36). A number counter never goes down; a person or supplier an entry names is never deleted and
+- [x] **16.4 Counters, names and exports** (DR-36). A number counter never goes down; a person or supplier an entry names is never deleted and
   keeps their kind and institution (a name corrected behind the switch, as today, stays in the change log); the export log only grows. Files:
   `lib/db/schema/collection.ts`, `lib/db/schema/books.ts`, `lib/workflows/books/setup.ts`. Test:
   `tests/int/numbers.test.ts`, `tests/int/books-setup.test.ts`, `tests/int/audit.test.ts`.

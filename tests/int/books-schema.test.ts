@@ -17,7 +17,7 @@ import {
   vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, close, closeMonthOf, SUPER, testBooks, type TestBooks } from "./books";
 import { YEAR } from "./forms";
 
 // M17 task 1: the rules the database keeps whatever the code above it does (plan M17, decision 2).
@@ -63,8 +63,10 @@ const item = async (inst: TestBooks, key: string, side: 1 | -1, what = "Example 
         .returning({ id: bookItem.id }),
     )
   )[0].id;
-const closeDay = (day: string) =>
-  withActor(SUPER, "test", (tx) => tx.insert(dayClose).values({ institutionId: a.id, day, closedBy: SUPER }));
+const putDay = (tx: Tx, day: string) =>
+  tx
+    .insert(dayClose)
+    .values({ institutionId: a.id, day, closedBy: SUPER, closedAt: new Date(`${day}T20:00:00+04:00`) });
 
 beforeAll(async () => {
   [a, b, none] = [await testBooks("BKA", GO_LIVE), await testBooks("BKB", GO_LIVE), await testBooks("BKN", null)];
@@ -135,10 +137,8 @@ describe("rows never change", () => {
     await withActor(SUPER, "test", (tx) =>
       tx.insert(bookEntryCheck).values({ institutionId: a.id, entryId, checkedBy: SUPER }),
     );
-    await closeDay("2027-09-01");
-    await withActor(SUPER, "test", (tx) =>
-      tx.insert(monthClose).values({ institutionId: b.id, month: "2027-09-01", closedBy: SUPER }),
-    );
+    await close(a, "2027-09-01");
+    await closeMonthOf(b, "2027-09");
     const run = (q: ReturnType<typeof sql>) => refused(withActor(SUPER, "test", (tx) => tx.execute(q)));
     for (const t of ["books", "book_entry", "book_entry_check", "book_line", "day_close", "month_close"]) {
       const table = sql.identifier(t);
@@ -180,38 +180,35 @@ describe("the day an entry may be dated", () => {
     expect(await refused(post(a, GO_LIVE, [line(bank, 100), line(a.account.fees, -100)]))).toBe("");
   });
   it("refuses cash and petty cash in a closed day, and accepts the bank", async () => {
-    await closeDay("2027-09-06");
+    await close(a, "2027-09-06");
     expect(await refused(post(a, "2027-09-06", cash()))).toBe("books_day_closed");
     expect(await refused(post(a, "2027-09-06", [line(bank, 100), line(petty, -100)]))).toBe("books_day_closed");
     expect(await refused(post(a, "2027-09-06", [line(bank, 100), line(a.account.fees, -100)]))).toBe("");
     expect(await refused(post(a, "2027-09-07", cash()))).toBe("");
-    expect(await refused(closeDay("2027-09-06"))).toContain("day_close_once");
   });
   it("refuses everything in a closed month, its last day too", async () => {
-    await withActor(SUPER, "test", (tx) =>
-      tx.insert(monthClose).values({ institutionId: a.id, month: "2027-11-01", closedBy: SUPER }),
-    );
-    const lines = [line(bank, 100), line(a.account.fees, -100)];
-    expect(await refused(post(a, "2027-11-01", lines))).toBe("books_month_closed");
-    expect(await refused(post(a, "2027-11-30", lines))).toBe("books_month_closed");
-    expect(await refused(post(a, "2027-12-01", lines))).toBe("");
+    const c = await testBooks("BKC", "2027-11-01");
+    await closeMonthOf(c, "2027-11");
+    const lines = [line(c.account.card_fees, 100), line(c.account.fees, -100)];
+    expect(await refused(post(c, "2027-11-01", lines))).toBe("books_month_closed");
+    expect(await refused(post(c, "2027-11-30", lines))).toBe("books_month_closed");
+    expect(await refused(post(c, "2027-12-01", lines))).toBe("");
+    await cleanBooks([c.id]);
   });
   it("a close names the month by its first day, and needs started books", async () => {
-    const close = (institutionId: string, month: string) =>
+    const put = (institutionId: string, month: string) =>
       refused(
         withActor(SUPER, "test", (tx) => tx.insert(monthClose).values({ institutionId, month, closedBy: SUPER })),
       );
-    expect(await close(a.id, "2027-10-15")).toContain("month_close_first_day");
-    expect(await close(none.id, "2027-10-01")).toBe("books_not_started");
+    expect(await put(a.id, "2027-09-15")).toBe("books_month_order");
+    expect(await put(none.id, "2027-10-01")).toBe("books_not_started");
   });
 });
 
 describe("a month a VAT payment settled", () => {
   it("is closed, stays with its one entry, and is freed only by that entry's reversal", async () => {
     const month = "2027-09-01";
-    await withActor(SUPER, "test", (tx) =>
-      tx.insert(monthClose).values({ institutionId: b.id, month, closedBy: SUPER }).onConflictDoNothing(),
-    );
+    await closeMonthOf(b, "2027-09");
     const vat = (kind: "vat_paid" | "vat_refunded" | "transfer" | "reversal", over = {}) =>
       post(b, "2027-10-02", [line(b.account.vat_difference!, 100), line(b.account.cash!, -100)], { kind, ...over });
     const settle = (of: string, entryId: string) =>
@@ -267,11 +264,11 @@ describe("two people at the same moment", () => {
   const cashOn = (day: string) => (tx: Tx) => write(tx, a, day, [line(bank, 100), line(a.account.cash, -100)]);
 
   it("a day's close waits for a cash entry being saved", async () => {
-    expect(await race(cashOn("2027-09-13"), () => closeDay("2027-09-13"))).toEqual({ waited: true, second: "" });
+    expect(await race(cashOn("2027-09-13"), () => close(a, "2027-09-13"))).toEqual({ waited: true, second: "" });
   });
   it("a cash entry waits for the close, and is then refused", async () => {
-    const close = (tx: Tx) => tx.insert(dayClose).values({ institutionId: a.id, day: "2027-09-14", closedBy: SUPER });
-    expect(await race(close, () => withActor(SUPER, "test", cashOn("2027-09-14")))).toEqual({
+    const next = (tx: Tx) => putDay(tx, "2027-09-14");
+    expect(await race(next, () => withActor(SUPER, "test", cashOn("2027-09-14")))).toEqual({
       waited: true,
       second: "books_day_closed",
     });

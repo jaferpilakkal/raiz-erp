@@ -134,7 +134,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     );
   // Document versions and money rows are never deleted (triggers document_no_change, document_print_no_change,
   // term_entry_no_change, fee_change_note_no_change, payment_guard, refund_no_change, and a mail's row by
-  // email_send_no_change, and the books' own guards); this is the one exception, audited like the rest. The guards are
+  // email_send_no_change, and the books' own guards), nor are leaves, warnings, number counters and the books' people
+  // and suppliers; this is the one exception, audited like the rest. The guards are
   // off only inside this transaction: a failure rolls the switch back with everything else. Order: the books name
   // payments and refunds, a mail its document, form or year, a print its document, a document its payment, an entry
   // its payment. The books' accounts list stays, as the other masters.
@@ -161,6 +162,10 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["payment", "payment_guard"],
     ["issued_number", "issued_number_no_change"],
     ["appraisal", "appraisal_guard"],
+    ["staff_leave", "staff_leave_no_delete"],
+    ["staff_warning", "staff_warning_no_delete"],
+    ["book_party", "book_party_guard"],
+    ["number_counter", "number_counter_guard"],
     ...SALARY_GUARDS,
   ] as const;
   for (const [t, g] of guards)
@@ -176,6 +181,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     salaryAdjustment,
     salaryAdvance,
     appraisal,
+    staffLeave, // the holidays stay, as HR's other lists
+    staffWarning,
     receiptFlag,
     bankMatchLine,
     bankMatch,
@@ -200,6 +207,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(refund).where(sql`true`); // after the entries, documents and requests that name it
   await tx.delete(payment).where(sql`true`);
   await tx.delete(issuedNumber).where(sql`true`); // the numbers those had
+  await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each year's first number, which stays
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
   await tx.delete(enrolment).where(sql`true`);
@@ -217,14 +225,11 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   ).map((r) => r.id);
   await tx.update(division).set({ classTeacherId: null }).where(inArray(division.classTeacherId, records));
   await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
-  await tx.delete(staffLeave).where(sql`true`); // the holidays stay, as HR's other lists
   await tx.delete(staffFile).where(sql`true`);
   await tx.delete(staffExpiryMail).where(sql`true`);
-  await tx.delete(staffWarning).where(sql`true`);
   await tx.delete(staffSalary).where(sql`true`); // allowances cascade
   await tx.delete(staffEmployment).where(inArray(staffEmployment.staffId, records));
   await tx.delete(staffMember).where(inArray(staffMember.id, records));
-  await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each year's first number, which stays
   return before;
 }
 

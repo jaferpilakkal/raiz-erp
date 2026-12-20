@@ -3,13 +3,13 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { advanceList, draftOf, salaryMonths } from "@/lib/db/hr/salaries";
-import { monthClose, salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffEmployment, staffSalary } from "@/lib/db/schema"; // prettier-ignore
+import { salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffEmployment, staffSalary } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
 import { below85, type Column } from "@/lib/payroll";
 import { advanceInput, arrearInput, bonusInput, deductionInput, type AddStaffInput } from "@/lib/validators/hr";
 import { addAdjustments, addAdvance, removeAdjustment, removeAdvance } from "@/lib/workflows/hr/salary";
 import { addStaff } from "@/lib/workflows/hr/staff";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, closeMonthOf, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance, octoberEntries, octoberStaff, type Staff } from "./october";
 import { cleanStaff, staffValues, testStaff } from "./staff";
@@ -218,8 +218,8 @@ it("nobody starts in a month Accounts has closed, where nobody was paid since (D
   await withActor(SUPER, "test", async (tx) => {
     const run = { institutionId: c.id, kind: "month" as const, finalizedBy: SUPER };
     await tx.insert(salaryRun).values({ ...run, month: "2027-08-01", finalizedOn: "2027-08-30" });
-    await tx.insert(monthClose).values({ institutionId: c.id, month: "2027-09-01", closedBy: SUPER });
   });
+  await closeMonthOf(c, "2027-09");
   expect(await starts("2027-09-15")).toBe("month_closed");
   expect(await starts("2027-10-01")).toBe("ok");
   // August is finalized, but somebody in it from then on is in the closed September too (Codex on #296)

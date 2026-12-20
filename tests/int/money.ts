@@ -1,6 +1,39 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect } from "vitest";
 import { db } from "@/lib/db/client";
+import { payment, refund, termEntry } from "@/lib/db/schema";
+
+/** A payment written straight at the database, with the entry that puts it in a term (DR-36). */
+export const insertPayment = (values: typeof payment.$inferInsert, term = 1) =>
+  db().transaction(async (tx) => {
+    const [p] = await tx.insert(payment).values(values).returning();
+    const { enrolmentId, amount, createdBy } = p!;
+    await tx.insert(termEntry).values({ enrolmentId, term, amount, kind: "payment", paymentId: p!.id, createdBy });
+    return p!;
+  });
+
+/** Cancels one the same way: what it put in the terms is taken out of them. */
+export const cancelPayment = (id: string, set: Partial<typeof payment.$inferInsert>) =>
+  db().transaction(async (tx) => {
+    await tx
+      .update(payment)
+      .set({ cancelledAt: new Date(), ...set })
+      .where(eq(payment.id, id));
+    await tx.execute(sql`insert into term_entry (enrolment_id, term, amount, kind, payment_id, created_by)
+      select enrolment_id, term, -amount, 'cancellation', payment_id, created_by from term_entry
+      where payment_id = ${id} and kind = 'payment'`);
+  });
+
+/** A refund written straight at the database, with the entry that takes it out of its term. */
+export const insertRefund = (values: typeof refund.$inferInsert) =>
+  db().transaction(async (tx) => {
+    const [r] = await tx.insert(refund).values(values).returning();
+    const { enrolmentId, term, amount, createdBy } = r!;
+    await tx
+      .insert(termEntry)
+      .values({ enrolmentId, term, amount: -amount, kind: "refund", refundId: r!.id, createdBy });
+    return r!;
+  });
 
 /**
  * Money adds up (plan M12 decision 16, widened for M14 decision 11): Σ term_entry = Σ non-cancelled payments − Σ refunds

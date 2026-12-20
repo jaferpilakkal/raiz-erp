@@ -20,6 +20,10 @@ export const peopleOf = (q: Db | Tx, institutionId: string) =>
         from staff_employment e left join hr_list_item j on j.id = e.job_title_id
         where e.staff_id = ${staffMember.id} and e.institution_id = ${institutionId} and e.joined_on is not null
         order by e.joined_on desc limit 1)`,
+      /** What still tells them apart when the job and the day are the same too: their email, else the end of their mobile number. */
+      mark: sql<string | null>`coalesce(${staffMember.email},
+        (select u.email from auth.users u where u.id = ${userProfile.userId}),
+        'mobile ending ' || right(${staffMember.mobile}, 4))`,
     })
     .from(staffMember)
     .fullJoin(userProfile, eq(userProfile.userId, staffMember.userId))
@@ -62,12 +66,17 @@ export async function pickable(q: Db | Tx, institutionId: string): Promise<Perso
       .orderBy(asc(bookParty.name)),
     peopleOf(q, institutionId),
   ]);
-  const twice = (name: string) => staff.filter((p) => p.name.toLowerCase() === name.toLowerCase()).length > 1;
+  const about = (p: (typeof staff)[number]) => {
+    const others = staff.filter((o) => o.id !== p.id && o.name.toLowerCase() === p.name.toLowerCase());
+    return ["staff", others.length > 0 && p.job, others.some((o) => o.job === p.job) && p.mark]
+      .filter(Boolean)
+      .join(", ");
+  };
   return [
     ...directors.map((p) => ({ value: p.id, label: `${p.name} (director)`, name: p.name, kind: "director" as const })),
     ...staff.map((p) => ({
       value: p.id,
-      label: `${p.name} (${["staff", twice(p.name) && p.job].filter(Boolean).join(", ")})`,
+      label: `${p.name} (${about(p)})`,
       name: p.name,
       kind: "staff" as const,
     })),

@@ -62,6 +62,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `books-add.test.ts`), one name on two people and a supplier (`books-add.test.ts`, `books-setup.test.ts`), the look and the closed month
   (`books-add.test.ts`, `books-entries.test.ts`, `dashboard.test.ts`), the screens (`accounts.spec.ts`); a picture script for the Accounts
   screens on the drawing's month (`docs/ui-audit/tools/books.ts`).
+- **PR**: [#298](https://github.com/jaferpilakkal/raiz-erp/pull/298). **Review**: Codex, one finding (P2): an opening balance whose person was
+  typed before this PR lost the name on the next save of the list. Fixed: the saved name stays to be picked; a test. The live site has none.
+  Second round, one (P2): two people of one name, one job and one first day read the same on the list. Fixed: their email then, else
+  the end of their mobile number; a test.
+- **Merged** as `784f130` (20 Dec), Codex's third round without findings; `check`, `e2e` green on `9dc8736` (an `e2e` run before it never
+  started: a port was taken on GitHub's machine). **After merge**: `db-push` of `20261220091459_s1_add_menu` (dry 50659584719, applied
+  50659662405, up to date 50659759386), smoke test green after it. Live check at 1440: Setup lists income categories apart from expense
+  categories, with what each is for; Add and the Accounts dashboard open without an error and say that Accounts has not started here. The
+  books are not started on the site, so the new menu itself was seen only in the tests and their pictures.
 
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).
@@ -77,6 +86,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: logins stay. One without a staff record works until HR has started, as today, then waits in HR Setup.
 - **Tests**: `hr-login.test.ts` (inviting, the last role, a leaver, linking after the start, the Super Admin, name and email), `email.test.ts`
   (a leaver gets no role mail), the screens and a login without a role refused everywhere else (`hr.spec.ts`).
+- **PR**: [#297](https://github.com/jaferpilakkal/raiz-erp/pull/297). **Review**: Codex, one round on `42de5cf`: none.
+- **Merged** as `488f5cb` (20 Dec); `check`, `e2e` green on `42de5cf`. **After merge**: `db-push` of `20261219234124_s1_logins` (dry
+  50650431351, applied 50650497292, up to date 50650588638), smoke test green after it, live check at 1440 on a site without staff: HR
+  setup, Staff and Masters open without an error.
 
 ### Stage 1, PR 10: HR v1.2, find, move, come back, branch `claude/s1-hr-screens` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 10 (tasks 10.1 to 10.8; lines B1 and B2; DR-01, 02, 35, 55, 62, 82; gap 6).
@@ -101,7 +114,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   result, the page and the save: an employment is started only once the last working day is over, as H4 draws it; a test.
   Second round, two findings: a late joining date in a finalized month could bring back a later month that Accounts has closed (P1),
   and of two starts with the same file the refused one removed the saved one's (P2). Fixed, each with a test. Third round, one
-  finding (P1), also red in CI: the new folder for a start's files broke `staff_file_path`; they go under the employment's id.
+  finding (P1), also red in CI: the new folder for a start's files broke `staff_file_path`; they go under the employment's id. Fourth round, allowed
+  by the owner, on `ce56c3f`: none.
+- **Merged** as `8296ba1` (20 Dec); `check`, `e2e` green on `ce56c3f`. **After merge**: `db-push` of `20261219225450_s1_moves` (dry 50641730461,
+  applied 50641837335, up to date 50641938322), smoke test green after it, live check at 1440 on a site without staff: the HR dashboard,
+  Staff, Add a staff member and Salaries open without an error.
 
 ### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).

@@ -10,6 +10,7 @@ import { enteredByOther, entriesList, entryFilters } from "@/lib/db/books/entrie
 import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, exportLog, institution } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { formatMonth } from "@/lib/format";
 import type { EntryFilters } from "@/lib/validators/books";
 import { postEntry } from "@/lib/workflows/books/post";
 import { csvRows, xlsxRows } from "../xlsx";
@@ -18,6 +19,7 @@ import {
   balance,
   cleanBooks,
   close,
+  closeMonthOf,
   entries,
   paid,
   pupil,
@@ -56,11 +58,12 @@ const named = async (b: TestBooks, what: string) => (await list(b)).find((e) => 
 
 let a: TestBooks;
 let b: TestBooks;
+let c: TestBooks; // for its VAT alone
 let bank: string;
 let printer: string;
 
 beforeAll(async () => {
-  [a, b] = [await testBooks("ENTA", ago(60)), await testBooks("ENTB", ago(60))];
+  [a, b, c] = [await testBooks("ENTA", ago(60)), await testBooks("ENTB", ago(60)), await testBooks("ENTC", ago(60))];
   bank = await withActor(SUPER, "test", async (tx) => {
     const [{ id }] = await tx
       .insert(bookAccount)
@@ -101,7 +104,7 @@ beforeAll(async () => {
 beforeEach(() => void as("accountant", a.id));
 afterAll(async () => {
   await db().delete(exportLog).where(eq(exportLog.what, "book_entries"));
-  await cleanBooks([a.id, b.id]);
+  await cleanBooks([a.id, b.id, c.id]);
 });
 
 describe("the list", () => {
@@ -240,6 +243,36 @@ describe("Reverse", () => {
     // theirs to look at: the reversal alone, the entry it undoes is settled (DR-80)
     expect((await enteredByOther(db(), b.id)).map((e) => [e.kind, e.what])).toEqual([["reversal", "Cleaning items"]]);
     expect(await enteredByOther(db(), a.id)).toEqual([]);
+  });
+
+  it("gives back the months a VAT payment settled, to be settled again (E5, E6)", async () => {
+    const month = ago(60).slice(0, 7);
+    await closeMonthOf(c, month);
+    as("accountant", c.id);
+    const settle = (form: FormKind) => add(c, form, { amount: "10", money: c.account.cash!, [`month.${month}`]: "on" });
+    const left = async () => (await formChoices(db(), c.id)).vat.months.map((m) => m.month);
+    await settle("vat_paid");
+    const [first] = await list(c);
+    expect(first).toMatchObject({ kind: "vat_paid", what: formatMonth(month), fils: 10_00 });
+    expect(await left()).toEqual([]);
+    expect(await reverse(c, first!.id)).toBe("ok");
+    expect(await left()).toEqual([month]);
+    await settle("vat_refunded");
+    expect(await reverse(c, first!.id)).toBe("book_entry_reverses_id_unique");
+    expect(await left()).toEqual([]); // the second one keeps it
+  });
+
+  it("shows what a VAT payment came to when a cash difference stands in for its money", async () => {
+    const month = ago(60).slice(0, 7);
+    as("accountant", c.id);
+    expect(await reverse(c, (await list(c)).find((e) => e.kind === "vat_refunded")!.id)).toBe("ok");
+    await close(c, ago(1), -10_00); // 10.00 short: it was the VAT, paid in cash
+    const short = (await formChoices(db(), c.id)).money.find((m) => m.left === 10_00)!;
+    await add(c, "vat_paid", { amount: "10", money: short.value, [`month.${month}`]: "on" });
+    const paid = (await list(c)).find((e) => e.kind === "vat_paid" && !e.reversedOn)!;
+    expect(paid.fils).toBe(10_00);
+    expect(await reverse(c, paid.id)).toBe("ok");
+    expect((await list(c)).find((e) => e.reverses?.kind === "vat_paid" && e.date === TODAY)!.fils).toBe(10_00);
   });
 
   it("waits for tomorrow once today's cash is counted; a bank entry does not", async () => {

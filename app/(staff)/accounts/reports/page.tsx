@@ -150,7 +150,7 @@ function Figures({ report, columns, rows }: Report & { report: keyof typeof LIST
           header,
           type: "numeric",
           // a side or a column with nothing to say stays blank, as the outside accountant is used to
-          cell: (r) => r.fils[i] !== null && <span className={strong(r)}><Money value={r.fils[i]} bare fils /></span>, // prettier-ignore
+          cell: (r) => r.text?.[i] ?? (r.fils[i] !== null && <span className={strong(r)}><Money value={r.fils[i]} bare fils /></span>), // prettier-ignore
         })),
       ]}
     />

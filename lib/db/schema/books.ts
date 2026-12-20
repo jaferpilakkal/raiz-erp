@@ -209,6 +209,8 @@ export const bookEntryKind = pgEnum("book_entry_kind", [
   "person_paid",
   "bank_charge",
   "bank_interest",
+  "vat_paid",
+  "vat_refunded",
   "adjustment",
   "reversal",
   // what Raiz posts by itself
@@ -498,6 +500,43 @@ export const monthClose = pgTable(
   (t) => [
     unique("month_close_once").on(t.institutionId, t.month),
     check("month_close_first_day", sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
+/**
+ * The months a VAT payment or refund settled (§2.5 point 9): closed ones only, each by one entry. A reversal of that
+ * entry frees them, to be settled again.
+ */
+export const vatSettledMonth = pgTable(
+  "vat_settled_month",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    month: date("month").notNull(),
+    entryId: uuid("entry_id").notNull(),
+    /** The reversal of `entryId`. */
+    freedBy: uuid("freed_by"),
+  },
+  (t) => [
+    foreignKey({
+      name: "vat_settled_month_closed_fk",
+      columns: [t.institutionId, t.month],
+      foreignColumns: [monthClose.institutionId, monthClose.month],
+    }),
+    foreignKey({
+      name: "vat_settled_month_entry_fk",
+      columns: [t.entryId, t.institutionId],
+      foreignColumns: [bookEntry.id, bookEntry.institutionId],
+    }),
+    foreignKey({
+      name: "vat_settled_month_freed_fk",
+      columns: [t.freedBy, t.institutionId],
+      foreignColumns: [bookEntry.id, bookEntry.institutionId],
+    }),
+    uniqueIndex("vat_settled_month_once")
+      .on(t.institutionId, t.month)
+      .where(sql`${t.freedBy} is null`),
+    index("vat_settled_month_entry").on(t.entryId),
   ],
 );
 

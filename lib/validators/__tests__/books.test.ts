@@ -143,6 +143,18 @@ describe("closing a day (A4)", () => {
   });
 });
 
+describe("the months of a VAT return", () => {
+  const read = (month: Record<string, string>, form = "vat_paid") =>
+    entryInput.safeParse({ institutionId: ID, form, date: "2027-10-14", amount: "1", money: ID, to: ID, month });
+  it("are the ticked ones, at least one; another form has none", () => {
+    expect(read({ "2027-08": "on", "2027-09": "on" }).data?.months).toEqual(["2027-08", "2027-09"]);
+    expect(read({}).success).toBe(false);
+    expect(read({ "2027-13": "on" }).success).toBe(false);
+    expect(read({ "2027-09": "yes" }).success).toBe(false);
+    expect(read({ "2027-09": "on" }, "transfer").data?.months).toEqual([]);
+  });
+});
+
 describe("the days of a report (A9)", () => {
   const read = (q: Record<string, string>, goLive = "2026-06-01") => parseReportQuery(q, "2027-10-14", goLive);
   it("are this year so far unless others are asked for", () => {

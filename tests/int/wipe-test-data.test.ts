@@ -11,10 +11,12 @@ import {
   changeLog,
   division,
   institution,
+  monthClose,
   refund,
   refundRequest,
   staffEmployment,
   staffMember,
+  vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
@@ -222,6 +224,17 @@ beforeAll(async () => {
       { ...own, entryId: entry!.id, accountId: accounts.account.refund!, amountFils: 100 },
       { ...own, entryId: entry!.id, accountId: accounts.account.bills!, itemId: bill!.id, amountFils: -100 },
     ]);
+    // a month whose VAT was paid
+    await tx.insert(monthClose).values({ ...own, month: "2027-05-01", closedBy: OFFICER });
+    const [paid] = await tx
+      .insert(bookEntry)
+      .values({ ...own, kind: "vat_paid", entryDate: "2027-06-01", what: "WIPE VAT", createdBy: OFFICER })
+      .returning();
+    await tx.insert(bookLine).values([
+      { ...own, entryId: paid!.id, accountId: accounts.account.vat_difference!, amountFils: 100 },
+      { ...own, entryId: paid!.id, accountId: accounts.account.cash!, amountFils: -100 },
+    ]);
+    await tx.insert(vatSettledMonth).values({ ...own, month: "2027-05-01", entryId: paid!.id });
   });
 }, 30_000);
 afterAll(async () => {
@@ -319,6 +332,7 @@ describe("wiping the test data before go-live", () => {
           "book_line",
           "book_item",
           "book_party",
+          "vat_settled_month",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
@@ -342,9 +356,9 @@ describe("wiping the test data before go-live", () => {
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
           sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
-            'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard')`,
+            'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(11).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(12).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

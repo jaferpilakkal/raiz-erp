@@ -519,6 +519,13 @@
       "when": 1797758099056,
       "tag": "20261220091459_s1_add_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797759341659,
+      "tag": "20261220093541_s1_vat_settlement",
+      "breakpoints": true
     }
   ]
 }

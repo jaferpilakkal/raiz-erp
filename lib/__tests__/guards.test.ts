@@ -178,6 +178,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "book_item",
     "book_entry",
     "book_entry_check",
+    "vat_settled_month",
     "book_line",
     "day_close",
     "day_close_box",

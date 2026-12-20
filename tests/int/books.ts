@@ -16,6 +16,7 @@ import {
   feePlanLine,
   institution,
   grade,
+  monthClose,
   program,
   student,
 } from "@/lib/db/schema";
@@ -183,6 +184,7 @@ export async function cleanBooks(ids: string[]) {
       "day_close_collector",
       "book_line",
       "book_entry_check",
+      "vat_settled_month",
       "book_entry",
       "book_item",
       "book_party",
@@ -268,6 +270,11 @@ export const balance = async (b: TestBooks, key: string) =>
         sql`select sum(amount_fils) / 100.0 as aed from book_line where account_id = ${b.account[key]}`,
       )
     )[0].aed ?? 0,
+  );
+/** Closes a month, written as "2027-09", without what A8 waits for. */
+export const closeMonthOf = (b: TestBooks, month: string) =>
+  withActor(SUPER, "test", (tx) =>
+    tx.insert(monthClose).values({ institutionId: b.id, month: `${month}-01`, closedBy: SUPER }),
   );
 /** Closes a day as A4 does: the difference of the count as its own entry, then the day. */
 export const close = (b: TestBooks, day: string, difference = 0) =>

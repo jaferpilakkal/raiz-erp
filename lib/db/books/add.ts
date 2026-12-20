@@ -5,6 +5,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { accountOptions, sideName, type Choices, type OpenItem, type Option } from "@/lib/books/forms";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
+import { unsettledVat } from "./vat";
 import {
   bookAccount,
   bookEntry,
@@ -24,6 +25,8 @@ const MONEY = ["cash", "bank", "petty_cash"];
  * receipt's own money: its account choice keeps the receipt with its money, and its day's count right.
  */
 const STAND_INS: AccountKey[] = ["cash_over_short", "to_check"];
+/** Expenses Raiz works out itself: a count's difference, a return's. Never picked as a bill's category. */
+const WORKED_OUT = ["cash_over_short", "vat_difference"];
 
 /** Every item of the institution that is still open, the one due or started first on top. */
 export async function openItems(q: Db | Tx, institutionId: string): Promise<OpenItem[]> {
@@ -67,7 +70,7 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     .where(ne(institution.id, institutionId))
     .orderBy(asc(institution.name))
     .limit(1);
-  const [accounts, outsiders, people, open] = await Promise.all([
+  const [accounts, outsiders, people, open, vat] = await Promise.all([
     q
       .select()
       .from(bookAccount)
@@ -82,11 +85,12 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
       .orderBy(asc(bookParty.name)),
     pickable(q, institutionId),
     openItems(q, institutionId),
+    unsettledVat(q, institutionId),
   ]);
   const own = accounts.filter((a) => a.institutionId === institutionId);
   const categoriesOf = (id: string) =>
     accounts
-      .filter((a) => a.institutionId === id && a.type === "expense" && a.isActive && a.key !== "cash_over_short")
+      .filter((a) => a.institutionId === id && a.type === "expense" && a.isActive && !WORKED_OUT.includes(a.key!))
       .map((a) => ({ value: a.id, label: a.name }));
   return {
     names: Object.fromEntries(own.filter((a) => a.key).map((a) => [a.key, a.name])),
@@ -102,6 +106,7 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     known: outsiders.map((p) => p.name),
     open,
     other: other ? { ...other, categories: categoriesOf(other.id) } : null,
+    vat,
   };
 }
 

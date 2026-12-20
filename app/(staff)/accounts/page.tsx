@@ -2,42 +2,53 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BooksHeader } from "@/components/books/BooksHeader";
+import { PickerForm } from "@/components/PickerForm";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ChartCard } from "@/components/ui/chart-card";
 import { ChartColumns } from "@/components/ui/chart-columns";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
 import { Figure, Figures, PAIRS } from "@/components/ui/figures";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
+import { ScopeBar } from "@/components/ui/scope-bar";
 import { Section } from "@/components/ui/section";
+import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { lookAtEntryAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
 import type { Result } from "@/lib/books/dashboard";
 import { today } from "@/lib/db/applications";
 import { accountsDashboard } from "@/lib/db/books/dashboard";
-import { firstDay, reportScope } from "@/lib/db/books/scope";
+import { ALL, firstDay, reportScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
+import { parseWithoutVat, WITHOUT } from "@/lib/validators/books";
 
 const TITLE = "Accounts dashboard";
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+/** The figures that switch between Including VAT and Without VAT, each on its own (the client, 18 Dec 2026). */
+const SWITCHES = { income: "Income", expenses: "Expenses", left: "Left" } as const;
 
 /** A1: what waits for the accountant, the money there is, and what came in and went out. */
 export default async function AccountsDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ institution?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  const scope = await reportScope(user, (await searchParams).institution);
+  const q = await searchParams;
+  const scope = await reportScope(user, typeof q.institution === "string" ? q.institution : undefined);
   if (!scope) notFound();
   const { all, one, together } = scope;
   const of = scope.of.filter((i) => i.goLive <= today());
-  const header = { title: TITLE, all, one, together };
+  const without = parseWithoutVat(q);
+  const names = Object.keys(SWITCHES) as (keyof typeof SWITCHES)[];
+  const keep = Object.fromEntries(names.filter((k) => without[k]).map((k) => [k, WITHOUT]));
+  const header = { title: TITLE, all, one, together, keep };
   if (!of.length)
     return (
       <Page template="dashboard">
@@ -54,7 +65,7 @@ export default async function AccountsDashboardPage({
       </Page>
     );
 
-  const d = await accountsDashboard(db(), of, today());
+  const d = await accountsDashboard(db(), of, today(), without);
   const at = (screen: string) =>
     `/accounts/${screen}${together ? "" : `?${new URLSearchParams({ institution: one.id })}`}`;
   const month = formatMonth(today().slice(0, 7)).split(" ")[0];
@@ -205,6 +216,19 @@ export default async function AccountsDashboardPage({
           </div>
         </div>
         <Section title="Income less expenses">
+          <PickerForm key={JSON.stringify(keep)} className="mb-4">
+            <input type="hidden" name="institution" value={together ? ALL : one.id} />
+            <ScopeBar label="VAT in the figures">
+              {names.map((k) => (
+                <Field key={k} label={SWITCHES[k]}>
+                  <Select name={k} defaultValue={without[k] ? WITHOUT : ""} className="w-auto">
+                    <option value="">Including VAT</option>
+                    <option value={WITHOUT}>Without VAT</option>
+                  </Select>
+                </Field>
+              ))}
+            </ScopeBar>
+          </PickerForm>
           <Figures>
             {result("Left today", "result-today", d.today)}
             {result(`Left in ${month} so far`, "result-month", d.month)}
@@ -217,6 +241,9 @@ export default async function AccountsDashboardPage({
               </>,
             )}
           </Figures>
+          <p className="pt-3 text-xs text-muted-foreground">
+            Including VAT, income is the money received and expenses the money spent, VAT and all.
+          </p>
         </Section>
         <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-4">
           <ChartCard

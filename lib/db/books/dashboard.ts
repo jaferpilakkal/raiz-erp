@@ -1,5 +1,5 @@
 // What the Accounts dashboard (A1) shows: each institution's open items and days, and what both its years' sums say.
-import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf } from "@/lib/books/dashboard";
+import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf, type WithoutVat } from "@/lib/books/dashboard"; // prettier-ignore
 import { yearStart } from "@/lib/books/dates";
 import { oldest, WAITING_KEYS } from "@/lib/books/waiting";
 import type { Db, Tx } from "@/lib/db/client";
@@ -8,16 +8,16 @@ import { firstBusyDay, firstOpenDay } from "./day";
 import { enteredByOther } from "./entries";
 import { banksOf, firstOpenMonth } from "./month";
 import { moneyAccounts, owedItems } from "./owed";
-import { COUNTS, sumsOf } from "./reports";
+import { resultSums } from "./reports";
 import { firstDay, type Started } from "./scope";
 import { onItsWay } from "./waiting";
 
-/** One institution's, or several together; each has started by `today`. */
-export async function accountsDashboard(q: Db | Tx, of: Started[], today: string) {
+/** One institution's, or several together; each has started by `today`. `without`: which figures leave the VAT out. */
+export async function accountsDashboard(q: Db | Tx, of: Started[], today: string, without?: WithoutVat) {
   const since = [yearStart(today), firstDay(of)].sort()[1];
   const [year, day, each] = await Promise.all([
-    sumsOf(q, of, { from: since, to: today, only: COUNTS }),
-    sumsOf(q, of, { from: today, to: today, only: COUNTS }),
+    resultSums(q, of, { from: since, to: today }),
+    resultSums(q, of, { from: today, to: today }),
     Promise.all(
       of.map(async (i) => {
         const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open, advances, entered] =
@@ -70,10 +70,10 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
         today,
       ),
     })),
-    today: resultOf(day),
-    month: resultOf(year.filter((s) => s.month === today.slice(0, 7))),
-    year: resultOf(year),
-    months: resultByMonth(year, since, today),
+    today: resultOf(day, without),
+    month: resultOf(year.filter((s) => s.month === today.slice(0, 7)), without), // prettier-ignore
+    year: resultOf(year, without),
+    months: resultByMonth(year, since, today, without),
     owedTo: owedByKind(owed, "to", together),
     owedBy: owedByKind(owed, "by", together),
   };

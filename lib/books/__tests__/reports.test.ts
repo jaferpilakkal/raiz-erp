@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balanceSheet, monthColumns, profitAndLoss, trialBalance, vatSummary, type Sum } from "../reports";
-import { BALANCES, EXPENSES, INCOME, PROFIT, SHEET, TRIAL_TOTAL, VAT } from "./golden";
+import { BALANCES, EXPENSES, INCOME, PROFIT, SHEET, TRIAL_TOTAL, VAT, VAT_IN, WITH_VAT } from "./golden";
 
 const RLC = { id: "rlc", name: "Raiz Learning Centre" };
 const RZG = { id: "rzg", name: "Raiz Global" };
@@ -27,8 +27,8 @@ const sum = (name: string, type: Sum["type"], key: string | null, month: string,
   ({ institutionId, name, type, key, sort: sort++, month, fils: Math.round(aed * 100) }) satisfies Sum;
 const counts = (type: "income" | "expense", of: Record<string, [number, number]>, sign: 1 | -1) =>
   Object.entries(of).flatMap(([name, [sep, oct]]) => [
-    sum(name, type, null, "2027-09", sign * sep),
-    sum(name, type, null, "2027-10", sign * oct),
+    { ...sum(name, type, null, "2027-09", sign * sep), vat: sign * (VAT_IN[name]?.[0] ?? 0) * 100 },
+    { ...sum(name, type, null, "2027-10", sign * oct), vat: sign * (VAT_IN[name]?.[1] ?? 0) * 100 },
   ]);
 const COUNTS = [...counts("income", INCOME, -1), ...counts("expense", EXPENSES, 1)];
 const OURS = [...Object.entries(BALANCES).map(([n, aed]) => sum(n, ...TYPE[n], "2027-10", aed)), ...COUNTS];
@@ -43,8 +43,25 @@ const THEIRS = [
 const aed = (fils: (number | null)[]) => fils.map((f) => f && f / 100);
 
 describe("the reports (A9), the wireframe's September and October", () => {
-  it("profit and loss by category and month", () => {
+  it("profit and loss including VAT, as it opens, with the VAT inside below it", () => {
     const r = profitAndLoss(COUNTS, "2027-09-01", "2027-10-14");
+    const rows = new Map(r.rows.map((x) => [x.label, aed(x.fils)]));
+    for (const [name, [sep, oct]] of Object.entries({ ...INCOME, ...EXPENSES })) {
+      const [a, b] = VAT_IN[name] ?? [0, 0];
+      expect(rows.get(name)).toEqual([sep + a, oct + b, sep + a + oct + b]);
+    }
+    for (const [name, figures] of Object.entries(WITH_VAT)) expect(rows.get(name)).toEqual(figures);
+    expect(r.rows.slice(-3).map((x) => x.label)).toEqual(["Profit", "VAT inside income", "VAT inside expenses"]);
+  });
+  it("with only some of the expenses asked for, there is no income and no profit", () => {
+    const of = { onlyExpenses: true };
+    const labels = (r: typeof of & { withoutVat?: boolean }) =>
+      profitAndLoss(COUNTS, "2027-09-01", "2027-10-14", r).rows.map((x) => x.label);
+    expect(labels(of)).toEqual([...Object.keys(EXPENSES), "Expenses", "VAT inside expenses"]);
+    expect(labels({ ...of, withoutVat: true })).toEqual([...Object.keys(EXPENSES), "Expenses"]);
+  });
+  it("profit and loss without VAT, by category and month", () => {
+    const r = profitAndLoss(COUNTS, "2027-09-01", "2027-10-14", { withoutVat: true });
     expect(r.columns).toEqual(["Sep 2027", "1 to 14 Oct 2027", "Total"]);
     const rows = new Map(r.rows.map((x) => [x.label, aed(x.fils)]));
     for (const [name, [sep, oct]] of Object.entries({ ...INCOME, ...EXPENSES }))
@@ -52,6 +69,7 @@ describe("the reports (A9), the wireframe's September and October", () => {
     expect(rows.get("Income")).toEqual([141_200, 77_000, 218_200]);
     expect(rows.get("Expenses")).toEqual([73_962.5, 11_966, 85_928.5]);
     expect(rows.get("Profit")).toEqual(PROFIT);
+    expect(r.rows.at(-1)!.label).toBe("Profit");
   });
   it("one month has no second column for its total, and a category with nothing in it is left out", () => {
     const r = profitAndLoss(COUNTS.filter((s) => s.month === "2027-09"), "2027-09-01", "2027-09-30"); // prettier-ignore

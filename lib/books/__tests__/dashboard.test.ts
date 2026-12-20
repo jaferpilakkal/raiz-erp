@@ -3,7 +3,7 @@ import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf, type Pendi
 import type { Owed } from "../owed";
 import type { Sum } from "../reports";
 import type { Waiting } from "../waiting";
-import { NEEDS_ACTION, OWED_BY, OWED_TO, RESULTS } from "./golden";
+import { NEEDS_ACTION, OWED_BY, OWED_TO, RESULTS, RESULTS_WITH_VAT } from "./golden";
 
 const TODAY = "2027-10-14";
 const NAMES = { card_waiting: "Card waiting", nomod_waiting: "Nomod waiting", cheque_waiting: "Cheques waiting" };
@@ -117,6 +117,19 @@ describe("the dashboard's figures", () => {
     expect(months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS.months);
     expect(months.map((m) => m.soFar)).toEqual([false, true]);
     expect(resultOf([])).toEqual({ income: 0, expenses: 0, left: 0 });
+  });
+  it("each figure has the VAT in it unless it is switched, on its own", () => {
+    const vat = { income: -10_910_00, expense: 380_00 };
+    const [income, expenses, left] = RESULTS.year;
+    const sums = [
+      { ...sum("income", "2027-10", -income), vat: vat.income },
+      { ...sum("expense", "2027-10", expenses), vat: vat.expense },
+    ];
+    const aed = (without?: object) => Object.values(resultOf(sums, without)).map((f) => f / 100);
+    expect(aed()).toEqual(RESULTS_WITH_VAT.year);
+    expect(aed({ income: true, expenses: true, left: true })).toEqual(RESULTS.year);
+    expect(aed({ left: true })).toEqual([...RESULTS_WITH_VAT.year.slice(0, 2), left]);
+    expect(resultByMonth(sums, "2027-10-01", TODAY, { income: true })[0].income / 100).toBe(income);
   });
 
   it("what is owed by kind; together without what the institutions owe each other", () => {

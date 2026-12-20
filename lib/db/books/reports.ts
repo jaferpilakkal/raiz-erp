@@ -1,9 +1,10 @@
 // The reports (A9): the books' lines summed by account and month, and the maths of lib/books/reports on them.
 import { and, between, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { balanceSheet, profitAndLoss, trialBalance, vatSummary, type Report, type Sum } from "@/lib/books/reports";
+import { balanceSheet, profitAndLoss, trialBalance, vatSummary, type Report, type Sum, type Tick } from "@/lib/books/reports"; // prettier-ignore
 import type { Db, Tx } from "@/lib/db/client";
 import { bookAccount, dayClose, dayCloseBox, institution, userProfile } from "@/lib/db/schema";
 import type { ReportQuery } from "@/lib/validators/books";
+import { vatTick } from "./entries";
 
 type Of = { id: string; name: string };
 const idsOf = (of: Of[]) =>
@@ -28,7 +29,40 @@ export async function sumsOf(
   return rows.map((r) => ({ ...r, fils: Number(r.fils) }));
 }
 
-export const COUNTS = sql`a.type in ('income', 'expense')`;
+/**
+ * Income and expenses by category and month, each with the VAT its entries put in VAT owed and VAT to reclaim: an entry's
+ * VAT goes with its one category (a fee's with Fees, a refund's with Refund). An adjustment entry over several
+ * categories does not say whose its VAT is, so that stands on a line of its own.
+ */
+export async function resultSums(
+  q: Db | Tx,
+  of: Of[],
+  { from, to, tick }: { from: string; to: string; tick?: Tick },
+): Promise<Sum[]> {
+  const rows = await q.execute<Omit<Sum, "fils" | "vat"> & { fils: string; vat: string }>(sql`
+    with line as (
+      select l.entry_id, l.account_id, l.amount_fils as fils, a.key, a.type, to_char(e.entry_date, 'YYYY-MM') as month
+      from book_entry e join book_line l on l.entry_id = e.id join book_account a on a.id = l.account_id
+      where e.institution_id in (${idsOf(of)}) and e.entry_date between ${from} and ${to}
+        and ${tick ? vatTick(tick, sql`e.id`, sql`e.reverses_id`) : sql`true`}
+    ), category as (
+      select entry_id, min(account_id::text)::uuid as account_id, count(distinct account_id) > 1 as several
+      from line where type in ('income', 'expense') group by entry_id
+    ), counted as (
+      select account_id, month, false as apart, fils, 0 as vat from line where type in ('income', 'expense')
+      union all
+      select case when c.several then l.account_id else c.account_id end, l.month, c.several, 0, l.fils
+      from line l join category c on c.entry_id = l.entry_id where l.key in ('vat_owed', 'vat_reclaim')
+    )
+    select a.institution_id as "institutionId", a.key, c.month, sum(c.fils) as fils, sum(c.vat) as vat,
+      case when c.apart then 'VAT on adjustment entries' else a.name end as name,
+      case when not c.apart then a.type::text when a.key = 'vat_owed' then 'income' else 'expense' end as type,
+      case when c.apart then 9999 else a.sort end as sort
+    from counted c join book_account a on a.id = c.account_id
+    group by a.id, c.apart, c.month`);
+  return rows.map((r) => ({ ...r, fils: Number(r.fils), vat: Number(r.vat) }));
+}
+
 /** VAT as it came about: not what the books opened with, nor what an adjustment paid of it to the government. */
 const VAT = sql`a.key in ('vat_owed', 'vat_reclaim') and not exists (
   select 1 from book_entry o where o.id = coalesce(e.reverses_id, e.id) and (o.kind = 'opening' or (
@@ -41,9 +75,10 @@ export async function reportOf(
   q: Db | Tx,
   report: Exclude<ReportQuery["report"], "day-close-history">,
   of: Of[],
-  { from, to, on }: ReportQuery,
+  { from, to, on, withoutVat, tick }: ReportQuery,
 ): Promise<Report> {
-  if (report === "profit-and-loss") return profitAndLoss(await sumsOf(q, of, { from, to, only: COUNTS }), from, to);
+  if (report === "profit-and-loss")
+    return profitAndLoss(await resultSums(q, of, { from, to, tick }), from, to, { withoutVat, onlyExpenses: !!tick });
   if (report === "vat-summary") return vatSummary(await sumsOf(q, of, { from, to, only: VAT }), from, to);
   const sums = await sumsOf(q, of, { to: on });
   return report === "trial-balance" ? trialBalance(sums, on, of.length > 1) : balanceSheet(sums, on, of);

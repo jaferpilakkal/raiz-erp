@@ -1,8 +1,25 @@
 // The list of everything in an institution's books (A3), and what its filters offer.
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, max, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  or,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { accountOptions, bySide, sideName, type Option, type Side } from "@/lib/books/forms";
 import { detailsOf, type EntryKind } from "@/lib/books/kinds";
+import type { Tick } from "@/lib/books/reports";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
 import {
@@ -33,6 +50,8 @@ export type EntryRow = {
   details: string[];
   /** One side's total: both are equal. */
   fils: number;
+  /** What its expense categories took, VAT and all: less than nothing when money came back or it is a reversal. */
+  spent: number;
   to: Side[];
   from: Side[];
   lines: { accountId: string; partyId: string | null; fils: number }[];
@@ -52,6 +71,11 @@ export type EntryRow = {
 
 const HOLDS_MONEY = ["cash", "bank", "petty_cash", "waiting", "to_check"];
 const COUNTS = ["income", "expense"];
+
+/** Of these books' expenses, those whose VAT tick was on, or off (the client, 18 Dec 2026); a reversal goes with what it reverses. */
+export const vatTick = (tick: Tick, id: SQLWrapper, reversesId: SQLWrapper) =>
+  sql`exists (select 1 from book_entry o where o.id = coalesce(${reversesId}, ${id}) and (o.vat_fils > 0) = ${tick === "with"}
+    and o.kind in ('expense', 'bill', 'from_supplier', 'paid_by_other', 'person_paid'))`;
 
 /** Everybody the books know, by the name their own record has now. */
 const parties = (q: Db | Tx, institutionId: string) => {
@@ -119,6 +143,7 @@ export async function entriesList(
     f.account ? lineWith(eq(bookLine.accountId, f.account)) : undefined,
     f.party ? lineWith(eq(bookItem.partyId, f.party)) : undefined,
     f.ids ? inArray(bookEntry.id, f.ids) : undefined,
+    f.tick ? vatTick(f.tick, bookEntry.id, bookEntry.reversesId) : undefined,
     f.who
       ? or(
           eq(bookEntry.purchasedFrom, f.who),
@@ -209,6 +234,7 @@ export async function entriesList(
         into: money(1),
       }),
       fils: to.reduce((sum, s) => sum + s.fils, 0),
+      spent: named.reduce((sum, l) => sum + (l.type === "expense" || l.key === "vat_reclaim" ? l.fils : 0), 0),
       to,
       from,
       lines: named.map(({ accountId, partyId, fils }) => ({ accountId, partyId, fils })),

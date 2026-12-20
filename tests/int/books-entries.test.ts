@@ -135,6 +135,10 @@ describe("the list", () => {
     expect(await whats({ who: "Example Office Supplies" })).toEqual(["Printer toner"]);
     expect(await whats({ who: "Example Stationers" })).toEqual(["Exercise books"]);
     expect(await whats({ who: "Nobody" })).toEqual([]);
+    // the VAT tick of the expense; what was paid for the other institution is theirs, and a fee has none
+    expect(await whats({ tick: "with" })).toEqual(["Exercise books", "Printer toner"]);
+    expect(await whats({ tick: "no" })).toEqual([]);
+    expect((await list(b, { tick: "with" })).map((e) => [e.kind, e.spent])).toEqual([["paid_by_other", 1050_00]]);
     expect(await list(a, { month: null })).not.toHaveLength(0);
     expect(await entriesList(db(), a.id, ALL, 2)).toHaveLength(2);
   });
@@ -169,6 +173,9 @@ describe("Reverse", () => {
     expect((await named(a, "Printer toner")).reversedOn).toBe(TODAY);
     const undo = (await list(a)).find((e) => e.reverses)!;
     expect(undo).toMatchObject({ note: "Entered twice", reverses: { kind: "expense", date: TODAY } });
+    // with the expense in "With VAT", and off its total
+    const ticked = (await list(a, { tick: "with" })).filter((e) => e.what === toner.what);
+    expect(ticked.map((e) => e.spent).sort((x, y) => x - y)).toEqual([-1010_00, 1010_00]);
     expect(await reverse(a, toner.id)).toBe("book_entry_reverses_id_unique");
     expect(await reverse(a, undo.id)).toBe("not_by_hand");
   });

@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAIZ ERP — Portal menu</title>
+<style>
+/* Sample pages for the brand audit of 13 Dec 2026. Prototypes: the app does not use this file. */
+
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-SemiBold.ttf");
+  font-weight: 600;
+}
+/* the cut the app already uses in its PDFs: every digit the same width, so columns of money line up */
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-SemiBold.ttf");
+  font-weight: 600;
+}
+
+:root {
+  /* brand book swatches */
+  --purple: #743c9d;
+  --purple-dark: #5c2e7e;
+  --deep: #361f53;
+  --green: #00ab7b;
+  --yellow: #ffd43f;
+  /* neutrals, tinted from the deep purple */
+  --ink: #231b2e;
+  --muted: #5d5569;
+  --line: #e6e1ec;
+  --edge: #8b8398;
+  --tint: #f8f6fb;
+  --tint-2: #efe9f5;
+  --lilac: #d3c7e1;
+  /* status: as in the app */
+  --ok: #2e9467;
+  --warn: #c77700;
+  --bad: #d92d20;
+  --info: #2e6fd9;
+  --off: #8b8398;
+  --bad-text: #b42318;
+  --r: 8px;
+  --font: "Poppins", system-ui, sans-serif;
+  --num: "Poppins Tabular", "Poppins", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 13px/20px var(--font);
+  accent-color: var(--purple);
+  caret-color: var(--purple);
+}
+::selection {
+  background: var(--yellow);
+  color: var(--deep);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+a {
+  color: var(--purple);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.num {
+  font-family: var(--num);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.btn:hover {
+  background: var(--tint-2);
+}
+.btn:active {
+  background: var(--lilac);
+}
+.btn.primary {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #fff;
+}
+.btn.primary:hover {
+  border-color: var(--purple-dark);
+  background: var(--purple-dark);
+}
+.btn.primary:active {
+  background: var(--deep);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn.small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-weight: 400;
+}
+.btn.icon {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* fields */
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.field > label,
+.field > .label {
+  font-weight: 600;
+}
+.req {
+  color: var(--bad-text);
+}
+.in,
+select.in {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background-color: #fff;
+}
+select.in {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235d5569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.in::placeholder {
+  color: #6f667c;
+  opacity: 1;
+}
+.in:hover {
+  border-color: var(--purple);
+}
+.in:focus-visible {
+  border-color: var(--purple);
+  outline: 3px solid var(--lilac);
+  outline-offset: 0;
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* the ribbon: lib/ribbon.ts, the two lines at the foot of the letterhead */
+.ribbon {
+  display: block;
+  width: 100%;
+  fill: none;
+}
+.ribbon .y {
+  stroke: var(--yellow);
+}
+.ribbon .g {
+  stroke: var(--green);
+}
+
+/* ---------- staff shell ---------- */
+.staff {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+  background: linear-gradient(to right, var(--deep) 232px, #fff 232px);
+}
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple) transparent;
+  background: var(--deep);
+  color: var(--lilac);
+  padding: 22px 12px 12px;
+}
+.side > img {
+  width: 126px;
+  height: 42px;
+  margin: 0 0 20px 8px;
+}
+.side nav {
+  display: grid;
+  gap: 2px;
+}
+.side nav p {
+  margin: 14px 0 2px 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.side nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  color: #e9e2f1;
+  text-decoration: none;
+  transition: background-color 0.15s ease-out;
+}
+.side nav a:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.side nav a[aria-current] {
+  background: var(--purple);
+  color: #fff;
+  font-weight: 600;
+}
+.side nav a[aria-current] .ico {
+  color: var(--yellow);
+}
+.side nav b {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+}
+.side :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -2px;
+}
+.side .ribbon {
+  flex: none;
+  width: calc(100% + 24px);
+  height: 26px;
+  margin: auto -12px 10px;
+}
+.side .ribbon path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2.5px;
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.me:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.me > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+.me strong {
+  display: block;
+  color: #fff;
+}
+.me small {
+  font-size: 12px;
+}
+.me .ico {
+  margin-left: auto;
+}
+.topbar {
+  display: none;
+}
+.page {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+  padding: 26px 32px 48px;
+}
+.head {
+  display: flex;
+  align-items: end;
+  gap: 8px 24px;
+}
+.head > div:first-child {
+  min-width: 0;
+  margin-right: auto;
+}
+.head h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--deep);
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+.head h1 > small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.crumb {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.meta li:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+}
+
+/* the brand book's label and line: it names a part of the page without drawing a box round it */
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--purple);
+  font-size: 14px;
+  line-height: 24px;
+}
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.rule small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.rule .btn {
+  order: 1;
+}
+.part {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* status: a dot and the word, as in the app */
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.st::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--off);
+}
+.st.ok::before {
+  background: var(--ok);
+}
+.st.warn::before {
+  background: var(--warn);
+}
+.st.bad::before {
+  background: var(--bad);
+}
+.st.info::before {
+  background: var(--info);
+}
+/* an institution: an upright bar, never a dot, always beside its name */
+.inst {
+  white-space: nowrap;
+}
+.inst::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--purple);
+}
+.inst.rg::before {
+  background: var(--green);
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.tabs a,
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs a:hover,
+.tabs button:hover {
+  color: var(--purple);
+}
+.tabs [aria-current],
+.tabs [aria-pressed="true"] {
+  border-color: var(--purple);
+  color: var(--deep);
+  font-weight: 600;
+}
+.tabs :focus-visible {
+  outline-offset: -3px;
+}
+
+/* tables */
+.scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+tbody tr:hover {
+  background: var(--tint);
+}
+td a {
+  color: var(--purple);
+  font-weight: 600;
+  text-decoration: none;
+}
+td a:hover {
+  text-decoration: underline;
+}
+.r {
+  text-align: right;
+}
+td.r,
+tfoot .r {
+  font-family: var(--num);
+}
+.none {
+  color: #6f667c;
+}
+tfoot td,
+tfoot th {
+  border: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+td strong {
+  font-weight: 600;
+}
+
+/* the owed tile: deep purple means "what is owed now", on every screen that shows it */
+.owed {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+}
+.owed p:first-child {
+  color: var(--lilac);
+}
+.big {
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.owed a {
+  color: #fff;
+}
+.owed :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* figures in a row, split by lines instead of boxes */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.figs > div:not(.owed) {
+  padding: 4px 20px;
+  border-left: 1px solid var(--line);
+}
+.figs > div:not(.owed):first-child {
+  padding-left: 0;
+  border: 0;
+}
+.figs > .owed + div {
+  border: 0;
+}
+.figs p:first-child {
+  color: var(--muted);
+}
+.figs .owed p:first-child {
+  color: var(--lilac);
+}
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+}
+.pairs dd {
+  font-family: var(--num);
+  text-align: right;
+}
+
+
+/* the wireframe around the screens */
+body{background:#eeebf2;font-size:13px}
+.wf{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.idx{position:sticky;top:0;height:100vh;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:20px 14px}
+.idx h1{font-size:16px;line-height:22px;color:var(--deep)}
+.idx>p{color:var(--muted);font-size:12px;line-height:18px;margin:2px 0 8px}
+.idx .grp{margin:14px 0 2px 10px;color:var(--muted);font-size:12px}
+.idx button{display:block;width:100%;min-height:30px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer}
+.idx button:hover{background:var(--tint)}
+.idx button[aria-current]{background:var(--tint-2);color:var(--deep);font-weight:600}
+.scrs{padding:28px 32px 64px;min-width:0}
+.scr{display:none}.scr.on{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start}
+.cap h2{font-size:20px;line-height:28px;color:var(--deep)}
+.cap p{color:var(--muted);max-width:72ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start;min-width:0}
+.two.pair{grid-template-columns:375px minmax(0,1fr)}
+.lab{margin-bottom:-12px;color:var(--muted);font-size:12px}
+/* one app window */
+.win{display:grid;grid-template-columns:196px minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.win .side{position:static;height:auto;min-height:100%;padding:16px 8px 8px}
+.win .side>img{width:108px;height:36px;margin:0 0 12px 8px}
+.win .side nav a{min-height:30px;padding:0 10px;gap:10px;cursor:default}
+.win .side nav a[data-go]{cursor:pointer}
+.win .side nav p{margin:10px 0 2px 10px}
+.win .side .ribbon{width:calc(100% + 16px);height:20px;margin:auto -8px 8px;padding-top:0}
+.win .me{cursor:default}.win .me>span:first-child{width:30px;height:30px}
+.win .page{padding:20px 24px 28px;gap:20px}
+.head h1{flex-wrap:wrap}.head h1,.head h3{color:var(--deep)}
+.acts{align-items:center}
+.bell{position:relative;display:inline-grid;place-items:center;width:32px;height:32px;color:var(--muted)}
+.bell b{position:absolute;top:-2px;right:-2px;min-width:16px;padding:0 4px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:11px;line-height:16px;text-align:center}
+.btn{cursor:pointer;min-height:34px}.btn.red{color:var(--bad-text);border-color:var(--bad-text)}
+td .btn{margin:4px 4px 4px 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.in{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.in.area{min-height:64px;align-items:start;padding-top:8px}
+.in.ph{color:var(--hint,#6f667c)}
+.in .ico{color:var(--muted)}
+.dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:6px 20px}
+.dl dt{color:var(--muted)}
+.list{display:grid}.list>li{display:flex;align-items:center;gap:12px;min-height:40px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list>li>:last-child:not(:first-child){margin-left:auto}
+.list .who{min-width:0}.list small,.sub{display:block;color:var(--muted);font-size:12px;line-height:18px}
+.lk{color:var(--purple);font-weight:600;cursor:pointer;text-decoration:none;background:none;border:0;padding:0}
+.lk:hover{text-decoration:underline}
+.lockb{order:1;margin-left:auto}
+.rule .btn.icon{width:30px;min-height:30px}
+.box{border:1px solid var(--line);border-radius:8px;padding:16px;background:#fff}
+.box>h3{margin-bottom:8px;color:var(--deep);font-size:14px}
+.ul{display:grid;gap:5px}.ul li{padding-left:14px;position:relative}.ul li::before{content:"";position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--purple)}
+.dlg{border-radius:8px;background:#fff;box-shadow:0 8px 28px rgb(54 31 83/.16);overflow:hidden}
+.dlg>h3{padding:14px 18px 0;color:var(--deep);font-size:16px;line-height:24px}
+.dlg>div{display:grid;gap:12px;padding:12px 18px 16px}
+.dlg>footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.dlg>footer .l{margin-right:auto}
+.alert{display:grid;gap:4px;padding:10px 14px;border-left:4px solid var(--info);background:var(--tint)}
+.alert.warn{border-color:var(--warn)}.alert.ok{border-color:var(--ok)}
+.rad{display:flex;flex-wrap:wrap;gap:6px 18px}
+.rad span::before,.chk span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:1.5px solid var(--edge);border-radius:50%;background:#fff}
+.rad .on::before{border:4.5px solid var(--purple)}
+.chk{display:flex;flex-wrap:wrap;gap:6px 16px}.chk span::before{border-radius:4px}
+.chk .on::before{border-color:var(--purple);background:var(--purple) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
+.chk .past{color:#6f667c}.chk .past::before{border-style:dashed;background:var(--tint)}
+.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--tint-2);color:var(--deep);font-weight:600}
+.avatar.lg{width:72px;height:72px;font-size:20px}
+.person{display:flex;align-items:center;gap:16px}
+.matrix{background:#fff;border:1px solid var(--line);border-radius:8px}
+.matrix td,.matrix th{white-space:normal;vertical-align:top;padding:9px 12px}
+.matrix td:first-child{font-weight:600;width:210px}
+.wrapc td{white-space:normal;padding-top:8px;padding-bottom:8px}
+.sc{overflow-x:auto;min-width:0}
+.owed{border-radius:8px}
+/* a parent's page */
+.par{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:16px;line-height:24px}
+.par .ph1{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:16px;min-height:112px;padding:18px 24px 30px;background:var(--purple);color:#fff}
+.par .ph1 img{height:40px;width:auto}.par .ph1 .ribbon{position:absolute;left:0;bottom:-6px;height:40px}
+.par .ph1>div{position:relative;z-index:1;display:grid;gap:8px;align-content:start;justify-items:end;font-size:14px}
+.par .ph1 a{color:#fff;cursor:pointer}
+.par .pnav{display:flex;gap:4px;overflow-x:auto;padding:0 16px;border-bottom:1px solid var(--line)}
+.par .pnav a{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}
+.par .pnav a[aria-current]{border-color:var(--purple);color:var(--deep);font-weight:600}
+.par .pb{display:grid;gap:26px;padding:24px;max-width:900px}
+.par .lab2{justify-self:start;padding:4px 12px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:16px;font-weight:600}
+.par .part{gap:14px}.par .btn{min-height:44px;font-size:15px}.par .in{min-height:44px;font-size:15px}
+.par td,.par th{height:44px;font-size:14px}.par .hint,.par .sub,.par small{font-size:14px;line-height:20px}
+.par .st{font-size:14px}.par h3{font-size:18px;line-height:26px;color:var(--deep)}
+.par .rad,.par .chk{gap:12px 22px}.par .list>li{min-height:52px}
+.kid{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:8px}
+.par{container-type:inline-size}
+@container (max-width:560px){.par .pnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0}.par .pnav a{flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0 2px;font-size:12px;line-height:16px}}
+.par .pb>.btn{justify-self:start}.phone .pb>.btn{justify-self:stretch}
+.phone{width:375px;max-width:100%}
+.phone .pb{padding:18px 16px}
+.mail{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mail>p{padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.mail>p b{display:block;color:var(--ink);font-size:14px}
+.mail>div{display:grid;gap:10px;padding:16px 18px}
+.mapv{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#f3f5ef}
+.print{background:#fff;border:1px solid var(--line);padding:24px;font-size:12px;line-height:18px}
+.print h3{display:flex;justify-content:space-between;align-items:end;padding-bottom:8px;border-bottom:2px solid var(--purple);color:var(--deep);font-size:14px}
+.figs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 0}
+.figs .big{font-size:22px;line-height:30px}
+@media(max-width:1100px){.two,.two.pair,.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.wf{display:block}.idx{position:static;height:auto;max-height:230px;border-right:0;border-bottom:1px solid var(--line)}.scrs{padding:18px 12px 48px}
+.win{display:block}.win .side{display:none}.win .page{padding:16px 14px 22px}.head{flex-wrap:wrap}.head .acts{width:100%;flex-wrap:wrap}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs>div:not(.owed){padding:0 8px;border:0}.figs>.owed{grid-column:1/-1}
+.par .ph1{padding:14px 16px 28px}.par .pb{padding:18px 14px}.dl{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.list>li{flex-wrap:wrap}}
+
+.lg{display:block;flex:none;width:108px;height:36px;background:url(data:image/png;base64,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) left center/contain no-repeat}
+.side .lg{margin:0 0 12px 8px}
+.drawer .side .lg{display:none}
+.drawer.win{border:0;border-radius:0}
+/* the portal menu */
+.hub{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.hub>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 24px;background:var(--deep);color:var(--lilac)}
+.hub>header .acts{display:flex;gap:14px}
+.hub>header .bell{color:#fff}
+.hub>header .me{width:auto;padding:4px 8px;cursor:default}
+.hub>header .me>span:first-child{width:30px;height:30px}
+.hub>header .btn{background:none;border-color:rgb(255 255 255/.4);color:#fff;gap:8px}
+.hub>.ribbon{height:16px;background:var(--deep)}
+.hub>.ribbon path{vector-effect:non-scaling-stroke;stroke-width:2.5px}
+.hub>div:not(.drawer){display:grid;gap:22px;padding:24px 28px 32px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.tile{position:relative;display:grid;gap:2px;align-content:start;min-height:112px;padding:16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;text-decoration:none}
+.tile[data-go]{cursor:pointer}
+.tile[data-go]:hover{border-color:var(--purple);background:var(--tint)}
+.tile .ico{width:24px;height:24px;margin-bottom:8px;color:var(--purple)}
+.tile strong{color:var(--deep);font-size:15px;line-height:22px}
+.tile small{color:var(--muted);font-size:12px;line-height:18px}
+.tile b{position:absolute;top:14px;right:14px;min-width:22px;padding:0 7px;border-radius:11px;background:var(--yellow);color:var(--deep);font-size:12px;line-height:22px;text-align:center}
+.mini{display:grid;gap:10px;align-content:start}
+.mini>h3{margin:0}.mini>.hint{margin-top:-8px}
+.mini .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mini .tile{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px}
+.mini .tile .ico{width:16px;height:16px;margin:0}
+.mini .tile strong{font-size:13px;line-height:18px}
+.mini .tile b{position:static;margin-left:auto;min-width:18px;padding:0 5px;line-height:18px}
+.tag{display:inline-block;padding:0 7px;border-radius:6px;background:var(--tint-2);color:var(--deep);font-size:11px;line-height:18px;font-weight:600;white-space:nowrap;vertical-align:1px}
+.side nav a .tag{margin-left:auto;background:rgb(255 255 255/.16);color:#fff;font-weight:400}
+.side nav a.back{margin-bottom:8px;border:1px solid rgb(255 255 255/.22);color:#fff}
+.side nav p.pn{margin:4px 0 4px 10px;color:#fff;font-size:14px;line-height:22px;font-weight:600}
+.win.solo{grid-template-columns:minmax(0,1fr)}
+.sides{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:20px;align-items:start}
+.sides .col{gap:8px}.sides .lab{margin:0;color:var(--deep);font-size:13px;font-weight:600}
+.phone .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.phone .tile{min-height:104px;padding:12px}
+.phone .hub>header{padding:10px 14px}
+.phone .hub>div:not(.drawer){padding:18px 14px 22px}
+.drawer .side{min-height:420px;padding-top:12px}
+.avatar.sm{width:30px;height:30px;background:var(--yellow);font-size:12px}
+.matrix td p+p{margin-top:8px}
+.dl dd{margin:0}
+@media(max-width:860px){.drawer .side{display:flex}.win.solo .side{display:flex}}
+</style>
+</head>
+<body>
+<div class="wf">
+<nav class="idx" aria-label="Screens"><h1>Portal menu</h1><p><strong>v0.1 · for your approval</strong><br>drawn 20 December 2026</p><p class="grp">Overview</p><button type="button" data-s="scope">N0 · What it does and who sees what</button><p class="grp">After sign-in</p><button type="button" data-s="menu">N1 · The portal menu</button><button type="button" data-s="roles">N2 · The menu for each role</button><p class="grp">Inside a portal</p><button type="button" data-s="inside">N3 · Inside a portal</button><button type="button" data-s="all">N4 · Every portal's menu</button><button type="button" data-s="dash">N5 · The dashboards</button><p class="grp">On a phone</p><button type="button" data-s="phone">N6 · On a phone</button><p class="grp">For you</p><button type="button" data-s="effect">N7 · What it changes, and when</button><button type="button" data-s="decisions">N8 · Decisions</button><p style="margin-top:16px">In the approved Raiz look. It covers the four built portals, Teachers, and every portal still to come.<br><br>All names and figures are made up.</p></nav>
+<main class="scrs">
+<section class="scr" id="scope"><div class="cap"><h2>N0 · What it does and who sees what</h2><p>After sign-in a staff member sees one tile for each portal they may use. Inside a portal the menu holds only that portal's pages. Today one long menu holds everything: about 30 links for a super admin, and more with every new portal.</p></div><p class="lab">Each role's tiles</p><div class="sc matrix"><div class="sc"><table class="wrapc"><thead><tr><th>Who</th><th>Tiles on the menu</th><th>After sign-in they see</th><th>Role since</th></tr></thead><tbody><tr><td>Super admin<span class="sub">both institutions</span></td><td>Admission, Academics, Fee collection, Accounts, HR, Transportation, Settings<span class="sub">My page too, when the super admin is on the staff list</span></td><td>The portal menu</td><td>Today</td></tr><tr><td>Institution admin<span class="sub">own institution</span></td><td>Admission, Academics, Fee collection, Accounts, HR, Transportation, Settings, My page</td><td>The portal menu</td><td>Today</td></tr><tr><td>Admission officer<span class="sub">own institution</span></td><td>Admission, Fee collection, My page</td><td>The portal menu</td><td>Today</td></tr><tr><td>Academic coordinator<span class="sub">own institution</span></td><td>Academics, My page</td><td>Academics, straight away</td><td>Today</td></tr><tr><td>Accountant<span class="sub">own institution</span></td><td>Fee collection, Accounts, My page</td><td>The portal menu</td><td>Today</td></tr><tr><td>HR<span class="sub">own institution</span></td><td>HR, My page</td><td>HR, straight away</td><td>Today</td></tr><tr><td>Transport coordinator<span class="sub">own institution</span></td><td>Transportation, My page</td><td>Transportation, straight away</td><td>Stage 3</td></tr><tr><td>Class teacher<span class="sub">own class</span></td><td>My class, My page</td><td>My class, straight away</td><td>Stage 2</td></tr><tr><td>Teacher or other staff with no role</td><td>My page</td><td>My page, straight away</td><td>Today</td></tr><tr><td>Parents</td><td>Not on this menu<span class="sub">their own login and pages, as drawn in Parents</span></td><td>Their own Home</td><td>Stage 4</td></tr></tbody></table></div></div><p class="lab">What is inside each tile, and for whom</p><div class="sc matrix"><div class="sc"><table class="wrapc"><thead><tr><th>Tile</th><th>Its pages, and who sees them</th></tr></thead><tbody><tr><td>Admission </td><td><p>Dashboard, Submissions, Students, Re-registration <span class="tag">stage 5</span>, Families <span class="tag">stage 4</span><span class="sub">Super admin, Institution admin, Admission officer</span></p></td></tr><tr><td>Academics </td><td><p>Dashboard, Allocation, Divisions, Students, Re-registration <span class="tag">stage 5</span>, Teachers <span class="tag">stage 2</span>, Teachers' leave <span class="tag">stage 2</span>, Circulars <span class="tag">stage 2</span>, Leave requests <span class="tag">stage 2</span><span class="sub">Super admin, Institution admin, Academic coordinator</span></p><p>Appraisals<span class="sub">Academic coordinator</span></p></td></tr><tr><td>Fee collection </td><td><p>Dashboard, Fee accounts, Payments<span class="sub">Super admin, Institution admin, Admission officer, Accountant</span></p><p>Refund requests<span class="sub">Super admin, Institution admin, Accountant</span></p></td></tr><tr><td>Accounts </td><td><p>Dashboard, Add, Entries, Day close, Money on its way, Owed & advances, Money accounts, Bank match & month close, Reports, Setup & categories<span class="sub">Super admin, Institution admin, Accountant</span></p><p>Salaries<span class="sub">Accountant</span></p></td></tr><tr><td>HR </td><td><p>Dashboard, Staff, Leave, Salaries, Advances, Appraisals, Warnings, HR setup<span class="sub">Super admin, Institution admin, HR</span></p></td></tr><tr><td>Transportation <span class="tag">stage 3</span></td><td><p>Dashboard, Students, Buses, Routes, Requests, Live map<span class="sub">Super admin, Institution admin, Transport coordinator</span></p></td></tr><tr><td>Settings </td><td><p>Masters, Fee structure<span class="sub">Super admin, Institution admin</span></p></td></tr><tr><td>My class <span class="tag">stage 2</span></td><td><p>Grade 2 A, Leave requests, Absences, Report cards<span class="sub">Class teacher</span></p></td></tr><tr><td>My page</td><td><p>One page<span class="sub">Everyone on the staff list. It is also at the bottom of every portal's menu, under Me</span></p></td></tr></tbody></table></div></div><div class="three"><div class="box"><h3>The rules</h3><ul class="ul"><li>A tile is there when the person may open at least one of its pages. Inside, they see only their pages.</li><li>Who may open a page is decided where it is decided today, in the one permission table. The menu only reads it.</li><li>A page checks the person again when it opens, as today. A tile or a link can never open a page the person may not see.</li><li>Someone with roles in both institutions has one menu. Inside a page the institution is chosen as today.</li><li>A tile appears when its portal is built. Nothing is shown greyed out.</li></ul></div><div class="box"><h3>What does not change</h3><ul class="ul"><li>No page changes, and no page moves to another address. Saved links keep working.</li><li>What each role may do. Not one permission changes.</li><li>The bell, the account menu and Sign out are on every page, the menu page too.</li><li>My page stays at the bottom of every portal's menu, under Me.</li><li>Below 1024 px a portal's menu still folds behind the Menu button.</li></ul></div><div class="box"><h3>Not on this menu</h3><ul class="ul"><li>Parents. They have their own login and their own five pages.</li><li>Drivers and supervisors. They have no login.</li><li>Store. It gets a tile when it is built.</li><li>Re-registration and year end. They are pages inside Admission, Academics and Settings, not a portal.</li></ul></div></div></section>
+<section class="scr" id="menu"><div class="cap"><h2>N1 · The portal menu</h2><p>What a super admin sees after sign-in, once every portal is built. A yellow number is what waits inside. Press Fee collection to see a portal from the inside.</p></div><div class="hub"><header><span class="lg" role="img" aria-label="Raiz"></span><div class="acts"><span class="bell" aria-label="6 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>6</b></span><div class="me"><span aria-hidden="true">SE</span><span><strong>Sami Example</strong><small>Super admin</small></span></div></div></header><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><div class="head"><div><h1>Portals</h1><ul class="meta"><li>Monday 25 October 2027</li><li><span class="inst rg">Raiz Global</span></li><li><span class="inst">Raiz Learning Centre</span></li></ul></div></div><div class="tiles"><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><strong>Admission</strong><small>Forms, approval, letters</small><b>4</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><strong>Academics</strong><small>Classes, students, teachers</small><b>1</b></a><a class="tile" data-go="inside"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><strong>Fee collection</strong><small>Fee accounts, payments, receipts</small><b>2</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><strong>Accounts</strong><small>The books of each institution</small></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><strong>HR</strong><small>Staff, leave, salaries</small></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg><strong>Transportation</strong><small>Buses, routes, requests</small><b>5</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg><strong>Settings</strong><small>Masters and the fee structure</small></a></div></div></div><div class="two"><div class="box"><h3>On this page</h3><ul class="ul"><li>The tiles are always in this order, for everyone. A person simply has fewer of them.</li><li>A yellow number is the sum of the yellow numbers inside that portal's menu. Nothing new is counted.</li><li>The bell and the account menu work as on every page.</li><li>There is no shared dashboard any more. Each portal opens on its own (N5).</li></ul></div><div class="box"><h3>Until every portal is built</h3><ul class="ul"><li>After stage 1, the first six tiles are there: Admission, Academics, Fee collection, Accounts, HR and Settings.</li><li>Stage 2 (Teachers) adds the Teachers part inside Academics, and My class for class teachers.</li><li>Stage 3 adds the Transportation tile.</li><li>Stages 4 and 5 add pages inside Admission and Academics. They add no tile.</li></ul></div></div></section>
+<section class="scr" id="roles"><div class="cap"><h2>N2 · The menu for each role</h2><p>The same page for everyone, with fewer tiles. Someone with one portal never sees it: they open in their portal, as they open on their one page today.</p></div><div class="three"><div class="box mini"><h3>Super admin </h3><p class="hint">Sami Example · both institutions</p><div class="tiles"><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><strong>Admission</strong><b>4</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><strong>Academics</strong><b>1</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><strong>Fee collection</strong><b>2</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><strong>Accounts</strong></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><strong>HR</strong></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg><strong>Transportation</strong><b>5</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg><strong>Settings</strong></a></div></div><div class="box mini"><h3>Institution admin </h3><p class="hint">Dana Example · own institution</p><div class="tiles"><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><strong>Admission</strong><b>4</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><strong>Academics</strong><b>1</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><strong>Fee collection</strong><b>2</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><strong>Accounts</strong></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><strong>HR</strong></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg><strong>Transportation</strong><b>5</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg><strong>Settings</strong></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><strong>My page</strong></a></div></div><div class="box mini"><h3>Admission officer </h3><p class="hint">Hana Example · own institution</p><div class="tiles"><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><strong>Admission</strong><b>4</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><strong>Fee collection</strong></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><strong>My page</strong></a></div></div><div class="box mini"><h3>Academic coordinator </h3><p class="hint">Maryam Example · own institution</p><div class="alert"><strong>No menu page</strong><span>Opens in Academics straight away. My page is under Me in its menu.</span></div></div><div class="box mini"><h3>Accountant </h3><p class="hint">Farah Example · own institution</p><div class="tiles"><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><strong>Fee collection</strong><b>2</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><strong>Accounts</strong></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><strong>My page</strong></a></div></div><div class="box mini"><h3>HR </h3><p class="hint">Huda Example · own institution</p><div class="alert"><strong>No menu page</strong><span>Opens in HR straight away. My page is under Me in its menu.</span></div></div><div class="box mini"><h3>Transport coordinator <span class="tag">stage 3</span></h3><p class="hint">Hari Example · own institution</p><div class="alert"><strong>No menu page</strong><span>Opens in Transportation straight away. My page is under Me in its menu.</span></div></div><div class="box mini"><h3>Class teacher <span class="tag">stage 2</span></h3><p class="hint">Noor Example · own class</p><div class="alert"><strong>No menu page</strong><span>Opens in My class straight away. My page is under Me in its menu.</span></div></div><div class="box mini"><h3>Teacher or other staff with no role </h3><p class="hint">Omar Example</p><div class="alert"><strong>No menu page</strong><span>Opens in My page straight away.</span></div></div></div><div class="two"><div class="box"><h3>Someone with two roles</h3><ul class="ul"><li>The tiles of both roles together. An accountant who is also HR has Fee collection, Accounts, HR and My page.</li><li>A teacher who is the academic coordinator has Academics and My class.</li><li>A role at Raiz Global and another at Raiz Learning Centre: one menu. Each page shows only the institution where the person has that role, as today.</li></ul></div><div class="box"><h3>Two pages that are listed in a second portal</h3><ul class="ul"><li>The accountant opens a finalized month's salary sheet. It is listed in Accounts, under “From HR”, so the accountant has no HR tile.</li><li>The coordinator fills in teachers' appraisals. They are listed in Academics, under “From HR”, so the coordinator has no HR tile.</li><li>Students is in Admission and in Academics, as the approved drawings have it. It is one page.</li></ul></div></div></section>
+<section class="scr" id="inside"><div class="cap"><h2>N3 · Inside a portal</h2><p>The accountant has pressed Fee collection. The page is today's page. Only the frame around it is new.</p></div><div class="win"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back" data-go="menu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Fee collection</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fee accounts</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Payments</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>Refund requests<b>2</b></a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">FE</span><span><strong>Farah Example</strong><small>Accountant</small></span></div></div><div class="page"><div class="head"><div><p class="crumb"><span>Fee collection</span></p><h1>Dashboard</h1><ul class="meta"><li>Monday 25 October 2027</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><span class="bell" aria-label="2 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>2</b></span></div></div><div class="figs"><div class="owed"><p>Pending now</p><p class="big">86,300</p></div><div><p>Today's collection</p><p class="big">12,450</p></div><div><p>Collected this year</p><p class="big">412,900</p></div><div><p>Not yet due</p><p class="big">148,200</p></div></div><div class="two"><section class="part"><h3 class="rule">Needs action</h3><ul class="list"><li><span class="who"><strong>2 refund requests</strong><small>Asked by the admission officer</small></span><a class="lk">Open</a></li></ul></section><section class="part"><h3 class="rule">Students owing most</h3><ul class="list"><li><span class="who"><strong>Hamdan Khalil</strong><small>Grade 2 A</small></span><span class="num">4,680</span></li><li><span class="who"><strong>Yusuf Saleh</strong><small>Grade 2 A</small></span><span class="num">3,120</span></li></ul></section></div><p class="hint">The charts of today's dashboard that are about fees follow here, unchanged: Money received by month, Pending by grade, Payments by method.</p></div></div><div class="two"><div class="box"><h3>New in the frame</h3><ul class="ul"><li><strong>All portals</strong>, at the top of the menu, goes back to the tiles. Someone with one portal does not have it.</li><li><strong>The portal's name</strong> under it says where you are.</li><li><strong>Only this portal's pages</strong> are listed. The accountant sees four links here instead of sixteen.</li><li><strong>Dashboard</strong> is this portal's own first page.</li></ul></div><div class="box"><h3>As today</h3><ul class="ul"><li>The logo, the ribbon, the person's name and role, Sign out in the account menu.</li><li>The bell, the page title, the breadcrumb, the institution.</li><li>My page under Me.</li><li>Every page of the portal, and its address.</li></ul></div></div></section>
+<section class="scr" id="all"><div class="cap"><h2>N4 · Every portal's menu</h2><p>Each portal's complete menu. A tag marks what a later stage brings; everything without a tag is built by the end of stage 1. Under each menu: who has the tile.</p></div><div class="sides"><div class="col"><p class="lab">Admission </p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Admission</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Submissions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Re-registration<span class="tag">stage 5</span></a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Families<span class="tag">stage 4</span></a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Super admin, Institution admin, Admission officer</p></div><div class="col"><p class="lab">Academics </p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Academics</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Classes</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Re-registration<span class="tag">stage 5</span></a><p>Teachers</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Teachers<span class="tag">stage 2</span></a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Teachers' leave<span class="tag">stage 2</span></a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars<span class="tag">stage 2</span></a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<span class="tag">stage 2</span></a><p>From HR</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Appraisals<span class="tag">the coordinator</span></a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Super admin, Institution admin, Academic coordinator</p></div><div class="col"><p class="lab">Fee collection </p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Fee collection</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fee accounts</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Payments</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>Refund requests</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Super admin, Institution admin, Admission officer, Accountant</p></div><div class="col"><p class="lab">Accounts </p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Accounts</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg>Entries</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>Day close</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Money on its way</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Owed & advances</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>Money accounts</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>Bank match & month close</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>Reports</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Setup & categories</a><p>From HR</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>Salaries<span class="tag">the accountant</span></a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Super admin, Institution admin, Accountant</p></div><div class="col"><p class="lab">HR </p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">HR</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Staff</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>Leave</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>Salaries</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Advances</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Appraisals</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Warnings</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>HR setup</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Super admin, Institution admin, HR</p></div><div class="col"><p class="lab">Transportation <span class="tag">stage 3</span></p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Transportation</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Super admin, Institution admin, Transport coordinator</p></div><div class="col"><p class="lab">Settings </p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Settings</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Masters</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>Fee structure</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Super admin, Institution admin</p></div><div class="col"><p class="lab">My class <span class="tag">stage 2</span></p><div class="win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">My class</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Grade 2 A</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Absences</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Report cards</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg></div></div><p class="hint">Class teacher</p></div></div><div class="two"><div class="box"><h3>Where each menu comes from</h3><ul class="ul"><li>Admission, Fee collection, Accounts, HR and Settings: the groups of today's menu, link for link.</li><li>Academics: today's Academics group, and from stage 2 the Teachers group below it, exactly as the Teachers drawing has them (T1).</li><li>Transportation: as drawn in R1. My class: as drawn in T6.</li><li>Families and Re-registration: as drawn in Parents (P11, P12) and in Re-registration and year end (Y1, Y2, Y5).</li></ul></div><div class="box"><h3>Names that change</h3><ul class="ul"><li>“Accounts dashboard” and “HR dashboard” become “Dashboard”. The portal's name is above them.</li><li>The group “Finance” becomes the tile “Fee collection”, the portal's own name.</li><li>The group “Admissions” becomes the tile “Admission”.</li><li>No other name changes.</li></ul></div></div></section>
+<section class="scr" id="dash"><div class="cap"><h2>N5 · The dashboards</h2><p>Today one Dashboard shows a mix of admissions and fees, by role. With portals each one opens on its own dashboard, and a super admin sees every one of them, each in its portal.</p></div><div class="sc matrix"><div class="sc"><table class="wrapc"><thead><tr><th>Portal</th><th>Its dashboard shows</th><th>Comes from</th></tr></thead><tbody><tr><td>Admission</td><td>The admission figures of the year, the list “Awaiting approval”, the chart “Admissions this year”</td><td>Today's Dashboard, its Admissions part</td></tr><tr><td>Academics</td><td>The figure “Awaiting division”, the chart “Students by grade”. From stage 2: Needs action, Teachers away today, Coming up</td><td>Today's Dashboard, and the Teachers drawing (T1)</td></tr><tr><td>Fee collection</td><td>Pending now, Today's collection, Collected, Not yet due, the charts about money, Students owing most</td><td>Today's Dashboard, its Fees part</td></tr><tr><td>Accounts</td><td>As it is</td><td>Built (A1)</td></tr><tr><td>HR</td><td>As it is</td><td>Built (H1)</td></tr><tr><td>Transportation</td><td>As drawn</td><td>The Transportation drawing (R1)</td></tr><tr><td>Settings</td><td>No dashboard. It opens on Masters</td><td><span class="none">–</span></td></tr><tr><td>My class</td><td>No dashboard. It opens on the class</td><td>The Teachers drawing (T6)</td></tr></tbody></table></div></div><div class="two"><div class="box"><h3>What this means</h3><ul class="ul"><li>Nothing is counted in a new way. Each figure and chart moves to the portal it is about.</li><li>An admission officer, who has both, finds admissions under Admission and money under Fee collection.</li><li>The address of today's Dashboard goes to the menu page, so an old saved link still lands somewhere sensible.</li></ul></div><div class="box"><h3>The other choice</h3><ul class="ul"><li>Keep the one shared Dashboard as an “Overview” tile for the admins, beside the portals' own.</li><li>It costs a second place to keep the same figures, and the mix that the tiles are meant to end.</li><li>Drawn here: no shared dashboard. It is question 2 on N8.</li></ul></div></div></section>
+<section class="scr" id="phone"><div class="cap"><h2>N6 · On a phone</h2><p>The tiles stack two to a row. Inside a portal the menu is behind the Menu button, as today, and All portals is its first line.</p></div><div class="three"><div class="col"><p class="lab">The admission officer's menu</p><div class="phone"><div class="hub"><header><span class="lg" role="img" aria-label="Raiz"></span><div class="acts"><span class="bell" aria-label="2 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>2</b></span><span class="avatar sm" aria-hidden="true">HE</span></div></header><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><div class="head"><div><h1>Portals</h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div></div><div class="tiles"><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><strong>Admission</strong><small>Forms, approval, letters</small><b>4</b></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><strong>Fee collection</strong><small>Fee accounts, payments, receipts</small></a><a class="tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><strong>My page</strong><small>Your leave, salary slips, appraisals</small></a></div></div></div></div></div><div class="col"><p class="lab">Inside Admission, the Menu button pressed</p><div class="phone"><div class="hub"><header><span class="lg" role="img" aria-label="Raiz"></span><div class="acts"><span class="bell" aria-label="2 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>2</b></span><span class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>Menu</span></div></header><div class="drawer win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><a class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>All portals</a><p class="pn">Admission</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Submissions<b>4</b></a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Re-registration</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Families</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hana Example</strong><small>Admission officer</small></span></div></div></div></div></div></div><div class="col"><p class="lab">A class teacher: no menu page, My class straight away</p><div class="phone"><div class="hub"><header><span class="lg" role="img" aria-label="Raiz"></span><div class="acts"><span class="bell" aria-label="2 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>2</b></span><span class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>Menu</span></div></header><div class="drawer win solo"><div class="side"><span class="lg" role="img" aria-label="Raiz"></span><nav aria-label="Menu"><p class="pn">My class</p><a aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Grade 2 A</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>3</b></a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Absences</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Report cards</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">NE</span><span><strong>Noor Example</strong><small>Class teacher</small></span></div></div></div></div></div></div></div></section>
+<section class="scr" id="effect"><div class="cap"><h2>N7 · What it changes, and when</h2><p>It changes the frame around the pages, not the pages. No table, no figure and no permission changes.</p></div><div class="sc matrix"><div class="sc"><table class="wrapc"><thead><tr><th>Stage</th><th>What the portal menu means for it</th></tr></thead><tbody><tr><td>1 · The four built portals<span class="sub">16 pull requests, 11 merged by 20 December</span></td><td>Nothing. None of its sixteen changes. The menu is built right after the sixteenth: Admission, Academics, Fee collection, Accounts, HR and Settings become tiles in one go.</td></tr><tr><td>2 · Teachers<span class="sub">9 pull requests, plan waits for your yes</span></td><td>Its second pull request adds the Teachers group to the menu and moves My page under Me. With portals the same group goes into Academics, exactly as T1 draws it. My class becomes the class teacher's portal. The coordinator's dashboard (T1) is the Academics dashboard. One line of the plan changes; no task is added.</td></tr><tr><td>3 · Transportation</td><td>It arrives as a new tile, with the menu drawn in R1.</td></tr><tr><td>4 · Parents</td><td>No tile: parents have their own login. Families becomes a page in Admission.</td></tr><tr><td>5 · Re-registration and year end</td><td>No tile. Re-registration becomes a page in Admission and in Academics; the rest is in Settings.</td></tr><tr><td>6 · The documents</td><td>The design rules and the map of the code describe the new frame.</td></tr><tr><td>Store, when it comes</td><td>One more tile.</td></tr></tbody></table></div></div><div class="three"><div class="box"><h3>What is built</h3><ul class="ul"><li>The menu page, with its tiles.</li><li>The frame: All portals, the portal's name, only that portal's links.</li><li>Today's Dashboard split into three (N5).</li><li>Where each login lands after sign-in.</li><li>The automatic tests and the pictures of every screen, which all walk through the menu.</li></ul></div><div class="box"><h3>What is agreed today and would change</h3><ul class="ul"><li>The design rule “a portal adds its group to the one menu, never a second navigation” becomes “a portal adds its tile and its own menu”.</li><li>The officer's menu in four approved screens (P11, P12, Y5, Y6) shows Admission and Fees together. They become two tiles.</li><li>The institution admin's menu on Y1 becomes tiles.</li><li>Every other approved menu (T1 to T12, R1 to R10, Y2, Y8) stays as drawn, inside its portal.</li></ul></div><div class="box"><h3>When</h3><ul class="ul"><li>After stage 1's last pull request, before stage 2's second. That is the stop you asked for.</li><li>Two pull requests: the frame and the menu page, then the dashboards.</li><li>Not earlier: stage 1's open pull requests touch the same menu file.</li><li>Not at the end: every portal's tests and pictures would be redone in the last days before 3 January.</li></ul></div></div></section>
+<section class="scr" id="decisions"><div class="cap"><h2>N8 · Decisions</h2><p>Four questions are yours. Each is drawn the way I would do it; say the word and it is drawn the other way.</p></div><div class="two"><div class="box"><h3>1. The tiles and their names</h3><dl class="dl"><dt>Drawn</dt><dd>Admission, Academics, Fee collection, Accounts, HR, Transportation, Settings, My class, My page. Teachers is inside Academics, because the coordinator is the one person who uses both and the Teachers drawing shows them in one menu.</dd><dt>Other choice</dt><dd>Teachers as a tile of its own, beside Academics. The coordinator then has two tiles and two dashboards.</dd></dl></div><div class="box"><h3>2. The shared dashboard</h3><dl class="dl"><dt>Drawn</dt><dd>Split: each portal opens on its own dashboard (N5). A super admin sees each one in its portal.</dd><dt>Other choice</dt><dd>Keep one shared “Overview” for the admins as well.</dd></dl></div><div class="box"><h3>3. Numbers on the tiles</h3><dl class="dl"><dt>Drawn</dt><dd>A yellow number on a tile when something waits inside, the same numbers the menus already show.</dd><dt>Other choice</dt><dd>Plain tiles. What waits is then seen in the bell and inside the portal only.</dd></dl></div><div class="box"><h3>4. Who sees the menu page</h3><dl class="dl"><dt>Drawn</dt><dd>Only someone with more than one portal. HR, the transport coordinator, the academic coordinator and a class teacher open straight in their portal.</dd><dt>Other choice</dt><dd>Everyone lands on the menu page after sign-in, even with one tile and My page.</dd></dl></div></div><div class="box"><h3>Decided while drawing. Say so if you see one differently</h3><ul class="ul"><li>Students is listed in Admission and in Academics, as the approved drawings have it. It is one page.</li><li>The accountant's salary sheet and the coordinator's appraisals are listed in their own portal under “From HR”, so neither gets an HR tile for one page.</li><li>A super admin and an institution admin open those two pages in HR, where they belong, and do not see the “From HR” lines.</li><li>Settings is a tile for the admins only: Masters and Fee structure.</li><li>My page is a tile, and it also stays under Me in every portal's menu.</li><li>The tiles keep one order for everyone. Nobody arranges their own.</li><li>A portal that is not built has no tile. Nothing is greyed out.</li><li>No page gets a new address. Only the menu page is new.</li></ul></div></section>
+</main>
+</div>
+<script>
+const all=[...document.querySelectorAll('.scr')],b=[...document.querySelectorAll('[data-s]')];
+function show(id){all.forEach(x=>x.classList.toggle('on',x.id===id));b.forEach(x=>x.dataset.s===id?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-go]');if(t)show(t.dataset.s||t.dataset.go)});
+show(location.hash.slice(1)||all[0].id);
+</script>
+</body>
+</html>

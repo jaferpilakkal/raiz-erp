@@ -18,6 +18,36 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The portal menu's drawing, branch `claude/portal-menu-wireframe` (20 Dec)
+- **Asked**: the owner, 20 Dec 2026, in the app: after sign-in a menu where each entry is a portal, each login seeing the portals
+  of its roles, My page as one of them, "so that we can avoid the clutter"; a super admin then sees each dashboard in its own
+  portal. Then: "Draw it. but make sure it covers stage 1 and 2 and the rest". Said with it: stop after stage 1 is complete and
+  stage 2's plan is approved, then everything in one go by the schedulers.
+- **Read first**: the built menu (`app/(staff)/layout.tsx`), the permission table (`lib/authz`), today's Dashboard, the menus
+  drawn in Teachers, Transportation, Parents and year end, each drawing's "who does it" screen, the six stages (audit §11),
+  stage 2's plan.
+- **Branch**: from `main` at `488f5cb`. The lease stays with the stage 1 session; this branch holds the drawing and records only.
+- **Drawn**: `docs/wireframes/raiz-portal-menu-wireframe.html` v0.1, nine screens: N0 who sees what, N1 the menu, N2 the menu for
+  each role, N3 inside a portal, N4 every portal's menu with the stage that brings each link, N5 the dashboards, N6 on a phone,
+  N7 what it changes for each stage and when it is built, N8 the decisions. In the approved look, its styles taken from the
+  Teachers drawing. The table of roles, each role's tiles and each portal's menu are made from one list of portals, links and
+  roles, so they cannot disagree.
+- **Who sees what**: read from the permission table as it is; no permission is added or changed. A tile shows when the login may
+  open at least one of its pages.
+- **For the owner** (N8, Q36): the tiles and names (Teachers inside Academics); no shared dashboard; numbers on the tiles; who
+  sees the menu page.
+- **Decided while drawing**, for the owner to overrule (N8): Students listed in Admission and Academics, as the approved drawings
+  have it; the accountant's salary sheet and the coordinator's appraisals listed in their own portal under "From HR", so neither
+  gets an HR tile for one page; Settings a tile for the admins; My page a tile and also under Me; one tile order for everyone; no
+  tile for a portal that is not built; no page gets a new address.
+- **Checked**: every screen looked at in the app's browser at 1024 px wide, no console error; the word the lock rule forbids is
+  nowhere in it. Not looked at wider or on a real phone.
+- **Approved**: the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word "Approve as drawn" (Q36). The drawing is v1.0;
+  ADR-052; the "New portal checklist", point 3, and the sidebar's paragraph in `docs/design-system.md` say what holds once it
+  is built; a row in CLAUDE.md's documentation map; status Next 000.
+- **PR**: [#299](https://github.com/jaferpilakkal/raiz-erp/pull/299), a draft until the approval; its first commit `bed26a4`, CI green.
+- **Not built**: the frame, the menu page and the dashboards come after stage 1's PR 16, in a session of their own.
+
 ### Stage 1, PR 13: income and expenses with VAT, branch `claude/s1-vat-figures` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 13 (tasks 13.1 to 13.3; lines E1 to E4).
 - **Branch**: `claude/s1-vat-figures`, from `claude/s1-add-menu`.

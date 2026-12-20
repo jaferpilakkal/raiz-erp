@@ -1,5 +1,6 @@
 // When someone leaves, moves to the other institution or comes back (H4, H5, §3.5): an employment ends or a new one
 // starts, the person stays, and nothing is deleted but a move that was taken back.
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, exists, gt, gte, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import { db, type Tx } from "@/lib/db/client";
@@ -104,7 +105,8 @@ export function removeStaff(
           : [];
         if (!other) return fail("no_other", "There is no other institution to move to.");
         const joinedOn = daysAfter(lastDay, 1);
-        if (await inClosedMonth(tx, other.id, joinedOn)) return closedMonth(joinedOn);
+        const closed = await inClosedMonth(tx, other.id, joinedOn);
+        if (closed) return closedMonth(closed);
         await tx.insert(staffEmployment).values({ staffId: m.staffId, institutionId: other.id, joinedOn });
       }
       if (lastDay < today()) await endWork(tx, { ...m, keepsRoles });
@@ -166,7 +168,7 @@ const undoEmployment = (tx: Tx, id: string) =>
       throw e;
     });
 
-type NewJob = Omit<typeof staffEmployment.$inferInsert, "id" | "staffId" | "joinedOn"> & { joinedOn: string };
+type NewJob = Omit<typeof staffEmployment.$inferInsert, "staffId" | "joinedOn"> & { joinedOn: string };
 /** The next employment of a person Raiz knows: only once every earlier one is over, at either institution. */
 async function nextEmployment(tx: Tx, staffId: string, job: NewJob): Promise<Refusal | { ok: true; id: string }> {
   const [person] = await tx.select().from(staffMember).where(eq(staffMember.id, staffId)).for("update");
@@ -175,9 +177,12 @@ async function nextEmployment(tx: Tx, staffId: string, job: NewJob): Promise<Ref
   if (!person || !last) return NOT_THERE;
   if (!last.lastDay)
     return fail("employed", `${last.institutionName} employs ${person.fullName} since ${formatDate(last.joinedOn)}. One person has one employer at a time.`); // prettier-ignore
+  if (last.lastDay >= today())
+    return fail("employed", `${last.institutionName} employs ${person.fullName} until ${formatDate(last.lastDay)}. A new employment can be started once that day is over.`); // prettier-ignore
   if (job.joinedOn <= last.lastDay)
     return fail("before_leaving", `The new joining date comes after ${formatDate(last.lastDay)}, their last working day at ${last.institutionName}.`); // prettier-ignore
-  if (await inClosedMonth(tx, job.institutionId, job.joinedOn)) return closedMonth(job.joinedOn);
+  const closed = await inClosedMonth(tx, job.institutionId, job.joinedOn);
+  if (closed) return closedMonth(closed);
   for (const e of own)
     if (e.isActive && e.lastDay && e.lastDay < today())
       await endWork(tx, { ...e, staffId, userId: person.userId, keepsRoles: false }); // if the daily run has not been there yet
@@ -197,19 +202,18 @@ export async function startEmployment(
   const { doc, emiratesId, expiresOn, basic, allowance, newAllowance, newAllowanceAmount, ...job } = input;
   const [known] = await db().select({ id: staffMember.id }).from(staffMember).where(eq(staffMember.id, staffId));
   if (!known) return NOT_THERE;
-  const stored = await storeFiles(staffId, filesPart(doc, "employment"));
+  const id = randomUUID();
+  const stored = await storeFiles(id, filesPart(doc, "employment"));
   if (!stored.ok) return stored;
-  let id: string | undefined;
   const saved = await run(
     actorId,
     "add_staff",
     async (tx) => {
-      const next = await nextEmployment(tx, staffId, job);
+      const next = await nextEmployment(tx, staffId, { id, ...job });
       if (!next.ok) return next;
-      id = next.id;
-      const at = { id: next.id, institutionId: job.institutionId };
+      const at = { id, institutionId: job.institutionId };
       await writeSalary(tx, at, job.joinedOn, { basic, allowance, newAllowance, newAllowanceAmount });
-      await writeFiles(tx, { id: next.id, staffId }, "employment", { emiratesId, expiresOn }, stored.docs);
+      await writeFiles(tx, { id, staffId }, "employment", { emiratesId, expiresOn }, stored.docs);
       return done;
     },
     STAFF_REFUSALS,

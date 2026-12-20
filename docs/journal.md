@@ -51,6 +51,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   overpaid last salary is owed (`hr-last-salary.test.ts`, `books-people.test.ts`); a closed month (`hr-salaries.test.ts`); the
   academic year (`hr-leave.test.ts`, `hr-appraisals.test.ts`); what waits (`needs.test.ts`, `hr-dashboard.test.ts`); My page
   (`hr-my.test.ts`); the screens (`hr.spec.ts`).
+- **PR**: [#296](https://github.com/jaferpilakkal/raiz-erp/pull/296). **Review**: Codex, one finding (P1): while somebody who
+  resigned still worked at one institution, the other's HR could open their details and bank on Add staff. Fixed on the find
+  result, the page and the save: an employment is started only once the last working day is over, as H4 draws it; a test.
+  Second round, two findings: a late joining date in a finalized month could bring back a later month that Accounts has closed (P1),
+  and of two starts with the same file the refused one removed the saved one's (P2). Fixed, each with a test. Third round, one
+  finding (P1), also red in CI: the new folder for a start's files broke `staff_file_path`; they go under the employment's id.
 
 ### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).

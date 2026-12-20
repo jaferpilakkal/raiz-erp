@@ -95,7 +95,8 @@ const rowsOf = async (id: string) =>
   db()
     .select()
     .from(feePlanLine)
-    .where(eq(feePlanLine.feePlanId, (await enrol(id)).feePlanId));
+    .where(eq(feePlanLine.feePlanId, (await enrol(id)).feePlanId))
+    .orderBy(feePlanLine.id);
 const masks = async (id: string) => (await rowsOf(id)).map((l) => [l.id, l.monthMask]);
 const planVersion = async (id: string) =>
   (

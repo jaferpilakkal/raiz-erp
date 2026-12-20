@@ -1190,7 +1190,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    PR 2**, in two PRs: the frame with the menu page, then today's Dashboard split into Admission's, Academics' and Fee
    collection's. What is on it: `docs/wireframes/raiz-portal-menu-wireframe.html` v1.0. Its build plan is
    `docs/plans/portal-menu.md` (written 20 Dec 2026, branch `claude/portal-menu-plan`, with stage 1's PRs 13 to 16 still to
-   merge): PR 1 `claude/portal-menu-frame`, nine tasks; PR 2 `claude/portal-menu-dashboards`, six. It decides seven small
+   merge): PR 1 `claude/portal-menu-frame`, ten tasks; PR 2 `claude/portal-menu-dashboards`, five. It decides seven small
    gaps of the drawing, for the owner to overrule (the heading "Classes"; a tile's number only where a link has one
    today, so only Fee collection; the date under the title; Accounts' and HR's page titles stay; a page two portals
    list; "Refund requests waiting" stays a figure; the shared Dashboard between the two merges). **The build has not

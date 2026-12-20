@@ -29,11 +29,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   sidebar or `/dashboard`, at `claude/s1-last-guards`, which changes neither the layout nor the sidebar.
 - **Branch**: from `claude/portal-menu-wireframe` at `6fa2edb` (PR #299, not merged yet). No lease taken: this branch holds one
   plan and records.
-- **Plan**: `docs/plans/portal-menu.md`. PR 1, the frame and the menu page, nine tasks; PR 2, the dashboards, six. The expected
+- **Plan**: `docs/plans/portal-menu.md`. PR 1, the frame and the menu page, ten tasks; PR 2, the dashboards, five. The expected
   tiles and menus of every role are written out from N0, N2 and N4 as the tests' contract. Decided in it, technical: one pure
   table `lib/portals`; the menu page at `/portals` in its own route group; one rule for where a login lands; a page's portal
   worked out from its address; the dashboards at `/dashboard/admission`, `/dashboard/academics`, `/dashboard/fees`. Seven small
   gaps of the drawing decided, for the owner to overrule (status Next 000).
+- **PR**: [#301](https://github.com/jaferpilakkal/raiz-erp/pull/301), docs only, first commit `ee3b9e3`. `main` merged in twice
+  (stage 1's PRs 12 and 13 went live meanwhile); status and journal keep the records of both sides.
+- **Review**: Codex on `ee3b9e3`, one finding (P2): between the two PRs three portals shared `/dashboard`, and a tile opens
+  a sidebar that has shown no portal yet, so an officer pressing Fee collection would have got Admission's menu. Settled in the
+  plan: the three dashboard addresses are made in PR 1 (task 1.7), each showing the shared Dashboard until PR 2; the first link
+  of every portal is an address no other portal lists, and a test holds it. PR 1 has ten tasks now, PR 2 five.
 - **Not built**: everything. The build starts when stage 1's PR 16 is merged.
 
 ### The portal menu's drawing, branch `claude/portal-menu-wireframe` (20 Dec)

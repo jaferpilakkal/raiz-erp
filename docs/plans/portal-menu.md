@@ -18,8 +18,8 @@ changes; only the menu page and the three dashboards' addresses are new.
 
 | PR | What changes |
 |---|---|
-| 1 | After sign-in: the page "Portals" with a tile for each portal. Inside a portal: only its links, "All portals" on top. Someone with one portal opens straight in it. The three dashboards still show today's shared Dashboard until PR 2 |
-| 2 | Admission, Academics and Fee collection each open on their own dashboard. The old Dashboard address leads to where the login lands |
+| 1 | After sign-in: the page "Portals" with a tile for each portal. Inside a portal: only its links, "All portals" on top. Someone with one portal opens straight in it. Admission, Academics and Fee collection each open at an address of their own, which still shows today's shared Dashboard. The old Dashboard address leads to where the login lands |
+| 2 | Admission, Academics and Fee collection each show their own dashboard: only what that portal is about |
 
 The two are merged one right after the other; the owner is told the menu is finished after PR 2, not after PR 1.
 
@@ -73,7 +73,8 @@ Transportation and My class have no tile until their stage builds them (N1, "Unt
 6. **"Needs action" on N3.** N3 draws the waiting refund requests as a "Needs action" list; today they are the figure
    "Refund requests waiting" with its link. N3 also says the page is today's page, and N5 that each figure moves as it is.
    So the figure moves to Fee collection's dashboard unchanged, and no new list is built.
-7. **Between PR 1 and PR 2** the Dashboard link of Admission, Academics and Fee collection opens today's shared Dashboard.
+7. **Between PR 1 and PR 2** Admission, Academics and Fee collection each open at their own address, and all three show
+   today's shared Dashboard, with the parts of the login's roles as today. PR 2 leaves each with its own part.
 
 ## Decided here (technical, recorded)
 1. **One table, no I/O**: `lib/portals/index.ts`. Each portal has its name, its line on the tile, its icon, the rule that
@@ -91,10 +92,13 @@ Transportation and My class have no tile until their stage builds them (N1, "Unt
 5. **Which portal a page is in** is worked out from its address by `portalOf(path, portals, last)`: the portal whose link
    is the longest start of the address; of several, the one shown last, else the first in tile order. The sidebar is a
    client component that stays mounted, so "last" is its own state. Shortcut: a reload forgets it; upgrade to a cookie
-   only if the owner minds.
+   only if the owner minds. **A tile never relies on "last"**: the menu page is outside the frame, so a tile opens a
+   sidebar that has shown nothing yet. So the first link of every portal is an address no other portal lists, from PR 1
+   on, and a test holds that (Codex on PR 301).
 6. **The dashboards' addresses**: `/dashboard/admission`, `/dashboard/academics`, `/dashboard/fees`. Admission and Academics
    have no address of their own to open on, and `/fee-collection` is the fee accounts list. `/dashboard` itself answers
-   with a redirect to `/portals`.
+   with a redirect to `/portals`. **All of this is in PR 1**, where each of the three shows today's shared Dashboard; PR 2
+   changes only what each shows.
 7. **Who may open which dashboard** is today's rule, split: Admission's needs `application.review`, Academics'
    `enrolment.allocate`, Fee collection's `fee.read`. `dashboardData` gets the part to work out, so a page runs only its
    own queries.
@@ -122,7 +126,8 @@ No migration. **Test data:** none. **Existing screens:** the sidebar of every st
   "Classes", the two "From HR" lines. Files: `lib/portals/index.ts` (new). Test: `lib/portals/__tests__/portals.test.ts`
   (new): the two tables above, row for row, for each of the seven roles and the three two-role cases of N2; a super admin
   off the staff list has no My page tile; for every role the addresses in its menus are exactly those today's sidebar
-  gives it, so nothing is lost and nothing is added; the old names "Finance", "Admissions", "Accounts dashboard" and
+  gives it, so nothing is lost and nothing is added; the first link of each portal is listed by no other portal, so a
+  tile always opens in its own portal; the old names "Finance", "Admissions", "Accounts dashboard" and
   "HR dashboard" are in no menu.
 - [ ] **1.2 Every staff page belongs to a portal** (N3: "every page of the portal, and its address"). Test: the same file
   walks `app/(staff)/**/page.tsx` and finds a portal for each address for a super admin, a form's pages under Submissions
@@ -145,48 +150,56 @@ No migration. **Test data:** none. **Existing screens:** the sidebar of every st
 - [ ] **1.6 Where a login lands** (N0, N8 question 4). Sign-in, a new password and the site's root go to `/portals`.
   Files: `lib/actions/auth.ts`, `app/page.tsx`. Test: `tests/e2e/login.spec.ts`, each seeded role lands where the first
   table says; `tests/e2e/passwords.spec.ts`, after a new password too.
-- [ ] **1.7 On a phone** (N6). The tiles two to a row at 375 px; inside a portal the Menu button, "All portals" its first
+- [ ] **1.7 The dashboards' addresses** (N5; decisions 5 and 6). `/dashboard/admission`, `/dashboard/academics` and
+  `/dashboard/fees`, each opened by its portal's own right (decision 7) and each showing today's shared Dashboard, moved
+  into one component and not rewritten. `/dashboard` goes to `/portals`. The three Dashboard links of the table, each
+  action that refreshes the dashboard after a save, and each bell or "needs action" line that opens it, use the right
+  one of the three. Files: `app/(staff)/dashboard/page.tsx`, `app/(staff)/dashboard/admission/page.tsx`,
+  `academics/page.tsx` and `fees/page.tsx` (new), `components/dashboard/Dashboard.tsx` (new, today's page),
+  `lib/actions/applications.ts`, `lib/actions/review.ts`, `lib/actions/divisions.ts`, `lib/actions/students.ts`,
+  `lib/hr/needs.ts`, `lib/db/books/dashboard.ts`, `lib/validators/books.ts`. Test: `lib/__tests__/guards.test.ts`, no
+  code links to the bare `/dashboard` but the redirect; `portals.spec.ts`: an officer who presses Fee collection is in
+  Fee collection's sidebar, and a super admin who presses Academics in Academics', each on its Dashboard link; a saved
+  `/dashboard` link lands on Portals for an officer and in Academics for the coordinator; a login without the right is
+  refused at each of the three; an approval is seen on Admission's dashboard at once. `tests/e2e/dashboard.spec.ts`,
+  `admission.spec.ts`, `collect.spec.ts`, `divisions.spec.ts`, `accountant.spec.ts` and `money-back.spec.ts` use the new
+  addresses.
+- [ ] **1.8 On a phone** (N6). The tiles two to a row at 375 px; inside a portal the Menu button, "All portals" its first
   line; a login with one portal has no such line. Files: the same. Test: `portals.spec.ts` at 375 px, no sideways scroll.
-- [ ] **1.8 The tests and the pictures that walk through the sidebar**. They open the portal first, and use the new
+- [ ] **1.9 The tests and the pictures that walk through the sidebar**. They open the portal first, and use the new
   names. Files: `tests/e2e/helpers.ts` (`signIn` waits for the menu page, a portal or My page; a helper that opens a
   portal), `tests/e2e/login.spec.ts`, `accountant.spec.ts`, `accounts.spec.ts`, `hr.spec.ts`, `roles-settings.spec.ts`,
   `money-back.spec.ts`, `review.spec.ts`, `fee-collection.spec.ts`, `filters.spec.ts`,
   `docs/ui-audit/tools/shots.mjs` (it reads the menu of each page), `docs/ui-audit/tools/hr.ts`,
   `docs/ui-audit/tools/books.ts`. Test: the whole browser suite green in CI; a captures run (`shots/portal-menu`) with the
   menu page of each role and one page of each portal, at 1440 and 375.
-- [ ] **1.9 The documents**. `docs/design-system.md`: the sidebar paragraph and point 3 of the "New portal checklist" say it
+- [ ] **1.10 The documents**. `docs/design-system.md`: the sidebar paragraph and point 3 of the "New portal checklist" say it
   is built, and the tiles' icons join the icon list. CLAUDE.md's map (`lib/portals`, `app/(menu)/portals`),
   `docs/architecture.md`, a dated note on ADR-052 with the decisions above. One line of stage 2's plan on
   `claude/stage-2-plan`: PR 2 adds the Teachers group to Academics in `lib/portals`, as T1 and N4 draw it, and wherever
   that plan names `app/(staff)/layout.tsx` for a link or a number it means the table; My page is already under Me.
 
 ### PR 2 · The dashboards (`claude/portal-menu-dashboards`)
-No migration. **Test data:** none. **Existing screens:** the Dashboard.
+No migration. **Test data:** none. **Existing screens:** the three dashboard addresses of PR 1, which until now all show
+the shared Dashboard.
 
 - [ ] **2.1 The figures by part** (N5: "nothing is counted in a new way"). `dashboardData(user, f, part)` works out the
   admissions part, the academics part or the fees part. Files: `lib/db/dashboard.ts`. Test: `tests/int/dashboard.test.ts`:
   each part's figures equal today's for the same data, per institution; a part the login may not see gives nothing.
 - [ ] **2.2 Admission's dashboard** (N5). The four admission figures of the year, "Awaiting approval", "This intake", the
   chart "Admissions this year". The breadcrumb "Admission", the title "Dashboard". Files:
-  `app/(staff)/dashboard/admission/page.tsx` (new), `components/dashboard/` (the parts moved out of today's page, not
-  rewritten). Test: `tests/e2e/dashboard.spec.ts`.
+  `app/(staff)/dashboard/admission/page.tsx`, `components/dashboard/` (the shared component of task 1.7 taken apart into
+  its parts, not rewritten). Test: `tests/e2e/dashboard.spec.ts`, the officer sees no fee figure here.
 - [ ] **2.3 Academics' dashboard** (N5). The figure "Awaiting division" and the chart "Students by grade". Stage 2 adds
-  its parts (T1). Files: `app/(staff)/dashboard/academics/page.tsx` (new). Test: `dashboard.spec.ts`, the coordinator at
+  its parts (T1). Files: `app/(staff)/dashboard/academics/page.tsx`. Test: `dashboard.spec.ts`, the coordinator at
   1440 and 375.
 - [ ] **2.4 Fee collection's dashboard** (N3, N5). Today's fees part as it is: Pending now, Today's collection, Collected this
   year, Not yet due, Refund requests waiting (gap 6), Students owing most, and the charts about money: Money received by
   month, Pending by grade, Payments by method. The breadcrumb "Fee collection", the title "Dashboard". Files:
-  `app/(staff)/dashboard/fees/page.tsx` (new). Test: `dashboard.spec.ts`, the accountant and the officer; the dark tile
+  `app/(staff)/dashboard/fees/page.tsx`. Test: `dashboard.spec.ts`, the accountant and the officer; the dark tile
   is still the only one on the page.
-- [ ] **2.5 The old address, and everything that points at it** (N5). `/dashboard` goes to `/portals`. The three
-  Dashboard links of the table, each action that refreshes the dashboard after a save, and each bell or "needs action"
-  line that opens it, use the right one of the three. Files: `app/(staff)/dashboard/page.tsx`, `lib/portals/index.ts`,
-  `lib/actions/applications.ts`, `lib/actions/review.ts`, `lib/actions/divisions.ts`, `lib/actions/students.ts`,
-  `lib/hr/needs.ts`, `lib/db/books/dashboard.ts`, `lib/validators/books.ts`. Test: `lib/__tests__/guards.test.ts`, no
-  code links to the bare `/dashboard` but the redirect; `dashboard.spec.ts`, a saved `/dashboard` link lands on Portals
-  for an officer and in Academics for the coordinator; an approval is seen on Admission's dashboard at once.
-- [ ] **2.6 The tests, the pictures and the documents**. `tests/e2e/admission.spec.ts`, `collect.spec.ts`,
-  `divisions.spec.ts`, `accountant.spec.ts`, `money-back.spec.ts`, `docs/ui-audit/tools/shots.mjs`; `docs/design-system.md`
+- [ ] **2.5 The tests, the pictures and the documents**. `tests/e2e/dashboard.spec.ts`, `docs/ui-audit/tools/shots.mjs`;
+  `docs/design-system.md`
   (the dashboard paragraph: three dashboards), CLAUDE.md's map, `docs/requirements.md` where it describes screen 2.
   Test: the browser suite green; a captures run with the three dashboards for each role that has them.
 

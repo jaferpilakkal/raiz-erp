@@ -2,7 +2,7 @@
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import { monthEnd, nextMonth } from "./dates";
 import type { Owed } from "./owed";
-import type { Sum } from "./reports";
+import { includingVat, type Sum } from "./reports";
 import type { AccountKey } from "./rules";
 import { daysTo, isLate, oldest, WAITING_KEYS, type Waiting } from "./waiting";
 
@@ -113,18 +113,25 @@ export const lateFirst = <A extends Pick<Action, "role">>(list: A[]) => [
 ];
 
 export type Result = { income: number; expenses: number; left: number };
+/** The figures switched to Without VAT, each on its own; the others have the VAT in them. */
+export type WithoutVat = Partial<Record<keyof Result, boolean>>;
 /** Income, expenses and what is left of them; the sums are those of the days asked about. */
-export function resultOf(sums: Sum[]): Result {
-  const income = 0 - sum(sums.filter((s) => s.type === "income"));
-  const expenses = sum(sums.filter((s) => s.type === "expense"));
-  return { income, expenses, left: income - expenses };
+export function resultOf(sums: Sum[], without: WithoutVat = {}): Result {
+  const read = (of: Sum[]): Result => {
+    const income = 0 - sum(of.filter((s) => s.type === "income"));
+    const expenses = sum(of.filter((s) => s.type === "expense"));
+    return { income, expenses, left: income - expenses };
+  };
+  const [plain, vatIn] = [read(sums), read(includingVat(sums))];
+  const one = (k: keyof Result) => (without[k] ? plain : vatIn)[k];
+  return { income: one("income"), expenses: one("expenses"), left: one("left") };
 }
 
 /** The same for each month from one day to another: "Sep", and "Oct so far" while it runs. */
-export function resultByMonth(sums: Sum[], from: string, to: string) {
+export function resultByMonth(sums: Sum[], from: string, to: string, without?: WithoutVat) {
   const months: (Result & { month: string; soFar: boolean })[] = [];
   for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = nextMonth(month))
-    months.push({ month, soFar: to < monthEnd(month), ...resultOf(sums.filter((s) => s.month === month)) });
+    months.push({ month, soFar: to < monthEnd(month), ...resultOf(sums.filter((s) => s.month === month), without) }); // prettier-ignore
   return months;
 }
 

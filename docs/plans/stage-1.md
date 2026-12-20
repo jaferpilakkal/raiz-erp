@@ -429,15 +429,15 @@ Migration `s1_add_menu` (the kind "money back from a supplier", a category's nam
 ### PR 13 · Income and expenses with VAT (`claude/s1-vat-figures`)
 No migration. **Test data:** nothing changes; the figures are read differently.
 
-- [ ] **13.1 The VAT tick works both ways** (E1). Before VAT or the total with VAT; the server checks the same sum. Files:
+- [x] **13.1 The VAT tick works both ways** (E1). Before VAT or the total with VAT; the server checks the same sum. Files:
   `components/books/EntryForm.tsx`, `lib/books/rules.ts`, `lib/validators/books.ts`. Test: `lib/books/__tests__/rules.test.ts`,
   1,050.00 ↔ 1,000.00 + 50.00 and totals that do not divide; `tests/e2e/accounts.spec.ts`.
-- [ ] **13.2 Figures including VAT, with the switches** (E2, E3). Dashboard: Income, Expenses and Left each on its own; the profit and loss has
+- [x] **13.2 Figures including VAT, with the switches** (E2, E3). Dashboard: Income, Expenses and Left each on its own; the profit and loss has
   one switch and its VAT rows. The trial balance, the balance sheet and the year-end profit stay without VAT, and VAT owed and to
   reclaim as they are. Files: `lib/books/reports.ts`, `lib/books/dashboard.ts`, `lib/db/books/reports.ts`,
   `lib/db/books/dashboard.ts`, `app/(staff)/accounts/page.tsx`, `app/(staff)/accounts/reports/page.tsx`. Test:
   `lib/books/__tests__/reports.test.ts`, the drawing's A1 and A9 figures both ways; `tests/int/books-reports.test.ts`.
-- [ ] **13.3 VAT on the expense: All, With VAT, No VAT** (E4). On Entries and the profit and loss, and in their files. Files:
+- [x] **13.3 VAT on the expense: All, With VAT, No VAT** (E4). On Entries and the profit and loss, and in their files. Files:
   `lib/db/books/entries.ts`, `lib/db/books/reports.ts`, `app/(staff)/accounts/entries/page.tsx`,
   `app/api/books/[list]/export/route.ts`. Test: `tests/int/books-entries.test.ts`, `tests/int/books-reports.test.ts`.
 

@@ -120,6 +120,14 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await page.getByLabel("Amount before VAT (AED)").fill("1,000.00");
   await page.getByLabel("VAT applicable, 5%").check();
   await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("50.00");
+  // or the total first: the amount before VAT follows it, and the other way round
+  const [before, total] = [page.getByLabel("Amount before VAT (AED)"), page.getByLabel("Total, with VAT (AED)")];
+  await expect(total).toHaveValue("1,050.00");
+  await total.fill("100");
+  await expect(before).toHaveValue("95.24");
+  await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("4.76");
+  await before.fill("1,000.00");
+  await expect(total).toHaveValue("1,050.00");
   await page.getByLabel("Deduction (AED)").fill("50");
   await page.getByLabel("Extra charges (AED)").fill("10");
   await expect(sides.getByRole("listitem")).toHaveText([
@@ -451,6 +459,14 @@ test("the dashboard says what waits and leads there", async ({ page }) => {
   await expect(page.getByTestId("on-its-way").getByRole("row")).toHaveCount(4); // the heading and the three kinds
   for (const id of ["result-today", "result-month", "result-year"])
     await expect(page.getByTestId(id)).toContainText("Income");
+  // each figure switches on its own between Including VAT and Without VAT
+  const year = page.getByTestId("result-year");
+  const left = await year.locator("[data-value]").innerText();
+  const income = await year.locator("dd").first().innerText();
+  await page.getByRole("group", { name: "VAT in the figures" }).getByLabel("Income").selectOption("Without VAT");
+  await expect(page).toHaveURL(/income=without/);
+  await expect(year.locator("dd").first()).not.toHaveText(income);
+  await expect(year.locator("[data-value]")).toHaveText(left);
   await expect(page.getByTestId("owed-to")).toContainText("Deposits paid");
   await page.getByRole("link", { name: "Owed by the school, all" }).click();
   await expect(page.getByRole("heading", { name: "Owed & advances", level: 1 })).toBeVisible();
@@ -467,6 +483,12 @@ test("the reports read the same books, and all institutions together is the supe
   await expect(page.getByRole("heading", { name: "Reports", level: 1 })).toBeVisible();
   const report = page.getByTestId("report");
   await expect(report.getByRole("row", { name: /^Profit/ })).toBeVisible();
+  await expect(report.getByRole("row", { name: /^VAT inside/ })).toHaveCount(2);
+  await page.getByLabel("Figures").selectOption("Without VAT");
+  await expect(report.getByRole("row", { name: /^VAT inside/ })).toHaveCount(0);
+  await page.getByLabel("VAT on the expense").selectOption("With VAT");
+  await expect(report.getByRole("row", { name: /^Expenses/ })).toBeVisible();
+  await expect(report.getByRole("row", { name: /^Profit/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Trial balance" }).click();
   await expect(page.getByRole("heading", { name: "Trial balance" })).toBeVisible();
   const [debit, credit] = await report.getByRole("row", { name: /^Total/ }).getByRole("cell").allInnerTexts().then((t) => t.slice(1)); // prettier-ignore

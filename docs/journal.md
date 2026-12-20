@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 13: income and expenses with VAT, branch `claude/s1-vat-figures` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 13 (tasks 13.1 to 13.3; lines E1 to E4).
+- **Branch**: `claude/s1-vat-figures`, from `claude/s1-add-menu`.
+- **Built**: no migration. With VAT ticked, the accountant types the amount before VAT or the total with it and the other follows; the VAT can
+  still be corrected to match the bill. Income, expenses and what is left are shown **including VAT** (the client, 18 Dec), each with its own
+  switch to Without VAT on the dashboard and one switch on the profit and loss, which tells the VAT inside income and inside expenses apart.
+  The books keep VAT owed and VAT to reclaim as before: the figures add each entry's VAT to its category, and the trial balance, the balance
+  sheet and the year's profit stay without it. **VAT on the expense** (All, With VAT, No VAT) filters Entries and the profit and loss, and their files.
+- **Decided** (technical): the VAT of an adjustment entry over several categories stands on a line of its own, "VAT on adjustment entries", since
+  the entry does not say whose it is. Filtered by the tick, the profit and loss shows expenses only, as drawn.
+- **Data**: nothing changes; the figures are read differently.
+- **Tests**: 1,050.00 ↔ 1,000.00 + 50.00 and totals that do not divide (`rules.test.ts`), the drawing's figures both ways (`reports.test.ts`,
+  `dashboard.test.ts`, `books-reports.test.ts`), the tick and its reversal (`books-entries.test.ts`), the form from the total (`accounts.spec.ts`).
+
 ### Stage 1, PR 12: the Add menu, branch `claude/s1-add-menu` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 12 (tasks 12.1 to 12.7; lines D1 to D8; DR-18, 33, 64, 80; gaps 9 and 10).
 - **Branch**: `claude/s1-add-menu`, from `claude/s1-logins`.

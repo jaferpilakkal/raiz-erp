@@ -27,8 +27,16 @@ export type Sum = {
   sort: number;
   month: string;
   fils: number;
+  /** The VAT its entries put in VAT owed and VAT to reclaim: on income and expenses only (`resultSums`). */
+  vat?: number;
 };
-export type ReportRow = { label: string; fils: (number | null)[]; total?: boolean };
+/** The same sums with the VAT in them: money received and money spent, as the client reads them (18 Dec 2026). */
+export const includingVat = (sums: Sum[]): Sum[] => sums.map((s) => ({ ...s, fils: s.fils + (s.vat ?? 0) }));
+/** What "VAT on the expense" leaves: the expenses whose VAT tick was on, or off. */
+export const TICKS = { with: "With VAT", no: "No VAT" } as const;
+export type Tick = keyof typeof TICKS;
+
+export type ReportRow = { label: string; fils: (number | null)[]; total?: boolean; small?: boolean };
 export type Report = { columns: string[]; rows: ReportRow[] };
 
 // in the order the reports list them
@@ -65,9 +73,18 @@ export function monthColumns(from: string, to: string): { month: string; label: 
   return columns;
 }
 
-/** Income and expenses by category and month; the sums are those of the days asked about. */
-export function profitAndLoss(sums: Sum[], from: string, to: string): Report {
+/**
+ * Income and expenses by category and month, with the VAT inside them told apart below; the sums are those of the days
+ * asked about. `onlyExpenses`: they are some of the expenses, so there is no profit to show.
+ */
+export function profitAndLoss(
+  counted: Sum[],
+  from: string,
+  to: string,
+  { withoutVat = false, onlyExpenses = false } = {},
+): Report {
   const months = monthColumns(from, to);
+  const sums = withoutVat ? counted : includingVat(counted);
   const read = (of: Sum[], sign: 1 | -1) => {
     const each = months.map((m) => sign * total(of.filter((s) => s.month === m.month)) + 0);
     return months.length > 1 ? [...each, sign * total(of) + 0] : each;
@@ -78,13 +95,23 @@ export function profitAndLoss(sums: Sum[], from: string, to: string): Report {
       .filter((r) => r.fils.some((f) => f !== 0)),
     { label, fils: read(ofType(sums, type), sign), total: true },
   ];
+  const inside = (type: "income" | "expense", label: string, sign: 1 | -1): ReportRow[] => {
+    const vat = ofType(counted, type).map((s) => ({ ...s, fils: s.vat ?? 0 }));
+    return withoutVat ? [] : [{ label, fils: read(vat, sign), small: true }];
+  };
+  const expenses = group("expense", "Expenses", 1);
+  const insideExpenses = inside("expense", "VAT inside expenses", 1);
   return {
     columns: [...months.map((m) => m.label), ...(months.length > 1 ? ["Total"] : [])],
-    rows: [
-      ...group("income", "Income", -1),
-      ...group("expense", "Expenses", 1),
-      { label: "Profit", fils: read(ofType(sums, "income", "expense"), -1), total: true },
-    ],
+    rows: onlyExpenses
+      ? [...expenses, ...insideExpenses]
+      : [
+          ...group("income", "Income", -1),
+          ...expenses,
+          { label: "Profit", fils: read(ofType(sums, "income", "expense"), -1), total: true },
+          ...inside("income", "VAT inside income", -1),
+          ...insideExpenses,
+        ],
   };
 }
 

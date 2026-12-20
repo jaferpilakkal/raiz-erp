@@ -22,6 +22,26 @@ export const EXPENSES: Record<string, [number, number]> = {
   "Cash over/short": [20, 0],
 };
 export const PROFIT = [67_237.5, 65_034, 132_271.5];
+/** The VAT inside each (v1.2, A9): the figures above are Without VAT, these added to them Including VAT. */
+export const VAT_IN: Record<string, [number, number]> = {
+  Fees: [7_000, 3_810],
+  Others: [60, 40],
+  "Student Transportation": [110, 0],
+  "Office Items": [43, 21],
+  "Utilities - Water & Electricity": [62, 0],
+  Refund: [50, 25],
+  Refreshments: [6, 4],
+  "Car Fuel": [0, 9],
+  "Utilities - Printer": [0, 50],
+};
+/** Including VAT: the totals, then the two rows below the profit. */
+export const WITH_VAT: Record<string, [number, number, number]> = {
+  Income: [148_260, 80_850, 229_110],
+  Expenses: [74_233.5, 12_075, 86_308.5],
+  Profit: [74_026.5, 68_775, 142_801.5],
+  "VAT inside income": [7_060, 3_850, 10_910],
+  "VAT inside expenses": [271, 109, 380],
+};
 
 /** The trial balance on 14 October 2027 without the income and expenses: more than zero is a debit. */
 export const BALANCES: Record<string, number> = {
@@ -63,7 +83,17 @@ export const SHEET: [string, (number | null)[]][] = [
   ["What it owes and its own money", [251_622.5, 72_050, -1_050, 322_622.5]],
 ];
 
-/** The dashboard (A1) on 14 October 2027: income, expenses, what is left. */
+/** The dashboard (A1) on 14 October 2027: income, expenses, what is left; Including VAT, as it opens. */
+export const RESULTS_WITH_VAT = {
+  today: [1_260, 1_010, 250],
+  month: [80_850, 12_075, 68_775],
+  year: [229_110, 86_308.5, 142_801.5],
+  months: [
+    ["2027-09", 148_260, 74_233.5],
+    ["2027-10", 80_850, 12_075],
+  ],
+};
+/** The same Without VAT. */
 export const RESULTS = {
   today: [1_200, 960, 240],
   month: [77_000, 11_966, 65_034],

@@ -48,6 +48,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#299](https://github.com/jaferpilakkal/raiz-erp/pull/299), a draft until the approval; its first commit `bed26a4`, CI green.
 - **Not built**: the frame, the menu page and the dashboards come after stage 1's PR 16, in a session of their own.
 
+### Stage 1, PR 13: income and expenses with VAT, branch `claude/s1-vat-figures` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 13 (tasks 13.1 to 13.3; lines E1 to E4).
+- **Branch**: `claude/s1-vat-figures`, from `claude/s1-add-menu`.
+- **Built**: no migration. With VAT ticked, the accountant types the amount before VAT or the total with it and the other follows; the VAT can
+  still be corrected to match the bill. Income, expenses and what is left are shown **including VAT** (the client, 18 Dec), each with its own
+  switch to Without VAT on the dashboard and one switch on the profit and loss, which tells the VAT inside income and inside expenses apart.
+  The books keep VAT owed and VAT to reclaim as before: the figures add each entry's VAT to its category, and the trial balance, the balance
+  sheet and the year's profit stay without it. **VAT on the expense** (All, With VAT, No VAT) filters Entries and the profit and loss, and their files.
+- **Decided** (technical): the VAT of an adjustment entry over several categories stands on a line of its own, "VAT on adjustment entries", since
+  the entry does not say whose it is. Filtered by the tick, the profit and loss shows expenses only, as drawn.
+- **Data**: nothing changes; the figures are read differently.
+- **Tests**: 1,050.00 ↔ 1,000.00 + 50.00 and totals that do not divide (`rules.test.ts`), the drawing's figures both ways (`reports.test.ts`,
+  `dashboard.test.ts`, `books-reports.test.ts`), the tick and its reversal (`books-entries.test.ts`), the form from the total (`accounts.spec.ts`).
+
 ### Stage 1, PR 12: the Add menu, branch `claude/s1-add-menu` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 12 (tasks 12.1 to 12.7; lines D1 to D8; DR-18, 33, 64, 80; gaps 9 and 10).
 - **Branch**: `claude/s1-add-menu`, from `claude/s1-logins`.
@@ -66,6 +80,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   typed before this PR lost the name on the next save of the list. Fixed: the saved name stays to be picked; a test. The live site has none.
   Second round, one (P2): two people of one name, one job and one first day read the same on the list. Fixed: their email then, else
   the end of their mobile number; a test.
+- **Merged** as `784f130` (20 Dec), Codex's third round without findings; `check`, `e2e` green on `9dc8736` (an `e2e` run before it never
+  started: a port was taken on GitHub's machine). **After merge**: `db-push` of `20261220091459_s1_add_menu` (dry 50659584719, applied
+  50659662405, up to date 50659759386), smoke test green after it. Live check at 1440: Setup lists income categories apart from expense
+  categories, with what each is for; Add and the Accounts dashboard open without an error and say that Accounts has not started here. The
+  books are not started on the site, so the new menu itself was seen only in the tests and their pictures.
 
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).

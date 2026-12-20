@@ -144,6 +144,9 @@ describe("the forms between this school's own accounts", () => {
       extraFils: 10_00,
       extraReason: "Delivery",
     });
+    // whichever amount was typed, both are sent and have to say the same
+    const { deduction: _, deductionReason: __, extra: ___, extraReason: ____, ...plain } = fields;
+    expect(await add(a, "expense", { ...plain, total: "1,050.01" })).toBe("invalid");
   });
 
   it("pay a bill: all of the first and part of the second, then never more than is left", async () => {

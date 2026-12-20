@@ -5,6 +5,7 @@ import {
   entryInput,
   parseEntryFilters,
   parseReportQuery,
+  parseWithoutVat,
   moneyAccountsInput,
   openingInput,
 } from "../books";
@@ -145,12 +146,19 @@ describe("closing a day (A4)", () => {
 describe("the days of a report (A9)", () => {
   const read = (q: Record<string, string>, goLive = "2026-06-01") => parseReportQuery(q, "2027-10-14", goLive);
   it("are this year so far unless others are asked for", () => {
-    expect(read({})).toEqual({ report: "profit-and-loss", from: "2027-04-01", to: "2027-10-14", on: "2027-10-14" });
+    const usual = { withoutVat: false, tick: undefined }; // the client's default, and every expense
+    expect(read({})).toEqual({ report: "profit-and-loss", from: "2027-04-01", to: "2027-10-14", on: "2027-10-14", ...usual }); // prettier-ignore
     expect(read({ report: "vat-summary", to: "2027-03-31" })).toMatchObject({ report: "vat-summary", from: "2026-06-01", to: "2027-03-31" }); // prettier-ignore
   });
   it("never begin before the books, end after today or run backwards; nonsense is dropped", () => {
     expect(read({ from: "2000-01-01", on: "2000-01-01" }, "2027-09-01")).toMatchObject({ from: "2027-09-01", on: "2027-09-01" }); // prettier-ignore
     expect(read({ to: "2099-01-01", on: "x", report: "x" })).toMatchObject({ to: "2027-10-14", on: "2027-10-14", report: "profit-and-loss" }); // prettier-ignore
     expect(read({ from: "2027-10-10", to: "2027-09-10" })).toMatchObject({ from: "2027-09-10", to: "2027-09-10" });
+  });
+  it("read the VAT in the figures and the tick on the expense; anything else is the default", () => {
+    expect(read({ vat: "without", tick: "no" })).toMatchObject({ withoutVat: true, tick: "no" });
+    expect(read({ vat: "x", tick: "x" })).toMatchObject({ withoutVat: false, tick: undefined });
+    expect(parseEntryFilters({ tick: "with" }, "2027-10-14").tick).toBe("with");
+    expect(parseWithoutVat({ left: "without", income: "x" })).toEqual({ income: false, expenses: false, left: true });
   });
 });

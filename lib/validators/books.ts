@@ -4,7 +4,8 @@ import { yearStart } from "@/lib/books/dates";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { AGES, type Age } from "@/lib/books/owed";
-import { REPORTS, type ReportName } from "@/lib/books/reports";
+import type { WithoutVat } from "@/lib/books/dashboard";
+import { REPORTS, TICKS, type ReportName, type Tick } from "@/lib/books/reports";
 import { billTotals } from "@/lib/books/rules";
 import { WAITING_KEYS } from "@/lib/books/waiting";
 import { partTokens } from "@/lib/validators/documents";
@@ -130,6 +131,7 @@ export const entryInput = z
     amount: amount(true),
     beforeVat: amount(true),
     vat: amount(true),
+    total: amount(true),
     deduction: amount(true),
     deductionReason: optional(160),
     extra: amount(true),
@@ -151,6 +153,9 @@ export const entryInput = z
         refuse("deductionReason", "Give the deduction its amount and its reason.");
       if (!!extra !== !!d.extraReason) refuse("extraReason", "Give the extra charges their amount and their reason.");
     }
+    // both amounts are on the form, whichever was typed: they have to say the same
+    if (bill?.beforeVat && d.total && d.total !== d.beforeVat + d.vat)
+      refuse("total", "The amount before VAT and the VAT do not come to the total.");
     if (bill?.beforeVat && billTotals(bill).cost <= 0) refuse("deduction", "The deduction takes the whole bill away.");
     const kept = <K extends Ask & keyof typeof d>(a: K) => (asks(a) ? d[a] : undefined);
     return {
@@ -317,13 +322,23 @@ export type CloseMonthInput = z.output<typeof closeMonthInput>;
 
 // a blank or unknown value (an "All" picker sends "") is dropped, never an error: the page and its export read alike
 const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
+const tick = picked(z.enum(Object.keys(TICKS) as [Tick, ...Tick[]]));
+/** What a switch between Including VAT and Without VAT sends when it is set to the second. */
+export const WITHOUT = "without";
+/** The dashboard's three switches. */
+export const parseWithoutVat = (sp: Record<string, string | string[] | undefined>): WithoutVat => ({
+  income: sp.income === WITHOUT,
+  expenses: sp.expenses === WITHOUT,
+  left: sp.left === WITHOUT,
+});
 const entryQuery = z.object({
   month: picked(z.union([z.literal("all"), month])),
   category: picked(id),
   account: picked(id),
   who: picked(z.string().trim().min(1).max(120)),
+  tick,
 });
-export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string };
+export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string; tick?: Tick };
 
 /** The query string of the bank match (A8): a bank account and a month. */
 export const parseMatchQuery = (sp: Record<string, string | string[] | undefined>) => ({
@@ -343,7 +358,14 @@ export function parseReportQuery(sp: Record<string, string | string[] | undefine
   const to = day("to", today);
   const from = day("from", yearStart(to));
   const report = picked(z.enum(Object.keys(REPORTS) as [ReportName, ...ReportName[]])).parse(sp.report);
-  return { report: report ?? "profit-and-loss", from: from > to ? to : from, to, on: day("on", today) };
+  return {
+    report: report ?? "profit-and-loss",
+    from: from > to ? to : from,
+    to,
+    on: day("on", today),
+    withoutVat: sp.vat === WITHOUT,
+    tick: tick.parse(sp.tick),
+  };
 }
 export type ReportQuery = ReturnType<typeof parseReportQuery>;
 

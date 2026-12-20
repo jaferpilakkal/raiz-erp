@@ -2,7 +2,7 @@
 import type { Side } from "@/lib/books/forms";
 import { entryLabel } from "@/lib/books/kinds";
 import { AGES, owedRows } from "@/lib/books/owed";
-import { ON_A_DAY, REPORTS, type ReportName } from "@/lib/books/reports";
+import { ON_A_DAY, REPORTS, TICKS, type ReportName } from "@/lib/books/reports";
 import { entriesList, entryFilters } from "@/lib/db/books/entries";
 import { bookOf, owedItems } from "@/lib/db/books/owed";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
@@ -28,6 +28,7 @@ type Listed = {
 type Write = { date: (d: string | null) => string; fils: (n: number) => Cell };
 type List = (of: BooksOf, q: Query, today: string, w: Write) => Promise<Listed | null>;
 
+const ticked = (tick?: keyof typeof TICKS) => tick && `VAT on the expense: ${TICKS[tick]}`;
 const period = (month: string | null) => (month ? formatMonth(month) : "All months");
 const named = (side: Side[]) =>
   side.length === 1 ? side[0].name : side.map((s) => `${s.name} ${formatFils(s.fils)}`).join("; ");
@@ -38,21 +39,26 @@ const entries: List = async (of, q, today, w) => {
   const label = (id?: string) => [...offered.categories, ...offered.accounts].find((o) => o.value === id)?.label;
   return {
     title: "Entries",
-    filters: [period(f.month), label(f.category), label(f.account), f.who],
+    filters: [period(f.month), label(f.category), label(f.account), f.who, ticked(f.tick)],
     chosen: f,
     columns: ["Date", "What", "Details", "Person or supplier", "Where it went", "Where it came from", "Amount", "Note", "Saved by", "Saved at"], // prettier-ignore
-    rows: rows.map((e) => [
-      w.date(e.date),
-      `${entryLabel(e.kind)}${e.late ? " (late)" : ""}${e.reversedOn ? " (reversed)" : ""}`,
-      e.what,
-      e.who.join(", "),
-      named(e.to),
-      named(e.from),
-      w.fils(e.fils),
-      e.note ?? "",
-      e.savedBy,
-      formatDateTime(e.savedAt),
-    ]),
+    rows: [
+      ...rows.map((e) => [
+        w.date(e.date),
+        `${entryLabel(e.kind)}${e.late ? " (late)" : ""}${e.reversedOn ? " (reversed)" : ""}`,
+        e.what,
+        e.who.join(", "),
+        named(e.to),
+        named(e.from),
+        w.fils(e.fils),
+        e.note ?? "",
+        e.savedBy,
+        formatDateTime(e.savedAt),
+      ]),
+      ...(f.tick
+        ? [["Total spent", "", "", "", "", "", w.fils(rows.reduce((sum, e) => sum + e.spent, 0)), "", "", ""]]
+        : []),
+    ],
   };
 };
 
@@ -99,11 +105,13 @@ const book: List = async (of, q, today, w) => {
 /** A report as its screen shows it; the closed days name each box beside its difference. */
 async function reportList(report: ReportName, of: Started[], q: Query, today: string, w: Write): Promise<Listed> {
   const asked = parseReportQuery(q, today, firstDay(of));
-  const { from, to, on } = asked;
+  const { from, to, on, withoutVat, tick } = asked;
   const title = REPORTS[report];
   const day = ON_A_DAY.includes(report);
-  const filters = [day ? `On ${formatDate(on)}` : `${formatDate(from)} to ${formatDate(to)}`];
-  const chosen = day ? { on } : { from, to };
+  const days = day ? `On ${formatDate(on)}` : `${formatDate(from)} to ${formatDate(to)}`;
+  const profit = report === "profit-and-loss";
+  const filters = profit ? [days, withoutVat ? "Without VAT" : "Including VAT", ticked(tick)] : [days];
+  const chosen = day ? { on } : { from, to, ...(profit && { withoutVat: withoutVat || undefined, tick }) };
   if (report === "day-close-history")
     return {
       title,

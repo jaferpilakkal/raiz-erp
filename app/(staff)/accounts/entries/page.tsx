@@ -23,6 +23,7 @@ import { reverseEntryAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { BY_RAIZ, entryLabel, mayReverse, putRight } from "@/lib/books/kinds";
+import { TICKS } from "@/lib/books/reports";
 import { today } from "@/lib/db/applications";
 import { entriesList, entryFilters, type EntryRow } from "@/lib/db/books/entries";
 import { booksScope } from "@/lib/db/books/scope";
@@ -49,7 +50,7 @@ export default async function EntriesPage({
   const [rows, offered] = await Promise.all([entriesList(db(), one.id, f, MOST), entryFilters(db(), one.id, today())]);
 
   const kept = new URLSearchParams({ institution: one.id, month });
-  for (const k of ["category", "account", "who"] as const) if (f[k]) kept.set(k, f[k]);
+  for (const k of ["category", "account", "who", "tick"] as const) if (f[k]) kept.set(k, f[k]);
   const href = (more: Record<string, string> = {}) =>
     `/accounts/entries?${new URLSearchParams([...kept, ...Object.entries(more)])}`;
   const mayUndo = (e: EntryRow) => mayReverse(e.kind) && (e.kind !== "adjustment" || may(user, "accounts.manage"));
@@ -57,7 +58,9 @@ export default async function EntriesPage({
   const reversing = rows.find((e) => e.id === q.reverse && mayUndo(e) && !e.reversedOn);
   const back = href(opened && { open: opened.id });
   const label = (id?: string) => [...offered.categories, ...offered.accounts].find((o) => o.value === id)?.label;
-  const applied = [label(f.category), label(f.account), f.who].filter((x): x is string => !!x);
+  const applied = [label(f.category), label(f.account), f.who, f.tick && `VAT on the expense: ${TICKS[f.tick]}`].filter(
+    (x): x is string => !!x,
+  );
   const clearHref = `/accounts/entries?institution=${one.id}`;
 
   const columns: Column<EntryRow>[] = [
@@ -191,6 +194,12 @@ export default async function EntriesPage({
                 f.who,
                 offered.who.map((w) => ({ value: w, label: w })),
               )}
+              {pick(
+                "tick",
+                "VAT on the expense",
+                f.tick,
+                Object.entries(TICKS).map(([value, label]) => ({ value, label })),
+              )}
             </FilterBar>
           </ReloadOnChange>
           <Table
@@ -201,6 +210,12 @@ export default async function EntriesPage({
             rows={rows}
             rowId={(e) => e.id}
             rowCurrent={(e) => e === opened}
+            totals={
+              f.tick && {
+                what: "Total spent",
+                amount: <Money value={rows.reduce((sum, e) => sum + e.spent, 0)} bare fils />,
+              }
+            }
             rowAfter={(e) =>
               e === opened && (
                 <tr className="border-b border-border" data-testid="entry-open">

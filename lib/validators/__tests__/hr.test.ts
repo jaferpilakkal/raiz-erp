@@ -127,6 +127,8 @@ describe("finding, moving and an earlier employment", () => {
   it("the find box takes a whole Emirates ID number or a name", () => {
     const found = (q: string) => findStaffInput.safeParse({ q });
     expect(found(" Khadija ").data).toEqual({ name: "Khadija" });
+    expect(found("Khadija 2").data).toEqual({ name: "Khadija 2" });
+    expect(found("خديجة").data).toEqual({ name: "خديجة" });
     expect(found("784 1996 0000000 1").data).toEqual({ emiratesId: "784-1996-0000000-1" });
     expect(said(found("784-1996"))).toMatch("the whole Emirates ID number");
     expect(found("K").success).toBe(false);

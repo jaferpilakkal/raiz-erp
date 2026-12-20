@@ -181,6 +181,9 @@ test("HR invites to a login that opens only My page; an admin gives the first ro
   await signOut(page);
 
   await signIn(page, "admin@raiz.test"); // HR work at Raiz Global is the super admin's here
+  await page.goto("/hr/staff/new?institution=11111111-1111-4111-8111-111111111111");
+  await find(page, NAME);
+  await expect(page.getByTestId("found")).toContainText("starts at Raiz Global on");
   await page.goto("/hr?institution=11111111-1111-4111-8111-111111111111");
   await page.getByRole("link", { name: new RegExp(`Complete the job and salary of ${NAME}`) }).click();
   await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeVisible();

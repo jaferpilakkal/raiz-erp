@@ -256,14 +256,20 @@ describe("one person, at one institution and then the other (H3, H4, B1)", () =>
     // the employment now, not the one of 2020, and nothing of a salary, a bank or a leave
     const found = { staffId, name: "Hamza 100% Example", emiratesId: ID, employmentId: id, institutionId: a.id };
     const says = { ...found, institutionName: (await staffRecord(id))!.institutionName, joinedOn: "2026-09-01" };
-    expect(await findPeople({ emiratesId: ID })).toEqual([{ ...says, lastDay: null }]);
-    expect(await findPeople({ name: "hamza 100%" })).toHaveLength(1);
-    expect(await findPeople({ name: "Hamza_100" })).toEqual([]); // a sign is a sign, not a wildcard
-    expect(await findPeople({ emiratesId: "784-1991-1234567-2" })).toEqual([]);
+    expect(await findPeople({ emiratesId: ID }, a.id)).toEqual([{ ...says, lastDay: null }]);
+    expect(await findPeople({ name: "hamza 100%" }, a.id)).toHaveLength(1);
+    expect(await findPeople({ name: "Hamza_100" }, a.id)).toEqual([]); // a sign is a sign, not a wildcard
+    expect(await findPeople({ emiratesId: "784-1991-1234567-2" }, a.id)).toEqual([]);
     await withActor(SUPER, "test", (tx) =>
       tx.update(staffEmployment).set({ lastDay: "2027-06-30", leavingReason: "resigned" }).where(eq(staffEmployment.id, id)),
     ); // prettier-ignore
-    expect(await findPeople({ name: "Hamza" })).toEqual([{ ...says, lastDay: "2027-06-30" }]);
+    expect(await findPeople({ name: "Hamza" }, a.id)).toEqual([{ ...says, lastDay: "2027-06-30" }]);
+    // on the way to the other institution: each HR sees its own employment, until the first is over
+    const next = await withActor(SUPER, "test", (tx) => employ(tx, staffId, b.id, { joinedOn: "2027-07-01" }));
+    expect(await findPeople({ name: "Hamza" }, a.id)).toEqual([{ ...says, lastDay: "2027-06-30" }]);
+    expect(await findPeople({ name: "Hamza" }, b.id)).toMatchObject([
+      { employmentId: next, institutionId: b.id, joinedOn: "2027-07-01", lastDay: null },
+    ]);
   });
 
   it("the person's part is the HR's that employs them now; an employment stays its own institution's", async () => {
@@ -313,10 +319,12 @@ it("a second warning with the same file, refused, leaves the first one's file wh
 });
 
 it("the list shows who works here on the day, whoever left under Inactive, and never a bare name", async () => {
-  await withActor(SUPER, "test", (tx) => insertStaff(tx, { institutionId: b.id, fullName: "Ms Example" }));
   const here = await testStaff(b.id, { fullName: "Noor Example", lastDay: TODAY, leavingReason: "resigned" });
   const left = await testStaff(b.id, { fullName: "Ibrahim Example", lastDay: "2027-10-15", leavingReason: "resigned" });
-  const ids = async (f: object) => (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id);
+  const bare = await withActor(SUPER, "test", (tx) => insertStaff(tx, { institutionId: b.id, fullName: "Ms Example" }));
+  const mine = [bare, here, left]; // others of this file work at b too
+  const ids = async (f: object) =>
+    (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id).filter((id) => mine.includes(id));
   expect(await ids({})).toEqual([here]);
   expect(await ids({ status: "inactive" })).toContain(left); // and what each of them had here before
   expect(await ids({ status: "inactive" })).not.toContain(here);

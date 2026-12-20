@@ -252,6 +252,7 @@ export const employmentsOf = (staffId: string, q: Db | Tx = db()) =>
       id: staffEmployment.id,
       institutionId: staffEmployment.institutionId,
       institutionName: institution.name,
+      institutionTone: institution.tone,
       joinedOn: sql<string>`${staffEmployment.joinedOn}`,
       lastDay: staffEmployment.lastDay,
       reason: staffEmployment.leavingReason,
@@ -267,12 +268,17 @@ export type Employment = Awaited<ReturnType<typeof employmentsOf>>[number];
 /** The most the find box answers with. */
 export const FOUND = 10;
 /** Somebody either institution employs or employed, by Emirates ID or name, with their latest employment (H4). */
-export async function findPeople({ emiratesId, name }: FindStaffInput) {
+export async function findPeople({ emiratesId, name }: FindStaffInput, here: string) {
   const latest = db()
     .selectDistinctOn([staffEmployment.staffId], getTableColumns(staffEmployment))
     .from(staffEmployment)
     .where(isNotNull(staffEmployment.joinedOn))
-    .orderBy(staffEmployment.staffId, desc(staffEmployment.joinedOn))
+    // somebody on the way to the other institution has two: each HR sees its own, until it is over
+    .orderBy(
+      staffEmployment.staffId,
+      desc(sql`${staffEmployment.institutionId} = ${here} and ${employedOn(today())}`),
+      desc(staffEmployment.joinedOn),
+    )
     .as("latest");
   return db()
     .select({

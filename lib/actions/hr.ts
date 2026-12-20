@@ -111,7 +111,7 @@ export async function findStaffAction(
   if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
   const user = await requireUser();
   if (!isId(institutionId) || !authorize(user, "hr.manage", { institutionId }).ok) return NOT_FOUND;
-  const found = await findPeople(parsed.data);
+  const found = await findPeople(parsed.data, institutionId);
   return { ok: true, found, byName: !parsed.data.emiratesId, more: found.length === FOUND };
 }
 

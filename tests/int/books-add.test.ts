@@ -309,9 +309,17 @@ describe("no money moving now", () => {
     const jobTitleId = await listItem(a.id, "job_title", "Class teacher");
     const one = await personOfStaff(await testStaff(a.id, { fullName: "Huda Example" }));
     const two = await personOfStaff(await testStaff(a.id, { fullName: "Huda Example", jobTitleId }));
+    // the same job and first day as the first one (Codex on #298)
+    const email = "huda.third@example.com";
+    const three = await personOfStaff(await testStaff(a.id, { fullName: "Huda Example", email }));
     const offered = (await formChoices(db(), a.id)).people.filter((p) => p.name === "Huda Example");
-    expect(offered.map((p) => p.value).sort()).toEqual([one, two].sort());
-    expect(new Set(offered.map((p) => p.label)).size).toBe(2); // told apart on the list
+    expect(offered.map((p) => p.value).sort()).toEqual([one, two, three].sort());
+    expect(new Set(offered.map((p) => p.label)).size).toBe(3); // told apart on the list
+    // the email only for those two: the job says enough of the other
+    const label = (person: string) => offered.find((p) => p.value === person)!.label;
+    expect(label(three)).toContain(email);
+    expect(label(one)).toContain("mobile ending 0002");
+    expect(label(two)).not.toMatch(/@|mobile/);
     for (const [person, amount] of [
       [one, "10"],
       [two, "20"],

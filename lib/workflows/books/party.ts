@@ -1,5 +1,5 @@
 // Who a bill, a debt or a deposit is with. One list per institution, so a name is typed once and found again.
-import { and, desc, eq, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
 import { bookParty } from "@/lib/db/schema";
 import { pickable } from "@/lib/db/books/people";
@@ -68,7 +68,7 @@ export async function partyOfOther(tx: Tx, institutionId: string, otherId: strin
 
 /**
  * The party of somebody picked on the opening list (DR-64), by the value they are picked by: one the books know already,
- * also after they left, else somebody offered now. Null for anybody else.
+ * also after they left or by a name typed before people were picked, else somebody offered now. Null for anybody else.
  */
 export async function partyPicked(tx: Tx, institutionId: string, person: string): Promise<string | null> {
   const [known] = await tx
@@ -77,7 +77,10 @@ export async function partyPicked(tx: Tx, institutionId: string, person: string)
     .where(
       and(
         eq(bookParty.institutionId, institutionId),
-        or(eq(bookParty.staffId, person), and(eq(bookParty.id, person), eq(bookParty.kind, "director"))),
+        or(
+          eq(bookParty.staffId, person),
+          and(eq(bookParty.id, person), inArray(bookParty.kind, ["director", "outside"])),
+        ),
       ),
     )
     .orderBy(desc(bookParty.isActive));

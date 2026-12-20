@@ -31,6 +31,8 @@ export type AccountKey = (typeof ACCOUNT_KEYS)[number];
 
 /** An open item an entry starts: a bill, a debt, a deposit, a payment on its way. Its side is its line's sign. */
 export type NewItem = {
+  /** Its id, where whoever posts it keeps it: an advance on the opening list. */
+  id?: string;
   key: AccountKey;
   what: string;
   partyId?: string;
@@ -50,7 +52,7 @@ export type Bill = { beforeVat: number; vat: number; deduction: number; extra: n
 
 export const entry = (...lines: [Place, number][]): Line[] =>
   lines.filter(([, fils]) => fils !== 0).map(([at, fils]) => ({ at, fils }));
-const total = (open: { fils: number }[]) => open.reduce((sum, o) => sum + o.fils, 0);
+export const total = (open: { fils: number }[]) => open.reduce((sum, o) => sum + o.fils, 0);
 
 /** The client's sheet: net = before VAT + VAT − deduction + extra, what leaves the account; the category counts it less the VAT. */
 export function billTotals({ beforeVat, vat, deduction, extra }: Bill) {

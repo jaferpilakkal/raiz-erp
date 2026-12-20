@@ -144,7 +144,8 @@ export async function fictionalMonth(admin: AuthUser, school: string, other: str
   const toPay = async () => (await owedItems(db(), school, "owed_by")).find((i) => i.what.includes("alaries"))!.item;
   const payout = async (what: string, date: string, fils: number) => {
     const item = await toPay();
-    const pays = { institutionId: school, createdBy: actor, item, what, date, from: [{ account: bank, fils }] };
+    const [owed, from] = [[{ at: { item }, fils }], [{ at: { account: bank }, fils }]];
+    const pays = { institutionId: school, createdBy: actor, owed, what, date, from };
     await withActor(actor, "books", (tx) => paySalaries(tx, pays));
   };
   const bill =
@@ -172,7 +173,7 @@ export async function fictionalMonth(admin: AuthUser, school: string, other: str
     actor,
     "books",
     (tx) =>
-    payOutAdvance(tx, { institutionId: school, createdBy: actor, partyId: ahmed, fils: 1_000_00, from: cash, date: sep(10) }), // prettier-ignore
+    payOutAdvance(tx, { institutionId: school, createdBy: actor, partyId: ahmed, fils: 1_000_00, from: { account: cash }, date: sep(10) }), // prettier-ignore
   ))!;
   const bus = (await formChoices(db(), school)).open.find((o) => o.key === "bills")!;
   await add("pay_bill", sep(15), { party: bus.partyId!, amount: "3,150.00", money: bank, item: { [bus.item]: "on" } });

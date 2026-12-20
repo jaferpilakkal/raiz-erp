@@ -277,7 +277,7 @@ describe("no money moving now", () => {
       SUPER,
       "test",
       (tx) =>
-      payOutAdvance(tx, { institutionId: a.id, createdBy: SUPER, partyId: khalid.value, fils: 900_00, from: bank, date: TODAY }), // prettier-ignore
+      payOutAdvance(tx, { institutionId: a.id, createdBy: SUPER, partyId: khalid.value, fils: 900_00, from: { account: bank }, date: TODAY }), // prettier-ignore
     );
     const paper = { category: printer, what: "Printer paper", money: khalid.value };
     expect(await add(a, "expense", { ...paper, beforeVat: "300", vat: "15" })).toBe("ok");

@@ -10,14 +10,16 @@ import { enteredByOther } from "./entries";
 import { banksOf, firstOpenMonth } from "./month";
 import { moneyAccounts, owedItems } from "./owed";
 import { resultSums, sumsOf } from "./reports";
-import { firstDay, type Started } from "./scope";
+import type { Started } from "./scope";
 import { onItsWay } from "./waiting";
 
 /** One institution's, or several together; each has started by `today`. `without`: which figures leave the VAT out. */
 export async function accountsDashboard(q: Db | Tx, of: Started[], today: string, without?: WithoutVat) {
-  const since = [yearStart(today), firstDay(of)].sort()[1];
+  // each institution's own year so far, from its own first day at the earliest
+  const own = of.map((i) => ({ i, from: [yearStart(today, i.yearMonth), i.goLive].sort()[1] }));
+  const since = own.map((o) => o.from).sort()[0];
   const [year, day, vat, each] = await Promise.all([
-    resultSums(q, of, { from: since, to: today }),
+    Promise.all(own.map(({ i, from }) => resultSums(q, [i], { from, to: today }))).then((sums) => sums.flat()),
     resultSums(q, of, { from: today, to: today }),
     sumsOf(q, of, { to: today, only: sql`a.key in ('vat_owed', 'vat_reclaim')` }),
     Promise.all(

@@ -4,9 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { nextDay } from "@/lib/books/dates";
 import { ACCOUNT_KEYS, settle, type Line } from "@/lib/books/rules";
 import { entriesList } from "@/lib/db/books/entries";
+import { reportOf } from "@/lib/db/books/reports";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookItem } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { parseReportQuery } from "@/lib/validators/books";
 import { cancelInput, refundInput } from "@/lib/validators/collection";
 import { chooseAccount } from "@/lib/workflows/books/day";
 import { postEntry } from "@/lib/workflows/books/post";
@@ -164,11 +166,23 @@ describe("Fee collection posts as it happens (plan M17, decisions 4 and 5)", () 
     expect(await entries(b.id)).toHaveLength(2);
   });
 
-  it("money received before the books started stays out, its later cancel too", async () => {
+  it("money received before the books started stays out; its later cancel counts on its day (DR-66)", async () => {
+    const back = { kind: "fee_cancel", day: TODAY, late: false, lines: { cash: -1050, fees: 1000, vat_owed: 50 } };
     const b = await school("OLD");
     const r = await paid(await pupil(b.id), 1050, ago(31));
-    expect(await cancel(r.paymentId)).toMatchObject({ ok: true });
     expect(await entries(b.id)).toEqual([]);
+    expect(await cancel(r.paymentId)).toMatchObject({ ok: true });
+    expect(await entries(b.id)).toEqual([back]);
+    const of = [{ id: b.id, name: "Example" }];
+    const on = parseReportQuery({ from: TODAY }, TODAY, [{ goLive: GO_LIVE, yearMonth: 4 }]);
+    const [owed] = (await reportOf(db(), "vat-summary", of, on)).rows;
+    expect(owed!.fils).toEqual([-50_00]); // the credit note's VAT, off this month's
+    // the same when the books start after the cancel
+    const late = await school("OLDER", null);
+    const old = await paid(await pupil(late.id), 1050, ago(31));
+    expect(await cancel(old.paymentId)).toMatchObject({ ok: true });
+    expect(await start(late.id)).toBe(true);
+    expect(await entries(late.id)).toEqual([back]);
   });
 
   it("a cancel after the payout opens a minus item for the next one", async () => {

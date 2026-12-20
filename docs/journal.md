@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 15: the books' year, and money around their start, branch `claude/s1-books-start` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 15 (tasks 15.1 to 15.8; line A11; DR-13, 14, 15, 34, 65, 66, 75, 81; gap 11).
+- **Branch**: `claude/s1-books-start`, from `claude/s1-vat-settlement`.
+- **Built**: migration `s1_books_year`. Setup has **Financial year starts**, 1 April unless the super admin says another month; the dashboard, the reports
+  and "Profit kept from earlier years" follow each institution's own. **The books are the same whenever they are started**: the start
+  now takes in HR's money since the go-live date too (advances, finalized months, salaries paid, a last salary below zero), and a receipt from
+  before it that was cancelled after it. The **opening list takes HR's advances** by itself, tied to them, so one paid back in cash is not taken from the
+  salary again. A month finalized before the start and paid after it comes off the opening Salaries to pay; one HR never had is paid
+  with Pay a bill. The sheet's import and the books' start refuse each other's dates, naming the rows. A month closes from the day after its last one.
+- **Decided** (technical): HR's money, the books' start and their opening list are saved one at a time, so none misses what another is
+  writing. Salaries brought in at the start left by the cash when paid by hand, else by the bank account while there is one, else they wait in To
+  check, as fees do. What the opening list lacks of a month that is paid comes off Opening balances, as if it had been typed: refusing it would
+  leave that month unpaid for ever once a day is closed.
+- **Data**: each started set of books gets 1 April.
+- **Tests**: two institutions with different years (`reports.test.ts`, `books-reports.test.ts`, `books-setup.test.ts`); three months at two schools, one started first and
+  one last, with equal books (`books-setup.test.ts`); December paid on 5 January against the bank statement, an advance repaid in cash, a
+  list saved ahead of its day (`books-people.test.ts`); the old receipt's credit note in the VAT summary (`books-fees.test.ts`); the import and the start
+  (`import-payments.test.ts`); the last day of a month and the day after it (`books-month.test.ts`); the pure rules (`opening.test.ts`, `forms.test.ts`).
+
 ### Stage 1, PR 14: paying VAT and getting it back, branch `claude/s1-vat-settlement` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 14 (tasks 14.1 to 14.4; lines D5, E5 to E7, and E2, E3 where the payment shows).
 - **Branch**: `claude/s1-vat-settlement`, from `claude/s1-vat-figures`.

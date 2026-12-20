@@ -11,6 +11,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lte,
   min,
@@ -20,6 +21,7 @@ import {
   sum,
 } from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
+import type { PaidAdvance } from "@/lib/books/opening";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
@@ -50,6 +52,10 @@ const ym = (c: typeof salaryRun.month | typeof staffSalary.fromMonth | typeof sa
 /** Integer fils added up in the database. */
 const fils = (c: typeof bookLine.amountFils | typeof salaryAdvancePart.fils) => sum(c).mapWith(Number);
 
+/** Accounts has started: a run's money leaves its accounts, also when the run was finalized before that (DR-13). */
+const inBooks = (today: string) => sql<boolean>`exists (select 1 from books b
+  where b.institution_id = ${salaryRun.institutionId} and b.go_live <= ${today})`;
+
 /** Who is in a month's salaries: employed to its end. A leaver's last salary is on its own. */
 const inMonthTo = (institutionId: string, end: string) =>
   and(
@@ -72,8 +78,7 @@ export async function salaryMonths(institutionId: string, today: string, q: Db |
       finalizedAt: salaryRun.finalizedAt,
       finalizedBy: userProfile.fullName,
       paidOn: salaryPaid.paidOn,
-      /** Accounts had started: the money leaves its accounts. */
-      inBooks: sql<boolean>`${salaryRun.itemId} is not null`,
+      inBooks: inBooks(today),
     })
     .from(salaryRun)
     .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryRun.id))
@@ -101,6 +106,27 @@ export async function inClosedMonth(q: Db | Tx, institutionId: string, day: stri
       and exists (select 1 ${runs}) and not exists (select 1 ${runs} and r.month >= ${month}) as closed`);
   return r.closed;
 }
+
+/** The advances an institution has paid out, with what its salaries took back of each: the opening list takes them in. */
+export const paidAdvances = (q: Db | Tx, institutionId: string): Promise<PaidAdvance[]> =>
+  q
+    .select({
+      id: salaryAdvance.id,
+      staffId: staffEmployment.staffId,
+      who: staffMember.fullName,
+      fils: salaryAdvance.fils,
+      paidOn: sql<string>`${salaryAdvance.paidOn}`,
+      parts: sql<
+        PaidAdvance["parts"]
+      >`(select coalesce(json_agg(json_build_object('on', r.finalized_on, 'fils', p.fils)), '[]')
+        from salary_advance_part p join salary_line l on l.id = p.line_id join salary_run r on r.id = l.run_id
+        where p.advance_id = ${salaryAdvance.id})`,
+    })
+    .from(salaryAdvance)
+    .innerJoin(staffEmployment, eq(staffEmployment.id, salaryAdvance.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .where(and(eq(salaryAdvance.institutionId, institutionId), isNotNull(salaryAdvance.paidOn)))
+    .orderBy(asc(staffMember.fullName), asc(salaryAdvance.paidOn), asc(salaryAdvance.id));
 
 /** What people still owe of their advances: the book's own figure once Accounts paid it out, else what is not taken yet. */
 export async function advancesOf(staffIds: string[], q: Db | Tx = db()) {
@@ -477,7 +503,7 @@ export async function lastSalaryOf(
       finalizedOn: salaryRun.finalizedOn,
       finalizedAt: salaryRun.finalizedAt,
       paidOn: salaryPaid.paidOn,
-      inBooks: sql<boolean>`${salaryRun.itemId} is not null`,
+      inBooks: inBooks(today),
     })
     .from(salaryLine)
     .innerJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))

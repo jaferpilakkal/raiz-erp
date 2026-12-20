@@ -349,18 +349,20 @@ describe("the day an entry counts on", () => {
     expect(countsOn("2027-10-14", "2027-10-14", "2027-10-14")).toEqual({ date: "2027-10-15", late: true });
     expect(countsOn("2027-10-31", "2027-10-31", "2027-10-31")).toEqual({ date: "2027-11-01", late: true });
   });
-  it("the financial year starts on 1 April", () => {
+  it("the financial year starts on 1 April, or in the month Setup says", () => {
     expect(["2027-09", "2027-12", "2028-02"].map((m) => [monthEnd(m), nextMonth(m)])).toEqual([
       ["2027-09-30", "2027-10"],
       ["2027-12-31", "2028-01"],
       ["2028-02-29", "2028-03"],
     ]);
     expect(daysBetween("2027-09-01", "2027-09-30")).toBe(30);
-    expect(["2027-10-14", "2028-03-31", "2028-04-01"].map(yearStart)).toEqual([
+    expect(["2027-10-14", "2028-03-31", "2028-04-01"].map((d) => yearStart(d))).toEqual([
       "2027-04-01",
       "2027-04-01",
       "2028-04-01",
     ]);
+    expect(["2027-08-31", "2027-09-01"].map((d) => yearStart(d, 9))).toEqual(["2026-09-01", "2027-09-01"]);
+    expect(yearStart("2027-10-14", 1)).toBe("2027-01-01");
     expect(nextDay("2028-02-28")).toBe("2028-02-29");
   });
 });

@@ -59,7 +59,7 @@ export function tickLine(actorId: string, input: TickInput): Promise<BooksResult
 /** The month of one account is matched: what is ticked comes to the statement's closing balance, to the fils. */
 export function finishMatch(actorId: string, input: FinishMatchInput, today: string): Promise<BooksResult> {
   const { institutionId, account, month, statement } = input;
-  if (monthEnd(month) > today)
+  if (monthEnd(month) >= today)
     return Promise.resolve(fail("not_over", `${formatMonth(month)} is not over yet: match it once it is.`));
   return run(actorId, "books", async (tx) => {
     await openBooks(tx, institutionId); // an opening list being saved again is waited for, and then refused

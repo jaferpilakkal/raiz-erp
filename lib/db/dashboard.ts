@@ -3,6 +3,7 @@
 // Whole dirhams throughout; every query takes its scope from the same helpers the lists use.
 import { and, asc, count, eq, inArray, isNull, min, sql } from "drizzle-orm";
 import { institutionsFor, institutionsForAny, may, type Action, type AuthUser } from "@/lib/authz";
+import { MONTH_NAMES } from "@/lib/format";
 import { monthsIn } from "@/lib/years";
 import {
   DASHBOARD_ACTIONS,
@@ -53,8 +54,6 @@ export async function gradeCounts(
     .orderBy(asc(institution.name), asc(grade.sequence));
 }
 
-const MONTHS = "January February March April May June July August September October November December".split(" ");
-
 /**
  * Every calendar month from the first day to the last, as "YYYY-MM" with a short name, and the two ends in words
  * ("April to March"). Over more than twelve months the names repeat, so each says its year.
@@ -67,9 +66,9 @@ function yearMonths(dates: { startDate: string; endDate: string }) {
   return {
     months: Array.from({ length: n }, (_, i) => ({
       key: `${at(i).year}-${String(at(i).month + 1).padStart(2, "0")}`,
-      label: named(i, MONTHS[at(i).month]!.slice(0, 3)),
+      label: named(i, MONTH_NAMES[at(i).month]!.slice(0, 3)),
     })),
-    span: `${named(0, MONTHS[at(0).month]!)} to ${named(n - 1, MONTHS[at(n - 1).month]!)}`,
+    span: `${named(0, MONTH_NAMES[at(0).month]!)} to ${named(n - 1, MONTH_NAMES[at(n - 1).month]!)}`,
   };
 }
 

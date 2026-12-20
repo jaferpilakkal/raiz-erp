@@ -460,28 +460,30 @@ Migration `s1_vat_settlement` (decision 9). **Test data:** each institution's ac
 
 ### PR 15 · The books' year, and money around their start (`claude/s1-books-start`)
 Migration `s1_books_year`. **Test data:** each started set of books gets 1 April, what the code uses today.
+*Built (20 Dec):* what HR posts at the start is in a file of its own, `lib/workflows/hr/books.ts`, with the pure rules in `lib/books/opening.ts`.
+What the opening list lacks of a month paid after the start comes off Opening balances, so that month can always be marked Paid.
 
-- [ ] **15.1 The financial year per institution** (A11; DR-81). Files: `lib/books/dates.ts`, `lib/books/reports.ts`,
+- [x] **15.1 The financial year per institution** (A11; DR-81). Files: `lib/books/dates.ts`, `lib/books/reports.ts`,
   `lib/db/books/dashboard.ts`, `lib/db/schema/books.ts`, `lib/workflows/books/setup.ts`, `app/(staff)/accounts/setup/page.tsx`. Test:
   `lib/books/__tests__/reports.test.ts`, two institutions with different starts; `tests/int/books-setup.test.ts`.
-- [ ] **15.2 A month finalized before the start and paid after it** (DR-13) pays off the opening Salaries to pay of that month; one HR never had is
+- [x] **15.2 A month finalized before the start and paid after it** (DR-13) pays off the opening Salaries to pay of that month; one HR never had is
   paid with Pay a bill (gap 11). Files: `lib/workflows/books/people.ts`, `lib/workflows/hr/finalize.ts`, `lib/db/books/add.ts`.
   Test: `tests/int/books-people.test.ts`, December paid on 5 January; the bank agrees.
-- [ ] **15.3 Books started late take HR's money in too** (DR-14): advances, salary months, salaries paid, last salaries below zero. Files:
+- [x] **15.3 Books started late take HR's money in too** (DR-14): advances, salary months, salaries paid, last salaries below zero. Files:
   `lib/workflows/books/start.ts`, `lib/workflows/books/people.ts`. Test: `tests/int/books-setup.test.ts`, the same books whether
   started before or after the advance.
-- [ ] **15.4 The import and the books' start** (DR-15). The import refuses a payment dated on or after the start; starting the books refuses a date
+- [x] **15.4 The import and the books' start** (DR-15). The import refuses a payment dated on or after the start; starting the books refuses a date
   with imported payments on or after it. Each names the rows. Files: `lib/workflows/collection/import.ts`,
   `lib/workflows/books/start.ts`, `docs/runbooks/go-live.md`. Test: `tests/int/import-payments.test.ts`.
-- [ ] **15.5 An advance from before the start is one debt** (DR-65). Setup's opening list takes it from HR and ties the two. Files:
+- [x] **15.5 An advance from before the start is one debt** (DR-65). Setup's opening list takes it from HR and ties the two. Files:
   `lib/workflows/books/setup.ts`, `lib/db/hr/salaries.ts`, `lib/workflows/hr/finalize.ts`. Test:
   `tests/int/books-people.test.ts`, repaid in cash, the salary takes nothing more.
-- [ ] **15.6 An old receipt cancelled after the start** (DR-66) posts the money and the VAT on the day of the cancel. An imported one posts nothing:
+- [x] **15.6 An old receipt cancelled after the start** (DR-66) posts the money and the VAT on the day of the cancel. An imported one posts nothing:
   it corrects a copying mistake. Files: `lib/workflows/books/fees.ts`, `lib/db/books/reports.ts`. Test:
   `tests/int/books-fees.test.ts`, the VAT summary has the credit note.
-- [ ] **15.7 A month closes only once it is over** (DR-34). Files: `lib/db/books/month.ts`, `lib/workflows/books/month.ts`. Test:
+- [x] **15.7 A month closes only once it is over** (DR-34). Files: `lib/db/books/month.ts`, `lib/workflows/books/month.ts`. Test:
   `tests/int/books-month.test.ts`, refused on 30 November, allowed on 1 December.
-- [ ] **15.8 The runbook, and a salary dated before the start** (DR-75). The three lines of DR-75 in the runbook; such a salary is dated on the start
+- [x] **15.8 The runbook, and a salary dated before the start** (DR-75). The three lines of DR-75 in the runbook; such a salary is dated on the start
   day. Files: `docs/runbooks/go-live.md`, `lib/workflows/books/people.ts`. Test: `tests/int/books-people.test.ts`.
 
 ### PR 16 · The last checks in the database (`claude/s1-last-guards`)

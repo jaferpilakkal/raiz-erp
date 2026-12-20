@@ -180,6 +180,19 @@ describe("what a form refuses or takes besides", () => {
     expect(formLines("pay_bill", { ...both, items: [], fils: 1_00 }, choices)).toBeNull();
   });
 
+  it("pays salaries nobody in HR has a month for as they stand, with nobody by name (DR-13)", () => {
+    const august = { item: "august", key: "salaries_to_pay" as const, partyId: null, who: null, what: "Salaries, August", dueOn: null, fils: -58_000_00 }; // prettier-ignore
+    const a = { party: "august", items: ["august"], fils: 58_000_00, money: "bank" };
+    expect(formLines("pay_bill", a, { ...choices, open: [...choices.open, august] })).toBeNull(); // HR marks it Paid
+    const c = { ...choices, open: [...choices.open, { ...august, alone: true as const }] };
+    expect(formLines("pay_bill", a, c)).toEqual([
+      { at: { item: "august" }, fils: 58_000_00 },
+      { at: { account: "bank" }, fils: -58_000_00 },
+    ]);
+    expect([whatOf("pay_bill", a, c), whoOf("pay_bill", a, c)]).toEqual(["Salaries, August", undefined]);
+    expect(formLines("repay_person", a, c)).toBeNull();
+  });
+
   it("refuses to repay a person more than the school owes them", () =>
     expect(formLines("repay_person", { party: "sara", fils: 200_01, money: "cash" }, choices)).toBeNull());
 

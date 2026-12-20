@@ -2,9 +2,10 @@
 // receipt number, with no receipt of ours. Only scripts/ops/import-payments.ts calls this (a guard test keeps it out
 // of app/ and lib/actions): it checks no role, the owner running it is the check. One transaction, all or nothing.
 import { and, eq, inArray, isNotNull, not, sql } from "drizzle-orm";
-import { enrolment, feePlan, institution, payment, student, termEntry, academicYear } from "@/lib/db/schema";
+import { academicYear, books, enrolment, feePlan, institution, payment, student, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { allocate } from "@/lib/fees/terms";
+import { formatDate } from "@/lib/format";
 import type { ImportRow } from "./import-csv";
 import { termPosition } from "./collect";
 
@@ -51,6 +52,8 @@ export async function importPayments(
   opts: { year: string; apply: boolean; today: string; now?: Date },
 ): Promise<ImportResult> {
   return withActor(by, "import", async (tx) => {
+    // books being started now are waited for, and the next start sees what is written here
+    await tx.execute(sql`lock table ${payment} in row exclusive mode`);
     const refusals: Refusal[] = [];
     const refuse = (line: number, message: string) => refusals.push({ line, message });
 
@@ -89,6 +92,7 @@ export async function importPayments(
             gradeId: enrolment.gradeId,
             feePlanId: enrolment.feePlanId,
             frozenAt: feePlan.frozenAt,
+            goLive: books.goLive,
           })
           .from(student)
           .leftJoin(
@@ -104,6 +108,7 @@ export async function importPayments(
           )
           .leftJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
           .leftJoin(institution, eq(institution.id, enrolment.institutionId))
+          .leftJoin(books, eq(books.institutionId, enrolment.institutionId))
           .where(inArray(student.admissionNo, nos))
       : [];
     // hold the enrolments and their plans, as a collection does, so a payment or a fee save cannot slip in between
@@ -162,7 +167,7 @@ export async function importPayments(
         dup.add(r.line);
       }
 
-    // 4. the plan is frozen. A child who moved may have a year of this name at each institution: the file does not say
+    // 4. the plan is frozen, and the books had not started. A child who moved may have a year of this name at each institution: the file does not say
     // which one was paid
     const twice = new Set(found.filter((f) => byNo.get(f.admissionNo) !== f).map((f) => f.admissionNo));
     const perStudent = new Map<string, typeof good>();
@@ -177,6 +182,12 @@ export async function importPayments(
           `${r.admissionNo} has a ${opts.year} enrolment at each institution: the row does not say which.`,
         );
       else if (!s.frozenAt) refuse(r.line, `${r.admissionNo}'s fee plan is not frozen yet, so it has no fees to pay.`);
+      // the books take in no imported payment, so its money would be in neither them nor their opening balances (DR-15)
+      else if (s.goLive && r.receivedOn >= s.goLive)
+        refuse(
+          r.line,
+          `Received on ${r.receivedOn}, and Accounts started at ${s.institutionName} on ${formatDate(s.goLive)}: collect it in Fee collection.`,
+        );
       else perStudent.set(r.admissionNo, [...(perStudent.get(r.admissionNo) ?? []), r]);
     }
 

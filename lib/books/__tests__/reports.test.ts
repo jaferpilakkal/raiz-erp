@@ -78,13 +78,13 @@ describe("the reports (A9), the wireframe's September and October", () => {
   });
 
   it("the trial balance comes to the same on both sides", () => {
-    const r = trialBalance(OURS, "2027-10-14");
+    const r = trialBalance(OURS, "2027-10-14", [RLC]);
     expect(aed(r.rows.at(-1)!.fils)).toEqual([TRIAL_TOTAL, TRIAL_TOTAL]);
     expect(r.rows.find((x) => x.label === "VAT owed")!.fils).toEqual([null, 12_735_00]);
     expect(r.rows.map((x) => x.label)).not.toContain("Profit kept from earlier years");
   });
   it("from 1 April the profit of the year before is kept, with nothing posted", () => {
-    const r = trialBalance(OURS, "2028-04-01");
+    const r = trialBalance(OURS, "2028-04-01", [RLC]);
     const labels = r.rows.map((x) => x.label);
     expect(labels.slice(-3)).toEqual(["Opening balances", "Profit kept from earlier years", "Total"]);
     expect(aed(r.rows.at(-2)!.fils)).toEqual([null, 132_271.5]);
@@ -98,6 +98,23 @@ describe("the reports (A9), the wireframe's September and October", () => {
     expect(profitAndLoss(OURS, "2028-03-01", "2028-04-01").columns).toEqual(["Mar 2028", "1 Apr 2028", "Total"]);
   });
 
+  it("each institution's profit is kept from its own financial year on (A11)", () => {
+    const both = (yearMonth: number) => [RLC, { ...RZG, yearMonth }]; // ours from April
+    const kept = (yearMonth: number, on: string) =>
+      aed(
+        balanceSheet([...OURS, ...THEIRS], on, both(yearMonth)).rows.find(
+          (x) => x.label === "Profit kept from earlier years",
+        )?.fils ?? [],
+      );
+    expect(kept(1, "2027-12-31")).toEqual([]);
+    expect(kept(1, "2028-01-01")).toEqual([0, 17_000, null, 17_000]);
+    expect(kept(1, "2028-04-01")).toEqual([132_271.5, 17_000, null, 149_271.5]);
+    expect(kept(4, "2028-01-01")).toEqual([]);
+    const trial = trialBalance([...OURS, ...THEIRS], "2028-01-01", both(1)).rows;
+    expect(aed(trial.find((x) => x.label === "Profit kept from earlier years")!.fils)).toEqual([null, 17_000]);
+    expect(trial.at(-1)!.fils[0]).toBe(trial.at(-1)!.fils[1]);
+  });
+
   it("the balance sheet, both institutions without what they owe each other", () => {
     const r = balanceSheet([...OURS, ...THEIRS], "2027-10-14", [RLC, RZG]);
     expect(r.columns).toEqual(["Raiz Learning Centre", "Raiz Global", "Owed to each other", "Together"]);
@@ -105,7 +122,7 @@ describe("the reports (A9), the wireframe's September and October", () => {
     expect(balanceSheet(OURS, "2027-10-14", [RLC]).rows.map((x) => aed(x.fils)[0])).toEqual(SHEET.map(([, f]) => f[0]));
   });
   it("together, the trial balance leaves the two accounts out, and one half alone stays", () => {
-    const names = (sums: Sum[]) => trialBalance(sums, "2027-10-14", true).rows.map((x) => x.label);
+    const names = (sums: Sum[]) => trialBalance(sums, "2027-10-14", [RLC, RZG]).rows.map((x) => x.label);
     expect(names([...OURS, ...THEIRS]).filter((n) => n.includes("other institution"))).toEqual([]);
     expect(names(OURS)).toContain("Owed by the other institution");
   });

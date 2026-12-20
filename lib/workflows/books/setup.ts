@@ -3,15 +3,15 @@
 // action has authorized the actor.
 import { and, eq, inArray, isNotNull, sum } from "drizzle-orm";
 import { OPENING_KINDS } from "@/lib/books/opening";
-import { opposite, type Line } from "@/lib/books/rules";
+import type { Line } from "@/lib/books/rules";
 import { currentOpening } from "@/lib/db/books/setup";
 import type { Tx } from "@/lib/db/client";
 import { bankMatch, bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
 import type { MoneyAccountsInput, NamesInput, OpeningInput } from "@/lib/validators/books";
+import { oneAtATime } from "@/lib/workflows/hr/books";
 import { partyNamed, partyPicked } from "./party";
-import { linesOf, postEntry } from "./post";
 import { changedSince, done, fail, run, type BooksResult } from "./run";
-import { postOpening, startBooks } from "./start";
+import { repostOpening, startBooks } from "./start";
 
 const REFUSALS: Record<string, string> = {
   books_item_passed:
@@ -60,13 +60,14 @@ async function openingLines(tx: Tx, { institutionId, balance, row }: OpeningInpu
 }
 
 /**
- * The go-live date with the opening balances. The first save starts the books; until the first day is closed the list
- * can be saved again, which reverses the old entry and posts the new one. The date stays.
+ * The go-live date with the month the financial year starts in and the opening balances. The first save starts the
+ * books; until the first day is closed the list can be saved again, which reverses the old entry and posts the new one.
+ * The date stays.
  */
 export function saveOpening(actorId: string, input: OpeningInput, today: string): Promise<BooksResult> {
-  const { institutionId, goLive } = input;
+  const { institutionId, goLive, yearMonth } = input;
   return save(actorId, async (tx) => {
-    const by = { institutionId, goLive, createdBy: actorId };
+    await oneAtATime(tx); // the list takes HR's advances
     const [started] = await tx
       .select({ goLive: books.goLive })
       .from(books)
@@ -95,7 +96,7 @@ export function saveOpening(actorId: string, input: OpeningInput, today: string)
     const lines = await openingLines(tx, input);
     if (!lines) return fail("invalid", "Check the opening balances.");
     if (!started)
-      return (await startBooks(tx, { institutionId, goLive, startedBy: actorId }, lines, today))
+      return (await startBooks(tx, { institutionId, goLive, yearMonth, startedBy: actorId }, lines, today))
         ? done
         : fail("busy", "Someone else started the books at the same moment. Reload the page.");
     const before = await currentOpening(tx, institutionId);
@@ -104,21 +105,8 @@ export function saveOpening(actorId: string, input: OpeningInput, today: string)
         "stale",
         "Someone else saved the opening balances since you opened them. Reload the page to see their changes.",
       );
-    if (before)
-      await postEntry(
-        tx,
-        {
-          institutionId,
-          kind: "reversal",
-          entryDate: goLive,
-          what: "Opening balances",
-          note: "The opening list was saved again",
-          reversesId: before,
-          createdBy: actorId,
-        },
-        opposite(await linesOf(tx, before)),
-      );
-    await postOpening(tx, by, lines);
+    await tx.update(books).set({ yearMonth }).where(eq(books.institutionId, institutionId));
+    await repostOpening(tx, { institutionId, goLive, createdBy: actorId }, before, lines);
     return done;
   });
 }

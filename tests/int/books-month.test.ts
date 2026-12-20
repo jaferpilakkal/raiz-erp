@@ -1,7 +1,7 @@
 import "./setup";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { monthEnd } from "@/lib/books/dates";
+import { monthEnd, nextDay } from "@/lib/books/dates";
 import { entry, move, type Line } from "@/lib/books/rules";
 import { banksOf, matchOf, monthToClose } from "@/lib/db/books/month";
 import { db } from "@/lib/db/client";
@@ -97,8 +97,14 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
 
   it("takes the months in order, and only lines of the account", async () => {
     expect(await tick(await lineOf(5_250_00), "yes", THIS)).toBe("order");
-    expect(await finish("0", THIS)).toBe(monthEnd(THIS) > TODAY ? "not_over" : "order");
+    expect(await finish("0", THIS)).toBe(monthEnd(THIS) >= TODAY ? "not_over" : "order");
     expect(await tick(crypto.randomUUID())).toBe("not_found");
+  });
+
+  it("is over the day after its last one, not on it (DR-34)", async () => {
+    const at = (day: string) => monthToClose(db(), a.id, on(1), day);
+    expect([(await at(LAST)).over, (await at(nextDay(LAST))).over]).toEqual([false, true]);
+    expect(await finishMatch(SUPER, { institutionId: a.id, account: bank, month: MONTH, statement: 0 }, LAST)).toMatchObject({ error: { code: "not_over" } }); // prettier-ignore
   });
 
   it("finishes only when the ticked lines come to the statement", async () => {

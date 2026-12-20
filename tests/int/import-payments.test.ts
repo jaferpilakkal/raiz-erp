@@ -7,17 +7,19 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { aisha, frozenPlan } from "@/tests/factories";
 import { db } from "@/lib/db/client";
-import { changeLog, discount, enrolment, feePlan, feePlanLine, payment, termEntry } from "@/lib/db/schema";
+import { changeLog, discount, enrolment, feePlan, feePlanLine, payment, student, termEntry } from "@/lib/db/schema";
 import { computeFeePlan } from "@/lib/fees";
 import { vatSplit } from "@/lib/fees/terms";
 import type { AuthUser } from "@/lib/authz";
+import { openingInput } from "@/lib/validators/books";
 import { cancelInput } from "@/lib/validators/collection";
+import { saveOpening } from "@/lib/workflows/books/setup";
 import { importPayments } from "@/lib/workflows/collection/import";
 import { cancelReceipt } from "@/lib/workflows/collection/money";
 import { type ImportRow } from "@/lib/workflows/collection/import-csv";
 import { main as importMain } from "@/scripts/ops/import-payments";
 import { countTestData, wipeIn } from "@/scripts/ops/wipe-test-data";
-import { cleanBooks, testBooks, yearAt } from "./books";
+import { cleanBooks, entries, pupil as booksPupil, testBooks, yearAt } from "./books";
 import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, yearOf } from "./forms";
 import { assertMoneyHeld } from "./money";
 
@@ -567,6 +569,40 @@ describe("importPayments: the year is each child's own institution's (ADR-048)",
       expect((await mine()).filter((p) => p.enrolmentId === id)).toEqual([]);
     } finally {
       await db().execute(sql`delete from enrolment where institution_id = ${place}`); // before cleanBooks, which takes the child
+      await cleanBooks([place]);
+    }
+  });
+
+  it("a row from the day Accounts started on is refused, and Accounts never starts before an imported payment (DR-15)", async () => {
+    const { id: place } = await testBooks("IMB", null);
+    const child = await booksPupil(place);
+    const [{ admissionNo }] = await db()
+      .select({ admissionNo: student.admissionNo })
+      .from(student)
+      .innerJoin(enrolment, eq(enrolment.studentId, student.id))
+      .where(eq(enrolment.id, child));
+    const at = (n: number, receivedOn: string) => run([row("", n, "105", { admissionNo, receivedOn })], true);
+    const start = (goLive: string) =>
+      saveOpening(ADMIN_ID, openingInput.parse({ institutionId: place, goLive }), TODAY);
+    try {
+      expect(await at(305, "2027-05-10")).toMatchObject({ ok: true });
+      expect(await start("2027-05-10")).toMatchObject({ error: { code: "imported", message: expect.stringContaining(`${rcpt(305)}.`) } }); // prettier-ignore
+      expect(await start("2027-05-11")).toEqual({ ok: true });
+      const late = await at(306, "2027-05-11");
+      expect(!late.ok && late.refusals.map((x) => x.message)).toEqual([
+        expect.stringMatching(/^Received on 2027-05-11, and Accounts started at Example IMB\d+ on 11 May 2027: /),
+      ]);
+      expect(await at(306, "2027-05-09")).toMatchObject({ ok: true });
+      // one of them cancelled later corrects a copying mistake: nothing in the books
+      const [p] = await db()
+        .select()
+        .from(payment)
+        .where(eq(payment.receiptNo, rcpt(306)));
+      const user: AuthUser = { id: ADMIN_ID, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
+      const cancel = cancelInput.parse({ paymentId: p!.id, reason: "Wrong amount typed" });
+      expect(await cancelReceipt(user, cancel, "2027-11-16")).toMatchObject({ ok: true });
+      expect(await entries(place)).toEqual([]);
+    } finally {
       await cleanBooks([place]);
     }
   });

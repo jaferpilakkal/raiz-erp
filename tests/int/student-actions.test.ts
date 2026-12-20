@@ -80,7 +80,28 @@ describe("changeStatusAction: validate → authorize → changeStatus", () => {
     expect((await enrolmentRow(e.id)).status).toBe("approved");
     session.user = as("super_admin");
     expect(await actions.changeStatusAction(undefined, form())).toEqual({ ok: true, message: "Status updated." });
+    const left = await enrolmentRow(e.id);
+    expect(left.status).toBe("withdrawn");
+
+    // back in the same year (C3): the same rule on who may, and the day of return is asked
+    const back = (effectiveDate: string) =>
+      fd({ id: e.id, version: String(left.version), status: "approved", effectiveDate });
+    session.user = as("admission_officer", RZG);
+    expect(await actions.changeStatusAction(undefined, back("2027-05-10"))).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+    session.user = as("admission_officer", RLC);
+    expect(await actions.changeStatusAction(undefined, back(""))).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { effectiveDate: "Enter a valid date" } },
+    });
     expect((await enrolmentRow(e.id)).status).toBe("withdrawn");
+    expect(await actions.changeStatusAction(undefined, back("2027-05-10"))).toEqual({
+      ok: true,
+      message: "Status updated.",
+    });
+    expect((await enrolmentRow(e.id)).status).toBe("approved");
   });
 
   it("needs a reason for Withdrawn and a date; never offers Enrolled; a malformed id is not found", async () => {

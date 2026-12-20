@@ -223,10 +223,11 @@ application:  submitted ─► needs_info ─► submitted        (info received
 enrolment:    approved ─► enrolled (allocation only) | withdrawn
               enrolled ─► completed | withdrawn
               enrolled ─► approved (a grade correction only, ADR-023)
+              withdrawn ─► approved (back in the same year, on the same fees; a division is given again)
 student:      active ─► withdrawn | alumni ;  withdrawn ─► active (rejoins)
 ```
 Rules: `approved` and `enrolled` are reached only through `approveApplication` (or, from `enrolled`, a grade
-correction: `correctApplication`) and `allocateDivision`; the generic "Change status" action can never set them. Withdrawing an enrolment sets `student.status = withdrawn` in the same
+correction: `correctApplication`) and `allocateDivision`; "Change status" sets only one of them: `approved` for a withdrawn child who comes back in the same year. Withdrawing an enrolment sets `student.status = withdrawn` in the same
 transaction (one enrolment per year, so nothing else can keep the student active). Reason is mandatory for
 `rejected` and `withdrawn`.
 
@@ -302,9 +303,16 @@ transaction (one enrolment per year, so nothing else can keep the student active
   with any document). `saveStudentPhoto` (`lib/workflows/students.ts`) refreshes the student's documents at that institution with
   reason `photo`; its upload control comes with M9's student record.
 - `changeStatus` (M9a, `lib/workflows/students.ts`): `UPDATE enrolment … WHERE id AND version = expected AND status
-  IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled` or `approved`).
+  IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled`; `approved` only
+  from Withdrawn, below).
   Withdrawn sets an Active student Withdrawn in the same transaction; Completed leaves the student Active (Alumni
   comes with promotion). No document is refreshed: none prints the status.
+  **Back in the same year** (PR 9 of stage 1, migration `s1_return`; C3, the owner's Q8): Withdrawn → Approved on the same
+  enrolment, number and fee plan. The date is the day of return, from the day they left to the year's last day. The
+  withdrawal keeps what it took off each line in `fee_plan_line.unticked_mask`; those months are ticked again from the month of
+  return (`tickFrom`), a month unticked by hand stays off, payments, refunds and credit notes stay. The division is given up,
+  the student is Active again, and the letter is re-priced whatever was paid (reason `return`). The database refuses it
+  (`enrolment_no_overlap`) when the child is placed for the same time in another year.
 - `saveStudentSection` (M9a): the student record behind the switch (screen 5's sections on `student` and `guardian`;
   the pickup point on the opened enrolment, kept only with transport). The student's `version` guards every section,
   the audit reason is `unlock`, then `refreshDocumentsIn(tx, inScope.student(id, institutionId), "change")`. A parent may be removed
@@ -436,7 +444,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **fee_plan_line** gains `month_mask` (since `s1_months` an integer ≥ 0, a month being its place in the year: below), used by monthly and tuition lines, and `term` smallint (1–3), present exactly for one-time lines (backfilled 1).
   The partial unique "one transport line per plan" becomes one per (plan, area), so an area change adds the new area
   as a second transport line; tuition stays one per plan.
-- **document** gains kinds `receipt`, `credit_note`, `refund_letter`, reasons `payment`, `refund`, `cancellation`,
+- **document** gains kinds `receipt`, `credit_note`, `refund_letter`, reasons `payment`, `refund`, `cancellation` (and `return`, since `s1_return`),
   nullable `payment_id` and `refund_id`; prints are recorded in `document_print` (below), so documents stay
   unchangeable. The unique (enrolment, kind,
   version) becomes partial to the versioned kinds (letter, cards); a receipt or credit note is unique per payment and
@@ -578,7 +586,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **Withdrawal:** at the status change, every month after the effective date's month is unticked on every monthly
   and tuition line, in the same transaction.
 - **Letter:** until the first payment a fee or discount save re-issues the letter; after it a new version for any
-  other reason carries the previous version's fee section, and only a correction (ADR-023) re-prices it.
+  other reason carries the previous version's fee section, and only a correction (ADR-023) or a return in the same year re-prices it.
 - **Cancel** is refused if it would leave any term with less than zero paid.
 
 ### Collection maths contract (pure, beside the fee engine in `lib/fees`, golden tests)

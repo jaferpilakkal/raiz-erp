@@ -413,6 +413,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
   });
 
   it("the route answers each format with its file type and name, and an unknown format with the CSV", async () => {
+    const before = (await logs(SEED_ADMIN.id)).length; // other lists' exports, when their tests ran first
     vi.resetModules();
     vi.doMock("@/lib/auth", () => ({ getUser: async () => SEED_ADMIN }));
     try {
@@ -430,7 +431,7 @@ describe("Pending CSV (plan M11 decision 11)", () => {
         expect(res.headers.get("content-disposition")).toBe(`attachment; filename="fee-pending.${ext}"`);
         expect(res.headers.get("cache-control")).toBe("no-store");
       }
-      const log = (await logs(SEED_ADMIN.id)) as unknown as { filters: Record<string, unknown> }[];
+      const log = (await logs(SEED_ADMIN.id)).slice(before) as unknown as { filters: Record<string, unknown> }[];
       expect(log.map((l) => l.filters.format).sort()).toEqual(["csv", "pdf", "xlsx"]);
       expect(log.every((l) => l.filters.month === "2027-10")).toBe(true);
     } finally {

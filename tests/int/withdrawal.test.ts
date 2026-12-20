@@ -1,21 +1,32 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
+import type { LetterSnapshot } from "@/lib/documents/letter";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
 import { refundRequests } from "@/lib/db/refund-requests";
-import { division, enrolment, feeChangeNote, feePlan, feePlanLine, institution, student } from "@/lib/db/schema";
+import {
+  division,
+  document,
+  enrolment,
+  feeChangeNote,
+  feePlan,
+  feePlanLine,
+  institution,
+  refund,
+  student,
+} from "@/lib/db/schema";
 import { studentRecord } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
-import { collectInput, refundRequestInput } from "@/lib/validators/collection";
+import { collectInput, refundInput, refundRequestInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { requestRefund } from "@/lib/workflows/collection/money";
+import { refundOverpaid, requestRefund } from "@/lib/workflows/collection/money";
 import { changeStatus } from "@/lib/workflows/students";
-import { areaId, gradeId, JUNIOR, RLC, YEAR } from "./forms";
+import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG } from "./forms";
 import { assertMoneyHeld, clearNumbers } from "./money";
 
 // The refresh runs last in a withdrawal's transaction, so a test can fail it to prove the unticks roll back with it.
@@ -37,6 +48,8 @@ const COLLECTOR: AuthUser = {
   institutionIds: [RLC],
 };
 const DEC_TO_MAR = ten(0b1111000000);
+const JAN_TO_MAR = ten(0b1110000000);
+const MAR = ten(0b1000000000);
 
 let div = "";
 const made: string[] = [];
@@ -83,7 +96,8 @@ const rowsOf = async (id: string) =>
   db()
     .select()
     .from(feePlanLine)
-    .where(eq(feePlanLine.feePlanId, (await enrol(id)).feePlanId));
+    .where(eq(feePlanLine.feePlanId, (await enrol(id)).feePlanId))
+    .orderBy(feePlanLine.id);
 const masks = async (id: string) => (await rowsOf(id)).map((l) => [l.id, l.monthMask]);
 const planVersion = async (id: string) =>
   (
@@ -150,6 +164,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from refund_request where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from term_entry where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from document where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from refund where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from payment where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from fee_change_note where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in ${list(planIds)}`);
@@ -277,5 +292,152 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
     expect(await masks(id)).toEqual(was.masks);
     expect(await planVersion(id)).toBe(was.v);
     expect(await notes(id)).toEqual([]);
+  });
+});
+
+describe("back in the same year (C3; the owner, 18 Dec 2026, Q8)", () => {
+  const back = async (id: string, effectiveDate: string) =>
+    changeStatus(ADMIN_ID, {
+      id,
+      version: (await enrol(id)).version,
+      status: "approved",
+      effectiveDate,
+      reason: null,
+    });
+  const terms = async (id: string) => (await studentFees(COLLECTOR, id, "2028-01-15"))!.terms;
+
+  it("out in October, back in January: three months owed again, a refund stays, money held is receipts − refunds", async () => {
+    const id = await pupil("B1");
+    // March's transport unticked by hand before the child left: the return does not bring it back
+    const bus = (await rowsOf(id)).find((l) => l.kind === "transport")!;
+    await db()
+      .update(feePlanLine)
+      .set({ monthMask: bus.monthMask & ~MAR })
+      .where(eq(feePlanLine.id, bus.id));
+    await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval")); // letter v1
+    const was = { rows: await rowsOf(id), terms: await terms(id) };
+    const year = was.terms.reduce((n, t) => n + t.total, 0);
+    expect(await pay(id, year, "2027-04-10")).toMatchObject({ ok: true });
+
+    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true });
+    expect((await terms(id))[2]!.total).toBe(0);
+    const accountant: AuthUser = { ...COLLECTOR, ...rolesFor("accountant", [RLC]) };
+    const refunded = refundInput("2027-11-16").parse({
+      enrolmentId: id,
+      term: 3,
+      amount: 500,
+      refundedOn: "2027-11-16",
+      mode: "account_transfer",
+      reference: "TRF 90417",
+      reason: "Family moved abroad",
+    });
+    expect(await refundOverpaid(accountant, refunded, "2027-11-16")).toMatchObject({ ok: true });
+
+    expect(await back(id, "2028-01-10")).toEqual({ ok: true });
+    for (const l of await rowsOf(id)) {
+      const before = was.rows.find((r) => r.id === l.id)!.monthMask;
+      const away = ten(0b0001100000); // November and December are not charged
+      expect(l.monthMask, l.label).toBe(l.chargeBasis === "one_time" ? before : before & ~away);
+      expect(l.untickedMask).toBeNull();
+    }
+    const now = await terms(id);
+    expect(now[2]!.total).toBe(was.terms[2]!.total); // January to March, as before the child left
+    expect(now[2]!.paid).toBe(was.terms[2]!.total - 500);
+    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(1);
+    await assertMoneyHeld(id);
+    expect((await notes(id)).map((n) => n.summary)).toEqual([
+      "Withdrawn from 20 Oct 2027: months after October unticked",
+      "Back from 10 Jan 2028: months from January ticked again",
+    ]);
+    // paid already, so the withdrawal left the letter's fees; the return prints the new ones
+    const letters = (await db().select().from(document).where(eq(document.enrolmentId, id)))
+      .filter((d) => d.kind === "admission_letter")
+      .sort((a, b) => a.version - b.version);
+    expect(letters.map((d) => d.reason)).toEqual(["approval", "return"]);
+  });
+
+  it("back in the month they left, every month is charged again; leaving a second time takes off only what is on", async () => {
+    const id = await pupil("B2");
+    const was = await masks(id);
+    expect(await withdraw(id, "2027-10-04")).toEqual({ ok: true });
+    expect(await back(id, "2027-10-25")).toEqual({ ok: true });
+    expect(await masks(id)).toEqual(was);
+
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await back(id, "2028-03-01")).toEqual({ ok: true }); // December to February are not charged
+    const gone = DEC_TO_MAR & ~MAR;
+    for (const l of await rowsOf(id))
+      expect(l.monthMask, l.label).toBe(
+        l.chargeBasis === "one_time"
+          ? was.find(([r]) => r === l.id)![1]
+          : (was.find(([r]) => r === l.id)![1] as number) & ~gone,
+      );
+    expect(JAN_TO_MAR & ~gone).toBe(MAR);
+  });
+
+  it("back with no month left to charge, the paid child's letter still drops the months away (Codex on #295)", async () => {
+    const id = await pupil("B5");
+    // March unticked by hand on every monthly row: a return in March finds nothing to tick again
+    await db()
+      .update(feePlanLine)
+      .set({ monthMask: sql`${feePlanLine.monthMask} & ${~MAR}` })
+      .where(and(eq(feePlanLine.feePlanId, (await enrol(id)).feePlanId), ne(feePlanLine.chargeBasis, "one_time")));
+    await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
+    expect(await pay(id, 1000, "2027-04-10")).toMatchObject({ ok: true });
+    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true });
+    const left = { masks: await masks(id), v: await planVersion(id) };
+
+    expect(await back(id, "2028-03-10")).toEqual({ ok: true });
+    expect(await masks(id)).toEqual(left.masks);
+    expect(await planVersion(id)).toBe(left.v);
+    const letters = (await db().select().from(document).where(eq(document.enrolmentId, id)))
+      .filter((d) => d.kind === "admission_letter")
+      .sort((a, b) => a.version - b.version);
+    expect(letters.map((d) => d.reason)).toEqual(["approval", "return"]);
+    const fees = letters.map((d) => (d.snapshot as LetterSnapshot).fees);
+    expect(fees[1]).not.toEqual(fees[0]);
+  });
+
+  it("a day before they left or after the year, and a child who is not withdrawn, are refused and nothing is written", async () => {
+    const id = await pupil("B3");
+    expect(await back(id, "2027-11-15")).toMatchObject({
+      ok: false,
+      error: { code: "not_allowed", message: "An Enrolled student cannot move to Approved." },
+    });
+    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true });
+    const left = { e: await enrol(id), masks: await masks(id) };
+    const early = "They left on 20 Oct 2027. Choose that day or a later one.";
+    expect(await back(id, "2027-10-19")).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { effectiveDate: early } },
+    });
+    const late = await back(id, "2028-04-01");
+    expect(late).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(late.ok ? "" : late.error.message).toContain("This school year ends on 31 Mar 2028");
+    expect({ e: await enrol(id), masks: await masks(id) }).toEqual(left);
+  });
+
+  it("a child placed at the other institution meanwhile is never in two years at once", async () => {
+    const id = await pupil("B4");
+    expect(await withdraw(id, "2027-02-01")).toEqual({ ok: true }); // before the year began: it holds no day
+    const grade = await gradeId("KG-2");
+    const [fp] = await db()
+      .insert(feePlan)
+      .values({ institutionId: RZG, academicYearId: YEAR_RZG, gradeId: grade, admissionType: "new" })
+      .returning();
+    const [other] = await db()
+      .insert(enrolment)
+      .values({
+        studentId: (await enrol(id)).studentId,
+        institutionId: RZG,
+        academicYearId: YEAR_RZG,
+        programId: BUDS,
+        gradeId: grade,
+        feePlanId: fp!.id,
+      })
+      .returning();
+    made.push(other!.id);
+    expect(await back(id, "2027-09-01")).toMatchObject({ ok: false, error: { code: "two_years" } });
+    expect((await enrol(id)).status).toBe("withdrawn");
   });
 });

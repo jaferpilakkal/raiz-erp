@@ -39,11 +39,11 @@ describe("screen 12 filters", () => {
 
 describe("Change status input", () => {
   const base = { id: ID, version: "3", status: "completed", effectiveDate: "2027-03-31" };
-  it("takes Completed without a reason and Withdrawn only with one; never Enrolled or Approved", () => {
+  it("takes Completed and a return (Approved) without a reason, Withdrawn only with one; never Enrolled", () => {
     expect(changeStatusInput.parse({ ...base, reason: "" })).toMatchObject({ version: 3, reason: null });
     expect(changeStatusInput.safeParse({ ...base, status: "withdrawn", reason: " " }).success).toBe(false);
     expect(changeStatusInput.safeParse({ ...base, status: "enrolled" }).success).toBe(false);
-    expect(changeStatusInput.safeParse({ ...base, status: "approved" }).success).toBe(false);
+    expect(changeStatusInput.safeParse({ ...base, status: "approved" }).success).toBe(true);
     expect(changeStatusInput.safeParse({ ...base, effectiveDate: "" }).success).toBe(false);
   });
 });

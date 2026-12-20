@@ -12,20 +12,20 @@ type Kind = (typeof document.kind.enumValues)[number];
 type Last = Awaited<ReturnType<typeof latestDocument>>;
 /**
  * Why a refresh runs: approval writes letter v1; a new photo marks its versions "photo"; a correction (ADR-023) re-prices
- * the letter whatever was paid; anything else is "change".
+ * the letter whatever was paid, and so does a child's return in the same year (C3); anything else is "change".
  */
-export type RefreshReason = "approval" | "change" | "photo" | "correction";
+export type RefreshReason = "approval" | "change" | "photo" | "correction" | "return";
 
 const TRANSPORT_ROW = "Transportation fee / month";
 
 /**
  * The letter's snapshot. Once the enrolment has a payment that is not cancelled (P2.11, M13 decision 8) every field the
  * fee engine produced (the letter lines and the transport figure) comes from the previous version, unless the refresh
- * is the approval or a correction; the rest is fresh. Before that, the plan decides, so an F2 save re-issues the letter.
+ * is the approval, a correction or a return; the rest is fresh. Before that, the plan decides, so an F2 save re-issues the letter.
  */
 async function letterSnapshot(tx: Tx, enrolmentId: string, last: Last, reason: RefreshReason) {
   const snap = buildLetterSnapshot(await letterFacts(tx, enrolmentId));
-  if (!last || reason === "approval" || reason === "correction") return snap;
+  if (!last || reason === "approval" || reason === "correction" || reason === "return") return snap;
   const [paid] = await tx
     .select({ id: payment.id })
     .from(payment)
@@ -49,7 +49,7 @@ async function write(
   template: string,
   why: {
     first: "approval" | "allocation";
-    later: "change" | "photo";
+    later: "change" | "photo" | "return";
     /** The enrolment's year is over: what was printed stays as it is (DR-32). */
     closed: boolean;
   },
@@ -86,7 +86,7 @@ export async function refreshDocuments(tx: Tx, enrolmentId: string, reason: Refr
     .where(eq(enrolment.id, enrolmentId))
     .for("update", { of: enrolment });
   const closed = year!.endDate < today();
-  const later = reason === "photo" ? "photo" : "change";
+  const later = reason === "photo" || reason === "return" ? reason : "change";
   const lastLetter = await latestDocument(tx, enrolmentId, "admission_letter");
   const letter =
     reason === "approval" || lastLetter

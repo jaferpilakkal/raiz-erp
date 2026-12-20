@@ -30,6 +30,7 @@ export const documentReason = pgEnum("document_reason", [
   "payment",
   "refund",
   "cancellation",
+  "return",
 ]);
 
 /**

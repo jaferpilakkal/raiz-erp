@@ -20,7 +20,6 @@ import { needsReason, noteFeeChange } from "./collection/fees";
 import { freezePlan } from "./fees";
 import { lockForm } from "./form";
 import { gradeRun } from "./review";
-import { ENROLMENT_MOVES, fromsOf } from "./transitions";
 
 /**
  * What the officer is shown before a re-price saves: the moving lines, the yearly totals, the division given up, and
@@ -162,12 +161,7 @@ export async function correctApplication(actorId: string, id: string, input: Cor
         ...(unallocate && { status: "approved" as const, divisionId: null, allocatedBy: null, allocatedAt: null }),
         version: sql`${enrolment.version} + 1`,
       })
-      .where(
-        and(
-          eq(enrolment.id, e.id),
-          unallocate ? inArray(enrolment.status, fromsOf(ENROLMENT_MOVES, "approved")) : undefined,
-        ),
-      )
+      .where(and(eq(enrolment.id, e.id), unallocate ? eq(enrolment.status, "enrolled") : undefined))
       .returning({ id: enrolment.id });
     if (!moved.length) throw new Error("correctApplication: the locked enrolment changed status");
     if (note) await noteFeeChange(tx, actorId, { enrolmentId: e.id, reason: input.reason ?? null, ...note });

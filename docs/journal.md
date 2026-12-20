@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).
+- **Branch**: `claude/s1-return`, from `claude/s1-fees`.
+- **Built**: migration `s1_return`. Screen 12's Change status brings a withdrawn child back in the same year: the same
+  enrolment, admission number and fee plan, Approved and waiting for a division again, the student Active. It asks the day of
+  return. A withdrawal now keeps which months it took off each fee line; the return charges them again from its month, so a
+  month the office had unticked by hand stays off. Refunds and credit notes stay. The letter gets a new version with the fees as they are
+  now. A form with the number of a child who left this year says to bring them back on the Students page.
+- **Data**: nothing changes.
+- **Tests**: out in October and back in January, with a refund between, leaves three months owed and money held = receipts −
+  refunds (`withdrawal.test.ts`); the letter's version and the division given again (`students.test.ts`); who may
+  (`student-actions.test.ts`); the form's message (`review.test.ts`); the screen (`students.spec.ts`).
+- **PR**: [#295](https://github.com/jaferpilakkal/raiz-erp/pull/295). **Review**: Codex, one finding (P2): a paid child who came back when no
+  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test.
+
 ### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).
 - **Branch**: `claude/s1-fees`, from `claude/s1-numbers`.
@@ -31,6 +46,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `withdrawal.test.ts`, `fee-lines.test.ts`, `review.test.ts`.
 - **Checks before the PR**: the whole database suite on `b9df7b2` (CI 50551721869); the whole browser suite, 141 of 141, with the
   pictures (captures 50546394487): screen 5's correction, F2's activity, screen 12's balance and the request's line, as drawn.
+- **PR**: [#294](https://github.com/jaferpilakkal/raiz-erp/pull/294); `check`, `e2e` green on `4394bd1`. **Review**: Codex, no findings (after its usage limit).
+- **Merged** as `299dd97` (20 Dec). **After merge**: `db-push` of `20261219214423_s1_refund_request` (dry 50619193196, applied 50619301444,
+  up to date 50619429473), smoke test green after it, live check at 1440 on a site without children: the four lists open without an error.
 
 ### Stage 1, PR 7: receipt and credit-note numbers, branch `claude/s1-numbers` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 7 (tasks 7.1 to 7.4; line A6; DR-23, 24, 46, 51).

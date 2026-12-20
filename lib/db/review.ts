@@ -145,10 +145,27 @@ export async function numberConflict(
   f: { no: string; admissionType: "new" | "re_registration"; yearId: string; formId: string },
 ): Promise<NumberConflict | null> {
   const [s] = await exec.select({ id: student.id }).from(student).where(eq(student.admissionNo, f.no));
+  // a child who left this year comes back on their own enrolment, not on a second form (C3)
+  const [left] = s
+    ? await exec
+        .select({ id: enrolment.id })
+        .from(enrolment)
+        .where(
+          and(eq(enrolment.studentId, s.id), eq(enrolment.academicYearId, f.yearId), eq(enrolment.status, "withdrawn")),
+        )
+    : [];
+  const bringBack = "bring them back on the Students page: open the student, Change status, Approved.";
   if (s && f.admissionType === "new")
     return {
       code: "number_on_student",
-      message: `${f.no} already belongs to a student. A new admission needs a new number.`,
+      message:
+        `${f.no} already belongs to a student. A new admission needs a new number.` +
+        (left ? ` If this is the same child, who left this year, ${bringBack}` : ""),
+    };
+  if (left)
+    return {
+      code: "already_enrolled",
+      message: `The student with ${f.no} left this year. To take them in again, ${bringBack}`,
     };
   if (s) {
     const [e] = await exec

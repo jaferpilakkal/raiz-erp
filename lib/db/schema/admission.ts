@@ -110,6 +110,8 @@ export const feePlanLine = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
     /** The months charged, counted from the plan's own year once frozen (`monthsFrom`), else the institution's. */
     monthMask: integer("month_mask").notNull().default(EVERY_MONTH),
+    /** The months the child's withdrawal took off this line, charged again from the month they come back (C3); else null. */
+    untickedMask: integer("unticked_mask"),
     /** The term a one-time line falls in; null for every other basis. */
     term: smallint("term"),
     /**

@@ -41,7 +41,7 @@ Later: **Withdrawn**; end of year **Completed** (student status Alumni when leav
 
 Allowed moves (screen 12): Submitted → Approved · Needs info · Rejected; Needs info → Approved · Rejected (and back
 to Submitted when the information arrives — Assumed); Approved → Enrolled (by allocation) · Withdrawn;
-Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn · Alumni; Withdrawn → Active (rejoins).
+Enrolled → Completed · Withdrawn; Withdrawn → Approved (back in the same year, §4.10). Student (lifelong): Active → Withdrawn · Alumni; Withdrawn → Active (rejoins).
 
 ## 4. Confirmed requirements by area
 
@@ -250,6 +250,10 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
   dropdowns apply when chosen, as on every list. A search looks in every status (§4.3, 12 Dec 2026).
 - **Change status** is a normal action (client's "Update student status"): new status, effective date, reason
   (required for Rejected and Withdrawn).
+- **Back in the same year** (the owner, 18 Dec 2026, Q8): a withdrawn child may come back in the same year, on the same
+  fees. Change status offers Approved and asks the day of return; the months the withdrawal unticked are charged again from
+  that month, refunds made stay, and the child waits for a division again. A form that carries the number of a child who left
+  this year says to bring them back there.
 
 ### 4.11 Changing data — the lock switch (Confirmed)
 Everything stays changeable, nothing looks changeable. Each section is a read-only record with a small unlabelled 🔒
@@ -294,8 +298,8 @@ Added by engineering (12 Nov 2026):
   not change enrolment status (permission table in `lib/authz`, M0).
 - Change status (M9a): an Approved enrolment can be Withdrawn, an Enrolled one Completed or Withdrawn; the effective
   date is always asked, the reason only for Withdrawn. Withdrawing makes the student Withdrawn; Completed leaves the
-  student Active, and Alumni comes with promotion (owner decision, 18 Nov 2026). Withdrawn and Completed are final for
-  that year.
+  student Active, and Alumni comes with promotion (owner decision, 18 Nov 2026). Completed is final for
+  that year; a Withdrawn one may come back (§4.10).
 - Student record (M9a): opening a student on screen 12 shows screen 5's sections (student with photo, father,
   mother, previous school · medical · residence) behind the switch, for officers, coordinators and the super admin.
   A change there gives the letter and cards a new version where they print it. Transport and its fee stay as approved
@@ -311,7 +315,7 @@ Added by engineering (12 Nov 2026):
   later). A parent's details cannot be kept without a name: clear every field to remove the parent (M9a).
 - Screen 12 layout (M9a): Open shows the drawn Change status box under the list for that student, and below it the
   record, with the photo as its own section behind the switch. The reason's hint says "Required for withdrawn" (the
-  wireframe's "rejected and withdrawn": a form is rejected on screen 5, never here). A Withdrawn or Completed enrolment
+  wireframe's "rejected and withdrawn": a form is rejected on screen 5, never here). A Completed enrolment
   shows that no further change is possible this year.
 - Staff passwords (M9b, owner's decision of 18 Nov 2026; not drawn in the wireframe): an invite or reset email links
   to "Set your password" (at least 12 characters, typed twice); "Forgot password?" on the sign-in page sends a reset
@@ -607,6 +611,7 @@ the union, institution by institution.
 - **Withdrawal** (screen 12): every month after the effective date's month is unticked on every monthly line; what was
   paid beyond what is owed shows as Overpaid. Change status then says what is still owed or due back for the year, and a
   refund request waiting for that child says "Withdrawn on …" with what is due back now; it is not declined by itself.
+  A child who comes back in the same year (§4.10) has those months ticked again from the month of return.
 
 ## P2.5 Collect fee and the receipt (F3, F4)
 - Amount (whole dirhams, never more than the year's balance), **mode** POS · Cash · Nomod · Account transfer · Other
@@ -706,7 +711,7 @@ The owner's three answers, and the lead's decisions on the points an independent
   its switch, with Open fees.
 - **The letter** (the owner): until the first payment, a fee or discount change re-issues it, as in Phase 1. After the
   first payment it keeps its fees: a new version for another reason (a name, a photo) prints the previous version's
-  fee section, and only a grade, type or date correction (ADR-023) re-prices it.
+  fee section, and only a grade, type or date correction (ADR-023) or a return in the same year (§4.10) re-prices it.
 - **Carry-over at go-live** (the owner): payments taken in the sheet keep their original tax-invoice numbers, recorded
   as paid with no new receipt; each institution's first receipt number is set to continue after the sheet's last.
 - **The original** of a receipt is its first print, download or email; every later one says COPY. COPY and CANCELLED

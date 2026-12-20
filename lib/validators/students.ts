@@ -5,12 +5,15 @@ import { sectionInputs } from "./review";
 
 const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
 
-/** Change status (screen 12): the new status, effective date and reason (required for Withdrawn, requirements §4.10). */
+/**
+ * Change status (screen 12): the new status, effective date and reason (required for Withdrawn, requirements §4.10).
+ * Approved is a withdrawn child coming back in the same year (C3), its date the day of return.
+ */
 export const changeStatusInput = z
   .strictObject({
     id: z.uuid(),
     version,
-    status: z.enum(["completed", "withdrawn"], { error: "Choose the new status" }),
+    status: z.enum(["completed", "withdrawn", "approved"], { error: "Choose the new status" }),
     effectiveDate: day,
     reason: z
       .preprocess(blank, z.string().trim().max(1000, "Keep it under 1,000 characters").optional())

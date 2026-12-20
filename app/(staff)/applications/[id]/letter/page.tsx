@@ -29,6 +29,7 @@ const WHY = {
   payment: "on payment",
   refund: "on refund",
   cancellation: "on cancellation",
+  return: "on return",
 };
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

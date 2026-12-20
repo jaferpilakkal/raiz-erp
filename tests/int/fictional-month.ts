@@ -15,7 +15,6 @@ import * as v from "@/lib/validators/books";
 import { collectInput, refundInput } from "@/lib/validators/collection";
 import { closeDay } from "@/lib/workflows/books/day";
 import { addEntry } from "@/lib/workflows/books/entries";
-import { personNamed } from "@/lib/workflows/books/party";
 import { payOutAdvance, paySalaries, postSalaryMonth } from "@/lib/workflows/books/people";
 import { settlePayout } from "@/lib/workflows/books/settle";
 import { saveDirectors, saveMoneyAccounts, saveOpening } from "@/lib/workflows/books/setup";
@@ -168,7 +167,7 @@ export async function fictionalMonth(admin: AuthUser, school: string, other: str
   for (const [i, amount] of [8400, 8400, 8400, 8400, 8400, 3360].entries())
     await pay(`Transfer Example ${i + 1}`, amount, sep(9 + i), "account_transfer");
   await refund(await overpaid("Salim Example", sep(8)), 1050, sep(16));
-  const ahmed = await withActor(actor, "books", (tx) => personNamed(tx, school, "Ahmed Example"));
+  const ahmed = await person("Ahmed Example");
   const advance = (await withActor(
     actor,
     "books",
@@ -219,7 +218,7 @@ export async function fictionalMonth(admin: AuthUser, school: string, other: str
   await add("paid_for_other", oct(11), { ...(await bill("Cleaning Items", other)("1,000.00", "50.00")), what: "Cleaning items", money: bank }); // prettier-ignore
   await pay("Sultan Example", 2100, oct(12), "nomod");
   await settle("nomod_waiting", oct(12), "315.00", () => false, "Asked Nomod support");
-  await add("person_paid", oct(12), { person: await person("Sara Example"), ...(await bill("Office Items")("200.00")), what: "Printer ink" }); // prettier-ignore
+  await add("expense", oct(12), { money: await person("Sara Example"), ...(await bill("Office Items")("200.00")), what: "Printer ink" }); // prettier-ignore
   await closeTo(oct(12));
 
   // the 13th, still to be closed, and today

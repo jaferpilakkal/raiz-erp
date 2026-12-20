@@ -182,6 +182,7 @@ export async function cleanBooks(ids: string[]) {
       "day_close_box",
       "day_close_collector",
       "book_line",
+      "book_entry_check",
       "book_entry",
       "book_item",
       "book_party",

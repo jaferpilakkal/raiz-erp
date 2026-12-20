@@ -1,22 +1,27 @@
 import "./setup";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/lib/authz";
-import type { FormKind } from "@/lib/books/forms";
+import { type FormKind } from "@/lib/books/forms";
 import { formChoices } from "@/lib/db/books/add";
 import { db } from "@/lib/db/client";
-import { bookAccount, bookEntry, bookParty } from "@/lib/db/schema";
+import { enteredByOther } from "@/lib/db/books/entries";
+import { bookAccount, bookEntry, bookEntryCheck, bookParty, monthClose } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { payOutAdvance } from "@/lib/workflows/books/people";
 import { postEntry } from "@/lib/workflows/books/post";
 import { stagePart } from "@/lib/workflows/uploads";
 import { ago, balance, cleanBooks, close, entries, SUPER, TODAY, testBooks, type TestBooks } from "./books";
+import { cleanStaff, listItem, personOf as personOfStaff, testStaff } from "./staff";
 import { rolesFor } from "./users";
 
 // M17 task 6, Add: the eight money-out forms through their real action, with only the session stubbed.
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+const nav = vi.hoisted(() => ({ to: "" }));
+vi.mock("next/navigation", () => ({ redirect: (to: string) => void (nav.to = to) }));
 // Storage in memory: CI's check job has no Storage key
 const storage = vi.hoisted(() => new Map<string, Buffer>());
 vi.mock("@/lib/auth/supabase", async (real) => ({
@@ -38,7 +43,7 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
     },
   }),
 }));
-const { addAdjustmentAction, addEntryAction } = await import("@/lib/actions/books");
+const { addAdjustmentAction, addEntryAction, lookAtEntryAction } = await import("@/lib/actions/books");
 const { GET } = await import("@/app/api/books/bill/[id]/route");
 
 const as = (role: Role, ...institutionIds: string[]) =>
@@ -104,7 +109,10 @@ beforeAll(async () => {
   [printer, theirCleaning] = [await account(a, "Utilities - Printer"), await account(b, "Cleaning Items")];
 });
 beforeEach(() => void as("accountant", a.id));
-afterAll(() => cleanBooks(made));
+afterAll(async () => {
+  await cleanStaff(made);
+  await cleanBooks(made);
+});
 
 describe("the forms between this school's own accounts", () => {
   it("expense: the category counts the net less the VAT, and the bill's figures are kept as typed", async () => {
@@ -197,12 +205,22 @@ describe("money in", () => {
     expect(await add(a, "other_income", { ...fields, category: a.account.fees })).toBe("ok");
     expect((await last(a)).lines).toEqual({ "Example Bank": 1260, fees: -1200, vat_owed: -60 });
     expect(await add(a, "other_income", { ...fields, category: printer, note: "x" })).toBe("not_offered");
+    // a category the school added needs no note (DR-18)
+    const [{ id: rent }] = await withActor(
+      SUPER,
+      "test",
+      (tx) =>
+      tx.insert(bookAccount).values({ institutionId: a.id, type: "income", name: "Rent" }).returning({ id: bookAccount.id }), // prettier-ignore
+    );
+    expect(await add(a, "other_income", { ...fields, category: rent })).toBe("ok"); // beside the expense category Rent
+    expect((await last(a)).lines).toEqual({ "Example Bank": 1260, Rent: -1200, vat_owed: -60 });
   });
 
   it("income to collect later counts now, and is paid later in parts, never more than is owed", async () => {
     const hall = {
       who: "Community Club Example",
       dueOn: ago(-11),
+      category: a.account.others,
       beforeVat: "800",
       vat: "40",
       note: "Hall hire, club",
@@ -246,11 +264,73 @@ describe("no money moving now", () => {
     expect(row.reference).toBe("2291");
   });
 
-  it("a person who paid for the school is owed it, until they are repaid", async () => {
+  it("an expense a person paid comes off what they owe from Give money to a person, the rest is owed to them", async () => {
     const khalid = (await formChoices(db(), a.id)).people.find((p) => p.name === "Khalid Example")!;
-    expect(await add(a, "person_paid", { person: khalid.value, category: printer, what: "Cable", beforeVat: "200" })).toBe("ok"); // prettier-ignore
-    expect((await last(a)).lines).toEqual({ "Utilities - Printer": 200, owe_people: -200 });
-    expect(await open(a, "Cable")).toMatchObject({ key: "owe_people", who: "Khalid Example", fils: -200_00 });
+    expect(await add(a, "to_person", { person: khalid.value, amount: "500", money: bank, what: "Company card" })).toBe("ok"); // prettier-ignore
+    const given = (await open(a, "Company card")).item;
+    // an advance is taken back from salary, never here
+    await withActor(
+      SUPER,
+      "test",
+      (tx) =>
+      payOutAdvance(tx, { institutionId: a.id, createdBy: SUPER, partyId: khalid.value, fils: 900_00, from: bank, date: TODAY }), // prettier-ignore
+    );
+    const paper = { category: printer, what: "Printer paper", money: khalid.value };
+    expect(await add(a, "expense", { ...paper, beforeVat: "300", vat: "15" })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ "Utilities - Printer": 300, vat_reclaim: 15, people_owe: -315 });
+    const left = async () => (await formChoices(db(), a.id)).open.filter((o) => o.who === "Khalid Example").map((o) => [o.key, o.fils]); // prettier-ignore
+    expect((await formChoices(db(), a.id)).open.find((o) => o.item === given)!.fils).toBe(185_00);
+    expect(await add(a, "expense", { ...paper, what: "Cable", beforeVat: "200" })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ "Utilities - Printer": 200, people_owe: -185, owe_people: -15 });
+    expect((await left()).sort()).toEqual([["owe_people", -15_00], ["people_owe", 900_00]]); // prettier-ignore
+    expect((await rows(a)).at(-1)!.partyId).toBe(khalid.value);
+  });
+
+  it("money back from a supplier lowers the category and the VAT, into an account or off their open bill", async () => {
+    const toner = { who: "Example Office Supplies", category: printer, beforeVat: "200", vat: "10" };
+    expect(await add(a, "from_supplier", { ...toner, money: bank })).toBe("ok");
+    expect(await last(a)).toMatchObject({
+      kind: "from_supplier",
+      lines: { "Example Bank": 210, "Utilities - Printer": -200, vat_reclaim: -10 },
+    });
+    const bill = await open(a, "Exercise books"); // 441.00 to Example Stationers
+    const off = { ...toner, who: "Example Stationers", money: bill.item };
+    expect(await add(a, "from_supplier", { ...off, beforeVat: "420.01", vat: "21" })).toBe("more_than_open");
+    expect(await add(a, "from_supplier", off)).toBe("ok");
+    expect((await last(a)).lines).toEqual({ bills: 210, "Utilities - Printer": -200, vat_reclaim: -10 });
+    expect((await open(a, "Exercise books")).fils).toBe(-231_00);
+    expect((await rows(a)).at(-1)!.partyId).toBe(bill.partyId);
+  });
+
+  it("two people of one name stay two, and a supplier of that name is neither (DR-64)", async () => {
+    const jobTitleId = await listItem(a.id, "job_title", "Class teacher");
+    const one = await personOfStaff(await testStaff(a.id, { fullName: "Huda Example" }));
+    const two = await personOfStaff(await testStaff(a.id, { fullName: "Huda Example", jobTitleId }));
+    // the same job and first day as the first one (Codex on #298)
+    const email = "huda.third@example.com";
+    const three = await personOfStaff(await testStaff(a.id, { fullName: "Huda Example", email }));
+    const offered = (await formChoices(db(), a.id)).people.filter((p) => p.name === "Huda Example");
+    expect(offered.map((p) => p.value).sort()).toEqual([one, two, three].sort());
+    expect(new Set(offered.map((p) => p.label)).size).toBe(3); // told apart on the list
+    // the email only for those two: the job says enough of the other
+    const label = (person: string) => offered.find((p) => p.value === person)!.label;
+    expect(label(three)).toContain(email);
+    expect(label(one)).toContain("mobile ending 0002");
+    expect(label(two)).not.toMatch(/@|mobile/);
+    for (const [person, amount] of [
+      [one, "10"],
+      [two, "20"],
+    ] as const)
+      // prettier-ignore
+      expect(await add(a, "to_person", { person, amount, money: bank, what: `Lent ${amount}` })).toBe("ok");
+    expect(await add(a, "deposit_paid", { who: "Huda Example", what: "From a shop", amount: "5", money: bank })).toBe("ok"); // prettier-ignore
+    const of = await Promise.all(["Lent 10", "Lent 20", "From a shop"].map(async (w) => (await open(a, w)).partyId));
+    expect(new Set(of).size).toBe(3);
+    const kinds = await db()
+      .select()
+      .from(bookParty)
+      .where(inArray(bookParty.id, of as string[]));
+    expect(kinds.map((k) => [k.kind, k.staffId]).sort()).toEqual([["outside", null], ["staff", one], ["staff", two]].sort()); // prettier-ignore
   });
 });
 
@@ -314,6 +394,41 @@ describe("the other institution", () => {
     const waiting = await open(a, "Transfer from the other institution");
     expect(await add(a, "transfer", { money: waiting.item, to: bank, amount: "1,000" })).toBe("ok");
     expect((await last(a)).lines).toEqual({ to_check: -1000, "Example Bank": 1000 });
+  });
+});
+
+describe("entered by the other institution (DR-80)", () => {
+  const seen = async (of: TestBooks) => (await enteredByOther(db(), of.id)).map((e) => [e.kind, e.what, e.fils]);
+  it("waits on their dashboard until somebody there looks, and the look changes no figure", async () => {
+    // from the test above: each entered one thing in the other's books
+    expect(await seen(b)).toEqual([["paid_by_other", "Cleaning items", 1050_00]]);
+    expect(await seen(a)).toEqual([["transfer_in", "Transfer from the other institution", 1000_00]]);
+    const [theirs] = await enteredByOther(db(), b.id);
+    const month = TODAY.slice(0, 7);
+    as("accountant", a.id); // not theirs to look at
+    await lookAtEntryAction(b.id, theirs.id, month);
+    await lookAtEntryAction(a.id, theirs.id, month); // nor under another school's name
+    expect(await seen(b)).toHaveLength(1);
+    as("accountant", b.id);
+    const before = await balance(b, "owe_other");
+    await lookAtEntryAction(b.id, theirs.id, month);
+    expect(nav.to).toBe(`/accounts/entries?institution=${b.id}&month=${month}`);
+    await lookAtEntryAction(b.id, theirs.id, month); // twice is once
+    expect(await seen(b)).toEqual([]);
+    expect(await balance(b, "owe_other")).toBe(before);
+    const looks = await db().select().from(bookEntryCheck).where(eq(bookEntryCheck.entryId, theirs.id));
+    expect(looks.map((l) => l.checkedBy)).toEqual([SUPER]);
+  });
+
+  it("is refused when that month is closed in their books", async () => {
+    const day = ago(38);
+    await withActor(SUPER, "test", (tx) =>
+      tx.insert(monthClose).values({ institutionId: b.id, month: `${day.slice(0, 7)}-01`, closedBy: SUPER }),
+    );
+    const fields = { category: theirCleaning, what: "Late mop", beforeVat: "10", money: bank };
+    const before = [(await rows(a)).length, (await rows(b)).length];
+    expect(await add(a, "paid_for_other", { ...fields, date: day })).toBe("other_month_closed");
+    expect([(await rows(a)).length, (await rows(b)).length]).toEqual(before);
   });
 });
 

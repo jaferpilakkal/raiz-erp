@@ -1,5 +1,5 @@
 // What Setup (A10) shows of one institution's books.
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { bookAccount, bookEntry, bookItem, bookLine, bookParty, books, dayClose, staffMember } from "@/lib/db/schema";
@@ -20,7 +20,14 @@ export async function booksSetup(institutionId: string) {
   const [[started], [closed], accounts, directors, openingId] = await Promise.all([
     db().select({ goLive: books.goLive }).from(books).where(eq(books.institutionId, institutionId)),
     db().select({ id: dayClose.id }).from(dayClose).where(eq(dayClose.institutionId, institutionId)).limit(1),
-    db().select().from(bookAccount).where(ofInstitution).orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt)),
+    db()
+      .select({
+        ...getTableColumns(bookAccount),
+        used: sql<boolean>`exists (select 1 from book_line l where l.account_id = book_account.id)`,
+      })
+      .from(bookAccount)
+      .where(ofInstitution)
+      .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt)),
     db()
       .select({ id: bookParty.id, name: bookParty.name, isActive: bookParty.isActive })
       .from(bookParty)
@@ -37,6 +44,10 @@ export async function booksSetup(institutionId: string) {
           account: bookAccount.name,
           fils: bookLine.amountFils,
           who: sql<string | null>`coalesce(${bookParty.name}, ${staffMember.fullName})`,
+          /** Who they are picked by: the staff record, else the books' own name (a director, or one typed before people were picked). */
+          person: sql<
+            string | null
+          >`case ${bookParty.kind} when 'staff' then ${bookParty.staffId} else ${bookParty.id} end`,
           what: bookItem.what,
           dueOn: bookItem.dueOn,
         })
@@ -58,6 +69,7 @@ export async function booksSetup(institutionId: string) {
     vat: accounts.filter((a) => a.key === "vat_reclaim" || a.key === "vat_owed"),
     directors,
     categories: accounts.filter((a) => a.type === "expense"),
+    income: accounts.filter((a) => a.type === "income"),
   };
 }
 export type BooksSetup = Awaited<ReturnType<typeof booksSetup>>;

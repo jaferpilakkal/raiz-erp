@@ -20,7 +20,7 @@ const bill = (beforeVat: number, vat: number, deduction = 0, extra = 0) => ({ be
 
 const FORMS: [string, Line[] | null, [string, number][]][] = [
   [
-    "Expense paid now",
+    "Record an expense",
     rule.expense(bill(100000, 5000, 5000, 1000), cat("Utilities - Printer"), BANK),
     [
       ["Utilities - Printer", 960],
@@ -29,7 +29,7 @@ const FORMS: [string, Line[] | null, [string, number][]][] = [
     ],
   ],
   [
-    "Bill to pay later",
+    "Record a bill to pay later",
     rule.expense(bill(42000, 2100), cat("Office Items"), { opens: { key: "bills", what: "Bill 2291" } }),
     [
       ["Office Items", 420],
@@ -38,11 +38,45 @@ const FORMS: [string, Line[] | null, [string, number][]][] = [
     ],
   ],
   [
-    "A person paid for the school",
+    "Record an expense, paid by a person",
     rule.expense(bill(20000, 0), cat("Office Items"), { opens: { key: "owe_people", what: "Printer ink" } }),
     [
       ["Office Items", 200],
       ["new owe_people", -200],
+    ],
+  ],
+  [
+    "Record an expense, paid by a person who holds the school's money: all of it comes off",
+    rule.expense(bill(30000, 1500), cat("Programs"), { opens: { key: "owe_people", what: "Prizes" } }, [
+      { item: "to khalid", fils: 50000 },
+    ]),
+    [
+      ["Programs", 300],
+      ["vat_reclaim", 15],
+      ["to khalid", -315],
+    ],
+  ],
+  [
+    "Record an expense, paid by a person who holds less than it cost: the rest is owed to them",
+    rule.expense(bill(30000, 1500), cat("Programs"), { opens: { key: "owe_people", what: "Prizes" } }, [
+      { item: "september", fils: 10000 },
+      { item: "october", fils: 15000 },
+    ]),
+    [
+      ["Programs", 300],
+      ["vat_reclaim", 15],
+      ["september", -100],
+      ["october", -150],
+      ["new owe_people", -65],
+    ],
+  ],
+  [
+    "Get money back from a supplier",
+    rule.opposite(rule.expense(bill(20000, 1000), cat("Utilities - Printer"), BANK)),
+    [
+      ["Utilities - Printer", -200],
+      ["vat_reclaim", -10],
+      ["bank", 210],
     ],
   ],
   [
@@ -55,7 +89,7 @@ const FORMS: [string, Line[] | null, [string, number][]][] = [
     ],
   ],
   [
-    "Receive owed income",
+    "Receive income owed",
     rule.payOff([{ item: "hall hire", fils: 84000 }], 84000, BANK),
     [
       ["hall hire", -840],
@@ -71,7 +105,7 @@ const FORMS: [string, Line[] | null, [string, number][]][] = [
     ],
   ],
   [
-    "Money to a person",
+    "Give money to a person",
     rule.move(BANK, { opens: { key: "people_owe", what: "Personal purchase" } }, 50000),
     [
       ["new people_owe", 500],
@@ -104,7 +138,7 @@ const FORMS: [string, Line[] | null, [string, number][]][] = [
     ],
   ],
   [
-    "Other income received",
+    "Receive income",
     rule.income(120000, 6000, { key: "others" }, BANK),
     [
       ["bank", 1260],

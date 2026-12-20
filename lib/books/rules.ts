@@ -57,36 +57,44 @@ export function billTotals({ beforeVat, vat, deduction, extra }: Bill) {
   return { net: cost + vat, cost };
 }
 
-/** Expense paid now, Bill to pay later, A person paid for the school, the other half of Paid for the other institution. */
-export function expense(bill: Bill, category: Place, from: Place): Line[] {
-  const { net, cost } = billTotals(bill);
-  return entry([category, cost], [{ key: "vat_reclaim" }, bill.vat], [from, -net]);
+/** `fils` off the open items, in the order given. */
+function off(open: Open[], fils: number): [Place, number][] {
+  let left = fils;
+  return open.map((o) => {
+    const part = Math.min(left, Math.abs(o.fils));
+    left -= part;
+    return [{ item: o.item }, -Math.sign(o.fils) * part];
+  });
 }
 
-/** A fee, Other income received, Income to collect later. */
+/**
+ * Record an expense, Record a bill to pay later, the other half of Pay for the other institution; turned round, Get
+ * money back from a supplier. Paid by a person, what they `hold` of the school's money comes off first.
+ */
+export function expense(bill: Bill, category: Place, from: Place, hold: Open[] = []): Line[] {
+  const { net, cost } = billTotals(bill);
+  const first = Math.min(net, total(hold));
+  return entry([category, cost], [{ key: "vat_reclaim" }, bill.vat], ...off(hold, first), [from, first - net]);
+}
+
+/** A fee, Receive income, Record income to collect later. */
 export const income = (beforeVat: number, vat: number, category: Place, into: Place): Line[] =>
   entry([into, beforeVat + vat], [category, -beforeVat], [{ key: "vat_owed" }, -vat]);
 
 export const refund = (beforeVat: number, vat: number, from: Place): Line[] =>
   entry([{ key: "refund" }, beforeVat], [{ key: "vat_owed" }, vat], [from, -beforeVat - vat]);
 
-/** Transfer, Money to a person, Deposit paid, Deposit taken, an advance, a payout nothing matches. */
+/** Transfer, Give money to a person, Pay a deposit, Take a deposit, an advance, a payout nothing matches. */
 export const move = (from: Place, to: Place, fils: number): Line[] => entry([to, fils], [from, -fils]);
 
 /**
- * Pay a bill, Repay a person, Return a deposit, Receive owed income, Money back from a person, Deposit back: `fils` off
- * the open items in the order given, against a money account. Null when that is more than they come to.
+ * Pay a bill, Repay a person, Return a deposit, Receive income owed, Get money back from a person, Get a deposit back:
+ * `fils` off the open items in the order given, against a money account. Null when that is more than they come to.
  */
 export function payOff(open: Open[], fils: number, money: Place): Line[] | null {
   const sign = Math.sign(total(open));
   if (fils > Math.abs(total(open))) return null;
-  let left = fils;
-  const lines = open.map((o): [Place, number] => {
-    const part = Math.min(left, Math.abs(o.fils));
-    left -= part;
-    return [{ item: o.item }, -sign * part];
-  });
-  return entry(...lines, [money, sign * fils]);
+  return entry(...off(open, fils), [money, sign * fils]);
 }
 
 /** The payments a payout covers, each taken off in full, and the provider's fee: what they come to less what arrived. */

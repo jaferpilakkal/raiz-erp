@@ -1,5 +1,5 @@
-// Setup (A10): the go-live date with the opening balances, the money accounts, the directors and the expense
-// categories. Each save runs behind the 🔒 switch, in one transaction with the actor set (audit reason "unlock"); its
+// Setup (A10): the go-live date with the opening balances, the money accounts, the directors and the categories of
+// expenses and of income. Each save runs behind the 🔒 switch, in one transaction with the actor set (audit reason "unlock"); its
 // action has authorized the actor.
 import { and, eq, inArray, isNotNull, sum } from "drizzle-orm";
 import { OPENING_KINDS } from "@/lib/books/opening";
@@ -8,7 +8,7 @@ import { currentOpening } from "@/lib/db/books/setup";
 import type { Tx } from "@/lib/db/client";
 import { bankMatch, bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
 import type { MoneyAccountsInput, NamesInput, OpeningInput } from "@/lib/validators/books";
-import { partyNamed, personNamed } from "./party";
+import { partyNamed, partyPicked } from "./party";
 import { linesOf, postEntry } from "./post";
 import { changedSince, done, fail, run, type BooksResult } from "./run";
 import { postOpening, startBooks } from "./start";
@@ -16,7 +16,7 @@ import { postOpening, startBooks } from "./start";
 const REFUSALS: Record<string, string> = {
   books_item_passed:
     "Part of the opening list has been paid or received already. Reverse that entry first, or ask for an adjustment entry.",
-  book_account_name: "That name is already used by another account or category.",
+  book_account_name: "That name is already used by another account or category of that type.",
   book_party_name: "That name is already on the list.",
 };
 
@@ -38,9 +38,12 @@ async function openingLines(tx: Tx, { institutionId, balance, row }: OpeningInpu
     else return null; // a crafted form
   }
   for (const r of row) {
-    const { side } = OPENING_KINDS[r.kind];
-    const person = r.kind === "people_owe" || r.kind === "owe_people";
-    const partyId = r.who && (await (person ? personNamed : partyNamed)(tx, institutionId, r.who));
+    const { side, who } = OPENING_KINDS[r.kind];
+    const partyId =
+      who === "person"
+        ? r.person && (await partyPicked(tx, institutionId, r.person))
+        : who && r.who && (await partyNamed(tx, institutionId, r.who));
+    if (who && !partyId) return null; // nobody the list offers
     lines.push({
       at: {
         opens: {
@@ -174,14 +177,14 @@ const saveParties = (kind: "director" | "outside") => (actorId: string, input: N
 export const saveDirectors = saveParties("director");
 export const saveSupplier = saveParties("outside");
 
-/** Expense categories, the accountant's and the admins'. One Raiz itself posts to takes a new name but stays on. */
-export function saveCategories(actorId: string, input: NamesInput) {
-  return save(actorId, async (tx) => {
+/** Categories of one type, the accountant's and the admins'. One Raiz itself posts to takes a new name but stays on. */
+const saveAccounts = (type: "expense" | "income") => (actorId: string, input: NamesInput) =>
+  save(actorId, async (tx) => {
     const { institutionId, name, active, newName } = input;
     const own = await tx
       .select()
       .from(bookAccount)
-      .where(and(eq(bookAccount.institutionId, institutionId), eq(bookAccount.type, "expense")))
+      .where(and(eq(bookAccount.institutionId, institutionId), eq(bookAccount.type, type)))
       .for("update");
     const stale = changedSince(own, input);
     if (stale) return stale;
@@ -190,7 +193,8 @@ export function saveCategories(actorId: string, input: NamesInput) {
       if (set.name && (set.name !== a.name || set.isActive !== a.isActive))
         await tx.update(bookAccount).set(set).where(eq(bookAccount.id, a.id));
     }
-    if (newName) await tx.insert(bookAccount).values({ institutionId, type: "expense", name: newName });
+    if (newName) await tx.insert(bookAccount).values({ institutionId, type, name: newName });
     return done;
   });
-}
+export const saveCategories = saveAccounts("expense");
+export const saveIncomeCategories = saveAccounts("income");

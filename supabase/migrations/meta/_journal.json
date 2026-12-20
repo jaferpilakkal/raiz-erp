@@ -512,6 +512,13 @@
       "when": 1797723684663,
       "tag": "20261219234124_s1_logins",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797758099056,
+      "tag": "20261220091459_s1_add_menu",
+      "breakpoints": true
     }
   ]
 }

@@ -55,6 +55,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   one last, with equal books (`books-setup.test.ts`); December paid on 5 January against the bank statement, an advance repaid in cash, a
   list saved ahead of its day (`books-people.test.ts`); the old receipt's credit note in the VAT summary (`books-fees.test.ts`); the import and the start
   (`import-payments.test.ts`); the last day of a month and the day after it (`books-month.test.ts`); the pure rules (`opening.test.ts`, `forms.test.ts`).
+- **PR**: [#303](https://github.com/jaferpilakkal/raiz-erp/pull/303). **Review**: Codex, round 1 on `e60ce97`: clean.
+- **Merged** as `6ec30a0`; `check`, `e2e` green on `e60ce97`. **After merge**: `db-push` of `20261220100448_s1_books_year` (dry
+  50678837892, applied 50678965330, up to date 50679082072), smoke test green after it. Live check at 1280: Accounts Setup opens on the
+  new version. Its "Financial year starts" sits behind the lock of a Go-live not done yet on the live site, so it was not opened (an
+  unlock is recorded); the browser tests show it, and it is looked at when the example set starts the books.
 
 ### Stage 1, PR 14: paying VAT and getting it back, branch `claude/s1-vat-settlement` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 14 (tasks 14.1 to 14.4; lines D5, E5 to E7, and E2, E3 where the payment shows).

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BALANCES, EXPENSES, INCOME, NEEDS_ACTION, ON_ITS_WAY, OWED_BY, OWED_TO, PROFIT, RESULTS, RESULTS_WITH_VAT, SHEET, TRIAL_TOTAL, VAT, VAT_IN, WITH_VAT } from "@/lib/books/__tests__/golden"; // prettier-ignore
 import type { ReportName } from "@/lib/books/reports";
 import { move, type Place } from "@/lib/books/rules";
+import { formChoices } from "@/lib/db/books/add";
 import { accountsDashboard } from "@/lib/db/books/dashboard";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
 import { db } from "@/lib/db/client";
@@ -208,8 +209,8 @@ describe("the wireframe's September and October 2027 (A9)", () => {
 
 describe("September's VAT settled with the government (E2, E3, E5)", () => {
   // with the 1,500.00 the books opened with, they say 8,289.00
-  const settle = async (form: "vat_paid" | "vat_refunded", amount: string) => {
-    const money = (await db().select().from(bookAccount).where(eq(bookAccount.institutionId, school.id))).find((a) => a.type === "bank")!.id; // prettier-ignore
+  const settle = async (form: "vat_paid" | "vat_refunded", amount: string, from?: string) => {
+    const money = from ?? (await db().select().from(bookAccount).where(eq(bookAccount.institutionId, school.id))).find((a) => a.type === "bank")!.id; // prettier-ignore
     const input = entryInput.parse({ institutionId: school.id, form, date: DAY, month: { "2027-09": "on" }, amount, money }); // prettier-ignore
     expect(await addEntry(SUPER, input, DAY)).toEqual({ ok: true });
   };
@@ -270,6 +271,16 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));
     expect(plain.get("VAT difference")).toEqual([0, -8_389, -8_389]);
     expect((await year()).year).toEqual([income + 100, expenses, left + 100]);
+    await back();
+  });
+
+  it("paid out of the cash that was short, it is VAT all the same and the shortage is gone", async () => {
+    const short = (await formChoices(db(), school.id)).money.find((m) => m.left === 20_00)!;
+    await settle("vat_paid", "20.00", short.value);
+    const plus = await rows("profit-and-loss");
+    expect(plus.get("VAT paid to the government")).toEqual([0, 20, 20]);
+    expect(plus.get("Cash over/short")).toEqual([20, -20, 0]);
+    expect((await year()).year).toEqual([income, expenses, left]); // the shortage was counted already
     await back();
   });
 });

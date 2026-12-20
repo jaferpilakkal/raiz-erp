@@ -38,6 +38,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#302](https://github.com/jaferpilakkal/raiz-erp/pull/302). **Review**: Codex, round 1 on `54bb252`: only the notice that the
   owner reads a change under `.github/` (the ports above). The owner read what it does and approved it in chat (20 Dec 2026): "Yes, keep
   it".
+  Round 2 on `af42a1b`: clean. `main` merged in again (PR 299, the portal menu's drawing). Round 3 on `e895c65`, P2: a VAT payment whose
+  money is an open cash difference showed as 0.00 in Entries, its export and its reversal. Fixed: the amount is everything but the VAT
+  lines. Found beside it: Profit and loss counted the cash difference as VAT in the same case, so VAT paid came to 0 there. Fixed too; a
+  test for each (`books-entries.test.ts`, `books-reports.test.ts`).
 
 ### The portal menu's drawing, branch `claude/portal-menu-wireframe` (20 Dec)
 - **Asked**: the owner, 20 Dec 2026, in the app: after sign-in a menu where each entry is a portal, each login seeing the portals

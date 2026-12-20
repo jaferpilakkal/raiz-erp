@@ -71,6 +71,8 @@ export type EntryRow = {
 
 const HOLDS_MONEY = ["cash", "bank", "petty_cash", "waiting", "to_check"];
 const COUNTS = ["income", "expense"];
+/** What a VAT payment or refund settles; its other line is the money, a stand-in for a money account included. */
+const VAT_SETTLED = ["vat_owed", "vat_reclaim", "vat_difference"];
 
 /** Of these books' expenses, those whose VAT tick was on, or off (the client, 18 Dec 2026); a reversal goes with what it reverses. */
 export const vatTick = (tick: Tick, id: SQLWrapper, reversesId: SQLWrapper) =>
@@ -218,7 +220,7 @@ export async function entriesList(
     const paidBy = (e.kind === "expense" || e.kind === "person_paid") && e.partyId && nameOf.get(e.partyId);
     const reverses = r.reversesKind && { kind: r.reversesKind, date: r.reversesDate! };
     const settles = !!FORMS[(r.reversesKind ?? e.kind) as FormKind]?.settles;
-    const moved = named.reduce((sum, l) => sum + (HOLDS_MONEY.includes(l.type) ? l.fils : 0), 0);
+    const moved = named.reduce((sum, l) => sum + (VAT_SETTLED.includes(l.key ?? "") ? 0 : l.fils), 0);
     return {
       id: e.id,
       kind: e.kind,

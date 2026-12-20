@@ -131,6 +131,7 @@ Playwright · GitHub Actions (every job on GitHub's own runners, free since the 
 | Accounts portal (M17, in `main` since 14 Dec 2026): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026; v1.2 (the Add menu by intent, income categories, VAT) approved 19 Dec 2026, built in stage 1 | `docs/wireframes/raiz-accounts-wireframe.html` |
 | HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what); v1.2 (person and employment, invited logins, moves) approved 19 Dec 2026, built in stage 1 | `docs/wireframes/raiz-hr-wireframe.html` |
 | Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v1.1, approved by the owner on 19 Dec 2026 (v1.0 on 14 Dec) | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
+| The portal menu after sign-in (one tile for each portal a login may use, each portal with its own menu): the wireframe v1.0, approved by the owner on 20 Dec 2026 (ADR-052); built after stage 1's PR 16 and before stage 2's PR 2, until then the one sidebar stands | `docs/wireframes/raiz-portal-menu-wireframe.html` |
 | What the five portals besides Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |

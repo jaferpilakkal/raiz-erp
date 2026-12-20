@@ -1644,3 +1644,37 @@ the person first, moving and re-hiring are drawn in HR v1.2 and come with PR 10,
 **Built in PR 10** (20 Dec 2026). The employment a day counts is `employmentOn`. The person's part of a profile (details, documents,
 bank) is changed by the HR of the current employment, or of the last one (`personInstitution`), and the super admin; what an employment holds,
 by its own institution's HR. A move is taken back by deleting the employment it started, and the foreign keys refuse that once anything hangs on it.
+
+## ADR-052 — A portal menu after sign-in: one tile for each portal, each portal with its own menu
+**Status:** Accepted (the owner, 20 Dec 2026, Q36, word for word: "Approve as drawn") · **Date:** 20 Dec 2026 ·
+replaces the one-sidebar rule of the "New portal checklist", point 3 (`docs/design-system.md`, ADR-044) ·
+`docs/wireframes/raiz-portal-menu-wireframe.html` v1.0 (screens N0 to N8)
+
+**Context.** One sidebar holds every portal's links: about 30 for a super admin after stage 1, and Teachers, Transportation,
+Families and Re-registration add more. One Dashboard mixes admissions and fees by role. The owner asked for a menu after
+sign-in where each entry is a portal, each login seeing the portals of its roles, so that the clutter ends and the roles are
+easy to tell apart.
+
+**Decision.**
+1. **The menu page.** After sign-in, a page of tiles: one for each portal of which the login may open at least one page.
+   The tiles, in one order for everyone: Admission, Academics (the Teachers pages inside it), Fee collection, Accounts, HR,
+   Transportation, Settings, My class, My page. A portal that is not built has no tile.
+2. **Inside a portal** the sidebar holds only that portal's links: "All portals" on top, the portal's name, its links, and
+   My page under Me. Its first link is its own dashboard (Settings opens on Masters, My class on the class).
+3. **Who sees the menu page.** A login with more than one portal. With one it opens in that portal and has no "All
+   portals"; with none, on My page.
+4. **No shared dashboard.** Today's Dashboard is split by what each part is about into Admission's, Academics' and Fee
+   collection's (N5). Accounts, HR and Transportation keep theirs.
+5. **A yellow number on a tile** is the sum of the counts in that portal's menu. Nothing new is counted.
+6. **Who sees what is read from the permission table** (`lib/authz`) as it is, and every page keeps checking on the server.
+   No permission, table or page address changes; only the menu page is new. Two pages are also listed in a second portal,
+   under "From HR", for the one role that has no HR tile: a finalized month's salary sheet in Accounts (the accountant) and
+   appraisals in Academics (the coordinator). Students is listed in Admission and in Academics, as the approved drawings
+   have it.
+
+**Consequences.** Built after stage 1's PR 16 and before stage 2's PR 2, in two PRs: the frame with the menu page, then the
+dashboards. Until then the one sidebar stands and none of stage 1's PRs changes. Stage 2's PR 2 puts the Teachers group into
+Academics' menu, as T1 draws it, and My class is the class teacher's portal. The officer's menu on P11, P12, Y5 and Y6 and
+the institution admin's on Y1 are read as tiles; every other drawn menu stands, inside its portal. The e2e tests and the
+captures that walk through the sidebar change with the frame. **Not taken:** Teachers as a tile of its own; an "Overview"
+dashboard for the admins; plain tiles; everyone landing on the menu page.

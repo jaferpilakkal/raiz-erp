@@ -33,7 +33,7 @@ export async function sumsOf(
  * Income and expenses by category and month, each with the VAT its entries put in VAT owed and VAT to reclaim: an entry's
  * VAT goes with its one category (a fee's with Fees, a refund's with Refund). An adjustment entry over several
  * categories does not say whose its VAT is, so that stands on a line of its own. What settles VAT with the government
- * is marked, all of it with the VAT difference.
+ * is marked, all of it with the VAT difference; a cash difference that stood in for its money stays a cash difference.
  */
 export async function resultSums(
   q: Db | Tx,
@@ -52,7 +52,8 @@ export async function resultSums(
       select entry_id, min(account_id::text)::uuid as account_id, count(distinct account_id) > 1 as several
       from line where type in ('income', 'expense') and settled is null group by entry_id
     ), counted as (
-      select account_id, month, settled, false as apart, fils, 0 as vat from line where type in ('income', 'expense')
+      select account_id, month, case when key = 'vat_difference' then settled end as settled, false as apart, fils, 0 as vat
+      from line where type in ('income', 'expense')
       union all
       select case when c.several then l.account_id else c.account_id end, l.month, null, c.several, 0, l.fils
       from line l join category c on c.entry_id = l.entry_id where l.key in ('vat_owed', 'vat_reclaim')

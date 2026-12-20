@@ -11,7 +11,7 @@ import { academicYear, area, enrolment, exportLog, feePlan, feePlanLine, guardia
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import type { StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
-import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
+import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf, joinTicks, monthName, monthsTo } from "@/lib/fees/terms";
 import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
@@ -144,8 +144,11 @@ async function tickFrom(
   if (!year) return;
   const { mask } = joinTicks(date, year);
   const off = and(eq(feePlanLine.feePlanId, e.feePlanId), isNotNull(feePlanLine.untickedMask));
-  const [{ again }] = await tx
-    .select({ again: sql<number>`coalesce(bit_or(${feePlanLine.untickedMask} & ${mask}), 0)::int` })
+  const [{ taken, again }] = await tx
+    .select({
+      taken: sql<number>`coalesce(bit_or(${feePlanLine.untickedMask}), 0)::int`,
+      again: sql<number>`coalesce(bit_or(${feePlanLine.untickedMask} & ${mask}), 0)::int`,
+    })
     .from(feePlanLine)
     .where(off);
   await tx
@@ -155,7 +158,12 @@ async function tickFrom(
       untickedMask: null,
     })
     .where(off);
-  if (!again) return; // back after the last charged month, or nothing was taken off: no version, note or letter
+  if (!taken) return; // the withdrawal took nothing off: no version, note or letter
+  if (!again) {
+    // back after the last month it took off: the fees stay, but a letter paid on still prices the months away
+    await refreshDocuments(tx, e.id, "return");
+    return;
+  }
   const first = monthName(bitsOf(again)[0]!, year.startDate);
   await recordPlanChange(
     tx,

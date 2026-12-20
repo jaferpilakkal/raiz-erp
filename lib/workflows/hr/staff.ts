@@ -25,6 +25,7 @@ import { PHOTO_ERROR } from "@/lib/workflows/applications";
 import { done, fail, Refused, run, type BooksResult } from "@/lib/workflows/books/run";
 import { dropParts, joinStaged, removeDocuments, storeDocuments, type Stored } from "@/lib/workflows/uploads";
 import { allowanceNamed } from "./lists";
+import { keepLogin } from "./login";
 
 const BUCKET = "staff-files";
 export const NOT_THERE = fail("not_found", "This person is not available to you.");
@@ -218,7 +219,7 @@ export async function saveStaffSection<S extends StaffSection>(
         .update(staffMember)
         .set({ ...columns, ...(image && { photoPath: image.path }) })
         .where(eq(staffMember.id, staffId));
-      return done;
+      return ("fullName" in columns && m.userId && (await keepLogin(tx, actorId, m.userId, columns))) || done;
     },
     STAFF_REFUSALS,
   );

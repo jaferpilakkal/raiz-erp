@@ -1,7 +1,8 @@
 // Once, when HR starts (H13): today's logins and class teachers' names, each to be joined to its staff record.
 import { and, asc, eq, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
-import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
+import { pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { ROLE_LABEL } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   division,
@@ -12,39 +13,64 @@ import {
   staffMember,
   userProfile,
 } from "@/lib/db/schema";
-import { itsPerson } from "./staff";
+import { employedOn, itsPerson } from "./staff";
 
-const authUsers = pgSchema("auth").table("users", { id: uuid("id").primaryKey(), email: text("email") });
+/** Supabase Auth's own table, only read here; `emailConfirmedAt` is empty until an invitation is accepted. */
+export const authUsers = pgSchema("auth").table("users", {
+  id: uuid("id").primaryKey(),
+  email: text("email"),
+  emailConfirmedAt: timestamp("email_confirmed_at", { withTimezone: true }),
+});
 
 /** The list is confirmed: from then on every login starts from a staff record. */
 export const hrStarted = async (q: Db | Tx = db()) => (await q.select({ one: hrStart.one }).from(hrStart)).length > 0;
 
-/** A login that may be given no role: HR has started and no staff record has it. The database refuses it too. */
-export const withoutRecord = async (userId: string, q: Db | Tx = db()) =>
-  (await hrStarted(q)) &&
-  !(await q.select({ id: staffMember.id }).from(staffMember).where(eq(staffMember.userId, userId))).length;
+/** Whether one of the institutions employs a login's person now (null: it has no staff record), and whether HR has started. */
+export async function standing(userId: string, q: Db | Tx = db()) {
+  const [{ employed }] = await q
+    .select({ employed: sql<boolean | null>`bool_or(${employedOn(today())})` })
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .where(and(eq(staffMember.userId, userId), isNotNull(staffEmployment.joinedOn)));
+  return { employed, started: await hrStarted(q) };
+}
 
-/** Every id in it is a person's: the join gives the person their login and their classes. */
+/**
+ * The logins without a staff record and the names HR knows nobody by: until HR starts, every one of them with a role;
+ * after it, whichever is left or came since, a Super Admin's too. Every id in it is a person's: the join gives the
+ * person their login and their classes.
+ */
 export async function joinList(q: Db | Tx = db()) {
+  const started = await hrStarted(q);
   const held = await q
-    .select({ userId: userProfile.userId, name: userProfile.fullName, email: authUsers.email, role: staffAccess.role })
-    .from(staffAccess)
-    .innerJoin(userProfile, eq(userProfile.userId, staffAccess.userId))
-    .innerJoin(authUsers, eq(authUsers.id, staffAccess.userId))
+    .select({
+      userId: userProfile.userId,
+      name: userProfile.fullName,
+      email: authUsers.email,
+      own: userProfile.role,
+      role: staffAccess.role,
+    })
+    .from(userProfile)
+    .innerJoin(authUsers, eq(authUsers.id, userProfile.userId))
+    .leftJoin(staffAccess, eq(staffAccess.userId, userProfile.userId))
     .where(
-      notExists(
-        q
-          .select({ one: sql`1` })
-          .from(staffEmployment)
-          .innerJoin(staffMember, itsPerson)
-          .where(and(eq(staffMember.userId, staffAccess.userId), isNotNull(staffEmployment.joinedOn))),
+      and(
+        started ? eq(userProfile.isActive, true) : isNotNull(staffAccess.role),
+        notExists(
+          q
+            .select({ one: sql`1` })
+            .from(staffEmployment)
+            .innerJoin(staffMember, itsPerson)
+            .where(and(eq(staffMember.userId, userProfile.userId), isNotNull(staffEmployment.joinedOn))),
+        ),
       ),
     )
     .orderBy(asc(userProfile.fullName), asc(userProfile.userId), asc(staffAccess.role));
   const logins = new Map<string, { userId: string; name: string; email: string | null; roles: string }>();
-  for (const { role, ...l } of held) {
+  for (const { role, own, ...l } of held) {
     const roles = logins.get(l.userId)?.roles.split(", ") ?? [];
-    logins.set(l.userId, { ...l, roles: [...new Set([...roles, ROLE_LABEL[role]])].join(", ") });
+    const is = own === "super_admin" ? own : role;
+    logins.set(l.userId, { ...l, roles: [...new Set([...roles, is ? ROLE_LABEL[is] : "no role"])].join(", ") });
   }
   const names = await q
     .select({ id: staffMember.id, name: staffMember.fullName, institutionId: staffEmployment.institutionId })

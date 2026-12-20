@@ -1,10 +1,10 @@
 // When someone leaves, moves to the other institution or comes back (H4, H5, §3.5): an employment ends or a new one
 // starts, the person stays, and nothing is deleted but a move that was taken back.
-import { and, asc, eq, gt, gte, inArray, isNotNull, lt, ne } from "drizzle-orm";
+import { and, asc, eq, exists, gt, gte, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import { db, type Tx } from "@/lib/db/client";
 import { inClosedMonth, lastSalaryOf } from "@/lib/db/hr/salaries";
-import { employedOn, employmentsOf, salariesOf } from "@/lib/db/hr/staff";
+import { employedOn, employmentsOf, itsPerson, notLeft, salariesOf } from "@/lib/db/hr/staff";
 import {
   academicYear,
   division,
@@ -265,10 +265,20 @@ export async function makeActiveAgain(
   return r.ok ? { ...r, id: again } : r;
 }
 
-/** The daily run (ADR-047): the day after somebody's last working day, what `endWork` ends. */
+/** The daily run (ADR-047): the day after somebody's last working day, what `endWork` ends, and any role they still have. */
 export async function endLeavers(day: string) {
-  const gone = and(lt(staffEmployment.lastDay, day), eq(staffEmployment.isActive, true));
-  for (const { id } of await db().select({ id: staffEmployment.id }).from(staffEmployment).where(gone))
+  const roles = db().select({ one: sql`1` }).from(staffAccess).where(eq(staffAccess.userId, staffMember.userId)); // prettier-ignore
+  const gone = await db()
+    .select({ id: staffEmployment.id })
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .where(
+      and(
+        lt(staffEmployment.lastDay, day),
+        or(eq(staffEmployment.isActive, true), and(exists(roles), sql`not (${notLeft(day)})`)),
+      ),
+    );
+  for (const { id } of gone)
     await withActor(null, "leaving", async (tx) => {
       const m = await lockStaff(tx, id);
       if (m?.lastDay && m.lastDay < day) await endWork(tx, m, day); // unless the leaving was taken back just now

@@ -30,6 +30,7 @@ import {
   holidaysInput,
   hrListsInput,
   joinInput,
+  linkInput,
   leaveInput,
   leavingInput,
   paidInput,
@@ -51,10 +52,10 @@ import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "@/lib/workflo
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
 import { makeActiveAgain, removeStaff, startEmployment, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
-import { saveStaffLogin } from "@/lib/workflows/hr/login";
+import { inviteToLogin, saveStaffLogin } from "@/lib/workflows/hr/login";
 import { addAdjustments, addAdvance, removeAdjustment, removeAdvance } from "@/lib/workflows/hr/salary";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
-import { confirmJoin } from "@/lib/workflows/hr/start";
+import { confirmJoin, linkLogins } from "@/lib/workflows/hr/start";
 import { addWarning, saveWarnings } from "@/lib/workflows/hr/warnings";
 import type { ActionResult } from "./auth";
 
@@ -197,6 +198,16 @@ export async function saveStaffLoginAction(employmentId: string, form: FormData)
   return r;
 }
 
+/** Invite to a login without a role (H3): HR's to send, and it opens only My page. */
+export async function inviteToLoginAction(
+  employmentId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const user = await requireUser();
+  return guarded("hr.manage", z.object({}), form, employer(employmentId), () => inviteToLogin(user, employmentId));
+}
+
 /** Remove a staff member (H5): the last working day and the reason. Only who gives roles here may keep them in a move. */
 export async function removeStaffAction(
   employmentId: string,
@@ -241,6 +252,17 @@ export async function confirmJoinAction(_prev: ActionResult | undefined, form: F
   const user = await requireUser();
   if (!authorize(user, "masters.manage").ok) return NOT_FOUND; // the Super Admin's
   const r = await confirmJoin(user.id, parsed.data);
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
+}
+
+/** A login that still has no staff record after HR's start, linked to its person's (H13). */
+export async function linkLoginsAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  const parsed = linkInput.safeParse(formToObject(form));
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+  const user = await requireUser();
+  if (!authorize(user, "masters.manage").ok) return NOT_FOUND; // the Super Admin's
+  const r = await linkLogins(user.id, parsed.data);
   if (r.ok) revalidatePath("/", "layout");
   return r;
 }

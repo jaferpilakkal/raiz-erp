@@ -36,7 +36,7 @@ export function distinct(grants: readonly Grant[]): Grant[] {
 export async function checkResult(
   final: { superAdmin: boolean; grants: readonly Grant[] },
   q: Db | Tx = db(),
-  /** On a staff record the last role can go: the login ends with it. */
+  /** On a staff record the last role can go: the login then opens only My page (B4). */
   mayEnd = false,
 ): Promise<StaffResult | null> {
   if (final.superAdmin) return null;

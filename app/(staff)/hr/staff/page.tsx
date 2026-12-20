@@ -7,7 +7,7 @@ import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
-import { Empty } from "@/components/ui/empty";
+
 import { EmptyList } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
@@ -80,7 +80,7 @@ export default async function StaffPage({
         title,
         { key: "department", header: "Department", cell: (r) => r.department },
         joined,
-        { key: "roles", header: "Login role", cell: (r) => r.roles || <Empty /> },
+        { key: "roles", header: "Login role", cell: (r) => r.loginRole },
         {
           key: "papers",
           header: "Documents",

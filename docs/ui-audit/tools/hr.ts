@@ -8,7 +8,7 @@ import { db } from "../../../lib/db/client";
 import { appraisalsOf, pointsOf } from "../../../lib/db/hr/appraisals";
 import { draftOf, salaryMonths, seenIn } from "../../../lib/db/hr/salaries";
 import { salariesOf } from "../../../lib/db/hr/staff";
-import { bookAccount, books, holiday, hrListItem, staffAccess, staffEmployment, staffMember, userProfile } from "../../../lib/db/schema"; // prettier-ignore
+import { bookAccount, books, holiday, hrListItem, hrStart, staffAccess, staffEmployment, staffMember, userProfile } from "../../../lib/db/schema"; // prettier-ignore
 import { withActor } from "../../../lib/db/with-actor";
 import {
   addWarningInput,
@@ -295,6 +295,7 @@ async function main() {
     ["h3-profile", one],
     ["h3-profile-salary-open", one, open("Salary")],
     ["h3-profile-documents-open", one, open("Their documents")],
+    ["h3-profile-invite", `/hr/staff/${s.Khadija}`],
     ["h4-find", "/hr/staff/new", find("Hamza")],
     ["h4-find-here", "/hr/staff/new", find("Omar")],
     ["h4-add-staff", "/hr/staff/new?new=1"],
@@ -365,6 +366,9 @@ async function main() {
     ["accounts-entries", "/accounts/entries"],
     ["accounts-month-sheet", `/hr/salaries?${at}&month=2027-10`],
   ]);
+  // HR has started: the logins left over wait for a record
+  await withActor(SUPER, "pictures", (tx) => tx.insert(hrStart).values({ confirmedBy: SUPER }));
+  await shoot("admin@raiz.test", [["admin-h13-loose", "/hr/setup"]]);
   app?.kill("SIGKILL");
   process.exit(0);
 }

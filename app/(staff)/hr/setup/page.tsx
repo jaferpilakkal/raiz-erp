@@ -13,7 +13,7 @@ import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
-import { confirmJoinAction, saveHolidaysAction, saveHrListsAction } from "@/lib/actions/hr";
+import { confirmJoinAction, linkLoginsAction, saveHolidaysAction, saveHrListsAction } from "@/lib/actions/hr";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -50,7 +50,7 @@ export default async function HrSetupPage({
   const { years, now } = await hrYears(one.id, today());
   const year = years.find((y) => y.id === asked) ?? now;
   const [lists, holidays] = await Promise.all([hrLists(one.id), holidaysOf(one.id, year)]);
-  const once = user.superAdmin && !(await hrStarted()) && (await joinList());
+  const [started, loose] = user.superAdmin ? await Promise.all([hrStarted(), joinList()]) : [true, null];
   const kinds = Object.entries(LIST_LABEL) as [HrListItem["kind"], string][];
   return (
     <Page template="settings">
@@ -154,14 +154,64 @@ export default async function HrSetupPage({
             </>
           }
         />
-        {once && <Once list={once} />}
+        {loose && !started && <Once list={loose} />}
+        {loose && started && <Loose list={loose} />}
       </div>
     </Page>
   );
 }
 
+type LooseLogins = Awaited<ReturnType<typeof joinList>>;
+
+/** After the start: the logins that are still nobody's, as long as there is a person without a login to be one's. */
+function Loose({ list: { logins, records } }: { list: LooseLogins }) {
+  const free = records.filter((r) => !r.userId);
+  if (!logins.length || !free.length) return null;
+  return (
+    <Section title="Logins without a staff record">
+      <ActionForm action={linkLoginsAction} submit="Join them" keeps>
+        <p className="w-full text-sm text-muted-foreground">
+          Choose the record of a login whose person works here: they get My page, and can have roles. A Super Admin
+          works without one.
+        </p>
+        <div className="w-full">
+          <Table
+            label="Logins without a staff record"
+            testId="loose-logins"
+            rows={logins}
+            rowId={(l) => l.userId}
+            empty={null}
+            columns={[
+              { key: "who", header: "Login", cell: (l) => `${l.email ?? l.name} · ${l.roles}` },
+              {
+                key: "record",
+                header: "Staff record",
+                cell: (l) => (
+                  <Select
+                    className="min-w-48"
+                    name={`login.${l.userId}.to`}
+                    defaultValue=""
+                    aria-label={`Staff record of ${l.email ?? l.name}`}
+                  >
+                    <option value="">None</option>
+                    {free.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}, {r.institution}
+                      </option>
+                    ))}
+                  </Select>
+                ),
+              },
+            ]}
+          />
+        </div>
+      </ActionForm>
+    </Section>
+  );
+}
+
 /** "Once, when HR starts": each login and class teacher's name of today with the staff record it is, checked once. */
-function Once({ list: { logins, names, records } }: { list: Awaited<ReturnType<typeof joinList>> }) {
+function Once({ list: { logins, names, records } }: { list: LooseLogins }) {
   const free = records.filter((r) => !r.userId);
   const rows = [
     ...logins.map((l) => ({

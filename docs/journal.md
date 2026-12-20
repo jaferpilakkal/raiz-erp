@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).
+- **Branch**: `claude/s1-logins`, from `claude/s1-hr-screens`.
+- **Built**: migration `s1_logins`. HR **invites to a login** from the profile: without a role it opens My page and nothing else, and
+  a person's last role can be taken off, here and in Masters. A role needs a person one of the institutions employs that day: the form,
+  the save and the database refuse it to a leaver, and the daily run takes off any role a leaver still has. After HR's start, HR Setup lists
+  the logins that are still nobody's, to be joined to a record without one. A Super Admin is never locked out by a last day.
+  Saving a person changes the login's name and sign-in email with it, or nothing is saved; role mails stop the day after the last
+  day. The staff list says the role, "My page only" or "No login".
+- **Decided** (technical, ADR-049 "Built in PR 11"): an admin's sign-in email is not HR's to change; an invitation not accepted yet goes out again
+  to the corrected address; at a join the record takes the login's email.
+- **Data**: logins stay. One without a staff record works until HR has started, as today, then waits in HR Setup.
+- **Tests**: `hr-login.test.ts` (inviting, the last role, a leaver, linking after the start, the Super Admin, name and email), `email.test.ts`
+  (a leaver gets no role mail), the screens and a login without a role refused everywhere else (`hr.spec.ts`).
+
 ### Stage 1, PR 10: HR v1.2, find, move, come back, branch `claude/s1-hr-screens` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 10 (tasks 10.1 to 10.8; lines B1 and B2; DR-01, 02, 35, 55, 62, 82; gap 6).
 - **Branch**: `claude/s1-hr-screens`, from `claude/s1-return`.

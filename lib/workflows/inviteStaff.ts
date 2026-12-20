@@ -74,7 +74,8 @@ function saveProfile(actorId: string | null, reason: string, userId: string, inp
 export async function inviteStaff(actor: AuthUser, input: StaffInviteInput, link?: Link): Promise<InviteResult> {
   const grants = distinct(input.grants);
   const want = { superAdmin: input.superAdmin, grants: input.superAdmin ? [] : grants };
-  const refused = checkReach(actor, await managedBy(actor), want) ?? (await checkResult(want));
+  // from a staff record also without a role: the login then opens only My page (B4)
+  const refused = checkReach(actor, await managedBy(actor), want) ?? (await checkResult(want, db(), !!link));
   if (refused && !refused.ok) return { ok: false, error: refused.error };
   if (!link && (await hrStarted()))
     return {

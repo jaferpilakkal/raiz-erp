@@ -505,6 +505,13 @@
       "when": 1797720890382,
       "tag": "20261219225450_s1_moves",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797723684663,
+      "tag": "20261219234124_s1_logins",
+      "breakpoints": true
     }
   ]
 }

@@ -53,6 +53,8 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
   const rolesText = (u: (typeof people)[number]) =>
     isSuper(u) ? (
       "Super Admin, all institutions"
+    ) : !access.some((a) => a.userId === u.userId) ? (
+      "No role"
     ) : (
       <ul>
         {insts

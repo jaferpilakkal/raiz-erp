@@ -4,7 +4,7 @@ import { sameFormat } from "@/lib/applications/admission-no";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
 import { feeYearColumns, keptYear, keptYearColumns } from "@/lib/db/fee-plan";
-import { hrStarted, withoutRecord } from "@/lib/db/hr/start";
+import { hrStarted, standing } from "@/lib/db/hr/start";
 import {
   academicYear,
   area,
@@ -508,11 +508,7 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
  * change) and their roles per institution, replacing the lines of the institutions the actor manages and leaving
  * every other line as it is. All rules are checked first, in one transaction, then the lines are written.
  */
-export async function saveStaffAccess(
-  actor: AuthUser,
-  input: StaffAccessInput,
-  { mayEnd = false } = {},
-): Promise<MasterResult> {
+export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput): Promise<MasterResult> {
   const { userId, superAdmin } = input;
   const grants = distinct(input.grants);
   const managed = await managedBy(actor);
@@ -549,9 +545,17 @@ export async function saveStaffAccess(
       );
       if (dropsOwnAdmin && !nextSuper) return fail("self_demotion", "You cannot take away your own admin role.");
     }
-    const refused = await checkResult({ superAdmin: nextSuper, grants: [...kept, ...wanted] }, tx, mayEnd);
+    const { employed, started } = await standing(userId, tx);
+    const refused = await checkResult(
+      { superAdmin: nextSuper, grants: [...kept, ...wanted] },
+      tx,
+      started || employed !== null,
+    );
     if (refused) return refused;
-    if (wanted.length && (await withoutRecord(userId, tx)))
+    // a role needs somebody one of the institutions employs (B5); until HR starts a login may have no record yet
+    if (wanted.length && employed === false)
+      return fail("left", "This person works for neither institution now. HR makes them active again first.");
+    if (wanted.length && employed === null && started)
       return fail("no_record", "This login has no staff record. Add the person in HR first, and give the role there.");
 
     if (nextSuper !== wasSuper)

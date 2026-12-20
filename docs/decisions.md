@@ -1573,6 +1573,12 @@ with a role (staff without one could not see their own slips).
 **Consequences.** The largest schema change of the audit (DR-01), made before the Teachers portal and before real staff
 are entered: every HR table moves from the staff record to the employment.
 
+**Built in PR 11** (20 Dec 2026). The record is the source of the login's name and sign-in email: saving the person changes both, in one
+save. Whoever holds a sign-in address can set a new password with it, so **an admin's sign-in email is changed only by somebody who could make
+that admin, or by the admin**; HR is refused. An invitation nobody accepted yet is sent again to the new address. When a login is joined to a
+record, the record takes the login's email, which is known to work, and the login takes the record's name. "Employed" for a role is the day
+in Dubai, at either institution, held by the trigger `staff_access_record` once HR has started.
+
 ## ADR-050 — Terms and billed months are the year's own
 **Status:** Accepted · **Date:** 19 Dec 2026 · stage 1, PR 3 (DR-22, DR-54; line A2 of the agreed list) · takes the place of the ten
 fixed months (ADR-038 point 1's ten slots, M11's ten bits)

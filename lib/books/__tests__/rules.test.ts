@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countsOn, daysBetween, monthEnd, nextDay, nextMonth, yearStart } from "../dates";
-import { filsFrom, vatOf } from "../money";
+import { filsFrom, vatOf, withTick } from "../money";
 import * as rule from "../rules";
 import type { Line, Place } from "../rules";
 
@@ -300,6 +300,26 @@ describe("typed amounts", () => {
   );
   it("VAT is 5%, halves of a fils up", () => {
     expect([100000, 10, 9, 30].map(vatOf)).toEqual([5000, 1, 0, 2]);
+  });
+  it("typed before VAT or as the total, the other one follows, and both come to the total typed (E1)", () => {
+    expect(withTick({ beforeVat: 1_000_00 }, true)).toEqual({ beforeVat: 1_000_00, vat: 50_00 });
+    expect(withTick({ total: 1_050_00 }, true)).toEqual({ beforeVat: 1_000_00, vat: 50_00 });
+    // 100.00 does not divide by 1.05: 95.238… is 95.24, and the VAT is the rest
+    expect(withTick({ total: 100_00 }, true)).toEqual({ beforeVat: 95_24, vat: 4_76 });
+    for (let total = 1; total < 500; total++) {
+      const { beforeVat, vat } = withTick({ total }, true);
+      expect(beforeVat + vat).toBe(total);
+      expect(Math.abs(vat - vatOf(beforeVat))).toBeLessThanOrEqual(1);
+    }
+  });
+  it("without the tick there is no VAT, and one corrected to match the bill stands", () => {
+    expect([withTick({ beforeVat: 500 }, false, 9), withTick({ total: 500 }, false)]).toEqual([
+      { beforeVat: 500, vat: 0 },
+      { beforeVat: 500, vat: 0 },
+    ]);
+    expect(withTick({ beforeVat: 1_000_00 }, true, 49_99)).toEqual({ beforeVat: 1_000_00, vat: 49_99 });
+    expect(withTick({ total: 1_050_00 }, true, 49_99)).toEqual({ beforeVat: 1_000_01, vat: 49_99 });
+    expect(withTick({ total: 10 }, true, 11).beforeVat).toBe(0);
   });
 });
 

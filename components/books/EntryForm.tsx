@@ -16,7 +16,7 @@ import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { addEntryAction } from "@/lib/actions/books";
 import { canBe, categoriesOf, FORMS, formLines, moneyOf, namesOf, needsNote, openOf, personOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
-import { filsFrom, vatOf } from "@/lib/books/money";
+import { filsFrom, withTick } from "@/lib/books/money";
 import { billTotals } from "@/lib/books/rules";
 import { formatFils } from "@/lib/format";
 
@@ -47,21 +47,21 @@ export function EntryForm({
     setRound((n) => n + 1);
   };
   /** Takes what is typed under the control's name; `drop` forgets figures that followed the old value. */
-  const take = (drop?: string) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setV((old) => ({ ...old, ...(drop && { [drop]: "" }), [name]: value }));
-  };
+  const take =
+    (...drop: string[]) =>
+    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+      const { name, value } = e.target;
+      setV((old) => ({ ...old, ...Object.fromEntries(drop.map((d) => [d, ""])), [name]: value }));
+    };
   const typed = (name: string) => filsFrom(v[name] ?? "") ?? 0;
 
-  // the VAT and the amount that pays everything off are offered, and stay correctable
-  const beforeVat = typed("beforeVat");
-  const vat = v.vat || (hasVat && beforeVat ? formatFils(vatOf(beforeVat)) : "");
-  const bill = {
-    beforeVat,
-    vat: hasVat ? (filsFrom(vat) ?? 0) : 0,
-    deduction: typed("deduction"),
-    extra: typed("extra"),
-  };
+  // typed before VAT or as the total with it, the other one follows; the VAT and the amount that pays everything off are
+  // offered, and stay correctable
+  const corrected = v.vat ? typed("vat") : undefined;
+  const figures = withTick(v.total ? { total: typed("total") } : { beforeVat: typed("beforeVat") }, hasVat, corrected);
+  const { beforeVat } = figures;
+  const worked = (fils: number) => (beforeVat ? formatFils(fils) : "");
+  const bill = { ...figures, deduction: typed("deduction"), extra: typed("extra") };
   const chosen: Answers = { ...v, items: ticks, bill: beforeVat ? bill : undefined };
   const owed = Math.abs(openOf(kind, chosen, choices).reduce((sum, o) => sum + o.fils, 0));
   const amount = v.amount || (form.pays && owed ? formatFils(owed) : "");
@@ -79,15 +79,9 @@ export function EntryForm({
   if (kind === "paid_for_other" && !choices.other)
     return <EmptyState>The other institution has not started Accounts yet.</EmptyState>;
 
-  const select = (
-    name: Ask,
-    label: string,
-    options: { value: string; label: string }[],
-    drop?: string,
-    hint?: string,
-  ) => (
+  const select = (name: Ask, label: string, options: { value: string; label: string }[], hint?: string) => (
     <Field label={label} required hint={hint}>
-      <Select name={name} value={v[name] ?? ""} onChange={take(drop)} required>
+      <Select name={name} value={v[name] ?? ""} onChange={take()} required>
         <option value="">Choose</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -113,13 +107,13 @@ export function EntryForm({
     name: string,
     label: string,
     value: string,
-    props: { error?: string | false; drop?: string; optional?: boolean } = {},
+    props: { error?: string | false; drop?: string[]; optional?: boolean; hint?: string } = {},
   ) => (
-    <Field label={`${label} (AED)`} required={!props.optional} error={props.error}>
+    <Field label={`${label} (AED)`} required={!props.optional} error={props.error} hint={props.hint}>
       <Input
         name={name}
         value={value}
-        onChange={take(props.drop)}
+        onChange={take(...(props.drop ?? []))}
         required={!props.optional}
         inputMode="decimal"
         autoComplete="off"
@@ -156,13 +150,7 @@ export function EntryForm({
         if (kind !== "expense") return select(ask, label, money);
         return (
           <>
-            {select(
-              ask,
-              label,
-              [...money, ...choices.people],
-              undefined,
-              "A money account, or a person who used their own money",
-            )}
+            {select(ask, label, [...money, ...choices.people], "A money account, or a person who used their own money")}
             {personOf(kind, chosen, choices) && (
               <Worked label="Owes the school now, from Give money to a person only">
                 <Money value={owed} fils />
@@ -242,8 +230,9 @@ export function EntryForm({
       case "figures":
         return (
           <>
-            {sum("beforeVat", label, v.beforeVat ?? "", {
-              drop: "vat",
+            {sum("beforeVat", label, v.total ? worked(beforeVat) : (v.beforeVat ?? ""), {
+              drop: ["vat", "total"],
+              hint: "or type the total",
               error: backTooMuch && `Not more than the bill has left, ${formatFils(owed)} with VAT.`,
             })}
             <div className="grid content-start gap-1 text-sm">
@@ -258,7 +247,7 @@ export function EntryForm({
               {hasVat && (
                 <Input
                   name="vat"
-                  value={vat}
+                  value={v.vat || worked(bill.vat)}
                   onChange={take()}
                   inputMode="decimal"
                   autoComplete="off"
@@ -267,11 +256,12 @@ export function EntryForm({
                 />
               )}
             </div>
-            <Worked
-              label={kind === "income_later" ? "Total to collect" : form.moves === "in" ? "Total received" : "Total"}
-            >
-              <Money value={beforeVat + bill.vat} fils />
-            </Worked>
+            {sum(
+              "total",
+              `${kind === "income_later" ? "Total to collect" : form.moves === "in" ? "Total received" : "Total"}${hasVat ? ", with VAT" : ""}`,
+              v.total || worked(beforeVat + bill.vat),
+              { drop: ["vat", "beforeVat"], hint: "or type this first" },
+            )}
           </>
         );
       case "extras":

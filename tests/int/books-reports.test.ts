@@ -2,7 +2,7 @@ import "./setup";
 import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BALANCES, EXPENSES, INCOME, NEEDS_ACTION, ON_ITS_WAY, OWED_BY, OWED_TO, PROFIT, RESULTS, SHEET, TRIAL_TOTAL, VAT } from "@/lib/books/__tests__/golden"; // prettier-ignore
+import { BALANCES, EXPENSES, INCOME, NEEDS_ACTION, ON_ITS_WAY, OWED_BY, OWED_TO, PROFIT, RESULTS, RESULTS_WITH_VAT, SHEET, TRIAL_TOTAL, VAT, VAT_IN, WITH_VAT } from "@/lib/books/__tests__/golden"; // prettier-ignore
 import type { ReportName } from "@/lib/books/reports";
 import { move, type Place } from "@/lib/books/rules";
 import { accountsDashboard } from "@/lib/db/books/dashboard";
@@ -72,15 +72,19 @@ describe("the dashboard on 14 October 2027 (A1)", () => {
       ["Example Bank", BALANCES["Example Bank"]],
     ]);
     expect(d.waiting.map((w) => [w.name, w.fils / 100, w.days, w.late])).toEqual(ON_ITS_WAY);
-    expect({ today: result(d.today), month: result(d.month), year: result(d.year) }).toEqual({ today: RESULTS.today, month: RESULTS.month, year: RESULTS.year }); // prettier-ignore
+    expect({ today: result(d.today), month: result(d.month), year: result(d.year) }).toEqual({ today: RESULTS_WITH_VAT.today, month: RESULTS_WITH_VAT.month, year: RESULTS_WITH_VAT.year }); // prettier-ignore
     expect(d.since).toBe(GO_LIVE);
-    expect(d.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS.months);
+    expect(d.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS_WITH_VAT.months);
+    const without = { income: true, expenses: true, left: true };
+    const plain = await accountsDashboard(db(), started().slice(0, 1), DAY, without);
+    expect([plain.today, plain.month, plain.year].map(result)).toEqual([RESULTS.today, RESULTS.month, RESULTS.year]);
+    expect(plain.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS.months);
     expect(Object.fromEntries(Object.entries(kinds(d.owedTo)).map(own))).toEqual(OWED_TO);
     expect(kinds(d.owedBy)).toEqual(OWED_BY);
   });
 
   it("shows the super admin both, each line with its institution, without what they owe each other", async () => {
-    const d = await accountsDashboard(db(), started(), DAY);
+    const d = await accountsDashboard(db(), started(), DAY, { left: true });
     expect(new Set(d.actions.map((a) => a.institution))).toEqual(new Set(of.map((i) => i.name)));
     expect(d.money.reduce((t, m) => t + m.fils, 0) / 100).toBe(SHEET[0][1][3]);
     expect(d.year.left / 100).toBe(SHEET[6][1][3]);
@@ -99,10 +103,53 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     expect(sides).toEqual(Object.fromEntries(all.map(([name, n]) => [name, n > 0 ? [n, null] : [null, -n]])));
   });
 
-  it("profit and loss by month", async () => {
+  it("profit and loss by month, including VAT and without it", async () => {
     const r = await rows("profit-and-loss");
-    for (const [name, [a, b]] of Object.entries({ ...INCOME, ...EXPENSES })) expect(r.get(name)).toEqual([a, b, a + b]);
-    expect(r.get("Profit")).toEqual(PROFIT);
+    for (const [name, [a, b]] of Object.entries({ ...INCOME, ...EXPENSES })) {
+      const [c, d] = VAT_IN[name] ?? [0, 0];
+      expect(r.get(name)).toEqual([a + c, b + d, a + b + c + d]);
+    }
+    for (const [name, figures] of Object.entries(WITH_VAT)) expect(r.get(name)).toEqual(figures);
+    const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));
+    for (const [name, [a, b]] of Object.entries({ ...INCOME, ...EXPENSES }))
+      expect(plain.get(name)).toEqual([a, b, a + b]);
+    expect(plain.get("Profit")).toEqual(PROFIT);
+    expect([...plain.keys()].filter((k) => k.startsWith("VAT"))).toEqual([]);
+  });
+
+  it("the expenses with their VAT tick on, and those with it off", async () => {
+    const of = async (tick: string) => rows("profit-and-loss", undefined, days({ tick }));
+    const [on, off] = [await of("with"), await of("no")];
+    // a refund, the salaries and the bank's own fees have no tick
+    const ticked = Object.keys(VAT_IN).filter((k) => !["Fees", "Others", "Refund"].includes(k));
+    expect([...on.keys()].sort()).toEqual([...ticked, "Expenses", "VAT inside expenses"].sort());
+    expect(on.get("VAT inside expenses")).toEqual([221, 84, 305]);
+    expect([...off.keys()]).toContain("Rent");
+    for (const k of ["Salary", "Refund", "Card and Nomod fees", "Income", "Profit"])
+      expect([on.has(k), off.has(k)]).toEqual([false, false]);
+    expect(off.get("VAT inside expenses")).toEqual([0, 0, 0]);
+  });
+
+  it("an adjustment entry over several categories has its VAT on a line of its own", async () => {
+    const head = { institutionId: school.id, entryDate: DAY, what: "Two bills", note: "Example", createdBy: SUPER };
+    const id = await withActor(SUPER, "test", (tx) =>
+      postEntry(tx, { ...head, kind: "adjustment" }, [
+        { at: { key: "refund" }, fils: 100_00 },
+        { at: { key: "bank_charges" }, fils: 50_00 },
+        { at: { key: "vat_reclaim" }, fils: 7_50 },
+        { at: { key: "cash" }, fils: -157_50 },
+      ]),
+    );
+    const own = "VAT on adjustment entries";
+    const r = await rows("profit-and-loss");
+    expect([r.get(own), r.get("Bank charges")]).toEqual([
+      [0, 7.5, 7.5],
+      [25, 50, 75],
+    ]);
+    expect(r.get("Expenses")![1]).toBe(WITH_VAT.Expenses[1] + 157.5);
+    const input = { institutionId: school.id, entryId: id, reason: "Example" };
+    expect(await reverseEntry(SUPER, input, DAY, true)).toEqual({ ok: true });
+    expect((await rows("profit-and-loss")).has(own)).toBe(false);
   });
 
   it("the balance sheet of both, without the 1,050.00 they owe each other", async () => {
@@ -169,7 +216,7 @@ describe("a report's export", () => {
     expect(r.headers.get("content-disposition")).toContain("profit-and-loss.csv");
     const lines = (await r.text()).split(/\r?\n/);
     expect(lines[0]).toContain("Sep 2027,1 to 14 Oct 2027,Total");
-    expect(lines).toContain("Profit,67237.50,65034.00,132271.50");
+    expect(lines).toContain("Profit,74026.50,68775.00,142801.50");
     const [log] = await db().select().from(exportLog).where(eq(exportLog.what, "book_profit_and_loss"));
     expect(log.filters).toEqual({ from: GO_LIVE, to: DAY, institutionId: school.id, format: "csv" });
     expect((await get("day-close-history", { institution: school.id })).status).toBe(200);

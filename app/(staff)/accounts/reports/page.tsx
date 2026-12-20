@@ -9,16 +9,17 @@ import { InstitutionName } from "@/components/ui/institution-name";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
+import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { differenceText } from "@/lib/books/day";
-import { ON_A_DAY, REPORTS, type Report, type ReportName, type ReportRow } from "@/lib/books/reports";
+import { ON_A_DAY, REPORTS, TICKS, type Report, type ReportName, type ReportRow } from "@/lib/books/reports";
 import { today } from "@/lib/db/applications";
 import { closedDays, reportOf, type ClosedDay } from "@/lib/db/books/reports";
 import { ALL, firstDay, reportScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
-import { parseReportQuery } from "@/lib/validators/books";
+import { parseReportQuery, WITHOUT } from "@/lib/validators/books";
 
 /** What the first column of each report lists. */
 const LISTED: Record<Exclude<ReportName, "day-close-history">, string> = {
@@ -57,15 +58,21 @@ export default async function ReportsPage({
     );
 
   const asked = parseReportQuery(q, today(), firstDay(of));
-  const { report, from, to, on } = asked;
-  const days = { institution: together ? ALL : one.id, from, to, on };
+  const { report, from, to, on, withoutVat, tick } = asked;
+  // the profit and loss's two, kept while another report is open
+  const vat = { ...(withoutVat && { vat: WITHOUT }), ...(tick && { tick }) };
+  const days = { institution: together ? ALL : one.id, from, to, on, ...vat };
   const query = (name: ReportName) => new URLSearchParams({ ...days, report: name });
 
   return (
     <Page template="list">
       <BooksHeader
         {...header}
-        keep={{ report, ...(ON_A_DAY.includes(report) ? { from, to } : { on }) }}
+        keep={{
+          report,
+          ...(ON_A_DAY.includes(report) ? { from, to } : { on }),
+          ...(report !== "profit-and-loss" && vat),
+        }}
         pick={
           ON_A_DAY.includes(report) ? (
             <Field label="On">
@@ -79,6 +86,26 @@ export default async function ReportsPage({
               <Field label="To">
                 <DateField name="to" defaultValue={to} min={firstDay(of)} max={today()} />
               </Field>
+              {report === "profit-and-loss" && (
+                <>
+                  <Field label="Figures">
+                    <Select name="vat" defaultValue={withoutVat ? WITHOUT : ""} className="w-auto">
+                      <option value="">Including VAT</option>
+                      <option value={WITHOUT}>Without VAT</option>
+                    </Select>
+                  </Field>
+                  <Field label="VAT on the expense">
+                    <Select name="tick" defaultValue={tick ?? ""} className="w-auto">
+                      <option value="">All</option>
+                      {Object.entries(TICKS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </>
+              )}
             </>
           )
         }
@@ -107,7 +134,7 @@ export default async function ReportsPage({
 }
 
 function Figures({ report, columns, rows }: Report & { report: keyof typeof LISTED }) {
-  const strong = (r: ReportRow) => (r.total ? "font-semibold" : undefined);
+  const strong = (r: ReportRow) => (r.total ? "font-semibold" : r.small ? "text-xs text-muted-foreground" : undefined);
   return (
     <Table
       label={REPORTS[report]}

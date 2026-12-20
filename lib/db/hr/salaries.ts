@@ -90,16 +90,16 @@ export async function salaryMonths(institutionId: string, today: string, q: Db |
 export type SalaryMonths = Awaited<ReturnType<typeof salaryMonths>>;
 
 /**
- * Whether somebody starting on a day would bring back a month nobody was in and Accounts has closed since (DR-35): it
- * would be the next draft, and could never be finalized. A finalized month is no such month: theirs comes as an arrear.
+ * The last month that somebody starting on a day would bring back, though nobody was in it and Accounts has closed it
+ * since (DR-35), as "YYYY-MM"; null when there is none. It would be the next draft, and could never be finalized. Every
+ * month after the last finalized one counts, not only the one they start in: a finalized month comes as an arrear.
  */
-export async function inClosedMonth(q: Db | Tx, institutionId: string, day: string): Promise<boolean> {
-  const month = `${day.slice(0, 7)}-01`;
-  const runs = sql`from salary_run r where r.institution_id = ${institutionId} and r.kind = 'month'`;
-  const [r] = await q.execute<{ closed: boolean }>(sql`
-    select exists (select 1 from month_close c where c.institution_id = ${institutionId} and c.month = ${month})
-      and exists (select 1 ${runs}) and not exists (select 1 ${runs} and r.month >= ${month}) as closed`);
-  return r.closed;
+export async function inClosedMonth(q: Db | Tx, institutionId: string, day: string): Promise<string | null> {
+  const [r] = await q.execute<{ month: string | null }>(sql`
+    select to_char(max(c.month), 'YYYY-MM') as month from month_close c
+    where c.institution_id = ${institutionId} and c.month >= ${`${day.slice(0, 7)}-01`}
+      and c.month > (select max(r.month) from salary_run r where r.institution_id = ${institutionId} and r.kind = 'month')`);
+  return r.month;
 }
 
 /** What people still owe of their advances: the book's own figure once Accounts paid it out, else what is not taken yet. */

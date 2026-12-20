@@ -10,8 +10,9 @@ import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
 import { filesIn, filesOf, findPeople, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff"; // prettier-ignore
 import { changeLog, staffEmployment, staffWarning } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { addStaffInput, addWarningInput, staffFilters } from "@/lib/validators/hr";
+import { addStaffInput, addWarningInput, staffFilters, startEmploymentInput } from "@/lib/validators/hr";
 import type { FilesOf } from "@/lib/hr/labels";
+import { startEmployment } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
 import { addWarning } from "@/lib/workflows/hr/warnings";
@@ -316,6 +317,33 @@ it("a second warning with the same file, refused, leaves the first one's file wh
   expect(filesStored()).toContain(`staff-files/${path}`);
   expect(await add("2025-01-01")).toBe("before_joining");
   expect(filesStored()).toContain(`staff-files/${path}`);
+});
+
+it("an employment started twice with the same file keeps the saved one's file (Codex on #296)", async () => {
+  const id = await testStaff(a.id, { joinedOn: "2025-01-15", lastDay: "2025-06-30", leavingReason: "resigned" });
+  const person = await personOf(id);
+  const item = (kind: "job_title" | "department" | "allowance", name: string) => listItem(b.id, kind, name);
+  const start = async () =>
+    startEmployment(
+      OFFICER,
+      person,
+      startEmploymentInput.parse({
+        institutionId: b.id,
+        jobTitleId: await item("job_title", "Office assistant"),
+        departmentId: await item("department", "Office"),
+        joinedOn: "2025-09-01",
+        basic: "2600",
+        allowance: { [await item("allowance", "Housing")]: "1000", [await item("allowance", "Transport")]: "0" },
+        doc: { visa: staged() },
+      }),
+    );
+  const first = await start();
+  expect(code(first)).toBe("ok");
+  const [visa] = (await staffRecord((first as { id: string }).id))!.files;
+  const before = filesStored();
+  expect(before).toContain(`staff-files/${visa.path}`);
+  expect(code(await start())).toBe("employed");
+  expect(filesStored()).toEqual(before); // the refused one took its own file away, and only that
 });
 
 it("the list shows who works here on the day, whoever left under Inactive, and never a bare name", async () => {

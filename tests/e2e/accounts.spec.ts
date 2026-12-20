@@ -137,7 +137,9 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
 
   // Pay a bill: the supplier's one open bill is ticked and its amount filled in; more than that is refused
   await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Pay a bill" }).click();
-  await page.getByLabel("Supplier").selectOption({ label: "Example Bus Company" });
+  // by its role: the phone's picker of forms has "supplier" among its names
+  const supplier = page.getByRole("combobox", { name: "Supplier" });
+  await supplier.selectOption({ label: "Example Bus Company" });
   await expect(page.getByRole("checkbox", { name: /August transport/ })).toBeChecked();
   await expect(page.getByLabel("Amount (AED)")).toHaveValue("3,150.00");
   await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
@@ -145,7 +147,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(page.getByText("Not more than 3,150.00.")).toBeVisible();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "That is more than is open now." })).toBeVisible();
-  await expect(page.getByLabel("Supplier")).toHaveValue(/.+/); // a refusal keeps what was chosen
+  await expect(supplier).toHaveValue(/.+/); // a refusal keeps what was chosen
   await page.getByLabel("Amount (AED)").fill("3,000");
   await expect(sides.getByRole("listitem")).toHaveText([
     "Bills owed: Example Bus Company3,000.00",

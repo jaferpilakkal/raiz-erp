@@ -11,15 +11,16 @@ import { on, open, run, shoot, start, type Shot } from "./shoot";
 const RLC = "22222222-2222-4222-8222-222222222222";
 const RG = "11111111-1111-4111-8111-111111111111";
 
-/** Types a bill into the form that is open. */
+/** Fills in the form that is open, not the phone's picker of forms above it. */
 const bill = (pick: Record<string, string>, type: Record<string, string>): Shot[2] => {
   return async (page) => {
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Save" }) });
     for (const [label, option] of Object.entries(pick)) {
-      const of = page.getByLabel(label, { exact: true });
+      const of = form.getByLabel(label).first();
       const value = await of.locator("option", { hasText: option }).first().getAttribute("value");
       await of.selectOption(value!);
     }
-    for (const [label, text] of Object.entries(type)) await page.getByLabel(label).first().fill(text);
+    for (const [label, text] of Object.entries(type)) await form.getByLabel(label).first().fill(text);
     if ("Amount before VAT (AED)" in type) await page.getByLabel("VAT applicable, 5%").check();
   };
 };

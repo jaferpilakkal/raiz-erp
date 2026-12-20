@@ -8,8 +8,8 @@ import { institution, staffAccess, staffEmployment, staffMember, userProfile } f
 
 /**
  * The staff member's grants (a role per institution) and whether they are a Super Admin. Null when there is no active
- * profile, neither a role nor an employment (one with only an employment opens My page, B2), or nobody employs them any
- * more (plan M18, decision 11).
+ * profile, neither a role nor an employment (one with only an employment opens My page, B4), or nobody employs them any
+ * more (plan M18, decision 11); a Super Admin's login never ends with an employment (B5).
  */
 export async function loadAuthUser(
   userId: string,
@@ -40,7 +40,7 @@ export async function loadAuthUser(
   const superAdmin = profile.role === "super_admin";
   const at = employmentOn(own.flatMap((e) => (e.joinedOn ? [{ ...e, joinedOn: e.joinedOn }] : [])), today()); // prettier-ignore
   if (!superAdmin && !rows.length && !at) return null;
-  if (at?.lastDay && at.lastDay < today()) return null;
+  if (!superAdmin && at?.lastDay && at.lastDay < today()) return null;
   return {
     id: profile.id,
     isActive: profile.isActive,

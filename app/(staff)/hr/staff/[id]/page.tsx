@@ -36,6 +36,7 @@ import {
   saveSalaryAction,
   saveStaffAction,
   saveStaffFilesAction,
+  inviteToLoginAction,
   saveStaffLoginAction,
   saveWarningsAction,
   takeBackLeavingAction,
@@ -217,41 +218,57 @@ export default async function StaffProfilePage({
             </>
           }
         />
-        <LockSection
-          title="Login and roles"
-          closed={now.id !== id || !active || login.superAdmin || !authorize(user, "staff.manage", m).ok}
-          onUnlock={unlock("login")}
-          onSave={saveStaffLoginAction.bind(null, id)}
-          view={
-            login.superAdmin ? (
-              <p className="text-sm">Super Admin, all institutions</p>
-            ) : (
-              <DescriptionList
-                inline
-                items={login.places.map((p) => ({
-                  label: p.name,
-                  value: p.held.map((role) => ROLE_LABEL[role]).join(", ") || "none",
-                }))}
-              />
-            )
-          }
-          fields={
-            <>
-              <RoleInstitutions
-                roles={GRANT_ROLES.map((role) => [role, ROLE_LABEL[role]])}
-                lines={login.places.filter((p) => !manages || manages.includes(p.id))}
-              />
-              <p className="text-sm text-muted-foreground">
-                {m.userId
-                  ? "Without a role the login opens only My page."
-                  : m.email
-                    ? `The first role sends an invitation to ${m.email}.`
-                    : "A login needs an email. Add it under Person first."}{" "}
-                The job title gives no role.
-              </p>
-            </>
-          }
-        />
+        <div className="min-w-0">
+          <LockSection
+            title="Login and roles"
+            closed={now.id !== id || !active || login.superAdmin || !authorize(user, "staff.manage", m).ok}
+            onUnlock={unlock("login")}
+            onSave={saveStaffLoginAction.bind(null, id)}
+            view={
+              login.superAdmin ? (
+                <p className="text-sm">Super Admin, all institutions</p>
+              ) : (
+                <DescriptionList
+                  inline
+                  items={[
+                    { label: "Login", value: m.userId ? m.email : "none" },
+                    ...login.places.map((p) => ({
+                      label: p.name,
+                      value: p.held.map((role) => ROLE_LABEL[role]).join(", ") || "none",
+                    })),
+                  ]}
+                />
+              )
+            }
+            fields={
+              <>
+                <RoleInstitutions
+                  roles={GRANT_ROLES.map((role) => [role, ROLE_LABEL[role]])}
+                  lines={login.places.filter((p) => !manages || manages.includes(p.id))}
+                />
+                <p className="text-sm text-muted-foreground">
+                  {m.userId
+                    ? "Without a role the login opens only My page."
+                    : m.email
+                      ? `The first role sends an invitation to ${m.email}.`
+                      : "A login needs an email. Add it under Person first."}{" "}
+                  The job title gives no role.
+                </p>
+              </>
+            }
+          />
+          {!m.userId && active && now.id === id && authorize(user, "hr.manage", m).ok && (
+            <div className="mt-3">
+              <ActionForm action={inviteToLoginAction.bind(null, id)} submit="Invite to a login">
+                <p className="w-full text-muted-foreground">
+                  {m.email
+                    ? `For somebody without a role: an invitation goes to ${m.email}, and the login opens only My page. A role given later opens their work too.`
+                    : "A login needs an email. Add it under Person first."}
+                </p>
+              </ActionForm>
+            </div>
+          )}
+        </div>
       </div>
       <h2 className="text-lg font-semibold">
         Employment at {r.institutionName}, since <DateText value={m.joinedOn} />

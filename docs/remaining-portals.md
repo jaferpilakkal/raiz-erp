@@ -87,11 +87,14 @@ move, the first institution's too: the owner, 18 Dec 2026, Q18), and the super a
   employment kept by that institution's HR, which pays them; a move to the other institution or a re-hire starts a new
   employment and keeps the history (the client and the owner, 18 Dec 2026; ADR-049). They may hold roles in either institution or both.
 - **Adding someone to staff** is HR's or the super admin's, and asks for no role. Without a role a person has no login
-  unless HR invites them to one, which opens only My page (ADR-049).
+  unless HR invites them to one from their profile, which opens only My page (ADR-049). Taking off a person's last role
+  leaves that login.
 - **A login belongs to the person,** never to an institution, and is shown in the staff record's Login and roles part (ADR-049).
   Roles are given there, per institution, by the same people who may give them today (ADR-040): the super admin, and the
   institution admin in their own institution. Many people can hold the same role, and one person can hold several.
-  Giving a first role emails the person an invitation.
+  Giving a first role emails the person an invitation. Whoever has left cannot be given a role.
+- **The login has the record's name and email.** HR corrects them on the profile, and the sign-in email changes with the same
+  save. An admin's sign-in email is changed only by somebody who could make that admin, or by themselves (ADR-049).
 - **Teacher is a role like the others.** It can be given in two places, with the same result: in the Login and roles part, or by
   the coordinator adding the person to the teachers list (§4.1); either way the role is given in that institution. A job
   title such as "Teacher, Science" gives no role.
@@ -103,7 +106,8 @@ move, the first institution's too: the owner, 18 Dec 2026, Q18), and the super a
 - **At go-live of Release 1** the real staff are invited from Masters, as today. When HR arrives:
   - each existing login is joined to its new staff record once, on a screen the owner checks;
   - today's class-teacher names in Masters are joined the same way;
-  - the "every login has a staff record" rule switches on.
+  - the "every login has a staff record" rule switches on. A login that is left over waits in HR Setup until it is joined to a
+    record without a login.
 - **Drivers and bus supervisors** are outside staff and have no login; a school employee among them is on the staff list
   with no role (the owner, 18 Dec 2026, Q3).
 

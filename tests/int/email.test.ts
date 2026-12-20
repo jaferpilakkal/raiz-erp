@@ -19,6 +19,8 @@ import {
   institution,
   payment,
   refundRequest,
+  staffEmployment,
+  staffMember,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
@@ -31,6 +33,7 @@ import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money"
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
 import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms";
 import { clearNumbers } from "./money";
+import { insertStaff, personOf, staffValues } from "./staff";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec tasks 19 and 20): every mail, with a stub transport.
 // Per kind: who it goes to, what is attached, the row in `email_send`; a refused send leaves the save in place.
@@ -350,6 +353,23 @@ describe("after approval: the student's Email ID and the mother's on file (Q33)"
     expect(taken[0]!.text).toContain("asked for a refund of AED 100");
     expect(taken[0]!.text).toContain("Term 1");
     expect((await rowsOf("enrolmentId", enrolmentId)).at(-1)).toMatchObject({ kind: "refund_requested" });
+
+    // whoever has left is not written to from the day after, before the daily run has taken the role off (B5)
+    const [admin] = await db().execute<{ id: string }>(
+      sql`select id from auth.users where email = 'admin.lc@raiz.test'`,
+    );
+    const left = { userId: admin!.id, lastDay: "2026-01-31", leavingReason: "resigned", isActive: false } as const;
+    const values = await staffValues(RLC, left);
+    const gone = await withActor(ADMIN_ID, "test", (tx) => insertStaff(tx, values));
+    taken.length = 0;
+    await sendEmail({ kind: "refund_requested", requestId: request!.id }, { id: OFFICER });
+    const staffId = await personOf(gone);
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.delete(staffEmployment).where(eq(staffEmployment.staffId, staffId));
+      await tx.delete(staffMember).where(eq(staffMember.id, staffId));
+    });
+    expect(taken.map((m) => m.to)).not.toContain("admin.lc@raiz.test");
   });
 });
 

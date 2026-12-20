@@ -6,7 +6,8 @@ import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { db } from "./client";
 import { slipsOf } from "./hr/salaries";
-import { itsPerson } from "./hr/staff";
+import { today } from "./applications";
+import { itsPerson, notLeft } from "./hr/staff";
 import {
   application,
   division,
@@ -98,7 +99,7 @@ export async function parentAddresses(enrolmentIds: string[]) {
   return out;
 }
 
-/** The staff of an institution with a role there that may do `action`; a Super Admin holds no grant row and is not mailed. */
+/** The staff of an institution with a role there that may do `action` and who have not left; a Super Admin holds no grant row and is not mailed. */
 async function staffWho(action: Action, institutionId: string) {
   const roles = ROLES.filter((role) => role !== "super_admin" && can[role].has(action));
   const staff = await db()
@@ -106,7 +107,15 @@ async function staffWho(action: Action, institutionId: string) {
     .from(staffAccess)
     .innerJoin(userProfile, eq(userProfile.userId, staffAccess.userId))
     .innerJoin(authUsers, eq(authUsers.id, staffAccess.userId))
-    .where(and(eq(staffAccess.institutionId, institutionId), inArray(staffAccess.role, roles), userProfile.isActive));
+    .leftJoin(staffMember, eq(staffMember.userId, staffAccess.userId))
+    .where(
+      and(
+        eq(staffAccess.institutionId, institutionId),
+        inArray(staffAccess.role, roles),
+        userProfile.isActive,
+        notLeft(today()),
+      ),
+    );
   return staff.map((s) => s.email);
 }
 

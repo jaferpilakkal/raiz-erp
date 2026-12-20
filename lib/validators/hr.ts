@@ -214,6 +214,11 @@ const joined = z
   .default({});
 export const joinInput = z.object({ login: joined, name: joined });
 export type JoinInput = z.output<typeof joinInput>;
+/** After it (H13): the logins still without a record, only those that were given one. */
+export const linkInput = z
+  .object({ login: z.record(id, z.object({ to: z.union([z.uuid(), z.literal("")]) })).default({}) })
+  .refine((d) => Object.values(d.login).some((l) => l.to), "Choose a staff record first");
+export type LinkInput = z.output<typeof linkInput>;
 
 /** A leave (H6): whole days, or half of one. */
 export const leaveInput = z

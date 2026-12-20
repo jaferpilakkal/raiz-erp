@@ -156,7 +156,8 @@ export async function staffList(institutionId: string, f: StaffFilters, today: s
     )
     .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id));
   const ids = rows.map((r) => r.id);
-  const [files, roles] = await Promise.all([
+  const users = rows.flatMap((r) => r.userId ?? []);
+  const [files, held] = await Promise.all([
     ids.length
       ? db()
           .select({ employmentId: staffEmployment.id, kind: staffFile.kind, expiresOn: staffFile.expiresOn })
@@ -164,11 +165,36 @@ export async function staffList(institutionId: string, f: StaffFilters, today: s
           .innerJoin(staffFile, itsFiles)
           .where(inArray(staffEmployment.id, ids))
       : [],
-    rolesByUser(rows.flatMap((r) => r.userId ?? [])),
+    users.length
+      ? db()
+          .select({
+            userId: userProfile.userId,
+            own: userProfile.role,
+            role: staffAccess.role,
+            at: staffAccess.institutionId,
+            place: institution.name,
+          }) // prettier-ignore
+          .from(userProfile)
+          .leftJoin(staffAccess, eq(staffAccess.userId, userProfile.userId))
+          .leftJoin(institution, eq(institution.id, staffAccess.institutionId))
+          .where(inArray(userProfile.userId, users))
+          .orderBy(asc(staffAccess.role))
+      : [],
   ]);
+  /** Their role here; one they have only at the other institution is named with it (H2). */
+  const loginRole = (userId: string | null) => {
+    if (!userId) return "No login";
+    const own = held.filter((h) => h.userId === userId);
+    if (own.some((h) => h.own === "super_admin")) return ROLE_LABEL.super_admin;
+    const here = own.filter((h) => h.role && h.at === institutionId);
+    const shown = here.length
+      ? here.map((h) => ROLE_LABEL[h.role!])
+      : own.flatMap((h) => (h.role ? [`${ROLE_LABEL[h.role]} at ${h.place}`] : []));
+    return shown.join(", ") || "My page only";
+  };
   return rows.map((r) => ({
     ...r,
-    roles: r.userId ? (roles.get(r.userId) ?? "") : "",
+    loginRole: loginRole(r.userId),
     files: files.filter((x) => x.employmentId === r.id),
   }));
 }

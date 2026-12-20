@@ -2,13 +2,14 @@ import "./setup";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadAuthUser } from "@/lib/auth/profile";
+import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
-import { personToStart, staffRecord } from "@/lib/db/hr/staff";
+import { personToStart, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
 import { bookParty, changeLog, division, hrStart, staffAccess, staffEmployment, staffLeave, staffMember, userProfile } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
-import { joinInput, startEmploymentInput } from "@/lib/validators/hr";
+import { joinInput, linkInput, staffFilters, startEmploymentInput } from "@/lib/validators/hr";
 import type { StaffAccessInput } from "@/lib/validators/masters";
 import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code } from "./forms";
@@ -17,18 +18,30 @@ import { authUserFor } from "./users";
 
 // M18 task 3: a login and its roles on the staff record, leaving, and the one join (H3, H5, H13; plan decisions 10, 11).
 const mails = vi.hoisted(() => [] as string[]);
+const refuse = vi.hoisted(() => ({ invite: false }));
 vi.mock("@/lib/auth/supabase", () => ({
   supabaseAdmin: () => ({
     auth: {
       admin: {
         inviteUserByEmail: async (email: string) => {
-          const [had] = await db().execute<{ id: string }>(sql`select id from auth.users where email = ${email}`);
-          if (had) return { data: { user: null }, error: { code: "email_exists", message: "registered" } };
+          const [had] = await db().execute<{ id: string; open: boolean }>(
+            sql`select id, email_confirmed_at is null and invited_at is not null as open from auth.users where email = ${email}`,
+          );
+          if (had && !had.open) return { data: { user: null }, error: { code: "email_exists", message: "registered" } };
+          if (refuse.invite)
+            return { data: { user: null }, error: { code: "over_email_send_rate_limit", message: "" } };
           mails.push(email);
+          if (had) return { data: { user: { id: had.id } }, error: null }; // not accepted yet: a new link
           const [u] = await db().execute<{ id: string }>(
-            sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated') returning id`,
+            sql`insert into auth.users (id, email, aud, role, invited_at) values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated', now()) returning id`,
           );
           return { data: { user: { id: u.id } }, error: null };
+        },
+        updateUserById: async (id: string, { email }: { email: string }) => {
+          const [other] = await db().execute(sql`select 1 from auth.users where email = ${email} and id <> ${id}`);
+          if (other) return { error: { code: "email_exists", message: "registered" } };
+          await db().execute(sql`update auth.users set email = ${email} where id = ${id}`);
+          return { error: null };
         },
         deleteUser: async (id: string) => {
           await db().execute(sql`delete from auth.users where id = ${id}`);
@@ -38,9 +51,10 @@ vi.mock("@/lib/auth/supabase", () => ({
     },
   }),
 }));
-const { saveStaffLogin } = await import("@/lib/workflows/hr/login");
+const { inviteToLogin, saveStaffLogin } = await import("@/lib/workflows/hr/login");
+const { saveStaffSection } = await import("@/lib/workflows/hr/staff");
 const { endLeavers, makeActiveAgain, removeStaff, startEmployment, takeBackLeaving } = await import("@/lib/workflows/hr/leaving"); // prettier-ignore
-const { confirmJoin } = await import("@/lib/workflows/hr/start");
+const { confirmJoin, linkLogins } = await import("@/lib/workflows/hr/start");
 const { partyNamed, partyOfStaff } = await import("@/lib/workflows/books/party");
 const { inviteStaff } = await import("@/lib/workflows/inviteStaff");
 const { saveStaffAccess, saveStaffMembers } = await import("@/lib/workflows/masters");
@@ -120,6 +134,126 @@ describe("login and roles on the record", () => {
     );
     const taken = await testStaff(a.id, { email: address("taken") });
     expect(code(await saveStaffLogin(superAdmin, taken, [teacher()]))).toBe("email_in_use");
+  });
+});
+
+describe("a login without a role, and who may have one (B4, B5)", () => {
+  const roleIn = async (institutionId: string, id: string) =>
+    (await staffList(institutionId, staffFilters.parse({}), today())).find((r) => r.id === id)?.loginRole;
+
+  it("HR invites; it opens My page alone, and a role given later opens the work too", async () => {
+    const hr = authUserFor(SUPER, "hr", a.id);
+    const id = await testStaff(a.id);
+    expect(await roleIn(a.id, id)).toBe("No login");
+    expect(code(await inviteToLogin(hr, id))).toBe("no_email");
+    const invited = await testStaff(a.id, { email: address("khadija") });
+    expect(code(await inviteToLogin(hr, invited))).toBe("ok");
+    expect(mails.filter((m) => m === address("khadija"))).toHaveLength(1);
+    expect(code(await inviteToLogin(hr, invited))).toBe("has_login");
+    const userId = (await userOf(invited))!;
+    expect(await loadAuthUser(userId)).toMatchObject({ grants: [], superAdmin: false, employmentId: invited });
+    expect(await roleIn(a.id, invited)).toBe("My page only");
+    // employed here, teaching at the other institution through a role
+    expect(code(await saveStaffLogin(superAdmin, invited, [teacher(b.id)]))).toBe("ok");
+    expect((await loadAuthUser(userId))?.grants).toEqual([teacher(b.id)]);
+    expect(await roleIn(a.id, invited)).toMatch(/^Teacher at /);
+    expect(await roleIn(b.id, invited)).toBeUndefined(); // not on the other's list, whatever role they have there
+  });
+
+  it("Masters takes off a person's last role too, not that of a login nobody's record has", async () => {
+    const { userId } = await withLogin("dana");
+    const none = (id: string) => saveStaffAccess(superAdmin, { userId: id, superAdmin: false, grants: [] });
+    expect(code(await none(userId))).toBe("ok");
+    expect((await loadAuthUser(userId))?.grants).toEqual([]);
+    const r = await inviteStaff(superAdmin, { email: address("bare"), fullName: "Bare", superAdmin: false, grants: [teacher()] }); // prettier-ignore
+    expect(code(await none((r as { data: { userId: string } }).data.userId))).toBe("no_role");
+  });
+
+  it("nobody who has left gets a role again, and one that is left anyway goes with the daily run", async () => {
+    const { id, userId } = await withLogin("faris");
+    expect(code(await leaveOn(id, inDays(-1)))).toBe("ok");
+    expect(code(await saveStaffAccess(superAdmin, { userId, superAdmin: false, grants: [teacher()] }))).toBe("left");
+    await withActor(SUPER, "test", (tx) => tx.insert(staffAccess).values({ userId, ...teacher() }));
+    expect(await loadAuthUser(userId)).toBeNull();
+    await endLeavers(today());
+    expect(await rolesOf(userId)).toEqual([]);
+  });
+
+  it("a Super Admin's login does not end with an employment", async () => {
+    const { id, userId } = await withLogin("owner");
+    const own = (role: "super_admin" | null) =>
+      withActor(SUPER, "test", (tx) => tx.update(userProfile).set({ role }).where(eq(userProfile.userId, userId)));
+    expect(code(await leaveOn(id, inDays(-1)))).toBe("ok");
+    expect(await loadAuthUser(userId)).toBeNull();
+    await own("super_admin");
+    expect(await loadAuthUser(userId)).toMatchObject({ superAdmin: true });
+    await own(null);
+  });
+});
+
+describe("one name and one email (DR-19)", () => {
+  const HR = crypto.randomUUID(); // signs in with the HR role at a
+  beforeAll(async () => {
+    await db().execute(
+      sql`insert into auth.users (id, email, aud, role) values (${HR}, ${address("hr")}, 'authenticated', 'authenticated')`,
+    );
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.insert(userProfile).values({ userId: HR, fullName: "HR Example" });
+      await tx.insert(staffAccess).values({ userId: HR, institutionId: a.id, role: "hr" });
+    });
+  });
+  const save = async (actorId: string, id: string, over: { fullName?: string; email?: string | null }) => {
+    const m = (await staffRecord(id))!.member;
+    const { fullName, dob, gender, nationality, mobile, emergencyMobile, email } = m;
+    const seen = stamp(sectionOf(m, "person"));
+    const person = { fullName, dob, gender, nationality, mobile, emergencyMobile, email, seen, ...over };
+    return code(await saveStaffSection(actorId, id, "person", person as never));
+  };
+  const signsInWith = async (userId: string) => {
+    const [u] = await db().execute<{ email: string; name: string }>(
+      sql`select u.email, p.full_name as name from auth.users u join user_profile p on p.user_id = u.id where u.id = ${userId}`,
+    );
+    return [u.name, u.email];
+  };
+  const accept = (userId: string) =>
+    db().execute(sql`update auth.users set email_confirmed_at = now() where id = ${userId}`);
+
+  it("the person's save changes the login's name and sign-in email, or nothing", async () => {
+    const { id, userId } = await withLogin("first");
+    await accept(userId);
+    expect(await save(HR, id, { fullName: "Corrected Example", email: address("second") })).toBe("ok");
+    expect(await signsInWith(userId)).toEqual(["Corrected Example", address("second")]);
+    expect(mails).not.toContain(address("second")); // they have a password already
+    for (const [email, refusal] of [
+      [null, "login_email"],
+      [address("hr"), "email_in_use"],
+    ] as const)
+      // prettier-ignore
+      expect(await save(HR, id, { fullName: "Refused", email })).toBe(refusal);
+    expect(await signsInWith(userId)).toEqual(["Corrected Example", address("second")]);
+    expect((await staffRecord(id))!.member).toMatchObject({ fullName: "Corrected Example", email: address("second") });
+  });
+
+  it("an invitation not accepted yet goes out again, to the new address", async () => {
+    const { id, userId } = await withLogin("typo");
+    refuse.invite = true;
+    expect(await save(HR, id, { email: address("right") })).toBe("login_email");
+    refuse.invite = false;
+    expect((await signsInWith(userId))[1]).toBe(address("typo")); // not sent, not changed
+    expect(await save(HR, id, { email: address("right") })).toBe("ok");
+    expect(mails.filter((m) => m === address("right"))).toHaveLength(1);
+    expect((await signsInWith(userId))[1]).toBe(address("right"));
+  });
+
+  it("an admin's sign-in email is not HR's to change: with it comes their password", async () => {
+    const { id, userId } = await withLogin("boss");
+    await accept(userId);
+    expect(code(await saveStaffLogin(superAdmin, id, [{ institutionId: a.id, role: "institution_admin" }]))).toBe("ok");
+    expect(await save(HR, id, { email: address("stolen") })).toBe("admin_login");
+    expect(await save(HR, id, { fullName: "Boss Example" })).toBe("ok"); // the name is
+    expect(await signsInWith(userId)).toEqual(["Boss Example", address("boss")]);
+    expect(await save(SUPER, id, { email: address("chosen") })).toBe("ok");
+    expect((await signsInWith(userId))[1]).toBe(address("chosen"));
   });
 });
 
@@ -291,7 +425,7 @@ describe("the one join", () => {
       await tx.update(division).set({ classTeacherId: awayName.id }).where(eq(division.id, room2));
       return [await partyNamed(tx, a.id, "ms noor"), await partyOfStaff(tx, b.id, lina)];
     });
-    const linaRecord = await testStaff(a.id, { fullName: "Lina Example" });
+    const linaRecord = await testStaff(a.id, { fullName: "Lina Example", email: address("typed") });
     const noor = await testStaff(a.id, { fullName: "Noor Example" });
     const [linaPerson, noorPerson] = [await personOf(linaRecord), await personOf(noor)];
 
@@ -321,7 +455,9 @@ describe("the one join", () => {
     try {
       expect(code(await confirmJoin(SUPER, input()))).toBe("ok");
       expect(await userOf(linaRecord)).toBe(lina);
+      // the login's own address is the one that works, the record's name is the one HR checked
       expect((await staffRecord(linaRecord))!.member.email).toBe(address("lina"));
+      expect((await loadAuthUser(lina))?.fullName).toBe("Lina Example");
       expect(await loadAuthUser(gone)).toBeNull();
       // the name is gone, with its classes and its book at the record; "none" leaves no class behind (DR-76, DR-58)
       expect([await roomTeacher(), await roomTeacher(room2)]).toEqual([noorPerson, null]);
@@ -348,6 +484,34 @@ describe("the one join", () => {
       expect(code(await saveStaffMembers(SUPER, { institutionId: a.id } as never))).toBe("started");
       expect((await loadAuthUser(SUPER))?.superAdmin).toBe(true); // outside the rule
       await withLogin("new"); // the record first, then the role
+
+      // a login that is left without a record waits in the list, and is joined to one that has no login (gap 7)
+      const loose = async () => (await joinList()).logins;
+      expect((await loose()).find((l) => l.userId === gone)).toMatchObject({ roles: "no role" });
+      expect((await loose()).find((l) => l.userId === SUPER)).toMatchObject({ roles: "Super Admin" });
+      const back = await testStaff(a.id, { fullName: "Gone Example" });
+      const link = (to: string) => linkLogins(SUPER, linkInput.parse({ login: { [gone]: { to }, [SUPER]: { to: "" } } })); // prettier-ignore
+      expect(code(await link(linaPerson))).toBe("twice");
+      expect(code(await link(await personOf(back)))).toBe("ok");
+      expect(await loadAuthUser(gone)).toMatchObject({ grants: [], employmentId: back, fullName: "Gone Example" });
+      expect(await loose()).not.toContainEqual(expect.objectContaining({ userId: gone }));
+      expect(code(await link(await personOf(back)))).toBe("stale");
+      expect(code(await saveStaffAccess(superAdmin, save as never))).toBe("ok");
+
+      // the database refuses a role to somebody who has left, and to a bare name, which lets its login go
+      await withActor(SUPER, "test", (tx) =>
+        tx.update(staffEmployment).set({ lastDay: inDays(-1), leavingReason: "resigned" }).where(eq(staffEmployment.id, back)),
+      ); // prettier-ignore
+      const role = { userId: gone, institutionId: b.id, role: "teacher" as const };
+      const refused = { cause: { message: "staff_access_no_record" } };
+      await expect(db().insert(staffAccess).values(role)).rejects.toMatchObject(refused);
+      const [bare] = await db().insert(staffMember).values({ fullName: "Bare", userId: SUPER }).returning();
+      await expect(
+        db()
+          .insert(staffAccess)
+          .values({ ...role, userId: SUPER }),
+      ).rejects.toMatchObject(refused);
+      await db().delete(staffMember).where(eq(staffMember.id, bare.id));
     } finally {
       // what the list did to the seed's logins and the other tests' names is put back
       await db().delete(hrStart);

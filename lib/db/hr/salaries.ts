@@ -25,7 +25,6 @@ import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   bookLine,
   hrListItem,
-  institution,
   salaryAdjustment,
   salaryAdvance,
   salaryAdvancePart,

@@ -381,19 +381,19 @@ Migration `s1_moves` (the fourth reason for leaving, whether the roles stay afte
 Migration `s1_logins` (the two triggers of `m18_start`). **Test data:** logins stay. One that belongs to no staff record keeps
 working until HR has started, as today; after that it waits in HR Setup (gap 7).
 
-- [ ] **11.1 A login without a role** (B4; DR-28). HR invites from the profile; it opens only My page; a person's last role may be taken off.
+- [x] **11.1 A login without a role** (B4; DR-28). HR invites from the profile; it opens only My page; a person's last role may be taken off.
   Files: `lib/workflows/hr/login.ts`, `lib/workflows/inviteStaff.ts`, `lib/auth/profile.ts`, `lib/workflows/staff-rules.ts`,
   `lib/actions/hr.ts`. Test: `tests/int/hr-login.test.ts`, every other page and action refuses; `tests/e2e/login.spec.ts`.
-- [ ] **11.2 A role needs a current employment, at either institution** (B5; DR-28). In the form, the workflow and the trigger; the daily run also
+- [x] **11.2 A role needs a current employment, at either institution** (B5; DR-28). In the form, the workflow and the trigger; the daily run also
   ends what is left of somebody already inactive. Files: `lib/workflows/masters.ts`, `lib/workflows/hr/leaving.ts`. Test:
   `tests/int/staff-roles.test.ts`, a leaver and a bare name refused; employed by one and teaching at the other allowed.
-- [ ] **11.3 Link a login to its record after HR's start** (B4; DR-28). Files: `lib/workflows/hr/start.ts`, `lib/db/hr/start.ts`,
+- [x] **11.3 Link a login to its record after HR's start** (B4; DR-28). Files: `lib/workflows/hr/start.ts`, `lib/db/hr/start.ts`,
   `app/(staff)/hr/setup/page.tsx`. Test: `tests/int/hr-login.test.ts`.
-- [ ] **11.4 A super admin is never locked out by a last day** (B5; DR-73). Files: `lib/auth/profile.ts`. Test: `tests/int/hr-login.test.ts`.
-- [ ] **11.5 One name and one email** (B4; DR-19). Saving the person changes the login's name and sign-in email in the same save, or saves
+- [x] **11.4 A super admin is never locked out by a last day** (B5; DR-73). Files: `lib/auth/profile.ts`. Test: `tests/int/hr-login.test.ts`.
+- [x] **11.5 One name and one email** (B4; DR-19). Saving the person changes the login's name and sign-in email in the same save, or saves
   nothing; role mails stop on the day after the last day. Files: `lib/workflows/hr/staff.ts`, `lib/workflows/hr/start.ts`,
   `lib/db/email.ts`, `lib/workflows/email.ts`. Test: `tests/int/hr-staff.test.ts`, `tests/int/email.test.ts`.
-- [ ] **11.6 The staff list** (B1, B4; DR-28). H2: only people employed here, whoever has a role here; its Login role column: the
+- [x] **11.6 The staff list** (B1, B4; DR-28). H2: only people employed here, whoever has a role here; its Login role column: the
   role, "My page only", "No login". Files:
   `app/(staff)/hr/staff/page.tsx`, `lib/db/hr/staff.ts`. Test: `tests/e2e/hr.spec.ts`.
 

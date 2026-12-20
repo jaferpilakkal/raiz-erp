@@ -727,7 +727,7 @@ and has RLS on with no policy.
 - **appraisal**: to fill in, to finish, finished; a finished one never changes and keeps what its PDF prints.
   **staff_warning**: removed, never deleted.
 - **hr_start**: one row once today's logins are joined to their records. From then on the database refuses a role for a
-  login without a record. **bell_read**: the moment each login has read its bell to; the items themselves are worked out.
+  login whose person no institution employs on the day, and a record keeps a login that has a role. **bell_read**: the moment each login has read its bell to; the items themselves are worked out.
   **staff_expiry_mail**: which end date was told to HR at which step (60 days, 30, over), so nothing is told twice.
 
 **What the database refuses**: two employments of one person that overlap, at either institution; an Emirates ID on a second

@@ -125,10 +125,37 @@ test("HR keeps the short lists, and a new job title can be chosen", async ({ pag
   await expect(page.getByText(`Nurse ${RUN}`)).toBeVisible();
 });
 
-test("an admin gives the login its first role; HR removes the person and takes it back", async ({ page }) => {
+test("HR invites to a login that opens only My page; an admin gives the first role; HR removes the person and takes it back", async ({
+  page,
+}) => {
   await signIn(page, "hr.lc@raiz.test");
+  const listed = page.getByTestId("staff").getByRole("row", { name: new RegExp(NAME) });
+  await page.goto("/hr/staff");
+  await expect(listed).toContainText("No login");
   await page.goto(profile);
   await expect(page.getByRole("switch", { name: "Unlock Login and roles" })).toHaveCount(0); // not HR's to give
+  await expect(page.getByText(`an invitation goes to ${EMAIL}`)).toBeVisible();
+  await page.getByRole("button", { name: "Invite to a login" }).click();
+  await expect(page.getByRole("button", { name: "Invite to a login" })).toHaveCount(0);
+  await page.goto("/hr/staff");
+  await expect(listed).toContainText("My page only");
+  await signOut(page);
+
+  // the invitation's link is passwords.spec's; here the login gets its password straight away
+  const sql = postgres(process.env.DATABASE_URL!);
+  await sql`update auth.users set encrypted_password = extensions.crypt(${PASSWORD}, extensions.gen_salt('bf')),
+    email_confirmed_at = now() where email = ${EMAIL}`;
+  await sql.end();
+  await signIn(page, EMAIL);
+  await expect(page).toHaveURL(/\/my$/);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(1);
+  for (const path of ["/submissions", "/students", "/fee-collection", "/accounts", "/hr", profile, "/masters"])
+    expect((await page.goto(path))?.status(), path).toBe(404);
+  await page.goto("/my");
+  await signOut(page);
+
+  await signIn(page, "hr.lc@raiz.test");
+  await page.goto(profile);
   await page.getByRole("link", { name: "Remove staff member" }).click();
   const dialog = page.getByRole("dialog", { name: `Remove ${NAME}?` });
   await dialog.getByLabel("Last working day").fill(inDays(30));
@@ -170,7 +197,7 @@ test("an admin gives the login its first role; HR removes the person and takes i
   await signIn(page, "admin.lc@raiz.test"); // an admin gives roles in their own institution
   await page.goto(profile);
   await unlock(page, "Login and roles");
-  await expect(page.getByText(`The first role sends an invitation to ${EMAIL}.`)).toBeVisible();
+  await expect(page.getByText("Without a role the login opens only My page.")).toBeVisible();
   await page.getByRole("group", { name: "Raiz Learning Centre" }).getByLabel("Teacher").check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("switch", { name: "Unlock Login and roles" })).not.toBeChecked(); // saved, locked again
@@ -276,10 +303,7 @@ test("the month is finalized and paid, and the slip is the person's own", async 
   };
   await expect.poll(found, { timeout: 30_000 }).toEqual([1]);
 
-  // the invitation's link is passwords.spec's; here the login gets its password straight away
   const sql = postgres(process.env.DATABASE_URL!);
-  await sql`update auth.users set encrypted_password = extensions.crypt(${PASSWORD}, extensions.gen_salt('bf')),
-    email_confirmed_at = now() where email = ${EMAIL}`;
   const [{ id: run }] = await sql`select id from salary_run where institution_id = ${RLC}`;
   await sql.end();
   await signIn(page, EMAIL);

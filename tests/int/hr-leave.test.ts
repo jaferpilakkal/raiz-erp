@@ -2,15 +2,15 @@ import "./setup";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stamp } from "@/lib/books/seen";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import { holidaysOf, leaveList, leaveMonths, leavePeople, leaveStamp, leavesOf } from "@/lib/db/hr/leave";
-import { changeLog, staffAccess, staffEmployment, staffLeave } from "@/lib/db/schema";
+import { changeLog, holiday, staffAccess, staffEmployment, staffLeave } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { leaveDays, leaveTotals, schoolYear } from "@/lib/hr/days";
 import { holidaysInput, leaveInput, verifyInput } from "@/lib/validators/hr";
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
 import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
-import { code, OFFICER } from "./forms";
+import { broken, code, OFFICER } from "./forms";
 import { cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
 
@@ -80,6 +80,8 @@ describe("holidays (H13)", () => {
     expect((await Promise.all([named("Eid"), named("Spring")])).sort()).toEqual(["ok", "stale"]); // at the same moment
     expect(await holidays({ ...row, remove: { [spring.id]: "on" } })).toBe("ok");
     expect((await holidaysOf(a.id)).map((h) => h.name)).toEqual(["National Day"]);
+    const [kept] = await db().select().from(holiday).where(eq(holiday.id, spring.id));
+    expect(kept.removedAt).not.toBeNull(); // off the list, and still in the record (DR-36)
   });
 });
 
@@ -96,6 +98,9 @@ describe("entering a leave (H6)", () => {
     expect(await add(sara, "2027-10-29", "2027-11-01")).toBe("overlap");
     const both = await Promise.all([add(omar, "2027-10-04"), add(omar, "2027-10-04", "2027-10-05")]);
     expect(both.sort()).toEqual(["ok", "overlap"]);
+    // past the screens too (DR-36)
+    const straight = (tx: Tx) => tx.insert(staffLeave).values({ employmentId: sara, fromDate: "2027-12-10", toDate: "2027-12-13" }); // prettier-ignore
+    expect(await broken(withActor(SUPER, "test", straight))).toBe("staff_leave_no_overlap");
   });
 
   it("a day that is no working day, or not employed, is refused", async () => {

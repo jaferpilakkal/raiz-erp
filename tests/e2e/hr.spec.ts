@@ -27,10 +27,10 @@ test.afterAll(async () => {
     await tx`delete from salary_part where employment_id in (${jobs})`;
     await tx`delete from salary_line where employment_id in (${jobs})`;
     await tx`delete from salary_run where institution_id = ${RLC}`;
+    await tx`delete from staff_leave where employment_id in (${jobs})`;
   });
   await sql`delete from salary_adjustment where employment_id in (${jobs})`;
   await sql`delete from salary_advance where employment_id in (${jobs})`;
-  await sql`delete from staff_leave where employment_id in (${jobs})`;
   await sql`delete from staff_file where staff_id in ${person}`;
   await sql`delete from staff_salary where employment_id in (${jobs})`;
   await sql`delete from staff_employment where staff_id in ${person}`;

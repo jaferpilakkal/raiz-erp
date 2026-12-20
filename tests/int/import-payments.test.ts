@@ -21,7 +21,7 @@ import { main as importMain } from "@/scripts/ops/import-payments";
 import { countTestData, wipeIn } from "@/scripts/ops/wipe-test-data";
 import { cleanBooks, entries, pupil as booksPupil, testBooks, yearAt } from "./books";
 import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, yearOf } from "./forms";
-import { assertMoneyHeld } from "./money";
+import { assertMoneyHeld, cancelPayment, insertPayment } from "./money";
 
 // M16 task 2: the go-live carry-over on fictional pupils with Aisha's plan (Terms 3,317 · 3,622 · 2,716 = 9,655).
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -270,24 +270,18 @@ describe("importPayments: a good file", () => {
 
   it("takes money already collected the normal way into account", async () => {
     const f = await pupil("F");
-    const [p] = await db()
-      .insert(payment)
-      .values({
-        enrolmentId: f,
-        institutionId: RLC,
-        academicYearId: YEAR,
-        amount: 3317,
-        receivedOn: "2026-05-01",
-        mode: "pos",
-        reference: "POS-F",
-        receiptNo: rcpt(49),
-        ...vatSplit(3317),
-        createdBy: ADMIN_ID,
-      })
-      .returning({ id: payment.id });
-    await db()
-      .insert(termEntry)
-      .values({ enrolmentId: f, term: 1, amount: 3317, kind: "payment", paymentId: p!.id, createdBy: ADMIN_ID });
+    await insertPayment({
+      enrolmentId: f,
+      institutionId: RLC,
+      academicYearId: YEAR,
+      amount: 3317,
+      receivedOn: "2026-05-01",
+      mode: "pos",
+      reference: "POS-F",
+      receiptNo: rcpt(49),
+      ...vatSplit(3317),
+      createdBy: ADMIN_ID,
+    });
     const r = await run([row("F", 50, "7000")], false);
     expect(r.ok).toBe(false); // 9,655 − 3,317 = 6,338 left
     expect(await run([row("F", 50, "6338")], false)).toMatchObject({ ok: true });
@@ -359,32 +353,27 @@ describe("a wrong imported payment, cancelled, comes in again under its sheet nu
 
     // a cancelled receipt of ours (not imported) never frees its number
     const r9 = await pupil("R9");
-    const [ours] = await db()
-      .insert(payment)
-      .values({
-        enrolmentId: r9,
-        institutionId: RLC,
-        academicYearId: YEAR,
-        amount: 100,
-        receivedOn: "2027-05-01",
-        mode: "cash",
-        receiptNo: rcpt(191),
-        ...vatSplit(100),
-        createdBy: ADMIN_ID,
-        createdAt: NOW,
-      })
-      .returning();
-    await db()
-      .update(payment)
-      .set({ cancelledAt: new Date(), cancelledBy: ADMIN_ID, cancelReason: "Paid twice", creditNoteNo: `${TAG}-CN91` })
-      .where(eq(payment.id, ours!.id));
+    const ours = await insertPayment({
+      enrolmentId: r9,
+      institutionId: RLC,
+      academicYearId: YEAR,
+      amount: 100,
+      receivedOn: "2027-05-01",
+      mode: "cash",
+      receiptNo: rcpt(191),
+      ...vatSplit(100),
+      createdBy: ADMIN_ID,
+      createdAt: NOW,
+    });
+    const creditNoteNo = `${TAG}-CN91`;
+    await cancelPayment(ours.id, { cancelledBy: ADMIN_ID, cancelReason: "Paid twice", creditNoteNo });
     expect(await run([row("R9", 191, "100")], false)).toMatchObject({ ok: false });
     expect(
       await broken(
         db()
           .insert(payment)
           .values({
-            ...ours!,
+            ...ours,
             id: undefined,
             cancelledAt: null,
             cancelledBy: null,

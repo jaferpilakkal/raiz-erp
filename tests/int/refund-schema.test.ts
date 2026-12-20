@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { document, enrolment, institution, payment, refund, refundRequest, termEntry } from "@/lib/db/schema";
 import { broken } from "./forms";
+import { cancelPayment, insertPayment as putPayment, insertRefund as putRefund } from "./money";
 
 // M14 task 1: refund's own guards and the new term_entry / document keys, written straight at the database.
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -35,27 +36,21 @@ const ref = (over: Partial<typeof refund.$inferInsert> = {}) => ({
   createdBy: ADMIN,
   ...over,
 });
-const insertRefund = async (over: Partial<typeof refund.$inferInsert> = {}) =>
-  (await db().insert(refund).values(ref(over)).returning())[0];
-const insertPayment = async () =>
-  (
-    await db()
-      .insert(payment)
-      .values({
-        enrolmentId: enr.id,
-        institutionId: enr.institutionId,
-        academicYearId: enr.academicYearId,
-        amount: 1000,
-        receivedOn: "2026-01-01",
-        mode: "pos",
-        reference: "POS-1",
-        receiptNo: `${TAG}-R-${++n}`,
-        beforeVatFils: 95238,
-        vatFils: 4762,
-        createdBy: ADMIN,
-      })
-      .returning()
-  )[0];
+const insertRefund = (over: Partial<typeof refund.$inferInsert> = {}) => putRefund(ref(over));
+const insertPayment = () =>
+  putPayment({
+    enrolmentId: enr.id,
+    institutionId: enr.institutionId,
+    academicYearId: enr.academicYearId,
+    amount: 1000,
+    receivedOn: "2026-01-01",
+    mode: "pos",
+    reference: "POS-1",
+    receiptNo: `${TAG}-R-${++n}`,
+    beforeVatFils: 95238,
+    vatFils: 4762,
+    createdBy: ADMIN,
+  });
 const entry = (v: Partial<typeof termEntry.$inferInsert>) =>
   broken(
     db()
@@ -96,7 +91,7 @@ afterAll(async () => {
 
 describe("refund", () => {
   it("refuses what the checks name", async () => {
-    const ins = (over: Partial<typeof refund.$inferInsert>) => broken(db().insert(refund).values(ref(over)));
+    const ins = (over: Partial<typeof refund.$inferInsert>) => broken(insertRefund(over));
     expect(await ins({})).toBe("");
     expect(await ins({ mode: "cash", reference: null })).toBe("");
     expect(await ins({ mode: "pos", reference: " " })).toBe("refund_reference");
@@ -111,19 +106,10 @@ describe("refund", () => {
 
   it("never takes the credit-note number of a cancelled receipt, nor a receipt a refund's (DR-24)", async () => {
     const cancel = (id: string, creditNoteNo: string) =>
-      db()
-        .update(payment)
-        .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo })
-        .where(eq(payment.id, id));
+      cancelPayment(id, { cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo });
     const [p, q] = [await insertPayment(), await insertPayment()];
     expect(await broken(cancel(p.id, `${TAG}-CN-P`))).toBe("");
-    expect(
-      await broken(
-        db()
-          .insert(refund)
-          .values(ref({ creditNoteNo: `${TAG}-CN-P` })),
-      ),
-    ).toBe("issued_number_pk");
+    expect(await broken(insertRefund({ creditNoteNo: `${TAG}-CN-P` }))).toBe("issued_number_pk");
     const r = await insertRefund();
     expect(await broken(cancel(q.id, r.creditNoteNo))).toBe("issued_number_pk");
   });
@@ -264,7 +250,6 @@ describe("term_entry keys", () => {
     const r = await insertRefund();
     const p = await insertPayment();
     const c = crypto.randomUUID();
-    expect(await entry({ kind: "refund", refundId: r.id })).toBe("");
     expect(await entry({ kind: "refund", refundId: null })).toBe("term_entry_key");
     expect(await entry({ kind: "refund", refundId: r.id, paymentId: p.id })).toBe("term_entry_key");
     expect(await entry({ kind: "refund", refundId: r.id, carryId: c })).toBe("term_entry_key");
@@ -275,16 +260,20 @@ describe("term_entry keys", () => {
   });
 
   it("a refund is one entry", async () => {
-    const r = await insertRefund();
-    expect(await entry({ kind: "refund", refundId: r.id })).toBe("");
+    const r = await insertRefund(); // with its entry
     expect(await entry({ kind: "refund", refundId: r.id })).toBe("term_entry_refund_once");
   });
 
   it("a carry is one out and one in", async () => {
     const c = crypto.randomUUID();
-    expect(await entry({ kind: "carry_out", carryId: c })).toBe("");
+    const half = { enrolmentId: enr.id, carryId: c, createdBy: ADMIN };
+    await db()
+      .insert(termEntry)
+      .values([
+        { ...half, kind: "carry_out", term: 2, amount: -5 },
+        { ...half, kind: "carry_in", term: 3, amount: 5 },
+      ]);
     expect(await entry({ kind: "carry_out", carryId: c })).toBe("term_entry_carry_kind");
-    expect(await entry({ kind: "carry_in", carryId: c, term: 3, amount: 5 })).toBe("");
     expect(await entry({ kind: "carry_in", carryId: c, term: 3, amount: 5 })).toBe("term_entry_carry_kind");
   });
 });

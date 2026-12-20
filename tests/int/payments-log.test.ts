@@ -19,7 +19,7 @@ import { collectInput } from "@/lib/validators/collection";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
-import { gradeId, JUNIOR, RLC, RZG, YEAR, YEARS } from "./forms";
+import { clearExports, gradeId, JUNIOR, RLC, RZG, YEAR, YEARS } from "./forms";
 import { clearNumbers } from "./money";
 
 // M12 task 8: the Payments log and its CSV on fictional pupils; dates are Dec 2027 so no other test's rows fall in range.
@@ -103,7 +103,7 @@ const logs = () =>
   db().execute<{ what: string; actor_user_id: string; row_count: number }>(
     sql`select what, actor_user_id, row_count from export_log where what = 'payments_csv'`,
   );
-const clearLogs = () => db().execute(sql`delete from export_log where what = 'payments_csv'`);
+const clearLogs = () => clearExports(sql`what = 'payments_csv'`);
 const setTrn = (trn: string | null) =>
   withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RLC)));
 

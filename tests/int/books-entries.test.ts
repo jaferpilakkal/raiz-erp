@@ -1,5 +1,5 @@
 import "./setup";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/lib/authz";
@@ -28,6 +28,7 @@ import {
   testBooks,
   type TestBooks,
 } from "./books";
+import { clearExports } from "./forms";
 import { rolesFor } from "./users";
 
 // M17 task 8, Entries (A3): the list, its filters and export, and Reverse through its real action.
@@ -103,7 +104,7 @@ beforeAll(async () => {
 });
 beforeEach(() => void as("accountant", a.id));
 afterAll(async () => {
-  await db().delete(exportLog).where(eq(exportLog.what, "book_entries"));
+  await clearExports(sql`what = 'book_entries'`);
   await cleanBooks([a.id, b.id, c.id]);
 });
 

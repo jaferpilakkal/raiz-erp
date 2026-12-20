@@ -1,22 +1,21 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
+import { monthEnd } from "@/lib/books/dates";
 import { cashDifference } from "@/lib/books/rules";
 import { seenOf } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import {
   academicYear,
   area,
   bookAccount,
   bookParty,
   books,
-  dayClose,
   enrolment,
   feePlan,
   feePlanLine,
   institution,
   grade,
-  monthClose,
   program,
   student,
 } from "@/lib/db/schema";
@@ -271,12 +270,27 @@ export const balance = async (b: TestBooks, key: string) =>
       )
     )[0].aed ?? 0,
   );
-/** Closes a month, written as "2027-09", without what A8 waits for. */
+/** Every day still open up to `last`, in order; one the machine has not come to is closed as it begins. */
+const closeDaysTo = (tx: Tx, b: TestBooks, last: string) =>
+  tx.execute(sql`insert into day_close (institution_id, day, closed_by, closed_at)
+    select b.institution_id, d::date, ${SUPER}::uuid, greatest(now(), d at time zone 'Asia/Dubai')
+    from books b, generate_series(
+      coalesce((select max(day) + 1 from day_close where institution_id = b.institution_id), b.go_live)::timestamp,
+      ${last}::timestamp, interval '1 day') d
+    where b.institution_id = ${b.id} order by d`);
+/** Closes every month still open up to this one, written as "2027-09", with its days, without what A8 waits for. */
 export const closeMonthOf = (b: TestBooks, month: string) =>
-  withActor(SUPER, "test", (tx) =>
-    tx.insert(monthClose).values({ institutionId: b.id, month: `${month}-01`, closedBy: SUPER }),
-  );
-/** Closes a day as A4 does: the difference of the count as its own entry, then the day. */
+  withActor(SUPER, "test", async (tx) => {
+    await closeDaysTo(tx, b, monthEnd(month));
+    await tx.execute(sql`insert into month_close (institution_id, month, closed_by, closed_at)
+      select b.institution_id, m::date, ${SUPER}::uuid, greatest(now(), (m + interval '1 month') at time zone 'Asia/Dubai')
+      from books b, generate_series(
+        coalesce((select max(month) + interval '1 month' from month_close where institution_id = b.institution_id),
+          date_trunc('month', b.go_live::timestamp)),
+        ${`${month}-01`}::timestamp, interval '1 month') m
+      where b.institution_id = ${b.id} order by m`);
+  });
+/** Closes the days to this one as A4 does: the difference of its count as its own entry, then the days. */
 export const close = (b: TestBooks, day: string, difference = 0) =>
   withActor(SUPER, "test", async (tx) => {
     if (difference)
@@ -285,5 +299,5 @@ export const close = (b: TestBooks, day: string, difference = 0) =>
         { institutionId: b.id, kind: "cash_difference", entryDate: day, what: "Cash difference", createdBy: SUPER },
         cashDifference({ key: "cash" }, difference, `Cash difference, ${day}`),
       );
-    await tx.insert(dayClose).values({ institutionId: b.id, day, closedBy: SUPER });
+    await closeDaysTo(tx, b, day);
   });

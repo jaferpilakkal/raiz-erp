@@ -5,7 +5,7 @@ import { monthEnd, nextDay } from "@/lib/books/dates";
 import { entry, move, type Line } from "@/lib/books/rules";
 import { banksOf, matchOf, monthToClose } from "@/lib/db/books/month";
 import { db } from "@/lib/db/client";
-import { bankMatch, bookAccount, bookItem } from "@/lib/db/schema";
+import { bankMatch, bookAccount, bookItem, monthClose } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { openingInput } from "@/lib/validators/books";
 import { cancelInput } from "@/lib/validators/collection";
@@ -270,6 +270,24 @@ describe("Month close (A8)", () => {
     expect(await closing()).toBe("ok");
     expect(await closing()).toBe("closed");
     expect(await state()).toMatchObject({ month: THIS });
+  });
+
+  it("a close dated ahead refused by the database, and a month before its turn or its days (DR-36)", async () => {
+    const one = await testBooks("BKP", on(1));
+    const put = (month: string, closedAt = new Date()) =>
+      withActor(SUPER, "test", (tx) =>
+        tx.insert(monthClose).values({ institutionId: one.id, month: `${month}-01`, closedBy: SUPER, closedAt }),
+      ).then(
+        () => "closed",
+        (e: { cause?: Error }) => e.cause?.message,
+      );
+    expect(await put(MONTH)).toBe("books_days_open");
+    await close(one, LAST);
+    expect(await put(THIS)).toBe("books_month_order");
+    expect(await put(MONTH, new Date(`${LAST}T20:00:00+04:00`))).toContain("month_close_over"); // on its last day
+    expect(await put(MONTH)).toBe("closed");
+    expect(await put(MONTH)).toBe("books_month_order");
+    await cleanBooks([one.id]);
   });
 
   it("is refused by the database to anything dated in it", async () => {

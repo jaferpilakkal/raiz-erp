@@ -289,6 +289,8 @@ export const holiday = pgTable(
     fromDate: date("from_date").notNull(),
     toDate: date("to_date").notNull(),
     name: text("name").notNull(),
+    /** Taken off the list; the row stays (trigger). */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
   },
   (t) => [
     index("holiday_institution").on(t.institutionId, t.fromDate),
@@ -302,7 +304,8 @@ export const unpaidFrom = pgEnum("unpaid_from", ["total", "allowances", "basic"]
 
 /**
  * A person's leave (H6, §1.4), entered by whoever heard of it and verified by HR. One nobody verified when the month is
- * finalized counts as unpaid, off basic. One entered by mistake is removed, never deleted.
+ * finalized counts as unpaid, off basic. One entered by mistake is removed, never deleted (trigger). Two of one person
+ * never share a day (`staff_leave_no_overlap`, an exclusion constraint in the migration).
  */
 export const staffLeave = pgTable(
   "staff_leave",

@@ -17,7 +17,7 @@ import { admissionOptions } from "@/lib/db/admission-options";
 import { applicationInput } from "@/lib/validators/application";
 import { exportApplications, submitApplication } from "@/lib/workflows/applications";
 import { cleanBooks, testBooks, yearAt } from "./books";
-import { areaId, gradeId, OLD_YEAR } from "./forms";
+import { areaId, clearExports, gradeId, OLD_YEAR } from "./forms";
 
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const RZG = "11111111-1111-4111-8111-111111111111";
@@ -441,7 +441,7 @@ describe("the Submissions export follows the list (the owner, 9 and 12 Dec 2026)
       }
     } finally {
       vi.doUnmock("@/lib/auth");
-      await db().execute(sql`delete from export_log where actor_user_id = ${seedOfficer} and at >= ${started}`);
+      await clearExports(sql`actor_user_id = ${seedOfficer} and at >= ${started}`);
     }
   });
 });

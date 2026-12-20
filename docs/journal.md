@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 16: the last checks in the database, branch `claude/s1-last-guards` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 16 (tasks 16.1 to 16.4; DR-36), and the comparison of every line (the plan's last sentence).
+- **Branch**: `claude/s1-last-guards`, from `claude/s1-books-start`.
+- **Built**: migration `s1_last_guards`. What only the workflows kept, the database keeps too. When a transaction ends, a child's **terms hold
+  what their payments, refunds and carries say**. A **day** closes in its turn and never before it has come; a **month** in its turn, with its
+  days closed, once it is over. **Leaves** of one employment never overlap; leaves, warnings and holidays are never deleted, so a holiday taken off
+  the list keeps its row. A **number counter** never goes down, a **person or supplier** of the books is never deleted or made another, and the
+  **export log** only grows. No screen changes.
+- **Decided** (technical): a day or a month closes with the app's own clock, as a payment is recorded, so that the day and the moment it is
+  closed come from one clock. What a month's close also waits for (To check, the matched banks, HR's salaries) stays with the workflow: it
+  is no rule of order or sum.
+- **Data**: no row changes; the migration stops with the counts if a row breaks one of the rules.
+- **Tests**: a refund put in the wrong term, a payment, a cancel and a carry with a part missing (`money-invariant.test.ts`); a close dated ahead or
+  out of turn (`books-day.test.ts`, `books-month.test.ts`); leaves and holidays (`hr-leave.test.ts`, `hr-schema.test.ts`); the counter
+  (`numbers.test.ts`), the person or supplier (`books-setup.test.ts`), the export log and TRUNCATE (`audit.test.ts`). The tests that wrote payments
+  and closes straight at the database now write them whole and in order.
+- **Also**: the comparison of stage 1's 28 lines (`docs/audits/agreed-2026-12.md`). The picture script missed three screens since before 14 Dec, by buttons
+  that have other names now: the cancelled receipt and the carry are photographed again; Submissions has no ticks any more, so its picture goes.
+
 ### Stage 1, PR 15: the books' year, and money around their start, branch `claude/s1-books-start` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 15 (tasks 15.1 to 15.8; line A11; DR-13, 14, 15, 34, 65, 66, 75, 81; gap 11).
 - **Branch**: `claude/s1-books-start`, from `claude/s1-vat-settlement`.

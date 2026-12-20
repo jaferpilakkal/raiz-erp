@@ -9,7 +9,7 @@ import { activityLog } from "@/lib/db/review";
 import { division, enrolment, exportLog, unlockEvent, userProfile } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { saveApplicationSection } from "@/lib/workflows/review";
-import { code, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, row, YEAR } from "./forms";
+import { clearExports, code, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, row, YEAR } from "./forms";
 
 // The real server action, with only the session stubbed: what a crafted request would reach (screen 13: the lock
 // switch records who unlocked, before the section opens).
@@ -207,6 +207,6 @@ describe("turning a lock switch on records who unlocked", () => {
     expect(await db().select().from(userProfile).where(eq(userProfile.userId, id))).toEqual([]);
     expect(await db().select().from(unlockEvent).where(eq(unlockEvent.actorUserId, id))).toHaveLength(1);
     expect(await db().select().from(exportLog).where(eq(exportLog.actorUserId, id))).toHaveLength(1);
-    await db().delete(exportLog).where(eq(exportLog.id, exported.id)); // the unlock event goes in afterAll
+    await clearExports(sql`id = ${exported.id}`); // the unlock event goes in afterAll
   });
 });

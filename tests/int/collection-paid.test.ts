@@ -10,7 +10,7 @@ import { discount, division, feePlan, feePlanLine, institution } from "@/lib/db/
 import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { gradeId, JUNIOR, RLC, YEAR, YEARS } from "./forms";
+import { clearExports, gradeId, JUNIOR, RLC, YEAR, YEARS } from "./forms";
 import { assertMoneyHeld, clearNumbers } from "./money";
 import { collectionList, studentFees } from "@/lib/db/collection";
 import { exportPending } from "@/lib/workflows/collection/export";
@@ -129,7 +129,7 @@ afterAll(async () => {
   });
   await clearNumbers(RLC);
   await setTrn(trn);
-  await db().execute(sql`delete from export_log where actor_user_id = ${ADMIN_ID} and what = 'fee_pending_csv'`);
+  await clearExports(sql`actor_user_id = ${ADMIN_ID} and what = 'fee_pending_csv'`);
 });
 
 const list = (payment: "pending" | "paid" | "all") =>

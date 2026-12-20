@@ -28,7 +28,7 @@ export const numberKind = pgEnum("number_kind", ["receipt", "credit_note"]);
 /**
  * The last receipt or credit-note number issued per institution and academic year (ADR-027): the year the money is
  * received in, or the credit note is issued in, whichever year it is for. Made on first use and taken inside the
- * transaction that writes the payment, so numbers are gap-free and two collectors queue.
+ * transaction that writes the payment, so numbers are gap-free and two collectors queue. It never goes down (trigger).
  */
 export const numberCounter = pgTable(
   "number_counter",
@@ -232,7 +232,10 @@ export const refundRequest = pgTable(
   ],
 );
 
-/** The money held against each term, signed; the paid amount of a term is the sum of its entries. Insert-only (trigger). */
+/**
+ * The money held against each term, signed; the paid amount of a term is the sum of its entries. Insert-only (trigger).
+ * When a transaction ends, a child's entries are exactly what their payments, refunds and carries say (`fee_sums_broken`).
+ */
 export const termEntry = pgTable(
   "term_entry",
   {

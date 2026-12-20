@@ -7,7 +7,7 @@ import { type FormKind } from "@/lib/books/forms";
 import { formChoices } from "@/lib/db/books/add";
 import { db } from "@/lib/db/client";
 import { enteredByOther } from "@/lib/db/books/entries";
-import { bookAccount, bookEntry, bookEntryCheck, bookParty, monthClose } from "@/lib/db/schema";
+import { bookAccount, bookEntry, bookEntryCheck, bookParty } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { payOutAdvance } from "@/lib/workflows/books/people";
 import { postEntry } from "@/lib/workflows/books/post";
@@ -418,9 +418,7 @@ describe("entered by the other institution (DR-80)", () => {
 
   it("is refused when that month is closed in their books", async () => {
     const day = ago(38);
-    await withActor(SUPER, "test", (tx) =>
-      tx.insert(monthClose).values({ institutionId: b.id, month: `${day.slice(0, 7)}-01`, closedBy: SUPER }),
-    );
+    await closeMonthOf(b, day.slice(0, 7));
     const fields = { category: theirCleaning, what: "Late mop", beforeVat: "10", money: bank };
     const before = [(await rows(a)).length, (await rows(b)).length];
     expect(await add(a, "paid_for_other", { ...fields, date: day })).toBe("other_month_closed");
@@ -431,7 +429,6 @@ describe("entered by the other institution (DR-80)", () => {
 describe("a closed day", () => {
   it("refuses cash, takes the bank, and offers the day's cash difference for a purchase found later", async () => {
     const day = ago(3);
-    for (let n = 40; n > 3; n--) await close(a, ago(n));
     await close(a, day, -84_00); // 84.00 short
     const water = { category: await account(a, "Refreshments"), what: "Drinking water", beforeVat: "84" };
     expect(await add(a, "expense", { ...water, money: a.account.cash, date: day })).toBe("books_day_closed");

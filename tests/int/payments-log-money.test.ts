@@ -14,7 +14,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
-import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG } from "./forms";
+import { areaId, BUDS, clearExports, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG } from "./forms";
 import { clearNumbers } from "./money";
 
 // M14 task 8: F6 with a refund and a cancellation, on fictional pupils (Daniel at Raiz Global, Aisha at RLC), all by Nomod.
@@ -289,6 +289,6 @@ describe("F6 with a refund and a cancellation (plan M14 decision 9)", () => {
     expect(lines.find((l) => l.includes(`2027-09-05,${cancelledNo}`))).toMatch(
       new RegExp(`,NM-1922,,,,.*,Cancelled · ${cancelNote}$`),
     );
-    await db().execute(sql`delete from export_log where what = 'payments_csv'`);
+    await clearExports(sql`what = 'payments_csv'`);
   });
 });

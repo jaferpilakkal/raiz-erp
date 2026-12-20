@@ -18,6 +18,7 @@ import {
   institution,
   program,
   student,
+  termEntry,
 } from "@/lib/db/schema";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import type { Role } from "@/lib/authz";
@@ -36,6 +37,7 @@ import { setSiblingVerdict } from "@/lib/workflows/review";
 import { activityLog } from "@/lib/db/review";
 import { monthAt } from "@/lib/fees/terms";
 import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OLD_YEAR, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+import { cancelPayment, insertPayment } from "./money";
 import { frozenPlan } from "@/tests/factories";
 
 // Storage in memory: CI's check job has no Storage key; the real private buckets are exercised by e2e.
@@ -70,6 +72,8 @@ afterAll(async () => {
   // money rows are insert-only (a trigger), so this file's own fictional payments go with the triggers off
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
+    const mine = tx.select({ id: payment.id }).from(payment).where(inArray(payment.receiptNo, paid));
+    await tx.delete(termEntry).where(inArray(termEntry.paymentId, mine));
     await tx.delete(payment).where(inArray(payment.receiptNo, paid));
   });
   await f.cleanup();
@@ -136,7 +140,7 @@ async function pay(id: string, cancelled = false) {
   const e = await enrolmentOf(id);
   const receiptNo = `${TAG}-R${paid.length + 1}`;
   paid.push(receiptNo);
-  await db().insert(payment).values({
+  const p = await insertPayment({
     enrolmentId: e.id,
     institutionId: e.institutionId,
     academicYearId: e.academicYearId,
@@ -149,10 +153,7 @@ async function pay(id: string, cancelled = false) {
     createdBy: ADMIN,
   });
   if (cancelled)
-    await db()
-      .update(payment)
-      .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo: `${receiptNo}-CN` })
-      .where(eq(payment.receiptNo, receiptNo));
+    await cancelPayment(p.id, { cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo: `${receiptNo}-CN` });
 }
 
 let uniform: string;

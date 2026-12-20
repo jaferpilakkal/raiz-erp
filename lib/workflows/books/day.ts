@@ -31,14 +31,15 @@ import { done, fail, refused, run, type BooksResult } from "./run";
  */
 export async function closeDays(
   tx: Tx,
-  { actorId, institutionId, first, last }: { actorId: string; institutionId: string; first: string; last: string },
+  by: { actorId: string; institutionId: string; first: string; last: string; now: Date },
   counts: (Box & { counted: number; reason?: string })[],
 ): Promise<string> {
+  const { actorId, institutionId, first, last, now } = by;
   const days: string[] = [];
   for (let d = first; d <= last; d = nextDay(d)) days.push(d);
   const closed = await tx
     .insert(dayClose)
-    .values(days.map((day) => ({ institutionId, day, closedBy: actorId })))
+    .values(days.map((day) => ({ institutionId, day, closedBy: actorId, closedAt: now })))
     .returning({ id: dayClose.id, day: dayClose.day });
   if (counts.length)
     await tx.insert(dayCloseBox).values(
@@ -56,7 +57,8 @@ export async function closeDays(
   return closed.find((d) => d.day === last)!.id;
 }
 
-export function closeDay(actorId: string, input: CloseDayInput, today: string): Promise<BooksResult> {
+/** `now` is the instant the day is closed at, which the database checks the day against, as `collectPayment`'s. */
+export function closeDay(actorId: string, input: CloseDayInput, today: string, now = new Date()): Promise<BooksResult> {
   const { institutionId, day } = input;
   return run(actorId, "books", async (tx) => {
     // held for the writers: nothing is posted between the count and the close
@@ -94,7 +96,7 @@ export function closeDay(actorId: string, input: CloseDayInput, today: string): 
           cashDifference({ account: c.id }, c.difference, `Cash difference, ${formatDate(day)}`),
         );
 
-    const dayCloseId = await closeDays(tx, { actorId, institutionId, first, last: day }, counts);
+    const dayCloseId = await closeDays(tx, { actorId, institutionId, first, last: day, now }, counts);
     const handed = receiptsOf(documents).flatMap((c) => {
       const handedFils = c.counted ? input.handed[c.collectorId]?.[c.mode as "cash" | "pos"] : undefined;
       return handedFils === undefined

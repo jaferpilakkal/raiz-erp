@@ -108,6 +108,7 @@ export function closeMonth(
   { institutionId, month }: CloseMonthInput,
   today: string,
 ): Promise<BooksResult> {
+  const now = new Date();
   return run(actorId, "books", async (tx) => {
     // held for the writers, as a day's close
     const [b] = await tx
@@ -134,11 +135,11 @@ export function closeMonth(
       const boxes = await boxesOf(tx, institutionId, last);
       await closeDays(
         tx,
-        { actorId, institutionId, first, last },
+        { actorId, institutionId, first, last, now },
         boxes.map((x) => ({ ...x, counted: x.shouldHold })),
       );
     }
-    await tx.insert(monthClose).values({ institutionId, month: `${month}-01`, closedBy: actorId });
+    await tx.insert(monthClose).values({ institutionId, month: `${month}-01`, closedBy: actorId, closedAt: now });
     return done;
   });
 }

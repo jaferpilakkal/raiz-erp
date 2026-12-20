@@ -18,7 +18,15 @@ timetable. Every teacher sees their own leave, remarks and circulars on My page.
 and never counts a weekend or a holiday.
 
 ## Questions for the owner
-**None.** The drawing, the list and the owner's answers Q1 to Q22 settle every business rule this stage needs. Eighteen
+**One**, found by the closed check, where two approved drawings disagree:
+
+1. **May the institution admin fill in a teacher's appraisal?** The Teachers drawing (T0) gives the admin everything "as the
+   coordinator", teachers' appraisals included. HR's drawing (H0, H10) and your answer of 14 December (remaining-portals
+   §3.11) say: the coordinator fills a teacher's, HR other staff's, the super admin a coordinator's. **Recommended: no, as
+   HR's drawing says and as it is built today.** The plan is written that way; a yes changes task 2.1, the admin's row of the table of roles, task 2.4's list of
+   appraisals and who fills one in `lib/hr/appraisal.ts`.
+
+Everything else is settled by the drawing, the list and the owner's answers Q1 to Q22. Nineteen
 small gaps, where the drawing shows a thing but not how it behaves, are decided under "Small gaps in the drawing" below;
 the owner may overrule any of them. The five most worth a look: gaps 1, 2, 5, 7 and 14.
 
@@ -126,8 +134,8 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
    **Withdraw**. Posted by someone who is both coordinator and admin there, it shows as Management.
 10. **Behind the switch on remarks** (T3, T7): the kind, the text and the file can be corrected, or the remark removed. The
     row and the old file stay in the record, and the change log says who.
-11. **My page** keeps the parts HR's drawing gave it (H12); T11's "From HR" list stands for them. It gets "Remarks about me"
-    and "Circulars". A teacher of both institutions sees both institutions' together, newest first.
+11. **My page** keeps the parts HR's drawing gave it (H12); T11's "From HR" list stands for them. For a teacher it gets
+    the list under My leave (From, To, Days, Kind), "Remarks about me" and "Circulars". A teacher of both institutions sees both institutions' together, newest first.
 12. **My page moves under "Me"** at the foot of the menu for everyone, as the Teachers, Transportation and Parents
     drawings all show it.
 13. **T6's Parent and Mobile** are the father's, or the mother's when the father has no mobile. **Note** shows "Away today"
@@ -142,8 +150,11 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
 16. **"Days off this year"** (T2, T3) counts over the employing institution's school year, so it is the same number HR and
     the teacher see (remaining-portals §1.4.7).
 17. **A request still waiting when a child leaves** is closed by itself in the same save (blueprint §5), and stands under
-    Answered as "Closed". Nothing is recorded for it and no email goes out.
+    Answered as "Closed"; one the parent takes back while it waits (Parents P6, stage 4) stands there as "Taken back".
+    Nothing is recorded for either and no email goes out. No leave can be asked for a child who has left.
 18. **An absence cannot be recorded for a day to come.** T9 says today and the days before. A day ahead is a leave request.
+19. **Report cards open on the last term that has ended** (Term 1 before any has), on T10 and in T6's figure: the drawing's
+    page of 25 October, in Term 2, shows Term 1.
 
 ## Decided here (technical, recorded)
 1. **The portal's own tables** are in `lib/db/schema/teachers.ts`, read through `lib/db/teachers/`, and written only by
@@ -153,13 +164,16 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
    with the role, whoever employs them.
 2. **Who has a class on a day is worked out, never stored** (ADR-052, written with PR 3). One pure function answers, for a
    division and a day: its class teacher; or, while that teacher's long leave covers the day, the acting teacher named for
-   that leave; or nobody. A second answer says whether the coordinator has it too that day (nobody, or the teacher on a full
+   that leave; or nobody. A class is somebody's only on the days of its own school year, and only while they hold the
+   Teacher role there (decision 15). Before its year starts and after it ends a class has no pages and nobody is asked to
+   cover it: it is on no dashboard, bell or menu. A second answer says whether the coordinator has it too that day (nobody, or the teacher on a full
    day's leave). Every page and action of T6 to T10 asks it. So a class comes back by itself on the day after a leave, and a
    leave that is removed takes its acting place with it.
 3. **An acting place** (`acting_class_teacher`): division, person, leave, institution; one live row per division and leave.
    It has no dates of its own: they are the leave's. It does not count against one class per teacher (B9).
 4. **One class per teacher** is a unique index on `division` (class teacher, institution, year) over the divisions that have
-   a teacher and are not removed. `division.class_teacher_since` is set by the save that names the teacher.
+   a teacher and are not removed. `division.class_teacher_since` is the day of the save that names the teacher, or the year's first day when that is
+   later (a class of next year).
 5. **A division is removed, not deleted**: `removed_at`, `removed_by`, a DELETE guard, and the name is free again for a
    new division. Still only while no student is in it. Removing clears its teacher, which the change log keeps.
 6. **An absence is a row for one child and one day** (`student_absence`: enrolment, date, half day, reason, the request it
@@ -170,9 +184,10 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
    No row is cleaned or rewritten.
    School days are `workingDays` of `lib/hr/days.ts`, the same rule as staff leave.
 7. **A leave request** (`leave_request`: enrolment, dates, half day, reason, file, the answer, its reason, who and when)
-   is answered once: approved, rejected, or closed because the child left (gap 17). Who may answer it is worked out from the child's class today (decision 2), so a new class teacher, or
+   ends once: approved, rejected, closed because the child left, or taken back by the parent (gap 17). Who may answer it is worked out from the child's class today (decision 2), so a new class teacher, or
    a child's new class, gets the waiting requests with no row moved.
-8. **Files** (a remark's file, a doctor's note, a report card, a timetable) go to a private bucket `teachers`, under the
+8. **Files** (a remark's file, a doctor's note, a report card, a timetable, a circular's file: PDF, JPG or PNG but for
+   the report card, which is a PDF) go to a private bucket `teachers`, under the
    institution's id, hardened by `lib/uploads` as today's uploads are, each under 2 MB. A report card and a timetable are
    never overwritten: Replace adds a row and marks the old one replaced. Every file is served by one route that checks the
    reader as its page does, then gives a short-lived signed link.
@@ -191,8 +206,9 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
     Teacher role through the roles' functions in `lib/workflows/masters.ts`, invites through `lib/workflows/hr/login.ts`
     and enters leave through `lib/workflows/hr/leave.ts`; HR's leaving and removing a leave end classes and acting places
     through `lib/workflows/divisions.ts` and `lib/workflows/teachers/acting.ts`.
-14. **Two functions are built here for stage 4 to call, with tests and no screen**, as Accounts built what HR calls:
-    `askLeave` (the parent's request) and `circularsOfEnrolment` (which circulars a child's parent sees).
+14. **Three functions are built here for stage 4 to call, with tests and no screen**, as Accounts built what HR calls:
+    `askLeave` and `takeBackRequest` (the parent's request, and taking it back while it waits) and
+    `circularsOfEnrolment` (which circulars a child's parent sees).
 15. **A class teacher is chosen from the teachers list** (T3; DR-03 as decided): only a person who holds the Teacher role
     at the division's institution. A name typed in Masters before HR started is no longer offered; HR's start joins those
     names to staff records, as agreed (remaining-portals §1.2), and the role is given there or on the teachers list.
@@ -227,16 +243,17 @@ Teacher role there is freed; stops if a teacher has two classes in a year. **Exi
   without the role refused.
 - [ ] **1.2 Class teacher "since"** (DR-71; T3). Set when a teacher is named or changed, emptied with the teacher. Files:
   `lib/db/schema/masters.ts`, `lib/workflows/divisions.ts`, `lib/db/divisions.ts`. Test: `tests/int/divisions.test.ts`,
-  a change of teacher gives a new date; saving the capacity leaves it.
+  a change of teacher gives a new date; saving the capacity leaves it; a teacher named for a class of next year gets that
+  year's first day.
 - [ ] **1.3 A division is removed, not deleted** (DR-40). Decision 5. Every list of divisions leaves removed ones out. Files:
   `lib/db/schema/masters.ts`, `lib/workflows/divisions.ts`, `lib/db/divisions.ts`, `lib/db/dashboard.ts`,
   `components/RemoveDivision.tsx`, `lib/__tests__/guards.test.ts` (nothing deletes from `division`). Test:
   `tests/int/divisions.test.ts`, the row stays and a DELETE is refused; `tests/int/division-actions.test.ts`;
   `tests/e2e/divisions.spec.ts`, the name can be used again.
 - [ ] **1.4 Taking the Teacher role away frees the class** (DR-03). `endClassesOf` (person, institution, day) clears the
-  classes of this year and later ones there; the save of roles calls it in its own transaction when a Teacher line goes.
+  classes of this year and later ones there; the save of roles calls it in the same transaction when a Teacher line goes.
   Files: `lib/workflows/divisions.ts`, `lib/workflows/masters.ts`. Test: `tests/int/staff-roles.test.ts`, the class is
-  free; a class at the other institution stays; last year's stays.
+  free; a class at the other institution stays; last year's stays; when the class cannot be freed the role stays too.
 - [ ] **1.5 Leaving goes through the owners' functions** (DR-56). `endWork` no longer writes roles and divisions itself: it
   calls `endRoles` and `endClassesOf`. Files: `lib/workflows/hr/leaving.ts`, `lib/workflows/masters.ts`,
   `lib/workflows/divisions.ts`, `lib/__tests__/guards.test.ts` (`staff_access` is written by the roles' functions, the
@@ -249,7 +266,7 @@ Teacher role there is freed; stops if a teacher has two classes in a year. **Exi
 No migration. **Test data:** none. **Existing screens:** the menu of every login (a Teachers group; My page under Me).
 
 - [ ] **2.1 Who may do what** (T0; DR-27). Decision 11's `teachers.manage`, and the table of this plan as a test that later
-  PRs add their rows to. Files: `lib/authz/index.ts`. Test: `lib/authz/__tests__/authz.test.ts`, and
+  PRs add their rows to. The institution admin does not fill in appraisals (the question above). Files: `lib/authz/index.ts`. Test: `lib/authz/__tests__/authz.test.ts`, and
   `tests/int/teachers-rights.test.ts` (new): each role at each institution against each page and action, an id of the other
   institution answered like an unknown one.
 - [ ] **2.2 Add teacher, Take off the list** (DR-27, DR-03; T2). `addTeacher`: any active person on the staff list, also one
@@ -280,11 +297,13 @@ Migration `s2_acting` (the table of decision 3). **Test data:** none. **Existing
 different; a leave entered at the other institution now appears there to verify.
 
 - [ ] **3.1 Leave is entered where the person teaches** (B8; DR-04; T4). `leave.enter` is asked at any institution where the
-  person holds Teacher, or at the employer for HR. The leave lands on the current employment, counts the employer's holidays
+  person holds Teacher, for its coordinator and its institution admin, or at the employer for HR; the HR of an institution
+  where the person only teaches enters nothing. The leave lands on the current employment, counts the employer's holidays
   and is verified by the employer's HR only. `addLeave` takes the caller's transaction. Files: `lib/workflows/hr/leave.ts`,
   `lib/actions/hr.ts`, `lib/db/hr/scope.ts`. Test: `tests/int/hr-leave.test.ts`: a teacher Raiz Global employs who teaches
   at Raiz Learning Centre, entered by its coordinator, shown on Raiz Global's H6, verified there, refused to the other HR; a
-  day that is a holiday only at the employer is not counted; a coordinator is refused for someone who does not teach there.
+  day that is a holiday only at the employer is not counted; a coordinator is refused for someone who does not teach there,
+  and so is the HR of the institution where the person only teaches.
 - [ ] **3.2 The acting place** (B9; DR-39; T4). `nameActing` (a long leave of a class teacher; any teacher on the list, also
   one with a class) and `endActing`, called when the leave is removed, the acting teacher comes off the list or leaves, or
   the class changes its teacher. Files: `lib/db/schema/teachers.ts` (new), `lib/workflows/teachers/acting.ts` (new),
@@ -294,16 +313,17 @@ different; a leave entered at the other institution now appears there to verify.
 - [ ] **3.3 Who has a class on a day** (B9; DR-39; T3). Decision 2, with ADR-052. Files: `lib/teachers/classes.ts` (new),
   `lib/db/teachers/classes.ts` (new). Test: `lib/teachers/__tests__/classes.test.ts` (new): the class teacher; a long leave
   with and without an acting teacher; the day after its last day; a full day and a half day of leave; a removed leave; an
-  acting teacher who has a class of their own; a class with no teacher.
+  acting teacher who has a class of their own; a class with no teacher; a class teacher who does not hold the role; the
+  day before the class's year starts and the day after it ends.
 - [ ] **3.4 Teachers' leave** (B8, B9; T4). The list from this month (gap 8): Teacher, From, To, Days, Kind, HR. Add leave:
   Teacher, Full days or Half day, From, To, Long leave, and Acting class teacher of the class, asked only for a long leave
   of a class teacher. One save enters the leave and the acting place. The Add leave links of T1 and T3 open the same window. Files: `app/(staff)/teachers/leave/page.tsx` (new),
   `lib/db/teachers/leave.ts` (new), `lib/workflows/teachers/leave.ts` (new), `lib/actions/teachers.ts`,
-  `lib/validators/teachers.ts`. Test: `tests/int/teachers-acting.test.ts`, the leave and the place are saved together or
+  `lib/validators/teachers.ts`, `app/(staff)/layout.tsx`. Test: `tests/int/teachers-acting.test.ts`, the leave and the place are saved together or
   not at all; `tests/e2e/teachers.spec.ts`.
 - [ ] **3.5 Active, On long leave, Away today** (DR-39; T2, T3). The status on the list and the profile, from the leave of
   the day. Files: `lib/db/teachers/list.ts`, `lib/teachers/classes.ts`. Test: `tests/int/teachers-list.test.ts`, the day
-  before, the first day, the last day and the day after a long leave.
+  before, the first day, the last day and the day after a long leave; a one-day leave says Away today on its day only.
 
 ### PR 4 · Remarks about a teacher, and My page (`claude/s2-remarks`)
 Migration `s2_teacher_remarks` (`teacher_remark`, the bucket of decision 8). **Test data:** none. **Existing screens:** My page (H12).
@@ -317,20 +337,24 @@ Migration `s2_teacher_remarks` (`teacher_remark`, the bucket of decision 8). **T
 - [ ] **4.2 Remarks and appreciations on the profile** (T3). The part behind the switch, Add remark with its two choices, Text
   and File, and the line "gets a bell and sees it on his page". Files: `app/(staff)/teachers/[id]/page.tsx`,
   `lib/actions/teachers.ts`, `lib/validators/teachers.ts`. Test: `tests/e2e/teachers.spec.ts`.
-- [ ] **4.3 My page for a teacher** (T11). "Remarks about me", with the date and without the writer's name, as drawn; My
-  leave and HR's parts as they are (gap 11). Files: `app/(staff)/my/page.tsx`, `lib/db/teachers/remarks.ts`. Test:
-  `tests/int/hr-my.test.ts`, a teacher sees their own remarks and nobody else's; a login without the Teacher role sees
-  the page as before.
+- [ ] **4.3 My page for a teacher** (T11). "Remarks about me", with the date and without the writer's name, as drawn; the
+  list under My leave (From, To, Days, Kind); HR's parts as they are (gap 11). Files: `app/(staff)/my/page.tsx`, `lib/db/teachers/remarks.ts`. Test:
+  `tests/int/hr-my.test.ts`, a teacher sees their own remarks and leave and nobody else's; a login without the Teacher
+  role sees the page as before.
 
 ### PR 5 · My class and a student (`claude/s2-my-class`)
 Migration `s2_class` (Health's columns, `student_remark`). **Test data:** the new name of gap 1; no text changes.
 **Existing screens:** the student's page (screen 12): Health is a part of its own, behind its own switch.
 
 - [ ] **5.1 Health in four fields** (T7, T12). Decision 10, gaps 1 and 2. Conditions, Allergies, Medication, Notes behind
-  the switch for the admission officer and the admins (`student.health`); "Medical information" leaves the part it shares
-  today. Files: `lib/db/schema/admission.ts`, `lib/applications/to-student.ts`, `lib/validators/students.ts`,
+  the switch for the admission officer and the admins (`student.health`), and not offered for a child who has left Raiz
+  (T12: "all of it stays, read only"); on the student's page "Medical information" leaves the part it shares today, and on
+  the form's page (screen 5) it stays where it is. T12 and remaining-portals §10.7 are later than screen 13's "coordinators
+  can unlock student details": the coordinator keeps every other detail (gap 2). The two older sentences are corrected with this task: the student record's
+  rule in `docs/requirements.md`, and "everyone keeps their Release 1 rights" in `docs/remaining-portals.md` §1.1, which
+  gets this one exception. Files: `lib/db/schema/admission.ts`, `lib/applications/to-student.ts`, `lib/validators/students.ts`,
   `lib/workflows/students.ts`, `lib/db/students.ts`, `components/RecordSections.tsx`, `lib/documents/letter.ts`,
-  `lib/authz/index.ts`. Test: `tests/int/students.test.ts`, a coordinator is refused; `tests/int/approve.test.ts`, the
+  `lib/authz/index.ts`, `docs/requirements.md`, `docs/remaining-portals.md`. Test: `tests/int/students.test.ts`, a coordinator is refused, and so is anybody for a child who has left; `tests/int/approve.test.ts`, the
   form's answer becomes Conditions; `lib/documents/__tests__/letter.test.ts`, no letter's hash moves, and all four fields are printed;
   `tests/e2e/students.spec.ts`.
 - [ ] **5.2 A class teacher's rights** (T0, T6; B9). `class.teach` and `class.cover` (decision 11), always with decision 2:
@@ -351,7 +375,8 @@ Migration `s2_class` (Health's columns, `student_remark`). **Test data:** the ne
 - [ ] **5.5 Remarks about a student** (T7). `student_remark` on the enrolment; only the class teacher of that day writes,
   corrects or removes (gap 10); whoever opens the student's page reads. Add remark with its notice for the parent. Files:
   `lib/db/schema/teachers.ts`, `lib/workflows/teachers/student-remarks.ts` (new), `lib/db/teachers/student.ts`,
-  `lib/actions/teachers.ts`, `lib/validators/teachers.ts`. Test: `tests/int/teachers-class.test.ts`: the coordinator
+  `lib/actions/teachers.ts`, `lib/validators/teachers.ts`,
+  `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx`. Test: `tests/int/teachers-class.test.ts`: the coordinator
   cannot write one; after a change of class the new teacher reads the old ones.
 
 ### PR 6 · Absences and leave requests (`claude/s2-absences`)
@@ -382,13 +407,16 @@ screens:** none.
   request for that day waits; sent once the save has answered, and what became of it shown under Parent. Files:
   `lib/email/messages.ts`, `lib/workflows/email.ts`, `lib/db/email.ts`, `lib/workflows/teachers/absences.ts`. Test:
   `tests/int/email.test.ts`: today, yesterday, with a waiting request, with an approved one.
-- [ ] **6.6 Asking and answering leave** (DR-44; T8). `askLeave` (decision 14) and `answerRequest`: Approve records the school
-  days (decision 6) and turns an absence already recorded into an approved one; Reject asks a reason and records nothing; the
+- [ ] **6.6 Asking and answering leave** (DR-44; T8). `askLeave` and `takeBackRequest` (decision 14) and `answerRequest`: Approve records
+  its days (decision 6) and turns an absence already recorded into an approved one; Reject asks a reason and records nothing; the
   parent is emailed either way. `closeRequestsOf`, called by the save that takes a child out of Enrolled (gap 17). Files:
   `lib/workflows/teachers/requests.ts` (new), `lib/db/teachers/requests.ts` (new), `lib/email/messages.ts`,
   `lib/workflows/email.ts`, `lib/workflows/students.ts`. Test: `tests/int/teachers-requests.test.ts` (new): a holiday inside
   the dates; approved after the absence; a new class teacher and a child's new class get the waiting ones; no teacher, so
-  the coordinator; a child who is withdrawn while a request waits (gap 17).
+  the coordinator; a child who is withdrawn while a request waits, and leave asked for a child who has left (gap 17); a
+  request taken back cannot be answered, an answered one cannot be taken back; Reject without a reason is refused and
+  with one records no absence. `tests/int/email.test.ts`: the parent is mailed on Approve and on Reject, with the reason,
+  and not when a request is closed or taken back.
 - [ ] **6.7 Leave requests** (T8). To answer and Answered; Student, Dates, School days, Reason with its file, Approve and
   Reject with "Reason for the parent". One page for the class teacher and, on their days, the coordinator; the menu's count.
   Files: `app/(staff)/leave-requests/page.tsx` (new), `lib/actions/teachers.ts`, `lib/validators/teachers.ts`,
@@ -403,11 +431,12 @@ Migration `s2_class_files` (`report_card`, `division_timetable`). **Test data:**
   `app/api/teacher-files/[kind]/[id]/route.ts`. Test: `tests/int/teachers-files.test.ts` (new): a JPG as a report card and
   a file over 2 MB are refused; after Replace both rows are there and only the newest is given; another class's teacher
   gets no link.
-- [ ] **7.2 Report cards and timetable on the screens** (T10, T6, T7). T10: Term 1, 2 and 3, opening on the term of today;
+- [ ] **7.2 Report cards and timetable on the screens** (T10, T6, T7). T10: Term 1, 2 and 3, opening as gap 19 says;
   Student, Report card, Uploaded, Upload or Replace; the Timetable part. T6's "Report cards, Term n: x of y" and its
   Timetable button; T7's Report cards part. Files: `app/(staff)/class/[divisionId]/report-cards/page.tsx` (new),
   `app/(staff)/class/[divisionId]/page.tsx`, `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx`,
-  `lib/actions/teachers.ts`. Test: `tests/e2e/class-teacher.spec.ts`.
+  `lib/actions/teachers.ts`, `app/(staff)/layout.tsx`. Test: `tests/e2e/class-teacher.spec.ts`;
+  `tests/int/teachers-files.test.ts`, which term opens in April, in October and in February.
 
 ### PR 8 · Circulars (`claude/s2-circulars`)
 Migration `s2_circulars` (the three tables of decision 9). **Test data:** none. **Existing screens:** My page.
@@ -420,13 +449,14 @@ Migration `s2_circulars` (the three tables of decision 9). **Test data:** none. 
   Management by who posts (gap 9); the year of the day; `circularsOfEnrolment` (decision 14), cut off at the day a child
   leaves. Files: `lib/workflows/teachers/circulars.ts` (new), `lib/db/teachers/circulars.ts` (new), `lib/authz/index.ts`.
   Test: `tests/int/teachers-circulars.test.ts`: a Grade 4 circular of 2027–2028 is not shown to 2028–2029's Grade 4; a
-  withdrawn one is given to no reader; a child who left sees none posted after.
+  withdrawn one is given to no reader; a child who left sees none posted after; a file over 2 MB or of another kind is
+  refused.
 - [ ] **8.3 Circulars** (T5). The count; For parents and For teachers; Title, From, For, Posted, Status; New circular with
   Parents or Teachers, Title, Text, For (the whole institution, grades or classes; not asked for Teachers, who all get it),
   File or a link; the record behind the
   switch with Withdraw (gap 9). No email goes out. Files: `app/(staff)/teachers/circulars/page.tsx` (new),
-  `lib/actions/teachers.ts`, `lib/validators/teachers.ts`, `app/api/teacher-files/[kind]/[id]/route.ts`. Test:
-  `tests/e2e/teachers.spec.ts`; `tests/int/email.test.ts`, posting sends nothing.
+  `lib/actions/teachers.ts`, `lib/validators/teachers.ts`, `app/api/teacher-files/[kind]/[id]/route.ts`,
+  `app/(staff)/layout.tsx`. Test: `tests/e2e/teachers.spec.ts`; `tests/int/email.test.ts`, posting sends nothing.
 - [ ] **8.4 Circulars on My page** (T11). Teachers' circulars of the institutions where the reader teaches, newest first,
   "New" until opened. Files: `app/(staff)/my/page.tsx`, `lib/db/teachers/circulars.ts`,
   `lib/workflows/teachers/circulars.ts`. Test: `tests/int/hr-my.test.ts`: New goes once opened, for that reader only; a
@@ -439,7 +469,7 @@ No migration. **Test data:** the fictional set for the live check. **Existing sc
 - [ ] **9.1 The student's page, for the office** (T12). Health (task 5.1) and four more parts: Transport (Area, Pick-up and
   drop point; gap 4), Absences, Remarks and appreciations, Report cards with Open, all read only here, on the page's
   layout of today (gap 3). Shown to
-  the coordinator, the admission officer and the admins; for a child who has left they stay. Files:
+  the coordinator, the admission officer and the admins; for a child who has left all five stay, read only. Files:
   `app/(staff)/students/page.tsx`, `lib/db/students.ts`, `lib/db/teachers/absences.ts`, `lib/db/teachers/student.ts`,
   `lib/db/teachers/files.ts`. Test: `tests/int/students.test.ts`; `tests/e2e/students.spec.ts`.
 - [ ] **9.2 The coordinator's dashboard** (T1; DR-56, DR-39). Needs action: a request to answer, an appraisal to fill in, a
@@ -468,7 +498,7 @@ Every task is ticked, each of the three lines has its test green and its screens
 
 ## What stays out
 - **The parent's side of these screens (stage 4, Parents):** sending a leave request (P6), reading absences, remarks, report
-  cards, the timetable and circulars, and the parent's bell. This stage builds what they will read and the two functions
+  cards, the timetable and circulars, and the parent's bell. This stage builds what they will read and the three functions
   they call (decision 14).
 - **Stage 3, Transportation:** A13, B7, C1, C5; DR-07, DR-16, DR-18, DR-38, DR-41, DR-57, DR-68; the Bus row of T7 and T12.
 - **Stage 4, Parents:** A9, A14, B6, C4; DR-05, DR-29, DR-42, DR-67, DR-71 (the family on mail records).
@@ -485,7 +515,8 @@ Handover is 3 January 2027: 14 days from 20 December.
 - **Where stage 1 stands.** Steps 1 to 7 are live; steps 8 to 16 are built and wait for their reviews, which stopped on a
   usage limit on 20 December. Stage 2's pull requests cannot merge before them.
 - **What the past says.** Accounts (19 tasks, new screens) took about a day, HR a day and a half to two with its review and
-  live check. Stage 2 has 41 tasks; 31 are new screens and tables, 10 change code that works (PR 1, tasks 3.1, 5.1, 9.1 and 9.4).
+  live check. Stage 2 has 41 tasks; 26 are new screens and tables, 15 change code that works (PR 1, tasks 2.3, 3.1, 4.3, 5.1 and 8.4,
+  and PR 9's first four).
 - **What I expect.** Two to three days of building, which can start on its branches at once (order, point 6). **If approved
   on 20 or 21 December: built by 23 December, live two days after stage 1's last merge.**
 - **What is left then.** Three more portals (Transportation, Parents, Re-registration and year end), the client's own test,
@@ -517,8 +548,15 @@ list of screens and the checkboxes above. **No misses.**
   screens as a third source.
 - The script was tried on a copy with seven mistakes planted (an item of a later stage, an item and a screen left without a
   task, a task with nothing named, a file that is not there, a task without a test, a wrong number of tasks) and found all
-  seven. A count only shows that everything is named, so a second reader then read the drawing, the three lines and the nine
-  items in full against the tasks; what that reading changed is in `docs/journal.md`.
+  seven.
+- **The closed check, line by line** (the audit of `docs/audits/agreed-2026-12.md`), by readers who did not write the plan.
+  A first reading of the drawing, the lines and the items gave 18 points. Then, on the corrected plan, one reader went
+  line by line and another read the HR, Parents, Admission, Transportation and Year end drawings and the requirements
+  against it: **3 of 3 lines and 9 of 9 items say this; 11 of 14 screens did**, and T0, T11 and T12 were short, with 17
+  smaller points. All are corrected above, T0 as the one question for the owner. A third reader then read the corrected parts: 18 of the 20
+  corrected, two partly, and four places where a correction did not fit its surroundings. Those six are corrected too, and
+  the count run again; these last six have not been read by another reader.
+  What each reading changed is in `docs/journal.md`.
 
 <!-- count:start -->
 - **Lines:** 3 (A10, B8, B9). **Items:** 9. **Screens:** 14 (T0 to T13).

@@ -24,7 +24,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: `claude/stage-2-plan`, cut from `claude/s1-last-guards` (`93ba4ca`), where tasks 16.1 to 16.4 are ticked.
 - **Plan**: nine pull requests `claude/s2-<name>` in a fixed order, 41 tasks, seven migrations. Lines A10 (student absences), B8
   and B9; items DR-03, DR-04, DR-17, DR-27, DR-39, DR-40, DR-44, DR-56 and DR-71 (a class teacher's "since"); the drawing's
-  screens T0 to T13. No question for the owner; eighteen small gaps of the drawing and fifteen technical points are decided
+  screens T0 to T13. One question for the owner (may the institution admin fill in a teacher's appraisal); nineteen small gaps of the drawing and fifteen technical points are decided
   in the plan. Nothing in production is cleared: PR 1 fills in "since" and frees a class whose teacher lacks the role, PR 5
   renames one column.
 - **Checked against the code**: `lib/workflows/hr/leave.ts` (leave is asked and counted at the employer only),
@@ -39,6 +39,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   other institution's staff record is shown (gap 14). Also: a holiday taken off the list counts again inside an approved
   leave; a waiting request is closed when the child leaves; the letter prints the four health fields together; no leave
   request can be entered on the live site before stage 4, so that list is tried on the test copy.
+- **The audit, made the default** (the owner, 20 Dec: "that audit should be the default in the project for all next stages"):
+  written into `docs/audits/agreed-2026-12.md` (The audit: for every stage, twice), `docs/workflow.md` §2 and §11,
+  `docs/standards.md` §5 point 10 and CLAUDE.md. Then made of this plan, on the corrected text, by two readers who did not
+  write it. Line by line: 3 of 3 lines and 9 of 9 items say this; 11 of 14 screens did. Short were T0 (the admin and
+  appraisals: HR's drawing says the opposite, now the plan's one question), T11 (the list under My leave) and T12 (Health is
+  read only too for a child who has left). Against the other drawings and the requirements, 191 points: 181 agreed, and of
+  the rest one mattered: a parent may take a leave request back (P6), which the request's record could not hold. Also
+  corrected: a class is somebody's only within its own school year; the HR where a person only teaches enters no leave; no
+  leave is asked for a child who has left; the circular's file has its limit; report cards open on the last term that has
+  ended; the tests of Reject and of the answer's email; blueprint §5.1 has its "since" row (DR-71's Fix). A third reader read the corrected parts: 18 of 20 corrected, two partly
+  (no test of "since" for next year's class; the two older sentences on the coordinator's rights not named for correction)
+  and four places where a correction did not fit (two functions against three, what a yes to the question changes, a class
+  outside its year, a file test in the wrong task). All six corrected; these last have had no further reader.
 - **Not done**: `docs/status.md` is left to the owner's session, which holds the lease and writes its first line. No PR is
   opened: stage 1's go first, and the plan waits for the owner's yes.
 

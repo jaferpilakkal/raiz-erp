@@ -23,7 +23,9 @@ as `docs/plans/M<n>.md` (not the skill's default path): one checkbox per task, e
 the work starts and tick each task in the commit that completes it, so a cloud session can carry on from GitHub alone. A plan that touches the schema names
 the tables and constraints. A plan needs the user only for what §3 reserves for them (a scope change, a schema change
 the agreed wireframes and requirements do not call for, security); other plans, schema that implements the agreed
-screens included, go ahead without approval.
+screens included, go ahead without approval. **A stage's plan** (`docs/plans/stage-<n>.md`) **is audited before the owner
+sees it, and the finished stage before it is called done** (the owner, 20 Dec 2026): the count by script and the closed
+check line by line, `docs/audits/agreed-2026-12.md` → The audit. It is the default for every stage and for every runner.
 
 **Tests first** — for fee logic, authorization, transitions and workflows the failing test comes before the code
 (`superpowers:test-driven-development`). UI work gets its e2e step when the screen completes a journey step.
@@ -341,7 +343,8 @@ itself.
    a `superpowers:code-reviewer` subagent review anything that touches money, authorization, schema or workflows, tick
    the task, record (§2), commit, push, renew the lease. A task that fails its check twice in one run is left with a
    line in status ("Autopilot: task N failed in run k of 3") while other tasks go on.
-3. Ship: every task ticked, the local Definition of done (`docs/standards.md` §5) passes: open the PR (§2 Ship; in the
+3. Ship: every task ticked, the local Definition of done (`docs/standards.md` §5) passes, and for a stage's plan or its
+   last PR the audit (§2 Plan) is made and written down: open the PR (§2 Ship; in the
    cloud with `gh api repos/jaferpilakkal/raiz-erp/pulls`) and run the review loop (§10) until CI and Codex are green.
 4. Approve (ADR-033): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit and
    nothing in the PR needs the owner (§3), and no problem a live check found (§2) is still unfixed. Otherwise ask.

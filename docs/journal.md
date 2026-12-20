@@ -30,6 +30,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: out in October and back in January, with a refund between, leaves three months owed and money held = receipts −
   refunds (`withdrawal.test.ts`); the letter's version and the division given again (`students.test.ts`); who may
   (`student-actions.test.ts`); the form's message (`review.test.ts`); the screen (`students.spec.ts`).
+- **PR**: [#295](https://github.com/jaferpilakkal/raiz-erp/pull/295). **Review**: Codex, one finding (P2): a paid child who came back when no
+  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test.
 
 ### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).

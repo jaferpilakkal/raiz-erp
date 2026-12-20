@@ -32,6 +32,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `books-add.test.ts`), one name on two people and a supplier (`books-add.test.ts`, `books-setup.test.ts`), the look and the closed month
   (`books-add.test.ts`, `books-entries.test.ts`, `dashboard.test.ts`), the screens (`accounts.spec.ts`); a picture script for the Accounts
   screens on the drawing's month (`docs/ui-audit/tools/books.ts`).
+- **PR**: [#298](https://github.com/jaferpilakkal/raiz-erp/pull/298). **Review**: Codex, one finding (P2): an opening balance whose person was
+  typed before this PR lost the name on the next save of the list. Fixed: the saved name stays to be picked; a test. The live site has none.
 
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).

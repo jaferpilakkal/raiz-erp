@@ -93,7 +93,7 @@ export default async function BooksSetupPage({
           {
             kind: r.key,
             who: r.who ?? "",
-            person: r.person ?? "",
+            person: (OPENING_KINDS[r.key].who === "person" && r.person) || "",
             what: r.what === OPENING_KINDS[r.key].label ? "" : (r.what ?? ""),
             amount: formatFils(Math.abs(r.fils)),
             dueOn: r.dueOn ?? "",
@@ -101,7 +101,7 @@ export default async function BooksSetupPage({
         ]
       : [],
   );
-  // somebody the list names who has left since is still offered to it
+  // somebody the list names who has left since, or whose name was typed before people were picked, is still offered to it
   const gone = saved.filter((r) => r.person && !offered.some((p) => p.value === r.person));
   const people = [...offered, ...new Map(gone.map((r) => [r.person, { value: r.person, label: r.who }])).values()];
   // the order of the drawing: what the school has, then what it owes, the rest last

@@ -50,7 +50,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   refunds (`withdrawal.test.ts`); the letter's version and the division given again (`students.test.ts`); who may
   (`student-actions.test.ts`); the form's message (`review.test.ts`); the screen (`students.spec.ts`).
 - **PR**: [#295](https://github.com/jaferpilakkal/raiz-erp/pull/295). **Review**: Codex, one finding (P2): a paid child who came back when no
-  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test.
+  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test. Second round on `ed8b5c0`: none.
+- **Merged** as `16c5998` (20 Dec); `check`, `e2e` green on `ed8b5c0`. **After merge**: `db-push` of `20261219221347_s1_return` (dry 50624270101,
+  applied 50624378460, up to date 50624484264), smoke test green after it, live check at 1440 on a site without children: Students,
+  Allocation and the dashboard open without an error.
 
 ### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).

@@ -17,6 +17,7 @@ import { Tag } from "@/components/ui/tag";
 import {
   saveCategoriesAction,
   saveDirectorsAction,
+  saveIncomeCategoriesAction,
   saveMoneyAccountsAction,
   saveOpeningAction,
 } from "@/lib/actions/books";
@@ -26,13 +27,18 @@ import { authorize } from "@/lib/authz";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { seenOf } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
-import { peopleOf } from "@/lib/db/books/people";
+import { pickable } from "@/lib/db/books/people";
 import { booksScope } from "@/lib/db/books/scope";
 import { booksSetup, type BooksSetup } from "@/lib/db/books/setup";
 import { formatFils } from "@/lib/format";
 
 type Opening = BooksSetup["opening"][number];
 const isKind = (key: string | null): key is OpeningKind => !!key && Object.hasOwn(OPENING_KINDS, key);
+/** Raiz's own income categories. */
+const OWN_INCOME: Record<string, string> = {
+  fees: "Raiz's own: can be renamed, never switched off. Fee collection posts here. On Receive income it means fees taken outside Raiz.",
+  others: "Raiz's own. A note is required on each entry.",
+};
 const sumOf = (rows: Opening[]) => rows.reduce((s, r) => s + Math.abs(r.fils), 0);
 
 /** A line of the opening list as it is read: "Unpaid bill: Example Bus Company", what it is for under it. */
@@ -75,7 +81,7 @@ export default async function BooksSetupPage({
   if (!scope) notFound();
   const { all, one } = scope;
   const manages = authorize(user, "accounts.manage", { institutionId: one.id }).ok;
-  const [s, staff] = await Promise.all([booksSetup(one.id), peopleOf(db(), one.id)]);
+  const [s, offered] = await Promise.all([booksSetup(one.id), pickable(db(), one.id)]);
 
   const balanceOf = (id: string) => {
     const line = s.opening.find((r) => r.accountId === id);
@@ -87,6 +93,7 @@ export default async function BooksSetupPage({
           {
             kind: r.key,
             who: r.who ?? "",
+            person: r.person ?? "",
             what: r.what === OPENING_KINDS[r.key].label ? "" : (r.what ?? ""),
             amount: formatFils(Math.abs(r.fils)),
             dueOn: r.dueOn ?? "",
@@ -94,6 +101,9 @@ export default async function BooksSetupPage({
         ]
       : [],
   );
+  // somebody the list names who has left since is still offered to it
+  const gone = saved.filter((r) => r.person && !offered.some((p) => p.value === r.person));
+  const people = [...offered, ...new Map(gone.map((r) => [r.person, { value: r.person, label: r.who }])).values()];
   // the order of the drawing: what the school has, then what it owes, the rest last
   const list = [...s.opening].sort((a, b) => Number(a.key === "opening") - Number(b.key === "opening") || Number(a.fils < 0) - Number(b.fils < 0)); // prettier-ignore
   const banks = s.money.filter((a) => a.type === "bank" && a.isActive);
@@ -162,7 +172,7 @@ export default async function BooksSetupPage({
                 amount: balanceOf(a.id),
               }))}
               saved={saved}
-              people={[...staff, ...s.directors].map((p) => p.name ?? "")}
+              people={people}
             />
           }
         />
@@ -322,9 +332,7 @@ export default async function BooksSetupPage({
                   </li>
                 ))}
               </ul>
-              <p className="text-sm text-muted-foreground">
-                One already used is switched off, never deleted. Income has two: Fees, and Others with a note.
-              </p>
+              <p className="text-sm text-muted-foreground">One already used is switched off, never deleted.</p>
             </div>
           }
           fields={
@@ -334,6 +342,48 @@ export default async function BooksSetupPage({
                 label="Expense categories"
                 add="Add category"
                 rows={s.categories.map((c) => ({ ...c, fixed: !!c.key }))}
+              />
+            </>
+          }
+        />
+
+        <LockSection
+          key={`income-${one.id}`}
+          title="Income categories"
+          onUnlock={unlock("income_categories")}
+          onSave={saveIncomeCategoriesAction.bind(null, one.id)}
+          view={
+            <div className="flex flex-col gap-3">
+              <Table
+                label="Income categories"
+                testId="income-categories"
+                rows={s.income}
+                rowId={(c) => c.id}
+                empty={null}
+                columns={[
+                  { key: "name", header: "Category", cell: (c) => c.name },
+                  {
+                    key: "about",
+                    header: "What it is for",
+                    cell: (c) =>
+                      (c.key && OWN_INCOME[c.key]) ||
+                      (c.isActive ? `Added here${c.used ? "" : " · not used yet"}` : <Tag>Not in use</Tag>),
+                  },
+                ]}
+              />
+              <p className="text-sm text-muted-foreground">
+                One already used is switched off, never deleted. A name has to be unique within its type only, so an
+                income and an expense category may share one.
+              </p>
+            </div>
+          }
+          fields={
+            <>
+              <Seen value={seenOf(s.income)} />
+              <NameFields
+                label="Income categories"
+                add="Add category"
+                rows={s.income.map((c) => ({ ...c, fixed: !!c.key }))}
               />
             </>
           }

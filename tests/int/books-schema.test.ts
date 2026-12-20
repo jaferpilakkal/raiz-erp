@@ -5,6 +5,7 @@ import { db, type Tx } from "@/lib/db/client";
 import {
   bookAccount,
   bookEntry,
+  bookEntryCheck,
   bookItem,
   bookLine,
   books,
@@ -94,6 +95,7 @@ describe("the accounts list", () => {
     expect(await refused(set({ type: "expense" }))).toBe("books_account_fixed");
     expect(await refused(set({ key: "other" }))).toBe("books_account_fixed");
     expect(await refused(set({ name: "fees" }))).toContain("book_account_name"); // "Fees" is there already
+    expect(await refused(set({ name: "Rent" }))).toBe(""); // an expense category's name: unique within its type only
     expect(await refused(set({ name: "Other income" }))).toBe("");
   });
   it("an account is never deleted, so an institution cannot go while it has accounts", async () => {
@@ -128,13 +130,16 @@ describe("an entry's two sides are equal, checked when the transaction commits",
 
 describe("rows never change", () => {
   it("refuses an update, a delete and a truncate of the books, entries, lines and closes", async () => {
-    await post(a, "2027-09-02", [line(bank, 100), line(petty, -100)]);
+    const entryId = await post(a, "2027-09-02", [line(bank, 100), line(petty, -100)]);
+    await withActor(SUPER, "test", (tx) =>
+      tx.insert(bookEntryCheck).values({ institutionId: a.id, entryId, checkedBy: SUPER }),
+    );
     await closeDay("2027-09-01");
     await withActor(SUPER, "test", (tx) =>
       tx.insert(monthClose).values({ institutionId: b.id, month: "2027-09-01", closedBy: SUPER }),
     );
     const run = (q: ReturnType<typeof sql>) => refused(withActor(SUPER, "test", (tx) => tx.execute(q)));
-    for (const t of ["books", "book_entry", "book_line", "day_close", "month_close"]) {
+    for (const t of ["books", "book_entry", "book_entry_check", "book_line", "day_close", "month_close"]) {
       const table = sql.identifier(t);
       const kept = `${t} rows are kept: a correction is a new row`;
       expect(await run(sql`update ${table} set institution_id = ${b.id}`)).toBe(kept);

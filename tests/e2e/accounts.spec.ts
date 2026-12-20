@@ -23,6 +23,7 @@ test.afterAll(async () => {
       "day_close_collector",
       "day_close",
       "book_line",
+      "book_entry_check",
       "book_entry",
       "book_item",
       "book_party",
@@ -90,12 +91,19 @@ test("an institution admin sees their own setup, and changes only the categories
   await page.goto("/accounts/setup");
   await expect(page.getByTestId("opening")).toContainText("159,350.00");
   await expect(page.getByLabel("Institution")).toHaveCount(0);
-  await expect(page.getByRole("switch")).toHaveCount(1);
+  await expect(page.getByRole("switch")).toHaveCount(2); // the expense and the income categories
   await unlock(page, "Expense categories");
   await page.getByRole("button", { name: "Add category" }).click();
   await page.getByLabel("New name").fill("Example category");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Example category")).toBeVisible();
+  await unlock(page, "Income categories");
+  await page.getByRole("button", { name: "Add category" }).click();
+  await page.getByLabel("New name").fill("Example category"); // a name is unique within its type only
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("income-categories").getByRole("row", { name: /Example category/ })).toContainText(
+    "Added here · not used yet",
+  );
 });
 
 test("the accounts keeper adds an expense, pays a bill and repays nobody", async ({ page }) => {
@@ -104,11 +112,11 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(page.getByRole("heading", { name: "Add", level: 1 })).toBeVisible();
   const sides = page.getByTestId("sides");
 
-  // Expense paid now: the VAT is worked out, and both sides show before saving
+  // Record an expense: the VAT is worked out, and both sides show before saving
   await page.getByLabel("Category").selectOption({ label: "Utilities - Printer" });
   await page.getByLabel("Particular").fill("Printer toner");
   await page.getByLabel("Purchased from").fill("Example Office Supplies");
-  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Paid by").selectOption({ label: "Example Bank" });
   await page.getByLabel("Amount before VAT (AED)").fill("1,000.00");
   await page.getByLabel("VAT applicable, 5%").check();
   await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("50.00");
@@ -124,7 +132,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await page.getByLabel("Why part of the bill is not paid").fill("Discount at the till");
   await page.getByLabel("What they are for").fill("Delivery");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Expense paid now: saved.")).toBeVisible();
+  await expect(page.getByText("Expense: saved.")).toBeVisible();
   await expect(page.getByLabel("Particular")).toHaveValue("");
 
   // Pay a bill: the supplier's one open bill is ticked and its amount filled in; more than that is refused
@@ -144,13 +152,16 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
     "Example Bank3,000.00",
   ]);
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Pay a bill: saved.")).toBeVisible();
+  await expect(page.getByText("Bill paid: saved.")).toBeVisible();
 
   await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Repay a person" }).click();
   await expect(page.getByText("The school owes nobody now.")).toBeVisible();
 
-  // Other income under Others wants its note; the VAT goes to VAT owed
-  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Other income received" }).click();
+  // Income under Others wants its note; the VAT goes to VAT owed
+  await page
+    .getByRole("navigation", { name: "Forms" })
+    .getByRole("link", { name: "Receive income", exact: true })
+    .click();
   await page.getByLabel("Category").selectOption({ label: "Others" });
   await page.getByLabel("Amount before VAT (AED)").fill("1,200");
   await page.getByLabel("VAT applicable, 5%").check();
@@ -159,10 +170,10 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await page.getByLabel("Note").fill("Hall hire for a community event");
   await expect(sides.getByRole("listitem")).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT owed60.00"]);
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Other income received: saved.")).toBeVisible();
+  await expect(page.getByText("Income received: saved.")).toBeVisible();
 
   // no adjustment entry for them
-  await expect(page.getByRole("link", { name: "Adjustment entry" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Make an adjustment entry" })).toHaveCount(0);
 });
 
 test("an entry opens to both its sides, and is reversed once with a reason", async ({ page }) => {
@@ -170,16 +181,16 @@ test("an entry opens to both its sides, and is reversed once with a reason", asy
   await page.goto("/accounts/add?form=expense");
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
   await page.getByLabel("Particular").fill("Drinking water for e2e");
-  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Paid by").selectOption({ label: "Example Bank" });
   await page.getByLabel("Amount before VAT (AED)").fill("84");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Expense paid now: saved.")).toBeVisible();
+  await expect(page.getByText("Expense: saved.")).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Entries" }).click();
   const entry = page.getByTestId("entries").getByRole("row", { name: /Drinking water for e2e/ });
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("84.00");
-  await entry.getByRole("link", { name: "Expense paid now" }).click();
+  await entry.getByRole("link", { name: "Expense", exact: true }).click();
   await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText(["Refreshments84.00", "Example Bank84.00"]);
   await expect(page.getByTestId("entry-open")).toContainText("saved by");
 
@@ -194,7 +205,7 @@ test("an entry opens to both its sides, and is reversed once with a reason", asy
   await expect(page.getByText("Reversed: the opposite entry is dated today.")).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await expect(entry).toHaveCount(2); // the entry, marked, and its opposite
-  await expect(entry.filter({ hasText: "Reversal" })).toContainText("reverses Expense paid now");
+  await expect(entry.filter({ hasText: "Reversal" })).toContainText("reverses Expense");
   await expect(entry.getByRole("link", { name: "Reverse" })).toHaveCount(0);
 
   // a filter narrows the list, and the export follows it
@@ -343,7 +354,7 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await page.goto("/accounts/add?form=expense");
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
   await page.getByLabel("Particular").fill("Tape");
-  await page.getByLabel("Paid from").selectOption({ label: "Cash in hand" });
+  await page.getByLabel("Paid by").selectOption({ label: "Cash in hand" });
   await page.getByLabel("Amount before VAT (AED)").fill("10");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(

@@ -401,29 +401,29 @@ working until HR has started, as today; after that it waits in HR Setup (gap 7).
 Migration `s1_add_menu` (the kind "money back from a supplier", a category's name unique within its type, who checked an entry).
 **Test data:** nothing changes; old entries keep their kind and show the new name.
 
-- [ ] **12.1 Five groups, names that start with a verb** (D1, D4, D5). Income, Expenses, Other transactions, VAT, Accounting
+- [x] **12.1 Five groups, names that start with a verb** (D1, D4, D5). Income, Expenses, Other transactions, VAT, Accounting
   adjustments; the VAT group's two forms come with PR 14, and until then the group is not shown. Each form itself says whether money
   comes in or goes out, no longer its group. Files: `lib/books/forms.ts`,
   `app/(staff)/accounts/add/page.tsx`, `components/books/EntryForm.tsx`, `components/books/AdjustmentForm.tsx`. Test:
   `lib/books/__tests__/forms.test.ts`, the names and groups exactly as A2; `tests/e2e/accounts.spec.ts`.
-- [ ] **12.2 Income and its categories** (D2, D7). The three forms; Setup's list: Fees and Others never off, new ones added and renamed. Files:
+- [x] **12.2 Income and its categories** (D2, D7). The three forms; Setup's list: Fees and Others never off, new ones added and renamed. Files:
   `lib/books/forms.ts`, `lib/workflows/books/setup.ts`, `lib/db/books/add.ts`, `app/(staff)/accounts/setup/page.tsx`,
   `lib/db/schema/books.ts`. Test: `tests/int/books-setup.test.ts`, `tests/int/books-add.test.ts`.
-- [ ] **12.3 Expenses** (D3, D6). Record an expense asks who paid; a person is then owed it, less what they hold from Give money, never less an
+- [x] **12.3 Expenses** (D3, D6). Record an expense asks who paid; a person is then owed it, less what they hold from Give money, never less an
   advance or an opening debt. Get money back from a supplier, into an account or off an open bill, never more than is left. Files:
   `lib/books/forms.ts`, `lib/books/rules.ts`, `lib/workflows/books/entries.ts`, `lib/workflows/books/reverse.ts`. Test:
   `lib/books/__tests__/rules.test.ts`, `tests/int/books-add.test.ts`, the drawing's figures.
-- [ ] **12.4 Lists say what happened** (D8). An entry with nothing typed is stored under that name too, never as "Pay a bill". Files:
+- [x] **12.4 Lists say what happened** (D8). An entry with nothing typed is stored under that name too, never as "Pay a bill". Files:
   `lib/books/kinds.ts`, `lib/books/forms.ts`, `app/(staff)/accounts/entries/page.tsx`,
   `lib/workflows/books/export.ts`. Test: `lib/books/__tests__/kinds.test.ts`, every kind has the name of remaining-portals §2.5 point 2.
-- [ ] **12.5 A person is picked, not typed** (DR-64). Staff by record, and for salary items the employment; typed names only for outsiders.
+- [x] **12.5 A person is picked, not typed** (DR-64). Staff by record, and for salary items the employment; typed names only for outsiders.
   Files: `lib/workflows/books/party.ts`, `lib/workflows/books/entries.ts`, `lib/workflows/books/setup.ts`,
   `lib/db/books/people.ts`, `components/books/EntryForm.tsx`, `components/books/OpeningFields.tsx`. Test:
   `tests/int/books-people.test.ts`, two staff with one name, and a supplier with a staff member's name.
-- [ ] **12.6 Entered by the other institution** (D4; DR-80). On the other's dashboard until looked at (gap 10); refused when its month is closed.
+- [x] **12.6 Entered by the other institution** (D4; DR-80). On the other's dashboard until looked at (gap 10); refused when its month is closed.
   Files: `lib/workflows/books/entries.ts`, `lib/db/books/dashboard.ts`, `lib/books/dashboard.ts`,
   `app/(staff)/accounts/page.tsx`. Test: `tests/int/books-entries.test.ts`, `lib/books/__tests__/dashboard.test.ts`.
-- [ ] **12.7 Where a posted entry is really put right** (DR-33). Gap 9's notes. Files: `lib/books/kinds.ts`. Test:
+- [x] **12.7 Where a posted entry is really put right** (DR-33). Gap 9's notes. Files: `lib/books/kinds.ts`. Test:
   `lib/books/__tests__/kinds.test.ts`, each kind names a way that exists.
 
 ### PR 13 · Income and expenses with VAT (`claude/s1-vat-figures`)

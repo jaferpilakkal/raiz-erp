@@ -10,6 +10,7 @@ import { bookAccount, bookParty, dayClose, unlockEvent } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { openBooks, postEntry } from "@/lib/workflows/books/post";
 import { cleanBooks, opened, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanStaff, personOf, testStaff } from "./staff";
 import { rolesFor } from "./users";
 
 // M17 task 4, Setup (A10): the real actions with only the session stubbed.
@@ -93,6 +94,7 @@ beforeAll(async () => {
 });
 beforeEach(() => void as("super_admin"));
 afterAll(async () => {
+  await cleanStaff(made.map((m) => m.id));
   await cleanBooks(made.map((m) => m.id));
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
@@ -168,6 +170,32 @@ describe("the opening balances", () => {
     expect(code(await actions.saveOpeningAction(b.id, theirs))).toBe("invalid");
     expect((await booksSetup(b.id)).goLive).toBeNull();
   });
+  it("people are picked, so two of one name never mix (DR-64)", async () => {
+    const d = await school("SETD");
+    const [one, two] = [
+      await personOf(await testStaff(d.id, { fullName: "Huda Example" })),
+      await personOf(await testStaff(d.id, { fullName: "Huda Example" })),
+    ];
+    const rows = {
+      "row.0.kind": "people_owe",
+      "row.0.person": one,
+      "row.0.amount": "500",
+      "row.1.kind": "owe_people",
+      "row.1.person": two,
+      "row.1.amount": "200",
+      "row.2.kind": "bills",
+      "row.2.who": "Huda Example",
+      "row.2.amount": "30",
+    };
+    const save = async (over: Record<string, string> = {}) =>
+      code(await actions.saveOpeningAction(d.id, form({ goLive: DAY, ...rows, ...over })));
+    expect(await save({ "row.0.person": "" })).toBe("invalid"); // a typed name is nobody
+    expect(await save({ "row.0.person": await personOf(await testStaff(a.id)) })).toBe("invalid"); // another school's
+    expect(await save()).toBe("ok");
+    const s = await booksSetup(d.id);
+    const people = s.opening.flatMap((l) => (l.who ? [[l.key, l.person] as const] : []));
+    expect(new Map(people)).toEqual(new Map([["people_owe", one], ["owe_people", two], ["bills", null]])); // prettier-ignore
+  });
   it("stays once a day is closed", async () => {
     const c = await school("SETC");
     expect(code(await actions.saveOpeningAction(c.id, form({ goLive: DAY })))).toBe("ok"); // no balance at all
@@ -222,6 +250,24 @@ describe("the lists", () => {
     expect(code(await save({ [`name.${rent.id}`]: "School rent", [`active.${rent.id}`]: "on" }))).toBe("ok");
     expect(await account(a, "School rent")).toMatchObject({ isActive: true });
     expect(code(await save({ newName: "salaries" }))).toBe("book_account_name");
+  });
+  it("income categories are a list of their own, and may share a name with an expense one (DR-18)", async () => {
+    const save = async (f: Record<string, string>) => actions.saveIncomeCategoriesAction(a.id, form(await opened(f)));
+    as("accountant", a.id);
+    expect(code(await unlockAction("books", "income_categories", a.id))).toBe("ok");
+    expect(code(await actions.saveIncomeCategoriesAction(b.id, form({ newName: "Trips" })))).toBe("out_of_scope");
+    expect(code(await save({ newName: "Donation" }))).toBe("ok"); // an expense category too
+    expect(code(await save({ newName: "donation" }))).toBe("book_account_name");
+    const income = async () => (await booksSetup(a.id)).income;
+    expect((await income()).map((c) => [c.key, c.name, c.used])).toEqual([["fees", "Fees", false], ["others", "Others", false], [null, "Donation", false]]); // prettier-ignore
+    const [fees, , gifts] = await income();
+    // Raiz's own takes a name and stays on; one added here is switched off; an expense category is not on this list
+    const rent = await account(a, "School rent");
+    const own = { [`name.${fees.id}`]: "School fees", [`name.${gifts.id}`]: "Gifts" };
+    const { seen } = await opened(own);
+    expect(code(await save({ ...own, seen, [`name.${rent.id}`]: "Mine" }))).toBe("ok");
+    expect((await income()).map((c) => [c.name, c.isActive])).toEqual([["School fees", true], ["Others", true], ["Gifts", false]]); // prettier-ignore
+    expect(await account(a, "School rent")).toMatchObject({ id: rent.id, isActive: true });
   });
   it("a director is a name on the list", async () => {
     const save = async (f: Record<string, string>) => actions.saveDirectorsAction(a.id, form(await opened(f)));

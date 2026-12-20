@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 12: the Add menu, branch `claude/s1-add-menu` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 12 (tasks 12.1 to 12.7; lines D1 to D8; DR-18, 33, 64, 80; gaps 9 and 10).
+- **Branch**: `claude/s1-add-menu`, from `claude/s1-logins`.
+- **Built**: migration `s1_add_menu`. **Add** groups its forms by what the accountant means to do, each name starting with a verb; Entries, the
+  dashboard and the exports say what happened instead. **Record an expense** asks who paid: a money account, or a person, who is then owed it
+  less what they hold from Give money to a person. **Get money back from a supplier** is new, into an account or off an open bill.
+  Income categories are a list of their own in Setup. A person is picked, never typed, so two of one name never mix and a supplier may have a
+  staff member's name. What one institution enters in the other's books waits on the other's dashboard until somebody there opens it
+  with Look, and is refused when that month is closed there. An entry Raiz made says where it is really put right.
+- **Data**: nothing changes. Entries of "A person paid for the school" keep their kind and read as Expense.
+- **Tests**: the menu and the names exactly as drawn (`forms.test.ts`, `kinds.test.ts`), the drawing's figures (`rules.test.ts`,
+  `books-add.test.ts`), one name on two people and a supplier (`books-add.test.ts`, `books-setup.test.ts`), the look and the closed month
+  (`books-add.test.ts`, `books-entries.test.ts`, `dashboard.test.ts`), the screens (`accounts.spec.ts`); a picture script for the Accounts
+  screens on the drawing's month (`docs/ui-audit/tools/books.ts`).
+
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).
 - **Branch**: `claude/s1-logins`, from `claude/s1-hr-screens`.

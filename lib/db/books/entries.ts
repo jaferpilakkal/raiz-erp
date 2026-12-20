@@ -1,13 +1,14 @@
 // The list of everything in an institution's books (A3), and what its filters offer.
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, max, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, max, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { bySide, sideName, type Option, type Side } from "@/lib/books/forms";
+import { accountOptions, bySide, sideName, type Option, type Side } from "@/lib/books/forms";
 import { detailsOf, type EntryKind } from "@/lib/books/kinds";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
 import {
   bookAccount,
   bookEntry,
+  bookEntryCheck,
   bookItem,
   bookLine,
   bookParty,
@@ -62,6 +63,35 @@ const parties = (q: Db | Tx, institutionId: string) => {
     .leftJoin(of, eq(of.id, bookParty.otherId))
     .where(eq(bookParty.institutionId, institutionId));
 };
+
+/** What the other institution entered in these books that nobody here has looked at, the oldest first (A1). */
+export function enteredByOther(q: Db | Tx, institutionId: string) {
+  const undo = alias(bookEntry, "undo");
+  const of = alias(institution, "of");
+  return q
+    .select({
+      id: bookEntry.id,
+      by: sql<string>`${of.name}`,
+      kind: bookEntry.kind,
+      what: bookEntry.what,
+      fils: sql<number>`(select sum(l.amount_fils) from book_line l where l.entry_id = ${bookEntry.id} and l.amount_fils > 0)`.mapWith(Number), // prettier-ignore
+      on: bookEntry.entryDate,
+    })
+    .from(bookEntry)
+    .innerJoin(bookParty, eq(bookParty.id, bookEntry.partyId))
+    .innerJoin(of, eq(of.id, bookParty.otherId))
+    .leftJoin(bookEntryCheck, eq(bookEntryCheck.entryId, bookEntry.id))
+    .leftJoin(undo, eq(undo.reversesId, bookEntry.id))
+    .where(
+      and(
+        eq(bookEntry.institutionId, institutionId),
+        eq(bookEntry.byOther, true),
+        isNull(bookEntryCheck.id),
+        isNull(undo.id), // its reversal is the one to look at
+      ),
+    )
+    .orderBy(asc(bookEntry.entryDate), asc(bookEntry.createdAt));
+}
 
 /** The entries the filters leave, newest first; at most `limit` of them. */
 export async function entriesList(
@@ -160,6 +190,7 @@ export async function entriesList(
       ...new Set(named.filter((l) => HOLDS_MONEY.includes(l.type) && l.fils * sign > 0).map((l) => l.name)),
     ];
     const who = [r.student, e.partyId && nameOf.get(e.partyId), e.purchasedFrom].filter((x): x is string => !!x);
+    const paidBy = (e.kind === "expense" || e.kind === "person_paid") && e.partyId && nameOf.get(e.partyId);
     const reverses = r.reversesKind && { kind: r.reversesKind, date: r.reversesDate! };
     return {
       id: e.id,
@@ -171,7 +202,8 @@ export async function entriesList(
       details: detailsOf({
         kind: e.kind,
         what: e.what,
-        who,
+        paidBy: paidBy || null,
+        who: who.filter((name) => name !== paidBy),
         categories: [...new Set(named.filter((l) => COUNTS.includes(l.type)).map((l) => l.name))],
         from: money(-1),
         into: money(1),
@@ -225,7 +257,7 @@ export async function entryFilters(q: Db | Tx, institutionId: string, today: str
     m = n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, "0")}`;
   }
   const options = (counts: boolean): Option[] =>
-    accounts.filter((a) => COUNTS.includes(a.type) === counts).map((a) => ({ value: a.id, label: a.name }));
+    accountOptions(accounts.filter((a) => COUNTS.includes(a.type) === counts));
   return {
     months,
     categories: options(true),

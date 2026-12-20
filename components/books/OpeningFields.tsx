@@ -10,16 +10,24 @@ import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
+import type { Option } from "@/lib/books/forms";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 
 /** An account with one balance: cash, a bank, a box, VAT. `side` 1 is what the school has, -1 what it owes. */
 export type OpeningAccount = { id: string; name: string; side: 1 | -1; amount: string };
-export type OpeningRow = { kind: OpeningKind; who: string; what: string; amount: string; dueOn: string };
+export type OpeningRow = {
+  kind: OpeningKind;
+  who: string;
+  person: string;
+  what: string;
+  amount: string;
+  dueOn: string;
+};
 
 type Row = { key: string; name: string; side: 1 | -1; item?: OpeningRow & { n: number }; rest?: boolean };
 const REST: Row = { key: "rest", name: "The rest: the school's own money", side: -1, rest: true };
-const BLANK: OpeningRow = { kind: "bills", who: "", what: "", amount: "", dueOn: "" };
+const BLANK: OpeningRow = { kind: "bills", who: "", person: "", what: "", amount: "", dueOn: "" };
 const KINDS = Object.entries(OPENING_KINDS) as [OpeningKind, (typeof OPENING_KINDS)[OpeningKind]][];
 
 /** The go-live date and the opening list; the rest, the school's own money, is worked out as it is typed. */
@@ -34,7 +42,8 @@ export function OpeningFields({
   openingId: string | null;
   accounts: OpeningAccount[];
   saved: OpeningRow[];
-  people: string[];
+  /** Whom a person's row picks from: the directors and the staff. */
+  people: Option[];
 }) {
   const [replaces] = useState(openingId ?? ""); // kept as the list was opened, like the fields
   const [items, setItems] = useState(() => saved.map((r, n) => ({ ...r, n })));
@@ -100,11 +109,6 @@ export function OpeningFields({
           <DateField name="goLive" required />
         </Field>
       )}
-      <datalist id="opening-people">
-        {people.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
       <Table
         label="Opening balances"
         rows={[...rows, REST]}
@@ -129,13 +133,28 @@ export function OpeningFields({
                       </option>
                     ))}
                   </Select>
-                  {OPENING_KINDS[kindOf(item.n)].who && (
+                  {OPENING_KINDS[kindOf(item.n)].who === "person" && (
+                    <Select
+                      name={`row.${item.n}.person`}
+                      defaultValue={item.person}
+                      aria-label={`${name}, who`}
+                      required
+                      className="w-auto"
+                    >
+                      <option value="">Who</option>
+                      {people.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                  {OPENING_KINDS[kindOf(item.n)].who === "outside" && (
                     <Input
                       name={`row.${item.n}.who`}
                       defaultValue={item.who}
                       aria-label={`${name}, who`}
                       placeholder="Who"
-                      list={/people/.test(kindOf(item.n)) ? "opening-people" : undefined}
                       required
                       className="w-44"
                     />

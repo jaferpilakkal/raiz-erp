@@ -1,11 +1,11 @@
 // Who a bill, a debt or a deposit is with. One list per institution, so a name is typed once and found again.
-import { and, eq, notInArray, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, notInArray, or, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
 import { bookParty } from "@/lib/db/schema";
-import { peopleOf } from "@/lib/db/books/people";
+import { pickable } from "@/lib/db/books/people";
 import { recordOf } from "@/lib/workflows/hr/record";
 
-/** The party of this name, added when it is new; letter case does not count. */
+/** The party of an outsider's name, added when it is new; letter case does not count. Nobody on the staff list is found. */
 export async function partyNamed(tx: Tx, institutionId: string, name: string): Promise<string> {
   const [made] = await tx
     .insert(bookParty)
@@ -42,27 +42,14 @@ export async function partyOfStaff(tx: Tx, institutionId: string, person: string
  * HR joined a name to its person's record: what the books kept under the name goes there, with what is still owed
  * (DR-58). Where the record has a book of its own, the name's stays beside it, switched off.
  */
-async function takeOver(tx: Tx, which: SQL | undefined, to: string) {
+export async function movePartyTo(tx: Tx, from: string, to: string) {
   const own = tx
     .select({ id: bookParty.institutionId })
     .from(bookParty)
     .where(and(eq(bookParty.staffId, to), eq(bookParty.isActive, true)));
   const isActive = sql<boolean>`${bookParty.isActive} and ${notInArray(bookParty.institutionId, own)}`;
-  await tx.update(bookParty).set({ kind: "staff", name: null, staffId: to, isActive }).where(which);
+  await tx.update(bookParty).set({ staffId: to, isActive }).where(eq(bookParty.staffId, from));
 }
-export const movePartyTo = (tx: Tx, from: string, to: string) => takeOver(tx, eq(bookParty.staffId, from), to);
-
-/** A class teacher was only a name, also to the opening list: what it says they owe is under a party of that name. */
-export const nameIsStaff = (tx: Tx, institutionId: string, name: string, to: string) =>
-  takeOver(
-    tx,
-    and(
-      eq(bookParty.institutionId, institutionId),
-      eq(bookParty.kind, "outside"),
-      sql`lower(${bookParty.name}) = lower(${name})`,
-    ),
-    to,
-  );
 
 /** The other institution, as a party of this one's books: its name is its own record's. */
 export async function partyOfOther(tx: Tx, institutionId: string, otherId: string): Promise<string> {
@@ -79,8 +66,22 @@ export async function partyOfOther(tx: Tx, institutionId: string, otherId: strin
   return found.id;
 }
 
-/** A person typed by name on the opening list: somebody on the staff list when there is one, else a name on the list. */
-export async function personNamed(tx: Tx, institutionId: string, name: string): Promise<string> {
-  const staff = (await peopleOf(tx, institutionId)).find((p) => p.name.toLowerCase() === name.toLowerCase());
-  return staff ? partyOfStaff(tx, institutionId, staff.id) : partyNamed(tx, institutionId, name);
+/**
+ * The party of somebody picked on the opening list (DR-64), by the value they are picked by: one the books know already,
+ * also after they left, else somebody offered now. Null for anybody else.
+ */
+export async function partyPicked(tx: Tx, institutionId: string, person: string): Promise<string | null> {
+  const [known] = await tx
+    .select({ id: bookParty.id })
+    .from(bookParty)
+    .where(
+      and(
+        eq(bookParty.institutionId, institutionId),
+        or(eq(bookParty.staffId, person), and(eq(bookParty.id, person), eq(bookParty.kind, "director"))),
+      ),
+    )
+    .orderBy(desc(bookParty.isActive));
+  if (known) return known.id;
+  const offered = (await pickable(tx, institutionId)).some((p) => p.value === person);
+  return offered ? partyOfStaff(tx, institutionId, person) : null;
 }

@@ -23,14 +23,15 @@ export type Pending = {
   /** The month after the last closed one. */
   openMonth: string;
   banks: { id: string; name: string; next: string | null }[];
+  /** What the other institution entered in these books and nobody here has looked at (DR-80). */
+  entered: { id: string; by: string; kind: string; what: string; fils: number; on: string }[];
 };
 export type Action = {
   tag: string;
   role: "danger" | "warning" | "neutral";
   text: string;
   link: string;
-  href: string;
-};
+} & ({ href: string } | { look: { institutionId: string; entryId: string; month: string } });
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 const sum = (of: { fils: number }[]) => of.reduce((t, o) => t + o.fils, 0);
@@ -73,6 +74,15 @@ export function needsAction(p: Pending, names: Partial<Record<AccountKey, string
       link: "Pay",
       href: to("add", { form: "pay_bill" }),
     });
+  for (const e of p.entered) {
+    const did = e.kind === "reversal" ? `reversed ${e.what}` : e.kind === "transfer_in" ? "sent a transfer" : `paid for ${e.what}`; // prettier-ignore
+    list.push({
+      ...{ tag: "Check", role: "warning" },
+      text: `Entered by the other institution: ${e.by} ${did}, ${formatFils(e.fils)}, ${formatDate(e.on)}`,
+      link: "Look",
+      look: { institutionId: p.institutionId, entryId: e.id, month: e.on.slice(0, 7) },
+    });
+  }
   if (p.toCheck.length) {
     const n = p.toCheck.length;
     const fils = p.toCheck.reduce((t, c) => t + Math.abs(c.fils), 0);

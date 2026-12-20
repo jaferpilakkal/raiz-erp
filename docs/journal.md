@@ -29,6 +29,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: 28 March 2027 gives `RLC-T3-2026-0001` for a child of 2027–2028, and that child's debt paid in May 2028
   `RLC-T1-2028-0001` (`collect.test.ts`); the next year starts at 1 (`numbers.test.ts`); both sheets with receipt 1001
   (`import-payments.test.ts`); a credit-note number on two documents refused, either way round (`refund-schema.test.ts`).
+- **Checks before the PR**: the whole database suite on `ec7f583`; the whole browser suite, 141 of 141, with the pictures (captures 50544908532): screen 10's
+  Receipts box as drawn at 1440 and 375.
 
 ### Stage 1, PR 6: documents and admission numbers of one institution, branch `claude/s1-documents` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 6 (tasks 6.1, 6.2; lines A5, A7; DR-32, DR-81).
@@ -41,6 +43,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: a new letterhead and a changed name leave the other institution's letter and a finished year's at their version
   (`documents.test.ts`); the same format refused with the other's name, each counting its own series (`masters.test.ts`).
 - **Checks before the PR**: 846 of 846 database tests on `4ac571c` (50541726150).
+- **PR**: [#292](https://github.com/jaferpilakkal/raiz-erp/pull/292); `check`, `e2e` green on `14acea9`.
+- **Review**: Codex, round 1 on `65cc860`: two saves of one format at once are not serialized by `FOR NO KEY UPDATE`. Judged wrong (PostgreSQL 17,
+  table 13.3: the lock conflicts with itself); a second race test added. Round 2 on `95d84d5`: the go-live checklist B8 still gave both institutions
+  one format; fixed. Round 3 on `14acea9`: no findings. The owner decided the first comment: "Merge it".
+- **Merged** as `d2aa3a2` (20 Dec). **After merge**: `db-push` of `20261219204812_s1_admission_format` (dry 50603473015, applied 50603573727, up to date
+  50603664510), smoke test green after it, live check at 1440: screen 10 shows `RZG-2027-001` and `RZ-2027-001`.
 
 ### Stage 1, PR 5: the person and the employment apart, branch `claude/s1-staff` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 5 (tasks 5.1 to 5.6; lines B1, B2; DR-01, 02, 21, 58, 76, 82).

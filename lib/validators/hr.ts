@@ -132,11 +132,11 @@ export const addStaffInput = z
   .superRefine(newAllowanceWhole);
 export type AddStaffInput = z.output<typeof addStaffInput>;
 
-/** What the find box was given (H4): a whole Emirates ID number, or a name. */
+/** What the find box was given (H4): a whole Emirates ID number, or a name, which is whatever has a letter in it. */
 export const findStaffInput = z
   .object({ q: need("An Emirates ID or a name").min(2, "Type more of the name") })
   .transform(({ q }, ctx): { emiratesId?: string; name?: string } => {
-    if (!/\d/.test(q)) return { name: q };
+    if (/\p{L}/u.test(q)) return { name: q };
     const number = emiratesId.safeParse(q);
     if (number.success) return { emiratesId: number.data };
     ctx.addIssue({ code: "custom", path: ["q"], message: "Type the whole Emirates ID number, 15 digits, or a name" });

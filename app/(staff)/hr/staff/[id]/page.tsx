@@ -497,7 +497,11 @@ function Earlier({ rows, all, opens }: { rows: Employment[]; all: Employment[]; 
       rowId={(e) => e.id}
       empty={null}
       columns={[
-        { key: "at", header: "Institution", cell: (e) => <InstitutionName name={e.institutionName} /> },
+        {
+          key: "at",
+          header: "Institution",
+          cell: (e) => <InstitutionName name={e.institutionName} tone={e.institutionTone} />,
+        },
         {
           key: "dates",
           header: "Dates",

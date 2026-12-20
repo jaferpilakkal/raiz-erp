@@ -176,6 +176,6 @@ it("whoever comes back has an employment of its own, beside the one already paid
     const none = { earlierInstitution: null, earlierFrom: null, earlierTo: null };
     return code(await saveStaffSection(SUPER, id, "job", { ...same, ...none, joinedOn, seen: stamp(sectionOf(m, "job")) })); // prettier-ignore
   };
-  expect(await job("2027-10-14")).toBe("salary_finalized"); // October is finalized
+  expect(await job("2027-10-14")).toBe("staff_employment_one"); // employed here until the 15th, as before
   expect(await job("2027-11-03")).toBe("ok");
 });

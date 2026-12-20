@@ -313,10 +313,12 @@ it("a second warning with the same file, refused, leaves the first one's file wh
 });
 
 it("the list shows who works here on the day, whoever left under Inactive, and never a bare name", async () => {
-  await withActor(SUPER, "test", (tx) => insertStaff(tx, { institutionId: b.id, fullName: "Ms Example" }));
   const here = await testStaff(b.id, { fullName: "Noor Example", lastDay: TODAY, leavingReason: "resigned" });
   const left = await testStaff(b.id, { fullName: "Ibrahim Example", lastDay: "2027-10-15", leavingReason: "resigned" });
-  const ids = async (f: object) => (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id);
+  const bare = await withActor(SUPER, "test", (tx) => insertStaff(tx, { institutionId: b.id, fullName: "Ms Example" }));
+  const mine = [bare, here, left]; // others of this file work at b too
+  const ids = async (f: object) =>
+    (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id).filter((id) => mine.includes(id));
   expect(await ids({})).toEqual([here]);
   expect(await ids({ status: "inactive" })).toContain(left); // and what each of them had here before
   expect(await ids({ status: "inactive" })).not.toContain(here);

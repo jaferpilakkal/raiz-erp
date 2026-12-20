@@ -226,6 +226,7 @@ export const employmentsOf = (staffId: string, q: Db | Tx = db()) =>
       id: staffEmployment.id,
       institutionId: staffEmployment.institutionId,
       institutionName: institution.name,
+      institutionTone: institution.tone,
       joinedOn: sql<string>`${staffEmployment.joinedOn}`,
       lastDay: staffEmployment.lastDay,
       reason: staffEmployment.leavingReason,

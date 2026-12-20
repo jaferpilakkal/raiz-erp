@@ -1184,8 +1184,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## Next
 000. **The portal menu** (ADR-052, the owner's yes of 20 Dec 2026, Q36): built **after stage 1's PR 16 and before stage 2's
    PR 2**, in two PRs: the frame with the menu page, then today's Dashboard split into Admission's, Academics' and Fee
-   collection's. What is on it: `docs/wireframes/raiz-portal-menu-wireframe.html` v1.0. Its build plan
-   (`docs/plans/portal-menu.md`) is not written yet: a session of its own writes it and builds it. With it, one line of
+   collection's. What is on it: `docs/wireframes/raiz-portal-menu-wireframe.html` v1.0. Its build plan is
+   `docs/plans/portal-menu.md` (written 20 Dec 2026, branch `claude/portal-menu-plan`, with stage 1's PRs 13 to 16 still to
+   merge): PR 1 `claude/portal-menu-frame`, nine tasks; PR 2 `claude/portal-menu-dashboards`, six. It decides seven small
+   gaps of the drawing, for the owner to overrule (the heading "Classes"; a tile's number only where a link has one
+   today, so only Fee collection; the date under the title; Accounts' and HR's page titles stay; a page two portals
+   list; "Refund requests waiting" stays a figure; the shared Dashboard between the two merges). **The build has not
+   started**: it starts when PR 16 is merged, by the session that wrote the plan or the next one. With it, one line of
    stage 2's plan changes on `claude/stage-2-plan`: PR 2 puts the Teachers group into Academics' menu, as T1 draws it.
    Nothing of stage 1 waits for it.
 00. **Stage 1 of the audit's work order** (the owner approved the drawings on 19 Dec 2026): the built portals put right

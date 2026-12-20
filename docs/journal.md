@@ -18,6 +18,30 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2's plan: the Teachers portal (M19), branch `claude/stage-2-plan` (20 Dec, docs only)
+- **Asked**: by the owner's session, while stage 1's PRs 8 to 16 wait for their reviews: the building plan of stage 2 as
+  `docs/plans/stage-2.md`, in the pattern of `stage-1.md`. No code, no migration, no change to a drawing.
+- **Branch**: `claude/stage-2-plan`, cut from `claude/s1-last-guards` (`93ba4ca`), where tasks 16.1 to 16.4 are ticked.
+- **Plan**: nine pull requests `claude/s2-<name>` in a fixed order, 41 tasks, seven migrations. Lines A10 (student absences), B8
+  and B9; items DR-03, DR-04, DR-17, DR-27, DR-39, DR-40, DR-44, DR-56 and DR-71 (a class teacher's "since"); the drawing's
+  screens T0 to T13. No question for the owner; eighteen small gaps of the drawing and fifteen technical points are decided
+  in the plan. Nothing in production is cleared: PR 1 fills in "since" and frees a class whose teacher lacks the role, PR 5
+  renames one column.
+- **Checked against the code**: `lib/workflows/hr/leave.ts` (leave is asked and counted at the employer only),
+  `lib/workflows/hr/leaving.ts` (`endWork` writes roles and divisions itself), `lib/workflows/divisions.ts` (a division is
+  deleted; nothing stops two classes), `lib/workflows/masters.ts` (a Teacher line goes without its class), `lib/authz`
+  (the teacher role holds no action yet), `lib/db/bell.ts` and `lib/jobs` (where this portal adds its items; no new job).
+- **Count**: by script, both ways: 3 lines, 9 items and 14 screens each have a task; each of the 41 tasks names one, its files
+  and its test; every file named exists or is marked new. The script found all seven mistakes planted on a copy.
+- **Second reading** (a fresh reader, the drawing and the nine items in full against the tasks): 18 points, 3 that mattered,
+  all taken in. A teachers' circular has no audience to choose (T13). A class teacher is chosen only from the teachers list,
+  so a class never names somebody who cannot sign in (decision 15). The email on Add teacher is typed and nothing of the
+  other institution's staff record is shown (gap 14). Also: a holiday taken off the list counts again inside an approved
+  leave; a waiting request is closed when the child leaves; the letter prints the four health fields together; no leave
+  request can be entered on the live site before stage 4, so that list is tried on the test copy.
+- **Not done**: `docs/status.md` is left to the owner's session, which holds the lease and writes its first line. No PR is
+  opened: stage 1's go first, and the plan waits for the owner's yes.
+
 ### Stage 1, PR 16: the last checks in the database, branch `claude/s1-last-guards` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 16 (tasks 16.1 to 16.4; DR-36), and the comparison of every line (the plan's last sentence).
 - **Branch**: `claude/s1-last-guards`, from `claude/s1-books-start`.

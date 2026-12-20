@@ -34,6 +34,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   screens on the drawing's month (`docs/ui-audit/tools/books.ts`).
 - **PR**: [#298](https://github.com/jaferpilakkal/raiz-erp/pull/298). **Review**: Codex, one finding (P2): an opening balance whose person was
   typed before this PR lost the name on the next save of the list. Fixed: the saved name stays to be picked; a test. The live site has none.
+  Second round, one (P2): two people of one name, one job and one first day read the same on the list. Fixed: their email then, else
+  the end of their mobile number; a test.
 
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).

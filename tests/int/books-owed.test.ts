@@ -75,7 +75,7 @@ beforeAll(async () => {
   const bus = await party("Example Bus Company");
   const [august] = (await formChoices(db(), a.id)).open.filter((o) => o.partyId === bus);
   await add("pay_bill", { date: ago(10), party: bus, [`item.${august.item}`]: "on", amount: "3,150", money: bank });
-  await add("income_later", { date: ago(4), who: "Community Club Example", beforeVat: "800", vat: "40", note: "Hall hire" }); // prettier-ignore
+  await add("income_later", { date: ago(4), who: "Community Club Example", category: a.account.others, beforeVat: "800", vat: "40", note: "Hall hire" }); // prettier-ignore
   await add("expense", { date: ago(3), category: printer, what: "Printer toner", money: a.account.cash, beforeVat: "84" }); // prettier-ignore
   const child = await pupil(a.id);
   await paid(child, 1050, ago(2));
@@ -199,7 +199,13 @@ describe("a customer who is a supplier too", () => {
     const bill = { who: "Community Club Example", category: printer, what: "Posters" };
     await add("bill", { ...bill, date: TODAY, reference: "77", beforeVat: "900" });
     expect(await book(club)).toMatchObject({ closing: 60_00, balanceIs: "what the school owes them" });
-    await add("income_later", { date: TODAY, who: "Community Club Example", beforeVat: "100", note: "Hall hire" });
+    await add("income_later", {
+      date: TODAY,
+      who: "Community Club Example",
+      category: a.account.others,
+      beforeVat: "100",
+      note: "Hall hire",
+    });
     expect(await book(club)).toMatchObject({ closing: 40_00, balanceIs: "what they owe the school" });
   });
 });

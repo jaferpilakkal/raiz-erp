@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { addEntryAction } from "@/lib/actions/books";
-import { canBe, categoriesOf, FORMS, formLines, needsNote, openOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind } from "@/lib/books/forms"; // prettier-ignore
+import { canBe, categoriesOf, FORMS, formLines, moneyOf, namesOf, needsNote, openOf, personOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
 import { filsFrom, vatOf } from "@/lib/books/money";
 import { billTotals } from "@/lib/books/rules";
 import { formatFils } from "@/lib/format";
@@ -69,6 +69,7 @@ export function EntryForm({
   const lines = formLines(kind, answers, choices);
   const shown = lines && sides(lines, choices, whoOf(kind, answers, choices));
   const paysOff = form.pays || (kind === "transfer" && v.to && v.to === choices.other?.id);
+  const backTooMuch = kind === "from_supplier" && owed > 0 && beforeVat + bill.vat > owed;
   const tooMuch = paysOff && (answers.fils ?? 0) > owed ? `Not more than ${formatFils(owed)}.` : undefined;
 
   const parties = form.pays
@@ -78,8 +79,14 @@ export function EntryForm({
   if (kind === "paid_for_other" && !choices.other)
     return <EmptyState>The other institution has not started Accounts yet.</EmptyState>;
 
-  const select = (name: Ask, label: string, options: { value: string; label: string }[], drop?: string) => (
-    <Field label={label} required>
+  const select = (
+    name: Ask,
+    label: string,
+    options: { value: string; label: string }[],
+    drop?: string,
+    hint?: string,
+  ) => (
+    <Field label={label} required hint={hint}>
       <Select name={name} value={v[name] ?? ""} onChange={take(drop)} required>
         <option value="">Choose</option>
         {options.map((o) => (
@@ -106,7 +113,7 @@ export function EntryForm({
     name: string,
     label: string,
     value: string,
-    props: { error?: string; drop?: string; optional?: boolean } = {},
+    props: { error?: string | false; drop?: string; optional?: boolean } = {},
   ) => (
     <Field label={`${label} (AED)`} required={!props.optional} error={props.error}>
       <Input
@@ -120,13 +127,11 @@ export function EntryForm({
       />
     </Field>
   );
-  const moneyOptions = (side: "from" | "into") =>
-    choices.money
-      .filter((o) => canBe(side, o))
-      .map((o) => ({
-        ...o,
-        label: o.left === undefined ? o.label : `${o.label} (${formatFils(Math.abs(o.left))} left)`,
-      }));
+  const withLeft = (of: MoneyOption[]) =>
+    of.map((o) => ({
+      ...o,
+      label: o.left === undefined ? o.label : `${o.label} (${formatFils(Math.abs(o.left))} left)`,
+    }));
 
   const draw = ({ ask, label, optional }: (typeof form.fields)[number]): ReactNode => {
     switch (ask) {
@@ -145,16 +150,30 @@ export function EntryForm({
           </Field>
         );
       case "person":
-        return select(
-          ask,
-          label,
-          choices.people.map((p) => ({ value: p.value, label: `${p.name} (${p.kind})` })),
+        return select(ask, label, choices.people);
+      case "money": {
+        const money = withLeft(moneyOf(kind, chosen, choices));
+        if (kind !== "expense") return select(ask, label, money);
+        return (
+          <>
+            {select(
+              ask,
+              label,
+              [...money, ...choices.people],
+              undefined,
+              "A money account, or a person who used their own money",
+            )}
+            {personOf(kind, chosen, choices) && (
+              <Worked label="Owes the school now, from Give money to a person only">
+                <Money value={owed} fils />
+              </Worked>
+            )}
+          </>
         );
-      case "money":
-        return select(ask, label, moneyOptions(form.group === "in" ? "into" : "from"));
+      }
       case "to":
         return select(ask, label, [
-          ...moneyOptions("into").filter((o) => o.value !== v.money),
+          ...withLeft(choices.money.filter((o) => canBe("into", o) && o.value !== v.money)),
           ...(choices.other ? [{ value: choices.other.id, label: choices.other.name }] : []),
           { value: TO_CHECK, label: choices.names.to_check ?? "To check" },
         ]);
@@ -223,7 +242,10 @@ export function EntryForm({
       case "figures":
         return (
           <>
-            {sum("beforeVat", label, v.beforeVat ?? "", { drop: "vat" })}
+            {sum("beforeVat", label, v.beforeVat ?? "", {
+              drop: "vat",
+              error: backTooMuch && `Not more than the bill has left, ${formatFils(owed)} with VAT.`,
+            })}
             <div className="grid content-start gap-1 text-sm">
               <Checkbox
                 label="VAT applicable, 5%"
@@ -246,7 +268,7 @@ export function EntryForm({
               )}
             </div>
             <Worked
-              label={kind === "income_later" ? "Total to collect" : form.group === "in" ? "Total received" : "Total"}
+              label={kind === "income_later" ? "Total to collect" : form.moves === "in" ? "Total received" : "Total"}
             >
               <Money value={beforeVat + bill.vat} fils />
             </Worked>
@@ -308,7 +330,7 @@ export function EntryForm({
     >
       <input type="hidden" name="form" value={kind} />
       <datalist id="known-names">
-        {choices.known.map((n) => (
+        {namesOf(kind, choices).map((n) => (
           <option key={n} value={n} />
         ))}
       </datalist>

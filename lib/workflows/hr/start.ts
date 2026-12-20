@@ -6,7 +6,7 @@ import type { Tx } from "@/lib/db/client";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
 import { division, hrStart, staffAccess, staffEmployment, staffMember, userProfile } from "@/lib/db/schema";
 import type { JoinInput, LinkInput } from "@/lib/validators/hr";
-import { movePartyTo, nameIsStaff } from "@/lib/workflows/books/party";
+import { movePartyTo } from "@/lib/workflows/books/party";
 import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
 
 const CHANGED = fail("stale", "The list has changed since you opened it. Reload the page and check it again.");
@@ -114,7 +114,6 @@ export function confirmJoin(actorId: string, input: JoinInput): Promise<BooksRes
         }
         if (!records.some((r) => r.id === to && r.institutionId === name.institutionId)) return CHANGED;
         await becomes(tx, name.id, to);
-        await nameIsStaff(tx, name.institutionId, name.name, to);
       }
       await tx.insert(hrStart).values({ confirmedBy: actorId });
       return done;

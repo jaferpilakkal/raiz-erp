@@ -6,7 +6,7 @@ import type { Role } from "@/lib/authz";
 import type { FormKind } from "@/lib/books/forms";
 import { move } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
-import { entriesList, entryFilters } from "@/lib/db/books/entries";
+import { enteredByOther, entriesList, entryFilters } from "@/lib/db/books/entries";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, exportLog, institution } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -230,6 +230,9 @@ describe("Reverse", () => {
     expect(undone).toHaveLength(2);
     expect(undone[0].pairId).toBe(undone[1].pairId);
     expect(undone.map((e) => e.id)).toContain(undone[0].pairId); // one of the two, by key (DR-58)
+    // theirs to look at: the reversal alone, the entry it undoes is settled (DR-80)
+    expect((await enteredByOther(db(), b.id)).map((e) => [e.kind, e.what])).toEqual([["reversal", "Cleaning items"]]);
+    expect(await enteredByOther(db(), a.id)).toEqual([]);
   });
 
   it("waits for tomorrow once today's cash is counted; a bank entry does not", async () => {
@@ -254,7 +257,7 @@ describe("the export", () => {
     const rows = csvRows(await csv.text());
     expect(rows[0].slice(0, 4)).toEqual(["Date", "What", "Details", "Person or supplier"]);
     const toner = rows.find((r) => r[2] === "Printer toner" && r[1].startsWith("Expense"))!;
-    expect(toner[1]).toBe("Expense paid now (reversed)");
+    expect(toner[1]).toBe("Expense (reversed)");
     expect(toner.slice(4, 7)).toEqual(["Utilities - Printer 960.00; VAT to reclaim 50.00", "Example Bank", "1010.00"]);
 
     const xlsx = await get({ institution: a.id, month: "all", format: "xlsx" });

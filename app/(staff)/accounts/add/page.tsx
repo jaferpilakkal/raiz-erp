@@ -19,7 +19,7 @@ import { db } from "@/lib/db/client";
 
 const ADJUSTMENT = "adjustment";
 
-/** A2, Add: is money leaving, coming in, or not moving now? One form per kind of entry, its two sides shown under it. */
+/** A2, Add: what the accountant means to do, in groups. One form per kind of entry, its two sides shown under it. */
 export default async function AddPage({
   searchParams,
 }: {
@@ -31,13 +31,22 @@ export default async function AddPage({
   if (!scope) notFound();
   const { one } = scope;
   const mayAdjust = authorize(user, "accounts.manage", { institutionId: one.id }).ok;
-  const groups = FORM_GROUPS.map(([group, title]) => ({
-    title,
-    forms: [
-      ...FORM_KINDS.filter((k) => FORMS[k].group === group).map((k) => [k, FORMS[k].label] as const),
-      ...(group === "later" && mayAdjust ? [[ADJUSTMENT, "Adjustment entry"] as const] : []),
-    ],
-  }));
+  const groups = [
+    ...FORM_GROUPS.map(([group, title, about]) => ({
+      title,
+      about,
+      forms: FORM_KINDS.filter((k) => FORMS[k].group === group).map((k): [string, string] => [k, FORMS[k].label]),
+    })),
+    ...(mayAdjust
+      ? [
+          {
+            title: "Accounting adjustments",
+            about: "Make manual changes to the books",
+            forms: [[ADJUSTMENT, "Make an adjustment entry"]] as [string, string][],
+          },
+        ]
+      : []),
+  ];
   const adjusting = mayAdjust && q.form === ADJUSTMENT;
   const kind: FormKind = FORM_KINDS.find((k) => k === q.form) ?? "expense";
   const chosen = adjusting ? ADJUSTMENT : kind;
@@ -53,7 +62,8 @@ export default async function AddPage({
           <nav aria-label="Forms" className="hidden gap-4 lg:grid">
             {groups.map((g) => (
               <div key={g.title} className="grid gap-1">
-                <h2 className="px-3 text-xs font-semibold text-muted-foreground">{g.title}</h2>
+                <h2 className="px-3 text-sm font-semibold">{g.title}</h2>
+                <p className="px-3 text-xs text-muted-foreground">{g.about}</p>
                 {g.forms.map(([k, label]) => (
                   <Link
                     key={k}
@@ -85,7 +95,7 @@ export default async function AddPage({
           </PickerForm>
           {adjusting ? (
             <Section
-              title="Adjustment entry"
+              title="Make an adjustment entry"
               hint={<span className="text-sm text-muted-foreground">Super admin only</span>}
             >
               <AdjustmentForm

@@ -7,7 +7,7 @@ import { daysLeft, expiryStep, leftText } from "./expiry";
 import { FILE_LABEL, type StaffFileKind } from "./labels";
 
 /** `at` is when it came up, so the bell knows what is new to whom. */
-export type Need = Action & { key: string; at: Date };
+export type Need = Extract<Action, { href: string }> & { key: string; at: Date };
 
 /** A person's document or contract with its last day. */
 export type Ending = { employmentId: string; name: string; paper: StaffFileKind | "contract"; on: string };

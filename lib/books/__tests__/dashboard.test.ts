@@ -38,6 +38,7 @@ const PENDING: Pending = {
   openDay: "2027-10-13",
   openMonth: "2027-09",
   banks: [{ id: "b1", name: "Example Bank", next: "2027-09" }],
+  entered: [],
 };
 const texts = (p: Partial<Pending>, today = TODAY) =>
   needsAction({ ...PENDING, ...p }, NAMES, today).map((a) => [a.tag, a.text.replace(" (advance)", "")]);
@@ -46,17 +47,38 @@ describe("what needs action (A1, §2.12)", () => {
   it("is the wireframe's list, what is late first", () => expect(texts({})).toEqual(NEEDS_ACTION));
 
   it("leads to the screen that settles it, in the books it is about", () => {
-    expect(needsAction(PENDING, NAMES, TODAY).map((a) => a.href.replace("institution=i1", "i"))).toEqual([
-      "/accounts/on-its-way?i",
-      "/accounts/day-close?i&day=2027-10-13",
-      "/accounts/owed?i&pay=s1",
-      "/accounts/add?i&form=pay_bill",
-      "/accounts/add?i&form=pay_bill",
-      "/accounts/on-its-way?i",
-      "/accounts/owed?i",
-      "/accounts/month-close?i&account=b1&month=2027-09",
-      "/accounts/month-close?i",
+    expect(needsAction(PENDING, NAMES, TODAY).map((a) => "href" in a && a.href.replace("institution=i1", "i"))).toEqual(
+      [
+        "/accounts/on-its-way?i",
+        "/accounts/day-close?i&day=2027-10-13",
+        "/accounts/owed?i&pay=s1",
+        "/accounts/add?i&form=pay_bill",
+        "/accounts/add?i&form=pay_bill",
+        "/accounts/on-its-way?i",
+        "/accounts/owed?i",
+        "/accounts/month-close?i&account=b1&month=2027-09",
+        "/accounts/month-close?i",
+      ],
+    );
+  });
+
+  it("asks for a look at what the other institution entered here (DR-80)", () => {
+    const none = { waiting: [], toCheck: [], advances: [], owed: [], openDay: null, openMonth: "2027-10", banks: [] };
+    const e = { id: "e1", by: "Raiz Learning Centre", kind: "paid_by_other", what: "cleaning items", fils: 1050_00, on: "2027-10-11" }; // prettier-ignore
+    const entered = [e, { ...e, kind: "reversal" }, { ...e, kind: "transfer_in" }];
+    expect(texts({ ...none, entered })).toEqual([
+      [
+        "Check",
+        "Entered by the other institution: Raiz Learning Centre paid for cleaning items, 1,050.00, 11 Oct 2027",
+      ],
+      [
+        "Check",
+        "Entered by the other institution: Raiz Learning Centre reversed cleaning items, 1,050.00, 11 Oct 2027",
+      ],
+      ["Check", "Entered by the other institution: Raiz Learning Centre sent a transfer, 1,050.00, 11 Oct 2027"],
     ]);
+    const [row] = needsAction({ ...PENDING, ...none, entered: [e] }, NAMES, TODAY);
+    expect(row).toMatchObject({ link: "Look", look: { institutionId: "i1", entryId: "e1", month: "2027-10" } });
   });
 
   it("a line goes with its cause", () => {

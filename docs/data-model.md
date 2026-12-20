@@ -676,14 +676,17 @@ where it came from. Every table is audited and has RLS on with no policy.
 - **book_account**: the accounts list. `type`, in the reports' order: `cash`, `bank`, `petty_cash`, `waiting`,
   `to_check`, `owed_to`, `owed_by`, `own`, `income`, `expense`. Raiz's own accounts are made with the institution (trigger) and found
   by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
-  changes; its name, its holder and whether it is in use do. An account is never deleted (trigger).
+  changes; its name, its holder and whether it is in use do. An account is never deleted (trigger). A name is used once within
+  its type, so an income and an expense category may share one.
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
   institution take their name from their own record.
 - **book_item**: one thing still open (a bill, a debt, a deposit, a payment on its way to the bank, an amount to check, a cash
   difference). Its balance is the sum of its lines. Only `note` changes.
 - **book_entry** and **book_line**: one event and its sides. A mistake is a new entry of the kind `reversal`. `late`: its own
   day was closed already. `pair_id` is the first half's id on both halves of an event between the institutions. A payment, its cancel,
-  the choice of its account and a refund each post once (partial unique indexes).
+  the choice of its account and a refund each post once (partial unique indexes). `by_other`: the other institution's half, or its
+  reversal, written here by them. **book_entry_check**: who here looked at such an entry on the dashboard, and when; once, and no figure
+  changes by it. The kind `person_paid` is only on entries from before stage 1: it is now an `expense` whose party is the person who paid.
 - **day_close**, **day_close_box**, **day_close_collector**: a closed day, what each box should have held and what was
   counted, what each collector handed over. **receipt_flag**: a receipt that is not right, until a note settles it.
 - **bank_match**, **bank_match_line**: a bank account's month against its statement; a line is ticked once, and what is

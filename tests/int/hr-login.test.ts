@@ -419,11 +419,11 @@ describe("the one join", () => {
     const called = async (name: string) =>
       (await db().select().from(staffMember).where(eq(staffMember.fullName, name)))[0];
     const [noorName, awayName] = [await called("Ms Noor"), await called("Ms Away")];
-    // the books know Ms Noor from their opening list, and Lina by the name of their login
-    const [debt, book] = await withActor(SUPER, "test", async (tx) => {
+    // the books know Ms Noor and Lina as they were picked there, and a supplier of the same name
+    const [debt, book, supplier] = await withActor(SUPER, "test", async (tx) => {
       await tx.update(division).set({ classTeacherId: noorName.id }).where(eq(division.id, room));
       await tx.update(division).set({ classTeacherId: awayName.id }).where(eq(division.id, room2));
-      return [await partyNamed(tx, a.id, "ms noor"), await partyOfStaff(tx, b.id, lina)];
+      return [await partyOfStaff(tx, a.id, noorName.id), await partyOfStaff(tx, b.id, lina), await partyNamed(tx, a.id, "ms noor")]; // prettier-ignore
     });
     const linaRecord = await testStaff(a.id, { fullName: "Lina Example", email: address("typed") });
     const noor = await testStaff(a.id, { fullName: "Noor Example" });
@@ -467,6 +467,8 @@ describe("the one join", () => {
         .where(inArray(bookParty.id, [debt, book]));
       expect(new Map(parties.map((p) => [p.id, p.staffId]))).toEqual(new Map([[debt, noorPerson], [book, linaPerson]])); // prettier-ignore
       expect(parties.every((p) => p.kind === "staff" && p.name === null && p.isActive)).toBe(true);
+      const [outsider] = await db().select().from(bookParty).where(eq(bookParty.id, supplier));
+      expect(outsider).toMatchObject({ kind: "outside", name: "ms noor", staffId: null });
       expect(await db().select().from(staffMember).where(eq(staffMember.id, noorName.id))).toEqual([]);
       expect(code(await confirmJoin(SUPER, input()))).toBe("started");
 

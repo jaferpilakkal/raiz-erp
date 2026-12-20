@@ -23,6 +23,7 @@ import { computeFeePlan, type FeeInput } from "@/lib/fees";
 import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
+import { changeStatus } from "@/lib/workflows/students";
 import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR, yearOf, YEARS } from "./forms";
 import { assertMoneyHeld, clearNumbers } from "./money";
 
@@ -557,6 +558,22 @@ describe("saveFeeLines: amounts, removal and refusals", () => {
   it("a plan that is not frozen is refused", async () => {
     const id = await pupil("C4", { unfrozen: true });
     expect(await lines(id, await versionOf(id), {})).toEqual({ ok: false, code: "not_frozen" });
+  });
+});
+
+describe("a completed year (stage 1, PR 8; DR-60)", () => {
+  it("its fees and discounts stay as they are, and money on what is owed still goes through", async () => {
+    const id = await pupil("C5", { withDivision: true });
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
+    const done = { status: "completed" as const, effectiveDate: TODAY, reason: null };
+    expect(await changeStatus(ADMIN_ID, { id, version: e!.version, ...done })).toEqual({ ok: true });
+    const v = await versionOf(id);
+    const trip = { type: "particular", label: "Trip", basis: "one_time", amount: 20 };
+    expect(await save(id, { add: trip })).toEqual({ ok: false, code: "completed" });
+    expect(await setDiscount(id, { name: "Staff child", percent: 2 })).toEqual({ ok: false, code: "completed" });
+    expect(await versionOf(id)).toBe(v);
+    expect(await pay(id, 500, TODAY)).toMatchObject({ ok: true });
+    await assertMoneyHeld(id);
   });
 });
 

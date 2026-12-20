@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { sameChild } from "@/lib/applications/admission-no";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { Tx } from "@/lib/db/client";
@@ -24,6 +25,7 @@ type ReviewError = {
     | NumberConflict["code"]
     | "sibling_not_found"
     | "sibling_inactive"
+    | "sibling_is_self"
     | keyof typeof PHOTO_ERROR
     | "photo_not_stored"
     | "document_not_stored";
@@ -88,6 +90,12 @@ export async function confirmApplication(
 
     const g = await gradeRun(tx, a.institutionId, input.gradeId);
     if (!g) return invalid("gradeId", "Choose a grade this institution runs.");
+
+    const [sib] = a.siblingStudentId
+      ? await tx.select({ no: student.admissionNo }).from(student).where(eq(student.id, a.siblingStudentId))
+      : [];
+    if (sib?.no === input.admissionNo)
+      return invalid("admissionNo", `${sib.no} is the number of the brother or sister chosen for this child.`);
 
     await lockAdmissionNo(tx, input.admissionNo);
     const refuse = async (c: NumberConflict) =>
@@ -348,9 +356,14 @@ export async function setSiblingVerdict(
     if (!isOpen(a.status)) return fail("closed");
     const no = input.siblingAdmissionNo;
     const [sib] = no
-      ? await tx.select({ id: student.id, status: student.status }).from(student).where(eq(student.admissionNo, no))
+      ? await tx
+          .select({ id: student.id, status: student.status, fullName: student.fullName, dob: student.dob })
+          .from(student)
+          .where(eq(student.admissionNo, no))
       : [];
     if (no && !sib) return fail("sibling_not_found", `No student has the admission number ${no}.`);
+    if (sib && (no === a.admissionNo || sameChild(sib, { fullName: a.studentName, dob: a.dob })))
+      return fail("sibling_is_self", `${no} is this child. Choose the brother or sister.`);
     if (input.verdict === "verified" && sib && sib.status !== "active")
       return fail("sibling_inactive", "The sibling must be an active student.");
     await tx

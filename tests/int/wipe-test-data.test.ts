@@ -180,6 +180,7 @@ beforeAll(async () => {
     tx.insert(refundRequest).values({
       enrolmentId,
       institutionId: RLC,
+      academicYearId: paidBack!.academicYearId,
       term: paidBack!.term,
       amount: paidBack!.amount,
       reason: "WIPE request",

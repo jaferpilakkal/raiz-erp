@@ -64,6 +64,11 @@ export default async function RefundRequestsPage({
             {r.admissionNo}
             {formatClass(r.grade)}
           </MetaList>
+          {r.left && (
+            <span className="block text-xs text-status-warning-text" data-testid="request-left">
+              Withdrawn on <DateText value={r.left.on} />, <Money value={r.left.dueBack} /> due back now
+            </span>
+          )}
         </div>
       ),
     },

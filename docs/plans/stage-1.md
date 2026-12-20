@@ -319,15 +319,15 @@ the institution to its current year.
 ### PR 8 · Fee collection's loose ends (`claude/s1-fees`)
 Migration `s1_refund_request`. **Test data:** each refund request gets its enrolment's year; nothing else changes.
 
-- [ ] **8.1 A refund request is decided once** (DR-25). Files: `lib/db/schema/collection.ts`, `lib/workflows/collection/money.ts`. Test:
+- [x] **8.1 A refund request is decided once** (DR-25). Files: `lib/db/schema/collection.ts`, `lib/workflows/collection/money.ts`. Test:
   `tests/int/refund-schema.test.ts`, back to pending refused; another institution refused; two approvals at once give one refund.
-- [ ] **8.2 A correction after a payment needs a reason** (DR-26), and writes the fee note as F2 does. Files: `lib/workflows/correct.ts`,
+- [x] **8.2 A correction after a payment needs a reason** (DR-26), and writes the fee note as F2 does. Files: `lib/workflows/correct.ts`,
   `components/CorrectSection.tsx`, `lib/validators/review.ts`. Test: `tests/int/correct.test.ts`; `tests/e2e/correct.spec.ts`.
-- [ ] **8.3 A withdrawal shows its balance** (DR-69), and marks an open refund request (gap 8). Files: `lib/workflows/students.ts`,
+- [x] **8.3 A withdrawal shows its balance** (DR-69), and marks an open refund request (gap 8). Files: `lib/workflows/students.ts`,
   `lib/db/refund-requests.ts`, `app/(staff)/students/page.tsx`. Test: `tests/int/withdrawal.test.ts`.
-- [ ] **8.4 A finished year's fees stay** (DR-60). F2's fee lines and discounts refuse a Completed enrolment; money on an old debt still
+- [x] **8.4 A finished year's fees stay** (DR-60). F2's fee lines and discounts refuse a Completed enrolment; money on an old debt still
   goes through. Files: `lib/workflows/collection/fees.ts`. Test: `tests/int/fee-lines.test.ts`.
-- [ ] **8.5 A child is not its own sibling** (DR-50). Files: `lib/workflows/review.ts`. Test: `tests/int/review.test.ts`.
+- [x] **8.5 A child is not its own sibling** (DR-50). Files: `lib/workflows/review.ts`. Test: `tests/int/review.test.ts`.
 
 ### PR 9 · Back in the same year (`claude/s1-return`)
 Migration `s1_return` (one more reason for a letter's new version). **Test data:** nothing changes.

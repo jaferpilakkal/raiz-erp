@@ -458,6 +458,15 @@ describe("refund requests: requestRefund, approveRefundRequest, declineRefundReq
     await assertMoneyHeld(id);
   });
 
+  it("two approvals at once make one refund", async () => {
+    const id = await overpaidDaniel("Q5");
+    const requestId = await asked(id);
+    const both = await Promise.all([approve(requestId), approve(requestId, SUPER)]);
+    expect(both.map((r) => (r.ok ? "ok" : r.code)).sort()).toEqual(["already_decided", "ok"]);
+    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(1);
+    await assertMoneyHeld(id);
+  });
+
   it("refuses a request above the overpaid, from the accountant, and from another institution's officer", async () => {
     const id = await overpaidDaniel("Q2");
     expect(await ask(id, { amount: 761 })).toEqual({ ok: false, code: "over_overpaid" });
@@ -486,10 +495,13 @@ describe("refund requests: requestRefund, approveRefundRequest, declineRefundReq
     expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(0);
     // F2 still reads it, though the term is no longer overpaid; it leaves after 30 days, as on the requests page
     expect((await termRequests(id)).get(2)).toMatchObject({ status: "declined" });
-    await db()
-      .update(refundRequest)
-      .set({ decidedAt: new Date(Date.now() - 31 * 86_400_000) })
-      .where(eq(refundRequest.enrolmentId, id));
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`); // a decision never changes (trigger)
+      await tx
+        .update(refundRequest)
+        .set({ decidedAt: new Date(Date.now() - 31 * 86_400_000) })
+        .where(eq(refundRequest.enrolmentId, id));
+    });
     expect((await termRequests(id)).size).toBe(0);
     await assertMoneyHeld(id);
   });

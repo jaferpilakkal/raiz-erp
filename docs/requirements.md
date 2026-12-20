@@ -146,7 +146,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - **Sibling verification**: parent's claim shown; officer searches all institutions; result rows show admission no.,
   grade, institution, Active; officer chooses "Verified: apply 10%" or "Not eligible". Applies when the sibling
   joined Raiz earlier and is active; the officer judges it, age is not checked. A sibling not yet in the system is
-  verified by hand: Verified with no one chosen (owner, 23 Nov 2026).
+  verified by hand: Verified with no one chosen (owner, 23 Nov 2026). A child is never its own sibling: its own record is
+  refused as the sibling, and the sibling's number as its own.
 - Checks panel: Emirates ID valid past AY end, duplicate (name + DOB), photo uploaded, sibling claim. Warn, not block.
 - Actions: Request info, Reject, and **Continue to fees** as the one main button from the moment the form arrives (owner,
   13 Dec 2026, P2.13). Tabs: Details, Fees, Letter, Activity log.
@@ -371,7 +372,8 @@ Decided by the owner (23 Nov 2026, after the audit):
   grade or type correction re-prices the standard fees from the sheet, keeps the officer's discounts and one-off
   lines, shows the old and new totals before saving and gives the letter a new version; a student with a division
   goes back to "Approved, no division yet" and is allocated again (new card versions). A date correction only gives
-  the letter a new version. Built: ADR-023.
+  the letter a new version. Built: ADR-023. Once payments have started the new fees also ask for a reason, as F2 does, and
+  every correction that changes the fees is written in F2's activity (stage 1, PR 8).
 
 Decided by the owner (23 Nov 2026, second list):
 - **Sibling, verified by hand**: the sibling may not be in the system yet, so the officer can record Verified without
@@ -596,13 +598,15 @@ the union, institution by institution.
   ticked from the current month to March at first; a one-time fee a Term picker, the current term at first.
 - **Transport area change:** untick the old area's remaining months, then add Transportation fee for the new area at
   its zone rate, ticked from the month of the move.
-- Once payments have started, saving a fee change needs a **reason**, kept in the activity log.
+- Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
+  (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6
   shows them without its switch, with Open fees. Until the first payment a change re-issues the admission letter;
   after it the letter keeps its fees, and only a grade, type or date correction (ADR-023) re-prices it, its new totals
   showing the difference as pending or overpaid (P2.11).
 - **Withdrawal** (screen 12): every month after the effective date's month is unticked on every monthly line; what was
-  paid beyond what is owed shows as Overpaid.
+  paid beyond what is owed shows as Overpaid. Change status then says what is still owed or due back for the year, and a
+  refund request waiting for that child says "Withdrawn on …" with what is due back now; it is not declined by itself.
 
 ## P2.5 Collect fee and the receipt (F3, F4)
 - Amount (whole dirhams, never more than the year's balance), **mode** POS · Cash · Nomod · Account transfer · Other

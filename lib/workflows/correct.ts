@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
+  changeSummary,
   feeFingerprint,
   moveTicks,
   repriceChanges,
@@ -15,15 +16,19 @@ import { refreshDocuments } from "@/lib/documents/refresh";
 import { computeFeePlan, type FeeInput } from "@/lib/fees";
 import { joinTicks } from "@/lib/fees/terms";
 import type { CorrectInput } from "@/lib/validators/review";
+import { needsReason, noteFeeChange } from "./collection/fees";
 import { freezePlan } from "./fees";
 import { lockForm } from "./form";
 import { gradeRun } from "./review";
 import { ENROLMENT_MOVES, fromsOf } from "./transitions";
 
-/** What the officer is shown before a re-price saves: the moving lines, the yearly totals, the division given up. */
-export type CorrectPreview = RepriceChanges & { fees: string; division: string | null };
+/**
+ * What the officer is shown before a re-price saves: the moving lines, the yearly totals, the division given up, and
+ * whether a reason is needed.
+ */
+export type CorrectPreview = RepriceChanges & { fees: string; division: string | null; reason: boolean };
 type CorrectError = {
-  code: "not_found" | "closed" | "stale" | "invalid" | "no_fee_structure" | "check_fees";
+  code: "not_found" | "closed" | "stale" | "invalid" | "no_fee_structure" | "check_fees" | "reason_needed";
   message: string;
   fields?: Record<string, string>;
   preview?: CorrectPreview;
@@ -37,9 +42,10 @@ const fail = (code: CorrectError["code"], message: string, more: Partial<Correct
  * Officer confirms after approval (owner decision 23 Nov 2026, "Option A", ADR-023): grade, admission type and date of
  * an approved form whose enrolment is still Approved or Enrolled. The admission number is for life; the institution and
  * year never change. A grade or type change re-prices the frozen plan from the sheet (repriceInput) and saves only once
- * the officer has seen the new fees (`seen`: the fingerprint of the plan shown). A grade change gives up the division,
- * which belongs to the old grade, so the student is Approved again and allocated anew. Every correction gives the
- * letter a new version. One transaction under the form's lock, at the version the officer opened.
+ * the officer has seen the new fees (`seen`: the fingerprint of the plan shown) and, once payments have started, given
+ * the reason; F2's activity says what changed. A grade change gives up the division, which belongs to the old grade, so
+ * the student is Approved again and allocated anew. Every correction gives the letter a new version. One transaction
+ * under the form's lock, at the version the officer opened.
  */
 export async function correctApplication(actorId: string, id: string, input: CorrectInput): Promise<CorrectResult> {
   return withActor(actorId, "unlock", async (tx) => {
@@ -62,6 +68,7 @@ export async function correctApplication(actorId: string, id: string, input: Cor
     }
 
     let plan: FeeInput | null = null;
+    let note: { version: number; summary: string } | null = null;
     const dateMoved = input.admissionDate !== a.admissionDate;
     if (reprice || dateMoved) {
       const p = await loadPlan(tx, a, { structure: false }); // approved: the frozen plan alone
@@ -98,13 +105,19 @@ export async function correctApplication(actorId: string, id: string, input: Cor
       // hides them today, and they would bill the months before the join once it is taken off)
       const feesMoved = reprice || fees !== feeFingerprint(was);
       const ticks = (d: FeeInput["diff"]) => JSON.stringify([d?.months, d?.terms]);
-      if (feesMoved) {
-        if (input.seen !== fees) {
+      if (feesMoved || ticks(next.diff) !== ticks(p.input!.diff)) {
+        const reason = await needsReason(tx, e.id); // once payments have started, whatever moves in the plan
+        const unseen = (feesMoved || reason) && input.seen !== fees;
+        if (unseen || (reason && !input.reason)) {
           const [d] =
             regrade && e.divisionId
               ? await tx.select({ name: division.name }).from(division).where(eq(division.id, e.divisionId))
               : [];
-          const preview = { ...repriceChanges(was, after), fees, division: d?.name ?? null };
+          const preview = { ...repriceChanges(was, after), fees, division: d?.name ?? null, reason };
+          if (!unseen) {
+            const message = "Give a reason: payments have started.";
+            return fail("reason_needed", message, { fields: { reason: message }, preview });
+          }
           return fail(
             "check_fees",
             input.seen
@@ -113,8 +126,17 @@ export async function correctApplication(actorId: string, id: string, input: Cor
             { preview },
           );
         }
+        const what = [
+          regrade && "grade",
+          input.admissionType !== a.admissionType && "admission type",
+          dateMoved && "admission date",
+        ].filter(Boolean);
+        plan = next;
+        note = {
+          version: p.plan!.version + 1, // what freezePlan makes it; the enrolment's lock keeps F2's saves out
+          summary: [`Corrected ${what.join(", ")}`, changeSummary(was, after)].filter(Boolean).join(" · "),
+        };
       }
-      if (feesMoved || ticks(next.diff) !== ticks(p.input!.diff)) plan = next;
     }
 
     await tx
@@ -148,6 +170,7 @@ export async function correctApplication(actorId: string, id: string, input: Cor
       )
       .returning({ id: enrolment.id });
     if (!moved.length) throw new Error("correctApplication: the locked enrolment changed status");
+    if (note) await noteFeeChange(tx, actorId, { enrolmentId: e.id, reason: input.reason ?? null, ...note });
     await refreshDocuments(tx, e.id, "correction"); // the letter's next version, re-priced; the old cards stay as printed
     return unallocate
       ? {

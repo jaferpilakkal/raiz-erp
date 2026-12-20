@@ -3,6 +3,7 @@ import { and, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { db } from "./client";
+import { leftBalance } from "./collection";
 import { enrolment, grade, institution, refund, refundRequest, student, userProfile } from "./schema";
 
 /** Where a request sits, for the actions' `authorize`. */
@@ -40,17 +41,20 @@ export async function pendingRefundRequests(user: AuthUser, institutionId?: stri
 
 /**
  * The Refund requests page: pending first, the longest waiting on top, then what was decided in the last 30 days,
- * newest first. Null for who may not refund anywhere.
+ * newest first. `left`: the child of a waiting request was withdrawn, from when, and what is due back now (stage 1,
+ * decision 8). Null for who may not refund anywhere.
  */
 export async function refundRequests(user: AuthUser) {
   const scope = approverScope(user);
   if (!scope) return null;
   const requester = alias(userProfile, "requester");
   const decider = alias(userProfile, "decider");
-  return db()
+  const rows = await db()
     .select({
       id: refundRequest.id,
       enrolmentId: refundRequest.enrolmentId,
+      enrolmentStatus: enrolment.status,
+      leftOn: enrolment.statusEffectiveDate,
       term: refundRequest.term,
       amount: refundRequest.amount,
       reason: refundRequest.reason,
@@ -85,6 +89,15 @@ export async function refundRequests(user: AuthUser) {
       sql`case when ${refundRequest.status} = 'pending' then ${refundRequest.requestedAt} end`,
       desc(refundRequest.decidedAt),
     );
+  return Promise.all(
+    rows.map(async ({ enrolmentStatus, leftOn, ...r }) => ({
+      ...r,
+      left:
+        r.status === "pending" && enrolmentStatus === "withdrawn"
+          ? { on: leftOn, dueBack: Math.max(-(await leftBalance(r.enrolmentId)), 0) }
+          : null,
+    })),
+  );
 }
 export type RefundRequestRow = NonNullable<Awaited<ReturnType<typeof refundRequests>>>[number];
 

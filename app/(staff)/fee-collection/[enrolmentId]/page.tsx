@@ -99,7 +99,8 @@ export default async function StudentFeesPage({
   const activity = fullActivity ? fees.activity : fees.activity.slice(0, SHORT_ACTIVITY);
   const canCollect = authorize(user, "fee.collect", { institutionId: h.institutionId }).ok;
   // the switches: only for who may save (decision 12), and only once the plan is frozen
-  const canAdjust = !!plan && authorize(user, "fee.adjust", { institutionId: h.institutionId }).ok;
+  const canAdjust =
+    !!plan && h.status !== "completed" && authorize(user, "fee.adjust", { institutionId: h.institutionId }).ok;
   // money back: carry for who has fee.carry, refund for who has fee.refund (the accountant and the admins), cancel
   // for who has receipt.cancel (the admins); who may only ask (the officer) gets Request refund (owner, 8 Dec 2026)
   const canCarry = authorize(user, "fee.carry", { institutionId: h.institutionId }).ok;

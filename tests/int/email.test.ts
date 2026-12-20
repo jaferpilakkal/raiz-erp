@@ -29,7 +29,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
-import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR_RZG, YEARS } from "./forms";
+import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms";
 import { clearNumbers } from "./money";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec tasks 19 and 20): every mail, with a stub transport.
@@ -329,7 +329,15 @@ describe("after approval: the student's Email ID and the mother's on file (Q33)"
     const [request] = await withActor(OFFICER, "test", (tx) =>
       tx
         .insert(refundRequest)
-        .values({ enrolmentId, institutionId: RLC, term: 1, amount: 100, reason: "MAIL request", requestedBy: OFFICER })
+        .values({
+          enrolmentId,
+          institutionId: RLC,
+          academicYearId: YEAR,
+          term: 1,
+          amount: 100,
+          reason: "MAIL request",
+          requestedBy: OFFICER,
+        })
         .returning(),
     );
     expect(await sendEmail({ kind: "refund_requested", requestId: request!.id }, { id: OFFICER })).toMatchObject({

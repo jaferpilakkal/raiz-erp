@@ -184,13 +184,10 @@ export const refundRequest = pgTable(
   "refund_request",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    enrolmentId: uuid("enrolment_id")
-      .notNull()
-      .references(() => enrolment.id),
-    /** The enrolment's institution, copied by `requestRefund`: what the approvers' list is scoped by. */
-    institutionId: uuid("institution_id")
-      .notNull()
-      .references(() => institution.id),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    /** The enrolment's institution and year, copied by `requestRefund`: the approvers' list is scoped by the institution. */
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
     term: smallint("term").notNull(),
     amount: integer("amount").notNull(),
     reason: text("reason").notNull(),
@@ -205,6 +202,11 @@ export const refundRequest = pgTable(
     refundId: uuid("refund_id"),
   },
   (t) => [
+    foreignKey({
+      name: "refund_request_enrolment_fk",
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+    }),
     // an approved request can only name a refund of its own enrolment
     foreignKey({
       name: "refund_request_refund_fk",

@@ -6,6 +6,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { ActionResult } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
 import { Table } from "@/components/ui/table";
@@ -14,7 +16,8 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 
 /**
  * "Officer confirms" after approval (ADR-023): the record behind its switch. A grade or type change answers with the
- * new fees, shown here under the fields with the "I have checked the new fees" tick; saving again commits them.
+ * new fees, shown here under the fields with the "I have checked the new fees" tick (and a reason, once payments have
+ * started); saving again commits them.
  */
 export function CorrectSection({
   onSave,
@@ -121,6 +124,11 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
           {p.division} is a division of the old grade: the student goes back to Approved, no division yet, and is
           allocated again. The ID and OT cards printed so far are kept as old versions.
         </Alert>
+      )}
+      {p.reason && (
+        <Field label="Reason" required>
+          <Input name="reason" aria-required="true" maxLength={300} />
+        </Field>
       )}
       <input type="hidden" name="fees" value={p.fees} />
       <Checkbox className="min-h-10 font-semibold" name="checked" label="I have checked the new fees" />

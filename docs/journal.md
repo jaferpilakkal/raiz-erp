@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
+- **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).
+- **Branch**: `claude/s1-fees`, from `claude/s1-numbers`.
+- **Built**: migration `s1_refund_request`: a refund request belongs to its child's institution and year by a key, and the
+  database lets it be decided once. A grade, type or date corrected on screen 5 after a payment asks for a reason with the new
+  fees, and F2's activity says what the correction changed, with or without a payment. Screen 12's Change status says what a
+  withdrawn child still owes or is due back; a refund request waiting for such a child says when the child left and what is
+  due back now. F2's fee lines and discounts refuse a Completed year. A child is never its own sibling.
+- **Data**: each refund request gets its enrolment's year; nothing else changes.
+- **Tests**: `refund-schema.test.ts`, `refund.test.ts` (two approvals at once), `correct.test.ts` and `correct.spec.ts`,
+  `withdrawal.test.ts`, `fee-lines.test.ts`, `review.test.ts`.
+- **Checks before the PR**: the whole database suite on `b9df7b2` (CI 50551721869); the whole browser suite, 141 of 141, with the
+  pictures (captures 50546394487): screen 5's correction, F2's activity, screen 12's balance and the request's line, as drawn.
+
 ### Stage 1, PR 7: receipt and credit-note numbers, branch `claude/s1-numbers` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 7 (tasks 7.1 to 7.4; line A6; DR-23, 24, 46, 51).
 - **Branch**: `claude/s1-numbers`, from `claude/s1-documents`.
@@ -31,6 +45,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (`import-payments.test.ts`); a credit-note number on two documents refused, either way round (`refund-schema.test.ts`).
 - **Checks before the PR**: the whole database suite on `ec7f583`; the whole browser suite, 141 of 141, with the pictures (captures 50544908532): screen 10's
   Receipts box as drawn at 1440 and 375.
+- **PR**: [#293](https://github.com/jaferpilakkal/raiz-erp/pull/293); `check`, `e2e` green on `e88aff2`. **Review**: Codex, no findings.
+- **Merged** as `937cd4c` (20 Dec). **After merge**: `db-push` of `20261219211127_s1_numbers` (dry 50606532104, applied 50606645833, up to date
+  50606722395), smoke test green after it, live check at 1440: both institutions' Receipts boxes and the payments log.
 
 ### Stage 1, PR 6: documents and admission numbers of one institution, branch `claude/s1-documents` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 6 (tasks 6.1, 6.2; lines A5, A7; DR-32, DR-81).

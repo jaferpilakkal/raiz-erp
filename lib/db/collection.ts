@@ -22,7 +22,7 @@ import {
 } from "@/lib/fees/terms";
 import { db } from "./client";
 import { paymentsLog } from "./payments";
-import { engineDiscount, feeYearColumns, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
+import { engineDiscount, feeYearColumns, keptYear, keptYearColumns, loadPlan, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
 import {
   academicYear,
@@ -90,6 +90,21 @@ async function paidByTerm(enrolmentIds: string[]) {
     paid.set(r.id, p);
   }
   return paid;
+}
+
+/**
+ * What a child who left still owes for the year (above 0), or is due back (below 0): all that stays charged, whether or
+ * not its term has come, less what is held.
+ */
+export async function leftBalance(enrolmentId: string): Promise<number> {
+  const [e] = await db().select().from(enrolment).where(eq(enrolment.id, enrolmentId));
+  if (!e) return 0;
+  const facts = { ...e, admissionType: e.admissionType ?? "new", areaId: "" } as const; // a frozen plan has its own
+  const { rows, input } = await loadPlan(db(), facts, { structure: false });
+  // as studentFees: a plan with no tuition has nothing owed
+  const total = input && rows.some((r) => r.kind === "tuition") ? computeFeePlan(input).totals.year : 0;
+  const [t1, t2, t3] = (await paidByTerm([e.id])).get(e.id) ?? [0, 0, 0];
+  return total - (t1 + t2 + t3);
 }
 
 const father = alias(guardian, "father");
@@ -630,7 +645,7 @@ export function noteLines(n: { summary: string; note: string | null }): { title:
     const i = parts.findIndex((p) => /^Term \d/.test(p)); // the reason goes before the term figures
     parts.splice(i < 0 ? parts.length : i, 0, `reason: ${n.note}`);
   }
-  if (n.summary.startsWith("Withdrawn")) return { title: parts[0]!, notes: parts.slice(1) };
+  if (/^(Withdrawn|Corrected)/.test(n.summary)) return { title: parts[0]!, notes: parts.slice(1) };
   return { title: `unlocked ${n.summary.startsWith("officer discount") ? "discounts" : "fee lines"}`, notes: parts };
 }
 

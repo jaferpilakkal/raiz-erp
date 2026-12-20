@@ -194,7 +194,7 @@ export default async function OnItsWayPage({
                 </p>
                 <p>
                   <Link href={add("other_income")} className={ROW_LINK}>
-                    Add it as other income
+                    Receive it as income
                   </Link>
                   , if it is the school&apos;s: choose this amount under Received into.
                 </p>

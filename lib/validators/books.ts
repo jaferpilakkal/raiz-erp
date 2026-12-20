@@ -33,6 +33,11 @@ const amount = (mayBeNone: boolean) =>
       return z.NEVER;
     });
 
+const chosen = z
+  .union([z.literal(""), id])
+  .default("")
+  .transform((s) => s || undefined);
+
 export const openingInput = z.object({
   institutionId: id,
   goLive: z.iso.date("Choose the day Accounts starts on"),
@@ -50,6 +55,7 @@ export const openingInput = z.object({
         .object({
           kind: z.enum(Object.keys(OPENING_KINDS) as [OpeningKind, ...OpeningKind[]]),
           who: optional(120),
+          person: chosen,
           what: optional(160),
           amount: amount(false),
           dueOn: z
@@ -58,8 +64,13 @@ export const openingInput = z.object({
             .transform((s) => s || undefined),
         })
         .superRefine((r, ctx) => {
-          if (OPENING_KINDS[r.kind].who && !r.who)
-            ctx.addIssue({ code: "custom", path: ["who"], message: "Say who each bill, debt and deposit is with" });
+          const { who } = OPENING_KINDS[r.kind];
+          if (who && !(who === "person" ? r.person : r.who))
+            ctx.addIssue({
+              code: "custom",
+              path: [who === "person" ? "person" : "who"],
+              message: "Say who each bill, debt and deposit is with",
+            });
         }),
     )
     .default({})
@@ -95,11 +106,6 @@ export type MoneyAccountsInput = z.output<typeof moneyAccountsInput>;
 
 export const namesInput = z.object({ ...list, newName: optional(80) });
 export type NamesInput = z.output<typeof namesInput>;
-
-const chosen = z
-  .union([z.literal(""), id])
-  .default("")
-  .transform((s) => s || undefined);
 
 /** One of the Add forms (A2). What its form does not ask is dropped, so a crafted field never reaches the books. */
 export const entryInput = z
@@ -197,6 +203,14 @@ export const reverseInput = z.object({
   reason: text(300, "Say why it is reversed."),
 });
 export type ReverseInput = z.output<typeof reverseInput>;
+
+/** Look, on the dashboard: an entry the other institution made here, and the month it is listed in. */
+export const lookInput = z.object({
+  institutionId: id,
+  entryId: id,
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+});
+export type LookInput = z.output<typeof lookInput>;
 
 const counted = (none: string | undefined) =>
   z

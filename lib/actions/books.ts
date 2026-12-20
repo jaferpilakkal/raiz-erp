@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action, type AuthUser } from "@/lib/authz";
@@ -17,6 +18,7 @@ import {
   finishMatchInput,
   flagInput,
   itemNoteInput,
+  lookInput,
   moneyAccountsInput,
   namesInput,
   openingInput,
@@ -27,7 +29,7 @@ import {
 } from "@/lib/validators/books";
 import { formToObject } from "@/lib/validators/masters";
 import { chooseAccount, closeDay, flagReceipt, settleFlag } from "@/lib/workflows/books/day";
-import { addAdjustment, addEntry } from "@/lib/workflows/books/entries";
+import { addAdjustment, addEntry, lookedAt } from "@/lib/workflows/books/entries";
 import { addBankLine, closeMonth, finishMatch, tickLine } from "@/lib/workflows/books/month";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
 import type { BooksResult } from "@/lib/workflows/books/run";
@@ -35,6 +37,7 @@ import { saveItemNote, settlePayout } from "@/lib/workflows/books/settle";
 import {
   saveCategories,
   saveDirectors,
+  saveIncomeCategories,
   saveMoneyAccounts,
   saveOpening,
   saveSupplier,
@@ -72,9 +75,12 @@ export async function saveMoneyAccountsAction(institutionId: string, form: FormD
 export async function saveDirectorsAction(institutionId: string, form: FormData) {
   return guarded("accounts.manage", namesInput, institutionId, form, saveDirectors);
 }
-/** The accountant's and the admins' own list (§2.13). */
+/** The accountant's and the admins' own lists (§2.13). */
 export async function saveCategoriesAction(institutionId: string, form: FormData) {
   return guarded("accounts.use", namesInput, institutionId, form, saveCategories);
+}
+export async function saveIncomeCategoriesAction(institutionId: string, form: FormData) {
+  return guarded("accounts.use", namesInput, institutionId, form, saveIncomeCategories);
 }
 
 /** A supplier's or customer's name, behind the switch on their book (A7). */
@@ -89,7 +95,7 @@ export async function addEntryAction(
   form: FormData,
 ): Promise<ActionResult> {
   const r = await guarded("accounts.use", entryInput, institutionId, form, (id, d) => addEntry(id, d, today()));
-  return r.ok ? { ok: true, message: `${FORMS[form.get("form") as keyof typeof FORMS].label}: saved.` } : r;
+  return r.ok ? { ok: true, message: `${FORMS[form.get("form") as keyof typeof FORMS].entry}: saved.` } : r;
 }
 
 export async function addAdjustmentAction(
@@ -101,6 +107,16 @@ export async function addAdjustmentAction(
     addAdjustment(id, d, today()),
   );
   return r.ok ? { ok: true, message: "Adjustment entry: saved." } : r;
+}
+
+/** Look (A1): what the other institution entered here is marked as seen, and Entries opens on its month. */
+export async function lookAtEntryAction(institutionId: string, entryId: string, month: string): Promise<void> {
+  const look = lookInput.safeParse({ institutionId, entryId, month });
+  const user = await requireUser();
+  if (!look.success || !authorize(user, "accounts.use", { institutionId }).ok) return;
+  await lookedAt(user.id, look.data);
+  revalidatePath("/accounts", "layout");
+  redirect(`/accounts/entries?${new URLSearchParams({ institution: institutionId, month })}`);
 }
 
 export async function reverseEntryAction(

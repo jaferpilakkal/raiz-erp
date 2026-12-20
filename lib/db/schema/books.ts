@@ -81,7 +81,12 @@ export const bookAccount = pgTable(
   (t) => [
     unique("book_account_id_institution").on(t.id, t.institutionId),
     unique("book_account_key").on(t.institutionId, t.key),
-    uniqueIndex("book_account_name").on(t.institutionId, sql`lower(${t.name})`),
+    // an income and an expense category may share a name (§2.5)
+    uniqueIndex("book_account_name").on(
+      t.institutionId,
+      sql`(case ${t.type} when 'income' then 1 when 'expense' then 2 else 0 end)`,
+      sql`lower(${t.name})`,
+    ),
     check("book_account_named", notBlank(t.name)),
     check("book_account_holder", sql`(${t.type} = 'petty_cash') = (${t.holder} is not null)`),
     check("book_account_cash", sql`(${t.type} = 'cash') = (${t.key} is not distinct from 'cash')`),
@@ -189,6 +194,7 @@ export const bookEntryKind = pgEnum("book_entry_kind", [
   "transfer",
   "to_person",
   "repay_person",
+  "from_supplier",
   "deposit_paid",
   "deposit_return",
   "paid_for_other",
@@ -249,6 +255,8 @@ export const bookEntry = pgTable(
     reversesId: uuid("reverses_id").unique(),
     /** One event in both institutions' books: the id of the half written first, on both halves. */
     pairId: uuid("pair_id").references((): AnyPgColumn => bookEntry.id),
+    /** Written here by the other institution, which this one's dashboard asks to look at (`bookEntryCheck`). */
+    byOther: boolean("by_other").notNull().default(false),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => userProfile.userId),
@@ -308,6 +316,27 @@ export const bookEntry = pgTable(
       sql`(coalesce(${t.deductionFils}, 0) > 0) = (${t.deductionReason} is not null)
         and (coalesce(${t.extraFils}, 0) > 0) = (${t.extraReason} is not null)`,
     ),
+  ],
+);
+
+/** Somebody here has looked at what the other institution entered in these books. It changes no figure. */
+export const bookEntryCheck = pgTable(
+  "book_entry_check",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    entryId: uuid("entry_id").notNull().unique(),
+    checkedBy: uuid("checked_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "book_entry_check_entry_fk",
+      columns: [t.entryId, t.institutionId],
+      foreignColumns: [bookEntry.id, bookEntry.institutionId],
+    }),
   ],
 );
 

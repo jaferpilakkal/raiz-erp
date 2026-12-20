@@ -5,6 +5,7 @@ export type EntryKind = (typeof bookEntry.$inferSelect)["kind"];
 
 /** The kinds no Add form makes. */
 const LABEL: Record<Exclude<EntryKind, FormKind>, string> = {
+  person_paid: "Expense", // a form of its own until stage 1; now Record an expense, paid by a person
   settle: "Payout settled",
   bank_charge: "Bank charge",
   bank_interest: "Bank interest",
@@ -22,22 +23,25 @@ const LABEL: Record<Exclude<EntryKind, FormKind>, string> = {
   advance: "Salary advance",
   salary_paid: "Salaries paid",
 };
+/** The name of what happened, wherever an entry is listed: never the form's verb. */
 export const entryLabel = (kind: EntryKind) =>
-  kind in FORMS ? FORMS[kind as FormKind].label : LABEL[kind as keyof typeof LABEL];
+  kind in FORMS ? FORMS[kind as FormKind].entry : LABEL[kind as keyof typeof LABEL];
 
-/** What Raiz posts by itself has no Reverse: where it is put right instead, or nothing when there is nothing to do. */
+/** Money that left on the wrong day or account: HR and Fee collection keep what was paid as it is. */
+const ADJUSTED = "Put right by an adjustment entry";
+/** What Raiz posts by itself has no Reverse: what puts it right instead, or nothing when there is nothing to do. */
 export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
   opening: "Set in Setup & categories",
   fee: "Cancel in Fee collection",
   fee_cancel: "",
-  refund: "",
+  refund: ADJUSTED,
   account_choice: "",
   cash_difference: "",
   paid_by_other: "Reversed where it was entered",
   transfer_in: "Reversed where it was entered",
-  salary: "Put right in HR",
-  advance: "Put right in HR",
-  salary_paid: "Put right in HR",
+  salary: "Put right by an arrear in HR",
+  advance: ADJUSTED,
+  salary_paid: ADJUSTED,
 };
 export const mayReverse = (kind: EntryKind) => kind !== "reversal" && !(kind in BY_RAIZ);
 /** BY_RAIZ's note for one entry: a payment whose receipt is cancelled already has nothing left to put right. */
@@ -47,6 +51,8 @@ export const putRight = (kind: EntryKind, cancelled: boolean) => (kind === "fee"
 export const detailsOf = (e: {
   kind: EntryKind;
   what: string;
+  /** The person who paid an expense with their own money. */
+  paidBy?: string | null;
   who: readonly string[];
   categories: readonly string[];
   from: readonly string[];
@@ -55,6 +61,7 @@ export const detailsOf = (e: {
   ...(e.what === entryLabel(e.kind) ? [] : [e.what]),
   ...e.who,
   ...(e.kind in BY_RAIZ ? [] : e.categories),
+  ...(e.paidBy ? [`paid by ${e.paidBy}`] : []),
   ...e.from.map((m) => `from ${m}`),
   ...e.into.map((m) => `into ${m}`),
 ];

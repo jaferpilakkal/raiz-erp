@@ -50,6 +50,7 @@ export async function reverseEntry(
             purchasedFrom: e.purchasedFrom,
             note: reason,
             reversesId: e.id,
+            byOther: e.institutionId !== institutionId,
             pairId: entry.pairId && first,
             createdBy: actorId,
           },

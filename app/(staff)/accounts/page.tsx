@@ -14,6 +14,7 @@ import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
 import { ROW_LINK, Table } from "@/components/ui/table";
+import { lookAtEntryAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
 import type { Result } from "@/lib/books/dashboard";
 import { today } from "@/lib/db/applications";
@@ -130,11 +131,25 @@ export default async function AccountsDashboardPage({
                 {
                   key: "link",
                   header: "",
-                  cell: (a) => (
-                    <Link href={a.href} className={`${ROW_LINK} whitespace-nowrap`} aria-label={`${a.link}: ${a.text}`}>
-                      {a.link}
-                    </Link>
-                  ),
+                  cell: (a) =>
+                    "look" in a ? (
+                      <form
+                        action={lookAtEntryAction.bind(null, a.look.institutionId, a.look.entryId, a.look.month)}
+                        className="contents"
+                      >
+                        <button className={`${ROW_LINK} whitespace-nowrap`} aria-label={`${a.link}: ${a.text}`}>
+                          {a.link}
+                        </button>
+                      </form>
+                    ) : (
+                      <Link
+                        href={a.href}
+                        className={`${ROW_LINK} whitespace-nowrap`}
+                        aria-label={`${a.link}: ${a.text}`}
+                      >
+                        {a.link}
+                      </Link>
+                    ),
                 },
               ]}
             />

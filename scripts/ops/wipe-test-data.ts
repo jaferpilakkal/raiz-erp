@@ -14,6 +14,7 @@ import {
   bankMatch,
   bankMatchLine,
   bookEntry,
+  bookEntryCheck,
   bookItem,
   bookLine,
   bookParty,
@@ -139,6 +140,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   const guards = [
     ["receipt_flag", "receipt_flag_guard"],
     ["book_line", "book_line_no_change"],
+    ["book_entry_check", "book_entry_check_no_change"],
     ["book_entry", "book_entry_no_change"],
     ["book_item", "book_item_guard"],
     ["bank_match_line", "bank_match_line_guard"],
@@ -176,6 +178,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     bankMatchLine,
     bankMatch,
     bookLine,
+    bookEntryCheck,
     bookEntry,
     bookItem,
     bookParty,

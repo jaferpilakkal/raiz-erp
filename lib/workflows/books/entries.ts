@@ -1,26 +1,32 @@
 // The Add forms (A2): one save for all of them. The lines come from `formLines`, the same the screen showed; a form that
 // touches the other institution writes its other half there in the same transaction. Its action has authorized the actor.
 import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
 import { countsOn } from "@/lib/books/dates";
-import { FORMS, formLines, needsNote, openOf, whatOf, type Choices } from "@/lib/books/forms";
+import { FORMS, formLines, needsNote, openOf, personOf, whatOf, type Choices } from "@/lib/books/forms";
 import { expense, payOff, type Line } from "@/lib/books/rules";
 import { adjustmentPlaces, formChoices, openItems } from "@/lib/db/books/add";
 import type { Tx } from "@/lib/db/client";
-import type { AdjustmentInput, EntryInput } from "@/lib/validators/books";
+import { bookEntry, bookEntryCheck, monthClose } from "@/lib/db/schema";
+import { formatMonth } from "@/lib/format";
+import type { AdjustmentInput, EntryInput, LookInput } from "@/lib/validators/books";
 import { dropParts, joinStaged, removeDocuments, storeDocuments } from "@/lib/workflows/uploads";
-import { partyOfOther, partyOfStaff, personNamed } from "./party";
+import { partyNamed, partyOfOther, partyOfStaff } from "./party";
 import { openBooks, postEntry, type EntryHead } from "./post";
 import { done, fail, Refused, refused, run, type BooksResult } from "./run";
 
-/** Whom the entry is with: a name typed, a person or a party chosen, the other institution. Null for nobody. */
+/**
+ * Whom the entry is with: the other institution, a person or a party chosen, an outsider's name typed. A name typed is
+ * never somebody on the staff list (DR-64). Null for nobody.
+ */
 async function partyFor(tx: Tx, input: EntryInput, c: Choices): Promise<string | null> {
-  const { institutionId, kind, who, person, party } = input;
+  const { institutionId, kind, who, party } = input;
   if (kind === "paid_for_other") return c.other && partyOfOther(tx, institutionId, c.other.id);
-  if (who) return personNamed(tx, institutionId, who); // a staff member stays one party, however they are entered
-  if (person) {
-    const p = c.people.find((x) => x.value === person);
-    return p ? (p.kind === "staff" ? partyOfStaff(tx, institutionId, p.value) : p.value) : null;
-  }
+  const person = personOf(kind, input, c);
+  if (person) return person.kind === "staff" ? partyOfStaff(tx, institutionId, person.value) : person.value;
+  const bill = kind === "from_supplier" && openOf(kind, input, c)[0]?.partyId;
+  if (bill) return bill;
+  if (who) return partyNamed(tx, institutionId, who);
   return party && c.open.some((o) => o.partyId === party) ? party : null;
 }
 
@@ -36,7 +42,8 @@ const figures = ({ bill, deductionReason, extraReason }: EntryInput) =>
 
 /**
  * The same event in the other institution's books (§2.7, case 4): the expense and what they now owe this school, or the
- * money of a transfer waiting in their To check. A day they have closed takes it today, marked late.
+ * money of a transfer waiting in their To check. A day they have closed takes it today, marked late; a month they have
+ * closed refuses it. Their dashboard asks for a look at it (DR-80).
  */
 async function otherHalf(
   tx: Tx,
@@ -49,6 +56,13 @@ async function otherHalf(
   const there = await openBooks(tx, institutionId);
   if (!there || input.date < there.goLive)
     throw new Refused("other_not_started", `Accounts had not started at ${other.name} on that date.`);
+  const month = input.date.slice(0, 7);
+  const [closed] = await tx
+    .select({ id: monthClose.id })
+    .from(monthClose)
+    .where(and(eq(monthClose.institutionId, institutionId), eq(monthClose.month, `${month}-01`)));
+  if (closed)
+    throw new Refused("other_month_closed", `${formatMonth(month)} is closed in ${other.name}'s books. Choose a later date.`); // prettier-ignore
   const { date: entryDate, late } = countsOn(input.date, today, there.closedTo);
   const partyId = await partyOfOther(tx, institutionId, input.institutionId);
   const theirs = {
@@ -58,6 +72,7 @@ async function otherHalf(
     partyId,
     note: input.note,
     pairId: head.pairId,
+    byOther: true,
     createdBy: head.createdBy,
   };
   if (input.kind === "paid_for_other") {
@@ -95,7 +110,10 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
       const lines = formLines(kind, input, c, partyId ?? undefined);
       const asksWho = FORMS[kind].fields.some((f) => ["who", "person", "party", "other"].includes(f.ask));
       if (!lines || (asksWho && !partyId)) {
-        const paysOff = FORMS[kind].pays || (kind === "transfer" && input.to === c.other?.id);
+        const paysOff =
+          FORMS[kind].pays ||
+          (kind === "transfer" && input.to === c.other?.id) ||
+          (kind === "from_supplier" && openOf(kind, input, c).length > 0);
         throw paysOff && input.money
           ? new Refused("more_than_open", "That is more than is open now. Look at the amount again.")
           : new Refused("not_offered", "One of the choices is no longer there. Choose again.");
@@ -141,6 +159,19 @@ export async function addAdjustment(actorId: string, input: AdjustmentInput, tod
     if (lines.length < row.length) return fail("not_offered", "One of the choices is no longer there. Choose again.");
     const head = { institutionId, entryDate: date, what: note.slice(0, 160), note, createdBy: actorId };
     await postEntry(tx, { ...head, kind: "adjustment" }, lines);
+    return done;
+  });
+}
+
+/** Look, on the dashboard: somebody here has seen what the other institution entered in these books (DR-80). */
+export async function lookedAt(actorId: string, { institutionId, entryId }: LookInput): Promise<BooksResult> {
+  return run(actorId, "books", async (tx) => {
+    const [entry] = await tx
+      .select({ id: bookEntry.id })
+      .from(bookEntry)
+      .where(and(eq(bookEntry.id, entryId), eq(bookEntry.institutionId, institutionId), bookEntry.byOther));
+    if (!entry) return fail("not_found", "This entry is no longer there.");
+    await tx.insert(bookEntryCheck).values({ institutionId, entryId, checkedBy: actorId }).onConflictDoNothing();
     return done;
   });
 }

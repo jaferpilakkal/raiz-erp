@@ -2,12 +2,21 @@
 // up in it again, so a value that is not offered is never posted.
 import { and, asc, eq, inArray, ne, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { sideName, type Choices, type OpenItem, type Option } from "@/lib/books/forms";
+import { accountOptions, sideName, type Choices, type OpenItem, type Option } from "@/lib/books/forms";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
-import { bookAccount, bookItem, bookLine, bookParty, books, institution, staffMember } from "@/lib/db/schema";
+import {
+  bookAccount,
+  bookEntry,
+  bookItem,
+  bookLine,
+  bookParty,
+  books,
+  institution,
+  staffMember,
+} from "@/lib/db/schema";
 import { formatFils } from "@/lib/format";
-import { peopleOf } from "./people";
+import { pickable } from "./people";
 
 const MONEY = ["cash", "bank", "petty_cash"];
 /**
@@ -26,6 +35,10 @@ export async function openItems(q: Db | Tx, institutionId: string): Promise<Open
       key: bookAccount.key,
       partyId: bookItem.partyId,
       who: sql<string | null>`coalesce(${bookParty.name}, ${staffMember.fullName}, ${of.name})`,
+      person: sql<
+        string | null
+      >`case ${bookParty.kind} when 'director' then ${bookParty.id} else ${bookParty.staffId} end`,
+      given: sql<boolean>`bool_or(${bookEntry.kind} = 'to_person')`,
       what: bookItem.what,
       dueOn: bookItem.dueOn,
       receipt: sql<boolean>`${bookItem.paymentId} is not null or ${bookItem.refundId} is not null`,
@@ -34,11 +47,12 @@ export async function openItems(q: Db | Tx, institutionId: string): Promise<Open
     .from(bookItem)
     .innerJoin(bookAccount, eq(bookAccount.id, bookItem.accountId))
     .innerJoin(bookLine, eq(bookLine.itemId, bookItem.id))
+    .innerJoin(bookEntry, eq(bookEntry.id, bookLine.entryId))
     .leftJoin(bookParty, eq(bookParty.id, bookItem.partyId))
     .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
     .leftJoin(of, eq(of.id, bookParty.otherId))
     .where(eq(bookItem.institutionId, institutionId))
-    .groupBy(bookItem.id, bookAccount.key, bookParty.name, staffMember.fullName, of.name)
+    .groupBy(bookItem.id, bookAccount.key, bookParty.id, staffMember.fullName, of.name)
     .having(ne(sum(bookLine.amountFils), "0"))
     .orderBy(sql`coalesce(${bookItem.dueOn}, ${bookItem.openedOn})`, asc(bookItem.createdAt));
   return rows as OpenItem[]; // only Raiz's own accounts, which have a key, hold items
@@ -53,18 +67,20 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     .where(ne(institution.id, institutionId))
     .orderBy(asc(institution.name))
     .limit(1);
-  const [accounts, parties, staff, open] = await Promise.all([
+  const [accounts, outsiders, people, open] = await Promise.all([
     q
       .select()
       .from(bookAccount)
       .where(inArray(bookAccount.institutionId, [institutionId, ...(other ? [other.id] : [])]))
       .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt)),
     q
-      .select({ id: bookParty.id, kind: bookParty.kind, name: bookParty.name })
+      .select({ name: sql<string>`${bookParty.name}` })
       .from(bookParty)
-      .where(and(eq(bookParty.institutionId, institutionId), eq(bookParty.isActive, true)))
+      .where(
+        and(eq(bookParty.institutionId, institutionId), eq(bookParty.kind, "outside"), eq(bookParty.isActive, true)),
+      )
       .orderBy(asc(bookParty.name)),
-    peopleOf(q, institutionId),
+    pickable(q, institutionId),
     openItems(q, institutionId),
   ]);
   const own = accounts.filter((a) => a.institutionId === institutionId);
@@ -81,18 +97,9 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
         .map((o) => ({ value: o.item, label: o.what, left: o.fils })),
     ],
     categories: categoriesOf(institutionId),
-    income: ["others", "fees"].flatMap((key) =>
-      own
-        .filter((a) => a.key === key)
-        .map((a) => ({ value: a.id, label: key === "fees" ? "Fees taken outside Raiz" : a.name })),
-    ),
-    people: [
-      ...parties.flatMap((p) =>
-        p.kind === "director" ? [{ value: p.id, name: p.name!, kind: "director" as const }] : [],
-      ),
-      ...staff.map((p) => ({ value: p.id, name: p.name, kind: "staff" as const })),
-    ],
-    known: parties.flatMap((p) => (p.kind === "outside" ? [p.name!] : [])),
+    income: own.filter((a) => a.type === "income" && a.isActive).map((a) => ({ value: a.id, label: a.name })),
+    people,
+    known: outsiders.map((p) => p.name),
     open,
     other: other ? { ...other, categories: categoriesOf(other.id) } : null,
   };
@@ -110,7 +117,7 @@ export async function adjustmentPlaces(
     .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt));
   const names = new Map(accounts.map((a) => [a.key, a.name]));
   return {
-    accounts: accounts.filter((a) => !a.byItem).map((a) => ({ value: a.id, label: a.name })),
+    accounts: accountOptions(accounts.filter((a) => !a.byItem)),
     items: (await openItems(q, institutionId)).map((o) => ({
       value: o.item,
       label: `${sideName(o.key, names.get(o.key) ?? o.key, o.who)}, ${o.what} (${formatFils(Math.abs(o.fils))})`,

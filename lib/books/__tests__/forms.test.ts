@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORM_KINDS, FORMS, formLines, needsNote, openOf, sides, TO_CHECK, whatOf, whoOf, type Answers, type Choices, type FormKind } from "../forms"; // prettier-ignore
+import { FORM_GROUPS, FORM_KINDS, FORMS, formLines, moneyOf, needsNote, openOf, personOf, sides, TO_CHECK, whatOf, whoOf, type Answers, type Choices, type FormKind } from "../forms"; // prettier-ignore
 
 // M17 task 6: under each form, the two sides the wireframe (A2) shows, with its names and figures.
 const choices: Choices = {
@@ -30,11 +30,12 @@ const choices: Choices = {
   ],
   income: [
     { value: "others", label: "Others" },
-    { value: "fees", label: "Fees taken outside Raiz" },
+    { value: "fees", label: "Fees" },
+    { value: "uniforms", label: "Uniforms" },
   ],
   people: [
-    { value: "khalid", name: "Khalid Example", kind: "director" },
-    { value: "sara-login", name: "Sara Example", kind: "staff" },
+    { value: "khalid", label: "Khalid Example (director)", name: "Khalid Example", kind: "director" },
+    { value: "sara-login", label: "Sara Example (staff)", name: "Sara Example", kind: "staff" },
   ],
   known: [],
   open: [
@@ -43,7 +44,8 @@ const choices: Choices = {
     { item: "ink", key: "owe_people", partyId: "sara", who: "Sara Example", what: "Printer ink", dueOn: null, fils: -200_00 }, // prettier-ignore
     { item: "held", key: "deposits_held", partyId: "canteen", who: "Example Canteen Services", what: "Canteen contract", dueOn: null, fils: -2000_00 }, // prettier-ignore
     { item: "hall", key: "customers", partyId: "club", who: "Community Club Example", what: "Hall hire", dueOn: "2027-10-25", fils: 840_00 }, // prettier-ignore
-    { item: "card", key: "people_owe", partyId: "khalid", who: "Khalid Example", what: "Personal purchase", dueOn: null, fils: 500_00 }, // prettier-ignore
+    { item: "card", key: "people_owe", partyId: "khalid", who: "Khalid Example", what: "Personal purchase", dueOn: null, fils: 500_00, person: "khalid", given: true }, // prettier-ignore
+    { item: "advance", key: "people_owe", partyId: "sara", who: "Sara Example", what: "Salary advance", dueOn: null, fils: 800_00, person: "sara-login" }, // prettier-ignore
     { item: "dewa", key: "deposits_paid", partyId: "dewa", who: "DEWA", what: "Connection", dueOn: null, fils: 2000_00 }, // prettier-ignore
     { item: "clean", key: "owe_other", partyId: "rg", who: "Raiz Global", what: "Cleaning items", dueOn: null, fils: -1050_00 }, // prettier-ignore
   ],
@@ -78,11 +80,81 @@ describe("each form posts what the wireframe shows under it", () => {
     ["deposit_back", { party: "dewa", fils: 2000_00, money: "bank" }, { "Bank, Example Bank": 2000 }, { "Deposits paid: DEWA": 2000 }], // prettier-ignore
     ["deposit_taken", { who: "Example Canteen Services", fils: 2000_00, money: "bank" }, { "Bank, Example Bank": 2000 }, { "Deposits held: Example Canteen Services": 2000 }], // prettier-ignore
     ["bill", { who: "Example Stationers", category: "printer", bill: { ...bill, beforeVat: 420_00, vat: 21_00 } }, { "Utilities - Printer": 420, "VAT to reclaim": 21 }, { "Bills owed: Example Stationers": 441 }], // prettier-ignore
-    ["income_later", { who: "Community Club Example", bill: { ...bill, beforeVat: 800_00, vat: 40_00 } }, { "Owed by Community Club Example": 840 }, { Others: 800, "VAT owed": 40 }], // prettier-ignore
-    ["person_paid", { person: "sara-login", category: "printer", bill: { ...bill, beforeVat: 200_00, vat: 0 } }, { "Utilities - Printer": 200 }, { "Owed to Sara Example": 200 }], // prettier-ignore
+    ["income_later", { who: "Community Club Example", category: "others", bill: { ...bill, beforeVat: 800_00, vat: 40_00 } }, { "Owed by Community Club Example": 840 }, { Others: 800, "VAT owed": 40 }], // prettier-ignore
+    ["expense", { money: "khalid", category: "printer", bill: { ...bill, beforeVat: 300_00, vat: 15_00 } }, { "Utilities - Printer": 300, "VAT to reclaim": 15 }, { "Owed by Khalid Example": 315 }], // prettier-ignore
+    ["from_supplier", { who: "Example Office Supplies", category: "printer", money: "bank", bill: { ...bill, beforeVat: 200_00, vat: 10_00 } }, { "Bank, Example Bank": 210 }, { "Utilities - Printer": 200, "VAT to reclaim": 10 }], // prettier-ignore
   ])("%s", (kind, answers, to, from) => expect(shown(kind, answers)).toEqual([to, from]));
 
-  it("covers every form there is", () => expect(FORM_KINDS).toHaveLength(16));
+  it("is in the menu under the drawing's groups and names, its entries under what happened", () => {
+    const menu = FORM_GROUPS.map(([group, title]) => [
+      title,
+      ...FORM_KINDS.filter((k) => FORMS[k].group === group).map((k) => `${FORMS[k].label} → ${FORMS[k].entry}`),
+    ]);
+    expect(menu).toEqual([
+      [
+        "Income",
+        "Receive income → Income received",
+        "Record income to collect later → Income to collect",
+        "Receive income owed → Owed income received",
+      ],
+      [
+        "Expenses",
+        "Record an expense → Expense",
+        "Record a bill to pay later → Bill",
+        "Pay a bill → Bill paid",
+        "Repay a person → Person repaid",
+        "Get money back from a supplier → Money back from supplier",
+      ],
+      [
+        "Other transactions",
+        "Transfer between accounts → Transfer",
+        "Give money to a person → Money given to a person",
+        "Get money back from a person → Money back from a person",
+        "Pay a deposit → Deposit paid",
+        "Get a deposit back → Deposit back",
+        "Take a deposit → Deposit taken",
+        "Return a deposit → Deposit returned",
+        "Pay for the other institution → Paid for the other institution",
+      ],
+    ]);
+  });
+});
+
+describe("an expense a person paid", () => {
+  const paid = (money: string, aed: number) =>
+    shown("expense", { money, category: "printer", bill: { ...bill, beforeVat: aed * 100, vat: 0 } })?.[1];
+
+  it("comes off what they hold of the school's money first, and the rest is owed to them", () => {
+    expect(paid("khalid", 500)).toEqual({ "Owed by Khalid Example": 500 });
+    expect(paid("khalid", 620)).toEqual({ "Owed by Khalid Example": 500, "Owed to Khalid Example": 120 });
+  });
+
+  it("never comes off a salary advance or a debt from the opening list", () => {
+    expect(choices.open.some((o) => o.key === "people_owe" && o.person === "sara-login")).toBe(true);
+    expect(paid("sara-login", 200)).toEqual({ "Owed to Sara Example": 200 });
+  });
+});
+
+describe("money back from a supplier", () => {
+  const back = (over: Answers) => formLines("from_supplier", { who: "Example Bus Company", category: "printer", bill: { ...bill, beforeVat: 200_00, vat: 10_00 }, ...over }, choices); // prettier-ignore
+
+  it("goes off an open bill of that supplier, never more than the bill has left", () => {
+    expect(back({ money: "sep" })).toContainEqual({ at: { item: "sep" }, fils: 210_00 });
+    expect(back({ money: "sep", bill: { ...bill, beforeVat: 2300_00, vat: 10_01 } })).toBeNull();
+    expect(back({ money: "sep", who: "Example Office Supplies" })).toBeNull();
+  });
+
+  it("offers the accounts money arrives in, and that supplier's bills", () => {
+    const offered = (who: string) => moneyOf("from_supplier", { who }, choices).map((o) => o.label);
+    expect(offered("example bus company")).toEqual([
+      "Cash in hand",
+      "Bank, Example Bank",
+      "Cash difference, 12 Oct",
+      "Off an open bill: September",
+      "Off an open bill: October",
+    ]);
+    expect(offered("")).toHaveLength(3);
+  });
 });
 
 describe("what a form refuses or takes besides", () => {
@@ -130,13 +202,15 @@ describe("what a form refuses or takes besides", () => {
 
   it("puts money received against a surplus, never against a shortage", () => {
     const a = { category: "fees", money: "over", bill: { ...bill, beforeVat: 20_00, vat: 0 } };
-    expect(shown("other_income", a)).toEqual([{ "Cash difference, 12 Oct": 20 }, { "Fees taken outside Raiz": 20 }]);
+    expect(shown("other_income", a)).toEqual([{ "Cash difference, 12 Oct": 20 }, { Fees: 20 }]);
     expect(formLines("other_income", { ...a, money: "short" }, choices)).toBeNull();
   });
 
   it("wants a note for income under Others and for what goes to To check", () => {
     expect(needsNote("other_income", { category: "others" }, choices)).toBe(true);
+    expect(needsNote("income_later", { category: "others" }, choices)).toBe(true);
     expect(needsNote("other_income", { category: "fees" }, choices)).toBe(false);
+    expect(needsNote("income_later", { category: "uniforms" }, choices)).toBe(false);
     expect(needsNote("transfer", { to: TO_CHECK }, choices)).toBe(true);
     expect(needsNote("transfer", { to: "bank" }, choices)).toBe(false);
   });
@@ -151,6 +225,12 @@ describe("what a form refuses or takes besides", () => {
     expect(whatOf("pay_bill", { party: "bus", items: ["sep", "oct"] }, choices)).toBe("September, October");
     expect(whatOf("transfer", { note: "Cash taken to the bank" }, choices)).toBe("Cash taken to the bank");
     expect(whatOf("transfer", {}, choices)).toBe("Transfer");
+    expect(whatOf("pay_bill", {}, choices)).toBe("Bill paid"); // never the form's verb
+  });
+
+  it("takes a deposit from somebody on the list by the label that picks them, else from an outsider", () => {
+    const from = (who: string) => personOf("deposit_taken", { who }, choices)?.value;
+    expect([from("Sara Example (staff)"), from("Sara Example")]).toEqual(["sara-login", undefined]);
   });
 
   it("offers a form that pays off open items the words for when there are none", () => {

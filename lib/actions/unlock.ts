@@ -70,6 +70,7 @@ const SECTIONS: Record<
       money_accounts: "accounts.manage",
       directors: "accounts.manage",
       categories: "accounts.use",
+      income_categories: "accounts.use",
       supplier: "accounts.use", // a supplier's or customer's name on their book
     },
   },

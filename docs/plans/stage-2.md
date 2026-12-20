@@ -3,8 +3,9 @@
 The second of the six stages of `docs/audits/data-relations-2026-12.md` §11. It builds the Teachers portal as drawn in
 `docs/wireframes/raiz-teachers-wireframe.html` v1.1 (screens T0 to T13, approved by the owner on 19 December 2026), and
 changes the parts of Admission and HR that the portal stands on. Nine small pull requests, one branch `claude/s2-<name>`
-each, into `main`, one after the other, **after stage 1's sixteen are in**. **It waits for the owner's yes.** Nothing is
-built before it.
+each, into `main`, one after the other, **after stage 1's sixteen are in**. **Approved by the owner on 20 December 2026** ("I approve
+the plan. Dont start build yet"), the changes to the test data it names included. **The build is on hold: nothing is built until
+the owner says start.**
 
 Sources: the fixed list `docs/audits/agreed-2026-12.md` (43 lines, 3 of them in this stage: A10's student absences, B8, B9),
 the audit's §10.4 and §11 (9 DR items in this stage), ADR-048 and ADR-049, `docs/remaining-portals.md` §1.1, §1.2, §1.4,
@@ -18,13 +19,14 @@ timetable. Every teacher sees their own leave, remarks and circulars on My page.
 and never counts a weekend or a holiday.
 
 ## Questions for the owner
-**One**, found by the closed check, where two approved drawings disagree:
+**None open.** The closed check found one, where two approved drawings disagree, and the owner answered it on 20 December
+2026:
 
-1. **May the institution admin fill in a teacher's appraisal?** The Teachers drawing (T0) gives the admin everything "as the
-   coordinator", teachers' appraisals included. HR's drawing (H0, H10) and your answer of 14 December (remaining-portals
-   §3.11) say: the coordinator fills a teacher's, HR other staff's, the super admin a coordinator's. **Recommended: no, as
-   HR's drawing says and as it is built today.** The plan is written that way; a yes changes task 2.1, the admin's row of the table of roles, task 2.4's list of
-   appraisals and who fills one in `lib/hr/appraisal.ts`.
+1. **May the institution admin fill in a teacher's appraisal? No** ("No, as HR's drawing"). The Teachers drawing (T0)
+   gives the admin everything "as the coordinator", teachers' appraisals included; HR's drawing (H0, H10) and the answer of
+   14 December (remaining-portals §3.11) say the coordinator fills a teacher's, HR other staff's, the super admin a
+   coordinator's. HR's drawing holds, as it is built today. T0's row is read with that one exception; the drawing itself is
+   corrected the next time the owner approves a change to it, not in this stage.
 
 Everything else is settled by the drawing, the list and the owner's answers Q1 to Q22. Nineteen
 small gaps, where the drawing shows a thing but not how it behaves, are decided under "Small gaps in the drawing" below;
@@ -266,7 +268,7 @@ Teacher role there is freed; stops if a teacher has two classes in a year. **Exi
 No migration. **Test data:** none. **Existing screens:** the menu of every login (a Teachers group; My page under Me).
 
 - [ ] **2.1 Who may do what** (T0; DR-27). Decision 11's `teachers.manage`, and the table of this plan as a test that later
-  PRs add their rows to. The institution admin does not fill in appraisals (the question above). Files: `lib/authz/index.ts`. Test: `lib/authz/__tests__/authz.test.ts`, and
+  PRs add their rows to. The institution admin does not fill in appraisals (the owner's answer above). Files: `lib/authz/index.ts`. Test: `lib/authz/__tests__/authz.test.ts`, and
   `tests/int/teachers-rights.test.ts` (new): each role at each institution against each page and action, an id of the other
   institution answered like an unknown one.
 - [ ] **2.2 Add teacher, Take off the list** (DR-27, DR-03; T2). `addTeacher`: any active person on the staff list, also one
@@ -553,7 +555,7 @@ list of screens and the checkboxes above. **No misses.**
   A first reading of the drawing, the lines and the items gave 18 points. Then, on the corrected plan, one reader went
   line by line and another read the HR, Parents, Admission, Transportation and Year end drawings and the requirements
   against it: **3 of 3 lines and 9 of 9 items say this; 11 of 14 screens did**, and T0, T11 and T12 were short, with 17
-  smaller points. All are corrected above, T0 as the one question for the owner. A third reader then read the corrected parts: 18 of the 20
+  smaller points. All are corrected above, T0 as a question the owner has since answered. A third reader then read the corrected parts: 18 of the 20
   corrected, two partly, and four places where a correction did not fit its surroundings. Those six are corrected too, and
   the count run again; these last six have not been read by another reader.
   What each reading changed is in `docs/journal.md`.

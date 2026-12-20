@@ -24,7 +24,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: `claude/stage-2-plan`, cut from `claude/s1-last-guards` (`93ba4ca`), where tasks 16.1 to 16.4 are ticked.
 - **Plan**: nine pull requests `claude/s2-<name>` in a fixed order, 41 tasks, seven migrations. Lines A10 (student absences), B8
   and B9; items DR-03, DR-04, DR-17, DR-27, DR-39, DR-40, DR-44, DR-56 and DR-71 (a class teacher's "since"); the drawing's
-  screens T0 to T13. One question for the owner (may the institution admin fill in a teacher's appraisal); nineteen small gaps of the drawing and fifteen technical points are decided
+  screens T0 to T13. One question for the owner (may the institution admin fill in a teacher's appraisal), answered on 20 Dec: "No, as HR's
+  drawing"; nineteen small gaps of the drawing and fifteen technical points are decided
   in the plan. Nothing in production is cleared: PR 1 fills in "since" and frees a class whose teacher lacks the role, PR 5
   renames one column.
 - **Checked against the code**: `lib/workflows/hr/leave.ts` (leave is asked and counted at the employer only),
@@ -52,6 +53,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (no test of "since" for next year's class; the two older sentences on the coordinator's rights not named for correction)
   and four places where a correction did not fit (two functions against three, what a yes to the question changes, a class
   outside its year, a file test in the wrong task). All six corrected; these last have had no further reader.
+- **Approved**: by the owner on 20 Dec 2026, after the audit and the answer above: "I approve the plan. Dont start build yet".
+  The build is on hold until the owner says start.
 - **Not done**: `docs/status.md` is left to the owner's session, which holds the lease and writes its first line. No PR is
   opened: stage 1's go first, and the plan waits for the owner's yes.
 

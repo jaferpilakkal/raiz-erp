@@ -34,8 +34,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   table `lib/portals`; the menu page at `/portals` in its own route group; one rule for where a login lands; a page's portal
   worked out from its address; the dashboards at `/dashboard/admission`, `/dashboard/academics`, `/dashboard/fees`. Seven small
   gaps of the drawing decided, for the owner to overrule (status Next 000).
-- **PR**: [#301](https://github.com/jaferpilakkal/raiz-erp/pull/301), docs only, first commit `ee3b9e3`. `main` merged in twice
-  (stage 1's PRs 12 and 13 went live meanwhile); status and journal keep the records of both sides.
+- **PR**: [#301](https://github.com/jaferpilakkal/raiz-erp/pull/301), docs only, first commit `ee3b9e3`. `main` merged in three
+  times (stage 1's PRs 12 and 13 went live meanwhile, then PR 299 was merged); status and journal keep the records of both sides.
 - **Review**: Codex on `ee3b9e3`, one finding (P2): between the two PRs three portals shared `/dashboard`, and a tile opens
   a sidebar that has shown no portal yet, so an officer pressing Fee collection would have got Admission's menu. Settled in the
   plan: the three dashboard addresses are made in PR 1 (task 1.7), each showing the shared Dashboard until PR 2; the first link

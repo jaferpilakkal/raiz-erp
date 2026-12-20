@@ -36,6 +36,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   and closes straight at the database now write them whole and in order.
 - **Also**: the comparison of stage 1's 28 lines (`docs/audits/agreed-2026-12.md`). The picture script missed three screens since before 14 Dec, by buttons
   that have other names now: the cancelled receipt and the carry are photographed again; Submissions has no ticks any more, so its picture goes.
+- **PR**: [#304](https://github.com/jaferpilakkal/raiz-erp/pull/304). **Review**: Codex, round 1 on `93d84a5`: clean.
+- **Merged** as `afe1d1d`; `check`, `e2e` green on `93d84a5`. **After merge**: `db-push` of `20261220103020_s1_last_guards` (dry
+  50684746729, applied 50684837401, up to date 50684923018), smoke test green after it. Live check at 1280: nothing on the screens
+  changes; the dashboard and the HR dashboard open.
+- **Seen on the way**: on the branch's run 50679569565 the 1,000-form speed check failed (submissions 1,489 ms), and on the PR's run
+  50683415169 it passed at 968 ms; 14 to 27 ms on the other runs of the day. The list's code and the schema are the same as on the fast
+  run 50656407134 of this branch, so the slowness is the runner's database, not the code. Left as it is; a follow-up steadies it.
 
 ### Stage 1, PR 15: the books' year, and money around their start, branch `claude/s1-books-start` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 15 (tasks 15.1 to 15.8; line A11; DR-13, 14, 15, 34, 65, 66, 75, 81; gap 11).

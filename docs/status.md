@@ -1,4 +1,4 @@
-_Last updated: 20 Dec 2026, 21:20 UAE (the owner's session on the portal menu, branch `claude/portal-menu-wireframe`; the lease is with the stage 1 session `owner-20261220T0843Z`, also the owner's: this branch holds only the drawing and these records): **the portal menu is drawn, for the owner's approval** (`docs/wireframes/raiz-portal-menu-wireframe.html` v0.1, screens N0 to N8): the owner's idea of 20 Dec 2026, a page of tiles after sign-in, one tile for each portal a login may use, and inside a portal only that portal's menu. It covers the four built portals, Teachers and every portal still to come; no table, no permission and no page address changes. **Not approved: nothing is built from it** (Q36, with the four questions of its N8). **The owner's plan, said the same day**: stop once stage 1 is complete and stage 2's plan is approved; after that everything runs in one go by the schedulers until it is live. If the menu is approved it is built at that stop: after stage 1's PR 16 and before stage 2's PR 2, in two PRs. **Suggested to the owner, not yet confirmed**: each stage's detailed plan is written at that stage's start, and the check for open questions is done for all remaining stages at the stop, so the run does not wait for answers. Stage 1 stands as in the entry below (PR 11 is merged since, #297; PR 12 is open, #298)._
+_Last updated: 20 Dec 2026, 21:51 UAE (the owner's session on the portal menu, branch `claude/portal-menu-wireframe`, PR #299; the lease is with the stage 1 session `owner-20261220T0843Z`, also the owner's: this branch holds only the drawing and records): **the owner approved the portal menu as drawn** (Q36; `docs/wireframes/raiz-portal-menu-wireframe.html` v1.0, ADR-052): after sign-in a page of tiles, one for each portal a login may use, and inside a portal only that portal's menu; Teachers inside Academics, no shared dashboard, a yellow number on a tile, the menu page only for a login with more than one portal. No table, no permission and no page address changes. **Nothing of it is built yet, and none of stage 1's PRs changes**: it is built after stage 1's PR 16 and before stage 2's PR 2 (Next 000). **The owner's plan, said the same day**: stop once stage 1 is complete and stage 2's plan is approved; after that everything runs in one go by the schedulers until it is live. **Suggested to the owner, not yet confirmed**: each stage's detailed plan is written at that stage's start, and the check for open questions is done for all remaining stages at the stop, so the run does not wait for answers. Stage 1 stands as in the entry below (PR 11 is merged since, #297; PR 12 is open, #298)._
 
 _Earlier: 20 Dec 2026, 19:13 UAE (the owner's session, lease `owner-20261220T0843Z`): **stage 1's PR 10 is live** (HR v1.2: find, move, come back): [PR 296](https://github.com/jaferpilakkal/raiz-erp/pull/296) merged as `8296ba1` after Codex's fourth round without findings (the owner allowed the fourth; the first three found four points, all fixed), migration `20261219225450_s1_moves` applied (runs 50641730461, 50641837335, 50641938322), smoke test green. Live check: the HR dashboard, Staff, Add a staff member and Salaries open without an error; the site has no staff, so moves and returns were seen only in the tests and their pictures. **PR 11** (`claude/s1-logins`) goes up now. Built and tested behind it, all pushed: PR 12 `claude/s1-add-menu`, 13 `claude/s1-vat-figures`, 14 `claude/s1-vat-settlement`, 15 `claude/s1-books-start`, 16 `claude/s1-last-guards`. **Next:** PR 11's checks and Codex, merge, at once `db-push` (`20261219234124_s1_logins`) and the live check; then 12 to 16 the same way. After 16 the example set is entered on the live site and the owner is told that it may be used again. Stage 2's plan (Teachers) is written on `claude/stage-2-plan` and waits for the owner's yes._
 
@@ -1182,6 +1182,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   **not** remove: no divisions are decided yet (the owner, 30 Nov 2026); the client renames or sets it up then. Not tested: the photo upload.
 
 ## Next
+000. **The portal menu** (ADR-052, the owner's yes of 20 Dec 2026, Q36): built **after stage 1's PR 16 and before stage 2's
+   PR 2**, in two PRs: the frame with the menu page, then today's Dashboard split into Admission's, Academics' and Fee
+   collection's. What is on it: `docs/wireframes/raiz-portal-menu-wireframe.html` v1.0. Its build plan
+   (`docs/plans/portal-menu.md`) is not written yet: a session of its own writes it and builds it. With it, one line of
+   stage 2's plan changes on `claude/stage-2-plan`: PR 2 puts the Teachers group into Academics' menu, as T1 draws it.
+   Nothing of stage 1 waits for it.
 00. **Stage 1 of the audit's work order** (the owner approved the drawings on 19 Dec 2026): the built portals put right
    before real data goes in, and before Teachers starts. What it holds: `docs/audits/data-relations-2026-12.md` §11, Stage 1; what
    was agreed and where it is drawn: `docs/audits/agreed-2026-12.md`. Its plan, `docs/plans/stage-1.md`,
@@ -1244,7 +1250,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-**Q36: open** (asked 20 Dec 2026 ~21:20 UAE, in the app): the portal menu, `docs/wireframes/raiz-portal-menu-wireframe.html` v0.1, the
+**Q36: answered** (the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word: "Approve as drawn"): approved, each of the four
+questions the drawn way (ADR-052; the drawing is v1.0). The question was, asked ~21:20 UAE: the portal menu, `docs/wireframes/raiz-portal-menu-wireframe.html` v0.1, the
 owner's idea of the same day. Approve it? Its four questions (screen N8) are each drawn the recommended way:
 1) The tiles and their names: Admission, Academics, Fee collection, Accounts, HR, Transportation, Settings, My class, My page, with
 Teachers inside Academics (other choice: Teachers as a tile of its own). 2) No shared dashboard: Admission, Academics and Fee
@@ -1252,7 +1259,7 @@ collection each open on their own, made from the parts of today's (other choice:
 3) A yellow number on a tile when something waits inside (other choice: plain tiles). 4) Only a login with more than one portal
 sees the menu page; the others open straight in their portal (other choice: everyone lands on it). Eight small points decided while
 drawing are listed under the questions, for the owner to overrule. It changes an agreed rule (`docs/design-system.md`, "New portal
-checklist", point 3: one sidebar, never a second navigation), so nothing is built before the yes; after it: an ADR, that rule
+checklist", point 3: one sidebar, never a second navigation), so nothing was built before the yes; after it: an ADR, that rule
 rewritten, and two PRs between stage 1's last and stage 2's second.
 
 **Q35: answered** (the owner, 19 Dec 2026 ~22:30 UAE, in the app, word for word: "Yes, review again"): A. The question was: may Codex look at PR 288 (stage 1, PR 2) a fourth time? It has had three rounds, every finding was fair and is

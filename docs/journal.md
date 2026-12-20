@@ -42,7 +42,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   tile for a portal that is not built; no page gets a new address.
 - **Checked**: every screen looked at in the app's browser at 1024 px wide, no console error; the word the lock rule forbids is
   nowhere in it. Not looked at wider or on a real phone.
-- **Waits**: the owner's approval. Nothing is built, no ADR is written and `docs/design-system.md` is unchanged until then.
+- **Approved**: the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word "Approve as drawn" (Q36). The drawing is v1.0;
+  ADR-052; the "New portal checklist", point 3, and the sidebar's paragraph in `docs/design-system.md` say what holds once it
+  is built; a row in CLAUDE.md's documentation map; status Next 000.
+- **PR**: [#299](https://github.com/jaferpilakkal/raiz-erp/pull/299), a draft until the approval; its first commit `bed26a4`, CI green.
+- **Not built**: the frame, the menu page and the dashboards come after stage 1's PR 16, in a session of their own.
 
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).

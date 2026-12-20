@@ -71,6 +71,50 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: typed above, below and equal (`rules.test.ts`), one month, a quarter and four months, an open and a settled month refused
   (`books-add.test.ts`), the reversal (`books-entries.test.ts`), the database's own refusals (`books-schema.test.ts`), the payment and the
   refund with VAT and without (`reports.test.ts`, `books-reports.test.ts`), the screens (`accounts.spec.ts`).
+- **Also**: GitHub's jobs reserve the local Supabase ports (44320 to 44329) before they start it: twice on 20 Dec a run stopped before its
+  tests because Linux had lent one of them to another program (runs 50655193313, 50662544834).
+- **PR**: [#302](https://github.com/jaferpilakkal/raiz-erp/pull/302). **Review**: Codex, round 1 on `54bb252`: only the notice that the
+  owner reads a change under `.github/` (the ports above). The owner read what it does and approved it in chat (20 Dec 2026): "Yes, keep
+  it".
+  Round 2 on `af42a1b`: clean. `main` merged in again (PR 299, the portal menu's drawing). Round 3 on `e895c65`, P2: a VAT payment whose
+  money is an open cash difference showed as 0.00 in Entries, its export and its reversal. Fixed: the amount is everything but the VAT
+  lines. Found beside it: Profit and loss counted the cash difference as VAT in the same case, so VAT paid came to 0 there. Fixed too; a
+  test for each (`books-entries.test.ts`, `books-reports.test.ts`).
+  Round 4 on `2df0c2e`, on the owner's yes ("Yes, review again"): clean.
+- **Merged** as `4ddaf25`; `check`, `e2e` green on `2df0c2e`. **After merge**: `db-push` of `20261220093541_s1_vat_settlement` (dry
+  50674920052, applied 50674998642, up to date 50675084219), smoke test green after it. Live check at 1280: Accounts Setup lists VAT
+  difference among the expense categories; the Accounts dashboard opens ("Accounts has not started here yet", as the live books are not
+  started).
+
+### The portal menu's drawing, branch `claude/portal-menu-wireframe` (20 Dec)
+- **Asked**: the owner, 20 Dec 2026, in the app: after sign-in a menu where each entry is a portal, each login seeing the portals
+  of its roles, My page as one of them, "so that we can avoid the clutter"; a super admin then sees each dashboard in its own
+  portal. Then: "Draw it. but make sure it covers stage 1 and 2 and the rest". Said with it: stop after stage 1 is complete and
+  stage 2's plan is approved, then everything in one go by the schedulers.
+- **Read first**: the built menu (`app/(staff)/layout.tsx`), the permission table (`lib/authz`), today's Dashboard, the menus
+  drawn in Teachers, Transportation, Parents and year end, each drawing's "who does it" screen, the six stages (audit §11),
+  stage 2's plan.
+- **Branch**: from `main` at `488f5cb`. The lease stays with the stage 1 session; this branch holds the drawing and records only.
+- **Drawn**: `docs/wireframes/raiz-portal-menu-wireframe.html` v0.1, nine screens: N0 who sees what, N1 the menu, N2 the menu for
+  each role, N3 inside a portal, N4 every portal's menu with the stage that brings each link, N5 the dashboards, N6 on a phone,
+  N7 what it changes for each stage and when it is built, N8 the decisions. In the approved look, its styles taken from the
+  Teachers drawing. The table of roles, each role's tiles and each portal's menu are made from one list of portals, links and
+  roles, so they cannot disagree.
+- **Who sees what**: read from the permission table as it is; no permission is added or changed. A tile shows when the login may
+  open at least one of its pages.
+- **For the owner** (N8, Q36): the tiles and names (Teachers inside Academics); no shared dashboard; numbers on the tiles; who
+  sees the menu page.
+- **Decided while drawing**, for the owner to overrule (N8): Students listed in Admission and Academics, as the approved drawings
+  have it; the accountant's salary sheet and the coordinator's appraisals listed in their own portal under "From HR", so neither
+  gets an HR tile for one page; Settings a tile for the admins; My page a tile and also under Me; one tile order for everyone; no
+  tile for a portal that is not built; no page gets a new address.
+- **Checked**: every screen looked at in the app's browser at 1024 px wide, no console error; the word the lock rule forbids is
+  nowhere in it. Not looked at wider or on a real phone.
+- **Approved**: the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word "Approve as drawn" (Q36). The drawing is v1.0;
+  ADR-052; the "New portal checklist", point 3, and the sidebar's paragraph in `docs/design-system.md` say what holds once it
+  is built; a row in CLAUDE.md's documentation map; status Next 000.
+- **PR**: [#299](https://github.com/jaferpilakkal/raiz-erp/pull/299), a draft until the approval; its first commit `bed26a4`, CI green.
+- **Not built**: the frame, the menu page and the dashboards come after stage 1's PR 16, in a session of their own.
 
 ### Stage 1, PR 13: income and expenses with VAT, branch `claude/s1-vat-figures` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 13 (tasks 13.1 to 13.3; lines E1 to E4).
@@ -85,6 +129,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: nothing changes; the figures are read differently.
 - **Tests**: 1,050.00 ↔ 1,000.00 + 50.00 and totals that do not divide (`rules.test.ts`), the drawing's figures both ways (`reports.test.ts`,
   `dashboard.test.ts`, `books-reports.test.ts`), the tick and its reversal (`books-entries.test.ts`), the form from the total (`accounts.spec.ts`).
+- **PR**: [#300](https://github.com/jaferpilakkal/raiz-erp/pull/300). **Review**: Codex, one round on `cc06045`: none.
+- **Merged** as `ed137b1` (20 Dec); `check`, `e2e` green on `cc06045`. **After merge**: no migration, smoke test green after it. Live
+  check at 1440: the Accounts dashboard, Entries, Reports and the dashboard open without an error on the new version. The books are not
+  started on the site, so the figures with VAT were seen only in the tests and their pictures.
 
 ### Stage 1, PR 12: the Add menu, branch `claude/s1-add-menu` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 12 (tasks 12.1 to 12.7; lines D1 to D8; DR-18, 33, 64, 80; gaps 9 and 10).
@@ -102,6 +150,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   screens on the drawing's month (`docs/ui-audit/tools/books.ts`).
 - **PR**: [#298](https://github.com/jaferpilakkal/raiz-erp/pull/298). **Review**: Codex, one finding (P2): an opening balance whose person was
   typed before this PR lost the name on the next save of the list. Fixed: the saved name stays to be picked; a test. The live site has none.
+  Second round, one (P2): two people of one name, one job and one first day read the same on the list. Fixed: their email then, else
+  the end of their mobile number; a test.
+- **Merged** as `784f130` (20 Dec), Codex's third round without findings; `check`, `e2e` green on `9dc8736` (an `e2e` run before it never
+  started: a port was taken on GitHub's machine). **After merge**: `db-push` of `20261220091459_s1_add_menu` (dry 50659584719, applied
+  50659662405, up to date 50659759386), smoke test green after it. Live check at 1440: Setup lists income categories apart from expense
+  categories, with what each is for; Add and the Accounts dashboard open without an error and say that Accounts has not started here. The
+  books are not started on the site, so the new menu itself was seen only in the tests and their pictures.
 
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).

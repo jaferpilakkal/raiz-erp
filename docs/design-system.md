@@ -180,6 +180,10 @@ fee figures.
 4. actions on the right: one primary, the rest secondary;
 5. under it, tabs or the scope bar. Filters never share the title's row.
 
+**The portal menu** (ADR-052, approved by the owner on 20 Dec 2026, not built yet): after sign-in a page of tiles, one for each
+portal a login may use, and inside a portal the sidebar below with only that portal's links under "All portals". What is on it,
+for whom: `docs/wireframes/raiz-portal-menu-wireframe.html`. Until it is built, the one sidebar stands as described here.
+
 **The staff sidebar** (deep purple, 14.5 rem; the logo with its green mark at the top; the current page in brand purple with
 a yellow icon; the thin ribbon above the account): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
 Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Accounts dashboard, Add, Entries, Day close, Money on its way, Owed & advances, Money accounts, Bank match & month close, Reports, Setup & categories, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
@@ -270,8 +274,10 @@ the owner approves what will be built.
 2. The wireframe decides what is on a screen (ADR-018); this file decides how it looks.
 
 **The frame**
-3. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`), dense. The portal adds its group and links to
-   the sidebar, one `lucide-react` icon each; never a second navigation, never its own colour or logo. A portal for
+3. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`), dense. **Once the portal menu is built**
+   (ADR-052, `docs/wireframes/raiz-portal-menu-wireframe.html`; after stage 1's PR 16) the portal adds its tile to the menu page
+   and its own menu inside the frame, or its pages join the portal that drawing names (N4); until then it adds its group and
+   links to the one sidebar. One `lucide-react` icon each; never its own colour or logo. A portal for
    parents, teachers on a phone or drivers is comfortable, as the parent form is, under `ParentHeader`.
 4. Every route is one of the five templates (`Page`) with a `PageHeader`: breadcrumb, a noun for a title, `Count` or
    `Badge`, a meta line, one primary button.

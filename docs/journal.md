@@ -80,6 +80,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   overpaid last salary is owed (`hr-last-salary.test.ts`, `books-people.test.ts`); a closed month (`hr-salaries.test.ts`); the
   academic year (`hr-leave.test.ts`, `hr-appraisals.test.ts`); what waits (`needs.test.ts`, `hr-dashboard.test.ts`); My page
   (`hr-my.test.ts`); the screens (`hr.spec.ts`).
+- **PR**: [#296](https://github.com/jaferpilakkal/raiz-erp/pull/296). **Review**: Codex, one finding (P1): while somebody who
+  resigned still worked at one institution, the other's HR could open their details and bank on Add staff. Fixed on the find
+  result, the page and the save: an employment is started only once the last working day is over, as H4 draws it; a test.
+  Second round, two findings: a late joining date in a finalized month could bring back a later month that Accounts has closed (P1),
+  and of two starts with the same file the refused one removed the saved one's (P2). Fixed, each with a test. Third round, one
+  finding (P1), also red in CI: the new folder for a start's files broke `staff_file_path`; they go under the employment's id.
 
 ### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).
@@ -93,6 +99,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: out in October and back in January, with a refund between, leaves three months owed and money held = receipts −
   refunds (`withdrawal.test.ts`); the letter's version and the division given again (`students.test.ts`); who may
   (`student-actions.test.ts`); the form's message (`review.test.ts`); the screen (`students.spec.ts`).
+- **PR**: [#295](https://github.com/jaferpilakkal/raiz-erp/pull/295). **Review**: Codex, one finding (P2): a paid child who came back when no
+  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test. Second round on `ed8b5c0`: none.
+- **Merged** as `16c5998` (20 Dec); `check`, `e2e` green on `ed8b5c0`. **After merge**: `db-push` of `20261219221347_s1_return` (dry 50624270101,
+  applied 50624378460, up to date 50624484264), smoke test green after it, live check at 1440 on a site without children: Students,
+  Allocation and the dashboard open without an error.
 
 ### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).
@@ -105,6 +116,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: each refund request gets its enrolment's year; nothing else changes.
 - **Tests**: `refund-schema.test.ts`, `refund.test.ts` (two approvals at once), `correct.test.ts` and `correct.spec.ts`,
   `withdrawal.test.ts`, `fee-lines.test.ts`, `review.test.ts`.
+- **Checks before the PR**: the whole database suite on `b9df7b2` (CI 50551721869); the whole browser suite, 141 of 141, with the
+  pictures (captures 50546394487): screen 5's correction, F2's activity, screen 12's balance and the request's line, as drawn.
+- **PR**: [#294](https://github.com/jaferpilakkal/raiz-erp/pull/294); `check`, `e2e` green on `4394bd1`. **Review**: Codex, no findings (after its usage limit).
+- **Merged** as `299dd97` (20 Dec). **After merge**: `db-push` of `20261219214423_s1_refund_request` (dry 50619193196, applied 50619301444,
+  up to date 50619429473), smoke test green after it, live check at 1440 on a site without children: the four lists open without an error.
 
 ### Stage 1, PR 7: receipt and credit-note numbers, branch `claude/s1-numbers` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 7 (tasks 7.1 to 7.4; line A6; DR-23, 24, 46, 51).
@@ -117,6 +133,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: 28 March 2027 gives `RLC-T3-2026-0001` for a child of 2027–2028, and that child's debt paid in May 2028
   `RLC-T1-2028-0001` (`collect.test.ts`); the next year starts at 1 (`numbers.test.ts`); both sheets with receipt 1001
   (`import-payments.test.ts`); a credit-note number on two documents refused, either way round (`refund-schema.test.ts`).
+- **Checks before the PR**: the whole database suite on `ec7f583`; the whole browser suite, 141 of 141, with the pictures (captures 50544908532): screen 10's
+  Receipts box as drawn at 1440 and 375.
+- **PR**: [#293](https://github.com/jaferpilakkal/raiz-erp/pull/293); `check`, `e2e` green on `e88aff2`. **Review**: Codex, no findings.
+- **Merged** as `937cd4c` (20 Dec). **After merge**: `db-push` of `20261219211127_s1_numbers` (dry 50606532104, applied 50606645833, up to date
+  50606722395), smoke test green after it, live check at 1440: both institutions' Receipts boxes and the payments log.
 
 ### Stage 1, PR 6: documents and admission numbers of one institution, branch `claude/s1-documents` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 6 (tasks 6.1, 6.2; lines A5, A7; DR-32, DR-81).
@@ -129,6 +150,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: a new letterhead and a changed name leave the other institution's letter and a finished year's at their version
   (`documents.test.ts`); the same format refused with the other's name, each counting its own series (`masters.test.ts`).
 - **Checks before the PR**: 846 of 846 database tests on `4ac571c` (50541726150).
+- **PR**: [#292](https://github.com/jaferpilakkal/raiz-erp/pull/292); `check`, `e2e` green on `14acea9`.
+- **Review**: Codex, round 1 on `65cc860`: two saves of one format at once are not serialized by `FOR NO KEY UPDATE`. Judged wrong (PostgreSQL 17,
+  table 13.3: the lock conflicts with itself); a second race test added. Round 2 on `95d84d5`: the go-live checklist B8 still gave both institutions
+  one format; fixed. Round 3 on `14acea9`: no findings. The owner decided the first comment: "Merge it".
+- **Merged** as `d2aa3a2` (20 Dec). **After merge**: `db-push` of `20261219204812_s1_admission_format` (dry 50603473015, applied 50603573727, up to date
+  50603664510), smoke test green after it, live check at 1440: screen 10 shows `RZG-2027-001` and `RZ-2027-001`.
 
 ### Stage 1, PR 5: the person and the employment apart, branch `claude/s1-staff` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 5 (tasks 5.1 to 5.6; lines B1, B2; DR-01, 02, 21, 58, 76, 82).

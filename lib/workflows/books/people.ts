@@ -1,8 +1,9 @@
 // What HR posts in the books (remaining-portals §2.6), called inside HR's own transactions as Fee collection calls
-// `fees`: an advance paid out, a month's salaries finalized, the same paid. HR's workflow has authorized the actor.
+// `fees`: an advance paid out, a month's salaries finalized, the same paid. HR's workflow has authorized the actor; the
+// books' start calls them for what HR did since their first day (`lib/workflows/hr/books.ts`).
 import { and, eq } from "drizzle-orm";
 import { monthEnd } from "@/lib/books/dates";
-import { entry, move, salary, type Open, type Place } from "@/lib/books/rules";
+import { move, opposite, salary, type Line, type Open, type Place } from "@/lib/books/rules";
 import type { Tx } from "@/lib/db/client";
 import { bookAccount, bookItem, bookLine } from "@/lib/db/schema";
 import { openBooks, postEntry } from "./post";
@@ -23,7 +24,7 @@ async function itemOf(tx: Tx, entryId: string, key: string): Promise<string | nu
 /** An advance HR added, paid out by the accountant: the person owes it, and it is no expense. Returns what they owe. */
 export async function payOutAdvance(
   tx: Tx,
-  { institutionId, createdBy, partyId, fils, from, date }: By & { partyId: string; fils: number; from: string; date: string }, // prettier-ignore
+  { institutionId, createdBy, partyId, fils, from, date }: By & { partyId: string; fils: number; from: Place; date: string }, // prettier-ignore
 ): Promise<string | null> {
   const b = await openBooks(tx, institutionId);
   if (!b || date < b.goLive) return null;
@@ -31,26 +32,25 @@ export async function payOutAdvance(
   const entryId = await postEntry(
     tx,
     { institutionId, kind: "advance", entryDate: date, what, partyId, createdBy },
-    move({ account: from }, { opens: { key: "people_owe", what, partyId } }, fils),
+    move(from, { opens: { key: "people_owe", what, partyId } }, fils),
   );
   return itemOf(tx, entryId, "people_owe");
 }
 
 /**
- * A month's salaries finalized, or one person's last salary: an expense of the month worked, dated today or on that
- * month's last day once it is over. `gross` is before advances come off, `recovered` what comes off each of them.
- * Returns the Salaries to pay it leaves; null when advances took all of it, and for a month before the books started,
- * which the opening balances hold.
+ * A month's salaries finalized, or one person's last salary: an expense of the month worked, dated `today` or on that
+ * month's last day once it is over, but never before the books' first day (DR-75). `gross` is before advances come off,
+ * `recovered` what comes off each of them. Returns the Salaries to pay it leaves; null when advances took all of it, and
+ * when it was finalized before the books started, which the opening balances hold.
  */
 export async function postSalaryMonth(
   tx: Tx,
   { institutionId, createdBy, month, what, gross, recovered }: By & { month: string; what: string; gross: number; recovered: Open[] }, // prettier-ignore
   today: string,
 ): Promise<string | null> {
-  const last = monthEnd(month);
-  const entryDate = today < last ? today : last;
   const b = await openBooks(tx, institutionId);
-  if (!b || entryDate < b.goLive) return null;
+  if (!b || today < b.goLive) return null;
+  const entryDate = [[today, monthEnd(month)].sort()[0], b.goLive].sort()[1];
   const entryId = await postEntry(
     tx,
     { institutionId, kind: "salary", entryDate, what, createdBy },
@@ -77,15 +77,16 @@ export async function postOverpaid(
   );
 }
 
-/** The same marked Paid: what was owed goes down with each account HR picks. No expense, it was counted at Finalize. */
+/**
+ * The same marked Paid: `from` is where the money left, `owed` what was owed and goes down, as much in all. No expense,
+ * it was counted at Finalize.
+ */
 export async function paySalaries(
   tx: Tx,
-  { institutionId, createdBy, item, what, date, from }: By & { item: string; what: string; date: string; from: { account: string; fils: number }[] }, // prettier-ignore
+  { institutionId, createdBy, owed, what, date, from }: By & { owed: Line[]; what: string; date: string; from: Line[] },
 ): Promise<void> {
-  const total = from.reduce((sum, f) => sum + f.fils, 0);
-  await postEntry(
-    tx,
-    { institutionId, kind: "salary_paid", entryDate: date, what, createdBy },
-    entry([{ item }, total], ...from.map((f): [Place, number] => [{ account: f.account }, -f.fils])),
-  );
+  await postEntry(tx, { institutionId, kind: "salary_paid", entryDate: date, what, createdBy }, [
+    ...owed,
+    ...opposite(from),
+  ]);
 }

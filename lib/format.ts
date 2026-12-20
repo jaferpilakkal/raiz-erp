@@ -43,8 +43,8 @@ export function filsInWords(fils: number): string {
   return `${head}${f ? ` and ${words(f).toLowerCase()} fils` : ""} only`;
 }
 
-/** "2027-12-01" → "1 Dec 2027". A calendar date has no time zone, so it is read as UTC midnight. */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const MONTH_NAMES = "January February March April May June July August September October November December".split(" "); // prettier-ignore
+const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
 /** "2027-09-07" → "7 Sep 2027". A fixed table: the runtime's en-GB says "Sept" on one Node and "Sep" on another. */
 export const formatDate = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -53,6 +53,9 @@ export const formatDate = (iso: string) => {
 
 /** "2027-10" → "Oct 2027". */
 export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+
+/** 4 → "1 April": the day a financial year starts on. */
+export const formatYearStart = (month: number) => `1 ${MONTH_NAMES[month - 1]}`;
 
 /** A moment, shown in the display time zone (Asia/Dubai): "14 Nov 2026, 13:05". */
 export const formatDateTime = (d: Date) =>

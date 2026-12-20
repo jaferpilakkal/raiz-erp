@@ -1,14 +1,13 @@
 // The reports (A9): the books' lines summed by account and month, and the maths of lib/books/reports on them.
 import { and, between, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { balanceSheet, profitAndLoss, trialBalance, vatSummary, type Report, type Sum, type Tick } from "@/lib/books/reports"; // prettier-ignore
+import { balanceSheet, profitAndLoss, trialBalance, vatSummary, type Report, type ReportOf, type Sum, type Tick } from "@/lib/books/reports"; // prettier-ignore
 import type { Db, Tx } from "@/lib/db/client";
 import { bookAccount, dayClose, dayCloseBox, institution, userProfile } from "@/lib/db/schema";
 import type { ReportQuery } from "@/lib/validators/books";
 import { vatTick } from "./entries";
 import { SETTLES, vatStates } from "./vat";
 
-type Of = { id: string; name: string; goLive?: string };
-const idsOf = (of: Of[]) =>
+const idsOf = (of: ReportOf[]) =>
   sql.join(
     of.map((i) => sql`${i.id}::uuid`),
     sql`, `,
@@ -17,7 +16,7 @@ const idsOf = (of: Of[]) =>
 /** What each account's lines come to, month by month, up to a day and from another one when it is given. */
 export async function sumsOf(
   q: Db | Tx,
-  of: Of[],
+  of: ReportOf[],
   { from, to, only = sql`true` }: { from?: string; to: string; only?: SQL },
 ): Promise<Sum[]> {
   const rows = await q.execute<Omit<Sum, "fils"> & { fils: string }>(sql`
@@ -38,7 +37,7 @@ export async function sumsOf(
  */
 export async function resultSums(
   q: Db | Tx,
-  of: Of[],
+  of: ReportOf[],
   { from, to, tick }: { from: string; to: string; tick?: Tick },
 ): Promise<Sum[]> {
   const rows = await q.execute<Omit<Sum, "fils" | "vat"> & { fils: string; vat: string }>(sql`
@@ -84,7 +83,7 @@ const VAT = sql`a.key in ('vat_owed', 'vat_reclaim') and not ${SETTLES} and not 
 export async function reportOf(
   q: Db | Tx,
   report: Exclude<ReportQuery["report"], "day-close-history">,
-  of: Of[],
+  of: ReportOf[],
   { from, to, on, withoutVat, tick }: ReportQuery,
 ): Promise<Report> {
   if (report === "profit-and-loss")
@@ -95,7 +94,7 @@ export async function reportOf(
     return vatSummary(sums, from, to, states, of);
   }
   const sums = await sumsOf(q, of, { to: on });
-  return report === "trial-balance" ? trialBalance(sums, on, of.length > 1) : balanceSheet(sums, on, of);
+  return (report === "trial-balance" ? trialBalance : balanceSheet)(sums, on, of);
 }
 
 export type ClosedDay = {
@@ -107,7 +106,7 @@ export type ClosedDay = {
   differences: { box: string; fils: number; reason: string | null }[];
 };
 /** Every day closed, the newest first, with what each box was short or over. */
-export async function closedDays(q: Db | Tx, of: Of[], { from, to }: ReportQuery): Promise<ClosedDay[]> {
+export async function closedDays(q: Db | Tx, of: ReportOf[], { from, to }: ReportQuery): Promise<ClosedDay[]> {
   const ids = of.map((i) => i.id);
   const days = await q
     .select({ id: dayClose.id, institution: institution.name, day: dayClose.day, closedBy: userProfile.fullName })

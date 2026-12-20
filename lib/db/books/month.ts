@@ -143,7 +143,7 @@ export async function monthToClose(q: Db | Tx, institutionId: string, goLive: st
     banksOf(q, institutionId),
     salariesIn(q, institutionId, month, today),
   ]);
-  const over = to <= today;
+  const over = to < today; // its last day is still being counted until it ends (DR-34)
   const unmatched = banks.filter((b) => b.next && b.next <= month);
   return {
     month,

@@ -672,7 +672,8 @@ who joins mid-term the first month any line is ticked), capped at the term's tot
 Full double-entry books per institution, in integer fils. In a line, plus is where the money or value went and minus
 where it came from. Every table is audited and has RLS on with no policy.
 
-- **books**: one row per institution from its go-live date on. No row: nothing posts.
+- **books**: one row per institution from its go-live date on. No row: nothing posts. `year_month`: the month the institution's
+  financial year starts in, on the 1st; 4 unless Setup says another, and the only thing in the row that can change.
 - **book_account**: the accounts list. `type`, in the reports' order: `cash`, `bank`, `petty_cash`, `waiting`,
   `to_check`, `owed_to`, `owed_by`, `own`, `income`, `expense`. Raiz's own accounts are made with the institution (trigger) and found
   by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
@@ -705,8 +706,19 @@ any change to an entry, a line, a close, a finished match or a settled flag; a s
 freed by anything but the reversal of that entry (`vat_month_fixed`). An entry and a close take locks on the same `books`
 row, so neither can miss the other.
 
+**Around the go-live date.** What happened before it is in the opening balances, what happened on it or later is an entry, whenever
+the books are started: the start brings in the payments, cancels, refunds, advances, finalized months and salaries paid since that
+day. The opening list takes the advances HR had paid out by then, with what is left of each, and `salary_advance.item_id` names
+that debt, so it is one debt however it is paid back; until the day comes the list follows what HR pays out and takes back. A
+month finalized before the start and paid after it comes off the Salaries to pay of the list that name that month, then those that
+name none, and what the list lacks comes off Opening balances. A month from before the start, finalized after it, counts on the
+first day. A receipt from before the start, cancelled after it, gives its money and VAT back on the day of the cancel. Payments
+imported from the sheet never post: the import refuses a row dated on or after the go-live, and the books never start on or
+before such a row.
+
 **Who writes what**: `lib/workflows/books` writes these tables and nothing else. Fee collection calls its `fees` functions,
-and HR its `people` functions, inside their own transactions. Balances and reports are worked out on
+and HR its `people` functions (through `lib/workflows/hr/books.ts`), inside their own transactions. HR's money, the books' start and their
+opening list are saved one at a time (a lock on `salary_run`). Balances and reports are worked out on
 every read (`lib/books`, no I/O); none is stored.
 
 ## 14. The HR portal (M18; ADR-046, ADR-047; plan `docs/plans/M18.md`)
@@ -732,7 +744,8 @@ and has RLS on with no policy.
   out by the accountant, taken back by the salaries).
 - **salary_run** (a month of an institution, or one person's last salary), **salary_line** (one person in it, with the
   `snapshot` the slip prints), **salary_part** (the days and leaves a line settled: what a later change is measured
-  against), **salary_advance_part**, **salary_paid**. All insert-only.
+  against), **salary_advance_part**, **salary_paid**. All insert-only, but for `item_id`: a run learns its Salaries to pay once, when
+  the books start after it.
 - **appraisal**: to fill in, to finish, finished; a finished one never changes and keeps what its PDF prints.
   **staff_warning**: removed, never deleted.
 - **hr_start**: one row once today's logins are joined to their records. From then on the database refuses a role for a

@@ -33,7 +33,7 @@ const { GET } = await import("@/app/api/books/[list]/export/route");
 let school: TestBooks;
 let other: TestBooks;
 let of: { id: string; name: string }[];
-const days = (q: Record<string, string> = {}) => parseReportQuery(q, DAY, GO_LIVE);
+const days = (q: Record<string, string> = {}) => parseReportQuery(q, DAY, [{ goLive: GO_LIVE, yearMonth: 4 }]);
 const aed = (fils: (number | null)[]) => fils.map((f) => f && f / 100);
 const rows = async (report: Exclude<ReportName, "day-close-history">, about = of.slice(0, 1), q = days()) =>
   new Map((await reportOf(db(), report, about, q)).rows.map((r) => [r.label, aed(r.fils)]));
@@ -61,7 +61,7 @@ afterAll(async () => {
 });
 
 describe("the dashboard on 14 October 2027 (A1)", () => {
-  const started = () => of.map((i) => ({ ...i, goLive: GO_LIVE }));
+  const started = () => of.map((i) => ({ ...i, goLive: GO_LIVE, yearMonth: 4 }));
   const result = (r: { income: number; expenses: number; left: number }) => aed([r.income, r.expenses, r.left]);
   const kinds = (list: { label: string; fils: number }[]) => Object.fromEntries(list.map((o) => [o.label, o.fils / 100])); // prettier-ignore
 
@@ -84,6 +84,16 @@ describe("the dashboard on 14 October 2027 (A1)", () => {
     expect(plain.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS.months);
     expect(Object.fromEntries(Object.entries(kinds(d.owedTo)).map(own))).toEqual(OWED_TO);
     expect(kinds(d.owedBy)).toEqual(OWED_BY);
+  });
+
+  it("counts each institution's year from its own first month (A11)", async () => {
+    const [ours, theirs] = started();
+    const year = async (...at: number[]) =>
+      (await accountsDashboard(db(), [ours!, theirs!].slice(0, at.length).map((i, n) => ({ ...i, yearMonth: at[n]! })), DAY)).year; // prettier-ignore
+    const [own, other] = [await year(4), (await year(4, 4)).income - (await year(4)).income];
+    const october = await year(10); // only what counted since 1 October
+    expect([own.income, october.income].map((f) => f / 100)).toEqual([RESULTS_WITH_VAT.year[0], RESULTS_WITH_VAT.month[0]]); // prettier-ignore
+    expect((await year(10, 4)).income).toBe(october.income + other);
   });
 
   it("shows the super admin both, each line with its institution, without what they owe each other", async () => {
@@ -221,7 +231,7 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
   };
   const settled = async () => (await reportOf(db(), "vat-summary", of.slice(0, 1), days())).rows.at(-1)!;
   const year = async (without?: { income: boolean; expenses: boolean; left: boolean }) => {
-    const d = await accountsDashboard(db(), [{ ...of[0]!, goLive: GO_LIVE }], DAY, without);
+    const d = await accountsDashboard(db(), [{ ...of[0]!, goLive: GO_LIVE, yearMonth: 4 }], DAY, without);
     return { vat: d.vat, year: aed([d.year.income, d.year.expenses, d.year.left]) };
   };
   const PLAIN = { income: true, expenses: true, left: true };

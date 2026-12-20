@@ -43,6 +43,8 @@ const chosen = z
 export const openingInput = z.object({
   institutionId: id,
   goLive: z.iso.date("Choose the day Accounts starts on"),
+  /** The month the financial year starts in, on the 1st. */
+  yearMonth: z.coerce.number().int().min(1).max(12).default(4),
   /** The opening entry the form was filled from; empty before the first save. */
   replaces: z
     .union([z.literal(""), id])
@@ -352,16 +354,21 @@ export const parseMatchQuery = (sp: Record<string, string | string[] | undefined
 });
 
 /**
- * The query string of a report (A9): this year so far unless other days are asked for, never before the books started
- * or after today.
+ * The query string of a report (A9) about the books of `of`: this year so far unless other days are asked for, never
+ * before the first of them started or after today. Where their years differ, it begins with the earlier one.
  */
-export function parseReportQuery(sp: Record<string, string | string[] | undefined>, today: string, goLive: string) {
+export function parseReportQuery(
+  sp: Record<string, string | string[] | undefined>,
+  today: string,
+  of: { goLive: string; yearMonth: number }[],
+) {
+  const goLive = of.map((i) => i.goLive).sort()[0];
   const day = (k: string, other: string) => {
     const d = picked(z.iso.date()).parse(sp[k]) ?? other;
     return d > today ? today : d < goLive ? goLive : d;
   };
   const to = day("to", today);
-  const from = day("from", yearStart(to));
+  const from = day("from", of.map((i) => yearStart(to, i.yearMonth)).sort()[0]);
   const report = picked(z.enum(Object.keys(REPORTS) as [ReportName, ...ReportName[]])).parse(sp.report);
   return {
     report: report ?? "profit-and-loss",

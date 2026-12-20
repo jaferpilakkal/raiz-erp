@@ -30,7 +30,7 @@ import { db } from "@/lib/db/client";
 import { pickable } from "@/lib/db/books/people";
 import { booksScope } from "@/lib/db/books/scope";
 import { booksSetup, type BooksSetup } from "@/lib/db/books/setup";
-import { formatFils } from "@/lib/format";
+import { formatFils, formatYearStart } from "@/lib/format";
 
 type Opening = BooksSetup["opening"][number];
 const isKind = (key: string | null): key is OpeningKind => !!key && Object.hasOwn(OPENING_KINDS, key);
@@ -88,7 +88,7 @@ export default async function BooksSetupPage({
     return line ? formatFils(Math.abs(line.fils)) : "";
   };
   const saved = s.opening.flatMap((r): OpeningRow[] =>
-    isKind(r.key)
+    isKind(r.key) && !r.advance
       ? [
           {
             kind: r.key,
@@ -131,6 +131,8 @@ export default async function BooksSetupPage({
               <div className="flex flex-col gap-4">
                 <p className="text-sm">
                   Accounts starts on <DateText value={s.goLive} />
+                  <br />
+                  Financial year starts {formatYearStart(s.yearMonth)}
                 </p>
                 <Table
                   label="Opening balances"
@@ -164,6 +166,8 @@ export default async function BooksSetupPage({
           fields={
             <OpeningFields
               goLive={s.goLive}
+              yearMonth={s.yearMonth}
+              advances={s.advances}
               openingId={s.openingId}
               accounts={[...s.money.filter((a) => a.isActive || balanceOf(a.id)), ...s.vat].map((a) => ({
                 id: a.id,

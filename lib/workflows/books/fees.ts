@@ -1,10 +1,12 @@
 // What Fee collection's money posts by itself (plan M17, decisions 4 and 5), inside Fee collection's own transactions.
-// Nothing happens for an institution whose books have not started, or for money received before they did.
+// Nothing happens for an institution whose books have not started, or for money received before they did; its later
+// cancel counts, since the credit note and the money paid back are of now (DR-66).
 import { and, eq, isNull, sql, sum } from "drizzle-orm";
 import { countsOn } from "@/lib/books/dates";
 import {
   againstDifference,
   income,
+  opposite,
   refund as refundLines,
   type AccountKey,
   type Line,
@@ -24,16 +26,18 @@ async function placeOf(tx: Tx, institutionId: string, mode: Mode, item: Omit<New
   if (mode === "pos") return { opens: { key: "card_waiting", ...item } };
   if (mode === "cheque") return { opens: { key: "cheque_waiting", ...item } };
   if (mode === "nomod") return { opens: { key: "nomod_waiting", ...item } };
-  if (mode === "account_transfer") {
-    const banks = await tx
-      .select({ id: bookAccount.id })
-      .from(bookAccount)
-      .where(
-        and(eq(bookAccount.institutionId, institutionId), eq(bookAccount.type, "bank"), eq(bookAccount.isActive, true)),
-      );
-    if (banks.length === 1) return { account: banks[0].id };
-  }
-  return { opens: { key: "to_check", ...item } };
+  return mode === "account_transfer" ? bankPlace(tx, institutionId, item) : { opens: { key: "to_check", ...item } };
+}
+
+/** Money that went through the bank with nobody asked which: the only one there is, else To check. */
+export async function bankPlace(tx: Tx, institutionId: string, item: Omit<NewItem, "key">): Promise<Place> {
+  const banks = await tx
+    .select({ id: bookAccount.id })
+    .from(bookAccount)
+    .where(
+      and(eq(bookAccount.institutionId, institutionId), eq(bookAccount.type, "bank"), eq(bookAccount.isActive, true)),
+    );
+  return banks.length === 1 ? { account: banks[0].id } : { opens: { key: "to_check", ...item } };
 }
 
 /**
@@ -119,7 +123,8 @@ export async function postRefund(tx: Tx, refundId: string, today: string): Promi
 /**
  * A cancelled receipt: the opposite of all its payment posted, the account chosen later included, on the day of the
  * cancel (`day`). Money already settled is no longer in its waiting item, so a minus item opens there, which the next
- * payout takes in.
+ * payout takes in. One received before the books started posted nothing, so its own figures are given back; one carried
+ * over from the sheet never posts: its cancel corrects a copying mistake.
  */
 export async function postCancel(tx: Tx, paymentId: string, day: string): Promise<void> {
   const [p] = await tx.select().from(payment).where(eq(payment.id, paymentId));
@@ -129,7 +134,7 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
     .select({ id: bookEntry.id })
     .from(bookEntry)
     .where(and(eq(bookEntry.paymentId, paymentId), eq(bookEntry.kind, "fee")));
-  if (!fee) return; // received before the books started, or carried over from the sheet
+  if (!fee && (p.imported || day < b.goLive)) return;
   // a payout being settled now is waited for, then read
   await tx
     .select({ id: bookItem.id })
@@ -153,12 +158,26 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
     where e.payment_id = ${paymentId}
     group by l.account_id, a.key, a.sort, l.item_id, i.side having sum(l.amount_fils) <> 0
     order by a.sort`);
-  const lines = posted.map((l): Line => {
+  const before = async () =>
+    opposite(
+      income(
+        p.beforeVatFils!,
+        p.vatFils!,
+        { key: "fees" },
+        await placeOf(tx, p.institutionId, p.mode, {
+          what: p.receiptNo,
+          reference: p.reference ?? undefined,
+          paymentId,
+        }),
+      ),
+    );
+  const undo = (l: (typeof posted)[number]): Line => {
     const fils = -Number(l.fils);
     if (l.item && (Number(l.held) + fils) * l.side! >= 0) return { at: { item: l.item }, fils };
     if (l.item) return { at: { opens: { key: l.key!, what: p.receiptNo, paymentId } }, fils };
     return { at: l.key ? { key: l.key } : { account: l.account }, fils };
-  });
+  };
+  const lines = fee ? posted.map(undo) : await before();
   const cash = posted.find((l) => l.key === "cash"); // in the books from its day on, the day its account was chosen
   const { date, late } = countsOn(day, day, b.closedTo);
   await postEntry(
@@ -174,6 +193,7 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
     },
     cash ? await counted(tx, p.institutionId, cash.day, b.closedTo, lines) : lines,
   );
+  if (!fee) return;
   // a flag on the receipt is settled with it (§2.8)
   await tx
     .update(receiptFlag)

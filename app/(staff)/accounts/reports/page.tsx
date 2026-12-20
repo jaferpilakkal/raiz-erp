@@ -57,7 +57,7 @@ export default async function ReportsPage({
       </Page>
     );
 
-  const asked = parseReportQuery(q, today(), firstDay(of));
+  const asked = parseReportQuery(q, today(), of);
   const { report, from, to, on, withoutVat, tick } = asked;
   // the profit and loss's two, kept while another report is open
   const vat = { ...(withoutVat && { vat: WITHOUT }), ...(tick && { tick }) };

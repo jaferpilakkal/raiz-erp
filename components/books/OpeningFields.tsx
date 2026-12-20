@@ -12,7 +12,8 @@ import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
 import type { Option } from "@/lib/books/forms";
 import { filsFrom } from "@/lib/books/money";
-import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
+import { advancesOn, OPENING_KINDS, type OpeningKind, type PaidAdvance } from "@/lib/books/opening";
+import { formatYearStart } from "@/lib/format";
 
 /** An account with one balance: cash, a bank, a box, VAT. `side` 1 is what the school has, -1 what it owes. */
 export type OpeningAccount = { id: string; name: string; side: 1 | -1; amount: string };
@@ -25,25 +26,40 @@ export type OpeningRow = {
   dueOn: string;
 };
 
-type Row = { key: string; name: string; side: 1 | -1; item?: OpeningRow & { n: number }; rest?: boolean };
+type Row = {
+  key: string;
+  name: string;
+  side: 1 | -1;
+  item?: OpeningRow & { n: number };
+  /** An advance as HR has it: nobody types it here. */
+  left?: number;
+  rest?: boolean;
+};
 const REST: Row = { key: "rest", name: "The rest: the school's own money", side: -1, rest: true };
 const BLANK: OpeningRow = { kind: "bills", who: "", person: "", what: "", amount: "", dueOn: "" };
 const KINDS = Object.entries(OPENING_KINDS) as [OpeningKind, (typeof OPENING_KINDS)[OpeningKind]][];
 
-/** The go-live date and the opening list; the rest, the school's own money, is worked out as it is typed. */
+/**
+ * The go-live date, the financial year and the opening list; the advances HR has paid out are on it by themselves, and
+ * the rest, the school's own money, is worked out as it is typed.
+ */
 export function OpeningFields({
   goLive,
+  yearMonth,
   openingId,
   accounts,
   saved,
   people,
+  advances,
 }: {
   goLive: string | null;
+  yearMonth: number;
   openingId: string | null;
   accounts: OpeningAccount[];
   saved: OpeningRow[];
   /** Whom a person's row picks from: the directors and the staff. */
   people: Option[];
+  advances: PaidAdvance[];
 }) {
   const [replaces] = useState(openingId ?? ""); // kept as the list was opened, like the fields
   const [items, setItems] = useState(() => saved.map((r, n) => ({ ...r, n })));
@@ -68,15 +84,22 @@ export function OpeningFields({
       side: OPENING_KINDS[kindOf(r.n)].side,
       item: r,
     })),
+    ...advancesOn(advances, goLive ?? typed.goLive ?? "", !!goLive).map((a) => ({
+      key: a.id,
+      name: `${OPENING_KINDS.people_owe.label}: ${a.who}`,
+      side: 1 as const,
+      left: a.left,
+    })),
   ];
   const sum = (side: 1 | -1) =>
-    rows.filter((r) => r.side === side).reduce((s, r) => s + (filsFrom(typed[r.key] ?? "") ?? 0), 0);
+    rows.filter((r) => r.side === side).reduce((s, r) => s + (r.left ?? filsFrom(typed[r.key] ?? "") ?? 0), 0);
   const [has, owes] = [sum(1), sum(-1)];
   const total = Math.max(has, owes);
 
   const amount = (r: Row, side: 1 | -1) => {
     if (r.rest) return (side === 1 ? owes : has) === total && has !== owes ? Math.abs(has - owes) : "";
     if (r.side !== side) return "";
+    if (r.left) return r.left;
     return (
       <Input
         key={r.key}
@@ -99,16 +122,27 @@ export function OpeningFields({
       }}
     >
       <input type="hidden" name="replaces" value={replaces} />
-      {goLive ? (
-        <p className="text-sm">
-          Accounts starts on <DateText value={goLive} />
-          <input type="hidden" name="goLive" value={goLive} />
-        </p>
-      ) : (
-        <Field label="Accounts starts on" required className="max-w-60">
-          <DateField name="goLive" required />
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+        {goLive ? (
+          <p className="pb-2 text-sm">
+            Accounts starts on <DateText value={goLive} />
+            <input type="hidden" name="goLive" value={goLive} />
+          </p>
+        ) : (
+          <Field label="Accounts starts on" required className="w-60">
+            <DateField name="goLive" required />
+          </Field>
+        )}
+        <Field label="Financial year starts" required className="w-60">
+          <Select name="yearMonth" defaultValue={yearMonth} required>
+            {Array.from({ length: 12 }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {formatYearStart(i + 1)}
+              </option>
+            ))}
+          </Select>
         </Field>
-      )}
+      </div>
       <Table
         label="Opening balances"
         rows={[...rows, REST]}
@@ -118,8 +152,13 @@ export function OpeningFields({
           {
             key: "name",
             header: "Opening balance",
-            cell: ({ name, item }) =>
-              item ? (
+            cell: ({ name, item, left }) =>
+              left ? (
+                <>
+                  {name}
+                  <span className="block text-xs text-muted-foreground">Salary advance, from HR</span>
+                </>
+              ) : item ? (
                 <div className="flex flex-wrap items-center gap-2 py-1">
                   <Select
                     name={`row.${item.n}.kind`}

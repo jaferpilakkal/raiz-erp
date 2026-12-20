@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { countsOn } from "@/lib/books/dates";
-import { FORMS, formLines, needsNote, openOf, personOf, whatOf, type Choices } from "@/lib/books/forms";
+import { FORMS, formLines, needsNote, openOf, payeeOf, personOf, whatOf, type Choices } from "@/lib/books/forms";
 import { expense, payOff, type Line } from "@/lib/books/rules";
 import { adjustmentPlaces, formChoices, openItems } from "@/lib/db/books/add";
 import type { Tx } from "@/lib/db/client";
@@ -27,7 +27,7 @@ async function partyFor(tx: Tx, input: EntryInput, c: Choices): Promise<string |
   const bill = kind === "from_supplier" && openOf(kind, input, c)[0]?.partyId;
   if (bill) return bill;
   if (who) return partyNamed(tx, institutionId, who);
-  return party && c.open.some((o) => o.partyId === party) ? party : null;
+  return (party && c.open.find((o) => payeeOf(o) === party)?.partyId) || null;
 }
 
 const figures = ({ bill, deductionReason, extraReason }: EntryInput) =>
@@ -109,7 +109,8 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
       const partyId = await partyFor(tx, input, c);
       const lines = formLines(kind, input, c, partyId ?? undefined);
       const asksWho = FORMS[kind].fields.some((f) => ["who", "person", "party", "other"].includes(f.ask));
-      if (!lines || (asksWho && !partyId)) {
+      const nobodys = openOf(kind, input, c).some((o) => o.alone);
+      if (!lines || (asksWho && !partyId && !nobodys)) {
         const paysOff =
           FORMS[kind].pays ||
           (kind === "transfer" && input.to === c.other?.id) ||

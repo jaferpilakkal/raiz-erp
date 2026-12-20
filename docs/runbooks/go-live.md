@@ -201,6 +201,17 @@ Previews must never reach production: set these for the Production environment o
       start date, opening balances and every entry, so Setup asks for them again; it keeps the accounts list, so the
       practice bank accounts and petty-cash boxes are renamed to the real ones or switched off in Setup, before the
       carry-over (B12).
+      - **The directors go with the wipe**, unlike the money accounts and the categories: type them again in Setup.
+        The test staff accounts stay: delete them as in B10.
+      - **The go-live date cannot change once it is saved.** Read it twice before Save; a wrong one needs the wipe again,
+        so it must be noticed before real data goes in.
+      - **The payments import comes first or stays before that date.** The import refuses a payment received on or after
+        the day Accounts started, and Accounts refuses to start on or before an imported payment; each names the rows.
+      - **The opening list** takes the salary advances HR has paid out by itself: do not type them. Type "Salaries to pay"
+        for a month that is not paid yet, with the month's name ("Salaries to pay, December"): a month HR finalized goes
+        down when HR marks it Paid, one HR never had is paid with Add > Pay a bill.
+      - **With a go-live in the middle of a month,** salaries of an earlier month finalized after it count on the go-live
+        day, and take back an advance paid out since then as usual. Starting on the 1st keeps each month's cost in its month.
 
 ## B10. People — client's super admin
 - [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in. The owner's

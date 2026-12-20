@@ -1,7 +1,6 @@
 import "./setup";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { move } from "@/lib/books/rules";
 import { monthToClose } from "@/lib/db/books/month";
 import { owedItems } from "@/lib/db/books/owed";
 import { db } from "@/lib/db/client";
@@ -16,19 +15,19 @@ import {
   sheetOf,
   slipsOf,
 } from "@/lib/db/hr/salaries";
-import { bookAccount, books, exportLog, salaryAdjustment, salaryAdvance, salaryLine, salaryRun } from "@/lib/db/schema";
+import { bookAccount, exportLog, salaryAdjustment, salaryAdvance, salaryLine, salaryRun } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { slipOf } from "@/lib/documents/slip";
+import { openingInput } from "@/lib/validators/books";
 import { bonusInput, finalizeInput, paidInput, payAdvanceInput } from "@/lib/validators/hr";
-import { partyOfStaff } from "@/lib/workflows/books/party";
-import { postEntry } from "@/lib/workflows/books/post";
+import { saveOpening } from "@/lib/workflows/books/setup";
 import { exportSheet } from "@/lib/workflows/hr/export";
 import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { addAdjustments } from "@/lib/workflows/hr/salary";
 import { balance, cleanBooks, entries, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance, leaveTaken, octoberEntries, octoberStaff, unpaid, type Staff } from "./october";
-import { cleanStaff, personOf, testStaff } from "./staff";
+import { cleanStaff, testStaff } from "./staff";
 
 // M18 task 7: Finalize, Paid and the advances the accountant pays out (H8, A6; remaining-portals §2.6, §3.6). The
 // drawing's October 2027 at a school whose books started in September, after a September finalized before it.
@@ -188,21 +187,13 @@ describe("October 2027 (H8)", () => {
 });
 
 describe("a school whose Accounts starts later", () => {
-  it("an advance paid before that is taken back from the opening list", async () => {
+  it("an advance paid before that is on the opening list by itself, and taken back from it (DR-65)", async () => {
     const dana = await testStaff(b.id, { fullName: "Dana Example", joinedOn: "2027-01-01" }, [3000, 1000]);
     const id = await advance(b.id, dana, "600", 2, "2027-10");
     expect(await payOut(id, "2027-10-20", null)).toBe("ok"); // no account: the books do not know it
     expect(await db().select().from(salaryAdvance).where(eq(salaryAdvance.id, id))).toMatchObject([{ paidOn: "2027-10-20", itemId: null }]); // prettier-ignore
-    await withActor(SUPER, "test", async (tx) => {
-      await tx.insert(books).values({ institutionId: b.id, goLive: "2027-10-28", startedBy: SUPER });
-      const partyId = await partyOfStaff(tx, b.id, await personOf(dana));
-      const what = "Salary advance";
-      await postEntry(
-        tx,
-        { institutionId: b.id, kind: "opening", entryDate: "2027-10-28", what: "Opening balances", createdBy: SUPER },
-        move({ key: "opening" }, { opens: { key: "people_owe", what, partyId } }, 600_00),
-      );
-    });
+    expect(code(await saveOpening(SUPER, openingInput.parse({ institutionId: b.id, goLive: "2027-10-28" }), "2027-10-29"))).toBe("ok"); // prettier-ignore
+    expect(await entries(b.id)).toMatchObject([{ kind: "opening", lines: { people_owe: 600, opening: -600 } }]);
     // September is open too until the first Finalize, and would close with October: what is added to it is paid first
     const bonus = bonusInput.parse({ institutionId: b.id, month: "2027-09", what: "Eid", who: { [dana]: { ok: "on", amount: "100" } } }); // prettier-ignore
     expect(code(await addAdjustments(SUPER, bonus))).toBe("ok");

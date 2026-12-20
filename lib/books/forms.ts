@@ -310,7 +310,14 @@ export type OpenItem = {
   fils: number;
   /** The money of a payment or refund. */
   receipt?: boolean;
+  /** Salaries to pay typed at Setup that HR has no month for: with nobody by name, Pay a bill pays it as it is. */
+  alone?: true;
 };
+/** What a form that pays off open items (`pays`) picks them by: whose they are, or the one that is nobody's. */
+export const payeeOf = (o: OpenItem): string | null => (o.alone ? o.item : o.partyId);
+/** The items such a form offers. */
+export const payable = (kind: FormKind, c: Choices): OpenItem[] =>
+  c.open.filter((o) => o.key === FORMS[kind].pays?.key || (kind === "pay_bill" && o.alone));
 /** What a closed month put in VAT owed and VAT to reclaim: VAT collected and VAT paid on bills, both above zero. */
 export type VatMonth = { month: string; owed: number; reclaim: number };
 /** What the books offer a form now. Open items are the oldest first. */
@@ -381,9 +388,7 @@ export function openOf(kind: FormKind, a: Answers, c: Choices): OpenItem[] {
   if (kind === "from_supplier") return c.open.filter((o) => o.key === "bills" && o.item === a.money);
   const { pays } = FORMS[kind];
   if (!pays || !a.party) return [];
-  return c.open.filter(
-    (o) => o.key === pays.key && o.partyId === a.party && (!pays.ticks || !!a.items?.includes(o.item)),
-  );
+  return payable(kind, c).filter((o) => payeeOf(o) === a.party && (!pays.ticks || !!a.items?.includes(o.item)));
 }
 
 /** Whom an entry is with, by name. */

@@ -24,7 +24,7 @@ import { today } from "@/lib/db/applications";
 import { banksOf, matchOf, monthToClose, type Bank } from "@/lib/db/books/month";
 import { booksScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
-import { formatMonth } from "@/lib/format";
+import { formatMonth, formatYearStart, MONTH_NAMES } from "@/lib/format";
 import { parseMatchQuery } from "@/lib/validators/books";
 
 const TITLE = "Bank match & month close";
@@ -212,8 +212,9 @@ export default async function MonthClosePage({
 
         <Section title="Year end">
           <p className="text-sm text-muted-foreground">
-            The year runs from 1 April to 31 March. On 1 April the year&apos;s profit moves to &quot;Profit kept from
-            earlier years&quot; by itself: there is nothing to press.
+            The year runs from {formatYearStart(one.yearMonth)} to the end of {MONTH_NAMES[(one.yearMonth + 10) % 12]}{" "}
+            here, as set in Setup. On {formatYearStart(one.yearMonth)} the year&apos;s profit moves to &quot;Profit kept
+            from earlier years&quot; by itself: there is nothing to press.
           </p>
         </Section>
       </div>

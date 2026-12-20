@@ -58,6 +58,7 @@ test("the super admin sets up the accounts and starts the books", async ({ page 
 
   await unlock(page, "Go-live");
   await page.getByLabel("Accounts starts on").fill(TODAY);
+  await expect(page.getByLabel("Financial year starts")).toHaveValue("4");
   await page.getByLabel("Cash in hand, amount").fill("2,000.00");
   await page.getByLabel("Example Bank, amount").fill("150,000.00");
   await page.getByLabel("VAT to reclaim, amount").fill("400.00");
@@ -79,6 +80,7 @@ test("the super admin sets up the accounts and starts the books", async ({ page 
   await expect(list.getByRole("row", { name: /Unpaid bill: Example Bus Company/ })).toContainText("3,150.00");
   await expect(list.getByRole("row", { name: /The rest/ })).toContainText("159,350.00");
   await expect(list.getByRole("row", { name: /^Total/ })).toHaveText("Total164,400.00164,400.00");
+  await expect(page.getByText("Financial year starts 1 April")).toBeVisible();
 
   await unlock(page, "Directors");
   await page.getByRole("button", { name: "Add director" }).click();

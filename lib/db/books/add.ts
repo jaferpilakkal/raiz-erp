@@ -3,6 +3,7 @@
 import { and, asc, eq, inArray, ne, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { accountOptions, sideName, type Choices, type OpenItem, type Option } from "@/lib/books/forms";
+import { canHold } from "@/lib/books/opening";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
 import { unsettledVat } from "./vat";
@@ -61,6 +62,21 @@ export async function openItems(q: Db | Tx, institutionId: string): Promise<Open
   return rows as OpenItem[]; // only Raiz's own accounts, which have a key, hold items
 }
 
+/**
+ * Salaries to pay typed at Setup and still open, and the months HR has not marked Paid that were finalized before the
+ * books knew them: its Paid takes those off the list. A month finalized since has an item of its own.
+ */
+export async function typedSalaries(q: Db | Tx, institutionId: string, open: OpenItem[]) {
+  const runs = await q.execute<{ item: string | null; month: string; paid: boolean }>(sql`
+    select r.item_id as item, to_char(r.month, 'YYYY-MM') as month,
+      exists (select 1 from salary_paid p where p.run_id = r.id) as paid
+    from salary_run r where r.institution_id = ${institutionId}`);
+  return {
+    typed: open.filter((o) => o.key === "salaries_to_pay" && !runs.some((r) => r.item === o.item)),
+    unpaid: runs.flatMap((r) => (r.item || r.paid ? [] : [r.month])),
+  };
+}
+
 export async function formChoices(q: Db | Tx, institutionId: string): Promise<Choices> {
   // shortcut: Raiz has two institutions, so "the other" is the first that keeps books; a third needs a picker
   const [other] = await q
@@ -87,6 +103,8 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     openItems(q, institutionId),
     unsettledVat(q, institutionId),
   ]);
+  const { typed, unpaid } = await typedSalaries(q, institutionId, open);
+  const alone = new Set(typed.filter((o) => !unpaid.some((m) => canHold(m, o.what))).map((o) => o.item));
   const own = accounts.filter((a) => a.institutionId === institutionId);
   const categoriesOf = (id: string) =>
     accounts
@@ -104,7 +122,7 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     income: own.filter((a) => a.type === "income" && a.isActive).map((a) => ({ value: a.id, label: a.name })),
     people,
     known: outsiders.map((p) => p.name),
-    open,
+    open: open.map((o) => (alone.has(o.item) ? { ...o, alone: true } : o)),
     other: other ? { ...other, categories: categoriesOf(other.id) } : null,
     vat,
   };

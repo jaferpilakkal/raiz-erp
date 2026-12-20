@@ -4,12 +4,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { Role } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { booksScope } from "@/lib/db/books/scope";
+import { owedItems } from "@/lib/db/books/owed";
 import { booksSetup } from "@/lib/db/books/setup";
 import { db } from "@/lib/db/client";
+import { draftOf, salaryMonths, seenIn } from "@/lib/db/hr/salaries";
 import { bookAccount, bookParty, dayClose, unlockEvent } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { leavingInput, paidInput } from "@/lib/validators/hr";
 import { openBooks, postEntry } from "@/lib/workflows/books/post";
-import { cleanBooks, opened, SUPER, testBooks, type TestBooks } from "./books";
+import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
+import { removeStaff } from "@/lib/workflows/hr/leaving";
+import { cleanBooks, entries, opened, SUPER, testBooks, type TestBooks } from "./books";
+import { advance } from "./october";
 import { cleanStaff, personOf, testStaff } from "./staff";
 import { rolesFor } from "./users";
 
@@ -170,6 +176,21 @@ describe("the opening balances", () => {
     expect(code(await actions.saveOpeningAction(b.id, theirs))).toBe("invalid");
     expect((await booksSetup(b.id)).goLive).toBeNull();
   });
+  it("the financial year starts on 1 April until Setup says another month; it alone can change (A11)", async () => {
+    const y = await school("SETY");
+    const save = async (over: Record<string, string>) =>
+      code(await actions.saveOpeningAction(y.id, form({ goLive: DAY, replaces: (await booksSetup(y.id)).openingId ?? "", ...over }))); // prettier-ignore
+    const year = async () => (await booksSetup(y.id)).yearMonth;
+    expect(await year()).toBe(4);
+    expect(await save({ yearMonth: "13" })).toBe("invalid");
+    expect(await save({ yearMonth: "9" })).toBe("ok");
+    expect(await year()).toBe(9);
+    expect(await save({ yearMonth: "1" })).toBe("ok");
+    expect(await year()).toBe(1);
+    const user = as("super_admin") as never as Parameters<typeof booksScope>[0];
+    expect((await booksScope(user, y.id))!.one).toMatchObject({ goLive: DAY, yearMonth: 1 });
+    expect((await booksScope(user, b.id))!.one).toMatchObject({ goLive: null, yearMonth: 4 });
+  });
   it("people are picked, so two of one name never mix (DR-64)", async () => {
     const d = await school("SETD");
     const [one, two] = [
@@ -211,6 +232,67 @@ describe("the opening balances", () => {
     expect(code(await actions.saveOpeningAction(c.id, form({ goLive: DAY })))).toBe("day_closed");
     expect((await booksSetup(c.id)).closed).toBe(true);
   });
+});
+
+describe("books started late take in what HR did since their first day (DR-14)", () => {
+  const GO_LIVE = "2027-09-15";
+  const at = (day: string) => vi.setSystemTime(new Date(`${day}T08:00:00Z`));
+  beforeAll(() => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-09-10T08:00:00Z") }));
+  afterAll(() => void vi.useRealTimers());
+
+  /** The same three months at a school whose super admin starts Accounts on its first day, or only at the end. */
+  const months = async (name: string, late: boolean) => {
+    at("2027-09-10");
+    const c = await school(name);
+    expect(code(await actions.saveMoneyAccountsAction(c.id, form({ newBank: "Example Bank" })))).toBe("ok");
+    const { id: from } = await account(c, "Example Bank");
+    const dana = await testStaff(c.id, { fullName: "Dana Example", ministryNo: "12345678900031" }, [3000, 1000]);
+    const hadi = await testStaff(c.id, { fullName: "Hadi Example" }, [2000, 500]); // no ministry number: paid by hand
+    const lend = async (id: string, amount: string, n: number, date: string) =>
+      expect(code(await payAdvance(SUPER, await advance(c.id, id, amount, n, "2027-09"), { date, from }))).toBe("ok");
+    const start = async (day: string) => {
+      at(day);
+      const balances = { [`balance.${c.account.cash}`]: "5,000", [`balance.${from}`]: "100,000" };
+      expect(code(await actions.saveOpeningAction(c.id, form({ goLive: GO_LIVE, ...balances })))).toBe("ok");
+    };
+    const salaries = async (month: string, finalized: string, paidOn: string) => {
+      at(finalized);
+      const seen = seenIn(await draftOf(c.id, month));
+      expect(code(await finalizeMonth(SUPER, { institutionId: c.id, month, seen }))).toBe("ok");
+      at(paidOn);
+      const run = (await salaryMonths(c.id, paidOn)).runs.find((r) => r.month === month)!;
+      const paid = paidInput.parse({ paidOn, bankFrom: from, handFrom: c.account.cash });
+      expect(code(await markPaid(SUPER, run.id, paid))).toBe("ok");
+    };
+    await lend(dana, "600", 2, "2027-09-10"); // before the first day: on the opening list
+    if (!late) await start(GO_LIVE);
+    at("2027-09-20");
+    await lend(hadi, "400", 1, "2027-09-20");
+    await salaries("2027-09", "2027-09-30", "2027-10-03");
+    await salaries("2027-10", "2027-10-25", "2027-10-28");
+    at("2027-11-02"); // told late that Hadi left: ten days of October were paid too much
+    expect(code(await removeStaff(SUPER, hadi, leavingInput.parse({ lastDay: "2027-10-20", reason: "resigned" })))).toBe("ok"); // prettier-ignore
+    const seen = seenIn(await draftOf(c.id, "2027-11", { only: hadi }));
+    expect(code(await finalizeLast(SUPER, hadi, { seen }))).toBe("ok");
+    if (late) await start("2027-11-03");
+    const owed = (await owedItems(db(), c.id, "owed_to")).map((o) => [o.who, o.what, o.fils, o.openedOn]);
+    return { entries: await entries(c.id), owed };
+  };
+
+  it("the same books, started before all of it or after it", async () => {
+    const early = await months("SETE", false);
+    expect(early.entries.map((e) => [e.kind, e.day, e.lines])).toEqual([
+      ["opening", GO_LIVE, { cash: 5000, "Example Bank": 100000, people_owe: 600, opening: -105600 }],
+      ["advance", "2027-09-20", { people_owe: 400, "Example Bank": -400 }],
+      ["salary", "2027-09-30", { salary: 6500, people_owe: -700, salaries_to_pay: -5800 }],
+      ["salary_paid", "2027-10-03", { salaries_to_pay: 5800, "Example Bank": -3700, cash: -2100 }],
+      ["salary", "2027-10-25", { salary: 6500, people_owe: -300, salaries_to_pay: -6200 }],
+      ["salary_paid", "2027-10-28", { salaries_to_pay: 6200, "Example Bank": -3700, cash: -2500 }],
+      ["salary", "2027-11-02", { people_owe: 833.33, salary: -833.33 }],
+    ]);
+    expect(early.owed).toEqual([["Hadi Example", "Salary paid beyond the last day", 833_33, "2027-11-02"]]);
+    expect(await months("SETF", true)).toEqual(early);
+  }, 60_000);
 });
 
 describe("the lists", () => {

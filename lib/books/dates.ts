@@ -11,8 +11,11 @@ export const nextMonth = (month: string) => nextDay(monthEnd(month)).slice(0, 7)
 /** How many days there are from one day to another, both counted. */
 export const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
 
-/** The first day of the financial year a day is in: 1 April (remaining-portals §2.11). */
-export const yearStart = (day: string) => `${Number(day.slice(0, 4)) - (day.slice(5) < "04-01" ? 1 : 0)}-04-01`;
+/** The first day of the financial year a day is in; `month` is the one it starts in, April unless Setup says another. */
+export function yearStart(day: string, month = 4): string {
+  const first = `-${String(month).padStart(2, "0")}-01`;
+  return `${Number(day.slice(0, 4)) - (day.slice(4) < first ? 1 : 0)}${first}`;
+}
 
 /**
  * The day something Raiz posts by itself counts on (plan M17, decision 4): its own day while that is open, else today,

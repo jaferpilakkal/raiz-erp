@@ -134,15 +134,19 @@ const between = (sums: Sum[]) =>
     ),
     0,
   );
+/** An institution a report is about: when its books started, and the month its financial year starts in. */
+export type ReportOf = { id: string; name: string; goLive?: string; yearMonth?: number };
 const KEPT = "Profit kept from earlier years";
-/** Income and expenses of the years before the one `on` is in: decision 11, nothing is posted at the year's end. */
-const isEarlier = (on: string) => (s: Sum) =>
-  (s.type === "income" || s.type === "expense") && s.month < yearStart(on).slice(0, 7);
+/** Income and expenses of the years before the one `on` is in, each institution's by its own year: decision 11, nothing is posted at the year's end. */
+function isEarlier(on: string, institutions: ReportOf[]) {
+  const from = new Map(institutions.map((i) => [i.id, yearStart(on, i.yearMonth).slice(0, 7)]));
+  return (s: Sum) => (s.type === "income" || s.type === "expense") && s.month < from.get(s.institutionId)!;
+}
 
 /** Every account with a balance on the day, in the outside accountant's words; the sums are those up to it. */
-export function trialBalance(sums: Sum[], on: string, together = false): Report {
-  const earlier = isEarlier(on);
-  const shared = together ? between(sums) : 0;
+export function trialBalance(sums: Sum[], on: string, institutions: ReportOf[]): Report {
+  const earlier = isEarlier(on, institutions);
+  const shared = institutions.length > 1 ? between(sums) : 0;
   const balances = byAccount(sums.filter((s) => !earlier(s))).map((a) => ({
     label: a.name,
     own: a.type === "own",
@@ -165,9 +169,9 @@ export function trialBalance(sums: Sum[], on: string, together = false): Report 
 }
 
 /** What the school has, what it owes and its own money on the day; several institutions side by side and together. */
-export function balanceSheet(sums: Sum[], on: string, institutions: { id: string; name: string }[]): Report {
+export function balanceSheet(sums: Sum[], on: string, institutions: ReportOf[]): Report {
   const several = institutions.length > 1;
-  const earlier = isEarlier(on);
+  const earlier = isEarlier(on, institutions);
   const shared = several ? between(sums) : 0;
   const row = (label: string, of: Sum[], sign: 1 | -1, owedBetween: number | null, strong?: true): ReportRow => {
     const each = institutions.map((i) => sign * total(of.filter((s) => s.institutionId === i.id)) + 0);
@@ -209,7 +213,7 @@ export type VatState = {
   on: string | null;
 };
 /** What became of a month's VAT; of several institutions together, each one's by its name unless they are alike. */
-function settledIn(month: string, states: VatState[], institutions: { id: string; name: string; goLive?: string }[]) {
+function settledIn(month: string, states: VatState[], institutions: ReportOf[]) {
   const each = institutions
     .filter((i) => !i.goLive || i.goLive.slice(0, 7) <= month)
     .map(({ id, name }) => {
@@ -231,7 +235,7 @@ export function vatSummary(
   from: string,
   to: string,
   states: VatState[],
-  institutions: { id: string; name: string; goLive?: string }[],
+  institutions: ReportOf[],
 ): Report {
   const months = monthColumns(from, to);
   const read = (of: Sum[], sign: 1 | -1) => months.map((m) => sign * total(of.filter((s) => s.month === m.month)) + 0);

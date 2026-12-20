@@ -29,18 +29,24 @@ const fils = (name: string) => bigint(name, { mode: "number" });
 const notBlank = (col: AnyPgColumn) => sql`nullif(trim(${col}), '') is not null`;
 
 /** An institution's books, from the day they start. No row: nothing posts yet. */
-export const books = pgTable("books", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  institutionId: uuid("institution_id")
-    .notNull()
-    .unique()
-    .references(() => institution.id),
-  goLive: date("go_live").notNull(),
-  startedBy: uuid("started_by")
-    .notNull()
-    .references(() => userProfile.userId),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const books = pgTable(
+  "books",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .unique()
+      .references(() => institution.id),
+    goLive: date("go_live").notNull(),
+    /** The month its financial year starts in, on the 1st (DR-81). The one thing here that may change. */
+    yearMonth: smallint("year_month").notNull().default(4),
+    startedBy: uuid("started_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("books_year_month", sql`${t.yearMonth} between 1 and 12`)],
+);
 
 // in the order the reports list them
 export const bookAccountType = pgEnum("book_account_type", [

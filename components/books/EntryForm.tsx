@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { addEntryAction } from "@/lib/actions/books";
-import { canBe, categoriesOf, FORMS, formLines, moneyOf, monthsOf, namesOf, needsNote, openOf, personOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
+import { canBe, categoriesOf, FORMS, formLines, moneyOf, monthsOf, namesOf, needsNote, openOf, payable, payeeOf, personOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
 import { filsFrom, withTick } from "@/lib/books/money";
 import { billTotals } from "@/lib/books/rules";
 import { formatFils, formatMonth } from "@/lib/format";
@@ -78,9 +78,8 @@ export function EntryForm({
   const booksSay = (inMonths("owed") - inMonths("reclaim")) * (form.moves === "in" ? -1 : 1);
   const gap = settled.length && answers.fils !== undefined ? answers.fils - booksSay : null;
 
-  const parties = form.pays
-    ? [...new Map(choices.open.flatMap((o) => (o.key === form.pays!.key && o.partyId ? [[o.partyId, o.who]] : [])))]
-    : [];
+  const offered = payable(kind, choices);
+  const parties = [...new Map(offered.flatMap((o) => (payeeOf(o) ? [[payeeOf(o)!, o.who ?? o.what]] : [])))];
   if (form.pays && !parties.length) return <EmptyState>{form.pays.none}</EmptyState>;
   if (kind === "paid_for_other" && !choices.other)
     return <EmptyState>The other institution has not started Accounts yet.</EmptyState>;
@@ -182,7 +181,7 @@ export function EntryForm({
         ]);
       case "party": {
         const pays = form.pays!;
-        const theirs = choices.open.filter((o) => o.key === pays.key && o.partyId === v.party);
+        const theirs = offered.filter((o) => payeeOf(o) === v.party);
         return (
           <>
             <Field label={label} required>
@@ -192,13 +191,13 @@ export function EntryForm({
                 required
                 onChange={(e) => {
                   take("amount")(e);
-                  const own = choices.open.filter((o) => o.key === pays.key && o.partyId === e.target.value);
+                  const own = offered.filter((o) => payeeOf(o) === e.target.value);
                   setTicks(own.length === 1 ? [own[0]!.item] : []);
                 }}
               >
                 <option value="">Choose</option>
                 {parties.map(([id, who]) => (
-                  <option key={id} value={id!}>
+                  <option key={id} value={id}>
                     {who}
                   </option>
                 ))}

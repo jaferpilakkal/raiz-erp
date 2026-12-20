@@ -6,7 +6,7 @@ import { ON_A_DAY, REPORTS, TICKS, type ReportName } from "@/lib/books/reports";
 import { entriesList, entryFilters } from "@/lib/db/books/entries";
 import { bookOf, owedItems } from "@/lib/db/books/owed";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
-import { firstDay, type BooksOf, type Started } from "@/lib/db/books/scope";
+import type { BooksOf, Started } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
 import { exportLog } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -104,7 +104,7 @@ const book: List = async (of, q, today, w) => {
 
 /** A report as its screen shows it; the closed days name each box beside its difference. */
 async function reportList(report: ReportName, of: Started[], q: Query, today: string, w: Write): Promise<Listed> {
-  const asked = parseReportQuery(q, today, firstDay(of));
+  const asked = parseReportQuery(q, today, of);
   const { from, to, on, withoutVat, tick } = asked;
   const title = REPORTS[report];
   const day = ON_A_DAY.includes(report);

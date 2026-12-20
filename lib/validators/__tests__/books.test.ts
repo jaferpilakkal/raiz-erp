@@ -156,11 +156,17 @@ describe("the months of a VAT return", () => {
 });
 
 describe("the days of a report (A9)", () => {
-  const read = (q: Record<string, string>, goLive = "2026-06-01") => parseReportQuery(q, "2027-10-14", goLive);
+  const read = (q: Record<string, string>, goLive = "2026-06-01", yearMonth = 4) =>
+    parseReportQuery(q, "2027-10-14", [{ goLive, yearMonth }]);
   it("are this year so far unless others are asked for", () => {
     const usual = { withoutVat: false, tick: undefined }; // the client's default, and every expense
     expect(read({})).toEqual({ report: "profit-and-loss", from: "2027-04-01", to: "2027-10-14", on: "2027-10-14", ...usual }); // prettier-ignore
     expect(read({ report: "vat-summary", to: "2027-03-31" })).toMatchObject({ report: "vat-summary", from: "2026-06-01", to: "2027-03-31" }); // prettier-ignore
+  });
+  it("are the financial year of Setup, the earlier one where two institutions differ", () => {
+    expect(read({}, "2026-06-01", 9).from).toBe("2027-09-01");
+    const both = [{ goLive: "2027-10-01", yearMonth: 1 }, { goLive: "2026-06-01", yearMonth: 9 }]; // prettier-ignore
+    expect(parseReportQuery({}, "2027-10-14", both).from).toBe("2027-01-01");
   });
   it("never begin before the books, end after today or run backwards; nonsense is dropped", () => {
     expect(read({ from: "2000-01-01", on: "2000-01-01" }, "2027-09-01")).toMatchObject({ from: "2027-09-01", on: "2027-09-01" }); // prettier-ignore

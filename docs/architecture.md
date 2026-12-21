@@ -48,6 +48,10 @@ results; they never query.
 - **`lib/db`** — Drizzle client (postgres.js, pooler URL, `prepare: false`), schema modules, `withActor`,
   typed query helpers for lists (dashboard counters, submissions, students) that take the caller's institution set.
 - **`lib/authz`** — permission table + `authorize`; `institutionsFor(user)`.
+- **`lib/portals`** — the table of portals (ADR-052): which tiles and which links a login has, where it lands after
+  sign-in, and which portal's menu a page is shown in. Pure: it reads `lib/authz` and nothing else, and both frames
+  (`app/(staff)/layout.tsx`, `app/(menu)/layout.tsx`) and the menu page read it. It decides what is listed, never what
+  may be opened: every page and action still checks on the server.
 - **`lib/auth`** — Supabase SSR client factory, `getUser()`, `requireUser()` (redirects to `/login`), profile loading.
 - **`lib/validators`** — zod schemas; the admission form schema is shared by the public page and the manual-entry page.
 
@@ -132,7 +136,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
 ## 10. Configuration and environments
 | Variable | Where | Notes |
 |---|---|---|
-| `DATABASE_URL` | server only | pooler URL (6543, transaction mode) in prod; direct local URL in dev |
+| `DATABASE_URL` | server only | pooler URL in prod (the transaction pooler, 6543, since 21 Dec 2026, with `max_pipeline: 1`; ADR-053); direct local URL in dev |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | server + client | publishable key is harmless (ADR-002) but still not committed |
 | `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
 | `SENTRY_DSN` | server + client | |
@@ -171,7 +175,7 @@ Runtime: `next`, `react`, `react-dom`, `@supabase/ssr`, `@supabase/supabase-js`,
 `react-hook-form`, `@hookform/resolvers`, `tailwindcss`, shadcn/ui components (copied in, Radix primitives; its
 support packages `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` and `shadcn` for its base CSS, added
 by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
-`pino`, `@sentry/nextjs`, `pdf-lib` (ADR-038: joins a document's photo and PDF parts into one PDF; pure JavaScript,
+`pino`, `@sentry/nextjs`, `@vercel/functions` (ADR-053: `attachDatabasePool`, so a frozen instance closes its database sockets), `pdf-lib` (ADR-038: joins a document's photo and PDF parts into one PDF; pure JavaScript,
 MIT), `write-excel-file` (ADR-041: a list's Excel export; MIT, writes an `.xlsx` in Node, strings and numbers only,
 never a formula). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
@@ -188,7 +192,8 @@ attempt in `email_send`. The wording is `lib/email/messages.ts`: plain text, no 
 Supabase CLI's mail catcher.
 
 ## 14. How later portals fit
-Each portal is a route group under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,
+Each portal is one entry in `lib/portals` (its tile on the menu page and its menu in the staff frame) and a folder of
+routes under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,
 `lib/authz` (new actions and roles), the audit trigger and the document pipeline. Fee collection attaches to
 `enrolment.fee_plan_id` (frozen plan = the invoice basis). Parent portal introduces guardian logins (Supabase Auth
 phone OTP) and the first client-side readers, which is when ADR-002 gets revisited for that surface only.

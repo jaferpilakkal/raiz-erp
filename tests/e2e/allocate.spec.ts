@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, openPortal, RUN, signIn, signOut, submitForm } from "./helpers";
 
 // Owner, 23 Nov 2026: the coordinator allocates every new student from one list ("Submissions"), divisions are named
 // under their grade ("A"), and the grade picker on screen 8 follows the institution picked.
@@ -115,6 +115,7 @@ test("the grade picker lists the grades of the institution picked; the admin's l
   page,
 }) => {
   await signIn(page, "admin@raiz.test");
+  await openPortal(page, "Academics");
   await expect(page.getByRole("link", { name: "Allocation", exact: true })).toBeVisible();
   await page.goto("/divisions");
 

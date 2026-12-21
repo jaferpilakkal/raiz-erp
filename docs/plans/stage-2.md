@@ -7,6 +7,13 @@ each, into `main`, one after the other, **after stage 1's sixteen are in**. **Ap
 the plan. Dont start build yet"), the changes to the test data it names included. **The build is on hold: nothing is built until
 the owner says start.**
 
+**Changed on 21 December 2026 for the portal menu** (ADR-052, built that day; the owner's yes of 20 Dec, Q36): where a link, a
+number or the first page goes, and nothing else. No task is added and no screen changes. A link or a waiting number is
+added to the table of portals, `lib/portals/index.ts`, and its count to `lib/db/menu.ts`, no longer to
+`app/(staff)/layout.tsx`. The Teachers group goes into Academics' menu, below its "Classes" group, as T1 and the menu's N4 draw it. My
+class is a portal of its own with its tile. My page is under Me already. The coordinator's dashboard (T1) is Academics',
+`/dashboard/academics`.
+
 Sources: the fixed list `docs/audits/agreed-2026-12.md` (43 lines, 3 of them in this stage: A10's student absences, B8, B9),
 the audit's §10.4 and §11 (9 DR items in this stage), ADR-048 and ADR-049, `docs/remaining-portals.md` §1.1, §1.2, §1.4,
 §1.6, §1.7, §4, §10.3, §10.7 and §11, `docs/blueprint.md` §3, §5 and §5.1, and the "New portal checklist" of
@@ -37,7 +44,7 @@ the owner may overrule any of them. The five most worth a look: gaps 1, 2, 5, 7 
 | PR | What changes |
 |---|---|
 | 1 | Divisions: a teacher can have one class a year; taking the Teacher role away, or leaving, frees the class at once. A removed division is kept in the record |
-| 2 | A new part of the menu, **Teachers**: the teachers list, Add teacher, Take off the list, and a teacher's profile. My page moves under **Me** |
+| 2 | A new part of Academics' menu, **Teachers**: the teachers list, Add teacher, Take off the list, and a teacher's profile |
 | 3 | **Teachers' leave**: the coordinator enters it, also for a teacher the other institution employs; that institution's HR verifies it. A long leave asks for the acting class teacher |
 | 4 | Remarks and appreciations about a teacher, with a file; the teacher sees them on My page |
 | 5 | A class teacher signs in and sees **My class** and each student's page, without fees or ID documents. Health is four fields, kept by the office |
@@ -138,8 +145,8 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
     row and the old file stay in the record, and the change log says who.
 11. **My page** keeps the parts HR's drawing gave it (H12); T11's "From HR" list stands for them. For a teacher it gets
     the list under My leave (From, To, Days, Kind), "Remarks about me" and "Circulars". A teacher of both institutions sees both institutions' together, newest first.
-12. **My page moves under "Me"** at the foot of the menu for everyone, as the Teachers, Transportation and Parents
-    drawings all show it.
+12. **My page is under "Me"** at the foot of every portal's menu, as the Teachers, Transportation and Parents
+    drawings all show it: done with the portal menu (ADR-052), nothing left to build here.
 13. **T6's Parent and Mobile** are the father's, or the mother's when the father has no mobile. **Note** shows "Away today"
     or the child's Conditions.
 14. **The email on Add teacher** (T2) is asked only for a person without a login, and is typed: nothing of the staff
@@ -265,7 +272,7 @@ Teacher role there is freed; stops if a teacher has two classes in a year. **Exi
   `tests/int/email.test.ts`, a refund request on the leaver's last day and the day after.
 
 ### PR 2 · The teachers list (`claude/s2-teachers`)
-No migration. **Test data:** none. **Existing screens:** the menu of every login (a Teachers group; My page under Me).
+No migration. **Test data:** none. **Existing screens:** Academics' menu (a Teachers group below Classes, as T1 and the portal menu's N4 draw it).
 
 - [ ] **2.1 Who may do what** (T0; DR-27). Decision 11's `teachers.manage`, and the table of this plan as a test that later
   PRs add their rows to. The institution admin does not fill in appraisals (the owner's answer above). Files: `lib/authz/index.ts`. Test: `lib/authz/__tests__/authz.test.ts`, and
@@ -280,9 +287,10 @@ No migration. **Test data:** none. **Existing screens:** the menu of every login
   person without a login is invited once, and a typed email that is not the record's is refused (gap 14); Take off the
   list leaves the other roles and the login.
 - [ ] **2.3 Teachers** (T2). The count; Teacher, Job title, Class teacher of, Status, Days off this year (gap 16); Add
-  teacher with Staff member and Email; the confirm of Take off the list, with the class it frees. The menu's Teachers group
-  and Me group (gap 12). Files: `app/(staff)/teachers/page.tsx` (new), `lib/db/teachers/list.ts` (new),
-  `app/(staff)/layout.tsx`, `components/StaffNav.tsx`. Test: `tests/e2e/teachers.spec.ts` (new); `tests/int/teachers-list.test.ts`,
+  teacher with Staff member and Email; the confirm of Take off the list, with the class it frees. The Teachers group
+  of Academics' menu (gap 12). Files: `app/(staff)/teachers/page.tsx` (new), `lib/db/teachers/list.ts` (new),
+  `lib/portals/index.ts` (the group's links, in Academics' entry). Test: `lib/portals/__tests__/portals.test.ts` (the
+  coordinator's and the admins' menu); `tests/e2e/teachers.spec.ts` (new); `tests/int/teachers-list.test.ts`,
   the picker gives a name, a job title and an employer and nothing else of the other institution's record, the email
   included.
 - [ ] **2.4 A teacher's profile** (T3; DR-04, DR-71). The head with Take off the list; Teacher (Status, Mobile, Email, Class
@@ -321,7 +329,7 @@ different; a leave entered at the other institution now appears there to verify.
   Teacher, Full days or Half day, From, To, Long leave, and Acting class teacher of the class, asked only for a long leave
   of a class teacher. One save enters the leave and the acting place. The Add leave links of T1 and T3 open the same window. Files: `app/(staff)/teachers/leave/page.tsx` (new),
   `lib/db/teachers/leave.ts` (new), `lib/workflows/teachers/leave.ts` (new), `lib/actions/teachers.ts`,
-  `lib/validators/teachers.ts`, `app/(staff)/layout.tsx`. Test: `tests/int/teachers-acting.test.ts`, the leave and the place are saved together or
+  `lib/validators/teachers.ts`, `lib/portals/index.ts`. Test: `tests/int/teachers-acting.test.ts`, the leave and the place are saved together or
   not at all; `tests/e2e/teachers.spec.ts`.
 - [ ] **3.5 Active, On long leave, Away today** (DR-39; T2, T3). The status on the list and the profile, from the leave of
   the day. Files: `lib/db/teachers/list.ts`, `lib/teachers/classes.ts`. Test: `tests/int/teachers-list.test.ts`, the day
@@ -365,8 +373,9 @@ Migration `s2_class` (Health's columns, `student_remark`). **Test data:** the ne
   like an unknown one; a teacher on long leave is refused and is back the day after; an acting teacher has both classes.
 - [ ] **5.3 My class** (T6). The class, its count, its teacher; Away today, Leave requests, Report cards of the term; the
   students with Admission no., Parent, Mobile, Days away and Note (gap 13); Record absence and Timetable. The first page of a
-  login whose work is a class, and the My class group of the menu. Files: `app/(staff)/class/[divisionId]/page.tsx` (new),
-  `lib/db/teachers/class.ts` (new), `app/(staff)/layout.tsx`. Test: `tests/e2e/class-teacher.spec.ts` (new), on a phone's
+  login whose work is a class, and My class as a portal of its own with its tile (the portal menu's N4; a class teacher
+  with no other portal lands in it by `landing`). Files: `app/(staff)/class/[divisionId]/page.tsx` (new),
+  `lib/db/teachers/class.ts` (new), `lib/portals/index.ts`. Test: `lib/portals/__tests__/portals.test.ts`; `tests/e2e/class-teacher.spec.ts` (new), on a phone's
   width too.
 - [ ] **5.4 A student, for the class teacher** (T7). The head (admission number, class, boy or girl, date of birth);
   Parents, Health (read only, "Kept by the office"), Student and school.
@@ -420,9 +429,9 @@ screens:** none.
   with one records no absence. `tests/int/email.test.ts`: the parent is mailed on Approve and on Reject, with the reason,
   and not when a request is closed or taken back.
 - [ ] **6.7 Leave requests** (T8). To answer and Answered; Student, Dates, School days, Reason with its file, Approve and
-  Reject with "Reason for the parent". One page for the class teacher and, on their days, the coordinator; the menu's count.
-  Files: `app/(staff)/leave-requests/page.tsx` (new), `lib/actions/teachers.ts`, `lib/validators/teachers.ts`,
-  `app/(staff)/layout.tsx`, `app/api/teacher-files/[kind]/[id]/route.ts`. Test: `tests/e2e/class-teacher.spec.ts`.
+  Reject with "Reason for the parent". One page for the class teacher and, on their days, the coordinator; the menu's count,
+  which the portal's tile then shows too. Files: `app/(staff)/leave-requests/page.tsx` (new), `lib/actions/teachers.ts`,
+  `lib/validators/teachers.ts`, `lib/portals/index.ts`, `lib/db/menu.ts`, `app/api/teacher-files/[kind]/[id]/route.ts`. Test: `tests/e2e/class-teacher.spec.ts`.
 
 ### PR 7 · Report cards and the timetable (`claude/s2-class-files`)
 Migration `s2_class_files` (`report_card`, `division_timetable`). **Test data:** none. **Existing screens:** none.
@@ -437,7 +446,7 @@ Migration `s2_class_files` (`report_card`, `division_timetable`). **Test data:**
   Student, Report card, Uploaded, Upload or Replace; the Timetable part. T6's "Report cards, Term n: x of y" and its
   Timetable button; T7's Report cards part. Files: `app/(staff)/class/[divisionId]/report-cards/page.tsx` (new),
   `app/(staff)/class/[divisionId]/page.tsx`, `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx`,
-  `lib/actions/teachers.ts`, `app/(staff)/layout.tsx`. Test: `tests/e2e/class-teacher.spec.ts`;
+  `lib/actions/teachers.ts`, `lib/portals/index.ts`. Test: `tests/e2e/class-teacher.spec.ts`;
   `tests/int/teachers-files.test.ts`, which term opens in April, in October and in February.
 
 ### PR 8 · Circulars (`claude/s2-circulars`)
@@ -458,7 +467,7 @@ Migration `s2_circulars` (the three tables of decision 9). **Test data:** none. 
   File or a link; the record behind the
   switch with Withdraw (gap 9). No email goes out. Files: `app/(staff)/teachers/circulars/page.tsx` (new),
   `lib/actions/teachers.ts`, `lib/validators/teachers.ts`, `app/api/teacher-files/[kind]/[id]/route.ts`,
-  `app/(staff)/layout.tsx`. Test: `tests/e2e/teachers.spec.ts`; `tests/int/email.test.ts`, posting sends nothing.
+  `lib/portals/index.ts`. Test: `tests/e2e/teachers.spec.ts`; `tests/int/email.test.ts`, posting sends nothing.
 - [ ] **8.4 Circulars on My page** (T11). Teachers' circulars of the institutions where the reader teaches, newest first,
   "New" until opened. Files: `app/(staff)/my/page.tsx`, `lib/db/teachers/circulars.ts`,
   `lib/workflows/teachers/circulars.ts`. Test: `tests/int/hr-my.test.ts`: New goes once opened, for that reader only; a
@@ -477,7 +486,8 @@ No migration. **Test data:** the fictional set for the live check. **Existing sc
 - [ ] **9.2 The coordinator's dashboard** (T1; DR-56, DR-39). Needs action: a request to answer, an appraisal to fill in, a
   class with no teacher (Choose opens it on Divisions), an acting teacher to name (gap 6). Teachers away today, with Add
   leave, and the class the coordinator has today with Record absence. Coming up: planned long leaves and who acts. Files:
-  `lib/teachers/needs.ts` (new), `lib/db/teachers/needs.ts` (new), `app/(staff)/dashboard/page.tsx`. Test:
+  `lib/teachers/needs.ts` (new), `lib/db/teachers/needs.ts` (new), `components/dashboard/Dashboard.tsx` (Academics' part,
+  `/dashboard/academics`). Test:
   `lib/teachers/__tests__/needs.test.ts` (new); `tests/int/dashboard.test.ts`: a teacher who leaves puts "No teacher" on
   the coordinator's list the same moment, and a line goes when its work is done, not when it is read;
   `tests/e2e/dashboard.spec.ts`.

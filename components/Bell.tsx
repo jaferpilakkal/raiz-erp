@@ -6,9 +6,16 @@ import { useFold } from "@/components/use-fold";
 
 /**
  * The bell of the staff frame (remaining-portals §1.6): how many items are new, and the list, the newest first. An item
- * opens the page it is about; that reads it and everything older.
+ * opens the page it is about; that reads it and everything older. `below`: on the menu page's top bar the list opens
+ * under the bar's right end; in the sidebar it opens beside it.
  */
-export function Bell({ items }: { items: { key: string; text: string; when: string; fresh: boolean }[] }) {
+export function Bell({
+  items,
+  below = false,
+}: {
+  items: { key: string; text: string; when: string; fresh: boolean }[];
+  below?: boolean;
+}) {
   const { open, setOpen, box, trigger, onBlur } = useFold();
   const fresh = items.filter((i) => i.fresh).length;
   return (
@@ -36,7 +43,7 @@ export function Bell({ items }: { items: { key: string; text: string; when: stri
       <div
         id="bell-items"
         hidden={!open}
-        className="absolute inset-x-4 top-full z-20 max-h-[70vh] overflow-y-auto rounded-lg border bg-card text-card-foreground shadow-[var(--shadow-menu)] lg:fixed lg:inset-x-auto lg:top-4 lg:left-56 lg:w-96" // design-scale: allow the bell's list floats
+        className={`absolute inset-x-4 top-full z-20 max-h-[70vh] overflow-y-auto rounded-lg border bg-card text-card-foreground shadow-[var(--shadow-menu)] ${below ? "sm:left-auto sm:w-96" : "lg:fixed lg:inset-x-auto lg:top-4 lg:left-56 lg:w-96"}`} // design-scale: allow the bell's list floats
       >
         {items.length ? (
           <ul className="divide-y">

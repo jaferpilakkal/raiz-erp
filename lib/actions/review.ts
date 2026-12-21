@@ -36,6 +36,7 @@ import { approveApplication, approveMany } from "@/lib/workflows/approve";
 import { correctApplication } from "@/lib/workflows/correct";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import type { ActionResult } from "./auth";
+import { refreshDashboards } from "@/lib/portals/refresh";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
 const NOT_FOUND: ActionResult = {
@@ -74,7 +75,7 @@ async function guarded<S extends z.ZodType, R extends ActionResult = ActionResul
 }
 
 function revalidateLists() {
-  revalidatePath("/dashboard");
+  refreshDashboards();
   revalidatePath("/submissions");
 }
 

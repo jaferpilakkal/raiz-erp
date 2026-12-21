@@ -139,11 +139,12 @@ describe("who may", () => {
 
 describe("a person or supplier an entry names", () => {
   it("is never deleted and keeps its kind and institution; its name may be put right (DR-36)", async () => {
+    const own = await school("SETP");
     const [{ id }] = await withActor(
       SUPER,
       "test",
       (tx) =>
-      tx.insert(bookParty).values({ institutionId: a.id, kind: "outside", name: "Exampel Printers" }).returning({ id: bookParty.id }), // prettier-ignore
+      tx.insert(bookParty).values({ institutionId: own.id, kind: "outside", name: "Exampel Printers" }).returning({ id: bookParty.id }), // prettier-ignore
     );
     const write = (fn: (tx: Tx) => Promise<unknown>) =>
       withActor(SUPER, "test", fn).then(
@@ -153,7 +154,7 @@ describe("a person or supplier an entry names", () => {
     const set = (v: Partial<typeof bookParty.$inferInsert>) =>
       write((tx) => tx.update(bookParty).set(v).where(eq(bookParty.id, id)));
     expect(await set({ kind: "director" })).toBe("books_party_fixed");
-    expect(await set({ institutionId: b.id })).toBe("books_party_fixed");
+    expect(await set({ institutionId: a.id })).toBe("books_party_fixed");
     expect(await write((tx) => tx.delete(bookParty).where(eq(bookParty.id, id)))).toBe("books_party_fixed");
     expect(await set({ name: "Example Printers" })).toBe("saved");
     expect(await set({ isActive: false })).toBe("saved");
@@ -241,9 +242,16 @@ describe("the opening balances", () => {
     expect(await save({ "row.0.person": "" })).toBe("invalid"); // a typed name is nobody
     expect(await save({ "row.0.person": await personOf(await testStaff(a.id)) })).toBe("invalid"); // another school's
     expect(await save()).toBe("ok");
-    const s = await booksSetup(d.id);
-    const people = s.opening.flatMap((l) => (l.who ? [[l.key, l.person] as const] : []));
-    expect(new Map(people)).toEqual(new Map([["people_owe", one], ["owe_people", two], ["bills", null]])); // prettier-ignore
+    const named = async () =>
+      new Map((await booksSetup(d.id)).opening.flatMap((l) => (l.who ? [[l.key, l.person] as const] : [])));
+    const first = await named();
+    const outsider = first.get("bills")!; // a name of the books' own, on nobody's record
+    expect(first).toEqual(new Map([["people_owe", one], ["owe_people", two], ["bills", outsider]])); // prettier-ignore
+    // a debt whose name was typed before people were picked keeps it when the list is saved again (Codex on #298)
+    const again = async () =>
+      save({ replaces: (await booksSetup(d.id)).openingId!, "row.1.person": outsider, "row.0.amount": "510" });
+    expect([await again(), await again()]).toEqual(["ok", "ok"]);
+    expect((await named()).get("owe_people")).toBe(outsider);
   });
   it("stays once a day is closed", async () => {
     const c = await school("SETC");

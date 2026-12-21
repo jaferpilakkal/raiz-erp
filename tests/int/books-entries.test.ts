@@ -263,6 +263,19 @@ describe("Reverse", () => {
     expect(await left()).toEqual([]); // the second one keeps it
   });
 
+  it("shows what a VAT payment came to when a cash difference stands in for its money", async () => {
+    const month = ago(60).slice(0, 7);
+    as("accountant", c.id);
+    expect(await reverse(c, (await list(c)).find((e) => e.kind === "vat_refunded")!.id)).toBe("ok");
+    await close(c, ago(1), -10_00); // 10.00 short: it was the VAT, paid in cash
+    const short = (await formChoices(db(), c.id)).money.find((m) => m.left === 10_00)!;
+    await add(c, "vat_paid", { amount: "10", money: short.value, [`month.${month}`]: "on" });
+    const paid = (await list(c)).find((e) => e.kind === "vat_paid" && !e.reversedOn)!;
+    expect(paid.fils).toBe(10_00);
+    expect(await reverse(c, paid.id)).toBe("ok");
+    expect((await list(c)).find((e) => e.reverses?.kind === "vat_paid" && e.date === TODAY)!.fils).toBe(10_00);
+  });
+
   it("waits for tomorrow once today's cash is counted; a bank entry does not", async () => {
     await add(a, "other_income", { category: a.account.fees, money: bank, beforeVat: "10" });
     const transfer = (await list(a)).find((e) => e.kind === "transfer")!;

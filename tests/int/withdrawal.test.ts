@@ -1,9 +1,10 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
+import type { LetterSnapshot } from "@/lib/documents/letter";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
 import { refundRequests } from "@/lib/db/refund-requests";
@@ -372,6 +373,29 @@ describe("back in the same year (C3; the owner, 18 Dec 2026, Q8)", () => {
           : (was.find(([r]) => r === l.id)![1] as number) & ~gone,
       );
     expect(JAN_TO_MAR & ~gone).toBe(MAR);
+  });
+
+  it("back with no month left to charge, the paid child's letter still drops the months away (Codex on #295)", async () => {
+    const id = await pupil("B5");
+    // March unticked by hand on every monthly row: a return in March finds nothing to tick again
+    await db()
+      .update(feePlanLine)
+      .set({ monthMask: sql`${feePlanLine.monthMask} & ${~MAR}` })
+      .where(and(eq(feePlanLine.feePlanId, (await enrol(id)).feePlanId), ne(feePlanLine.chargeBasis, "one_time")));
+    await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
+    expect(await pay(id, 1000, "2027-04-10")).toMatchObject({ ok: true });
+    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true });
+    const left = { masks: await masks(id), v: await planVersion(id) };
+
+    expect(await back(id, "2028-03-10")).toEqual({ ok: true });
+    expect(await masks(id)).toEqual(left.masks);
+    expect(await planVersion(id)).toBe(left.v);
+    const letters = (await db().select().from(document).where(eq(document.enrolmentId, id)))
+      .filter((d) => d.kind === "admission_letter")
+      .sort((a, b) => a.version - b.version);
+    expect(letters.map((d) => d.reason)).toEqual(["approval", "return"]);
+    const fees = letters.map((d) => (d.snapshot as LetterSnapshot).fees);
+    expect(fees[1]).not.toEqual(fees[0]);
   });
 
   it("a day before they left or after the year, and a child who is not withdrawn, are refused and nothing is written", async () => {

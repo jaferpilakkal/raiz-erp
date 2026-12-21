@@ -28,6 +28,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Start local Supabase and export its keys
         run: |
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=44320-44329 # else Linux may lend one of Supabase's ports to another program
           pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector
           pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
           . /tmp/sb.env

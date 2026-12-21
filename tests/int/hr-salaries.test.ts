@@ -222,5 +222,10 @@ it("nobody starts in a month Accounts has closed, where nobody was paid since (D
   await closeMonthOf(c, "2027-09");
   expect(await starts("2027-09-15")).toBe("month_closed");
   expect(await starts("2027-10-01")).toBe("ok");
-  expect(await starts("2027-08-10")).toBe("ok"); // August is finalized: theirs comes as an arrear
+  // August is finalized, but somebody in it from then on is in the closed September too (Codex on #296)
+  expect(await starts("2027-08-10")).toBe("month_closed");
+  await withActor(SUPER, "test", (tx) =>
+    tx.insert(salaryRun).values({ institutionId: c.id, kind: "month", finalizedBy: SUPER, month: "2027-10-01", finalizedOn: "2027-10-29" }),
+  ); // prettier-ignore
+  expect(await starts("2027-08-10")).toBe("ok"); // October is finalized since: theirs comes as an arrear
 });

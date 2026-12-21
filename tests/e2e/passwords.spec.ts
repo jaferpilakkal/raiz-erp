@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { PASSWORD, RUN } from "./helpers";
+import { landed, PASSWORD, RUN } from "./helpers";
 
 // Invite and reset links (M9b): the token comes from the admin API's generateLink, the same token the email carries,
 // so no mail server is needed. Fictional users only.
@@ -44,14 +44,14 @@ test("forgot password: a reset link lets an officer choose a new password, and t
     await setPassword(page, NEW_PASSWORD, `${NEW_PASSWORD}x`);
     await expect(page.getByText("do not match")).toBeVisible();
     await setPassword(page, NEW_PASSWORD);
-    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await expect(landed(page)).toBeVisible();
     await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
 
     await signInWith(page, email, PASSWORD);
     await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
     await signInWith(page, email, NEW_PASSWORD);
-    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await expect(landed(page)).toBeVisible();
     await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
 
@@ -78,11 +78,11 @@ test("an invited staff member sets a password from the invite link and signs in"
     await page.goto(`/auth/confirm?token_hash=${data.properties!.hashed_token}&type=invite`);
     await expect(page.getByText(email)).toBeVisible();
     await setPassword(page, NEW_PASSWORD);
-    await expect(page.getByTestId("dashboard-shell")).toHaveAttribute("data-role", "admission_officer");
+    await expect(landed(page)).toHaveAttribute("data-role", "admission_officer");
     await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
     await signInWith(page, email, NEW_PASSWORD);
-    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await expect(landed(page)).toBeVisible();
   } finally {
     await sql`delete from staff_access where user_id = ${data.user!.id}`;
     await sql`delete from user_profile where user_id = ${data.user!.id}`;
@@ -109,7 +109,7 @@ test("an account with no staff profile is told so, and is not left signed in", a
     await signInWith(page, email, PASSWORD);
     await expect(page.getByRole("alert").filter({ hasText: "no access to Raiz ERP yet" })).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
-    await page.goto("/dashboard");
+    await page.goto("/portals");
     await expect(page).toHaveURL(/\/login/); // signed out again, so no session is left behind
   } finally {
     await admin.auth.admin.deleteUser(data.user!.id);

@@ -14,6 +14,7 @@ import { allocateInput, divisionInput, newDivisionInput, removeDivisionInput } f
 import { allocateDivision, createDivision, removeDivision, saveDivision } from "@/lib/workflows/divisions";
 import { pgError } from "@/lib/workflows/form";
 import type { ActionResult } from "./auth";
+import { refreshDashboards } from "@/lib/portals/refresh";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
 const NOT_FOUND: ActionResult = {
@@ -52,7 +53,7 @@ async function guarded<S extends z.ZodType>(
   if (result.ok) {
     revalidatePath("/divisions");
     revalidatePath("/allocate");
-    revalidatePath("/dashboard");
+    refreshDashboards();
     revalidatePath("/submissions");
   }
   return result;

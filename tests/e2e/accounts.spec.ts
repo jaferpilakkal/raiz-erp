@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { clearNumbers, confirmFromList, savePayment, signIn, signOut, submitForm, unlock } from "./helpers";
+import { clearNumbers, confirmFromList, openPortal, savePayment, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // M17: the Accounts portal, in Raiz Learning Centre's books. Fictional names and figures (the wireframe's).
 test.describe.configure({ mode: "serial" });
@@ -44,6 +44,7 @@ test.afterAll(async () => {
 
 test("the super admin sets up the accounts and starts the books", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
+  await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Setup & categories" }).click();
   await expect(page.getByRole("heading", { name: "Setup & categories", level: 1 })).toBeVisible();
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
@@ -112,6 +113,7 @@ test("an institution admin sees their own setup, and changes only the categories
 
 test("the accounts keeper adds an expense, pays a bill and repays nobody", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
+  await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Add", level: 1 })).toBeVisible();
   const sides = page.getByTestId("sides");
@@ -279,6 +281,7 @@ test("a card payment waits until its payout is settled; one that matches nothing
   await signOut(page);
 
   await signIn(page, "admin.lc@raiz.test");
+  await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Money on its way" }).click();
   await expect(page.getByTestId("totals")).toContainText("Card waitingAED 200.00oldest 0 days");
   const waiting = page.getByTestId("waiting").getByRole("row", { name: /Card \(POS\)/ });
@@ -333,6 +336,7 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await signOut(page);
 
   await signIn(page, "admin.lc@raiz.test");
+  await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Day close" }).click();
   await expect(page.getByTestId("day-state")).toHaveText("Open");
   const box = page.getByTestId("box");
@@ -401,6 +405,7 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
 
 test("Owed leads to a supplier's book, and a money account to its own", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
+  await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Owed & advances" }).click();
   const by = page.getByTestId("owed-by-the-school");
   await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("150.00"); // 3,150 less 3,000 paid
@@ -432,6 +437,7 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
 
 test("the bank's lines are ticked against its statement, and the month says what it waits for", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
+  await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Bank match & month close" }).click();
   await expect(page.getByRole("heading", { name: "Bank match & month close", level: 1 })).toBeVisible();
   const ticked = page.getByTestId("ticked");
@@ -459,7 +465,8 @@ test("the bank's lines are ticked against its statement, and the month says what
 
 test("the dashboard says what waits and leads there", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Accounts dashboard" }).click();
+  await openPortal(page, "Accounts");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" }).click();
   await expect(page.getByRole("heading", { name: "Accounts dashboard", level: 1 })).toBeVisible();
   await expect(page.getByTestId("money-today").getByRole("row", { name: /^Total/ })).toContainText(/\d\.\d\d$/);
   await expect(page.getByTestId("on-its-way").getByRole("row")).toHaveCount(4); // the heading and the three kinds
@@ -485,6 +492,7 @@ test("the dashboard says what waits and leads there", async ({ page }) => {
 
 test("the reports read the same books, and all institutions together is the super admin's", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
+  await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" }).click();
   await expect(page.getByRole("heading", { name: "Reports", level: 1 })).toBeVisible();
   const report = page.getByTestId("report");
@@ -556,7 +564,7 @@ test("VAT is paid for a closed month, and the gap to the books settles itself", 
 
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
-  await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
+  await expect(page.getByTestId("portal-tile")).toHaveText([/^Admission/, /^Fee collection/, /^My page/]); // no Accounts tile
   for (const path of [
     "/accounts",
     "/accounts/setup",

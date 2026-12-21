@@ -1,7 +1,18 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { clearNumbers, fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
+import {
+  clearNumbers,
+  fillForm,
+  landed,
+  openPortal,
+  PASSWORD,
+  RUN,
+  savePayment,
+  sendForm,
+  signIn,
+  unlock,
+} from "./helpers";
 
 // M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
 // public form and approved by the officer. Each is paid Terms 1 and 2 by the officer, who then unticks December
@@ -68,11 +79,11 @@ async function officer(browser: Browser, viewport: { width: number; height: numb
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible(); // the officer starts on the dashboard
+  await expect(landed(page)).toBeVisible(); // the officer starts on the portal menu
   return { ctx, page };
 }
 
-/** The accountant of Raiz Learning Centre, who starts on the dashboard (PR 6). */
+/** The accountant of Raiz Learning Centre, who starts on the portal menu: Fee collection, Accounts, My page. */
 async function accountant(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
@@ -80,7 +91,7 @@ async function accountant(browser: Browser, viewport: { width: number; height: n
   await page.fill('input[name="email"]', ACCOUNTANT);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/portals$/);
   return { ctx, page };
 }
 
@@ -270,7 +281,8 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     const a = await overpay(browser, viewport, enrolment);
     await closeAll(a.ctx);
     const { ctx, page } = await adminPage(browser, viewport, refunder);
-    // the dashboard says what "Collected this year" leaves out
+    // Fee collection's dashboard says what "Collected this year" leaves out
+    await page.goto("/dashboard/fees");
     await expect(page.getByTestId("collected-overpaid")).toHaveText(/^Not counting AED [\d,]+ overpaid$/);
     await page.goto(`/fee-collection/${enrolment}`);
     await page.getByTestId("refund-2").click();
@@ -398,12 +410,19 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     expect((await page.goto("/fee-collection/refund-requests"))?.status()).toBe(404); // the approvers' page
 
-    // the accountant: the sidebar counts what waits; F2 offers Refund and points at the request
+    // the accountant: the tile and the sidebar count what waits, the same number; F2 offers Refund and points at the request
     const a = await accountant(browser, viewport);
+    const tile = a.page
+      .getByTestId("portal-tile")
+      .filter({ hasText: /^Fee collection/ })
+      .getByTestId("tile-count");
+    await expect(tile).toContainText(/^[1-9]/);
+    const onTile = (await tile.textContent())!;
+    await openPortal(a.page, "Fee collection");
     const menu = a.page.getByRole("button", { name: "Menu" });
     if (await menu.isVisible()) await menu.click();
     const link = a.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Refund requests/ });
-    await expect(link.getByTestId("nav-count")).toContainText(/^[1-9]/);
+    await expect(link.getByTestId("nav-count")).toHaveText(onTile);
     await a.page.goto(f2);
     await expect(a.page.getByTestId("refund-2")).toBeVisible(); // the accountant refunds (the owner, 8 Dec 2026)
     for (const id of ["carry-2", "request-refund-2", "collect-fee", "cancel-receipt"])

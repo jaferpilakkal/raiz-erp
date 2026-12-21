@@ -268,7 +268,7 @@ async function main() {
   ]);
   const ahmed = (await appraisalsOf(s.Ahmed)).find((a) => a.state === "to_fill")!;
   await shoot(PEOPLE.Maryam[4], [
-    ["coordinator-bell", "/dashboard", bell],
+    ["coordinator-bell", "/dashboard/academics", bell],
     ["h10-fill-in", `/hr/appraisals/${ahmed.id}`],
     ["coordinator-leave", "/hr/leave"],
   ]);

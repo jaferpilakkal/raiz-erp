@@ -1644,3 +1644,82 @@ the person first, moving and re-hiring are drawn in HR v1.2 and come with PR 10,
 **Built in PR 10** (20 Dec 2026). The employment a day counts is `employmentOn`. The person's part of a profile (details, documents,
 bank) is changed by the HR of the current employment, or of the last one (`personInstitution`), and the super admin; what an employment holds,
 by its own institution's HR. A move is taken back by deleting the employment it started, and the foreign keys refuse that once anything hangs on it.
+
+## ADR-052 — A portal menu after sign-in: one tile for each portal, each portal with its own menu
+**Status:** Accepted (the owner, 20 Dec 2026, Q36, word for word: "Approve as drawn") · **Date:** 20 Dec 2026 ·
+replaces the one-sidebar rule of the "New portal checklist", point 3 (`docs/design-system.md`, ADR-044) ·
+`docs/wireframes/raiz-portal-menu-wireframe.html` v1.0 (screens N0 to N8)
+
+**Context.** One sidebar holds every portal's links: about 30 for a super admin after stage 1, and Teachers, Transportation,
+Families and Re-registration add more. One Dashboard mixes admissions and fees by role. The owner asked for a menu after
+sign-in where each entry is a portal, each login seeing the portals of its roles, so that the clutter ends and the roles are
+easy to tell apart.
+
+**Decision.**
+1. **The menu page.** After sign-in, a page of tiles: one for each portal of which the login may open at least one page.
+   The tiles, in one order for everyone: Admission, Academics (the Teachers pages inside it), Fee collection, Accounts, HR,
+   Transportation, Settings, My class, My page. A portal that is not built has no tile.
+2. **Inside a portal** the sidebar holds only that portal's links: "All portals" on top, the portal's name, its links, and
+   My page under Me. Its first link is its own dashboard (Settings opens on Masters, My class on the class).
+3. **Who sees the menu page.** A login with more than one portal. With one it opens in that portal and has no "All
+   portals"; with none, on My page.
+4. **No shared dashboard.** Today's Dashboard is split by what each part is about into Admission's, Academics' and Fee
+   collection's (N5). Accounts, HR and Transportation keep theirs.
+5. **A yellow number on a tile** is the sum of the counts in that portal's menu. Nothing new is counted.
+6. **Who sees what is read from the permission table** (`lib/authz`) as it is, and every page keeps checking on the server.
+   No permission, table or page address changes; only the menu page is new. Two pages are also listed in a second portal,
+   under "From HR", for the one role that has no HR tile: a finalized month's salary sheet in Accounts (the accountant) and
+   appraisals in Academics (the coordinator). Students is listed in Admission and in Academics, as the approved drawings
+   have it.
+
+**Consequences.** Built after stage 1's PR 16 and before stage 2's PR 2, in two PRs: the frame with the menu page, then the
+dashboards. Until then the one sidebar stands and none of stage 1's PRs changes. Stage 2's PR 2 puts the Teachers group into
+Academics' menu, as T1 draws it, and My class is the class teacher's portal. The officer's menu on P11, P12, Y5 and Y6 and
+the institution admin's on Y1 are read as tiles; every other drawn menu stands, inside its portal. The e2e tests and the
+captures that walk through the sidebar change with the frame. **Not taken:** Teachers as a tile of its own; an "Overview"
+dashboard for the admins; plain tiles; everyone landing on the menu page.
+
+**Built, 21 Dec 2026** (`docs/plans/portal-menu.md`; the lead's technical decisions, recorded there in full):
+- **One pure table**, `lib/portals`: each portal's name, tile line, icon, the right that opens it, and its links with the
+  `may()` check the one sidebar used. A tile is there for whoever may open one of the portal's own pages; a page another
+  portal lends (Students, the two "From HR" lines) never makes a tile, or the admission officer would have had an Academics
+  tile through Students. A "From HR" line shows only to a login without the HR tile.
+- **The menu page is `/portals`**, in its own route group `app/(menu)`, because it has no sidebar; no staff page moved.
+  Sign-in, a new password, the site's root and the old `/dashboard` all go there, and it sends a login with one portal, or
+  none, onwards: one rule, in `landing()`. My page is a tile but does not count as a portal.
+- **Which portal a page is shown in** is worked out from its address. Of two portals that list it, the one shown last;
+  a reload forgets that and shows the first. **A tile never relies on that**: the first link of every portal is an address no
+  other portal lists (Codex on PR 301), so the shared Dashboard became `/dashboard/admission`, `/dashboard/academics` and
+  `/dashboard/fees` in the frame's own PR, each opened by its portal's right.
+- **Small gaps in the drawing**, decided for the owner to overrule: the heading "Classes" in Academics; a number on a tile only
+  where a link has one today (Refund requests), so only Fee collection shows one; "Accounts dashboard" and "HR dashboard" stay
+  as page titles while their links read "Dashboard".
+
+---
+
+## ADR-053 — A frozen Vercel instance gives its database sockets back (`@vercel/functions`)
+**Status:** Accepted (the lead, 21 Dec 2026; the owner asked for the fix and its measurement) · **Date:** 21 Dec 2026
+
+**Context.** On 21 Dec every page answered 500 for minutes at a time. Supabase's logs: the session pooler (port 5432)
+refused new clients, `(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15`.
+Vercel freezes an instance between requests and its timers with it, so postgres.js's `idle_timeout` and `max_lifetime`
+never fire there: of 113 connections seen that evening, 19 outlived the 5-minute `max_lifetime`, one by 12 minutes.
+A load test before the fix (staff pages and parents' forms, 3 minutes): 1,103 of 1,117 staff pages answered 500, and
+the site stayed down 3.5 minutes after the load stopped.
+
+**Decision.** `lib/db/client.ts` hands its pool to `attachDatabasePool` from `@vercel/functions` (Vercel's own package,
+Apache-2.0; its 4.0.5 supports postgres.js 4 and later), which keeps the instance awake until its idle
+sockets have closed; `idle_timeout` goes from 20 s to 5 s so that wait is short. Outside a Vercel function it does
+nothing. The pool stays at 3 sockets and on the session pooler; transaction mode (6543), the usual serverless choice,
+is tried again only after this, under the same load test, since its 16 Dec hang may have had the same cause.
+
+**Alternatives.** Changing the library to `pg` (not needed: the helper supports postgres.js). Raising the pooler's pool
+size only (moves the limit; leaked sockets still fill it). A dedicated PgBouncer (paid, and the same leak would fill it).
+
+**Amended (21 Dec 2026, the owner: "Need to fix the issue", transaction mode being the pooler meant for serverless).** With
+Pool Size 30 and `DATABASE_URL` on 6543, signed-in pages hung until Vercel's 300 s limit again, Postgres logging
+`unexpected EOF on client connection with an open transaction`: the 16 Dec hang. Cause: Supavisor in transaction mode
+wedges on pipelined queries (supabase/supavisor#1239, #1061; porsager/postgres#970), and postgres.js pipelines up to 100
+queries on a socket; its own README says to use `max_pipeline: 1` with Supavisor before 2.10. The pool now sends one
+query at a time per socket (`max_pipeline: 1`) and gives up on a query after 20 s (`query_timeout`), so a silent pooler
+fails fast and the pool connects again. The pool stays at 3 sockets; transaction mode stays if the same load test passes.

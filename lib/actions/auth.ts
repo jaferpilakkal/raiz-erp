@@ -6,6 +6,7 @@ import { loadAuthUser } from "@/lib/auth/profile";
 import { supabaseServer } from "@/lib/auth/supabase";
 import { authorize, may } from "@/lib/authz";
 import { forgotPasswordInput, loginInput, setPasswordInput } from "@/lib/validators/auth";
+import { MENU_PAGE } from "@/lib/portals";
 import { formToObject, staffInviteInput } from "@/lib/validators/masters";
 import { inviteStaff } from "@/lib/workflows/inviteStaff";
 
@@ -19,7 +20,7 @@ export async function loginAction(_prev: ActionResult | undefined, form: FormDat
   const supabase = await supabaseServer();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { ok: false, error: { code: "credentials", message: "Email or password is incorrect." } };
-  // a sign-in account without an active staff profile would only bounce back here from /dashboard, with no reason
+  // a sign-in account without an active staff profile would only bounce back here from the menu page, with no reason
   if (!(await loadAuthUser(data.user.id))) {
     await supabase.auth.signOut();
     return {
@@ -27,7 +28,7 @@ export async function loginAction(_prev: ActionResult | undefined, form: FormDat
       error: { code: "no_access", message: "This account has no access to Raiz ERP yet. Ask your super admin." },
     };
   }
-  redirect("/dashboard");
+  redirect(MENU_PAGE); // it sends a login with one portal, or none, onwards
 }
 
 export async function logoutAction(): Promise<void> {
@@ -65,7 +66,7 @@ export async function setPasswordAction(_prev: ActionResult | undefined, form: F
           : "The password could not be set. Ask for a new link.";
     return { ok: false, error: { code: "rejected", message } };
   }
-  redirect("/dashboard");
+  redirect(MENU_PAGE); // it sends a login with one portal, or none, onwards
 }
 
 /** Sends a reset link. The answer never says whether the email has an account. */

@@ -18,6 +18,67 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The portal menu, PR 1: the frame and the menu page, branch `claude/portal-menu-frame` (21 Dec)
+- **Asked**: the owner, 21 Dec 2026, in the app: "Start the build". Before it the owner asked what the menu changes for stage 1
+  (nothing it built; only the frame and its browser tests) and for stage 2's plan (where a link goes, in six of its PRs).
+- **Plan**: `docs/plans/portal-menu.md`, PR 1, tasks 1.1 to 1.10 ([PR 301](https://github.com/jaferpilakkal/raiz-erp/pull/301), merged
+  as `41dbb56` on 21 Dec after a clean second Codex round).
+- **Branch**: from `main` at `0acd93b`; lease `owner-20261221T1214Z`.
+- **Built**: `lib/portals`, one pure table: `portalsOf` (a login's tiles and each portal's links, from `may()`), `landing`,
+  `portalOf`, `DASHBOARDS`. The menu page `/portals` in its own route group `app/(menu)` with a top bar (logo, bell, account
+  menu, ribbon). The sidebar shows one portal: "All portals", the portal's name, its links, My page under Me. Sign-in, a new
+  password, the root and the old `/dashboard` go to `/portals`, which sends a login with one portal or none onwards. The shared
+  Dashboard is a component at `/dashboard/admission`, `/dashboard/academics` and `/dashboard/fees`, each opened by its portal's
+  right; the four saves that refreshed `/dashboard` refresh the three. `menuCounts` holds the one number there is (refund
+  requests): on the link and, summed, on the tile.
+- **Not changed**: `lib/authz`, `lib/db/schema`, `supabase/migrations`; no page moved.
+- **Tests**: `lib/portals/__tests__/portals.test.ts`, 82 cases: each role's tiles and landing (N0, N2), each portal's menu per role
+  (N4), three two-role logins, every role reaching exactly the addresses the one sidebar gave, the first link of every portal
+  listed by no other, the numbers, which portal a page is shown in, and every page under `app/(staff)` under a portal's link.
+  `guards.test.ts`: nothing links to the bare `/dashboard`. `format.test.ts`: the day under the title. Browser tests:
+  `login.spec.ts` (each login's tiles and every portal's menu, the coordinator's one portal, Students in two portals, the phone),
+  `accountant.spec.ts`, and fourteen specs that walked the sidebar or opened `/dashboard`; the picture scripts.
+- **Built differently from the plan**: the tile is drawn in the menu page, not a component of its own (one use); the three
+  dashboards take their template from a layout, as the guard on staff pages asks; the plan named three `lib` files that only
+  import `lib/books/dashboard` and needed no change.
+- **Not checked on the PC**: the app was not opened in a browser (no local stack; the PC is short of memory). The browser tests
+  and the pictures run in CI.
+
+### The transaction pooler's hang: one query at a time on a socket, branch `claude/db-transaction-pooler` (21 Dec)
+- **Asked**: the owner, after the transaction pooler hung: "Need to fix the issue. Not choosing an alternative which is less effective".
+- **Found**: at 14:00 UAE, with Pool Size 30 and `DATABASE_URL` on 6543, the dashboard gave Vercel's 504 after 300 s and five staff pages each passed
+  25 s; Postgres: `unexpected EOF on client connection with an open transaction`; `/apply` and `/login` answered. Known: Supavisor in transaction
+  mode wedges on pipelined queries (supabase/supavisor#1239, #1061), postgres.js pipelines by default, and its README (4.1.1, "Connection poolers")
+  says `max_pipeline: 1` with Supavisor before 2.10.
+- **Built**: `max_pipeline: 1` and `query_timeout: 20` in `POOL_OPTIONS` (ADR-053, amended); test of both.
+- **PR**: [#309](https://github.com/jaferpilakkal/raiz-erp/pull/309), head `d4cfcad`. **CI**: check and e2e green. **Review**: Codex, round 1, no
+  findings. **Merged**: `a67daed`, 21 Dec 2026; Vercel success 15:03 UAE.
+- **After merge** (the same 3-minute load, on 6543 with Pool Size 30): staff pages 1,095 of 1,095 in run 1 (p50 224 ms, p95 464 ms) and 1,091 of
+  1,091 in run 3 (p50 247 ms, p95 589 ms); `/apply` 2,522, 2,527 and 2,547 visits, all answered. In three runs Supabase's logs show no refused
+  client, no `unexpected EOF`, no statement timeout and no pooler error; the connections closed as each run ended. Forms: 11, 5 and 15 of 15; the
+  failures were the test script choosing the institution before the page had started (its screenshot: the choice reset to "Choose..."), with
+  nothing in the logs; with the script waiting for the grades, 15 of 15. Earlier the same day, on 5432 with 15 seats: 1,094 of 1,103 staff
+  pages, 40 refusals in the first 15 s.
+
+### The live site's outage: a frozen instance gives its database connections back, branch `claude/db-pool-attach` (21 Dec)
+- **Asked**: the owner, after the 21 Dec outage: "implement the proper connection-management fix", with the connection counts before and after,
+  a load test of real school use (forms included), and a check that connections come back when the load stops.
+- **Found** (Supabase's logs): the session pooler refused clients, `EMAXCONNSESSION ... pool_size: 15`, from 02:18 to 02:24 UAE (21 refusals).
+  Of 113 connections that evening, 19 outlived the pool's 5-minute `max_lifetime` (one 12 minutes): a frozen Vercel instance runs no timers.
+- **Load test** (3 minutes on the live site; 20 staff loops over 12 staff pages from the owner's signed-in browser, one page every 2 to 4 s;
+  30 parents opening `/apply` every 1 to 3 s; 15 made-up forms in fives, `Load ... Example` names, `@example.com`):
+  - **Before** (main `a2db1d6`, 03:30 UAE): staff pages 14 of 1,117 answered, 1,103 were 500; every form failed; 92 refusals; the site stayed
+    down 3.5 minutes after the load stopped (500 until 03:36:28).
+  - **After** (main `152cf89`, 04:03 UAE): staff pages 1,094 of 1,103 (p50 198 ms, p95 299 ms); `/apply` 2,506 of 2,534 (p50 98 ms, p95 159 ms);
+    forms 12 of 15. Every failure came in the first 15 s, when about 16 new instances opened their sockets at once (48 tries, 40 refused);
+    then no new connection for 3 minutes. When the load stopped, 12 connections closed within 10 s; the site answered 200.
+- **Built**: `attachDatabasePool` from `@vercel/functions` 4.0.5 on the postgres.js pool, `idle_timeout` 20 s to 5 s (ADR-053); test that the
+  pool is handed over once.
+- **PR**: [#307](https://github.com/jaferpilakkal/raiz-erp/pull/307), head `0276f02`. **CI**: check and e2e green. **Review**: Codex, round 1, no
+  findings. **Merged**: `152cf89`, 21 Dec 2026, 04:01 UAE; Vercel success.
+- **Open**: the start-up burst. In session mode each client holds a database connection, so a cold start of many instances still exceeds 15.
+  Next: the owner raises Pool Size to 30, and tries the transaction pooler (6543) under the same test; back to 5432 if the 16 Dec hang returns.
+
 ### Stage 2's plan: the Teachers portal (M19), branch `claude/stage-2-plan` (20 Dec, docs only)
 - **Asked**: by the owner's session, while stage 1's PRs 8 to 16 wait for their reviews: the building plan of stage 2 as
   `docs/plans/stage-2.md`, in the pattern of `stage-1.md`. No code, no migration, no change to a drawing.
@@ -57,6 +118,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   The build is on hold until the owner says start.
 - **Not done**: `docs/status.md` is left to the owner's session, which holds the lease and writes its first line. No PR is
   opened: stage 1's go first, and the plan waits for the owner's yes.
+- **Changed for the portal menu** (21 Dec, by the session that built it, `docs/plans/portal-menu.md` task 1.10; `main` merged in): where
+  a link, a number or the first page goes, in PRs 2, 3, 5, 6, 7, 8 and 9: `lib/portals/index.ts` and `lib/db/menu.ts` in place of
+  `app/(staff)/layout.tsx`; the Teachers group in Academics' menu; My class a portal with its tile; My page already under Me; the
+  coordinator's dashboard is Academics'. No task added, no screen changed. The note under the plan's first paragraph says the same.
 
 ### Stage 1, PR 16: the last checks in the database, branch `claude/s1-last-guards` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 16 (tasks 16.1 to 16.4; DR-36), and the comparison of every line (the plan's last sentence).
@@ -76,6 +141,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   and closes straight at the database now write them whole and in order.
 - **Also**: the comparison of stage 1's 28 lines (`docs/audits/agreed-2026-12.md`). The picture script missed three screens since before 14 Dec, by buttons
   that have other names now: the cancelled receipt and the carry are photographed again; Submissions has no ticks any more, so its picture goes.
+- **PR**: [#304](https://github.com/jaferpilakkal/raiz-erp/pull/304). **Review**: Codex, round 1 on `93d84a5`: clean.
+- **Merged** as `afe1d1d`; `check`, `e2e` green on `93d84a5`. **After merge**: `db-push` of `20261220103020_s1_last_guards` (dry
+  50684746729, applied 50684837401, up to date 50684923018), smoke test green after it. Live check at 1280: nothing on the screens
+  changes; the dashboard and the HR dashboard open.
+- **Seen on the way**: on the branch's run 50679569565 the 1,000-form speed check failed (submissions 1,489 ms), and on the PR's run
+  50683415169 it passed at 968 ms; 14 to 27 ms on the other runs of the day. The list's code and the schema are the same as on the fast
+  run 50656407134 of this branch, so the slowness is the runner's database, not the code. Left as it is; a follow-up steadies it.
 
 ### Stage 1, PR 15: the books' year, and money around their start, branch `claude/s1-books-start` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 15 (tasks 15.1 to 15.8; line A11; DR-13, 14, 15, 34, 65, 66, 75, 81; gap 11).
@@ -95,6 +167,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   one last, with equal books (`books-setup.test.ts`); December paid on 5 January against the bank statement, an advance repaid in cash, a
   list saved ahead of its day (`books-people.test.ts`); the old receipt's credit note in the VAT summary (`books-fees.test.ts`); the import and the start
   (`import-payments.test.ts`); the last day of a month and the day after it (`books-month.test.ts`); the pure rules (`opening.test.ts`, `forms.test.ts`).
+- **PR**: [#303](https://github.com/jaferpilakkal/raiz-erp/pull/303). **Review**: Codex, round 1 on `e60ce97`: clean.
+- **Merged** as `6ec30a0`; `check`, `e2e` green on `e60ce97`. **After merge**: `db-push` of `20261220100448_s1_books_year` (dry
+  50678837892, applied 50678965330, up to date 50679082072), smoke test green after it. Live check at 1280: Accounts Setup opens on the
+  new version. Its "Financial year starts" sits behind the lock of a Go-live not done yet on the live site, so it was not opened (an
+  unlock is recorded); the browser tests show it, and it is looked at when the example set starts the books.
 
 ### Stage 1, PR 14: paying VAT and getting it back, branch `claude/s1-vat-settlement` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 14 (tasks 14.1 to 14.4; lines D5, E5 to E7, and E2, E3 where the payment shows).
@@ -111,6 +188,74 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: typed above, below and equal (`rules.test.ts`), one month, a quarter and four months, an open and a settled month refused
   (`books-add.test.ts`), the reversal (`books-entries.test.ts`), the database's own refusals (`books-schema.test.ts`), the payment and the
   refund with VAT and without (`reports.test.ts`, `books-reports.test.ts`), the screens (`accounts.spec.ts`).
+- **Also**: GitHub's jobs reserve the local Supabase ports (44320 to 44329) before they start it: twice on 20 Dec a run stopped before its
+  tests because Linux had lent one of them to another program (runs 50655193313, 50662544834).
+- **PR**: [#302](https://github.com/jaferpilakkal/raiz-erp/pull/302). **Review**: Codex, round 1 on `54bb252`: only the notice that the
+  owner reads a change under `.github/` (the ports above). The owner read what it does and approved it in chat (20 Dec 2026): "Yes, keep
+  it".
+  Round 2 on `af42a1b`: clean. `main` merged in again (PR 299, the portal menu's drawing). Round 3 on `e895c65`, P2: a VAT payment whose
+  money is an open cash difference showed as 0.00 in Entries, its export and its reversal. Fixed: the amount is everything but the VAT
+  lines. Found beside it: Profit and loss counted the cash difference as VAT in the same case, so VAT paid came to 0 there. Fixed too; a
+  test for each (`books-entries.test.ts`, `books-reports.test.ts`).
+  Round 4 on `2df0c2e`, on the owner's yes ("Yes, review again"): clean.
+- **Merged** as `4ddaf25`; `check`, `e2e` green on `2df0c2e`. **After merge**: `db-push` of `20261220093541_s1_vat_settlement` (dry
+  50674920052, applied 50674998642, up to date 50675084219), smoke test green after it. Live check at 1280: Accounts Setup lists VAT
+  difference among the expense categories; the Accounts dashboard opens ("Accounts has not started here yet", as the live books are not
+  started).
+
+### The portal menu's build plan, branch `claude/portal-menu-plan` (20 Dec)
+- **Asked**: by the owner's session on the portal menu, as a session of its own: write the build plan and build it, as approved in
+  ADR-052 and drawn in `docs/wireframes/raiz-portal-menu-wireframe.html` v1.0; while any of stage 1's sixteen PRs is open, the plan
+  only.
+- **Found**: stage 1's PRs 1 to 12 merged (#298 last), 13 to 16 pushed and not merged; the lease with the stage 1 session. So
+  the plan only.
+- **Read first**: the drawing N0 to N8, ADR-052, `app/(staff)/layout.tsx`, `components/StaffNav.tsx`, `lib/authz`,
+  `lib/actions/auth.ts`, today's Dashboard and `lib/db/dashboard.ts`, every browser test and picture script that names the
+  sidebar or `/dashboard`, at `claude/s1-last-guards`, which changes neither the layout nor the sidebar.
+- **Branch**: from `claude/portal-menu-wireframe` at `6fa2edb` (PR #299, not merged yet). No lease taken: this branch holds one
+  plan and records.
+- **Plan**: `docs/plans/portal-menu.md`. PR 1, the frame and the menu page, ten tasks; PR 2, the dashboards, five. The expected
+  tiles and menus of every role are written out from N0, N2 and N4 as the tests' contract. Decided in it, technical: one pure
+  table `lib/portals`; the menu page at `/portals` in its own route group; one rule for where a login lands; a page's portal
+  worked out from its address; the dashboards at `/dashboard/admission`, `/dashboard/academics`, `/dashboard/fees`. Seven small
+  gaps of the drawing decided, for the owner to overrule (status Next 000).
+- **PR**: [#301](https://github.com/jaferpilakkal/raiz-erp/pull/301), docs only, first commit `ee3b9e3`. `main` merged in after
+  each merge that landed meanwhile (stage 1's PRs 12 to 14, and PR 299); status and journal keep the records of both sides.
+- **Review**: Codex on `ee3b9e3`, one finding (P2): between the two PRs three portals shared `/dashboard`, and a tile opens
+  a sidebar that has shown no portal yet, so an officer pressing Fee collection would have got Admission's menu. Settled in the
+  plan: the three dashboard addresses are made in PR 1 (task 1.7), each showing the shared Dashboard until PR 2; the first link
+  of every portal is an address no other portal lists, and a test holds it. PR 1 has ten tasks now, PR 2 five.
+- **Not built**: everything. The build starts when stage 1's PR 16 is merged.
+
+### The portal menu's drawing, branch `claude/portal-menu-wireframe` (20 Dec)
+- **Asked**: the owner, 20 Dec 2026, in the app: after sign-in a menu where each entry is a portal, each login seeing the portals
+  of its roles, My page as one of them, "so that we can avoid the clutter"; a super admin then sees each dashboard in its own
+  portal. Then: "Draw it. but make sure it covers stage 1 and 2 and the rest". Said with it: stop after stage 1 is complete and
+  stage 2's plan is approved, then everything in one go by the schedulers.
+- **Read first**: the built menu (`app/(staff)/layout.tsx`), the permission table (`lib/authz`), today's Dashboard, the menus
+  drawn in Teachers, Transportation, Parents and year end, each drawing's "who does it" screen, the six stages (audit §11),
+  stage 2's plan.
+- **Branch**: from `main` at `488f5cb`. The lease stays with the stage 1 session; this branch holds the drawing and records only.
+- **Drawn**: `docs/wireframes/raiz-portal-menu-wireframe.html` v0.1, nine screens: N0 who sees what, N1 the menu, N2 the menu for
+  each role, N3 inside a portal, N4 every portal's menu with the stage that brings each link, N5 the dashboards, N6 on a phone,
+  N7 what it changes for each stage and when it is built, N8 the decisions. In the approved look, its styles taken from the
+  Teachers drawing. The table of roles, each role's tiles and each portal's menu are made from one list of portals, links and
+  roles, so they cannot disagree.
+- **Who sees what**: read from the permission table as it is; no permission is added or changed. A tile shows when the login may
+  open at least one of its pages.
+- **For the owner** (N8, Q36): the tiles and names (Teachers inside Academics); no shared dashboard; numbers on the tiles; who
+  sees the menu page.
+- **Decided while drawing**, for the owner to overrule (N8): Students listed in Admission and Academics, as the approved drawings
+  have it; the accountant's salary sheet and the coordinator's appraisals listed in their own portal under "From HR", so neither
+  gets an HR tile for one page; Settings a tile for the admins; My page a tile and also under Me; one tile order for everyone; no
+  tile for a portal that is not built; no page gets a new address.
+- **Checked**: every screen looked at in the app's browser at 1024 px wide, no console error; the word the lock rule forbids is
+  nowhere in it. Not looked at wider or on a real phone.
+- **Approved**: the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word "Approve as drawn" (Q36). The drawing is v1.0;
+  ADR-052; the "New portal checklist", point 3, and the sidebar's paragraph in `docs/design-system.md` say what holds once it
+  is built; a row in CLAUDE.md's documentation map; status Next 000.
+- **PR**: [#299](https://github.com/jaferpilakkal/raiz-erp/pull/299), a draft until the approval; its first commit `bed26a4`, CI green.
+- **Not built**: the frame, the menu page and the dashboards come after stage 1's PR 16, in a session of their own.
 
 ### Stage 1, PR 13: income and expenses with VAT, branch `claude/s1-vat-figures` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 13 (tasks 13.1 to 13.3; lines E1 to E4).
@@ -125,6 +270,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: nothing changes; the figures are read differently.
 - **Tests**: 1,050.00 ↔ 1,000.00 + 50.00 and totals that do not divide (`rules.test.ts`), the drawing's figures both ways (`reports.test.ts`,
   `dashboard.test.ts`, `books-reports.test.ts`), the tick and its reversal (`books-entries.test.ts`), the form from the total (`accounts.spec.ts`).
+- **PR**: [#300](https://github.com/jaferpilakkal/raiz-erp/pull/300). **Review**: Codex, one round on `cc06045`: none.
+- **Merged** as `ed137b1` (20 Dec); `check`, `e2e` green on `cc06045`. **After merge**: no migration, smoke test green after it. Live
+  check at 1440: the Accounts dashboard, Entries, Reports and the dashboard open without an error on the new version. The books are not
+  started on the site, so the figures with VAT were seen only in the tests and their pictures.
 
 ### Stage 1, PR 12: the Add menu, branch `claude/s1-add-menu` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 12 (tasks 12.1 to 12.7; lines D1 to D8; DR-18, 33, 64, 80; gaps 9 and 10).
@@ -140,6 +289,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `books-add.test.ts`), one name on two people and a supplier (`books-add.test.ts`, `books-setup.test.ts`), the look and the closed month
   (`books-add.test.ts`, `books-entries.test.ts`, `dashboard.test.ts`), the screens (`accounts.spec.ts`); a picture script for the Accounts
   screens on the drawing's month (`docs/ui-audit/tools/books.ts`).
+- **PR**: [#298](https://github.com/jaferpilakkal/raiz-erp/pull/298). **Review**: Codex, one finding (P2): an opening balance whose person was
+  typed before this PR lost the name on the next save of the list. Fixed: the saved name stays to be picked; a test. The live site has none.
+  Second round, one (P2): two people of one name, one job and one first day read the same on the list. Fixed: their email then, else
+  the end of their mobile number; a test.
+- **Merged** as `784f130` (20 Dec), Codex's third round without findings; `check`, `e2e` green on `9dc8736` (an `e2e` run before it never
+  started: a port was taken on GitHub's machine). **After merge**: `db-push` of `20261220091459_s1_add_menu` (dry 50659584719, applied
+  50659662405, up to date 50659759386), smoke test green after it. Live check at 1440: Setup lists income categories apart from expense
+  categories, with what each is for; Add and the Accounts dashboard open without an error and say that Accounts has not started here. The
+  books are not started on the site, so the new menu itself was seen only in the tests and their pictures.
 
 ### Stage 1, PR 11: logins and roles, branch `claude/s1-logins` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 11 (tasks 11.1 to 11.6; lines B1, B4, B5; DR-19, 28, 73; gap 7).
@@ -155,6 +313,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: logins stay. One without a staff record works until HR has started, as today, then waits in HR Setup.
 - **Tests**: `hr-login.test.ts` (inviting, the last role, a leaver, linking after the start, the Super Admin, name and email), `email.test.ts`
   (a leaver gets no role mail), the screens and a login without a role refused everywhere else (`hr.spec.ts`).
+- **PR**: [#297](https://github.com/jaferpilakkal/raiz-erp/pull/297). **Review**: Codex, one round on `42de5cf`: none.
+- **Merged** as `488f5cb` (20 Dec); `check`, `e2e` green on `42de5cf`. **After merge**: `db-push` of `20261219234124_s1_logins` (dry
+  50650431351, applied 50650497292, up to date 50650588638), smoke test green after it, live check at 1440 on a site without staff: HR
+  setup, Staff and Masters open without an error.
 
 ### Stage 1, PR 10: HR v1.2, find, move, come back, branch `claude/s1-hr-screens` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 10 (tasks 10.1 to 10.8; lines B1 and B2; DR-01, 02, 35, 55, 62, 82; gap 6).
@@ -174,6 +336,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   overpaid last salary is owed (`hr-last-salary.test.ts`, `books-people.test.ts`); a closed month (`hr-salaries.test.ts`); the
   academic year (`hr-leave.test.ts`, `hr-appraisals.test.ts`); what waits (`needs.test.ts`, `hr-dashboard.test.ts`); My page
   (`hr-my.test.ts`); the screens (`hr.spec.ts`).
+- **PR**: [#296](https://github.com/jaferpilakkal/raiz-erp/pull/296). **Review**: Codex, one finding (P1): while somebody who
+  resigned still worked at one institution, the other's HR could open their details and bank on Add staff. Fixed on the find
+  result, the page and the save: an employment is started only once the last working day is over, as H4 draws it; a test.
+  Second round, two findings: a late joining date in a finalized month could bring back a later month that Accounts has closed (P1),
+  and of two starts with the same file the refused one removed the saved one's (P2). Fixed, each with a test. Third round, one
+  finding (P1), also red in CI: the new folder for a start's files broke `staff_file_path`; they go under the employment's id. Fourth round, allowed
+  by the owner, on `ce56c3f`: none.
+- **Merged** as `8296ba1` (20 Dec); `check`, `e2e` green on `ce56c3f`. **After merge**: `db-push` of `20261219225450_s1_moves` (dry 50641730461,
+  applied 50641837335, up to date 50641938322), smoke test green after it, live check at 1440 on a site without staff: the HR dashboard,
+  Staff, Add a staff member and Salaries open without an error.
 
 ### Stage 1, PR 9: back in the same year, branch `claude/s1-return` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 9 (tasks 9.1, 9.2; line C3; DR-30).
@@ -187,6 +359,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: out in October and back in January, with a refund between, leaves three months owed and money held = receipts −
   refunds (`withdrawal.test.ts`); the letter's version and the division given again (`students.test.ts`); who may
   (`student-actions.test.ts`); the form's message (`review.test.ts`); the screen (`students.spec.ts`).
+- **PR**: [#295](https://github.com/jaferpilakkal/raiz-erp/pull/295). **Review**: Codex, one finding (P2): a paid child who came back when no
+  month was left to tick kept the letter with the months away. Fixed: the return refreshes the letter then too; a test. Second round on `ed8b5c0`: none.
+- **Merged** as `16c5998` (20 Dec); `check`, `e2e` green on `ed8b5c0`. **After merge**: `db-push` of `20261219221347_s1_return` (dry 50624270101,
+  applied 50624378460, up to date 50624484264), smoke test green after it, live check at 1440 on a site without children: Students,
+  Allocation and the dashboard open without an error.
 
 ### Stage 1, PR 8: Fee collection's loose ends, branch `claude/s1-fees` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 8 (tasks 8.1 to 8.5; DR-25, 26, 50, 60, 69; gap 8).
@@ -199,6 +376,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Data**: each refund request gets its enrolment's year; nothing else changes.
 - **Tests**: `refund-schema.test.ts`, `refund.test.ts` (two approvals at once), `correct.test.ts` and `correct.spec.ts`,
   `withdrawal.test.ts`, `fee-lines.test.ts`, `review.test.ts`.
+- **Checks before the PR**: the whole database suite on `b9df7b2` (CI 50551721869); the whole browser suite, 141 of 141, with the
+  pictures (captures 50546394487): screen 5's correction, F2's activity, screen 12's balance and the request's line, as drawn.
+- **PR**: [#294](https://github.com/jaferpilakkal/raiz-erp/pull/294); `check`, `e2e` green on `4394bd1`. **Review**: Codex, no findings (after its usage limit).
+- **Merged** as `299dd97` (20 Dec). **After merge**: `db-push` of `20261219214423_s1_refund_request` (dry 50619193196, applied 50619301444,
+  up to date 50619429473), smoke test green after it, live check at 1440 on a site without children: the four lists open without an error.
 
 ### Stage 1, PR 7: receipt and credit-note numbers, branch `claude/s1-numbers` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 7 (tasks 7.1 to 7.4; line A6; DR-23, 24, 46, 51).
@@ -211,6 +393,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: 28 March 2027 gives `RLC-T3-2026-0001` for a child of 2027–2028, and that child's debt paid in May 2028
   `RLC-T1-2028-0001` (`collect.test.ts`); the next year starts at 1 (`numbers.test.ts`); both sheets with receipt 1001
   (`import-payments.test.ts`); a credit-note number on two documents refused, either way round (`refund-schema.test.ts`).
+- **Checks before the PR**: the whole database suite on `ec7f583`; the whole browser suite, 141 of 141, with the pictures (captures 50544908532): screen 10's
+  Receipts box as drawn at 1440 and 375.
+- **PR**: [#293](https://github.com/jaferpilakkal/raiz-erp/pull/293); `check`, `e2e` green on `e88aff2`. **Review**: Codex, no findings.
+- **Merged** as `937cd4c` (20 Dec). **After merge**: `db-push` of `20261219211127_s1_numbers` (dry 50606532104, applied 50606645833, up to date
+  50606722395), smoke test green after it, live check at 1440: both institutions' Receipts boxes and the payments log.
 
 ### Stage 1, PR 6: documents and admission numbers of one institution, branch `claude/s1-documents` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 6 (tasks 6.1, 6.2; lines A5, A7; DR-32, DR-81).
@@ -223,6 +410,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Tests**: a new letterhead and a changed name leave the other institution's letter and a finished year's at their version
   (`documents.test.ts`); the same format refused with the other's name, each counting its own series (`masters.test.ts`).
 - **Checks before the PR**: 846 of 846 database tests on `4ac571c` (50541726150).
+- **PR**: [#292](https://github.com/jaferpilakkal/raiz-erp/pull/292); `check`, `e2e` green on `14acea9`.
+- **Review**: Codex, round 1 on `65cc860`: two saves of one format at once are not serialized by `FOR NO KEY UPDATE`. Judged wrong (PostgreSQL 17,
+  table 13.3: the lock conflicts with itself); a second race test added. Round 2 on `95d84d5`: the go-live checklist B8 still gave both institutions
+  one format; fixed. Round 3 on `14acea9`: no findings. The owner decided the first comment: "Merge it".
+- **Merged** as `d2aa3a2` (20 Dec). **After merge**: `db-push` of `20261219204812_s1_admission_format` (dry 50603473015, applied 50603573727, up to date
+  50603664510), smoke test green after it, live check at 1440: screen 10 shows `RZG-2027-001` and `RZ-2027-001`.
 
 ### Stage 1, PR 5: the person and the employment apart, branch `claude/s1-staff` (19 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 5 (tasks 5.1 to 5.6; lines B1, B2; DR-01, 02, 21, 58, 76, 82).

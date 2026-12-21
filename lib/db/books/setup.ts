@@ -49,10 +49,10 @@ export async function booksSetup(institutionId: string) {
           account: bookAccount.name,
           fils: bookLine.amountFils,
           who: sql<string | null>`coalesce(${bookParty.name}, ${staffMember.fullName})`,
-          /** Who they are picked by, when it is a director or somebody on the staff list. */
+          /** Who they are picked by: the staff record, else the books' own name (a director, or one typed before people were picked). */
           person: sql<
             string | null
-          >`case ${bookParty.kind} when 'director' then ${bookParty.id} else ${bookParty.staffId} end`,
+          >`case ${bookParty.kind} when 'staff' then ${bookParty.staffId} else ${bookParty.id} end`,
           what: bookItem.what,
           dueOn: bookItem.dueOn,
           /** An advance HR paid out: Raiz keeps it on the list by itself. */

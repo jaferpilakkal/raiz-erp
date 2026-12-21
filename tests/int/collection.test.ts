@@ -11,7 +11,7 @@ import { db } from "@/lib/db/client";
 import { headerOf } from "@/lib/export";
 import { exportPending, pendingExport } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
-import { BUDS, clearExports, gradeId, JUNIOR, OLD_YEARS, RLC, RZG, YEAR, yearOf, YEARS } from "./forms";
+import { BUDS, clearExports, gradeId, JUNIOR, OLD_YEARS, RLC, RZG, YEAR, yearOf, YEARS, dropDivisions } from "./forms";
 import { tenSlots } from "@/tests/factories";
 
 // M11 task 7: the fee collection list. Fictional pupils written straight in SQL (as scale.test does), each with a
@@ -124,7 +124,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanup(TAG);
-  await db().delete(division).where(eq(division.id, divisionId));
+  await dropDivisions([divisionId]);
 });
 
 describe("fee collection scope (plan M11 decision 10)", () => {

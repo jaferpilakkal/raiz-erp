@@ -26,7 +26,7 @@ import { collectInput, refundInput, refundRequestInput } from "@/lib/validators/
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { refundOverpaid, requestRefund } from "@/lib/workflows/collection/money";
 import { changeStatus } from "@/lib/workflows/students";
-import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG } from "./forms";
+import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG, dropDivisions } from "./forms";
 import { assertMoneyHeld, clearNumbers } from "./money";
 
 // The refresh runs last in a withdrawal's transaction, so a test can fail it to prove the unticks roll back with it.
@@ -174,7 +174,7 @@ afterAll(async () => {
     await tx.delete(student).where(inArray(student.id, studentIds));
   });
   await clearNumbers(RLC);
-  await db().delete(division).where(eq(division.id, div));
+  await dropDivisions([div]);
 });
 
 describe("a withdrawal unticks the months after its month (decision 10)", () => {

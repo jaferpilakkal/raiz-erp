@@ -9,7 +9,7 @@ import { activityLog } from "@/lib/db/review";
 import { division, enrolment, exportLog, unlockEvent, userProfile } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { saveApplicationSection } from "@/lib/workflows/review";
-import { clearExports, code, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, row, YEAR } from "./forms";
+import { clearExports, code, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, row, YEAR, dropDivisions } from "./forms";
 
 // The real server action, with only the session stubbed: what a crafted request would reach (screen 13: the lock
 // switch records who unlocked, before the section opens).
@@ -67,7 +67,7 @@ afterAll(async () => {
     await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlier));
   });
   await f.cleanup();
-  await db().delete(division).where(eq(division.id, divisionId));
+  await dropDivisions([divisionId]);
 });
 
 describe("turning a lock switch on records who unlocked", () => {

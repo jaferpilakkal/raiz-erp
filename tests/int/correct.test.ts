@@ -39,7 +39,7 @@ import { feeLinesInput } from "@/lib/validators/collection";
 import { saveFees } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
-import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
+import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR, dropDivisions } from "./forms";
 import { clearNumbers } from "./money";
 import { ten } from "@/tests/factories";
 
@@ -110,7 +110,7 @@ afterAll(async () => {
     await db().delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, testFeeTypes));
     await db().delete(feeType).where(inArray(feeType.id, testFeeTypes)); // after the cleanup: no plan line holds them now
   }
-  if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
+  if (divisions.length) await dropDivisions(divisions);
 });
 
 async function newDivision(g: string) {

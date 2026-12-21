@@ -1,12 +1,12 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { division, enrolment, grade } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
-import { fixtures } from "./forms";
+import { fixtures, dropDivisions } from "./forms";
 
 // 13e.4: the bulk Allocate on /allocate is `allocateAction`; a student of another grade is refused and nothing moves.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -35,7 +35,7 @@ const f = fixtures(TAG);
 const created: string[] = [];
 afterAll(async () => {
   await f.cleanup();
-  if (created.length) await db().delete(division).where(inArray(division.id, created));
+  if (created.length) await dropDivisions(created);
 });
 
 describe("allocateAction and another grade", () => {

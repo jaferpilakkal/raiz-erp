@@ -76,9 +76,23 @@ change_log  ← trigger on every audited table
 - **staff_member**, **staff_employment**: a class teacher of Phase 1 is a person with only a name, and an employment without
   a joining date that says where. What HR adds: section 14.
 - **division**: `id`, `institution_id`, `academic_year_id`, `program_id`, `grade_id`, `name` (`7-A`),
-  `class_teacher_id` → staff_member (nullable), `capacity` int > 0.
-  UNIQUE (institution_id, academic_year_id, grade_id, name); UNIQUE (id, institution_id, academic_year_id, grade_id)
-  for the enrolment FK; FK (grade_id, program_id, institution_id) → grade.
+  `class_teacher_id` → staff_member (nullable), `class_teacher_since` date, `capacity` int > 0, `removed_at`,
+  `removed_by` (stage 2, `s2_classes`).
+  Partial UNIQUE INDEX `division_inst_year_grade_name` (institution_id, academic_year_id, grade_id, name) over the
+  divisions not removed, so a removed division's name is free again; partial UNIQUE INDEX `division_teacher_year`
+  (class_teacher_id, institution_id, academic_year_id) over those with a teacher and not removed: a teacher holds one
+  class a year at an institution (B9); CHECK `division_teacher_since`: teacher and since are both null or both set;
+  UNIQUE (id, institution_id, academic_year_id, grade_id) for the enrolment FK; FK (grade_id, program_id,
+  institution_id) → grade.
+  **A division is removed, not deleted** (decision 5): `removeDivision` sets `removed_at` and `removed_by` and clears the
+  teacher and the since; the trigger `division_no_delete` refuses every DELETE; every list and lookup leaves removed
+  divisions out, and only while no enrolment names the division. `class_teacher_since` is the day of the save that names
+  or changes the teacher (UAE date), or the year's first day when that is later (a class of next year); a save that
+  keeps the teacher leaves it. A class teacher holds the Teacher role at the division's institution and has not left
+  (decision 15; the database cannot tie a class to a role, so the workflow checks it, and taking the role away frees the
+  class, PR 1 task 1.4). `s2_classes` stops, with a count and nothing changed, if a teacher holds two classes in one
+  year at one institution; it fills `class_teacher_since` with the year's first day and frees the classes of a year that
+  has not ended whose teacher holds no Teacher role there (it says how many).
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
@@ -86,8 +100,8 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
 `row_id` null; their keys are in the logged `old` / `new` JSON.
 Built in M7: Masters → Staff members (`saveStaffMembers`: names and the active flag per centre, never deleted) and the
 division workflows (`lib/workflows/divisions.ts`: `createDivision`, `saveDivision`). The workflow, not a composite FK,
-keeps a class teacher to an active staff member of the division's centre (one switched off later stays on a record
-saved again), refuses a grade the centre does not run or has switched off, and compares division names without case
+keeps a class teacher to a person who holds the Teacher role at the division's centre and has not left (one who lost
+the role later stays on a record saved again; one class a year, a lock on teacher, institution and year), refuses a grade the centre does not run or has switched off, and compares division names without case
 within a grade and year ("7-a" is "7-A").
 
 ### People and access

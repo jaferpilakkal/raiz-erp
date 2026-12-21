@@ -10,7 +10,7 @@ import { changeLog, division, document, enrolment, grade, unlockEvent } from "@/
 import type { CardSnapshot } from "@/lib/documents/cards";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
-import { code, fixtures, gradeId, OFFICER, OLD_YEAR, RLC, RZG, yearOf } from "./forms";
+import { code, fixtures, gradeId, OFFICER, OLD_YEAR, RLC, RZG, yearOf, dropDivisions } from "./forms";
 
 // Owner decision, 23 Nov 2026 (ADR-022): a division is renamed behind its record's switch (screen 8) and an Enrolled
 // student moves to another division of their grade and year behind the student record's switch (screen 12). The real
@@ -55,7 +55,7 @@ afterAll(async () => {
     await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlierUnlocks));
   });
   await f.cleanup(); // enrolments and their documents first: they reference the divisions
-  if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
+  if (divisions.length) await dropDivisions(divisions);
 });
 
 /** A division made directly (the workflows have their own tests), tracked for clean-up. */

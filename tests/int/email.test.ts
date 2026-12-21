@@ -4,6 +4,7 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser, Role } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { collectionList } from "@/lib/db/collection";
 import { lastSends } from "@/lib/db/email";
@@ -370,6 +371,46 @@ describe("after approval: the student's Email ID and the mother's on file (Q33)"
       await tx.delete(staffMember).where(eq(staffMember.id, staffId));
     });
     expect(taken.map((m) => m.to)).not.toContain("admin.lc@raiz.test");
+  });
+
+  it("a role holder still gets a request mail on their last working day, and not from the day after (DR-56)", async () => {
+    const [request] = await withActor(OFFICER, "test", (tx) =>
+      tx
+        .insert(refundRequest)
+        .values({
+          enrolmentId,
+          institutionId: RLC,
+          academicYearId: YEAR,
+          term: 2,
+          amount: 100,
+          reason: "MAIL last day",
+          requestedBy: OFFICER,
+        })
+        .returning(),
+    );
+    const [admin] = await db().execute<{ id: string }>(
+      sql`select id from auth.users where email = 'admin.lc@raiz.test'`,
+    );
+    const day = today(); // the mail's own day, as the recipients are worked out
+    const yesterday = new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    for (const [lastDay, gets] of [
+      [day, true],
+      [yesterday, false],
+    ] as const) {
+      const values = await staffValues(RLC, { userId: admin!.id, lastDay, leavingReason: "resigned" });
+      const gone = await withActor(ADMIN_ID, "test", (tx) => insertStaff(tx, values));
+      taken.length = 0;
+      await sendEmail({ kind: "refund_requested", requestId: request!.id }, { id: OFFICER });
+      const staffId = await personOf(gone);
+      await db().transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`);
+        await tx.delete(staffEmployment).where(eq(staffEmployment.staffId, staffId));
+        await tx.delete(staffMember).where(eq(staffMember.id, staffId));
+      });
+      const to = taken.map((m) => m.to);
+      if (gets) expect(to).toContain("admin.lc@raiz.test");
+      else expect(to).not.toContain("admin.lc@raiz.test");
+    }
   });
 });
 

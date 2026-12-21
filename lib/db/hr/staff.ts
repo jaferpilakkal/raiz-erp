@@ -65,27 +65,8 @@ export const teachesAt = (institutionId: string) =>
       ),
     );
 
-/** Who can be given a division (§4.2): whoever has the Teacher role there, or a name typed in Masters before HR. */
-export const classTeacherOf = (institutionId: string) =>
-  or(
-    and(
-      isNull(staffMember.userId),
-      exists(
-        db()
-          .select({ one: sql`1` })
-          .from(staffEmployment)
-          .where(
-            and(
-              itsPerson,
-              eq(staffEmployment.institutionId, institutionId),
-              isNull(staffEmployment.joinedOn),
-              eq(staffEmployment.isActive, true),
-            ),
-          ),
-      ),
-    ),
-    and(exists(teachesAt(institutionId)), notLeft(today())),
-  )!;
+/** Who can be given a division (decision 15): whoever has the Teacher role there and has not left. */
+export const classTeacherOf = (institutionId: string) => and(exists(teachesAt(institutionId)), notLeft(today()))!;
 
 /** An institution's short lists (H13), in their order. */
 export const hrLists = (institutionId: string, q: Db | Tx = db()) =>

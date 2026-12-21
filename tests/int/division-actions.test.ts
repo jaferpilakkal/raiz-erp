@@ -1,14 +1,14 @@
 import "./setup";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { allocatedStudent } from "@/lib/db/divisions";
 import { division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
-import { fixtures } from "./forms";
+import { fixtures, dropDivisions } from "./forms";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -39,10 +39,16 @@ const f = fixtures(TAG);
 const created: string[] = [];
 afterAll(async () => {
   await f.cleanup(); // enrolments first: they reference the divisions
-  if (created.length) await db().delete(division).where(inArray(division.id, created));
+  if (created.length) await dropDivisions(created);
 });
 const gradeId = async (name: string) => (await db().select().from(grade).where(eq(grade.name, name)))[0].id;
-const named = async (name: string) => (await db().select().from(division).where(eq(division.name, name)))[0];
+const named = async (name: string) =>
+  (
+    await db()
+      .select()
+      .from(division)
+      .where(and(eq(division.name, name), isNull(division.removedAt)))
+  )[0];
 
 describe("staff members are a master: super admin only", () => {
   it("refuses a coordinator, even of that institution", async () => {

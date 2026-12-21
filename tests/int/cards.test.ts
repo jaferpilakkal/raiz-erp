@@ -1,6 +1,6 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
@@ -15,7 +15,7 @@ import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveAreas, savePrograms } from "@/lib/workflows/masters";
 import { saveStudentPhoto } from "@/lib/workflows/students";
-import { areaId, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { areaId, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR, dropDivisions } from "./forms";
 
 // Storage in memory: CI's check job has no Storage key; the real private bucket is exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -42,7 +42,7 @@ const f = fixtures(TAG);
 const divisions: string[] = [];
 afterAll(async () => {
   await f.cleanup(); // enrolments and their documents first: they reference the divisions
-  if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
+  if (divisions.length) await dropDivisions(divisions);
 });
 
 type Kind = "admission_letter" | "id_card" | "ot_card";

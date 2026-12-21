@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
 import type { LetterFacts } from "@/lib/documents/letter";
@@ -373,7 +373,7 @@ export async function divisionCards(divisionId: string, kind: "id_card" | "ot_ca
   const [d] = await db()
     .select({ institutionId: division.institutionId, name: division.name })
     .from(division)
-    .where(eq(division.id, divisionId));
+    .where(and(eq(division.id, divisionId), isNull(division.removedAt)));
   if (!d) return null;
   const cards = await db()
     .select({ snapshot: document.snapshot, templateVersion: document.templateVersion })

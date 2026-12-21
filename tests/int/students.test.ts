@@ -2,7 +2,7 @@ import "./setup";
 import { csvRows, xlsxRows } from "../xlsx";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { and, asc, eq, gt, inArray, max } from "drizzle-orm";
+import { and, asc, eq, gt, max } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
@@ -35,6 +35,7 @@ import {
   view,
   YEAR,
   YEARS,
+  dropDivisions,
 } from "./forms";
 
 const TAG = `m9stu-${Date.now()}`;
@@ -43,7 +44,7 @@ const f = fixtures(TAG);
 const divisions: string[] = [];
 afterAll(async () => {
   await f.cleanup(); // enrolments and their documents first: they reference the divisions
-  if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
+  if (divisions.length) await dropDivisions(divisions);
 });
 
 const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];

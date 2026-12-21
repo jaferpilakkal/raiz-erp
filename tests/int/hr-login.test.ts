@@ -86,9 +86,10 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await db().delete(hrStart);
-  await db()
-    .delete(division)
-    .where(inArray(division.institutionId, [a.id, b.id]));
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // a division is removed, never deleted
+    await tx.delete(division).where(inArray(division.institutionId, [a.id, b.id]));
+  });
   await cleanStaff([a.id, b.id]);
   await db().execute(sql`delete from auth.users where email like ${`%-${RUN}@example.test`}`);
   await cleanBooks([a.id, b.id]);
@@ -279,7 +280,7 @@ describe("leaving", () => {
     const { id, userId } = await withLogin("ibrahim");
     const person = await personOf(id);
     await withActor(SUPER, "test", (tx) =>
-      tx.update(division).set({ classTeacherId: person }).where(eq(division.id, room)),
+      tx.update(division).set({ classTeacherId: person, classTeacherSince: "2027-04-01" }).where(eq(division.id, room)),
     );
     // a last day that is still ahead, then the day passes: refused before the daily run has written anything
     const left = (lastDay: string) =>
@@ -319,7 +320,10 @@ describe("a move to the other institution (H5, B2)", () => {
   const there = async (id: string) => (await staffRecord(id))!.employments.find((e) => e.institutionId === b.id)!;
   const teaches = (person: string, rooms: string[]) =>
     withActor(SUPER, "test", (tx) =>
-      tx.update(division).set({ classTeacherId: person }).where(inArray(division.id, rooms)),
+      tx
+        .update(division)
+        .set({ classTeacherId: person, classTeacherSince: "2027-04-01" })
+        .where(inArray(division.id, rooms)),
     );
 
   it("starts the employment there the next day, for its HR to complete, and is taken back until the last day", async () => {
@@ -421,8 +425,14 @@ describe("the one join", () => {
     const [noorName, awayName] = [await called("Ms Noor"), await called("Ms Away")];
     // the books know Ms Noor and Lina as they were picked there, and a supplier of the same name
     const [debt, book, supplier] = await withActor(SUPER, "test", async (tx) => {
-      await tx.update(division).set({ classTeacherId: noorName.id }).where(eq(division.id, room));
-      await tx.update(division).set({ classTeacherId: awayName.id }).where(eq(division.id, room2));
+      await tx
+        .update(division)
+        .set({ classTeacherId: noorName.id, classTeacherSince: "2027-04-01" })
+        .where(eq(division.id, room));
+      await tx
+        .update(division)
+        .set({ classTeacherId: awayName.id, classTeacherSince: "2027-04-01" })
+        .where(eq(division.id, room2));
       return [await partyOfStaff(tx, a.id, noorName.id), await partyOfStaff(tx, b.id, lina), await partyNamed(tx, a.id, "ms noor")]; // prettier-ignore
     });
     const linaRecord = await testStaff(a.id, { fullName: "Lina Example", email: address("typed") });

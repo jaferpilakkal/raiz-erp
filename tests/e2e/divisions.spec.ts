@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
 import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Screen 8 (M7): the coordinator creates a division and enrols a cohort in one action.
 test.describe.configure({ mode: "serial" });
 
+const RLC = "22222222-2222-4222-8222-222222222222";
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const kpi = async (page: Page, id: string) => Number(await page.getByTestId(id).locator("[data-value]").textContent());
 
@@ -19,20 +21,22 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   const teacher = `E2E ${RUN} Teacher`;
   const division = `Division${RUN}`; // one long word: it must scroll inside its table, not widen the page at 375 px
 
-  // the super admin keeps the class teachers (Masters → Staff members)
-  await signIn(page, "admin@raiz.test");
-  await page.goto("/masters/staff-members");
-  const lc = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "Raiz Learning Centre staff members" }),
-  });
-  await unlock(page, lc);
-  await expect(lc.getByLabel("New staff member")).toBeHidden(); // the blank row waits for "Add staff member"
-  await lc.getByRole("button", { name: "Add staff member" }).click();
-  await expect(lc.getByLabel("New staff member")).toBeFocused();
-  await lc.getByLabel("New staff member").fill(teacher);
-  await lc.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByTestId("staff-members-RLC")).toContainText(teacher);
-  await signOut(page);
+  // a class teacher holds the Teacher role at the institution (stage 2, decision 15): a person with a login
+  const sql = postgres(process.env.DATABASE_URL!);
+  try {
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`; // HR's start is not part of this test
+      const [{ id: userId }] = await tx`insert into auth.users (id, email, aud, role)
+        values (gen_random_uuid(), ${`teacher-${RUN}@example.test`}, 'authenticated', 'authenticated') returning id`;
+      await tx`insert into user_profile (user_id, full_name) values (${userId}, ${teacher})`;
+      const [{ id }] =
+        await tx`insert into staff_member (full_name, user_id) values (${teacher}, ${userId}) returning id`;
+      await tx`insert into staff_employment (staff_id, institution_id) values (${id}, ${RLC})`;
+      await tx`insert into staff_access (user_id, institution_id, role) values (${userId}, ${RLC}, 'teacher')`;
+    });
+  } finally {
+    await sql.end();
+  }
 
   // the officer approves the three; divisions are not theirs
   await signIn(page, "officer.lc@raiz.test");
@@ -139,6 +143,13 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await expect(page.getByRole("status").filter({ hasText: `Division ${spare} removed.` })).toBeVisible();
   await expect(page.getByTestId("divisions")).not.toContainText(spare);
   await expect(page.getByTestId("divisions")).toContainText(division);
+  // a division is removed, not deleted: its name is free again for a new one
+  if ((await opener.getAttribute("aria-expanded")) !== "true") await opener.click();
+  await form.getByLabel("Division").fill(spare);
+  await form.getByLabel("Capacity").fill("10");
+  await form.getByRole("button", { name: "Create division" }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Division ${spare} created.` })).toBeVisible();
+  await expect(page.getByTestId("divisions")).toContainText(spare);
 
   // All grades (owner, 7 Dec 2026): every division with its grade; no queue and no new division until one grade
   await page.getByLabel("Grade", { exact: true }).selectOption({ label: "All grades" });

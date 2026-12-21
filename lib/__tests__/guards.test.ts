@@ -328,6 +328,23 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
   });
 });
 
+describe("a division is removed, never deleted (stage 2, decision 5)", () => {
+  const DELETES = /\.\s*delete\(\s*(?:[A-Za-z_$][\w$]*\.)*division\s*\)|\bdelete\s+from\s+(?:public\.)?"?division\b/i;
+  it("nothing in the source deletes from division", () => {
+    expect(
+      sources("lib", "app", "scripts")
+        .filter((f) => DELETES.test(f.src))
+        .map((f) => f.path),
+    ).toEqual([]);
+  });
+  it("the scan sees both kinds of delete", () => {
+    expect(DELETES.test("await tx.delete(division).where(w);")).toBe(true);
+    expect(DELETES.test("await tx.delete(s.division).where(w);")).toBe(true);
+    expect(DELETES.test("await tx.execute(sql`delete from division where id = ${id}`);")).toBe(true);
+    expect(DELETES.test("await tx.delete(divisionRoll).where(w);")).toBe(false);
+  });
+});
+
 describe("every staff page looks like Raiz (ADR-044)", () => {
   // what a new portal could get wrong without seeing it; the rest is docs/design-system.md, "New portal checklist"
   const STAFF = "app/(staff)";

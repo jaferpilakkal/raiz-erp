@@ -69,7 +69,7 @@ export async function endWork(tx: Tx, m: Ending, day = today()) {
     .where(and(gte(academicYear.endDate, day), here(academicYear.institutionId)));
   await tx
     .update(division)
-    .set({ classTeacherId: null })
+    .set({ classTeacherId: null, classTeacherSince: null })
     .where(and(eq(division.classTeacherId, m.staffId), inArray(division.academicYearId, years)));
 }
 

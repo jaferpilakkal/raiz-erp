@@ -223,7 +223,10 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
       .from(staffEmployment)
       .where(isNotNull(staffEmployment.joinedOn))
   ).map((r) => r.id);
-  await tx.update(division).set({ classTeacherId: null }).where(inArray(division.classTeacherId, records));
+  await tx
+    .update(division)
+    .set({ classTeacherId: null, classTeacherSince: null })
+    .where(inArray(division.classTeacherId, records));
   await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
   await tx.delete(staffFile).where(sql`true`);
   await tx.delete(staffExpiryMail).where(sql`true`);

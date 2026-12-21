@@ -1,9 +1,9 @@
 import { and, asc, count, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
-import { classTeacherOf } from "@/lib/db/hr/staff";
+import { notLeft } from "@/lib/db/hr/staff";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
-import { academicYear, division, enrolment, grade, staffMember, student } from "@/lib/db/schema";
+import { academicYear, division, enrolment, grade, staffAccess, staffMember, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import {
   allocateInput,
@@ -28,12 +28,25 @@ const fail = (code: string, message: string, fields?: Record<string, string>): F
 const TEACHER = "Pick a teacher of this institution who has not left.";
 const busy = (message: string) => fail("teacher_busy", message, { classTeacherId: message });
 
-/** No FK ties a class teacher to the division's centre, so this does: the Teacher role there (decision 15). */
+/**
+ * No FK ties a class teacher to the division's centre, so this does: the Teacher role there, not left (decision 15).
+ * The role's row is locked to share, so a save of roles or a leaving that takes it away waits for this naming and then
+ * frees the class it made (`endClassesOf` reads afresh), or went first and this finds no role.
+ */
 async function teacherOfCentre(tx: Tx, institutionId: string, teacherId: string) {
   const [m] = await tx
     .select({ name: staffMember.fullName })
     .from(staffMember)
-    .where(and(eq(staffMember.id, teacherId), classTeacherOf(institutionId)));
+    .innerJoin(
+      staffAccess,
+      and(
+        eq(staffAccess.userId, staffMember.userId),
+        eq(staffAccess.institutionId, institutionId),
+        eq(staffAccess.role, "teacher"),
+      ),
+    )
+    .where(and(eq(staffMember.id, teacherId), notLeft(today())))
+    .for("share", { of: staffAccess });
   return m?.name ?? null;
 }
 

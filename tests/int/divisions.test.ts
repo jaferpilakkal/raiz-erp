@@ -552,6 +552,9 @@ describe("one class per teacher a year, from the Teacher role (B9; decisions 4 a
       saveDivision(COORD, { id: d.id, name: d.name, capacity: "25", classTeacherId: t });
     const results = await Promise.all([save(a), save(b)]);
     expect(results.map(code).sort()).toEqual(["ok", "teacher_busy"]);
+    // the lock answered, not the index: its refusal names the class the first save gave the teacher
+    const refused = results.flatMap((r) => (r.ok ? [] : [r.error.message]));
+    expect([a.name, b.name].some((n) => refused[0]?.endsWith(`is already the class teacher of ${n}.`))).toBe(true);
     const held = await db().select().from(division).where(eq(division.classTeacherId, t));
     expect(held.length).toBe(1);
   });

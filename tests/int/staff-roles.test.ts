@@ -1,13 +1,17 @@
 import "./setup";
 import { readFileSync } from "node:fs";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadAuthUser } from "@/lib/auth/profile";
 import { ACTIONS, may } from "@/lib/authz";
 import { db } from "@/lib/db/client";
-import { changeLog, staffAccess } from "@/lib/db/schema";
+import { changeLog, division, staffAccess, staffEmployment, staffMember } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { broken, RLC, RZG } from "./forms";
+import { createDivision } from "@/lib/workflows/divisions";
+import { saveStaffAccess } from "@/lib/workflows/masters";
+import { broken, dropDivisions, gradeId, OLD_YEAR, RLC, RZG, YEAR, YEAR_RZG } from "./forms";
+import { dropLogins, teacherAt } from "./staff";
+import { authUserFor } from "./users";
 
 // Roles per institution (docs/plans/roles.md, task 2): staff_access carries a role, key (user, institution, role).
 const OFFICER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"; // seeded: admission officer at Raiz Global
@@ -141,5 +145,81 @@ describe("staff_access.role", () => {
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({ action: "insert", actorUserId: ACTOR });
     expect(logs[0].new).toMatchObject({ institution_id: RLC, role: "accountant" });
+  });
+});
+
+// Taking the Teacher role away frees the class (stage 2, DR-03): in the same transaction as the save.
+describe("saveStaffAccess and the class of a teacher", () => {
+  const TAG = `s2cls-${Date.now()}`;
+  const SUPER_USER = authUserFor(ACTOR, "super_admin");
+  const people: string[] = [];
+  const logins: string[] = [];
+  const divisions: string[] = [];
+  afterAll(async () => {
+    await dropDivisions(divisions);
+    await dropLogins(logins); // a login takes its roles with it
+    if (!people.length) return;
+    await db().delete(staffEmployment).where(inArray(staffEmployment.staffId, people));
+    await db().delete(staffMember).where(inArray(staffMember.id, people));
+  });
+  /** A teacher at both institutions. */
+  const teacher = async (name: string) => {
+    const t = await teacherAt(`${TAG} ${name}`, RLC, RZG);
+    people.push(t.person);
+    logins.push(t.userId);
+    return t;
+  };
+  const classOf = async (name: string, institutionId: string, yearId: string, grade: string, teacherId: string) => {
+    const r = await createDivision(ACTOR, {
+      institutionId,
+      academicYearId: yearId,
+      gradeId: await gradeId(grade),
+      name: `${TAG}-${name}`,
+      capacity: "25",
+      classTeacherId: teacherId,
+    });
+    expect(r.ok).toBe(true);
+    const [d] = await db()
+      .select()
+      .from(division)
+      .where(eq(division.name, `${TAG}-${name}`));
+    divisions.push(d.id);
+    return d.id;
+  };
+  const row = async (id: string) => (await db().select().from(division).where(eq(division.id, id)))[0];
+  const rolesOf = async (userId: string) =>
+    (await db().select().from(staffAccess).where(eq(staffAccess.userId, userId))).map((g) => g.institutionId);
+  const keepRzg = (userId: string) =>
+    saveStaffAccess(SUPER_USER, { userId, superAdmin: false, grants: [{ institutionId: RZG, role: "teacher" }] });
+
+  it("frees this year's class there, and keeps the class at the other institution and last year's class", async () => {
+    const t = await teacher("Frees");
+    const [now, last, other] = [
+      await classOf("A", RLC, YEAR, "GRADE-7", t.person),
+      await classOf("B", RLC, OLD_YEAR, "GRADE-7", t.person),
+      await classOf("C", RZG, YEAR_RZG, "KG-1", t.person),
+    ];
+    expect((await keepRzg(t.userId)).ok).toBe(true);
+    expect(await rolesOf(t.userId)).toEqual([RZG]);
+    expect(await row(now)).toMatchObject({ classTeacherId: null, classTeacherSince: null });
+    expect((await row(last)).classTeacherId).toBe(t.person); // a year that has ended stays as it was
+    expect((await row(last)).classTeacherSince).not.toBeNull();
+    expect((await row(other)).classTeacherId).toBe(t.person);
+  });
+
+  it("keeps the role when the class cannot be freed", async () => {
+    const t = await teacher("Stuck");
+    const d = await classOf("D", RLC, YEAR, "GRADE-8", t.person);
+    const fn = `s2cls_stop_${Date.now()}`;
+    await db().execute(sql.raw(`create function ${fn}() returns trigger language plpgsql as $$ begin raise exception 'stop'; end $$`)); // prettier-ignore
+    await db().execute(sql.raw(`create trigger ${fn} before update on division for each row when (old.id = '${d}') execute function ${fn}()`)); // prettier-ignore
+    try {
+      await expect(keepRzg(t.userId)).rejects.toThrow();
+    } finally {
+      await db().execute(sql.raw(`drop trigger ${fn} on division`));
+      await db().execute(sql.raw(`drop function ${fn}()`));
+    }
+    expect((await rolesOf(t.userId)).sort()).toEqual([RLC, RZG].sort());
+    expect((await row(d)).classTeacherId).toBe(t.person);
   });
 });

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { classTeacherOf } from "@/lib/db/hr/staff";
@@ -81,6 +81,23 @@ const sameTeacher = (e: unknown) => {
     return busy("This teacher is already the class teacher of another division this year.");
   throw e;
 };
+
+/**
+ * A person's class places end (DR-03, DR-56): the class teacher goes from every class of this year and any after it,
+ * at one institution or (null) at every one; the classes of a year that has ended stay as they were.
+ */
+export async function endClassesOf(tx: Tx, staffId: string, institutionId: string | null, day: string) {
+  const years = tx
+    .select({ id: academicYear.id })
+    .from(academicYear)
+    .where(
+      and(gte(academicYear.endDate, day), institutionId ? eq(academicYear.institutionId, institutionId) : undefined),
+    );
+  await tx
+    .update(division)
+    .set({ classTeacherId: null, classTeacherSince: null })
+    .where(and(eq(division.classTeacherId, staffId), inArray(division.academicYearId, years)));
+}
 
 type Place = { institutionId: string; academicYearId: string; gradeId: string };
 /**

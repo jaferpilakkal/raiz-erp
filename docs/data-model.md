@@ -85,7 +85,7 @@ change_log  ← trigger on every audited table
   UNIQUE (id, institution_id, academic_year_id, grade_id) for the enrolment FK; FK (grade_id, program_id,
   institution_id) → grade.
   **A division is removed, not deleted** (decision 5): `removeDivision` sets `removed_at` and `removed_by` and clears the
-  teacher and the since; the trigger `division_no_delete` refuses every DELETE; every list and lookup leaves removed
+  teacher and the since; the triggers `division_no_delete` and `division_no_truncate` refuse every DELETE and TRUNCATE; every list and lookup leaves removed
   divisions out, and only while no enrolment names the division. `class_teacher_since` is the day of the save that names
   or changes the teacher (UAE date), or the year's first day when that is later (a class of next year); a save that
   keeps the teacher leaves it. A class teacher holds the Teacher role at the division's institution and has not left

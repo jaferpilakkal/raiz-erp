@@ -49,3 +49,5 @@ CREATE UNIQUE INDEX "division_teacher_year" ON "division" USING btree ("class_te
 ALTER TABLE "division" ADD CONSTRAINT "division_teacher_since" CHECK (("division"."class_teacher_id" is null) = ("division"."class_teacher_since" is null));--> statement-breakpoint
 -- A division is removed, not deleted (decision 5).
 CREATE TRIGGER division_no_delete BEFORE DELETE ON public.division FOR EACH ROW EXECUTE FUNCTION public.money_row_immutable();
+--> statement-breakpoint
+CREATE TRIGGER division_no_truncate BEFORE TRUNCATE ON public.division FOR EACH STATEMENT EXECUTE FUNCTION public.money_no_truncate();

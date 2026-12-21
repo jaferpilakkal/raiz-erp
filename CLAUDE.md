@@ -79,6 +79,9 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
   the Supabase org **"Raiz ERP"**. Two other projects exist and are off-limits: `rnnndjssawuvvqotqgte` ("Raiz ERP
   Project", Sydney, paused, to be deleted) and `cbtmudxrfhymrbzdzpag` ("raizlearningcentre@gmail.com's Project",
   org "Raiz Learning Centre", an abandoned 2026 prototype). Never read from, write to, migrate or seed either.
+- **Every stage is audited twice** (the owner, 20 Dec 2026): its plan before it is built (no plan waits for the owner's yes: the owner, 21 Dec 2026), and the
+  finished stage before it is called done. The count by script both ways, then the closed check line by line by a reader
+  who did not write it: `docs/audits/agreed-2026-12.md` → The audit. A runner does it without being asked.
 - **Ask the user only for** (the owner, 27 Nov 2026; `docs/workflow.md` §3): business decisions and changes to a
   business rule or to what is agreed, questions for the client and details only the client has, confusions and gaps
   the docs do not settle, technical problems you cannot fix; and always for secrets, deleting or rewriting data,

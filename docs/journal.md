@@ -114,6 +114,54 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Open**: the start-up burst. In session mode each client holds a database connection, so a cold start of many instances still exceeds 15.
   Next: the owner raises Pool Size to 30, and tries the transaction pooler (6543) under the same test; back to 5432 if the 16 Dec hang returns.
 
+### Stage 2's plan: the Teachers portal (M19), branch `claude/stage-2-plan` (20 Dec, docs only)
+- **Asked**: by the owner's session, while stage 1's PRs 8 to 16 wait for their reviews: the building plan of stage 2 as
+  `docs/plans/stage-2.md`, in the pattern of `stage-1.md`. No code, no migration, no change to a drawing.
+- **Branch**: `claude/stage-2-plan`, cut from `claude/s1-last-guards` (`93ba4ca`), where tasks 16.1 to 16.4 are ticked.
+- **Plan**: nine pull requests `claude/s2-<name>` in a fixed order, 41 tasks, seven migrations. Lines A10 (student absences), B8
+  and B9; items DR-03, DR-04, DR-17, DR-27, DR-39, DR-40, DR-44, DR-56 and DR-71 (a class teacher's "since"); the drawing's
+  screens T0 to T13. One question for the owner (may the institution admin fill in a teacher's appraisal), answered on 20 Dec: "No, as HR's
+  drawing"; nineteen small gaps of the drawing and fifteen technical points are decided
+  in the plan. Nothing in production is cleared: PR 1 fills in "since" and frees a class whose teacher lacks the role, PR 5
+  renames one column.
+- **Checked against the code**: `lib/workflows/hr/leave.ts` (leave is asked and counted at the employer only),
+  `lib/workflows/hr/leaving.ts` (`endWork` writes roles and divisions itself), `lib/workflows/divisions.ts` (a division is
+  deleted; nothing stops two classes), `lib/workflows/masters.ts` (a Teacher line goes without its class), `lib/authz`
+  (the teacher role holds no action yet), `lib/db/bell.ts` and `lib/jobs` (where this portal adds its items; no new job).
+- **Count**: by script, both ways: 3 lines, 9 items and 14 screens each have a task; each of the 41 tasks names one, its files
+  and its test; every file named exists or is marked new. The script found all seven mistakes planted on a copy.
+- **Second reading** (a fresh reader, the drawing and the nine items in full against the tasks): 18 points, 3 that mattered,
+  all taken in. A teachers' circular has no audience to choose (T13). A class teacher is chosen only from the teachers list,
+  so a class never names somebody who cannot sign in (decision 15). The email on Add teacher is typed and nothing of the
+  other institution's staff record is shown (gap 14). Also: a holiday taken off the list counts again inside an approved
+  leave; a waiting request is closed when the child leaves; the letter prints the four health fields together; no leave
+  request can be entered on the live site before stage 4, so that list is tried on the test copy.
+- **The audit, made the default** (the owner, 20 Dec: "that audit should be the default in the project for all next stages"):
+  written into `docs/audits/agreed-2026-12.md` (The audit: for every stage, twice), `docs/workflow.md` §2 and §11,
+  `docs/standards.md` §5 point 10 and CLAUDE.md. Then made of this plan, on the corrected text, by two readers who did not
+  write it. Line by line: 3 of 3 lines and 9 of 9 items say this; 11 of 14 screens did. Short were T0 (the admin and
+  appraisals: HR's drawing says the opposite, now the plan's one question), T11 (the list under My leave) and T12 (Health is
+  read only too for a child who has left). Against the other drawings and the requirements, 191 points: 181 agreed, and of
+  the rest one mattered: a parent may take a leave request back (P6), which the request's record could not hold. Also
+  corrected: a class is somebody's only within its own school year; the HR where a person only teaches enters no leave; no
+  leave is asked for a child who has left; the circular's file has its limit; report cards open on the last term that has
+  ended; the tests of Reject and of the answer's email; blueprint §5.1 has its "since" row (DR-71's Fix). A third reader read the corrected parts: 18 of 20 corrected, two partly
+  (no test of "since" for next year's class; the two older sentences on the coordinator's rights not named for correction)
+  and four places where a correction did not fit (two functions against three, what a yes to the question changes, a class
+  outside its year, a file test in the wrong task). All six corrected; these last have had no further reader.
+- **Approved**: by the owner on 20 Dec 2026, after the audit and the answer above: "I approve the plan. Dont start build yet".
+  The build is on hold until the owner says start.
+- **Not done**: `docs/status.md` is left to the owner's session, which holds the lease and writes its first line. No PR is
+  opened: stage 1's go first, and the plan waits for the owner's yes.
+- **Changed for the portal menu** (21 Dec, by the session that built it, `docs/plans/portal-menu.md` task 1.10; `main` merged in): where
+  a link, a number or the first page goes, in PRs 2, 3, 5, 6, 7, 8 and 9: `lib/portals/index.ts` and `lib/db/menu.ts` in place of
+  `app/(staff)/layout.tsx`; the Teachers group in Academics' menu; My class a portal with its tile; My page already under Me; the
+  coordinator's dashboard is Academics'. No task added, no screen changed. The note under the plan's first paragraph says the same.
+- **To `main`** (21 Dec): [PR 314](https://github.com/jaferpilakkal/raiz-erp/pull/314), docs only, with the owner's two answers of that day: no
+  plan waits for the owner's yes, and stage 2 is not built yet. **Review**: Codex on `b36de7f`, one notice (P2), not a fault: a
+  change to CLAUDE.md's rules is to be called out for the owner. Both rules are the owner's own words and the owner was told of
+  the notice; nothing changed for it. Second round on the same commit: no finding.
+
 ### Stage 1, PR 16: the last checks in the database, branch `claude/s1-last-guards` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 16 (tasks 16.1 to 16.4; DR-36), and the comparison of every line (the plan's last sentence).
 - **Branch**: `claude/s1-last-guards`, from `claude/s1-books-start`.

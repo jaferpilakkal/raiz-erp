@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The live site's outage: a frozen instance gives its database connections back, branch `claude/db-pool-attach` (21 Dec)
+- **Asked**: the owner, after the 21 Dec outage: "implement the proper connection-management fix", with the connection counts before and after,
+  a load test of real school use (forms included), and a check that connections come back when the load stops.
+- **Found** (Supabase's logs): the session pooler refused clients, `EMAXCONNSESSION ... pool_size: 15`, from 02:18 to 02:24 UAE (21 refusals).
+  Of 113 connections that evening, 19 outlived the pool's 5-minute `max_lifetime` (one 12 minutes): a frozen Vercel instance runs no timers.
+- **Load test** (3 minutes on the live site; 20 staff loops over 12 staff pages from the owner's signed-in browser, one page every 2 to 4 s;
+  30 parents opening `/apply` every 1 to 3 s; 15 made-up forms in fives, `Load ... Example` names, `@example.com`):
+  - **Before** (main `a2db1d6`, 03:30 UAE): staff pages 14 of 1,117 answered, 1,103 were 500; every form failed; 92 refusals; the site stayed
+    down 3.5 minutes after the load stopped (500 until 03:36:28).
+  - **After** (main `152cf89`, 04:03 UAE): staff pages 1,094 of 1,103 (p50 198 ms, p95 299 ms); `/apply` 2,506 of 2,534 (p50 98 ms, p95 159 ms);
+    forms 12 of 15. Every failure came in the first 15 s, when about 16 new instances opened their sockets at once (48 tries, 40 refused);
+    then no new connection for 3 minutes. When the load stopped, 12 connections closed within 10 s; the site answered 200.
+- **Built**: `attachDatabasePool` from `@vercel/functions` 4.0.5 on the postgres.js pool, `idle_timeout` 20 s to 5 s (ADR-053); test that the
+  pool is handed over once.
+- **PR**: [#307](https://github.com/jaferpilakkal/raiz-erp/pull/307), head `0276f02`. **CI**: check and e2e green. **Review**: Codex, round 1, no
+  findings. **Merged**: `152cf89`, 21 Dec 2026, 04:01 UAE; Vercel success.
+- **Open**: the start-up burst. In session mode each client holds a database connection, so a cold start of many instances still exceeds 15.
+  Next: the owner raises Pool Size to 30, and tries the transaction pooler (6543) under the same test; back to 5432 if the 16 Dec hang returns.
+
 ### Stage 1, PR 16: the last checks in the database, branch `claude/s1-last-guards` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 16 (tasks 16.1 to 16.4; DR-36), and the comparison of every line (the plan's last sentence).
 - **Branch**: `claude/s1-last-guards`, from `claude/s1-books-start`.

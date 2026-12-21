@@ -25,6 +25,7 @@ export const landed = (page: Page) =>
 
 /** Presses a portal's tile on the menu page, and waits for that portal's sidebar. */
 export async function openPortal(page: Page, name: string) {
+  await page.waitForLoadState(); // a sign-in still on its way would lose its session to a new address
   if (!page.url().endsWith("/portals")) await page.goto("/portals");
   // a tile's name is followed by its line ("Accounts The books of each institution"), so the start tells them apart
   await page

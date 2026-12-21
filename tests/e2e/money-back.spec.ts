@@ -281,7 +281,8 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     const a = await overpay(browser, viewport, enrolment);
     await closeAll(a.ctx);
     const { ctx, page } = await adminPage(browser, viewport, refunder);
-    // the dashboard says what "Collected this year" leaves out
+    // Fee collection's dashboard says what "Collected this year" leaves out
+    await page.goto("/dashboard/fees");
     await expect(page.getByTestId("collected-overpaid")).toHaveText(/^Not counting AED [\d,]+ overpaid$/);
     await page.goto(`/fee-collection/${enrolment}`);
     await page.getByTestId("refund-2").click();

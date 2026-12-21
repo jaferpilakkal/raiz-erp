@@ -227,6 +227,7 @@ test("Students stays in the portal one came from; from outside it opens in the f
   await page.fill('input[name="email"]', "admin@raiz.test");
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
+  await expect(landed(page)).toBeVisible(); // signed in: a page opened before that would bounce to the sign-in page
   await openPortal(page, "Academics");
   const nav = page.getByRole("navigation", { name: "Main" });
   await nav.getByRole("link", { name: "Students" }).click();

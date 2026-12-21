@@ -44,6 +44,7 @@ const ACCOUNTS = [
 ];
 const HR = ["Dashboard", "Staff", "Leave", "Salaries", "Advances", "Appraisals", "Warnings", "HR setup"];
 const CLASSES = ["Dashboard", "Classes: Allocation", "Classes: Divisions", "Classes: Students"];
+const ACADEMICS = [...CLASSES, "Teachers: Teachers"]; // stage 2 (T1, the menu's N4)
 
 describe("the tiles of each login, and where it lands (N0, N2)", () => {
   const cases: [string, Login, string[], string][] = [
@@ -94,7 +95,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
   ];
   it.each(admins)('%s has every portal\'s own links and no "From HR" line', (_who, user) => {
     expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students"]);
-    expect(menu(user, "Academics")).toEqual(CLASSES);
+    expect(menu(user, "Academics")).toEqual(ACADEMICS);
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
     expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
     expect(menu(user, "HR")).toEqual(HR);
@@ -108,7 +109,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
   });
 
   it("the coordinator: Academics, with teachers' appraisals under From HR", () => {
-    expect(menu(login([at("academic_coordinator")]), "Academics")).toEqual([...CLASSES, "From HR: Appraisals"]);
+    expect(menu(login([at("academic_coordinator")]), "Academics")).toEqual([...ACADEMICS, "From HR: Appraisals"]);
   });
 
   it("the accountant: Fee collection with Refund requests, Accounts with the salary sheet under From HR", () => {
@@ -143,6 +144,8 @@ describe("nothing is lost and nothing is added", () => {
     ["/allocate", (has) => has("enrolment.allocate")],
     ["/divisions", (has) => has("division.manage")],
     ["/students", (has) => has("student.unlock.details")],
+    // added since: the Teachers portal (stage 2)
+    ["/teachers", (has) => has("teachers.manage")],
     ["/fee-collection", (has) => has("fee.read")],
     ["/fee-collection/payments", (has) => has("payment.log")],
     ["/fee-collection/refund-requests", (has) => has("fee.refund")],

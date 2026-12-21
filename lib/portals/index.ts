@@ -19,6 +19,7 @@ export type NavIcon =
   | "allocation"
   | "divisions"
   | "students"
+  | "teachers"
   | "fee-accounts"
   | "payments"
   | "refund-requests"
@@ -138,6 +139,13 @@ const PORTALS: readonly PortalDef[] = [
         icon: "students",
         group: "Classes",
         when: (has) => has("student.unlock.details"),
+      },
+      {
+        href: "/teachers",
+        label: "Teachers",
+        icon: "teachers",
+        group: "Teachers",
+        when: (has) => has("teachers.manage"),
       },
       {
         href: "/hr/appraisals",

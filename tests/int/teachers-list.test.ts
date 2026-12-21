@@ -3,12 +3,13 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { changeLog, division, staffAccess, staffMember } from "@/lib/db/schema";
+import { teacherCandidates, teacherList, teacherProfile } from "@/lib/db/teachers/list";
+import { appraisal, changeLog, division, staffAccess, staffFile, staffLeave, staffMember } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { addTeacherInput } from "@/lib/validators/teachers";
 import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code } from "./forms";
-import { cleanStaff, personOf, testStaff, type StaffValues } from "./staff";
+import { cleanStaff, listItem, personOf, testStaff, type StaffValues } from "./staff";
 import { authUserFor } from "./users";
 
 // Stage 2 task 2.2: Add teacher and Take off the list (T2).
@@ -140,5 +141,63 @@ describe("Take off the list", () => {
     const [d] = await db().select().from(division).where(eq(division.id, room));
     expect([d.classTeacherId, d.classTeacherSince]).toEqual([null, null]);
     expect(code(await takeOffList(coordinator(), { institutionId: a.id, staffId: id }))).toBe("not_found");
+  });
+});
+
+/** The last Monday to Friday up to today. */
+const weekday = () => {
+  const d = new Date(`${today()}T00:00:00Z`);
+  while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+describe("what the pages read", () => {
+  it("offers a name, a job title and an employer, and nothing else of the other institution's record", async () => {
+    const jobTitleId = await listItem(b.id, "job_title", "Office assistant");
+    const id = await person({ fullName: "Picker Example", email: address("picker"), jobTitleId }, b.id);
+    const gone = await person({ joinedOn: "2025-01-15", lastDay: "2025-06-30", leavingReason: "resigned", isActive: false }); // prettier-ignore
+    const { people, others } = await teacherCandidates(a.id, today());
+    const found = people.find((p) => p.id === id)!;
+    expect(found).toEqual({ id, name: "Picker Example", jobTitle: "Office assistant", employer: expect.any(String), hasLogin: false }); // prettier-ignore
+    expect(others).toContain(found.employer);
+    expect(JSON.stringify(people)).not.toContain(address("picker"));
+    expect(people.map((p) => p.id)).not.toContain(gone);
+    expect(code(await add(id, address("picker")))).toBe("ok");
+    expect((await teacherCandidates(a.id, today())).people.map((p) => p.id)).not.toContain(id);
+  });
+
+  it("shows the leave of a teacher the other institution employs, and only this coordinator's appraisals", async () => {
+    const employmentId = await testStaff(b.id, { fullName: "Profile Example", email: address("profile") });
+    const id = await personOf(employmentId);
+    expect(code(await add(id, address("profile")))).toBe("ok");
+    const month = `${today().slice(0, 7)}-01`;
+    const filled = { state: "to_finish" as const, marks: [{ point: "Teaching", mark: 4 }], wentWell: "Well", improve: "More", filledOn: today(), filledBy: SUPER }; // prettier-ignore
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.update(division).set({ classTeacherId: id, classTeacherSince: today() }).where(eq(division.id, room));
+      await tx.insert(staffFile).values({ staffId: id, kind: "emirates_id", number: `784-1996-${RUN % 1e7}-1` });
+      await tx.insert(staffLeave).values({ employmentId, fromDate: weekday(), toDate: weekday(), halfDay: true });
+      await tx.insert(appraisal).values({ employmentId, fromMonth: month, toMonth: month, startedOn: today(), ...filled }); // prettier-ignore
+    });
+
+    const read = () => teacherProfile(coordinator(), a.id, id, today());
+    const seen = (await read())!;
+    expect(seen.leave!.rows).toEqual([{ from: weekday(), to: weekday(), days: 0.5, decision: null }]);
+    expect(seen.leave!.totals).toEqual({ off: 0.5, paid: 0, unpaid: 0, open: 0.5 });
+    expect(seen.classes).toEqual([{ label: expect.stringContaining("TL"), since: today() }]);
+    expect(seen.appraisals).toMatchObject([{ average: "4.0", byYou: true, opens: true }]);
+    expect(Object.keys(seen).sort()).toEqual(["appraisals", "classes", "email", "frees", "id", "jobTitle", "leave", "mobile", "name"]); // prettier-ignore
+    for (const secret of ["784-1996", "iban", "AE", "salary", "basic", "1996-06-09"])
+      expect(JSON.stringify(seen)).not.toContain(secret);
+    const row = (await teacherList(a.id, today())).find((t) => t.id === id)!;
+    expect(row).toMatchObject({ daysOff: 0.5, classTeacherOf: seen.classes[0].label });
+
+    // the other institution's coordinator sees nothing of them: not on that list
+    const theirs = authUserFor(SUPER, "academic_coordinator", b.id);
+    expect(await teacherProfile(theirs, b.id, id, today())).toBeNull();
+    expect(await teacherProfile(theirs, a.id, id, today())).toBeNull();
+    // HR at the other institution too: the super admin fills their appraisal now, not this coordinator
+    const { userId } = await record(id);
+    await db().insert(staffAccess).values({ userId: userId!, institutionId: b.id, role: "hr" });
+    expect((await read())!.appraisals).toEqual([]);
   });
 });

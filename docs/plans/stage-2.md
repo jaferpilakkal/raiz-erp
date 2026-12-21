@@ -285,14 +285,14 @@ No migration. **Test data:** none. **Existing screens:** Academics' menu (a Teac
   gives only Teacher and only at their own institution; someone who has left is refused; a second add changes nothing; a
   person without a login is invited once, and a typed email that is not the record's is refused (gap 14); Take off the
   list leaves the other roles and the login.
-- [ ] **2.3 Teachers** (T2). The count; Teacher, Job title, Class teacher of, Status, Days off this year (gap 16); Add
+- [x] **2.3 Teachers** (T2). The count; Teacher, Job title, Class teacher of, Status, Days off this year (gap 16); Add
   teacher with Staff member and Email; the confirm of Take off the list, with the class it frees. The Teachers group
   of Academics' menu (gap 12). Files: `app/(staff)/teachers/page.tsx` (new), `lib/db/teachers/list.ts` (new),
   `lib/portals/index.ts` (the group's links, in Academics' entry). Test: `lib/portals/__tests__/portals.test.ts` (the
   coordinator's and the admins' menu); `tests/e2e/teachers.spec.ts` (new); `tests/int/teachers-list.test.ts`,
   the picker gives a name, a job title and an employer and nothing else of the other institution's record, the email
   included.
-- [ ] **2.4 A teacher's profile** (T3; DR-04, DR-71). The head with Take off the list; Teacher (Status, Mobile, Email, Class
+- [x] **2.4 A teacher's profile** (T3; DR-04, DR-71). The head with Take off the list; Teacher (Status, Mobile, Email, Class
   teacher of, since); Leave of the year with Days off, of which paid and unpaid, and From, To, Days, Kind; Appraisals with
   "Filled in by you" and Open (HR's page H10): only the appraisals this institution's coordinator fills. Never a salary or
   a document. Files: `app/(staff)/teachers/[id]/page.tsx`

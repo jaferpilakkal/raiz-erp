@@ -157,6 +157,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   a link, a number or the first page goes, in PRs 2, 3, 5, 6, 7, 8 and 9: `lib/portals/index.ts` and `lib/db/menu.ts` in place of
   `app/(staff)/layout.tsx`; the Teachers group in Academics' menu; My class a portal with its tile; My page already under Me; the
   coordinator's dashboard is Academics'. No task added, no screen changed. The note under the plan's first paragraph says the same.
+- **To `main`** (21 Dec): [PR 314](https://github.com/jaferpilakkal/raiz-erp/pull/314), docs only, with the owner's two answers of that day: no
+  plan waits for the owner's yes, and stage 2 is not built yet. **Review**: Codex on `b36de7f`, one notice (P2), not a fault: a
+  change to CLAUDE.md's rules is to be called out for the owner. Both rules are the owner's own words and the owner was told of
+  the notice; nothing changed for it. Second round on the same commit: no finding.
 
 ### Stage 1, PR 16: the last checks in the database, branch `claude/s1-last-guards` (20 Dec)
 - **Asked**: `docs/plans/stage-1.md`, PR 16 (tasks 16.1 to 16.4; DR-36), and the comparison of every line (the plan's last sentence).

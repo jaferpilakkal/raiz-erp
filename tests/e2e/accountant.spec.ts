@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { confirmFromList, fillForm, RUN, sendForm, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, fillForm, openPortal, RUN, sendForm, signIn, signOut, submitForm } from "./helpers";
 
 // M10 task 9: the super admin makes an accountant for Raiz Learning Centre, who lands on Fee collection › Students
 // and reaches nothing of the admission portal. The invite token comes from the admin API's generateLink, as in
@@ -102,22 +102,34 @@ for (const [size, viewport] of [
       await page.getByLabel("Confirm password").fill(PASS);
       await page.click('button:has-text("Set password")');
 
-      // the start page: the dashboard with the fee parts only (PR 6), and a sidebar with nothing else
-      await expect(page).toHaveURL(/\/dashboard$/);
+      // the start page: the portal menu, with the accountant's two portals and My page (ADR-052, N2)
+      await expect(page).toHaveURL(/\/portals$/);
+      await expect(page.getByTestId("portal-tile")).toHaveText([/^Fee collection/, /^Accounts/, /^My page/]);
+      // Fee collection opens on its dashboard, with the fee parts only (PR 6), and a sidebar with nothing else
+      await openPortal(page, "Fee collection");
+      await expect(page).toHaveURL(/\/dashboard\/fees$/);
       await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
       await expect(page.getByTestId("fee-figures")).toBeVisible();
       await expect(page.getByTestId("chart-fees")).toBeVisible();
       for (const id of ["kpi-approved", "kpi-enrolled", "awaiting", "chart-admissions", "chart-grades"])
         await expect(page.getByTestId(id), id).toHaveCount(0);
-      const nav = await mainNav(page);
-      await expect(nav).toContainText("Finance");
+      let nav = await mainNav(page);
+      await expect(nav.locator("p")).toHaveText(["Fee collection", "Me"]);
       await expect(nav.getByRole("link")).toHaveText([
+        "All portals",
         "Dashboard",
-        "My page",
         "Fee accounts",
         "Payments",
         /^Refund requests/,
-        "Accounts dashboard",
+        "My page",
+      ]);
+      // Accounts: its ten links, and the finalized salary sheet under "From HR", since the accountant has no HR tile
+      await page.goto("/accounts");
+      nav = await mainNav(page);
+      await expect(nav.locator("p")).toHaveText(["Accounts", "From HR", "Me"]);
+      await expect(nav.getByRole("link")).toHaveText([
+        "All portals",
+        "Dashboard",
         "Add",
         "Entries",
         "Day close",
@@ -128,7 +140,9 @@ for (const [size, viewport] of [
         "Reports",
         "Setup & categories",
         "Salaries",
+        "My page",
       ]);
+      await expect(nav.getByRole("link", { name: "Salaries" })).toHaveAttribute("href", "/hr/salaries");
       await page.goto("/fee-collection");
       await expect(page.getByRole("heading", { name: "Fee accounts", level: 1 })).toBeVisible();
       await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list
@@ -150,8 +164,13 @@ for (const [size, viewport] of [
       expect((await page.request.get(letterUrl)).status()).toBe(404);
       expect((await page.request.get("/api/submissions/export")).status()).toBe(403);
       expect((await page.request.get("/api/students/export")).status()).toBe(403);
+      // the old Dashboard address leads to where the login lands; Admission's and Academics' dashboards are not theirs
       expect((await page.goto("/dashboard"))?.status()).toBe(200);
-      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(page).toHaveURL(/\/portals$/);
+      for (const path of ["/dashboard/admission", "/dashboard/academics"]) {
+        await page.goto(path);
+        await expect(page, path).toHaveURL(/\/portals$/);
+      }
 
       // roles change (7 Dec 2026): the accountant reads a fee account (no lock switch, no Collect fee; nothing is overpaid),
       // cannot open the collect page, and opens the payments log
@@ -182,10 +201,14 @@ test("an officer sees Fee collection › Students beside the admission links; a 
   page,
 }) => {
   await signIn(page, "officer.lc@raiz.test");
+  await expect(page.getByTestId("portal-tile")).toHaveText([/^Admission/, /^Fee collection/, /^My page/]);
+  await openPortal(page, "Admission");
   let nav = await mainNav(page);
   await expect(nav.getByRole("link", { name: "Submissions" })).toBeVisible();
+  await openPortal(page, "Fee collection");
+  nav = await mainNav(page);
   await expect(nav.locator('a[href="/fee-collection"]')).toHaveText("Fee accounts");
-  await expect(nav).toContainText("Finance");
+  await expect(nav.getByRole("link", { name: /^Refund requests/ })).toHaveCount(0); // an officer asks, an accountant decides
   await signOut(page);
 
   await signIn(page, "coordinator@raiz.test");

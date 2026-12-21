@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { RUN, signIn, unlock } from "./helpers";
+import { openPortal, RUN, signIn, unlock } from "./helpers";
 
 // Roles per institution (docs/plans/roles.md, tasks 5 and 6): the institution admin's settings are their own
 // institution's; the Staff screen gives a role per institution. Fictional users only.
@@ -36,6 +36,7 @@ async function remove(id: string) {
 
 test("an institution admin opens Fees, Receipts and Class teachers of their institution only", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
+  await openPortal(page, "Settings");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Masters" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Fee structure" })).toBeVisible();

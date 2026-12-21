@@ -153,7 +153,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await expect(page.getByTestId("division-record")).toContainText(`Grade 3 · Division ${division}`);
   await expect(page.getByTestId("roll")).toContainText(names[0]);
 
-  await page.goto("/dashboard");
+  await page.goto("/dashboard/academics");
   expect(await kpi(page, "kpi-enrolled")).toBe(enrolledBefore + 2);
   expect(await kpi(page, "kpi-approved")).toBe(approvedBefore - 2);
 });

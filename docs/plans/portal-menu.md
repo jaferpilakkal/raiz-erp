@@ -120,7 +120,7 @@ Not tasks of their own, but none is merged without them (`docs/standards.md` §5
 ### PR 1 · The frame and the menu page (`claude/portal-menu-frame`)
 No migration. **Test data:** none. **Existing screens:** the sidebar of every staff page; where every login lands.
 
-- [ ] **1.1 The table of portals** (N0, N4, N8). `PORTALS` in tile order: Admission, Academics, Fee collection, Accounts,
+- [x] **1.1 The table of portals** (N0, N4, N8). `PORTALS` in tile order: Admission, Academics, Fee collection, Accounts,
   HR, Settings, and My page. `portalsOf(user)` gives a login's portals with its links; `landing(user)`; `portalOf(path, …)`.
   Names as N4: "Dashboard" for Accounts' and HR's first link, the tiles "Admission" and "Fee collection", the heading
   "Classes", the two "From HR" lines. Files: `lib/portals/index.ts` (new). Test: `lib/portals/__tests__/portals.test.ts`
@@ -129,44 +129,47 @@ No migration. **Test data:** none. **Existing screens:** the sidebar of every st
   gives it, so nothing is lost and nothing is added; the first link of each portal is listed by no other portal, so a
   tile always opens in its own portal; the old names "Finance", "Admissions", "Accounts dashboard" and
   "HR dashboard" are in no menu.
-- [ ] **1.2 Every staff page belongs to a portal** (N3: "every page of the portal, and its address"). Test: the same file
+- [x] **1.2 Every staff page belongs to a portal** (N3: "every page of the portal, and its address"). Test: the same file
   walks `app/(staff)/**/page.tsx` and finds a portal for each address for a super admin, a form's pages under Submissions
   included; a page added later without a portal fails here.
-- [ ] **1.3 The numbers** (N1, N8 question 3). `menuCounts(user)`; a tile's number is the sum of its links' numbers, and
+- [x] **1.3 The numbers** (N1, N8 question 3). `menuCounts(user)`; a tile's number is the sum of its links' numbers, and
   nothing is drawn for 0. Files: `lib/db/menu.ts` (new), `lib/portals/index.ts`. Test: `portals.test.ts`, the sum;
   `tests/int/refund.test.ts`, the count is the one the link shows today, per institution of the login.
-- [ ] **1.4 The sidebar inside a portal** (N3, N4). "All portals" on top for a login with more than one portal, the
+- [x] **1.4 The sidebar inside a portal** (N3, N4). "All portals" on top for a login with more than one portal, the
   portal's name under it, only that portal's links with their headings, then Me with My page. The logo leads to
   `/portals`. Everything else as today: the bell, the ribbon, the account menu, the folding below 1024 px, the current
   link. Files: `app/(staff)/layout.tsx`, `components/StaffNav.tsx`. Test: `tests/e2e/portals.spec.ts` (new): the
   accountant in Fee collection sees four links and Me (N3); a super admin on Students stays in the portal they came from.
-- [ ] **1.5 The menu page** (N1, N2). The title "Portals", the date, the login's institutions, the tiles in order, each
+- [x] **1.5 The menu page** (N1, N2). The title "Portals", the date, the login's institutions, the tiles in order, each
   with its icon, name, line and yellow number. The bell and the account menu with Sign out. A login with one portal or
-  none is sent onwards and never sees it. Files: `app/(menu)/layout.tsx` (new), `app/(menu)/portals/page.tsx` (new),
-  `components/PortalTile.tsx` (new), `components/StaffNav.tsx` (the account menu and the bell shared). Test:
+  none is sent onwards and never sees it. Files: `app/(menu)/layout.tsx` (new), `app/(menu)/portals/page.tsx` (new, the tile
+  drawn in it: one use, no component), `components/StaffBell.tsx` (new: the bell and Sign out, for both frames),
+  `components/StaffNav.tsx` (`AccountMenu` shared), `components/nav-icons.ts` (new), `components/Bell.tsx`. Test:
   `portals.spec.ts`: the tiles of a super admin, an institution admin, an officer and an accountant, in order; a pending
   refund request shows on Fee collection's tile and on its link, the same number; the coordinator, HR and a teacher who
   type `/portals` land in Academics, HR and My page; axe finds nothing.
-- [ ] **1.6 Where a login lands** (N0, N8 question 4). Sign-in, a new password and the site's root go to `/portals`.
+- [x] **1.6 Where a login lands** (N0, N8 question 4). Sign-in, a new password and the site's root go to `/portals`.
   Files: `lib/actions/auth.ts`, `app/page.tsx`. Test: `tests/e2e/login.spec.ts`, each seeded role lands where the first
   table says; `tests/e2e/passwords.spec.ts`, after a new password too.
-- [ ] **1.7 The dashboards' addresses** (N5; decisions 5 and 6). `/dashboard/admission`, `/dashboard/academics` and
+- [x] **1.7 The dashboards' addresses** (N5; decisions 5 and 6). `/dashboard/admission`, `/dashboard/academics` and
   `/dashboard/fees`, each opened by its portal's own right (decision 7) and each showing today's shared Dashboard, moved
   into one component and not rewritten. `/dashboard` goes to `/portals`. The three Dashboard links of the table, each
   action that refreshes the dashboard after a save, and each bell or "needs action" line that opens it, use the right
   one of the three. Files: `app/(staff)/dashboard/page.tsx`, `app/(staff)/dashboard/admission/page.tsx`,
-  `academics/page.tsx` and `fees/page.tsx` (new), `components/dashboard/Dashboard.tsx` (new, today's page),
-  `lib/actions/applications.ts`, `lib/actions/review.ts`, `lib/actions/divisions.ts`, `lib/actions/students.ts`,
-  `lib/hr/needs.ts`, `lib/db/books/dashboard.ts`, `lib/validators/books.ts`. Test: `lib/__tests__/guards.test.ts`, no
+  `academics/page.tsx` and `fees/page.tsx` (new), `components/dashboard/Dashboard.tsx` (new, today's page), `app/(staff)/dashboard/layout.tsx`
+  (new: the template, which the guard on staff pages asks of every page), `lib/portals/refresh.ts` (new),
+  `lib/actions/applications.ts`, `lib/actions/review.ts`, `lib/actions/divisions.ts`, `lib/actions/students.ts`. (No
+  bell or "needs action" line opened the shared Dashboard: the three `lib` files first named here only import
+  `lib/books/dashboard`.) Test: `lib/__tests__/guards.test.ts`, no
   code links to the bare `/dashboard` but the redirect; `portals.spec.ts`: an officer who presses Fee collection is in
   Fee collection's sidebar, and a super admin who presses Academics in Academics', each on its Dashboard link; a saved
   `/dashboard` link lands on Portals for an officer and in Academics for the coordinator; a login without the right is
   refused at each of the three; an approval is seen on Admission's dashboard at once. `tests/e2e/dashboard.spec.ts`,
   `admission.spec.ts`, `collect.spec.ts`, `divisions.spec.ts`, `accountant.spec.ts` and `money-back.spec.ts` use the new
   addresses.
-- [ ] **1.8 On a phone** (N6). The tiles two to a row at 375 px; inside a portal the Menu button, "All portals" its first
+- [x] **1.8 On a phone** (N6). The tiles two to a row at 375 px; inside a portal the Menu button, "All portals" its first
   line; a login with one portal has no such line. Files: the same. Test: `portals.spec.ts` at 375 px, no sideways scroll.
-- [ ] **1.9 The tests and the pictures that walk through the sidebar**. They open the portal first, and use the new
+- [x] **1.9 The tests and the pictures that walk through the sidebar**. They open the portal first, and use the new
   names. Files: `tests/e2e/helpers.ts` (`signIn` waits for the menu page, a portal or My page; a helper that opens a
   portal), `tests/e2e/login.spec.ts`, `accountant.spec.ts`, `accounts.spec.ts`, `hr.spec.ts`, `roles-settings.spec.ts`,
   `money-back.spec.ts`, `review.spec.ts`, `fee-collection.spec.ts`, `filters.spec.ts`,

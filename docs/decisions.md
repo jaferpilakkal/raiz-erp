@@ -1679,6 +1679,22 @@ the institution admin's on Y1 are read as tiles; every other drawn menu stands, 
 captures that walk through the sidebar change with the frame. **Not taken:** Teachers as a tile of its own; an "Overview"
 dashboard for the admins; plain tiles; everyone landing on the menu page.
 
+**Built, 21 Dec 2026** (`docs/plans/portal-menu.md`; the lead's technical decisions, recorded there in full):
+- **One pure table**, `lib/portals`: each portal's name, tile line, icon, the right that opens it, and its links with the
+  `may()` check the one sidebar used. A tile is there for whoever may open one of the portal's own pages; a page another
+  portal lends (Students, the two "From HR" lines) never makes a tile, or the admission officer would have had an Academics
+  tile through Students. A "From HR" line shows only to a login without the HR tile.
+- **The menu page is `/portals`**, in its own route group `app/(menu)`, because it has no sidebar; no staff page moved.
+  Sign-in, a new password, the site's root and the old `/dashboard` all go there, and it sends a login with one portal, or
+  none, onwards: one rule, in `landing()`. My page is a tile but does not count as a portal.
+- **Which portal a page is shown in** is worked out from its address. Of two portals that list it, the one shown last;
+  a reload forgets that and shows the first. **A tile never relies on that**: the first link of every portal is an address no
+  other portal lists (Codex on PR 301), so the shared Dashboard became `/dashboard/admission`, `/dashboard/academics` and
+  `/dashboard/fees` in the frame's own PR, each opened by its portal's right.
+- **Small gaps in the drawing**, decided for the owner to overrule: the heading "Classes" in Academics; a number on a tile only
+  where a link has one today (Refund requests), so only Fee collection shows one; "Accounts dashboard" and "HR dashboard" stay
+  as page titles while their links read "Dashboard".
+
 ---
 
 ## ADR-053 — A frozen Vercel instance gives its database sockets back (`@vercel/functions`)

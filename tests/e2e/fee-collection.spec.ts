@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { xlsxRows } from "../xlsx";
-import { fillForm, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
+import { fillForm, landed, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
 
 // M11 task 9: Fee collection › Students (F1) and a student's fees (F2), read-only. Fictional students submitted through
 // the public form and approved by the officers; the accountant is made straight in the database for this run.
@@ -26,13 +26,13 @@ let userId = "";
 let placedEnrolment = "";
 let rzgEnrolment = "";
 
-/** The accountant starts on the dashboard (PR 6); the list is one click away, and these tests begin on it. */
+/** The accountant starts on the portal menu; the list is in Fee collection, and these tests begin on it. */
 async function signInAccountant(page: Page) {
   await page.goto("/login");
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+  await expect(landed(page)).toBeVisible();
   await page.goto("/fee-collection");
   await expect(page).toHaveURL(/\/fee-collection$/);
   // the list opens on Pending (the owner, 9 Dec 2026), and before the year starts nothing is due: these tests read All

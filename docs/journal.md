@@ -18,6 +18,32 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The portal menu, PR 1: the frame and the menu page, branch `claude/portal-menu-frame` (21 Dec)
+- **Asked**: the owner, 21 Dec 2026, in the app: "Start the build". Before it the owner asked what the menu changes for stage 1
+  (nothing it built; only the frame and its browser tests) and for stage 2's plan (where a link goes, in six of its PRs).
+- **Plan**: `docs/plans/portal-menu.md`, PR 1, tasks 1.1 to 1.10 ([PR 301](https://github.com/jaferpilakkal/raiz-erp/pull/301), merged
+  as `41dbb56` on 21 Dec after a clean second Codex round).
+- **Branch**: from `main` at `0acd93b`; lease `owner-20261221T1214Z`.
+- **Built**: `lib/portals`, one pure table: `portalsOf` (a login's tiles and each portal's links, from `may()`), `landing`,
+  `portalOf`, `DASHBOARDS`. The menu page `/portals` in its own route group `app/(menu)` with a top bar (logo, bell, account
+  menu, ribbon). The sidebar shows one portal: "All portals", the portal's name, its links, My page under Me. Sign-in, a new
+  password, the root and the old `/dashboard` go to `/portals`, which sends a login with one portal or none onwards. The shared
+  Dashboard is a component at `/dashboard/admission`, `/dashboard/academics` and `/dashboard/fees`, each opened by its portal's
+  right; the four saves that refreshed `/dashboard` refresh the three. `menuCounts` holds the one number there is (refund
+  requests): on the link and, summed, on the tile.
+- **Not changed**: `lib/authz`, `lib/db/schema`, `supabase/migrations`; no page moved.
+- **Tests**: `lib/portals/__tests__/portals.test.ts`, 82 cases: each role's tiles and landing (N0, N2), each portal's menu per role
+  (N4), three two-role logins, every role reaching exactly the addresses the one sidebar gave, the first link of every portal
+  listed by no other, the numbers, which portal a page is shown in, and every page under `app/(staff)` under a portal's link.
+  `guards.test.ts`: nothing links to the bare `/dashboard`. `format.test.ts`: the day under the title. Browser tests:
+  `login.spec.ts` (each login's tiles and every portal's menu, the coordinator's one portal, Students in two portals, the phone),
+  `accountant.spec.ts`, and fourteen specs that walked the sidebar or opened `/dashboard`; the picture scripts.
+- **Built differently from the plan**: the tile is drawn in the menu page, not a component of its own (one use); the three
+  dashboards take their template from a layout, as the guard on staff pages asks; the plan named three `lib` files that only
+  import `lib/books/dashboard` and needed no change.
+- **Not checked on the PC**: the app was not opened in a browser (no local stack; the PC is short of memory). The browser tests
+  and the pictures run in CI.
+
 ### The transaction pooler's hang: one query at a time on a socket, branch `claude/db-transaction-pooler` (21 Dec)
 - **Asked**: the owner, after the transaction pooler hung: "Need to fix the issue. Not choosing an alternative which is less effective".
 - **Found**: at 14:00 UAE, with Pool Size 30 and `DATABASE_URL` on 6543, the dashboard gave Vercel's 504 after 300 s and five staff pages each passed

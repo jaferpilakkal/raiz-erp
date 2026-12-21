@@ -51,6 +51,13 @@ export const formatDate = (iso: string) => {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 };
 
+const WEEKDAYS = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+/** "2027-10-25" → "Monday 25 October 2027": the day under a dashboard's title. A fixed table, as `formatDate`. */
+export const formatDay = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${WEEKDAYS[new Date(Date.UTC(y!, m! - 1, d)).getUTCDay()]} ${d} ${MONTH_NAMES[m! - 1]} ${y}`;
+};
+
 /** "2027-10" → "Oct 2027". */
 export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 

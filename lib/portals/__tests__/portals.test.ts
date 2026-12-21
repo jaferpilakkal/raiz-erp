@@ -1,0 +1,287 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { may, type Action, type AuthUser, type Grant, type Role } from "@/lib/authz";
+import { MENU_PAGE, currentLink, landing, portalOf, portalsOf, realPortals, type Portal } from "../index";
+
+// The contract is the approved drawing (docs/wireframes/raiz-portal-menu-wireframe.html v1.0): N0 and N2 for the
+// tiles, N4 for the menus, for what is built by the end of stage 1 (docs/plans/portal-menu.md).
+
+type Login = AuthUser & { employmentId: string | null };
+const A = "inst-a";
+const B = "inst-b";
+const at = (role: Role, institutionId = A): Grant => ({ institutionId, role });
+const login = (grants: Grant[], over: Partial<Login> = {}): Login => ({
+  id: "u1",
+  isActive: true,
+  superAdmin: false,
+  grants,
+  institutionIds: [...new Set(grants.map((g) => g.institutionId))],
+  employmentId: "emp-1",
+  ...over,
+});
+const superAdmin = (employmentId: string | null = null) => login([], { superAdmin: true, employmentId });
+
+const tiles = (u: Login) => portalsOf(u).map((p) => p.name);
+/** A portal's menu as it reads: "Dashboard", then "Classes: Allocation" for a link under a heading. */
+const menu = (u: Login, name: string) =>
+  portalsOf(u)
+    .find((p) => p.name === name)
+    ?.links.map((l) => (l.group ? `${l.group}: ${l.label}` : l.label));
+
+const SIX = ["Admission", "Academics", "Fee collection", "Accounts", "HR", "Settings"];
+const ACCOUNTS = [
+  "Dashboard",
+  "Add",
+  "Entries",
+  "Day close",
+  "Money on its way",
+  "Owed & advances",
+  "Money accounts",
+  "Bank match & month close",
+  "Reports",
+  "Setup & categories",
+];
+const HR = ["Dashboard", "Staff", "Leave", "Salaries", "Advances", "Appraisals", "Warnings", "HR setup"];
+const CLASSES = ["Dashboard", "Classes: Allocation", "Classes: Divisions", "Classes: Students"];
+
+describe("the tiles of each login, and where it lands (N0, N2)", () => {
+  const cases: [string, Login, string[], string][] = [
+    ["a super admin off the staff list", superAdmin(), SIX, MENU_PAGE],
+    ["a super admin on the staff list", superAdmin("emp-9"), [...SIX, "My page"], MENU_PAGE],
+    ["an institution admin", login([at("institution_admin")]), [...SIX, "My page"], MENU_PAGE],
+    ["an admission officer", login([at("admission_officer")]), ["Admission", "Fee collection", "My page"], MENU_PAGE],
+    ["an academic coordinator", login([at("academic_coordinator")]), ["Academics", "My page"], "/dashboard/academics"],
+    ["an accountant", login([at("accountant")]), ["Fee collection", "Accounts", "My page"], MENU_PAGE],
+    ["HR", login([at("hr")]), ["HR", "My page"], "/hr"],
+    ["a teacher", login([at("teacher")]), ["My page"], "/my"],
+    ["staff with no role", login([]), ["My page"], "/my"],
+    // someone with two roles: the tiles of both together (N2)
+    [
+      "an accountant who is also HR",
+      login([at("accountant"), at("hr")]),
+      ["Fee collection", "Accounts", "HR", "My page"],
+      MENU_PAGE,
+    ],
+    [
+      "a teacher who is the academic coordinator",
+      login([at("teacher"), at("academic_coordinator")]),
+      ["Academics", "My page"],
+      "/dashboard/academics",
+    ],
+    [
+      "an officer at one institution and an accountant at the other: one menu",
+      login([at("admission_officer", A), at("accountant", B)]),
+      ["Admission", "Fee collection", "Accounts", "My page"],
+      MENU_PAGE,
+    ],
+  ];
+  it.each(cases)("%s", (_who, user, expected, lands) => {
+    expect(tiles(user)).toEqual(expected);
+    expect(landing(portalsOf(user))).toBe(lands);
+  });
+
+  it("My page is a tile but not a portal: with one portal beside it nobody sees the menu page", () => {
+    const portals = portalsOf(login([at("hr")]));
+    expect(realPortals(portals).map((p) => p.name)).toEqual(["HR"]);
+  });
+});
+
+describe("each portal's menu, and who sees which link (N4)", () => {
+  const admins: [string, Login][] = [
+    ["a super admin", superAdmin()],
+    ["an institution admin", login([at("institution_admin")])],
+  ];
+  it.each(admins)('%s has every portal\'s own links and no "From HR" line', (_who, user) => {
+    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students"]);
+    expect(menu(user, "Academics")).toEqual(CLASSES);
+    expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
+    expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
+    expect(menu(user, "HR")).toEqual(HR);
+    expect(menu(user, "Settings")).toEqual(["Masters", "Fee structure"]);
+  });
+
+  it("an admission officer: Admission, and Fee collection without Refund requests", () => {
+    const user = login([at("admission_officer")]);
+    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students"]);
+    expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments"]);
+  });
+
+  it("the coordinator: Academics, with teachers' appraisals under From HR", () => {
+    expect(menu(login([at("academic_coordinator")]), "Academics")).toEqual([...CLASSES, "From HR: Appraisals"]);
+  });
+
+  it("the accountant: Fee collection with Refund requests, Accounts with the salary sheet under From HR", () => {
+    const user = login([at("accountant")]);
+    expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
+    expect(menu(user, "Accounts")).toEqual([...ACCOUNTS, "From HR: Salaries"]);
+  });
+
+  it("HR: its eight links", () => {
+    expect(menu(login([at("hr")]), "HR")).toEqual(HR);
+  });
+
+  it("whoever has the HR tile opens HR's pages there: no From HR line beside it", () => {
+    const user = login([at("accountant"), at("hr")]);
+    expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
+    expect(menu(user, "HR")).toEqual(HR);
+  });
+
+  it("the names that change (N4): no old group or dashboard name is left", () => {
+    const words = portalsOf(superAdmin("emp-9")).flatMap((p) => [
+      p.name,
+      ...p.links.flatMap((l) => [l.label, l.group]),
+    ]);
+    for (const old of ["Finance", "Admissions", "Accounts dashboard", "HR dashboard"]) expect(words).not.toContain(old);
+  });
+});
+
+describe("nothing is lost and nothing is added", () => {
+  // the one sidebar of before the portal menu, link for link (app/(staff)/layout.tsx until 21 Dec 2026)
+  const BEFORE: [string, (has: (a: Action) => boolean) => boolean][] = [
+    ["/submissions", (has) => has("application.review")],
+    ["/allocate", (has) => has("enrolment.allocate")],
+    ["/divisions", (has) => has("division.manage")],
+    ["/students", (has) => has("student.unlock.details")],
+    ["/fee-collection", (has) => has("fee.read")],
+    ["/fee-collection/payments", (has) => has("payment.log")],
+    ["/fee-collection/refund-requests", (has) => has("fee.refund")],
+    ...[
+      "",
+      "/add",
+      "/entries",
+      "/day-close",
+      "/on-its-way",
+      "/owed",
+      "/money",
+      "/month-close",
+      "/reports",
+      "/setup",
+    ].map((p): [string, (has: (a: Action) => boolean) => boolean] => [`/accounts${p}`, (has) => has("accounts.use")]),
+    ["/hr", (has) => has("hr.read")],
+    ["/hr/staff", (has) => has("hr.read")],
+    ["/hr/leave", (has) => has("hr.read")],
+    ["/hr/salaries", (has) => has("hr.sheet")],
+    ["/hr/advances", (has) => has("hr.read")],
+    ["/hr/appraisals", (has) => has("hr.read") || has("appraisal.fill")],
+    ["/hr/warnings", (has) => has("hr.read")],
+    ["/hr/setup", (has) => has("hr.read")],
+    ["/masters", (has) => has("masters.manage") || has("institution.settings")],
+    ["/masters/fees", (has) => has("institution.settings")],
+  ];
+  const DASHBOARDS = ["/dashboard/admission", "/dashboard/academics", "/dashboard/fees"];
+  const logins: [string, Login][] = [
+    ["super admin", superAdmin()],
+    ["institution admin", login([at("institution_admin")])],
+    ["admission officer", login([at("admission_officer")])],
+    ["academic coordinator", login([at("academic_coordinator")])],
+    ["accountant", login([at("accountant")])],
+    ["HR", login([at("hr")])],
+    ["teacher", login([at("teacher")])],
+    ["accountant and HR", login([at("accountant"), at("hr")])],
+    ["officer and coordinator", login([at("admission_officer"), at("academic_coordinator")])],
+  ];
+  it.each(logins)("%s reaches exactly the pages the one sidebar gave", (_who, user) => {
+    const has = (a: Action) => may(user, a);
+    const before = BEFORE.filter(([, when]) => when(has)).map(([href]) => href);
+    const now = new Set(portalsOf(user).flatMap((p) => p.links.map((l) => l.href)));
+    expect([...now].filter((href) => !DASHBOARDS.includes(href)).sort()).toEqual(before.sort());
+    // the shared Dashboard was there for whoever reviews, allocates or reads fees; each now has its portal's own
+    const hadDashboard = has("application.review") || has("enrolment.allocate") || has("fee.read");
+    expect(DASHBOARDS.some((href) => now.has(href))).toBe(hadDashboard);
+  });
+});
+
+describe("a tile opens in its own portal", () => {
+  it("the first link of every portal is an address no other portal lists", () => {
+    const portals = realPortals(portalsOf(superAdmin()));
+    for (const p of portals) {
+      const others = portals.filter((o) => o !== p).flatMap((o) => o.links.map((l) => l.href));
+      expect(others, p.name).not.toContain(p.href);
+      // the menu page is outside the frame: a tile opens a sidebar that has shown nothing yet
+      expect(portalOf(p.href, portals)?.key, p.name).toBe(p.key);
+    }
+  });
+});
+
+describe("the numbers (N1): a tile shows the sum of its links' numbers", () => {
+  it("pending refund requests show on the link and on Fee collection's tile, for whoever may refund", () => {
+    const fees = portalsOf(login([at("accountant")]), { refunds: 2 }).find((p) => p.key === "fees")!;
+    expect(fees.count).toBe(2);
+    expect(fees.links.find((l) => l.label === "Refund requests")?.count).toBe(2);
+    expect(fees.links.filter((l) => l.count !== undefined)).toHaveLength(1);
+  });
+
+  it("nothing else is counted: every other tile is 0, and the officer's Fee collection too", () => {
+    const all = portalsOf(superAdmin(), { refunds: 3 });
+    expect(all.filter((p) => p.count > 0).map((p) => p.name)).toEqual(["Fee collection"]);
+    const officer = portalsOf(login([at("admission_officer")]), { refunds: 3 });
+    expect(officer.every((p) => p.count === 0)).toBe(true);
+  });
+});
+
+describe("which portal a page is shown in", () => {
+  const admin = portalsOf(superAdmin("emp-9"));
+  const key = (path: string, portals: Portal[], last?: string) => portalOf(path, portals, last)?.key;
+
+  it("a page of one portal is in it, a form's pages under Submissions, the longest link wins", () => {
+    expect(key("/accounts/money/book", admin)).toBe("accounts");
+    expect(key("/applications/abc/fees", admin)).toBe("admission");
+    expect(key("/fee-collection/x/collect", admin)).toBe("fees");
+    expect(key("/masters/fees", admin)).toBe("settings");
+    expect(currentLink("/masters/fees", admin.find((p) => p.key === "settings")!.links)).toBe("/masters/fees");
+    expect(currentLink("/applications/abc", admin.find((p) => p.key === "admission")!.links)).toBe("/submissions");
+  });
+
+  it("Students, which two portals list, stays in the portal shown last; from outside it is the first", () => {
+    expect(key("/students", admin, "academics")).toBe("academics");
+    expect(key("/students", admin, "admission")).toBe("admission");
+    expect(key("/students", admin)).toBe("admission");
+    expect(key("/students", admin, "hr")).toBe("admission");
+  });
+
+  it("My page stays in the portal shown last, and from outside stands alone", () => {
+    expect(key("/my", admin, "fees")).toBe("fees");
+    expect(key("/my", admin)).toBe("my");
+    expect(key("/my", portalsOf(login([at("teacher")])))).toBe("my");
+  });
+
+  it("the two From HR pages are in the portal that lists them", () => {
+    expect(key("/hr/salaries", portalsOf(login([at("accountant")])))).toBe("accounts");
+    expect(key("/hr/appraisals/x", portalsOf(login([at("academic_coordinator")])))).toBe("academics");
+    expect(key("/hr/salaries", admin)).toBe("hr");
+  });
+});
+
+describe("every staff page belongs to a portal (N3)", () => {
+  const root = join(process.cwd(), "app", "(staff)");
+  const pages = (readdirSync(root, { recursive: true }) as string[])
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f === "page.tsx" || f.endsWith("/page.tsx"))
+    .map(
+      (f) =>
+        "/" +
+        f
+          .split("/")
+          .slice(0, -1)
+          .filter((s) => !s.startsWith("("))
+          .map((s) => (s.startsWith("[") ? "x" : s))
+          .join("/"),
+    )
+    // the old address of the shared Dashboard only sends on to the menu page
+    .filter((path) => path !== "/dashboard");
+  const admin = portalsOf(superAdmin("emp-9"));
+
+  it("finds the staff pages", () => {
+    expect(pages.length).toBeGreaterThan(40);
+    expect(pages).toContain("/hr/staff/x/last-salary");
+    expect(pages).toContain("/masters/staff-members");
+  });
+
+  it.each(pages)("%s", (path) => {
+    const portal = portalOf(path, admin);
+    if (path === "/my") return expect(portal?.key).toBe("my");
+    // a page added later without a link of its portal above it fails here
+    expect(portal && currentLink(path, portal.links), `${path} is under no portal's link`).toBeTruthy();
+  });
+});

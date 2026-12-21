@@ -2,7 +2,8 @@ import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./helpers";
 
-// PR 6 (Q31 A): the dashboard, one page for every role with its parts shown by permission, at desktop and at 375 px.
+// PR 6 (Q31 A): the dashboard, its parts shown by permission, at desktop and at 375 px. Since the portal menu (ADR-052)
+// it is the first page of Admission, of Academics and of Fee collection, each at its own address.
 // The captures go to docs/ui-audit/screenshots/8dec/ (set CAPTURE=1; they are looked at by a person, not compared).
 // axe-core runs on the page itself: charts have their numbers as text, nothing sideways, no violation.
 const axeSource = createRequire(`${process.cwd()}/`).resolve("axe-core/axe.min.js");
@@ -35,7 +36,9 @@ for (const [size, viewport] of SIZES) {
     const ctx = await browser.newContext({ viewport });
     const page = await ctx.newPage();
     await signIn(page, "officer.both@raiz.test");
+    await page.goto("/dashboard/admission");
     await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText("Admission");
     // the top row: admissions figures, then fee figures
     for (const id of ["kpi-approved", "kpi-enrolled", "collected-year", "pending-now", "today-collection"])
       await expect(page.getByTestId(id), id).toBeVisible();
@@ -66,12 +69,12 @@ for (const [size, viewport] of SIZES) {
     // the scope bar narrows every figure and keeps its links
     const filter = page.getByTestId("institution-filter");
     await filter.getByRole("link", { name: "Raiz Learning Centre", exact: true }).click();
-    await expect(page).toHaveURL(/\/dashboard\?institution=/);
+    await expect(page).toHaveURL(/\/dashboard\/admission\?institution=/);
     await expect(page.getByTestId("chart-pending")).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     expect(await violations(page)).toEqual([]);
     expect(await page.locator("main, body").first().innerText()).not.toMatch(/\bedit/i);
-    await page.goto("/dashboard");
+    await page.goto("/dashboard/admission");
     if (process.env.CAPTURE) await page.screenshot({ path: `${SHOTS}/dashboard-officer-${size}.png`, fullPage: true });
     await ctx.close();
   });
@@ -80,6 +83,7 @@ for (const [size, viewport] of SIZES) {
     const ctx = await browser.newContext({ viewport });
     const page = await ctx.newPage();
     await signIn(page, "coordinator@raiz.test");
+    await expect(page).toHaveURL(/\/dashboard\/academics$/); // one portal: straight into it
     await expect(page.getByTestId("kpi-enrolled")).toBeVisible();
     await expect(page.getByTestId("chart-admissions")).toBeVisible();
     await expect(page.getByTestId("chart-grades")).toBeVisible();
@@ -95,6 +99,7 @@ for (const [size, viewport] of SIZES) {
 
 test("the super admin's grade chart is coloured by institution, with a legend that names them", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
+  await page.goto("/dashboard/academics");
   const grades = page.getByTestId("chart-grades");
   await expect(grades).toBeVisible();
   const legend = grades.getByRole("list", { name: "Legend" });

@@ -365,7 +365,12 @@ if (AFTER) {
 // ---- super admin: every staff route
 {
   const { ctx, page } = await session("admin@raiz.test");
-  await cap(page, "10-dashboard", "/dashboard");
+  // the portal menu (ADR-052), then each portal's dashboard: the first page behind its tile
+  await cap(page, "09-portals", "/portals");
+  await cap(page, "10-dashboard", "/dashboard/admission");
+  await cap(page, "10-dashboard-academics", "/dashboard/academics");
+  await cap(page, "10-dashboard-fees", "/dashboard/fees");
+  await cap(page, "10-settings-first", "/masters");
   await cap(page, "11-submissions", "/submissions");
   await page.goto(BASE + "/submissions?status=submitted", { waitUntil: "networkidle" });
   ids.submitted = (await firstHref(page, /^\/applications\/[0-9a-f-]+$/))?.split("/")[2];
@@ -462,9 +467,18 @@ if (AFTER) {
 
 // ---- the other roles: what each one sees
 const ROLES = [
-  ["70-officer", "officer.both@raiz.test", ["/dashboard", "/submissions", "/students", "/fee-collection"]],
-  ["71-coordinator", "coordinator@raiz.test", ["/dashboard", "/allocate", "/divisions", "/students"]],
-  ["72-accountant", E.ACCOUNTANT_EMAIL, ["/dashboard", "/fee-collection", "/fee-collection/payments"]],
+  // the two with more than one portal start on the menu page; the coordinator has Academics alone
+  [
+    "70-officer",
+    "officer.both@raiz.test",
+    ["/portals", "/dashboard/admission", "/dashboard/fees", "/submissions", "/students", "/fee-collection", "/my"],
+  ],
+  ["71-coordinator", "coordinator@raiz.test", ["/dashboard/academics", "/allocate", "/divisions", "/students", "/my"]],
+  [
+    "72-accountant",
+    E.ACCOUNTANT_EMAIL,
+    ["/portals", "/dashboard/fees", "/fee-collection", "/fee-collection/payments", "/accounts", "/hr/salaries"],
+  ],
 ];
 for (const [tag, email, urls] of ROLES) {
   if (!email) continue;

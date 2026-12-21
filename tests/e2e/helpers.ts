@@ -10,9 +10,28 @@ export async function signIn(page: Page, email: string) {
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  // HR starts on its own dashboard, and a teacher on My page
-  const own = page.getByRole("heading", { name: /^(HR dashboard|My page)$/, level: 1 });
-  await expect(page.getByTestId("dashboard-shell").or(own)).toBeVisible();
+  await expect(landed(page)).toBeVisible();
+}
+
+/**
+ * Where a sign-in arrives (ADR-052): the portal menu for a login with more than one portal; with one, its first page
+ * (Academics' dashboard, HR's); with none, My page.
+ */
+export const landed = (page: Page) =>
+  page
+    .getByTestId("portal-menu")
+    .or(page.getByTestId("dashboard-shell"))
+    .or(page.getByRole("heading", { name: /^(HR dashboard|My page)$/, level: 1 }));
+
+/** Presses a portal's tile on the menu page, and waits for that portal's sidebar. */
+export async function openPortal(page: Page, name: string) {
+  if (!page.url().endsWith("/portals")) await page.goto("/portals");
+  // a tile's name is followed by its line ("Accounts The books of each institution"), so the start tells them apart
+  await page
+    .getByRole("navigation", { name: "Portals" })
+    .getByRole("link", { name: new RegExp(`^${name}`) })
+    .click();
+  await expect(page.getByTestId("portal-name")).toHaveText(name); // in the folded menu on a phone, still in the page
 }
 
 export async function signOut(page: Page) {

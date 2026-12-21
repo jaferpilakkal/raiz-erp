@@ -11,6 +11,7 @@ import { changeStatusInput, moveDivisionInput, recordInputs, type RecordSection 
 import { moveStudent } from "@/lib/workflows/divisions";
 import { changeStatus, saveStudentDocuments, saveStudentPhoto, saveStudentSection } from "@/lib/workflows/students";
 import type { ActionResult } from "./auth";
+import { refreshDashboards } from "@/lib/portals/refresh";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
 const NOT_FOUND: ActionResult = {
@@ -43,7 +44,10 @@ async function guarded<S extends z.ZodType>(
   const scope = await enrolmentScope(enrolmentId.data);
   if (!scope || !authorize(user, action, { institutionId: scope.institutionId }).ok) return NOT_FOUND;
   const result = await workflow(user.id, enrolmentId.data, parsed.data, scope);
-  if (result.ok) for (const p of ["/students", "/dashboard", "/submissions", "/divisions"]) revalidatePath(p);
+  if (result.ok) {
+    for (const p of ["/students", "/submissions", "/divisions"]) revalidatePath(p);
+    refreshDashboards();
+  }
   return result;
 }
 

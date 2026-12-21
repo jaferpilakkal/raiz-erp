@@ -8,6 +8,7 @@ import {
   formatAdmissionType,
   formatClass,
   formatDate,
+  formatDay,
   formatDateTime,
   formatDiscount,
   formatFils,
@@ -56,6 +57,14 @@ describe("formatFils", () => {
     [100, "1.00"],
     [0, "0.00"],
   ])("%i", (f, s) => expect(formatFils(f)).toBe(s));
+});
+
+describe("formatDay", () => {
+  it("names the weekday and the month in full: the day under a dashboard's title", () => {
+    expect(formatDay("2027-10-25")).toBe("Monday 25 October 2027");
+    expect(formatDay("2026-12-21")).toBe("Monday 21 December 2026");
+    expect(formatDay("2027-01-03")).toBe("Sunday 3 January 2027");
+  });
 });
 
 describe("formatDate", () => {

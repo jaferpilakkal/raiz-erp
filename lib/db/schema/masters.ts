@@ -11,6 +11,7 @@ import {
   primaryKey,
   smallint,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -287,11 +288,23 @@ export const division = pgTable(
     gradeId: uuid("grade_id").notNull(),
     name: text("name").notNull(),
     classTeacherId: uuid("class_teacher_id").references(() => staffMember.id),
+    /** Since when the class has this teacher: the save's day, or the year's first day when later. Set with the teacher. */
+    classTeacherSince: date("class_teacher_since"),
     capacity: integer("capacity").notNull(),
+    /** A division is removed, never deleted (trigger); its name is free again and it is on no list. */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
   },
   (t) => [
     ownYear("division", t),
-    unique("division_inst_year_grade_name").on(t.institutionId, t.academicYearId, t.gradeId, t.name),
+    uniqueIndex("division_inst_year_grade_name")
+      .on(t.institutionId, t.academicYearId, t.gradeId, t.name)
+      .where(sql`${t.removedAt} is null`),
+    // one class per teacher in a year at an institution (B9)
+    uniqueIndex("division_teacher_year")
+      .on(t.classTeacherId, t.institutionId, t.academicYearId)
+      .where(sql`${t.classTeacherId} is not null and ${t.removedAt} is null`),
+    check("division_teacher_since", sql`(${t.classTeacherId} is null) = (${t.classTeacherSince} is null)`),
     unique("division_enrolment_key").on(t.id, t.institutionId, t.academicYearId, t.gradeId),
     ownGrade("division", t),
     check("division_capacity_positive", sql`${t.capacity} > 0`),

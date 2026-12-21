@@ -6,6 +6,7 @@ import { suggestAdmissionNo } from "@/lib/db/review";
 import {
   application,
   area,
+  division,
   document,
   emailSend,
   enrolment,
@@ -71,6 +72,15 @@ export async function waiterFor(lock: SQL, ms = 10_000) {
   }
   return null;
 }
+
+/** Test clean-up of divisions: the database refuses a delete (a division is removed, not deleted), so as for money rows. */
+export const dropDivisions = (ids: string[]) =>
+  ids.length
+    ? db().transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`);
+        await tx.delete(division).where(inArray(division.id, ids));
+      })
+    : undefined;
 
 /** The constraint a write breaks, or "" when it succeeds. */
 export const broken = async (write: Promise<unknown>) => {

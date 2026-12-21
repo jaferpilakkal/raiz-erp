@@ -15,10 +15,12 @@ import {
   staffExpiryMail,
   staffFile,
   staffLeave,
+  staffAccess,
   staffMember,
   staffSalary,
   staffSalaryAllowance,
   staffWarning,
+  userProfile,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { uaeIban } from "@/lib/validators/masters";
@@ -84,6 +86,31 @@ export async function insertStaff(tx: Tx, values: StaffValues): Promise<string> 
 export const personOf = async (employmentId: string, q: Tx | ReturnType<typeof db> = db()): Promise<string> =>
   (await q.select({ id: staffEmployment.staffId }).from(staffEmployment).where(eq(staffEmployment.id, employmentId)))[0]
     .id;
+
+/**
+ * A person with a login who holds the Teacher role at the institutions given (the first is where they are employed):
+ * who may be a class teacher (stage 2, decision 15). Before HR has started, so the person is a bare name with a login.
+ * Remove the logins with `dropLogins` first, then the people.
+ */
+export async function teacherAt(fullName: string, ...institutionIds: string[]) {
+  const userId = crypto.randomUUID();
+  await db().execute(
+    sql`insert into auth.users (id, email, aud, role) values (${userId}, ${`${userId}@example.test`}, 'authenticated', 'authenticated')`,
+  );
+  const person = await withActor(SUPER, "test", async (tx) => {
+    await tx.insert(userProfile).values({ userId, fullName });
+    const id = await personOf(await insertStaff(tx, { institutionId: institutionIds[0], fullName }), tx);
+    await tx.update(staffMember).set({ userId }).where(eq(staffMember.id, id));
+    for (const institutionId of institutionIds)
+      await tx.insert(staffAccess).values({ userId, institutionId, role: "teacher" });
+    return id;
+  });
+  return { person, userId };
+}
+
+/** The logins `teacherAt` made, with their roles. */
+export const dropLogins = (userIds: string[]) =>
+  userIds.length ? db().execute(sql`delete from auth.users where id in (${sql.join(userIds.map((u) => sql`${u}`), sql`, `)})`) : undefined; // prettier-ignore
 
 /** An employment of this person at an institution, as an office assistant there. */
 export async function employ(

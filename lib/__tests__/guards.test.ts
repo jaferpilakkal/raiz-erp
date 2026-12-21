@@ -235,27 +235,34 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
       }
     return out;
   };
+  // the roles' and the classes' own functions (DR-56): nobody else writes these two, HR's leaving calls them
+  const OWNERS: Record<string, string[]> = {
+    staff_access: ["lib/workflows/masters.ts", "lib/workflows/inviteStaff.ts", "lib/workflows/hr/start.ts"],
+    division: ["lib/workflows/divisions.ts", "lib/workflows/hr/start.ts"],
+  };
   /** What a file at `path` may not write. */
   const violations = (path: string, src: string) =>
     writes(src).flatMap((t) =>
-      t.startsWith("?")
-        ? [`${path}: cannot resolve the write target ${t.slice(1)}`]
-        : // every portal's mails have one writer (the owner's changes of 8 Dec 2026, PR 5)
-          t === "email_send"
-          ? path === "lib/workflows/email.ts"
-            ? []
-            : [`${path}: writes email_send, which only lib/workflows/email.ts may`]
-          : t !== "export_log" && path.startsWith("lib/workflows/books/") !== BOOKS.includes(t)
-            ? [`${path}: writes ${t}; the books' tables and lib/workflows/books/ belong together`]
-            : HR.includes(t) && !path.startsWith("lib/workflows/hr/") && !HR_TOO.has(`${path} ${t}`)
-              ? [`${path}: writes ${t}, an HR table`]
-              : path.startsWith("lib/workflows/collection/")
-                ? COLLECTION_MAY.has(t)
-                  ? []
-                  : [`${path}: fee collection writes ${t}, a table it does not own`]
-                : MONEY.includes(t)
-                  ? [`${path}: writes ${t}, a fee collection table`]
-                  : [],
+      OWNERS[t] && !OWNERS[t].includes(path)
+        ? [`${path}: writes ${t}, which only ${OWNERS[t].join(", ")} may`]
+        : t.startsWith("?")
+          ? [`${path}: cannot resolve the write target ${t.slice(1)}`]
+          : // every portal's mails have one writer (the owner's changes of 8 Dec 2026, PR 5)
+            t === "email_send"
+            ? path === "lib/workflows/email.ts"
+              ? []
+              : [`${path}: writes email_send, which only lib/workflows/email.ts may`]
+            : t !== "export_log" && path.startsWith("lib/workflows/books/") !== BOOKS.includes(t)
+              ? [`${path}: writes ${t}; the books' tables and lib/workflows/books/ belong together`]
+              : HR.includes(t) && !path.startsWith("lib/workflows/hr/") && !HR_TOO.has(`${path} ${t}`)
+                ? [`${path}: writes ${t}, an HR table`]
+                : path.startsWith("lib/workflows/collection/")
+                  ? COLLECTION_MAY.has(t)
+                    ? []
+                    : [`${path}: fee collection writes ${t}, a table it does not own`]
+                  : MONEY.includes(t)
+                    ? [`${path}: writes ${t}, a fee collection table`]
+                    : [],
     );
   const tree = sources("lib", "app");
 
@@ -267,6 +274,11 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     // the scanner sees both kinds of write elsewhere too: drizzle calls and raw SQL
     expect(writes(tree.find((t) => t.path === "lib/db/rate-limit.ts")!.src)).toContain("rate_limit");
     expect(writes(tree.find((t) => t.path === "lib/workflows/masters.ts")!.src)).toContain("institution");
+  });
+  it.each(["staff_access", "division"])("lets only its owners write %s (DR-56)", (t) => {
+    const raw = `await tx.execute(sql\`delete from ${t} where id = 1\`);`;
+    expect(violations("lib/workflows/hr/leaving.ts", raw)).toHaveLength(1);
+    expect(violations("lib/workflows/hr/start.ts", raw)).toEqual([]);
   });
   it.each([
     "payment",
@@ -325,6 +337,23 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     ],
   ])("refuses %s", (_, path, src) => {
     expect(violations(path, src)).toHaveLength(1);
+  });
+});
+
+describe("a division is removed, never deleted (stage 2, decision 5)", () => {
+  const DELETES = /\.\s*delete\(\s*(?:[A-Za-z_$][\w$]*\.)*division\s*\)|\bdelete\s+from\s+(?:public\.)?"?division\b/i;
+  it("nothing in the source deletes from division", () => {
+    expect(
+      sources("lib", "app", "scripts")
+        .filter((f) => DELETES.test(f.src))
+        .map((f) => f.path),
+    ).toEqual([]);
+  });
+  it("the scan sees both kinds of delete", () => {
+    expect(DELETES.test("await tx.delete(division).where(w);")).toBe(true);
+    expect(DELETES.test("await tx.delete(s.division).where(w);")).toBe(true);
+    expect(DELETES.test("await tx.execute(sql`delete from division where id = ${id}`);")).toBe(true);
+    expect(DELETES.test("await tx.delete(divisionRoll).where(w);")).toBe(false);
   });
 });
 

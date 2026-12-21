@@ -33,7 +33,7 @@ import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
 import { cleanBooks, closeMonthOf, testBooks, yearAt, type TestBooks } from "./books";
-import { code, fixtures, gradeId, OFFICER, RLC } from "./forms";
+import { code, fixtures, gradeId, OFFICER, RLC, dropDivisions } from "./forms";
 import { cleanStaff, insertStaff, personOf, testStaff } from "./staff";
 import { clearNumbers } from "./money";
 import { ten } from "@/tests/factories";
@@ -209,7 +209,7 @@ beforeAll(async () => {
       programId: sql`(select id from program where institution_id = ${accounts.id})`,
       gradeId: await gradeId("GRADE-7", accounts.id),
     };
-    const [d] = await tx.insert(division).values({ ...at, name: "WIPE", capacity: 10, classTeacherId: teacher }).returning({ id: division.id }); // prettier-ignore
+    const [d] = await tx.insert(division).values({ ...at, name: "WIPE", capacity: 10, classTeacherId: teacher, classTeacherSince: "2027-04-01" }).returning({ id: division.id }); // prettier-ignore
     return d.id;
   });
   await withActor(OFFICER, "test", async (tx) => {
@@ -251,7 +251,7 @@ beforeAll(async () => {
   });
 }, 30_000);
 afterAll(async () => {
-  await withActor(OFFICER, "cleanup", (tx) => tx.delete(division).where(eq(division.id, classOf)));
+  await dropDivisions([classOf]);
   await cleanStaff([accounts.id]);
   await cleanBooks([accounts.id]);
   await db().transaction(async (tx) => {

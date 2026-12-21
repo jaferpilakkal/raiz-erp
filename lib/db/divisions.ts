@@ -24,7 +24,12 @@ import { namesOf, openingYears } from "./years";
 
 /** The institution a division belongs to: what every division action authorizes against. Null when unknown. */
 export const divisionInstitution = async (id: string) =>
-  (await db().select({ i: division.institutionId }).from(division).where(eq(division.id, id)))[0]?.i ?? null;
+  (
+    await db()
+      .select({ i: division.institutionId })
+      .from(division)
+      .where(and(eq(division.id, id), isNull(division.removedAt)))
+  )[0]?.i ?? null;
 
 /** The divisions of one institution's grade and year, by name: where a student may move (screen 12, ADR-022). */
 export const gradeDivisions = (p: { institutionId: string; academicYearId: string; gradeId: string }) =>
@@ -36,6 +41,7 @@ export const gradeDivisions = (p: { institutionId: string; academicYearId: strin
         eq(division.institutionId, p.institutionId),
         eq(division.academicYearId, p.academicYearId),
         eq(division.gradeId, p.gradeId),
+        isNull(division.removedAt),
       ),
     )
     .orderBy(asc(division.name));
@@ -132,6 +138,7 @@ export async function divisionScreen(
         name: division.name,
         capacity: division.capacity,
         classTeacherId: division.classTeacherId,
+        classTeacherSince: division.classTeacherSince,
         teacher: staffMember.fullName,
         allocated: seated,
         institutionId: division.institutionId,
@@ -147,6 +154,7 @@ export async function divisionScreen(
         and(
           inArray(division.institutionId, scope),
           inArray(division.academicYearId, yearIds),
+          isNull(division.removedAt),
           g ? eq(division.gradeId, g.id) : undefined,
         ),
       )
@@ -253,7 +261,13 @@ export async function allocationQueue(user: AuthUser) {
         gradeId: division.gradeId,
       })
       .from(division)
-      .where(and(inArray(division.institutionId, ids), inArray(division.academicYearId, yearIds)))
+      .where(
+        and(
+          inArray(division.institutionId, ids),
+          inArray(division.academicYearId, yearIds),
+          isNull(division.removedAt),
+        ),
+      )
       .orderBy(asc(division.name)),
   ]);
   return {
@@ -308,13 +322,14 @@ export async function classList(divisionId: string) {
       year: academicYear.label,
       grade: grade.name,
       teacher: staffMember.fullName,
+      teacherSince: division.classTeacherSince,
     })
     .from(division)
     .innerJoin(institution, eq(institution.id, division.institutionId))
     .innerJoin(academicYear, eq(academicYear.id, division.academicYearId))
     .innerJoin(grade, eq(grade.id, division.gradeId))
     .leftJoin(staffMember, eq(staffMember.id, division.classTeacherId))
-    .where(eq(division.id, divisionId));
+    .where(and(eq(division.id, divisionId), isNull(division.removedAt)));
   return d ? { ...d, roll: await rollOf(d.id) } : null;
 }
 

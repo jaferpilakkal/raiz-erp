@@ -4,8 +4,7 @@ The second of the six stages of `docs/audits/data-relations-2026-12.md` §11. It
 `docs/wireframes/raiz-teachers-wireframe.html` v1.1 (screens T0 to T13, approved by the owner on 19 December 2026), and
 changes the parts of Admission and HR that the portal stands on. Nine small pull requests, one branch `claude/s2-<name>`
 each, into `main`, one after the other, **after stage 1's sixteen are in**. **Approved by the owner on 20 December 2026** ("I approve
-the plan. Dont start build yet"), the changes to the test data it names included. **The build is on hold: nothing is built until
-the owner says start.**
+the plan. Dont start build yet"), the changes to the test data it names included. **The build started on 21 December 2026** (the owner: "Start stage 2").
 
 **Changed on 21 December 2026 for the portal menu** (ADR-052, built that day; the owner's yes of 20 Dec, Q36): where a link, a
 number or the first page goes, and nothing else. No task is added and no screen changes. A link or a waiting number is
@@ -245,30 +244,30 @@ Not tasks of their own, but none is merged without them (`docs/standards.md` §5
 Migration `s2_classes`. **Test data:** "since" filled in for today's class teachers; a class whose teacher does not hold the
 Teacher role there is freed; stops if a teacher has two classes in a year. **Existing screens:** Divisions (screen 8), HR's Login and roles (H3), Masters → Staff access.
 
-- [ ] **1.1 One class per teacher a year** (B9; DR-39, DR-03). Decisions 4 and 15. The save on Divisions refuses a second
+- [x] **1.1 One class per teacher a year** (B9; DR-39, DR-03). Decisions 4 and 15. The save on Divisions refuses a second
   class with the first one's name, and anybody who is not on that institution's teachers list; next year's class and a class
   at the other institution are allowed. Files: `lib/db/schema/masters.ts`,
   `lib/workflows/divisions.ts`. `lib/db/hr/staff.ts`. Test: `tests/int/divisions.test.ts`, the three cases, two saves at the same moment, and a name
   without the role refused.
-- [ ] **1.2 Class teacher "since"** (DR-71; T3). Set when a teacher is named or changed, emptied with the teacher. Files:
+- [x] **1.2 Class teacher "since"** (DR-71; T3). Set when a teacher is named or changed, emptied with the teacher. Files:
   `lib/db/schema/masters.ts`, `lib/workflows/divisions.ts`, `lib/db/divisions.ts`. Test: `tests/int/divisions.test.ts`,
   a change of teacher gives a new date; saving the capacity leaves it; a teacher named for a class of next year gets that
   year's first day.
-- [ ] **1.3 A division is removed, not deleted** (DR-40). Decision 5. Every list of divisions leaves removed ones out. Files:
+- [x] **1.3 A division is removed, not deleted** (DR-40). Decision 5. Every list of divisions leaves removed ones out. Files:
   `lib/db/schema/masters.ts`, `lib/workflows/divisions.ts`, `lib/db/divisions.ts`, `lib/db/dashboard.ts`,
   `components/RemoveDivision.tsx`, `lib/__tests__/guards.test.ts` (nothing deletes from `division`). Test:
   `tests/int/divisions.test.ts`, the row stays and a DELETE is refused; `tests/int/division-actions.test.ts`;
   `tests/e2e/divisions.spec.ts`, the name can be used again.
-- [ ] **1.4 Taking the Teacher role away frees the class** (DR-03). `endClassesOf` (person, institution, day) clears the
+- [x] **1.4 Taking the Teacher role away frees the class** (DR-03). `endClassesOf` (person, institution, day) clears the
   classes of this year and later ones there; the save of roles calls it in the same transaction when a Teacher line goes.
   Files: `lib/workflows/divisions.ts`, `lib/workflows/masters.ts`. Test: `tests/int/staff-roles.test.ts`, the class is
   free; a class at the other institution stays; last year's stays; when the class cannot be freed the role stays too.
-- [ ] **1.5 Leaving goes through the owners' functions** (DR-56). `endWork` no longer writes roles and divisions itself: it
+- [x] **1.5 Leaving goes through the owners' functions** (DR-56). `endWork` no longer writes roles and divisions itself: it
   calls `endRoles` and `endClassesOf`. Files: `lib/workflows/hr/leaving.ts`, `lib/workflows/masters.ts`,
   `lib/workflows/divisions.ts`, `lib/__tests__/guards.test.ts` (`staff_access` is written by the roles' functions, the
   invitation and HR's one-time start and nobody else; `division` by its own workflow and that start).
   Test: `tests/int/hr-staff.test.ts`, leaving, a move with and without "keeps roles", and taking a leaving back.
-- [ ] **1.6 A mail to a role skips whoever has left** (DR-56). Files: `lib/workflows/email.ts`, `lib/db/email.ts`. Test:
+- [x] **1.6 A mail to a role skips whoever has left** (DR-56). Files: `lib/workflows/email.ts`, `lib/db/email.ts`. Test:
   `tests/int/email.test.ts`, a refund request on the leaver's last day and the day after.
 
 ### PR 2 · The teachers list (`claude/s2-teachers`)

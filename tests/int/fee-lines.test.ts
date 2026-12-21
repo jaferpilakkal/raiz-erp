@@ -24,7 +24,7 @@ import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/col
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
 import { changeStatus } from "@/lib/workflows/students";
-import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR, yearOf, YEARS } from "./forms";
+import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR, yearOf, YEARS, dropDivisions } from "./forms";
 import { assertMoneyHeld, clearNumbers } from "./money";
 
 // The real unlock action with only the session stubbed (M13 task 8: F2's two switches record who unlocked).
@@ -213,7 +213,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from student where id in ${students}`);
   });
   for (const id of [RLC, RZG]) await clearNumbers(id); // receipts took numbers
-  await db().delete(division).where(eq(division.id, div));
+  await dropDivisions([div]);
 });
 
 describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {

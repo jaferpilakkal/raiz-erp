@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import { sameFormat } from "@/lib/applications/admission-no";
+import { today } from "@/lib/db/applications";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
 import { feeYearColumns, keptYear, keptYearColumns } from "@/lib/db/fee-plan";
@@ -24,6 +25,7 @@ import {
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { AuthUser, Grant } from "@/lib/authz";
+import { endClassesOf } from "./divisions";
 import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
@@ -565,7 +567,7 @@ export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput):
         .where(eq(userProfile.userId, userId));
     const has = (g: Grant) => current.some((c) => c.institutionId === g.institutionId && c.role === g.role);
     const mine = current.filter((c) => managed.includes(c.institutionId));
-    for (const c of mine.filter((c) => !wanted.some((w) => w.institutionId === c.institutionId && w.role === c.role)))
+    for (const c of mine.filter((c) => !wanted.some((w) => w.institutionId === c.institutionId && w.role === c.role))) {
       await tx
         .delete(staffAccess)
         .where(
@@ -575,10 +577,33 @@ export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput):
             eq(staffAccess.role, c.role),
           ),
         );
+      // without the Teacher role there the class goes too, in this transaction: if it cannot, the role stays
+      if (c.role === "teacher") await freeClasses(tx, userId, c.institutionId, today());
+    }
     const add = wanted.filter((g) => !has(g));
     if (add.length) await tx.insert(staffAccess).values(add.map((g) => ({ userId, ...g })));
     return ok;
   });
+}
+
+/** The class places of the person whose login this is, at an institution or (null) everywhere; none for a login without a record. */
+async function freeClasses(tx: Tx, userId: string, institutionId: string | null, day: string) {
+  const [m] = await tx.select({ id: staffMember.id }).from(staffMember).where(eq(staffMember.userId, userId));
+  if (m) await endClassesOf(tx, m.id, institutionId, day);
+}
+
+/**
+ * The end of a person's work (HR's leaving, DR-56): their role lines at an institution, or (null) everywhere, and the
+ * classes of the Teacher lines that go. `staff_access` is written here, so HR calls this and does not delete.
+ */
+export async function endRoles(tx: Tx, userId: string, institutionId: string | null, day: string) {
+  const gone = await tx
+    .delete(staffAccess)
+    .where(
+      and(eq(staffAccess.userId, userId), institutionId ? eq(staffAccess.institutionId, institutionId) : undefined),
+    )
+    .returning({ institutionId: staffAccess.institutionId, role: staffAccess.role });
+  for (const g of gone.filter((g) => g.role === "teacher")) await freeClasses(tx, userId, g.institutionId, day);
 }
 
 /**

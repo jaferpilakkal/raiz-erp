@@ -12,7 +12,10 @@ import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows
 const CHANGED = fail("stale", "The list has changed since you opened it. Reload the page and check it again.");
 
 const classesTo = (tx: Tx, from: string, to: string | null) =>
-  tx.update(division).set({ classTeacherId: to }).where(eq(division.classTeacherId, from));
+  tx
+    .update(division)
+    .set({ classTeacherId: to, ...(to === null && { classTeacherSince: null }) })
+    .where(eq(division.classTeacherId, from));
 
 /** A name turned out to be somebody's record: its classes and its book go there, and the name itself is gone (DR-76). */
 async function becomes(tx: Tx, name: string, to: string) {

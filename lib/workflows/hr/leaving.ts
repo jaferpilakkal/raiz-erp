@@ -1,14 +1,12 @@
 // When someone leaves, moves to the other institution or comes back (H4, H5, §3.5): an employment ends or a new one
 // starts, the person stays, and nothing is deleted but a move that was taken back.
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, exists, gt, gte, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import { db, type Tx } from "@/lib/db/client";
 import { inClosedMonth, lastSalaryOf } from "@/lib/db/hr/salaries";
 import { employedOn, employmentsOf, itsPerson, notLeft, salariesOf } from "@/lib/db/hr/staff";
 import {
-  academicYear,
-  division,
   institution,
   staffAccess,
   staffEmployment,
@@ -23,7 +21,9 @@ import { formatDate } from "@/lib/format";
 import { daysAfter } from "@/lib/hr/days";
 import type { ComeBackInput, LeavingInput, StartEmploymentInput } from "@/lib/validators/hr";
 import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
+import { endClassesOf } from "@/lib/workflows/divisions";
 import { pgError } from "@/lib/workflows/form";
+import { endRoles } from "@/lib/workflows/masters";
 import { dropParts } from "@/lib/workflows/uploads";
 import {
   closedMonth,
@@ -59,18 +59,9 @@ export async function endWork(tx: Tx, m: Ending, day = today()) {
     )
     .limit(1);
   if (goesOn && m.keepsRoles) return;
-  const here = <C extends typeof staffAccess.institutionId | typeof academicYear.institutionId>(c: C) =>
-    goesOn ? eq(c, m.institutionId) : undefined;
-  if (m.userId)
-    await tx.delete(staffAccess).where(and(eq(staffAccess.userId, m.userId), here(staffAccess.institutionId)));
-  const years = tx
-    .select({ id: academicYear.id })
-    .from(academicYear)
-    .where(and(gte(academicYear.endDate, day), here(academicYear.institutionId)));
-  await tx
-    .update(division)
-    .set({ classTeacherId: null })
-    .where(and(eq(division.classTeacherId, m.staffId), inArray(division.academicYearId, years)));
+  const at = goesOn ? m.institutionId : null; // otherwise nobody employs them: everywhere
+  if (m.userId) await endRoles(tx, m.userId, at, day);
+  await endClassesOf(tx, m.staffId, at, day); // also a person with no login, and a class without the Teacher role
 }
 
 export function removeStaff(

@@ -150,8 +150,9 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
     or the child's Conditions.
 14. **The email on Add teacher** (T2) is asked only for a person without a login, and is typed: nothing of the staff
     record is shown, least of all the other institution's. Where the record has an email, the typed one must be the same,
-    or Raiz says to ask HR. Where it has none, the typed one is saved on the person's record through HR's own function,
-    with who did it in the change log: it is the address the person will sign in with.
+    or Raiz says to ask HR. Where it has none, Raiz says to ask HR to add it first: the email is the address the person
+    signs in with, so only HR sets it (changed in the build, 22 Dec 2026: a typed address would have let anyone on the
+    list sign in as that person).
 15. **T9 lists today's absences.** Earlier days are on each student's page (T7), where the switch removes a wrong one. On
     a day the coordinator has a class (gap 5 or 6) they open its T6, T7, T8 and T9 as its teacher would, for absences and
     requests only: remarks, report cards and the timetable stay the class teacher's.
@@ -273,11 +274,11 @@ Teacher role there is freed; stops if a teacher has two classes in a year. **Exi
 ### PR 2 · The teachers list (`claude/s2-teachers`)
 No migration. **Test data:** none. **Existing screens:** Academics' menu (a Teachers group below Classes, as T1 and the portal menu's N4 draw it).
 
-- [ ] **2.1 Who may do what** (T0; DR-27). Decision 11's `teachers.manage`, and the table of this plan as a test that later
+- [x] **2.1 Who may do what** (T0; DR-27). Decision 11's `teachers.manage`, and the table of this plan as a test that later
   PRs add their rows to. The institution admin does not fill in appraisals (the owner's answer above). Files: `lib/authz/index.ts`. Test: `lib/authz/__tests__/authz.test.ts`, and
   `tests/int/teachers-rights.test.ts` (new): each role at each institution against each page and action, an id of the other
   institution answered like an unknown one.
-- [ ] **2.2 Add teacher, Take off the list** (DR-27, DR-03; T2). `addTeacher`: any active person on the staff list, also one
+- [x] **2.2 Add teacher, Take off the list** (DR-27, DR-03; T2). `addTeacher`: any active person on the staff list, also one
   the other institution employs; the Teacher role at this institution; an invitation when they have no login (gap 14).
   `takeOffList`: the role goes, the class is freed (task 1.4), the other roles, the remarks and the leave stay. Files:
   `lib/workflows/teachers/list.ts` (new), `lib/actions/teachers.ts` (new), `lib/validators/teachers.ts` (new),
@@ -285,14 +286,14 @@ No migration. **Test data:** none. **Existing screens:** Academics' menu (a Teac
   gives only Teacher and only at their own institution; someone who has left is refused; a second add changes nothing; a
   person without a login is invited once, and a typed email that is not the record's is refused (gap 14); Take off the
   list leaves the other roles and the login.
-- [ ] **2.3 Teachers** (T2). The count; Teacher, Job title, Class teacher of, Status, Days off this year (gap 16); Add
+- [x] **2.3 Teachers** (T2). The count; Teacher, Job title, Class teacher of, Status, Days off this year (gap 16); Add
   teacher with Staff member and Email; the confirm of Take off the list, with the class it frees. The Teachers group
   of Academics' menu (gap 12). Files: `app/(staff)/teachers/page.tsx` (new), `lib/db/teachers/list.ts` (new),
   `lib/portals/index.ts` (the group's links, in Academics' entry). Test: `lib/portals/__tests__/portals.test.ts` (the
   coordinator's and the admins' menu); `tests/e2e/teachers.spec.ts` (new); `tests/int/teachers-list.test.ts`,
   the picker gives a name, a job title and an employer and nothing else of the other institution's record, the email
   included.
-- [ ] **2.4 A teacher's profile** (T3; DR-04, DR-71). The head with Take off the list; Teacher (Status, Mobile, Email, Class
+- [x] **2.4 A teacher's profile** (T3; DR-04, DR-71). The head with Take off the list; Teacher (Status, Mobile, Email, Class
   teacher of, since); Leave of the year with Days off, of which paid and unpaid, and From, To, Days, Kind; Appraisals with
   "Filled in by you" and Open (HR's page H10): only the appraisals this institution's coordinator fills. Never a salary or
   a document. Files: `app/(staff)/teachers/[id]/page.tsx`

@@ -55,6 +55,7 @@ export const NAV_ICONS = {
   "accounts-setup": SlidersHorizontal,
   hr: BriefcaseBusiness,
   "hr-staff": Users,
+  teachers: Users,
   "hr-leave": CalendarOff,
   "hr-salaries": Banknote,
   "hr-advances": HandCoins,

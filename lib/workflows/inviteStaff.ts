@@ -16,6 +16,9 @@ export type InviteResult =
 type Link = (tx: Tx, userId: string) => Promise<void>;
 type Profile = { fullName: string; superAdmin: boolean; grants: readonly Grant[]; link?: Link };
 
+/** A `link` throws this to undo the invite with a sentence the user may read; any other error stays unsaid. */
+export class LinkRefused extends Error {}
+
 const ALREADY = {
   ok: false as const,
   error: {
@@ -48,8 +51,9 @@ async function saveNew(
   } catch (e) {
     if (await hasProfile(userId)) return ALREADY; // saved by someone else meanwhile
     await supabaseAdmin().auth.admin.deleteUser(userId);
-    const why = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: { code: "invite_failed", message: `The profile was not saved (${why}).` } };
+    // a database error carries its query and the person's email: none of it goes to the screen
+    const message = e instanceof LinkRefused ? e.message : "The login was not saved. Try again, or ask the Super Admin."; // prettier-ignore
+    return { ok: false, error: { code: "invite_failed", message } };
   }
 }
 
@@ -71,11 +75,19 @@ function saveProfile(actorId: string | null, reason: string, userId: string, inp
  * Invites by email, then creates user_profile + staff_access in one audited transaction. The rules of giving roles
  * (staff-rules.ts) are checked before the invite is sent, so a refused invite creates no account.
  */
-export async function inviteStaff(actor: AuthUser, input: StaffInviteInput, link?: Link): Promise<InviteResult> {
-  const grants = distinct(input.grants);
-  const want = { superAdmin: input.superAdmin, grants: input.superAdmin ? [] : grants };
+export async function inviteStaff(
+  actor: AuthUser,
+  input: StaffInviteInput,
+  link?: Link,
+  /** For the teachers list, which has its own right: the Teacher role there and nothing else, whatever `input` says. */
+  teacherAt?: string,
+): Promise<InviteResult> {
+  const grants = teacherAt ? [{ institutionId: teacherAt, role: "teacher" as const }] : distinct(input.grants);
+  const superAdmin = !teacherAt && input.superAdmin;
+  const want = { superAdmin, grants: superAdmin ? [] : grants };
   // from a staff record also without a role: the login then opens only My page (B4)
-  const refused = checkReach(actor, await managedBy(actor), want) ?? (await checkResult(want, db(), !!link));
+  const reach = checkReach(actor, teacherAt ? [teacherAt] : await managedBy(actor), want);
+  const refused = reach ?? (await checkResult(want, db(), !!link));
   if (refused && !refused.ok) return { ok: false, error: refused.error };
   if (!link && (await hrStarted()))
     return {

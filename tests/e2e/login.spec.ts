@@ -66,13 +66,14 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
       },
       {
         portal: "Academics",
-        headings: ["Academics", "Classes"],
+        headings: ["Academics", "Classes", "Teachers"],
         links: [
           ["All portals", "/portals"],
           ["Dashboard", "/dashboard/academics"],
           ["Allocation", "/allocate"],
           ["Divisions", "/divisions"],
           ["Students", "/students"],
+          ["Teachers", "/teachers"],
         ],
       },
       {
@@ -197,13 +198,14 @@ test("the coordinator has one portal: no menu page, Academics straight away, and
     ["Allocation", "/allocate"],
     ["Divisions", "/divisions"],
     ["Students", "/students"],
+    ["Teachers", "/teachers"],
     ["Appraisals", "/hr/appraisals"], // the teachers' they fill in (M18): under From HR, since they have no HR tile
     ["My page", "/my"],
   ];
   await expect(nav.getByRole("link")).toHaveText(links.map(([label]) => label));
   for (const [label, href] of links)
     await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
-  await expect(nav.locator("p")).toHaveText(["Academics", "Classes", "From HR", "Me"]);
+  await expect(nav.locator("p")).toHaveText(["Academics", "Classes", "Teachers", "From HR", "Me"]);
   // the menu page, the old Dashboard address and the logo all lead back into the portal
   for (const path of ["/portals", "/dashboard"]) {
     await page.goto(path);

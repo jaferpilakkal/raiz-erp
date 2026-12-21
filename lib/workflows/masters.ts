@@ -24,7 +24,7 @@ import {
   userProfile,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import type { AuthUser, Grant } from "@/lib/authz";
+import type { AuthUser, Grant, Role } from "@/lib/authz";
 import { endClassesOf } from "./divisions";
 import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
@@ -592,18 +592,29 @@ async function freeClasses(tx: Tx, userId: string, institutionId: string | null,
   if (m) await endClassesOf(tx, m.id, institutionId, day);
 }
 
+/** The Teacher role for a login at one institution (the teachers list, T2); one held already stays as it is. */
+export async function giveTeacherRole(tx: Tx, userId: string, institutionId: string) {
+  await tx.insert(staffAccess).values({ userId, institutionId, role: "teacher" }).onConflictDoNothing();
+}
+
 /**
  * The end of a person's work (HR's leaving, DR-56): their role lines at an institution, or (null) everywhere, and the
- * classes of the Teacher lines that go. `staff_access` is written here, so HR calls this and does not delete.
+ * classes of the Teacher lines that go. `only` ends one role alone (Take off the list, T2). `staff_access` is written
+ * here, so the others call this and do not delete. Answers how many lines went.
  */
-export async function endRoles(tx: Tx, userId: string, institutionId: string | null, day: string) {
+export async function endRoles(tx: Tx, userId: string, institutionId: string | null, day: string, only?: Role) {
   const gone = await tx
     .delete(staffAccess)
     .where(
-      and(eq(staffAccess.userId, userId), institutionId ? eq(staffAccess.institutionId, institutionId) : undefined),
+      and(
+        eq(staffAccess.userId, userId),
+        institutionId ? eq(staffAccess.institutionId, institutionId) : undefined,
+        only ? eq(staffAccess.role, only) : undefined,
+      ),
     )
     .returning({ institutionId: staffAccess.institutionId, role: staffAccess.role });
   for (const g of gone.filter((g) => g.role === "teacher")) await freeClasses(tx, userId, g.institutionId, day);
+  return gone.length;
 }
 
 /**

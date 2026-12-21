@@ -109,10 +109,11 @@ export async function leaveMonths(institutionId: string, today: string): Promise
   return months;
 }
 
-/** One person's leaves that touch a year (H3); their holidays decide what each counts. */
-export const leavesOf = (employmentId: string, year: { from: string; to: string }) =>
+/** The leaves that touch a year, of one employment (H3) or of several, the newest first; holidays decide what each counts. */
+export const leavesOf = (employmentId: string | string[], year: { from: string; to: string }) =>
   db()
     .select({
+      employmentId: staffLeave.employmentId,
       from: staffLeave.fromDate,
       to: staffLeave.toDate,
       half: staffLeave.halfDay,
@@ -121,12 +122,13 @@ export const leavesOf = (employmentId: string, year: { from: string; to: string 
     .from(staffLeave)
     .where(
       and(
-        eq(staffLeave.employmentId, employmentId),
+        inArray(staffLeave.employmentId, [employmentId].flat()),
         isNull(staffLeave.removedAt),
         lte(staffLeave.fromDate, year.to),
         gte(staffLeave.toDate, year.from),
       ),
-    );
+    )
+    .orderBy(desc(staffLeave.fromDate));
 
 /** The institution that employs whoever a leave is of; null for an unknown id. */
 export const leaveInstitution = async (id: string): Promise<string | null> =>

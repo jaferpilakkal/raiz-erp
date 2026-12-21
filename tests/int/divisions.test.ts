@@ -559,6 +559,25 @@ describe("one class per teacher a year, from the Teacher role (B9; decisions 4 a
     expect(held.length).toBe(1);
   });
 
+  it("waits for a leaving that holds the person, then finds the role gone: one lock order, no deadlock", async () => {
+    const t = await teacher(`${TAG} Leaving`);
+    const [{ userId }] = await db()
+      .select({ userId: staffMember.userId })
+      .from(staffMember)
+      .where(eq(staffMember.id, t));
+    const d = await newDivision();
+    // as HR's leaving: `lockStaff` holds the person, then `endRoles` takes the role. Naming the role first deadlocked.
+    const { waited, result } = await whileHeld(
+      (tx) => tx.select().from(staffMember).where(eq(staffMember.id, t)).for("update"),
+      () => saveDivision(COORD, { id: d.id, name: d.name, capacity: "25", classTeacherId: t }),
+      (tx) => tx.delete(staffAccess).where(and(eq(staffAccess.userId, userId!), eq(staffAccess.role, "teacher"))),
+    );
+    expect(waited).not.toBeNull();
+    expect(code(result)).toBe("teacher");
+    const [after] = await db().select().from(division).where(eq(division.id, d.id));
+    expect(after.classTeacherId).toBeNull();
+  });
+
   it("is kept by the database too", async () => {
     const t = await teacher(`${TAG} Index`);
     const [a, b] = [await newDivision(), await newDivision()];

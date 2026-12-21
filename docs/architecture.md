@@ -132,7 +132,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
 ## 10. Configuration and environments
 | Variable | Where | Notes |
 |---|---|---|
-| `DATABASE_URL` | server only | pooler URL (6543, transaction mode) in prod; direct local URL in dev |
+| `DATABASE_URL` | server only | pooler URL in prod (the session pooler, 5432, since 16 Dec 2026; ADR-053); direct local URL in dev |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | server + client | publishable key is harmless (ADR-002) but still not committed |
 | `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
 | `SENTRY_DSN` | server + client | |
@@ -171,7 +171,7 @@ Runtime: `next`, `react`, `react-dom`, `@supabase/ssr`, `@supabase/supabase-js`,
 `react-hook-form`, `@hookform/resolvers`, `tailwindcss`, shadcn/ui components (copied in, Radix primitives; its
 support packages `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` and `shadcn` for its base CSS, added
 by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
-`pino`, `@sentry/nextjs`, `pdf-lib` (ADR-038: joins a document's photo and PDF parts into one PDF; pure JavaScript,
+`pino`, `@sentry/nextjs`, `@vercel/functions` (ADR-053: `attachDatabasePool`, so a frozen instance closes its database sockets), `pdf-lib` (ADR-038: joins a document's photo and PDF parts into one PDF; pure JavaScript,
 MIT), `write-excel-file` (ADR-041: a list's Excel export; MIT, writes an `.xlsx` in Node, strings and numbers only,
 never a formula). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage

@@ -1678,3 +1678,24 @@ Academics' menu, as T1 draws it, and My class is the class teacher's portal. The
 the institution admin's on Y1 are read as tiles; every other drawn menu stands, inside its portal. The e2e tests and the
 captures that walk through the sidebar change with the frame. **Not taken:** Teachers as a tile of its own; an "Overview"
 dashboard for the admins; plain tiles; everyone landing on the menu page.
+
+---
+
+## ADR-053 — A frozen Vercel instance gives its database sockets back (`@vercel/functions`)
+**Status:** Accepted (the lead, 21 Dec 2026; the owner asked for the fix and its measurement) · **Date:** 21 Dec 2026
+
+**Context.** On 21 Dec every page answered 500 for minutes at a time. Supabase's logs: the session pooler (port 5432)
+refused new clients, `(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15`.
+Vercel freezes an instance between requests and its timers with it, so postgres.js's `idle_timeout` and `max_lifetime`
+never fire there: of 113 connections seen that evening, 19 outlived the 5-minute `max_lifetime`, one by 12 minutes.
+A load test before the fix (staff pages and parents' forms, 3 minutes): 1,103 of 1,117 staff pages answered 500, and
+the site stayed down 3.5 minutes after the load stopped.
+
+**Decision.** `lib/db/client.ts` hands its pool to `attachDatabasePool` from `@vercel/functions` (Vercel's own package,
+Apache-2.0; its 4.0.5 supports postgres.js 4 and later), which keeps the instance awake until its idle
+sockets have closed; `idle_timeout` goes from 20 s to 5 s so that wait is short. Outside a Vercel function it does
+nothing. The pool stays at 3 sockets and on the session pooler; transaction mode (6543), the usual serverless choice,
+is tried again only after this, under the same load test, since its 16 Dec hang may have had the same cause.
+
+**Alternatives.** Changing the library to `pg` (not needed: the helper supports postgres.js). Raising the pooler's pool
+size only (moves the limit; leaked sockets still fill it). A dedicated PgBouncer (paid, and the same leak would fill it).

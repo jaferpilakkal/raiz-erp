@@ -60,6 +60,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   import `lib/books/dashboard` and needed no change.
 - **Not checked on the PC**: the app was not opened in a browser (no local stack; the PC is short of memory). The browser tests
   and the pictures run in CI.
+- **PR**: [#311](https://github.com/jaferpilakkal/raiz-erp/pull/311). **CI** on `f0e0c01`: `check` green; `e2e` 135 passed, 2 failed,
+  6 did not run. Both failures were steps of the tests: one opened a portal before the sign-in had finished, the other read
+  "Collected this year" on the landing page, which is the menu page now. Fixed in `42eb665`: `check` and `e2e` green.
+- **Pictures**: captures run 50810283153 (`shots/portal-menu`), compared with N1, N2, N3, N4 and N6 line by line in the PR.
+- **Review**: Codex on `f0e0c01` and on `42eb665`: no finding.
+- **Merged** as `d4795c5` (21 Dec, 17:58 UAE), `approved` by the agent after the two green checks and Codex's pass.
 
 ### The transaction pooler's hang: one query at a time on a socket, branch `claude/db-transaction-pooler` (21 Dec)
 - **Asked**: the owner, after the transaction pooler hung: "Need to fix the issue. Not choosing an alternative which is less effective".

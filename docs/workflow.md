@@ -23,8 +23,9 @@ as `docs/plans/M<n>.md` (not the skill's default path): one checkbox per task, e
 the work starts and tick each task in the commit that completes it, so a cloud session can carry on from GitHub alone. A plan that touches the schema names
 the tables and constraints. A plan needs the user only for what §3 reserves for them (a scope change, a schema change
 the agreed wireframes and requirements do not call for, security); other plans, schema that implements the agreed
-screens included, go ahead without approval. **A stage's plan** (`docs/plans/stage-<n>.md`) **is audited before the owner
-sees it, and the finished stage before it is called done** (the owner, 20 Dec 2026): the count by script and the closed
+screens included, go ahead without approval. **A stage's plan** (`docs/plans/stage-<n>.md`) **is audited before it is
+built, and the finished stage before it is called done** (the owner, 20 Dec 2026; since 21 Dec 2026 no plan waits for the
+owner's yes: a plan that passes its audit is built, and the owner is asked only what §3 keeps for them): the count by script and the closed
 check line by line, `docs/audits/agreed-2026-12.md` → The audit. It is the default for every stage and for every runner.
 
 **Tests first** — for fee logic, authorization, transitions and workflows the failing test comes before the code

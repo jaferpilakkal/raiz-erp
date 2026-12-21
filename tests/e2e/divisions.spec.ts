@@ -45,7 +45,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await signOut(page);
 
   await signIn(page, "coordinator@raiz.test");
-  const [approvedBefore, enrolledBefore] = [await kpi(page, "kpi-approved"), await kpi(page, "kpi-enrolled")];
+  const approvedBefore = await kpi(page, "kpi-approved"); // Academics' dashboard: who waits for a division
   await page.getByRole("link", { name: "Divisions", exact: true }).click();
   await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
@@ -154,6 +154,6 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await expect(page.getByTestId("roll")).toContainText(names[0]);
 
   await page.goto("/dashboard/academics");
-  expect(await kpi(page, "kpi-enrolled")).toBe(enrolledBefore + 2);
   expect(await kpi(page, "kpi-approved")).toBe(approvedBefore - 2);
+  await expect(page.getByTestId("kpi-enrolled")).toHaveCount(0); // Admission's figure; the count itself: divisions.test.ts
 });

@@ -18,6 +18,35 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The portal menu, PR 2: the dashboards, branch `claude/portal-menu-dashboards` (21 Dec)
+- **Asked**: `docs/plans/portal-menu.md`, PR 2, tasks 2.1 to 2.5 (the drawing's N5 and N3).
+- **Branch**: from `claude/portal-menu-frame` at `f0e0c01`, while PR 1's checks ran.
+- **Built**: `dashboardData(user, f, part)` works out one dashboard's figures and runs no query of the other two; its
+  institutions are those where the person holds that dashboard's right. `components/dashboard/Dashboard.tsx` shows the part of
+  the portal it is opened as. Admission's: the four figures of the year's forms, "Awaiting approval", "This intake", the chart
+  "Admissions this year". Academics': the figure "Awaiting division" and the chart "Students by grade". Fee collection's: the
+  fee figures with "Refund requests waiting" as it was, "The year's fees", the three charts about money, "Students owing most".
+  The portal is the breadcrumb, and the day stands under the title with the institution (N3).
+- **Not counted anew**: each figure is the one the whole gave. A coordinator no longer sees "This intake", the other three
+  admission figures or the chart "Admissions this year": N5 gives Academics the one figure and the one chart.
+- **Tests**: `tests/int/dashboard.test.ts`: each part equals the whole's figures, with and without the institution filter, and a
+  dashboard the person has no right to gives nothing. `tests/e2e/dashboard.spec.ts`: the officer of both institutions on
+  Admission's and on Fee collection's, the coordinator on Academics' (the other two lead back), the super admin on each.
+  `divisions.spec.ts` reads "Awaiting division" on Academics'; `admission.spec.ts` follows the fee cards from Fee collection's.
+- **Built differently from the plan**: one component with the three parts, not three files (task 2.2's note).
+- **PR**: [#312](https://github.com/jaferpilakkal/raiz-erp/pull/312). **CI** on `f308eaf`: `check` (with the integration tests) and
+  `e2e` green at the first run, 143 browser tests. **Pictures**: captures run 50826565409 (`shots/portal-menu-2`), compared with N3
+  and N5 in the PR. **Review**: Codex on `f308eaf`: no finding. On the PC one commit's hook failed in the unit tests while the
+  browser and a CI wait ran beside it; the same tests passed alone twice (1,381), and nothing was changed for it.
+- **Merged** as `21eed41` (21 Dec, 19:03 UAE), `approved` by the agent. **After merge**: no migration; smoke test green
+  (15:04 UTC). **Live check** as pictures, a super admin at 1200 px: Portals with six tiles; Fee collection and Academics from
+  their tiles; Students stays in Academics; `/dashboard` leads to Portals; the three dashboards each with their own part and
+  the day under the title; no console error. PR 1's live check, before this merge: the same frame, the shared Dashboard inside.
+- **Stage 2's plan** (`claude/stage-2-plan`, `4351628`, task 1.10): `main` merged in, and where it named
+  `app/(staff)/layout.tsx` for a link or a number it names `lib/portals/index.ts` and `lib/db/menu.ts`; the Teachers group in
+  Academics' menu; My class a portal; the coordinator's dashboard Academics'. A note under its first paragraph says so.
+- **Left for the owner**: the seven small gaps of the drawing decided in the plan (status Next 000).
+
 ### The portal menu, PR 1: the frame and the menu page, branch `claude/portal-menu-frame` (21 Dec)
 - **Asked**: the owner, 21 Dec 2026, in the app: "Start the build". Before it the owner asked what the menu changes for stage 1
   (nothing it built; only the frame and its browser tests) and for stage 2's plan (where a link goes, in six of its PRs).
@@ -43,6 +72,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   import `lib/books/dashboard` and needed no change.
 - **Not checked on the PC**: the app was not opened in a browser (no local stack; the PC is short of memory). The browser tests
   and the pictures run in CI.
+- **PR**: [#311](https://github.com/jaferpilakkal/raiz-erp/pull/311). **CI** on `f0e0c01`: `check` green; `e2e` 135 passed, 2 failed,
+  6 did not run. Both failures were steps of the tests: one opened a portal before the sign-in had finished, the other read
+  "Collected this year" on the landing page, which is the menu page now. Fixed in `42eb665`: `check` and `e2e` green.
+- **Pictures**: captures run 50810283153 (`shots/portal-menu`), compared with N1, N2, N3, N4 and N6 line by line in the PR.
+- **Review**: Codex on `f0e0c01` and on `42eb665`: no finding.
+- **Merged** as `d4795c5` (21 Dec, 17:58 UAE), `approved` by the agent after the two green checks and Codex's pass.
 
 ### The transaction pooler's hang: one query at a time on a socket, branch `claude/db-transaction-pooler` (21 Dec)
 - **Asked**: the owner, after the transaction pooler hung: "Need to fix the issue. Not choosing an alternative which is less effective".

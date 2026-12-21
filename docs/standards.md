@@ -136,7 +136,7 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 9. Phase 2 work keeps every Phase 1 test green. Each milestone is tried on production (test data only until
    Release 1 goes live) once it has merged: by the agent's live check (`docs/workflow.md` §2, ADR-034), and by the
    owner whenever they like; a problem either finds is fixed by a follow-up PR before the next milestone merges.
-10. A stage of the work order (`docs/plans/stage-<n>.md`): its plan has passed the audit before the owner is asked, and
+10. A stage of the work order (`docs/plans/stage-<n>.md`): its plan has passed the audit before it is built (no plan waits for the owner's yes: the owner, 21 Dec 2026), and
     the finished stage has passed it again (`docs/audits/agreed-2026-12.md` → The audit).
 
 ## 6. CI gates (GitHub Actions, on GitHub's runners: ADR-032)

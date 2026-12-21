@@ -176,7 +176,7 @@ No migration. **Test data:** none. **Existing screens:** the sidebar of every st
   `docs/ui-audit/tools/shots.mjs` (it reads the menu of each page), `docs/ui-audit/tools/hr.ts`,
   `docs/ui-audit/tools/books.ts`. Test: the whole browser suite green in CI; a captures run (`shots/portal-menu`) with the
   menu page of each role and one page of each portal, at 1440 and 375.
-- [ ] **1.10 The documents**. `docs/design-system.md`: the sidebar paragraph and point 3 of the "New portal checklist" say it
+- [x] **1.10 The documents**. `docs/design-system.md`: the sidebar paragraph and point 3 of the "New portal checklist" say it
   is built, and the tiles' icons join the icon list. CLAUDE.md's map (`lib/portals`, `app/(menu)/portals`),
   `docs/architecture.md`, a dated note on ADR-052 with the decisions above. One line of stage 2's plan on
   `claude/stage-2-plan`: PR 2 adds the Teachers group to Academics in `lib/portals`, as T1 and N4 draw it, and wherever
@@ -186,22 +186,22 @@ No migration. **Test data:** none. **Existing screens:** the sidebar of every st
 No migration. **Test data:** none. **Existing screens:** the three dashboard addresses of PR 1, which until now all show
 the shared Dashboard.
 
-- [ ] **2.1 The figures by part** (N5: "nothing is counted in a new way"). `dashboardData(user, f, part)` works out the
+- [x] **2.1 The figures by part** (N5: "nothing is counted in a new way"). `dashboardData(user, f, part)` works out the
   admissions part, the academics part or the fees part. Files: `lib/db/dashboard.ts`. Test: `tests/int/dashboard.test.ts`:
   each part's figures equal today's for the same data, per institution; a part the login may not see gives nothing.
-- [ ] **2.2 Admission's dashboard** (N5). The four admission figures of the year, "Awaiting approval", "This intake", the
+- [x] **2.2 Admission's dashboard** (N5). The four admission figures of the year, "Awaiting approval", "This intake", the
   chart "Admissions this year". The breadcrumb "Admission", the title "Dashboard". Files:
-  `app/(staff)/dashboard/admission/page.tsx`, `components/dashboard/` (the shared component of task 1.7 taken apart into
-  its parts, not rewritten). Test: `tests/e2e/dashboard.spec.ts`, the officer sees no fee figure here.
-- [ ] **2.3 Academics' dashboard** (N5). The figure "Awaiting division" and the chart "Students by grade". Stage 2 adds
+  `components/dashboard/Dashboard.tsx` (built as one component that shows the part of the portal it is opened as: taking it
+  apart into three files would have copied the header, the scope bar and the data call three times). Test: `tests/e2e/dashboard.spec.ts`, the officer sees no fee figure here.
+- [x] **2.3 Academics' dashboard** (N5). The figure "Awaiting division" and the chart "Students by grade". Stage 2 adds
   its parts (T1). Files: `app/(staff)/dashboard/academics/page.tsx`. Test: `dashboard.spec.ts`, the coordinator at
   1440 and 375.
-- [ ] **2.4 Fee collection's dashboard** (N3, N5). Today's fees part as it is: Pending now, Today's collection, Collected this
+- [x] **2.4 Fee collection's dashboard** (N3, N5). Today's fees part as it is: Pending now, Today's collection, Collected this
   year, Not yet due, Refund requests waiting (gap 6), Students owing most, and the charts about money: Money received by
   month, Pending by grade, Payments by method. The breadcrumb "Fee collection", the title "Dashboard". Files:
   `app/(staff)/dashboard/fees/page.tsx`. Test: `dashboard.spec.ts`, the accountant and the officer; the dark tile
   is still the only one on the page.
-- [ ] **2.5 The tests, the pictures and the documents**. `tests/e2e/dashboard.spec.ts`, `docs/ui-audit/tools/shots.mjs`;
+- [x] **2.5 The tests, the pictures and the documents**. `tests/e2e/dashboard.spec.ts`, `docs/ui-audit/tools/shots.mjs`;
   `docs/design-system.md`
   (the dashboard paragraph: three dashboards), CLAUDE.md's map, `docs/requirements.md` where it describes screen 2.
   Test: the browser suite green; a captures run with the three dashboards for each role that has them.

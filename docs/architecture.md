@@ -48,6 +48,10 @@ results; they never query.
 - **`lib/db`** — Drizzle client (postgres.js, pooler URL, `prepare: false`), schema modules, `withActor`,
   typed query helpers for lists (dashboard counters, submissions, students) that take the caller's institution set.
 - **`lib/authz`** — permission table + `authorize`; `institutionsFor(user)`.
+- **`lib/portals`** — the table of portals (ADR-052): which tiles and which links a login has, where it lands after
+  sign-in, and which portal's menu a page is shown in. Pure: it reads `lib/authz` and nothing else, and both frames
+  (`app/(staff)/layout.tsx`, `app/(menu)/layout.tsx`) and the menu page read it. It decides what is listed, never what
+  may be opened: every page and action still checks on the server.
 - **`lib/auth`** — Supabase SSR client factory, `getUser()`, `requireUser()` (redirects to `/login`), profile loading.
 - **`lib/validators`** — zod schemas; the admission form schema is shared by the public page and the manual-entry page.
 
@@ -188,7 +192,8 @@ attempt in `email_send`. The wording is `lib/email/messages.ts`: plain text, no 
 Supabase CLI's mail catcher.
 
 ## 14. How later portals fit
-Each portal is a route group under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,
+Each portal is one entry in `lib/portals` (its tile on the menu page and its menu in the staff frame) and a folder of
+routes under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,
 `lib/authz` (new actions and roles), the audit trigger and the document pipeline. Fee collection attaches to
 `enrolment.fee_plan_id` (frozen plan = the invoice basis). Parent portal introduces guardian logins (Supabase Auth
 phone OTP) and the first client-side readers, which is when ADR-002 gets revisited for that surface only.

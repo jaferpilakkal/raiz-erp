@@ -175,7 +175,7 @@ const divUrl = ID.div[0] ? `/divisions?institution=${ID.div[1]}&grade=${ID.div[2
 const routes = {
   public: ["/login", "/forgot-password", "/apply"],
   "admin@raiz.test": [
-    "/dashboard", "/submissions", "/submissions/new",
+    "/portals", "/dashboard/admission", "/dashboard/academics", "/dashboard/fees", "/submissions", "/submissions/new",
     ...(ID.submitted ? [`/applications/${ID.submitted}`, `/applications/${ID.submitted}/fees`, `/applications/${ID.submitted}/activity`] : []),
     ...(ID.approved ? [`/applications/${ID.approved}`, `/applications/${ID.approved}/fees`, `/applications/${ID.approved}/letter`] : []),
     "/allocate", divUrl, ...(ID.div[0] ? [`/divisions/${ID.div[0]}/cards`, `/print/divisions/${ID.div[0]}`] : []),
@@ -184,9 +184,9 @@ const routes = {
     "/fee-collection", "/fee-collection/payments",
     ...(fee ? [`/fee-collection/${fee}`, `/fee-collection/${fee}/collect`, `/fee-collection/${fee}/statement?term=1`, `/print/statement/${fee}?term=1`] : []),
   ],
-  "coordinator@raiz.test": ["/dashboard", "/allocate", divUrl, "/students"],
+  "coordinator@raiz.test": ["/dashboard/academics", "/allocate", divUrl, "/students"],
   "accountant@raiz.test": ["/fee-collection", "/fee-collection/payments", ...(fee ? [`/fee-collection/${fee}`] : [])],
-  "officer.lc@raiz.test": ["/dashboard", "/submissions", "/students"],
+  "officer.lc@raiz.test": ["/portals", "/dashboard/admission", "/submissions", "/students"],
 };
 
 const report = { routes: [], dialogs: [] };
@@ -296,7 +296,7 @@ const tagOpener = (page, locator) =>
     }
   }
   // 2 the account menu (not modal: Tab leaves it by design); Escape returns to the button
-  await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+  await page.goto(BASE + "/dashboard/admission", { waitUntil: "networkidle" });
   {
     const r = { name: "Account menu" };
     const t = page.getByTestId("account-menu");

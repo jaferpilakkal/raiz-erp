@@ -107,6 +107,7 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 | Typefaces: Poppins through `next/font`, and its equal-width digits for amounts | `app/layout.tsx`, `app/fonts/` (made as `lib/documents/pdf/fonts/README.md` says) |
 | Density: `data-density="dense"` on the staff frame, `"comfortable"` on the parent pages and sign-in | `app/(staff)/layout.tsx`, `app/(public)/layout.tsx`, `components/AuthShell.tsx` |
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
+| The portal menu: its page and top bar; which portal, tile and link a login has; the icons | `app/(menu)/`, `lib/portals`, `components/nav-icons.ts` |
 | Sign in, Forgot password, Set password frame: the brand purple with the logo, the tagline "Get Rooted with Raiz!", the pupils and the ribbon (on a phone a band above the form) | `components/AuthShell.tsx`, `components/Ribbon.tsx`, `lib/ribbon.ts`, `public/brand/pupils.webp` |
 | An institution's colour and its mark | `lib/institutions.ts`, `components/ui/institution-name.tsx` |
 | A parent page's head (logo, title, the pupils, the ribbon) | `components/ParentHeader.tsx` |
@@ -180,15 +181,28 @@ fee figures.
 4. actions on the right: one primary, the rest secondary;
 5. under it, tabs or the scope bar. Filters never share the title's row.
 
-**The portal menu** (ADR-052, approved by the owner on 20 Dec 2026, not built yet): after sign-in a page of tiles, one for each
-portal a login may use, and inside a portal the sidebar below with only that portal's links under "All portals". What is on it,
-for whom: `docs/wireframes/raiz-portal-menu-wireframe.html`. Until it is built, the one sidebar stands as described here.
+**The portal menu** (ADR-052, approved by the owner on 20 Dec 2026, built 21 Dec 2026): after sign-in the page "Portals"
+(`/portals`), one tile for each portal a login may use, in one order for everyone. It has no sidebar: the logo, the bell and
+the account menu stand on a deep purple bar across the top, the thin ribbon under it. A tile is a white card with a hairline,
+8 px corners, the portal's icon in purple (24 px), its name in deep purple (600) and one line of what is inside (12 px); a
+yellow number in its corner is the sum of the numbers in that portal's menu, the same pill the sidebar's link shows, and it is
+the one place a page draws that yellow. Two tiles to a row on a phone, as many as fit from 640 px. Only a login with more than
+one portal sees it; with one it opens in that portal, with none on My page. What is on it, for whom:
+`docs/wireframes/raiz-portal-menu-wireframe.html`; which login gets which tile and link: `lib/portals`, read from the
+permission table.
 
 **The staff sidebar** (deep purple, 14.5 rem; the logo with its green mark at the top; the current page in brand purple with
-a yellow icon; the thin ribbon above the account): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
-Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Accounts dashboard, Add, Entries, Day close, Money on its way, Owed & advances, Money accounts, Bank match & month close, Reports, Setup & categories, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
-`/masters/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button. Content sits in a column with a
-skip link to it.
+a yellow icon; the thin ribbon above the account) holds one portal at a time: "All portals" on top for a login with more than
+one, the portal's name in white (16 px, 600), that portal's links, then My page under "Me". The portals and their links:
+Admission (Dashboard, Submissions, Students); Academics (Dashboard; under "Classes": Allocation, Divisions, Students; under
+"From HR", for the coordinator: Appraisals); Fee collection (Dashboard, Fee accounts, Payments, Refund requests for whoever
+may refund, with a yellow count of what waits); Accounts (Dashboard, Add, Entries, Day close, Money on its way, Owed &
+advances, Money accounts, Bank match & month close, Reports, Setup & categories; under "From HR", for the accountant:
+Salaries); HR (Dashboard, Staff, Leave, Salaries, Advances, Appraisals, Warnings, HR setup); Settings (Masters, Fee
+structure). A page that two portals list (Students) stays in the portal one came from. Addresses do not change; Fee
+structure is still `/masters/fees`; the three dashboards that were one page are `/dashboard/admission`,
+`/dashboard/academics` and `/dashboard/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button, "All
+portals" its first line. Content sits in a column with a skip link to it.
 
 ## Copy
 
@@ -274,10 +288,13 @@ the owner approves what will be built.
 2. The wireframe decides what is on a screen (ADR-018); this file decides how it looks.
 
 **The frame**
-3. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`), dense. **Once the portal menu is built**
-   (ADR-052, `docs/wireframes/raiz-portal-menu-wireframe.html`; after stage 1's PR 16) the portal adds its tile to the menu page
-   and its own menu inside the frame, or its pages join the portal that drawing names (N4); until then it adds its group and
-   links to the one sidebar. One `lucide-react` icon each; never its own colour or logo. A portal for
+3. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`), dense. A portal adds **one entry to the table
+   of portals** (`lib/portals`: its name, the line on its tile, the right that opens it, its links in order), which gives it
+   its tile on the menu page and its own menu inside the frame; or its pages join the portal the drawing names (ADR-052,
+   `docs/wireframes/raiz-portal-menu-wireframe.html` N4) as links of that entry. Its first link is an address no other
+   portal lists, and every page sits under one of its links; the tests of `lib/portals` hold both. A number that waits
+   behind a link is counted in `lib/db/menu.ts`. One `lucide-react` icon each (`components/nav-icons.ts`); never its own
+   colour or logo. A portal for
    parents, teachers on a phone or drivers is comfortable, as the parent form is, under `ParentHeader`.
 4. Every route is one of the five templates (`Page`) with a `PageHeader`: breadcrumb, a noun for a title, `Count` or
    `Badge`, a meta line, one primary button.

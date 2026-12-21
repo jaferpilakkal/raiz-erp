@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { MENU_PAGE } from "@/lib/portals";
 
 export default function Home() {
-  redirect("/dashboard");
+  redirect(MENU_PAGE);
 }

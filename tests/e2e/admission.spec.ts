@@ -201,7 +201,7 @@ test("the submission appears for exactly the right staff", async ({ browser }) =
       await expect(table.getByRole("row", { name: new RegExp(phone) })).not.toContainText("Photo missing");
     if (sees.includes(lc))
       await expect(table.getByRole("row", { name: new RegExp(lc) })).toContainText("Photo missing");
-    await staff.goto("/dashboard");
+    await staff.goto("/dashboard/admission");
     await expect(staff.getByTestId("awaiting")).toBeVisible();
     // screen 2: the institution filter, like the column, is only for someone with more than one institution
     const filter = staff.getByTestId("institution-filter");
@@ -216,7 +216,7 @@ test("the submission appears for exactly the right staff", async ({ browser }) =
       for (const c of await cells.all()) await expect(c).toHaveText("Raiz Learning Centre");
     } else {
       // a one-institution officer asking for another institution still sees only their own
-      await staff.goto(`/dashboard?institution=${RLC}`);
+      await staff.goto(`/dashboard/admission?institution=${RLC}`);
       await expect(staff.getByTestId("awaiting")).not.toContainText(email === "officer@raiz.test" ? lc : phone);
     }
     await signOut(staff);
@@ -236,16 +236,16 @@ test("screen 2: a cut awaiting list says so, and its link keeps the chosen insti
         'student_name', a.student_name || ' copy ' || n))).*
       from application a, generate_series(1, 20) n where a.student_name = ${name}`;
     await signIn(page, "officer.both@raiz.test");
-    await page.goto(`/dashboard?institution=${RLC}`);
+    await page.goto(`/dashboard/admission?institution=${RLC}`);
     const more = page.getByTestId("awaiting-more");
     await expect(more).toContainText(/^6 of \d+ shown/);
     expect(Number((await more.textContent())!.match(/of (\d+)/)![1])).toBeGreaterThanOrEqual(21);
     await expect(page.getByTestId("awaiting").locator("tbody tr")).toHaveCount(6);
     // the notice is there only while the institution has more than 6 waiting (Raiz Global's depend on the other tests)
-    await page.goto("/dashboard?institution=11111111-1111-4111-8111-111111111111");
+    await page.goto("/dashboard/admission?institution=11111111-1111-4111-8111-111111111111");
     const waiting = Number(await page.locator("[data-value]").first().textContent());
     await expect(more).toHaveCount(waiting > 6 ? 1 : 0);
-    await page.goto(`/dashboard?institution=${RLC}`);
+    await page.goto(`/dashboard/admission?institution=${RLC}`);
     // the fee cards' links keep the chosen institution: the payments log opens narrowed to it and says so
     await page.getByRole("link", { name: "Today in the payments log" }).click();
     await expect(page).toHaveURL(
@@ -254,7 +254,7 @@ test("screen 2: a cut awaiting list says so, and its link keeps the chosen insti
     await expect(page.getByRole("search", { name: "Payments" }).getByRole("listitem")).toHaveText([
       "Raiz Learning Centre",
     ]);
-    await page.goto(`/dashboard?institution=${RLC}`);
+    await page.goto(`/dashboard/admission?institution=${RLC}`);
     await more.getByRole("link", { name: "All forms awaiting approval" }).click();
     await expect(page).toHaveURL(
       (u) => u.pathname === "/submissions" && u.search === `?status=submitted&institution=${RLC}`,

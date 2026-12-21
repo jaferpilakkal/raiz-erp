@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { clearNumbers, fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
+import { clearNumbers, fillForm, landed, PASSWORD, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
 
 // M12 task 9: Collect fee (F3), the receipt, F2's Payments, F1's states and the payments log (F6). Fictional students
 // submitted through the public form and approved by the officer; the collecting officer is made straight in the database, and
@@ -37,13 +37,13 @@ const unreachable = (page: Page) =>
 const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
 const aed = (n: number) => `AED ${n.toLocaleString("en-US")}`;
 
-/** The officer's start page is the dashboard (they review forms too); Fee collection is one click away (roles change, 7 Dec 2026). */
+/** The officer's start page is the portal menu (they review forms too); Fee collection is one tile away (roles change, 7 Dec 2026). */
 async function signInOfficer(page: Page) {
   await page.goto("/login");
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+  await expect(landed(page)).toBeVisible();
   await page.goto("/fee-collection?payment=all");
 }
 
@@ -321,7 +321,8 @@ test("the officer collects for a student without a division; the dashboard count
 }) => {
   const id = await enrolmentOf(names.acc);
   await signIn(page, "officer.lc@raiz.test");
-  // the dashboard's fee cards, for whoever reads fees (the owner, 8 Dec 2026)
+  await page.goto("/dashboard/fees");
+  // Fee collection's dashboard: the fee cards, for whoever reads fees (the owner, 8 Dec 2026)
   const today = page.getByTestId("today-collection");
   const pending = page.getByTestId("pending-now");
   const digits = async (text: Promise<string>) => Number((await text).replace(/\D/g, ""));
@@ -341,7 +342,7 @@ test("the officer collects for a student without a division; the dashboard count
   await expect(page.getByTestId("payment")).toHaveCount(2);
 
   // today's collection has the AED 100 and its receipt, under its method; the cards link to the log and the list
-  await page.goto("/dashboard");
+  await page.goto("/dashboard/fees");
   expect(await received()).toBe(before + 100);
   expect(await receipts()).toBe(n + 1);
   await expect(today.getByRole("term").filter({ hasText: "Cash" })).toBeVisible();

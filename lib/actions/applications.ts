@@ -13,6 +13,7 @@ import { documentParts } from "@/lib/validators/documents";
 import { formToObject } from "@/lib/validators/masters";
 import { emailAfter } from "@/lib/email/after";
 import { submitApplication } from "@/lib/workflows/applications";
+import { refreshDashboards } from "@/lib/portals/refresh";
 
 export type SubmitState =
   undefined | { nonce: number; message: string; fields: Record<string, string>; values: Record<string, string> };
@@ -66,7 +67,7 @@ async function guarded(source: "public_form" | "manual", form: FormData): Promis
     return fail(form, message, field ? { [field]: message } : {});
   }
   emailAfter({ kind: "form_received", applicationId: result.id }, actorId ? { id: actorId } : null);
-  revalidatePath("/dashboard");
+  refreshDashboards();
   revalidatePath("/submissions");
   redirect(source === "manual" ? `/submissions?added=${result.reference}` : `/apply/done?ref=${result.reference}`);
 }

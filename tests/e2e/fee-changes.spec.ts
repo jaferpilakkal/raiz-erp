@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { clearNumbers, fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
+import { clearNumbers, fillForm, landed, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
 
 // M13 task 9: F2's fee lines behind the switch (the officer, after a payment too: roles change 7 Dec 2026) and screen 6
 // closed after approval. Fictional students submitted through the public form with transport (Baniyas, 330 a month).
@@ -118,7 +118,7 @@ for (const [size, viewport, acc, off] of [
     await page.fill('input[name="email"]', EMAIL);
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
-    await expect(page.getByTestId("dashboard-shell")).toBeVisible(); // the officer starts on the dashboard
+    await expect(landed(page)).toBeVisible(); // the officer starts on the portal menu
 
     // a payment first: Term 1 by POS
     await page.goto(`/fee-collection/${enrolment}`);

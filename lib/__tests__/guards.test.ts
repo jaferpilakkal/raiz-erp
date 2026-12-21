@@ -349,3 +349,21 @@ describe("every staff page looks like Raiz (ADR-044)", () => {
     }
   });
 });
+
+describe("the shared Dashboard's address is gone (ADR-052, N5)", () => {
+  it("no code links to the bare /dashboard: each portal's dashboard has its own address in lib/portals", () => {
+    const bare = /["'`]\/dashboard["'`?]/;
+    const naming = sources("app", "components", "lib")
+      .filter(({ src }) => bare.test(src))
+      .map(({ path }) => path);
+    expect(naming).toEqual([]);
+  });
+
+  it("would catch a link, a redirect and a refresh", () => {
+    const bare = /["'`]\/dashboard["'`?]/;
+    for (const line of ['href="/dashboard"', 'redirect("/dashboard")', "`/dashboard?institution=${id}`"])
+      expect(bare.test(line), line).toBe(true);
+    expect(bare.test('href: "/dashboard/fees"')).toBe(false);
+    expect(bare.test('from "@/lib/books/dashboard"')).toBe(false);
+  });
+});

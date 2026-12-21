@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { landed, openPortal } from "./helpers";
 
 // Fictional local seed users (supabase/seed.sql). Run after `pnpm db:reset` with .env.local pointing at the local stack.
 const PASSWORD = "Test-pass-12345";
@@ -14,7 +15,8 @@ for (const u of users) {
     await page.fill('input[name="email"]', u.email);
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
-    await expect(page.getByTestId("dashboard-shell")).toHaveAttribute("data-role", u.role);
+    // the portal menu for the super admin and the officer, Academics' dashboard for the coordinator (ADR-052)
+    await expect(landed(page)).toHaveAttribute("data-role", u.role);
     await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
     await expect(page).toHaveURL(/\/login/);
@@ -26,7 +28,7 @@ test("the account menu folds on Escape and when Tab leaves it", async ({ page })
   await page.fill('input[name="email"]', "officer@raiz.test");
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+  await expect(landed(page)).toBeVisible(); // the portal menu: its account menu is on the top bar
   const account = page.getByTestId("account-menu");
   const signOut = page.getByRole("button", { name: "Sign out" });
 
@@ -45,83 +47,197 @@ test("the account menu folds on Escape and when Tab leaves it", async ({ page })
   await expect(signOut).toBeHidden();
 });
 
-// the sidebar per role: the exact links, their groups and where each goes (Q15 A, docs/plans/ui-redesign.md §3.14)
-const sidebars = [
+// each portal's menu per login: the exact links, their headings and where each goes (ADR-052; the drawing's N4)
+type Menu = { portal: string; headings: string[]; links: [label: string, href: string][] };
+const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
   {
-    email: "admin@raiz.test",
-    headings: ["Admissions", "Academics", "Finance", "Accounts", "HR", "Settings"],
-    links: [
-      ["Dashboard", "/dashboard"],
-      ["Submissions", "/submissions"],
-      ["Allocation", "/allocate"],
-      ["Divisions", "/divisions"],
-      ["Students", "/students"],
-      ["Fee accounts", "/fee-collection"],
-      ["Payments", "/fee-collection/payments"],
-      ["Refund requests", "/fee-collection/refund-requests"], // for whoever may refund (the owner, 8 Dec 2026)
-      ["Accounts dashboard", "/accounts"],
-      ["Add", "/accounts/add"],
-      ["Entries", "/accounts/entries"],
-      ["Day close", "/accounts/day-close"],
-      ["Money on its way", "/accounts/on-its-way"],
-      ["Owed & advances", "/accounts/owed"],
-      ["Money accounts", "/accounts/money"],
-      ["Bank match & month close", "/accounts/month-close"],
-      ["Reports", "/accounts/reports"],
-      ["Setup & categories", "/accounts/setup"],
-      ["HR dashboard", "/hr"],
-      ["Staff", "/hr/staff"],
-      ["Leave", "/hr/leave"],
-      ["Salaries", "/hr/salaries"],
-      ["Advances", "/hr/advances"],
-      ["Appraisals", "/hr/appraisals"],
-      ["Warnings", "/hr/warnings"],
-      ["HR setup", "/hr/setup"],
-      ["Masters", "/masters"],
-      ["Fee structure", "/masters/fees"],
+    email: "admin@raiz.test", // a super admin, not on the staff list: no My page
+    tiles: [/^Admission/, /^Academics/, /^Fee collection/, /^Accounts/, /^HR/, /^Settings/],
+    portals: [
+      {
+        portal: "Admission",
+        headings: ["Admission"],
+        links: [
+          ["All portals", "/portals"],
+          ["Dashboard", "/dashboard/admission"],
+          ["Submissions", "/submissions"],
+          ["Students", "/students"],
+        ],
+      },
+      {
+        portal: "Academics",
+        headings: ["Academics", "Classes"],
+        links: [
+          ["All portals", "/portals"],
+          ["Dashboard", "/dashboard/academics"],
+          ["Allocation", "/allocate"],
+          ["Divisions", "/divisions"],
+          ["Students", "/students"],
+        ],
+      },
+      {
+        portal: "Fee collection",
+        headings: ["Fee collection"],
+        links: [
+          ["All portals", "/portals"],
+          ["Dashboard", "/dashboard/fees"],
+          ["Fee accounts", "/fee-collection"],
+          ["Payments", "/fee-collection/payments"],
+          ["Refund requests", "/fee-collection/refund-requests"], // for whoever may refund (the owner, 8 Dec 2026)
+        ],
+      },
+      {
+        portal: "Accounts",
+        headings: ["Accounts"],
+        links: [
+          ["All portals", "/portals"],
+          ["Dashboard", "/accounts"],
+          ["Add", "/accounts/add"],
+          ["Entries", "/accounts/entries"],
+          ["Day close", "/accounts/day-close"],
+          ["Money on its way", "/accounts/on-its-way"],
+          ["Owed & advances", "/accounts/owed"],
+          ["Money accounts", "/accounts/money"],
+          ["Bank match & month close", "/accounts/month-close"],
+          ["Reports", "/accounts/reports"],
+          ["Setup & categories", "/accounts/setup"],
+        ],
+      },
+      {
+        portal: "HR",
+        headings: ["HR"],
+        links: [
+          ["All portals", "/portals"],
+          ["Dashboard", "/hr"],
+          ["Staff", "/hr/staff"],
+          ["Leave", "/hr/leave"],
+          ["Salaries", "/hr/salaries"],
+          ["Advances", "/hr/advances"],
+          ["Appraisals", "/hr/appraisals"],
+          ["Warnings", "/hr/warnings"],
+          ["HR setup", "/hr/setup"],
+        ],
+      },
+      {
+        portal: "Settings",
+        headings: ["Settings"],
+        links: [
+          ["All portals", "/portals"],
+          ["Masters", "/masters"],
+          ["Fee structure", "/masters/fees"],
+        ],
+      },
     ],
   },
   {
     email: "officer.lc@raiz.test",
-    headings: ["Admissions", "Academics", "Finance"],
-    links: [
-      ["Dashboard", "/dashboard"],
-      ["My page", "/my"],
-      ["Submissions", "/submissions"],
-      ["Students", "/students"],
-      ["Fee accounts", "/fee-collection"],
-      ["Payments", "/fee-collection/payments"], // roles change (7 Dec 2026): the officer reads the payments log
-    ],
-  },
-  {
-    email: "coordinator@raiz.test",
-    headings: ["Academics", "HR"],
-    links: [
-      ["Dashboard", "/dashboard"],
-      ["My page", "/my"],
-      ["Allocation", "/allocate"],
-      ["Divisions", "/divisions"],
-      ["Students", "/students"],
-      ["Appraisals", "/hr/appraisals"], // the teachers' they fill in (M18)
+    tiles: [/^Admission/, /^Fee collection/, /^My page/],
+    portals: [
+      {
+        portal: "Admission",
+        headings: ["Admission", "Me"],
+        links: [
+          ["All portals", "/portals"],
+          ["Dashboard", "/dashboard/admission"],
+          ["Submissions", "/submissions"],
+          ["Students", "/students"],
+          ["My page", "/my"],
+        ],
+      },
+      {
+        portal: "Fee collection",
+        headings: ["Fee collection", "Me"],
+        links: [
+          ["All portals", "/portals"],
+          ["Dashboard", "/dashboard/fees"],
+          ["Fee accounts", "/fee-collection"],
+          ["Payments", "/fee-collection/payments"], // roles change (7 Dec 2026): the officer reads the payments log
+          ["My page", "/my"],
+        ],
+      },
     ],
   },
 ];
 
-for (const s of sidebars) {
-  test(`the sidebar of ${s.email} lists exactly its links, groups and addresses`, async ({ page }) => {
+for (const m of menus) {
+  test(`${m.email} has exactly its tiles, and each portal's menu lists exactly its links`, async ({ page }) => {
     await page.goto("/login");
-    await page.fill('input[name="email"]', s.email);
+    await page.fill('input[name="email"]', m.email);
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
-    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
-    const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(s.links.map(([label]) => label!));
-    for (const [label, href] of s.links) {
-      await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href!);
+    await expect(page).toHaveURL(/\/portals$/);
+    await expect(page.getByTestId("portal-tile")).toHaveText(m.tiles);
+    for (const { portal, headings, links } of m.portals) {
+      await openPortal(page, portal);
+      await expect(page, portal).toHaveURL(new RegExp(`${links[1]![1]}$`)); // a tile opens the portal's first page
+      const nav = page.getByRole("navigation", { name: "Main" });
+      await expect(nav.getByRole("link"), portal).toHaveText(links.map(([label]) => label));
+      for (const [label, href] of links)
+        await expect(nav.getByRole("link", { name: label, exact: true }), `${portal}: ${label}`).toHaveAttribute(
+          "href",
+          href,
+        );
+      await expect(nav.locator("p"), portal).toHaveText(headings);
+      await expect(nav.locator("[aria-current=page]"), portal).toHaveText(links[1]![0]);
+      await nav.getByRole("link", { name: "All portals" }).click();
+      await expect(page).toHaveURL(/\/portals$/);
     }
-    await expect(nav.locator("p")).toHaveText(s.headings);
   });
 }
+
+test("the coordinator has one portal: no menu page, Academics straight away, and no All portals", async ({ page }) => {
+  await page.goto("/login");
+  await page.fill('input[name="email"]', "coordinator@raiz.test");
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(page).toHaveURL(/\/dashboard\/academics$/);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const links: [string, string][] = [
+    ["Dashboard", "/dashboard/academics"],
+    ["Allocation", "/allocate"],
+    ["Divisions", "/divisions"],
+    ["Students", "/students"],
+    ["Appraisals", "/hr/appraisals"], // the teachers' they fill in (M18): under From HR, since they have no HR tile
+    ["My page", "/my"],
+  ];
+  await expect(nav.getByRole("link")).toHaveText(links.map(([label]) => label));
+  for (const [label, href] of links)
+    await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
+  await expect(nav.locator("p")).toHaveText(["Academics", "Classes", "From HR", "Me"]);
+  // the menu page, the old Dashboard address and the logo all lead back into the portal
+  for (const path of ["/portals", "/dashboard"]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(/\/dashboard\/academics$/);
+  }
+  await expect(page.getByRole("link", { name: "Raiz Learning Centre" }).first()).toHaveAttribute(
+    "href",
+    "/dashboard/academics",
+  );
+  // My page, under Me, keeps Academics' menu around it
+  await nav.getByRole("link", { name: "My page" }).click();
+  await expect(page).toHaveURL(/\/my$/);
+  await expect(page.getByTestId("portal-name")).toHaveText("Academics");
+  await expect(nav.getByRole("link", { name: "My page" })).toHaveAttribute("aria-current", "page");
+});
+
+test("Students stays in the portal one came from; from outside it opens in the first that lists it", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.fill('input[name="email"]', "admin@raiz.test");
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(landed(page)).toBeVisible(); // signed in: a page opened before that would bounce to the sign-in page
+  await openPortal(page, "Academics");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Students" }).click();
+  await expect(page).toHaveURL(/\/students/);
+  await expect(page.getByTestId("portal-name")).toHaveText("Academics");
+  await expect(nav.getByRole("link", { name: "Divisions" })).toBeVisible();
+  await page.goto("/students"); // a saved link, a reload
+  await expect(page.getByTestId("portal-name")).toHaveText("Admission");
+  await expect(nav.getByRole("link", { name: "Submissions" })).toBeVisible();
+});
 
 test("wrong password shows an error and stays on login", async ({ page }) => {
   await page.goto("/login");
@@ -139,7 +255,16 @@ test.describe("on a phone", () => {
     await page.fill('input[name="email"]', "officer@raiz.test");
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
-    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await expect(landed(page)).toBeVisible();
+    // the tiles stand two to a row (N6), and nothing scrolls sideways
+    const [first, second, third] = await Promise.all(
+      [0, 1, 2].map((i) => page.getByTestId("portal-tile").nth(i).boundingBox()),
+    );
+    expect(first!.y).toBe(second!.y);
+    expect(second!.x).toBeGreaterThan(first!.x);
+    expect(third!.y).toBeGreaterThan(first!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await openPortal(page, "Admission");
 
     // folded: the links and Sign out wait behind Menu
     const menu = page.getByRole("button", { name: "Menu" });
@@ -149,6 +274,7 @@ test.describe("on a phone", () => {
 
     await menu.click();
     await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await expect(main.getByRole("link").first()).toHaveText("All portals"); // the menu's first line (N6)
     await main.getByRole("link", { name: "Submissions" }).click();
     await expect(page).toHaveURL(/\/submissions/);
     await expect(menu).toHaveAttribute("aria-expanded", "false"); // a followed link folds the menu
@@ -169,7 +295,8 @@ test.describe("on a phone", () => {
     await page.fill('input[name="email"]', "officer@raiz.test");
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
-    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await expect(landed(page)).toBeVisible();
+    await openPortal(page, "Admission");
 
     // hold the Submissions page's answer until the test lets it through
     let release = () => {};

@@ -25,6 +25,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   mode wedges on pipelined queries (supabase/supavisor#1239, #1061), postgres.js pipelines by default, and its README (4.1.1, "Connection poolers")
   says `max_pipeline: 1` with Supavisor before 2.10.
 - **Built**: `max_pipeline: 1` and `query_timeout: 20` in `POOL_OPTIONS` (ADR-053, amended); test of both.
+- **PR**: [#309](https://github.com/jaferpilakkal/raiz-erp/pull/309), head `d4cfcad`. **CI**: check and e2e green. **Review**: Codex, round 1, no
+  findings. **Merged**: `a67daed`, 21 Dec 2026; Vercel success 15:03 UAE.
+- **After merge** (the same 3-minute load, on 6543 with Pool Size 30): staff pages 1,095 of 1,095 in run 1 (p50 224 ms, p95 464 ms) and 1,091 of
+  1,091 in run 3 (p50 247 ms, p95 589 ms); `/apply` 2,522, 2,527 and 2,547 visits, all answered. In three runs Supabase's logs show no refused
+  client, no `unexpected EOF`, no statement timeout and no pooler error; the connections closed as each run ended. Forms: 11, 5 and 15 of 15; the
+  failures were the test script choosing the institution before the page had started (its screenshot: the choice reset to "Choose..."), with
+  nothing in the logs; with the script waiting for the grades, 15 of 15. Earlier the same day, on 5432 with 15 seats: 1,094 of 1,103 staff
+  pages, 40 refusals in the first 15 s.
 
 ### The live site's outage: a frozen instance gives its database connections back, branch `claude/db-pool-attach` (21 Dec)
 - **Asked**: the owner, after the 21 Dec outage: "implement the proper connection-management fix", with the connection counts before and after,

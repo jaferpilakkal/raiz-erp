@@ -132,7 +132,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
 ## 10. Configuration and environments
 | Variable | Where | Notes |
 |---|---|---|
-| `DATABASE_URL` | server only | pooler URL in prod (the session pooler, 5432, since 16 Dec 2026; ADR-053); direct local URL in dev |
+| `DATABASE_URL` | server only | pooler URL in prod (the transaction pooler, 6543, since 21 Dec 2026, with `max_pipeline: 1`; ADR-053); direct local URL in dev |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | server + client | publishable key is harmless (ADR-002) but still not committed |
 | `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
 | `SENTRY_DSN` | server + client | |

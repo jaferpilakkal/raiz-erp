@@ -4,8 +4,7 @@ The second of the six stages of `docs/audits/data-relations-2026-12.md` §11. It
 `docs/wireframes/raiz-teachers-wireframe.html` v1.1 (screens T0 to T13, approved by the owner on 19 December 2026), and
 changes the parts of Admission and HR that the portal stands on. Nine small pull requests, one branch `claude/s2-<name>`
 each, into `main`, one after the other, **after stage 1's sixteen are in**. **Approved by the owner on 20 December 2026** ("I approve
-the plan. Dont start build yet"), the changes to the test data it names included. **The build is on hold: nothing is built until
-the owner says start.**
+the plan. Dont start build yet"), the changes to the test data it names included. **The build started on 21 December 2026** (the owner: "Start stage 2").
 
 **Changed on 21 December 2026 for the portal menu** (ADR-052, built that day; the owner's yes of 20 Dec, Q36): where a link, a
 number or the first page goes, and nothing else. No task is added and no screen changes. A link or a waiting number is

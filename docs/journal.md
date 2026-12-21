@@ -18,6 +18,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 1: classes follow the role, branch `claude/s2-classes` (21 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 1, tasks 1.1 to 1.6 (B9; DR-03, DR-39, DR-40, DR-56, DR-71). The owner's start, 21 Dec 2026: "start" on WhatsApp at 22:15 UAE and "Start stage 2" in the app, to PC run `pc-20261221T1816Z`.
+- **Branch**: from `main` at `2bdb865` (stage 1's sixteen and the portal menu are in).
+
 ### The portal menu, PR 2: the dashboards, branch `claude/portal-menu-dashboards` (21 Dec)
 - **Asked**: `docs/plans/portal-menu.md`, PR 2, tasks 2.1 to 2.5 (the drawing's N5 and N3).
 - **Branch**: from `claude/portal-menu-frame` at `f0e0c01`, while PR 1's checks ran.

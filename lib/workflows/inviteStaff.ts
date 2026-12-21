@@ -71,11 +71,18 @@ function saveProfile(actorId: string | null, reason: string, userId: string, inp
  * Invites by email, then creates user_profile + staff_access in one audited transaction. The rules of giving roles
  * (staff-rules.ts) are checked before the invite is sent, so a refused invite creates no account.
  */
-export async function inviteStaff(actor: AuthUser, input: StaffInviteInput, link?: Link): Promise<InviteResult> {
+export async function inviteStaff(
+  actor: AuthUser,
+  input: StaffInviteInput,
+  link?: Link,
+  /** Where the actor may give these roles, for a caller with its own right (the teachers list); else `staff.manage`. */
+  managed?: readonly string[],
+): Promise<InviteResult> {
   const grants = distinct(input.grants);
   const want = { superAdmin: input.superAdmin, grants: input.superAdmin ? [] : grants };
   // from a staff record also without a role: the login then opens only My page (B4)
-  const refused = checkReach(actor, await managedBy(actor), want) ?? (await checkResult(want, db(), !!link));
+  const reach = checkReach(actor, managed ?? (await managedBy(actor)), want);
+  const refused = reach ?? (await checkResult(want, db(), !!link));
   if (refused && !refused.ok) return { ok: false, error: refused.error };
   if (!link && (await hrStarted()))
     return {

@@ -72,7 +72,7 @@ describe("roles and the permission table", () => {
     expect(ok(user([at("accountant")]), "accounts.use", A)).toBe(true);
     expect(ok(user([at("accountant")]), "accounts.use", B)).toBe(false);
   });
-  it("the coordinator holds no fee action, the permissions Phase 1 gave them, and teachers' leave and appraisals", () => {
+  it("the coordinator holds no fee action, the permissions Phase 1 gave them, and teachers' list, leave and appraisals", () => {
     expect([...can.academic_coordinator].sort()).toEqual([
       "appraisal.fill",
       "division.manage",
@@ -80,6 +80,7 @@ describe("roles and the permission table", () => {
       "enrolment.allocate",
       "leave.enter",
       "student.unlock.details",
+      "teachers.manage",
     ]);
   });
   it("the institution admin holds everything but masters.manage, accounts.manage, hr.manage and appraisal.fill; staff.manage and institution.settings are admin only", () => {
@@ -248,5 +249,23 @@ describe("the menu's role line", () => {
     expect(roleText(user([at("accountant", A), at("admission_officer", A), at("accountant", B)]))).toBe(
       "Admission Officer, Accountant",
     );
+  });
+});
+
+// The rights table of the Teachers portal (docs/plans/stage-2.md, T0): each later change adds its rows.
+describe("the Teachers portal's rights", () => {
+  const TABLE: [Action, Role[]][] = [
+    ["teachers.manage", ["super_admin", "academic_coordinator", "institution_admin"]],
+    ["leave.enter", ["super_admin", "academic_coordinator", "institution_admin", "hr"]],
+    ["appraisal.fill", ["super_admin", "academic_coordinator", "hr"]], // not the institution admin
+    ["student.unlock.details", ["super_admin", "admission_officer", "academic_coordinator", "institution_admin"]],
+    ["hr.manage", ["super_admin", "hr"]],
+  ];
+  it.each(TABLE)("%s is held by the roles of the table, each at its own institution", (action, roles) => {
+    for (const role of ROLES) {
+      const u = role === "super_admin" ? superAdmin() : user([at(role)]);
+      expect([role, ok(u, action, A)]).toEqual([role, roles.includes(role)]);
+      expect([role, ok(u, action, B)]).toEqual([role, role === "super_admin"]);
+    }
   });
 });

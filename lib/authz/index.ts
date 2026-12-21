@@ -66,6 +66,8 @@ export const ACTIONS = [
   "hr.sheet", // a finalized month's salary sheet
   "leave.enter", // a teacher's, for the coordinator and the institution admin; anyone's needs hr.manage
   "appraisal.fill", // whose is decided by the person's roles
+  // the Teachers portal (stage 2, decision 11)
+  "teachers.manage", // the teachers list: who holds the Teacher role there
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -97,6 +99,7 @@ const coordinator: Action[] = [
   "document.read",
   "leave.enter",
   "appraisal.fill",
+  "teachers.manage",
 ];
 // refunds, never cancels a receipt (owner, 8 Dec 2026; before that read-only)
 const accountant: Action[] = ["fee.read", "fee.refund", "payment.log", "accounts.use", "hr.sheet"];

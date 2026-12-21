@@ -1,6 +1,6 @@
 // Login and roles of a staff record (H3): the login is the person's (B4). Whoever gives roles today gives them here
 // (ADR-040); HR invites somebody without a role, whose login then opens only My page.
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -38,16 +38,21 @@ const loginRecord = async (employmentId: string) => {
 type LoginRecord = Extract<Awaited<ReturnType<typeof loginRecord>>, { m: unknown }>["m"];
 
 /** The person's first login: the invitation goes to the email on their record. */
-async function invite(actor: AuthUser, m: LoginRecord, grants: Grants): Promise<StaffResult> {
+async function invite(
+  actor: AuthUser,
+  m: LoginRecord,
+  grants: Grants,
+  managed?: readonly string[],
+): Promise<StaffResult> {
   if (!m.email) return staffFail("no_email", "A login needs an email. Add it under Person first.");
   const r = await inviteStaff(actor, { email: m.email, fullName: m.name, superAdmin: false, grants }, async (tx, userId) => {
     const linked = await tx
       .update(staffMember)
-      .set({ userId })
+      .set({ userId, email: m.email }) // the record's own, but for one typed on the teachers list
       .where(and(eq(staffMember.id, m.staffId), isNull(staffMember.userId)))
       .returning({ id: staffMember.id });
     if (!linked.length) throw new Error("This person has a login already. Reload the page.");
-  }); // prettier-ignore
+  }, managed); // prettier-ignore
   if (r.ok) return { ok: true };
   return r.error.code === "already_invited"
     ? staffFail("email_in_use", "That email already has a login. If it is theirs, the Super Admin joins the two in HR setup.") // prettier-ignore
@@ -70,6 +75,33 @@ export async function inviteToLogin(actor: AuthUser, employmentId: string): Prom
   if (!r.ok) return r;
   if (r.m.userId) return staffFail("has_login", "This person has a login already. Reload the page.");
   return invite(actor, r.m, []);
+}
+
+/**
+ * Add teacher for somebody without a login (T2, gap 14). The caller has checked `teachers.manage` there. The email is
+ * typed: it must be the record's where it has one, and is saved on the record where it has none.
+ */
+export async function inviteTeacher(
+  actor: AuthUser,
+  employmentId: string,
+  institutionId: string,
+  typed: string | null,
+): Promise<StaffResult> {
+  const r = await loginRecord(employmentId);
+  if (!r.ok) return r;
+  if (r.m.userId) return staffFail("has_login", "This person has a login already. Reload the page.");
+  if (!typed) return staffFail("no_email", "A login needs an email.");
+  if (r.m.email && r.m.email.toLowerCase() !== typed)
+    return staffFail("other_email", "That is not the email on their staff record. Ask HR.");
+  if (!r.m.email) {
+    const [other] = await db()
+      .select({ id: staffMember.id })
+      .from(staffMember)
+      .where(eq(sql`lower(${staffMember.email})`, typed));
+    if (other) return staffFail("email_in_use", "That email is already on another staff record.");
+  }
+  const m = { ...r.m, email: r.m.email ?? typed };
+  return invite(actor, m, [{ institutionId, role: "teacher" }], [institutionId]);
 }
 
 /**

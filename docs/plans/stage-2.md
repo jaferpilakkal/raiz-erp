@@ -273,11 +273,11 @@ Teacher role there is freed; stops if a teacher has two classes in a year. **Exi
 ### PR 2 · The teachers list (`claude/s2-teachers`)
 No migration. **Test data:** none. **Existing screens:** Academics' menu (a Teachers group below Classes, as T1 and the portal menu's N4 draw it).
 
-- [ ] **2.1 Who may do what** (T0; DR-27). Decision 11's `teachers.manage`, and the table of this plan as a test that later
+- [x] **2.1 Who may do what** (T0; DR-27). Decision 11's `teachers.manage`, and the table of this plan as a test that later
   PRs add their rows to. The institution admin does not fill in appraisals (the owner's answer above). Files: `lib/authz/index.ts`. Test: `lib/authz/__tests__/authz.test.ts`, and
   `tests/int/teachers-rights.test.ts` (new): each role at each institution against each page and action, an id of the other
   institution answered like an unknown one.
-- [ ] **2.2 Add teacher, Take off the list** (DR-27, DR-03; T2). `addTeacher`: any active person on the staff list, also one
+- [x] **2.2 Add teacher, Take off the list** (DR-27, DR-03; T2). `addTeacher`: any active person on the staff list, also one
   the other institution employs; the Teacher role at this institution; an invitation when they have no login (gap 14).
   `takeOffList`: the role goes, the class is freed (task 1.4), the other roles, the remarks and the leave stay. Files:
   `lib/workflows/teachers/list.ts` (new), `lib/actions/teachers.ts` (new), `lib/validators/teachers.ts` (new),

@@ -21,6 +21,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 ### Stage 2, PR 1: classes follow the role, branch `claude/s2-classes` (21 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 1, tasks 1.1 to 1.6 (B9; DR-03, DR-39, DR-40, DR-56, DR-71). The owner's start, 21 Dec 2026: "start" on WhatsApp at 22:15 UAE and "Start stage 2" in the app, to PC run `pc-20261221T1816Z`.
 - **Branch**: from `main` at `2bdb865` (stage 1's sixteen and the portal menu are in).
+- **Commits**: `e4f6546` the owner's start recorded. No task built on the PC: 0.6 to 1.0 GB free of 16, one commit's checks took 35 minutes. PC run `pc-20261221T1816Z` ended at 23:17 UAE holding the lease; `pc-20261221T1919Z` took it over and ended before its commit too, still holding it; `pc-20261221T2035Z` (22 Dec 00:35 UAE) took it over, pushed both runs’ lines and, with 5.4 GB free, builds from task 1.1.
 
 ### The portal menu, PR 2: the dashboards, branch `claude/portal-menu-dashboards` (21 Dec)
 - **Asked**: `docs/plans/portal-menu.md`, PR 2, tasks 2.1 to 2.5 (the drawing's N5 and N3).

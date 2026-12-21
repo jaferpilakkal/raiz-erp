@@ -34,6 +34,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Admission's and on Fee collection's, the coordinator on Academics' (the other two lead back), the super admin on each.
   `divisions.spec.ts` reads "Awaiting division" on Academics'; `admission.spec.ts` follows the fee cards from Fee collection's.
 - **Built differently from the plan**: one component with the three parts, not three files (task 2.2's note).
+- **PR**: [#312](https://github.com/jaferpilakkal/raiz-erp/pull/312). **CI** on `f308eaf`: `check` (with the integration tests) and
+  `e2e` green at the first run, 143 browser tests. **Pictures**: captures run 50826565409 (`shots/portal-menu-2`), compared with N3
+  and N5 in the PR. **Review**: Codex on `f308eaf`: no finding. On the PC one commit's hook failed in the unit tests while the
+  browser and a CI wait ran beside it; the same tests passed alone twice (1,381), and nothing was changed for it.
+- **Merged** as `21eed41` (21 Dec, 19:03 UAE), `approved` by the agent. **After merge**: no migration; smoke test green
+  (15:04 UTC). **Live check** as pictures, a super admin at 1200 px: Portals with six tiles; Fee collection and Academics from
+  their tiles; Students stays in Academics; `/dashboard` leads to Portals; the three dashboards each with their own part and
+  the day under the title; no console error. PR 1's live check, before this merge: the same frame, the shared Dashboard inside.
+- **Stage 2's plan** (`claude/stage-2-plan`, `4351628`, task 1.10): `main` merged in, and where it named
+  `app/(staff)/layout.tsx` for a link or a number it names `lib/portals/index.ts` and `lib/db/menu.ts`; the Teachers group in
+  Academics' menu; My class a portal; the coordinator's dashboard Academics'. A note under its first paragraph says so.
+- **Left for the owner**: the seven small gaps of the drawing decided in the plan (status Next 000).
 
 ### The portal menu, PR 1: the frame and the menu page, branch `claude/portal-menu-frame` (21 Dec)
 - **Asked**: the owner, 21 Dec 2026, in the app: "Start the build". Before it the owner asked what the menu changes for stage 1

@@ -176,7 +176,7 @@ No migration. **Test data:** none. **Existing screens:** the sidebar of every st
   `docs/ui-audit/tools/shots.mjs` (it reads the menu of each page), `docs/ui-audit/tools/hr.ts`,
   `docs/ui-audit/tools/books.ts`. Test: the whole browser suite green in CI; a captures run (`shots/portal-menu`) with the
   menu page of each role and one page of each portal, at 1440 and 375.
-- [ ] **1.10 The documents**. `docs/design-system.md`: the sidebar paragraph and point 3 of the "New portal checklist" say it
+- [x] **1.10 The documents**. `docs/design-system.md`: the sidebar paragraph and point 3 of the "New portal checklist" say it
   is built, and the tiles' icons join the icon list. CLAUDE.md's map (`lib/portals`, `app/(menu)/portals`),
   `docs/architecture.md`, a dated note on ADR-052 with the decisions above. One line of stage 2's plan on
   `claude/stage-2-plan`: PR 2 adds the Teachers group to Academics in `lib/portals`, as T1 and N4 draw it, and wherever

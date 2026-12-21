@@ -1699,3 +1699,11 @@ is tried again only after this, under the same load test, since its 16 Dec hang 
 
 **Alternatives.** Changing the library to `pg` (not needed: the helper supports postgres.js). Raising the pooler's pool
 size only (moves the limit; leaked sockets still fill it). A dedicated PgBouncer (paid, and the same leak would fill it).
+
+**Amended (21 Dec 2026, the owner: "Need to fix the issue", transaction mode being the pooler meant for serverless).** With
+Pool Size 30 and `DATABASE_URL` on 6543, signed-in pages hung until Vercel's 300 s limit again, Postgres logging
+`unexpected EOF on client connection with an open transaction`: the 16 Dec hang. Cause: Supavisor in transaction mode
+wedges on pipelined queries (supabase/supavisor#1239, #1061; porsager/postgres#970), and postgres.js pipelines up to 100
+queries on a socket; its own README says to use `max_pipeline: 1` with Supavisor before 2.10. The pool now sends one
+query at a time per socket (`max_pipeline: 1`) and gives up on a query after 20 s (`query_timeout`), so a silent pooler
+fails fast and the pool connects again. The pool stays at 3 sockets; transaction mode stays if the same load test passes.

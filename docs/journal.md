@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The transaction pooler's hang: one query at a time on a socket, branch `claude/db-transaction-pooler` (21 Dec)
+- **Asked**: the owner, after the transaction pooler hung: "Need to fix the issue. Not choosing an alternative which is less effective".
+- **Found**: at 14:00 UAE, with Pool Size 30 and `DATABASE_URL` on 6543, the dashboard gave Vercel's 504 after 300 s and five staff pages each passed
+  25 s; Postgres: `unexpected EOF on client connection with an open transaction`; `/apply` and `/login` answered. Known: Supavisor in transaction
+  mode wedges on pipelined queries (supabase/supavisor#1239, #1061), postgres.js pipelines by default, and its README (4.1.1, "Connection poolers")
+  says `max_pipeline: 1` with Supavisor before 2.10.
+- **Built**: `max_pipeline: 1` and `query_timeout: 20` in `POOL_OPTIONS` (ADR-053, amended); test of both.
+
 ### The live site's outage: a frozen instance gives its database connections back, branch `claude/db-pool-attach` (21 Dec)
 - **Asked**: the owner, after the 21 Dec outage: "implement the proper connection-management fix", with the connection counts before and after,
   a load test of real school use (forms included), and a check that connections come back when the load stops.

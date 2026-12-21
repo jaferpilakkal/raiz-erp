@@ -15,6 +15,12 @@ describe("database pool options", () => {
     expect(POOL_OPTIONS.max).toBeLessThanOrEqual(3);
   });
 
+  it("sends one query at a time on a socket and gives up on a silent pooler", () => {
+    expect(POOL_OPTIONS.max_pipeline).toBe(1);
+    expect(POOL_OPTIONS.query_timeout).toBeGreaterThan(0);
+    expect(POOL_OPTIONS.query_timeout).toBeLessThan(60);
+  });
+
   it("hands the pool to Vercel once, so a frozen instance cannot keep its sockets", () => {
     db();
     db();

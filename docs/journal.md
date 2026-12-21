@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The portal menu, PR 2: the dashboards, branch `claude/portal-menu-dashboards` (21 Dec)
+- **Asked**: `docs/plans/portal-menu.md`, PR 2, tasks 2.1 to 2.5 (the drawing's N5 and N3).
+- **Branch**: from `claude/portal-menu-frame` at `f0e0c01`, while PR 1's checks ran.
+- **Built**: `dashboardData(user, f, part)` works out one dashboard's figures and runs no query of the other two; its
+  institutions are those where the person holds that dashboard's right. `components/dashboard/Dashboard.tsx` shows the part of
+  the portal it is opened as. Admission's: the four figures of the year's forms, "Awaiting approval", "This intake", the chart
+  "Admissions this year". Academics': the figure "Awaiting division" and the chart "Students by grade". Fee collection's: the
+  fee figures with "Refund requests waiting" as it was, "The year's fees", the three charts about money, "Students owing most".
+  The portal is the breadcrumb, and the day stands under the title with the institution (N3).
+- **Not counted anew**: each figure is the one the whole gave. A coordinator no longer sees "This intake", the other three
+  admission figures or the chart "Admissions this year": N5 gives Academics the one figure and the one chart.
+- **Tests**: `tests/int/dashboard.test.ts`: each part equals the whole's figures, with and without the institution filter, and a
+  dashboard the person has no right to gives nothing. `tests/e2e/dashboard.spec.ts`: the officer of both institutions on
+  Admission's and on Fee collection's, the coordinator on Academics' (the other two lead back), the super admin on each.
+  `divisions.spec.ts` reads "Awaiting division" on Academics'; `admission.spec.ts` follows the fee cards from Fee collection's.
+- **Built differently from the plan**: one component with the three parts, not three files (task 2.2's note).
+
 ### The portal menu, PR 1: the frame and the menu page, branch `claude/portal-menu-frame` (21 Dec)
 - **Asked**: the owner, 21 Dec 2026, in the app: "Start the build". Before it the owner asked what the menu changes for stage 1
   (nothing it built; only the frame and its browser tests) and for stage 2's plan (where a link goes, in six of its PRs).

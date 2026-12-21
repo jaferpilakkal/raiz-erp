@@ -4,11 +4,13 @@
 import { and, asc, count, eq, inArray, isNull, min, sql } from "drizzle-orm";
 import { institutionsFor, institutionsForAny, may, type Action, type AuthUser } from "@/lib/authz";
 import { MONTH_NAMES } from "@/lib/format";
+import { DASHBOARDS, type DashboardKey } from "@/lib/portals";
 import { monthsIn } from "@/lib/years";
 import {
   DASHBOARD_ACTIONS,
   DASHBOARD_SCOPE,
   inYears,
+  noForms,
   statusCounts,
   today as todayDate,
   where,
@@ -225,23 +227,46 @@ export async function feeDashboard(user: AuthUser, f: { yearIds: string[]; insti
  * The dashboard's figures (screen 2, redesigned in PR 6). Everything goes through the same scope as the lists, the
  * institution filter narrows it, and each person gets the parts of their role: admissions figures for roles that review
  * or allocate (`admissions`), fee figures for roles that read fees (`fees`, else null).
+ *
+ * `part`: one of the three dashboards the shared one became (ADR-052, N5). It works out that dashboard's own figures and
+ * runs no query of the other two: Admission's the forms' counts, the oldest and the intake; Academics' the counts and
+ * the students by grade; Fee collection's the fees. Its institutions are those where the person holds that dashboard's
+ * right. Nothing is counted in a new way: a figure is the one the whole gives for the same institutions.
  */
-export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutionId"> = {}) {
+export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutionId"> = {}, part?: DashboardKey) {
+  const right = part && [DASHBOARDS[part].right];
   const years = await openingYears(
-    f.institutionId ? [f.institutionId] : institutionsForAny(user, DASHBOARD_SCOPE),
+    f.institutionId ? [f.institutionId] : institutionsForAny(user, right ?? DASHBOARD_SCOPE),
     todayDate(),
   );
   if (!years.length) return null;
-  const action = DASHBOARD_ACTIONS;
-  const ids = institutionsForAny(user, action);
+  const wants = (p: DashboardKey) => !part || part === p;
+  // the forms' figures are Admission's and Academics'; the fee dashboard has none
+  const forms = wants("admission") || wants("academics");
+  const action = part && forms ? right! : DASHBOARD_ACTIONS;
+  const ids = forms ? institutionsForAny(user, action) : [];
   const yearIds = years.map((y) => y.id);
   const w = where(user, inYears(yearIds), f, action);
   const scoped = { yearIds, institutionId: f.institutionId };
   const parts = Promise.all([
-    statusCounts(user, f, action, inYears(yearIds)),
-    gradeCounts(user, scoped, action),
-    feeDashboard(user, scoped, todayDate()),
+    forms ? statusCounts(user, f, action, inYears(yearIds)) : noForms(),
+    wants("academics") ? gradeCounts(user, scoped, action) : [],
+    wants("fees") ? feeDashboard(user, scoped, todayDate()) : null,
   ]);
+  if (!wants("admission")) {
+    const [counts, grades, fees] = await parts;
+    return {
+      years: namesOf(years),
+      counts,
+      pastApproval: counts.all - counts.submitted - counts.needs_info - counts.rejected,
+      oldestDays: null,
+      intake: { newCount: 0, rereg: 0, siblingClaims: 0, transport: 0 },
+      perInstitution: [],
+      admissions: forms && (ids === null || ids.length > 0),
+      grades,
+      fees,
+    };
+  }
   const [oldest] = await db()
     .select({ at: min(application.submittedAt) })
     .from(application)

@@ -255,6 +255,55 @@ describe("the dashboard's fee figures", () => {
   });
 });
 
+describe("each portal's dashboard works out its own part (ADR-052, N5)", () => {
+  it("gives the figures the whole gives, and nothing of the other two", async () => {
+    const whole = (await dashboardData(ADMIN))!;
+    const admission = (await dashboardData(ADMIN, {}, "admission"))!;
+    expect(admission.counts).toEqual(whole.counts);
+    expect(admission.pastApproval).toBe(whole.pastApproval);
+    expect(admission.oldestDays).toBe(whole.oldestDays);
+    expect(admission.intake).toEqual(whole.intake);
+    expect(admission.admissions).toBe(true);
+    expect(admission.grades).toEqual([]);
+    expect(admission.fees).toBeNull();
+
+    const academics = (await dashboardData(ADMIN, {}, "academics"))!;
+    expect(academics.counts).toEqual(whole.counts); // "Awaiting division" is counts.approved
+    expect(academics.grades).toEqual(whole.grades);
+    expect(academics.admissions).toBe(true);
+    expect(academics.fees).toBeNull();
+
+    const money = (await dashboardData(ADMIN, {}, "fees"))!;
+    expect(money.fees).toEqual(whole.fees);
+    expect(money.admissions).toBe(false);
+    expect(money.counts.all).toBe(0);
+    expect(money.grades).toEqual([]);
+    expect(money.years).toEqual(whole.years);
+  });
+
+  it("keeps to one institution with the filter, as the whole does", async () => {
+    const whole = (await dashboardData(ADMIN, { institutionId: RLC }))!;
+    expect((await dashboardData(ADMIN, { institutionId: RLC }, "admission"))!.counts).toEqual(whole.counts);
+    expect((await dashboardData(ADMIN, { institutionId: RLC }, "academics"))!.grades).toEqual(whole.grades);
+    expect((await dashboardData(ADMIN, { institutionId: RLC }, "fees"))!.fees).toEqual(whole.fees);
+  });
+
+  it("a dashboard the person has no right to gives nothing", async () => {
+    // no institution where they hold its right, so no year and no figure
+    expect(await dashboardData(COORDINATOR, {}, "fees")).toBeNull();
+    expect(await dashboardData(COORDINATOR, {}, "admission")).toBeNull();
+    expect(await dashboardData(ACCOUNTANT, {}, "admission")).toBeNull();
+    expect(await dashboardData(ACCOUNTANT, {}, "academics")).toBeNull();
+    expect(await dashboardData(RLC_OFFICER, {}, "academics")).toBeNull();
+    // and what they have a right to, they get: the officer reads fees, the coordinator allocates
+    expect((await dashboardData(RLC_OFFICER, {}, "fees"))!.fees).not.toBeNull();
+    expect((await dashboardData(COORDINATOR, {}, "academics"))!.admissions).toBe(true);
+    expect((await dashboardData(RLC_OFFICER, {}, "admission"))!.counts).toEqual(
+      (await dashboardData(RLC_OFFICER))!.counts,
+    );
+  });
+});
+
 describe("students by grade", () => {
   it("counts the year's enrolled students per grade and institution, in the user's scope", async () => {
     const count = (d: Awaited<ReturnType<typeof dashboardData>>, grade: string) =>

@@ -167,6 +167,16 @@ export async function listApplications(
   return rows.map((r) => ({ ...r, flags: computeFlags(r, t) as Flag[] }));
 }
 
+/** The counts of no forms at all: what `statusCounts` starts from, and what a dashboard without admissions holds. */
+export const noForms = (): Record<string, number> => ({
+  all: 0,
+  submitted: 0,
+  needs_info: 0,
+  approved: 0,
+  enrolled: 0,
+  rejected: 0,
+});
+
 export async function statusCounts(
   user: AuthUser,
   f: Filters = {},
@@ -174,7 +184,7 @@ export async function statusCounts(
   /** Which years count; the ones Submissions lists by default. */
   years?: SQL,
 ) {
-  const out: Record<string, number> = { all: 0, submitted: 0, needs_info: 0, approved: 0, enrolled: 0, rejected: 0 };
+  const out = noForms();
   const rows = await db()
     .select({ status: listStatus, n: count() })
     .from(application)

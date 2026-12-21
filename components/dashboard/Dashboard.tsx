@@ -14,17 +14,18 @@ import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { parseFilters } from "@/lib/applications/filters";
+import { MetaList } from "@/components/ui/meta-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { may, rolesOf } from "@/lib/authz";
 import { percents, sharePercent } from "@/lib/charts";
-import { DASHBOARD_SCOPE, listApplications } from "@/lib/db/applications";
+import { listApplications, today } from "@/lib/db/applications";
 import { dashboardData } from "@/lib/db/dashboard";
 import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
 import { DASHBOARDS, MENU_PAGE, type DashboardKey } from "@/lib/portals";
-import { formatAdmissionType, formatGrade, formatMoney, formatYears, oldestNote } from "@/lib/format";
+import { formatAdmissionType, formatDay, formatGrade, formatMoney, formatYears, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { institutionTones } from "@/lib/db/institutions";
@@ -50,32 +51,31 @@ const QUEUE = 6; // the awaiting list shows this many, oldest first, and links t
 export type DashboardParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * The first page of Admission, Academics and Fee collection (ADR-052, N5): `portal` says which of the three it is
- * opened as. Until the dashboards are split (docs/plans/portal-menu.md, PR 2) each shows the shared Dashboard: the
- * parts of the person's roles.
+ * The first page of Admission, Academics and Fee collection (ADR-052, N5): `portal` says which of the three, and each
+ * shows what it is about. Admission: the forms' figures of the year, the list awaiting approval, this intake, the chart
+ * of admissions. Academics: the figure "Awaiting division" and the students by grade. Fee collection: the fee figures,
+ * the charts about money and who owes most. They are the parts of the one Dashboard there was, each moved as it was.
  */
 export async function Dashboard({ portal, searchParams }: { portal: DashboardKey; searchParams: DashboardParams }) {
   const user = await requireUser();
   const { href: base, portal: portalName, right } = DASHBOARDS[portal];
   if (!may(user, right)) redirect(MENU_PAGE); // it sends on to where this login lands
-  // every institution a figure here can come from: an officer of one who reads fees at another chooses between both
-  const institutions = await visibleInstitutions(user, DASHBOARD_SCOPE);
+  const [admission, academics] = [portal === "admission", portal === "academics"];
+  // every institution a figure here can come from: those where the person holds this dashboard's right
+  const institutions = await visibleInstitutions(user, right);
   const multi = institutions.length > 1;
   // the drawn institution filter is only for someone with more than one institution; an unknown id means all of them
   const wanted = parseFilters(await searchParams).institutionId;
   const institutionId = multi && institutions.some((i) => i.id === wanted) ? wanted : undefined;
   const f = { institutionId };
-  const canReview = may(user, "application.review");
   const [data, queue, tones] = await Promise.all([
-    dashboardData(user, f),
-    canReview
+    dashboardData(user, f, portal),
+    admission
       ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE, currentYear: true })
       : [],
     institutionTones(user),
   ]);
-  // each person gets the parts of their role: admissions for roles that review or allocate, fees for roles that read fees
-  const fees = data?.fees ?? null;
-  const showAdmissions = !!data?.admissions;
+  const fees = data?.fees ?? null; // Fee collection's dashboard alone has them
   const choices: [id: string | undefined, label: string][] = [
     [undefined, institutions.map((i) => i.name).join(" + ")],
     ...institutions.map((i): [string, string] => [i.id, i.name]),
@@ -93,7 +93,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
   const formShare = (n: number) => (forms > 0 ? `${sharePercent(n, forms)}% of ${count(forms, "form")}` : undefined);
   const gradeLabel = (grade: string, institution: string, both: boolean) =>
     both ? `${formatGrade(grade)}, ${institution}` : formatGrade(grade);
-  const intake = data && showAdmissions && (
+  const intake = data && admission && (
     <Section title="This intake">
       <dl className="divide-y text-sm">
         <Fact label="New admissions" n={data.intake.newCount} />
@@ -109,11 +109,14 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
         title="Dashboard"
         breadcrumb={[{ label: portalName }]}
         meta={
-          institutions.length > 1 ? undefined : institutions[0] ? (
-            <InstitutionName name={institutions[0].name} />
-          ) : (
-            "No institution assigned yet"
-          )
+          <MetaList>
+            {formatDay(today())}
+            {institutions.length > 1 ? null : institutions[0] ? (
+              <InstitutionName name={institutions[0].name} />
+            ) : (
+              "No institution assigned yet"
+            )}
+          </MetaList>
         }
       />
       {data && counts && (
@@ -131,26 +134,33 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
               />
             </ScopeBar>
           )}
-          {showAdmissions && (
+          {(admission || academics) && (
             <Section title={`Admissions ${formatYears(data.years, { ay: true })}`}>
               <Figures counts>
-                <Figure label="Awaiting approval" value={counts.submitted}>
-                  <Note>{data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}</Note>
-                </Figure>
-                <Figure label="Needs info" value={counts.needs_info}>
-                  <Note>{formShare(counts.needs_info)}</Note>
-                </Figure>
+                {admission && (
+                  <>
+                    <Figure label="Awaiting approval" value={counts.submitted}>
+                      <Note>{data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}</Note>
+                    </Figure>
+                    <Figure label="Needs info" value={counts.needs_info}>
+                      <Note>{formShare(counts.needs_info)}</Note>
+                    </Figure>
+                  </>
+                )}
+                {/* Academics' one figure: the students who wait for a division (N5) */}
                 <Figure label="Awaiting division" value={counts.approved} testId="kpi-approved">
                   <Note>{formShare(counts.approved)}</Note>
                 </Figure>
-                <Figure label="Enrolled" value={counts.enrolled} testId="kpi-enrolled">
-                  <Note>{formShare(counts.enrolled)}</Note>
-                </Figure>
+                {admission && (
+                  <Figure label="Enrolled" value={counts.enrolled} testId="kpi-enrolled">
+                    <Note>{formShare(counts.enrolled)}</Note>
+                  </Figure>
+                )}
               </Figures>
             </Section>
           )}
           {/* what waits for this person comes before any chart (the owner, 13 Dec 2026) */}
-          {canReview && (
+          {admission && (
             <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-3">
               <div className="min-w-0 lg:col-span-2" data-testid="awaiting">
                 <Section title="Awaiting approval">
@@ -327,7 +337,6 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
             </Section>
           )}
           <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2" data-testid="charts">
-            {!canReview && intake}
             {fees && (
               <ChartCard title="Money received by month" note={`${fees.span}, net of refunds`} testId="chart-months">
                 <ChartColumns
@@ -367,7 +376,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                 />
               </ChartCard>
             )}
-            {showAdmissions && (
+            {academics && (
               <ChartCard title="Students by grade" note="Enrolled this year" testId="chart-grades">
                 <ChartColumns
                   label="Students by grade"
@@ -400,7 +409,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                 />
               </ChartCard>
             )}
-            {showAdmissions && (
+            {admission && (
               <ChartCard title="Admissions this year" note="Share of all forms submitted" testId="chart-admissions">
                 <ChartBar
                   label="Admissions this year"

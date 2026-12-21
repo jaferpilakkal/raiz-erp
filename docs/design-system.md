@@ -146,7 +146,7 @@ same left edge: a narrower page is left-aligned in the content column, never cen
 | **Record** | header (breadcrumb, name, key facts, status, actions), tabs, a main column and a 320 px summary column | 1200 px | `/applications/[id]` and its Fees, Letter and Activity tabs; `/students?open=...` (the opened student); `/fee-collection/[enrolmentId]` and `/statement`; `/divisions` and `/divisions/[id]/cards` |
 | **Form** | header, one form column of 480 to 560 px, a summary that stays in view, Save and Cancel together, always visible | 960 px | `/fee-collection/[enrolmentId]/collect`, `/submissions/new`; the same rules inside a dialog (refund, cancel receipt) and inside a settings section (Invite staff) |
 | **Settings** | header, sub-navigation (tabs), full-width sections, label left and value right | 1200 px, the records' width | `/masters` and its five other tabs, `/masters/fees` |
-| **Dashboard** | header, the scope bar, the figures, the list that waits for this person, then the charts; each part shown by the user's role | 1200 px | `/dashboard` |
+| **Dashboard** | header (the portal as its breadcrumb, the day and the institution under the title), the scope bar, the figures, the list that waits for this person, then the charts; each portal's dashboard holds what that portal is about | 1200 px | `/dashboard/admission`, `/dashboard/academics`, `/dashboard/fees`, `/accounts`, `/hr` |
 
 Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the parent pages (`/apply`, `/apply/done`)
 and the print pages. A document preview (letter, cards, statement) is a Record tab with a sheet.
@@ -168,9 +168,14 @@ reader gets the same facts and nothing rests on colour. The arithmetic (percents
 **Colour** (`chart-tone`): meaning uses the status dots (Collected is success, Pending warning, Not yet due neutral,
 Rejected danger), an institution uses its own colour (Raiz Global green, Raiz Learning Centre purple) and says so in a
 legend; a single series is purple. A bar that leads somewhere (Pending by grade, to the call list for that grade) is a
-link in its label. **Order on the dashboard** (the owner, 13 Dec 2026): the figures, then what waits for this person, then
-fees, then the charts, two to a row from 1024 px and one per row below. The dark "Pending now" tile comes first among the
-fee figures.
+link in its label. **Order on a dashboard** (the owner, 13 Dec 2026): the figures, then what waits for this person, then
+the charts, two to a row from 1024 px and one per row below. The dark "Pending now" tile comes first among the fee
+figures. **Three dashboards since the portal menu** (ADR-052, N5; one component, `components/dashboard/Dashboard.tsx`):
+Admission's has the four figures of the year's forms, the list "Awaiting approval" with "This intake" beside it, and the
+chart "Admissions this year"; Academics' has the figure "Awaiting division" and the chart "Students by grade"; Fee
+collection's has the fee figures, "The year's fees", the charts "Money received by month", "Pending by grade" and "Payments
+by method", and "Students owing most". No figure or chart is on two of them but "Awaiting division", and none is counted in
+a new way.
 
 **The page header**, the same on every staff page (`PageHeader`, stage 4, used from stage 5):
 

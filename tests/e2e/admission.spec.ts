@@ -245,8 +245,9 @@ test("screen 2: a cut awaiting list says so, and its link keeps the chosen insti
     await page.goto("/dashboard/admission?institution=11111111-1111-4111-8111-111111111111");
     const waiting = Number(await page.locator("[data-value]").first().textContent());
     await expect(more).toHaveCount(waiting > 6 ? 1 : 0);
-    await page.goto(`/dashboard/admission?institution=${RLC}`);
-    // the fee cards' links keep the chosen institution: the payments log opens narrowed to it and says so
+    // the fee cards' links, on Fee collection's dashboard, keep the chosen institution: the payments log opens narrowed
+    // to it and says so
+    await page.goto(`/dashboard/fees?institution=${RLC}`);
     await page.getByRole("link", { name: "Today in the payments log" }).click();
     await expect(page).toHaveURL(
       (u) => u.pathname === "/fee-collection/payments" && u.search === `?institution=${RLC}`,

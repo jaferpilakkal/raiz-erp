@@ -118,6 +118,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
   without a division) and every form from the year the pages open on; its tabs count what they list. The dashboard, Students,
   Fee accounts, Divisions and To allocate show each institution's own current year; where the two differ, the year picker
   opens on "Current", and a picked year is each institution's year of that name.
+- Since the portal menu (ADR-052, 21 Dec 2026) screen 2 is Admission's dashboard: what follows is on it, the fee parts are
+  on Fee collection's dashboard, and Academics' has "Awaiting division" and the students by grade.
 - Dashboard counters: Submitted · awaiting approval (with oldest age), Needs info, Approved · awaiting division,
   Enrolled; "Awaiting approval, oldest first" list with flags (sibling to verify, Emirates ID expired, photo missing);
   "This intake" totals (new, re-registrations, sibling claims to verify, transport opted in); per-institution counts.

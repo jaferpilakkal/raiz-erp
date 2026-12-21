@@ -27,8 +27,8 @@ test("a coordinator adds a teacher the other institution employs, then takes the
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`; // HR's start is not part of this test
       const [{ id }] = await tx`insert into staff_member
-        (full_name, dob, gender, nationality, mobile, emergency_mobile, bank, iban)
-        values (${NAME}, '1996-06-09', 'male', 'Indian', '+971500000002', '+971500000003', 'Example Bank',
+        (full_name, email, dob, gender, nationality, mobile, emergency_mobile, bank, iban)
+        values (${NAME}, ${EMAIL}, '1996-06-09', 'male', 'Indian', '+971500000002', '+971500000003', 'Example Bank',
           'AE070331234567890123456') returning id`;
       await tx`insert into staff_employment (staff_id, institution_id, joined_on) values (${id}, ${RG}, '2025-01-15')`;
     });

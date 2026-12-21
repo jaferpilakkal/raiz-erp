@@ -15,13 +15,15 @@ import { staffFail, type StaffResult } from "@/lib/workflows/staff-rules";
 const NOT_THERE = staffFail("not_found", "This person is not available to you.");
 const LEFT = staffFail("left", "This person has left. HR makes them active again first.");
 
-/** The person's row, held for the save: HR's leaving takes it too, so the two queue. */
+/** The person's rows, held for the save: HR's leaving takes the first and Masters' role save the second. */
 async function lockPerson(tx: Tx, staffId: string) {
   const [m] = await tx
     .select({ userId: staffMember.userId })
     .from(staffMember)
     .where(eq(staffMember.id, staffId))
     .for("update");
+  if (m?.userId)
+    await tx.select({ id: userProfile.userId }).from(userProfile).where(eq(userProfile.userId, m.userId)).for("update");
   return m;
 }
 

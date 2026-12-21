@@ -150,8 +150,9 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
     or the child's Conditions.
 14. **The email on Add teacher** (T2) is asked only for a person without a login, and is typed: nothing of the staff
     record is shown, least of all the other institution's. Where the record has an email, the typed one must be the same,
-    or Raiz says to ask HR. Where it has none, the typed one is saved on the person's record through HR's own function,
-    with who did it in the change log: it is the address the person will sign in with.
+    or Raiz says to ask HR. Where it has none, Raiz says to ask HR to add it first: the email is the address the person
+    signs in with, so only HR sets it (changed in the build, 22 Dec 2026: a typed address would have let anyone on the
+    list sign in as that person).
 15. **T9 lists today's absences.** Earlier days are on each student's page (T7), where the switch removes a wrong one. On
     a day the coordinator has a class (gap 5 or 6) they open its T6, T7, T8 and T9 as its teacher would, for absences and
     requests only: remarks, report cards and the timetable stay the class teacher's.

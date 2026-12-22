@@ -1486,8 +1486,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-**Q39: open** (22 Dec 2026, 18:25 UAE, WhatsApp): PR 4 of stage 3 (#342, transport changes that move the fees) has had the three review rounds the rules allow; every finding is fixed. A) up to two more rounds, merged when the review is clean (recommended);
-B) wait, the owner looks first.
+**Q39: answered A** (the owner, 22 Dec 2026 18:27 UAE, WhatsApp, word for word: "Q39 A"): stage 3's PR 4 (#342) may have up to two review rounds beyond the three the rules allow, and is merged when a review finds nothing. The other option was to wait until the
+owner has looked.
 
 **Q37: answered A** (the owner, 22 Dec 2026 15:55 UAE, in the Claude session of the cloud run, word for word: "Record q37 answer as A"): the test data may be
 rewritten once by `s3_area`. The question was (22 Dec 2026, 14:41 UAE, cloud run `cloud-20261222T1035Z`): may the made-up data on the live site be rewritten once for stage 3's PR 2? A

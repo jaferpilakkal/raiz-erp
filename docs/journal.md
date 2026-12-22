@@ -27,6 +27,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Seen, not changed**: the printed class list (`app/print/divisions`) writes no line in `export_log`, though it prints parents' mobiles (standards §1.6).
 - **Review** (`superpowers:code-reviewer`), two faults, both reproduced by it and fixed with their tests: (1) with two children given new numbers in one save, one could land a place away from the number typed; whoever's number is changed
   now takes it, and the others fill what is left in the order they had; (2) several saves on one bus at the same moment waited on each other for a second database connection (the same fault as in PR 4's entry).
+- **Checks** (cloud), on PR 4's last commit: types, lint, build; unit tests 1,547; the transport integration tests 155 of 155; in the browser `transport`, 4 of 4. The bus page's lists and the printed list were looked at beside the drawing.
 
 ### Stage 3, PR 4: changes that move the fees, branch `claude/s3-fees` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 4, tasks 4.1 to 4.9 (C1; DR-07, DR-18, DR-68; R0, R3, R4, R11, T12; gaps 1 to 3, 5 to 7, 9, 10, 14, 15, 17, 19). Migration `s3_fees`: columns only, no row changed.
@@ -47,7 +48,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   carries a stamp of what its form was opened with (the plan's version and the year's facts), checked under the lock. **Round 2** (18:05 UAE), one P2, fair: for a child without a place, a month skipped after a coming area change
   went back to the old area's price. Guessing the area from the places and the months around it was the fault; each area's line now remembers the months skipped from it (`skipped_mask`), also through a new area and a correction. **Found by PR 5's review and fixed here, since PR 3 brought it to production**: a save that renumbers asked the pool for a
   second connection while it held the bus, so three saves on one bus at once waited 20 seconds and failed; it now reads on its own connection, with a test of five at once. The whole integration suite after all of it: 1,246 of 1,246. **Round 3** (18:17 UAE), one P2, fair: before the first billed month every month could be
-  skipped, and then none could be put back. The window now leaves at least one month on (for none, there is Stop transport), with its test. Three rounds are the limit (workflow §10), so the PR waits for the owner's yes to a fourth, Q39.
+  skipped, and then none could be put back. The window now leaves at least one month on (for none, there is Stop transport), with its test. Three rounds are the limit (workflow §10), so the owner was asked (Q39) and allowed up to two more (18:27 UAE).
 
 ### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new

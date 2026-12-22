@@ -18,6 +18,7 @@ import {
   feePlanLine,
   guardian,
   institution,
+  leaveRequest,
   payment,
   refundRequest,
   staffEmployment,
@@ -184,6 +185,7 @@ afterAll(async () => {
     if (!all.length) return;
     await tx.delete(emailSend).where(inArray(emailSend.enrolmentId, all));
     await tx.delete(refundRequest).where(inArray(refundRequest.enrolmentId, all));
+    await tx.delete(leaveRequest).where(inArray(leaveRequest.enrolmentId, all));
     if (!made.length) return;
     const ids = sql.join(
       made.map((m) => sql`${m}::uuid`),
@@ -327,6 +329,50 @@ describe("after approval: the student's Email ID and the mother's on file (Q33)"
       applicationId: null,
       documentId: null,
     });
+  });
+
+  it("an answered leave request: the parents are told, with the reason; a closed or taken-back one is not", async () => {
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, enrolmentId));
+    const request = async (outcome: "approved" | "rejected" | "closed" | "taken_back", answerReason?: string) => {
+      const [r] = await withActor(OFFICER, "test", (tx) =>
+        tx
+          .insert(leaveRequest)
+          .values({
+            enrolmentId,
+            institutionId: RLC,
+            academicYearId: e!.academicYearId,
+            fromDate: "2027-10-28",
+            toDate: "2027-10-29",
+            reason: "Family travel",
+            askedBy: OFFICER,
+            outcome,
+            answerReason,
+            answeredBy: OFFICER,
+            answeredAt: new Date(),
+          })
+          .returning({ id: leaveRequest.id }),
+      );
+      return { kind: "leave_answered" as const, requestId: r!.id };
+    };
+
+    expect(await sendEmail(await request("approved"), { id: OFFICER })).toMatchObject({ sent: [PARENT, MOTHER] });
+    expect(taken[0]!.subject).toContain("Leave request approved");
+    expect(taken[0]!.text).toContain("28 Oct 2027 to 29 Oct 2027, was approved.");
+    await sendEmail(await request("rejected", "The science test is that day."), { id: OFFICER });
+    expect(taken[2]!.subject).toContain("Leave request rejected");
+    expect(taken[2]!.text).toContain("Reason: The science test is that day.");
+    for (const outcome of ["closed", "taken_back"] as const)
+      expect(await sendEmail(await request(outcome), { id: OFFICER })).toEqual({ state: "gone" });
+    expect(taken).toHaveLength(4);
+  });
+
+  it("an absence: to the addresses on file, and each attempt is a row", async () => {
+    const job = { kind: "absence" as const, enrolmentId, day: "2027-10-25", half: false };
+    expect(await sendEmail(job, { id: OFFICER })).toMatchObject({ state: "sent", sent: [PARENT, MOTHER] });
+    expect(taken[0]!.subject).toContain("Absent today");
+    expect(taken[0]!.text).toContain("25 Oct 2027");
+    const rows = (await rowsOf("enrolmentId", enrolmentId)).filter((r) => r.kind === "absence");
+    expect(rows.map((r) => r.toAddress)).toEqual([PARENT, MOTHER]);
   });
 
   it("a refund request goes to the staff who may refund at that institution, never to the parents", async () => {

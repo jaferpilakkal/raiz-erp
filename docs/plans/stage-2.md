@@ -34,7 +34,7 @@ and never counts a weekend or a holiday.
    coordinator's. HR's drawing holds, as it is built today. T0's row is read with that one exception; the drawing itself is
    corrected the next time the owner approves a change to it, not in this stage.
 
-Everything else is settled by the drawing, the list and the owner's answers Q1 to Q22. Nineteen
+Everything else is settled by the drawing, the list and the owner's answers Q1 to Q22. Twenty
 small gaps, where the drawing shows a thing but not how it behaves, are decided under "Small gaps in the drawing" below;
 the owner may overrule any of them. The five most worth a look: gaps 1, 2, 5, 7 and 14.
 
@@ -164,6 +164,9 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
 18. **An absence cannot be recorded for a day to come.** T9 says today and the days before. A day ahead is a leave request.
 19. **Report cards open on the last term that has ended** (Term 1 before any has), on T10 and in T6's figure: the drawing's
     page of 25 October, in Term 2, shows Term 1.
+20. **Leave for half a day does not cover a whole day away** (found in the build, 22 Dec 2026). A child with approved leave
+    for half the day who is away all day counts as one day without leave, and the parent is emailed; leave for the
+    whole day covers a half day away.
 
 ## Decided here (technical, recorded)
 1. **The portal's own tables** are in `lib/db/schema/teachers.ts`, read through `lib/db/teachers/`, and written only by
@@ -394,31 +397,31 @@ Migration `s2_class` (Health's columns, `student_remark`). **Test data:** the ne
 Migration `s2_absences` (`student_absence`, `leave_request`, the two kinds of email). **Test data:** none. **Existing
 screens:** none.
 
-- [ ] **6.1 The two tables** (A10; DR-44). Decisions 6 and 7: each tied to its enrolment's institution, one live absence per
+- [x] **6.1 The two tables** (A10; DR-44). Decisions 6 and 7: each tied to its enrolment's institution, one live absence per
   child and day, a request answered once, neither ever deleted. Files: `lib/db/schema/teachers.ts`,
   `lib/db/schema/email.ts`. Test: `tests/int/teachers-absences.test.ts` (new): a second row for the day, the other
   institution's enrolment, a second answer and a DELETE are each refused.
-- [ ] **6.2 School days, counted when read** (A10; DR-44). Pure: Days away, With approved leave, Without, with a half day as
+- [x] **6.2 School days, counted when read** (A10; DR-44). Pure: Days away, With approved leave, Without, with a half day as
   half; a weekend or a holiday is never counted, whenever the holiday was added (ADR-055). Files:
   `lib/teachers/absences.ts` (new), `lib/db/teachers/absences.ts` (new). Test: `lib/teachers/__tests__/absences.test.ts`
   (new): a holiday added after an approved leave takes its day out, and taken off the list brings it back; a holiday that
   stood inside a leave when it was approved counts once it is taken off the list; the other
   institution's holiday changes nothing; a day that has not come is not counted (gap 7).
-- [ ] **6.3 Record absence** (A10; T9). The date (never a weekend, a holiday or a day to come; earlier days allowed), one or
+- [x] **6.3 Record absence** (A10; T9). The date (never a weekend, a holiday or a day to come; earlier days allowed), one or
   more students of the class, Full day or Half day, Reason (gap 18). Removing a wrong one behind the switch, with who did it. Files:
   `lib/workflows/teachers/absences.ts` (new), `lib/actions/teachers.ts`, `lib/validators/teachers.ts`. Test:
   `tests/int/teachers-absences.test.ts`: each refused date; the coordinator on a day the teacher is away, and refused on
   another day; a removed absence leaves the figures.
-- [ ] **6.4 Absences on the screens** (T9, T7). T9: today's absences with Student, Day, Reason, Leave and Parent; the Record
+- [x] **6.4 Absences on the screens** (T9, T7). T9: today's absences with Student, Day, Reason, Leave and Parent; the Record
   absence window with its notice. T6: the Record absence button, the figure Away today, the column Days away and "Away today" under Note. T7: the year's three figures and Date, Day, Reason, Leave, behind the switch (gap 15).
   Files: `app/(staff)/class/[divisionId]/absences/page.tsx` (new),
   `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx`, `app/(staff)/class/[divisionId]/page.tsx`,
   `lib/db/teachers/absences.ts`. Test: `tests/e2e/class-teacher.spec.ts`.
-- [ ] **6.5 The absence email** (A10; T9). Decision 12. Only for an absence of today with no approved leave, and not while a
+- [x] **6.5 The absence email** (A10; T9). Decision 12. Only for an absence of today with no approved leave, and not while a
   request for that day waits; sent once the save has answered, and what became of it shown under Parent. Files:
   `lib/email/messages.ts`, `lib/workflows/email.ts`, `lib/db/email.ts`, `lib/workflows/teachers/absences.ts`. Test:
   `tests/int/email.test.ts`: today, yesterday, with a waiting request, with an approved one.
-- [ ] **6.6 Asking and answering leave** (DR-44; T8). `askLeave` and `takeBackRequest` (decision 14) and `answerRequest`: Approve records
+- [x] **6.6 Asking and answering leave** (DR-44; T8). `askLeave` and `takeBackRequest` (decision 14) and `answerRequest`: Approve records
   its days (decision 6) and turns an absence already recorded into an approved one; Reject asks a reason and records nothing; the
   parent is emailed either way. `closeRequestsOf`, called by the save that takes a child out of Enrolled (gap 17). Files:
   `lib/workflows/teachers/requests.ts` (new), `lib/db/teachers/requests.ts` (new), `lib/email/messages.ts`,
@@ -428,7 +431,7 @@ screens:** none.
   request taken back cannot be answered, an answered one cannot be taken back; Reject without a reason is refused and
   with one records no absence. `tests/int/email.test.ts`: the parent is mailed on Approve and on Reject, with the reason,
   and not when a request is closed or taken back.
-- [ ] **6.7 Leave requests** (T8). To answer and Answered; Student, Dates, School days, Reason with its file, Approve and
+- [x] **6.7 Leave requests** (T8). To answer and Answered; Student, Dates, School days, Reason with its file, Approve and
   Reject with "Reason for the parent". One page for the class teacher and, on their days, the coordinator; the menu's count,
   which the portal's tile then shows too, and T6's figure Leave requests. Files: `app/(staff)/leave-requests/page.tsx` (new), `lib/actions/teachers.ts`,
   `lib/validators/teachers.ts`, `lib/portals/index.ts`, `lib/db/menu.ts`, `app/api/teacher-files/[kind]/[id]/route.ts`. Test: `tests/e2e/class-teacher.spec.ts`.

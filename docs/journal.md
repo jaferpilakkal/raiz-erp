@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 6: absences and leave requests, branch `claude/s2-absences` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 6, tasks 6.1 to 6.7 (A10; DR-44; T6 to T9; gaps 5 to 7, 15, 17, 18; decisions 6, 7,
+  12, 14). Migration `s2_absences` (`leave_request`, `student_absence`, the mails `absence` and `leave_answered`).
+- **Branch**: from `main` at `97d62a0` (PR 5 merged, in production and checked live), by cloud run `cloud-20261222T0635Z`
+  (22 Dec 10:35 UAE). The architect wrote the schema, the counting rule, the reads and the mails; two workers (Sonnet)
+  built absences (6.3 to 6.5) and leave requests (6.6, 6.7) side by side, each on its own files.
+- **Review** (`superpowers:code-reviewer` on the whole change): no way found to read or write another class's, child's or
+  institution's absence, request or file, and no deadlock. Fixed: (1) the absence mail said "No leave was asked for" also
+  after a rejected request; it says "No approved leave covers this absence" (the drawing's words were for the one case it
+  shows); (2) T9 hid a mail already sent once the parent asked afterwards; (3) approved leave for half a day turned a
+  whole day away into an approved day: it does not cover it now (gap 20); (4) tests for T9's list, for the two actions'
+  mails and for a request of another institution; (5) the menu's count reads the institutions side by side.
+  Left: T8 reads the answered requests on both tabs (one class's year at most); approved days after the day a child is
+  withdrawn stay on the record, and count if that child comes back into the same year (removing them would lose them when
+  a withdrawal was a mistake).
+- **Decided in the build**: on a phone Approve and Reject stand under their request, since the last column is out of
+  sight; T8 has a Class column only for a login with several classes, and T9 one menu link per class then; a grade
+  correction leaves a request waiting for the child's new class; removing an absence of an approved leave and recording
+  that day again ties it to the same leave; T7 lists the newest day first; T6's Report cards and Timetable come with PR 7.
+- **Checks** (cloud): types, lint, 1,450 unit tests, build; the integration files the change touches; in the browser
+  `class-teacher`, `class-student`, `leave-requests`, `teachers`, `students` and `login` (20 tests). The pictures of T6 to
+  T9 with their windows were looked at beside the drawing, at 1440 and 375 px.
+- **Between the merge and `db-push`** the menu asks for a table the database does not have yet, so every page of a
+  coordinator, a teacher or an admin fails for those minutes (test data only): `db-push` follows the merge at once.
+
 ### Stage 2, PR 5: My class and a student, branch `claude/s2-my-class` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 5, tasks 5.1 to 5.5 (T6, T7, T12; B9; gaps 1, 2, 10, 13; decisions 2 and 10).
   Migration `s2_class` (Health's four columns on `student`, `student_remark`).

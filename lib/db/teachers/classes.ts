@@ -1,7 +1,7 @@
 // Who has a class on a day (stage 2, decision 2): the rows lib/teachers/classes.ts asks for, in two queries.
 import { and, asc, eq, exists, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
-import { authorize, type AuthUser } from "@/lib/authz";
+import { authorize, institutionsFor, type AuthUser } from "@/lib/authz";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { itsPerson, notLeft, teachesAt } from "@/lib/db/hr/staff";
 import {
@@ -174,4 +174,44 @@ export const myClasses = cache(async (user: AuthUser, day: string): Promise<MyCl
     .filter((d) => on.get(d.id)?.teacher === me.id)
     .sort((x, y) => Number(y.own) - Number(x.own))
     .map((d) => ({ id: d.id, label: formatClass(d.grade, d.name) }));
+});
+
+export type HeldClass = MyClass & { institutionId: string };
+
+/**
+ * Every class the login has on a day, as its teacher or as whoever covers it (`classAccess`, for all of them at once):
+ * whose leave requests they answer.
+ */
+export const heldClasses = cache(async (user: AuthUser, day: string): Promise<HeldClass[]> => {
+  if (!user.isActive) return [];
+  const mine = new Set((await myClasses(user, day)).map((c) => c.id));
+  const covers = institutionsFor(user, "class.cover"); // null: every institution
+  if (!mine.size && covers?.length === 0) return [];
+  const rows = await db()
+    .select({ id: division.id, institutionId: division.institutionId, grade: grade.name, name: division.name })
+    .from(division)
+    .innerJoin(grade, eq(grade.id, division.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, division.academicYearId))
+    .where(
+      and(
+        isNull(division.removedAt),
+        lte(academicYear.startDate, day),
+        gte(academicYear.endDate, day),
+        covers ? or(inArray(division.institutionId, [...covers]), inArray(division.id, [...mine])) : undefined,
+      ),
+    )
+    .orderBy(asc(grade.sequence), asc(division.name));
+  const at = [...new Set(rows.map((r) => r.institutionId))];
+  const covered = new Map(
+    (
+      await Promise.all(
+        at
+          .filter((institutionId) => authorize(user, "class.cover", { institutionId }).ok)
+          .map((institutionId) => classesOn(institutionId, day)),
+      )
+    ).flatMap((m) => [...m]),
+  );
+  return rows
+    .filter((r) => mine.has(r.id) || covered.get(r.id)?.coordinator)
+    .map((r) => ({ id: r.id, institutionId: r.institutionId, label: formatClass(r.grade, r.name) }));
 });

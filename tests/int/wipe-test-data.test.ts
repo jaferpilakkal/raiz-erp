@@ -12,6 +12,7 @@ import {
   changeLog,
   division,
   institution,
+  leaveRequest,
   refund,
   refundRequest,
   staffEmployment,
@@ -19,6 +20,7 @@ import {
   staffMember,
   staffWarning,
   enrolment,
+  studentAbsence,
   studentRemark,
   teacherRemark,
   vatSettledMonth,
@@ -247,6 +249,21 @@ beforeAll(async () => {
       text: "WIPE",
       addedBy: OFFICER,
     });
+    const day = { enrolmentId, institutionId: child!.institutionId, academicYearId: child!.academicYearId };
+    const [asked] = await tx
+      .insert(leaveRequest)
+      .values({
+        ...day,
+        fromDate: "2027-05-03",
+        toDate: "2027-05-03",
+        reason: "WIPE",
+        askedBy: OFFICER,
+        outcome: "approved",
+        answeredBy: OFFICER,
+        answeredAt: new Date(),
+      }) // prettier-ignore
+      .returning({ id: leaveRequest.id });
+    await tx.insert(studentAbsence).values({ ...day, day: "2027-05-03", requestId: asked.id, recordedBy: OFFICER });
   });
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
@@ -274,6 +291,8 @@ afterAll(async () => {
     );
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from student_remark where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from student_absence where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from leave_request where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from refund_request where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from refund where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from fee_change_note where enrolment_id = ${enrolmentId}`);
@@ -365,6 +384,8 @@ describe("wiping the test data before go-live", () => {
           "staff_warning",
           "teacher_remark",
           "student_remark",
+          "student_absence",
+          "leave_request",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
@@ -390,9 +411,10 @@ describe("wiping the test data before go-live", () => {
           sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
             'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard',
             'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
-            'acting_class_teacher_no_delete', 'teacher_remark_no_delete', 'student_remark_no_delete')`,
+            'acting_class_teacher_no_delete', 'teacher_remark_no_delete', 'student_remark_no_delete',
+            'student_absence_no_delete', 'leave_request_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(19).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(21).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

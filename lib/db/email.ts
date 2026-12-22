@@ -16,6 +16,7 @@ import {
   grade,
   guardian,
   institution,
+  leaveRequest,
   refundRequest,
   salaryLine,
   salaryPaid,
@@ -139,6 +140,28 @@ export async function requestMail(requestId: string) {
     .where(eq(refundRequest.id, requestId));
   if (!r) return null;
   return { ...r, to: await staffWho("fee.refund", r.institutionId) };
+}
+
+/** An answered leave request, to the parents: null while it waits, and for one that was closed or taken back. */
+export async function answerMail(requestId: string) {
+  const [r] = await db().select().from(leaveRequest).where(eq(leaveRequest.id, requestId));
+  if (r?.outcome !== "approved" && r?.outcome !== "rejected") return null;
+  const e = await enrolmentMail({ enrolmentId: r.enrolmentId });
+  if (!e) return null;
+  return {
+    to: e.to,
+    enrolmentId: e.enrolmentId,
+    facts: {
+      student: e.student,
+      institution: e.institution,
+      phone: e.phone,
+      from: r.fromDate,
+      until: r.toDate,
+      half: r.halfDay,
+      approved: r.outcome === "approved",
+      note: r.answerReason ?? undefined,
+    },
+  };
 }
 
 /** An institution and its HR, for the daily mail about staff documents. */

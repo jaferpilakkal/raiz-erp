@@ -44,7 +44,8 @@ const ACCOUNTS = [
 ];
 const HR = ["Dashboard", "Staff", "Leave", "Salaries", "Advances", "Appraisals", "Warnings", "HR setup"];
 const CLASSES = ["Dashboard", "Classes: Allocation", "Classes: Divisions", "Classes: Students"];
-const ACADEMICS = [...CLASSES, "Teachers: Teachers", "Teachers: Teachers' leave"]; // stage 2 (T1, the menu's N4)
+// stage 2 (T1, the menu's N4)
+const ACADEMICS = [...CLASSES, "Teachers: Teachers", "Teachers: Teachers' leave", "Teachers: Leave requests"];
 
 describe("the tiles of each login, and where it lands (N0, N2)", () => {
   const cases: [string, Login, string[], string][] = [
@@ -147,6 +148,7 @@ describe("nothing is lost and nothing is added", () => {
     // added since: the Teachers portal (stage 2)
     ["/teachers", (has) => has("teachers.manage")],
     ["/teachers/leave", (has) => has("teachers.manage")],
+    ["/leave-requests", (has) => has("class.cover")],
     ["/fee-collection", (has) => has("fee.read")],
     ["/fee-collection/payments", (has) => has("payment.log")],
     ["/fee-collection/refund-requests", (has) => has("fee.refund")],
@@ -216,6 +218,16 @@ describe("the numbers (N1): a tile shows the sum of its links' numbers", () => {
     expect(fees.links.filter((l) => l.count !== undefined)).toHaveLength(1);
   });
 
+  it("waiting leave requests show on Academics for whoever covers, and on My class for its teacher", () => {
+    const counts = { leaveRequests: 3 };
+    const coordinator = portalsOf(login([at("academic_coordinator")]), counts).find((p) => p.key === "academics")!;
+    expect(coordinator.count).toBe(3);
+    expect(coordinator.links.find((l) => l.label === "Leave requests")?.count).toBe(3);
+    const teacher = portalsOf(login([at("teacher")]), counts, [{ id: "c1", label: "Grade 2 A" }])[0]!;
+    expect(teacher).toMatchObject({ key: "class", count: 3 });
+    expect(teacher.links.find((l) => l.label === "Leave requests")?.count).toBe(3);
+  });
+
   it("nothing else is counted: every other tile is 0, and the officer's Fee collection too", () => {
     const all = portalsOf(superAdmin(), { refunds: 3 });
     expect(all.filter((p) => p.count > 0).map((p) => p.name)).toEqual(["Fee collection"]);
@@ -229,16 +241,25 @@ describe("My class (N4, N8): its links are the login's own classes", () => {
   const one = [{ id: "c1", label: "Grade 2 A" }];
   const two = [...one, { id: "c2", label: "Grade 5 A" }];
   const names = (portals: Portal[]) => portals.map((p) => p.name);
+  const menu1 = (portals: Portal[]) => portals[0]!.links.map((l) => [l.label, l.href]);
 
   it("a teacher with one class lands on it; with two the first", () => {
     const portals = portalsOf(teacher, {}, one);
     expect(names(portals)).toEqual(["My class", "My page"]);
     expect(portals[0]).toMatchObject({ key: "class", line: "Your class and its students", href: "/class/c1" });
     expect(landing(portals)).toBe("/class/c1");
+    expect(menu1(portals)).toEqual([
+      ["Grade 2 A", "/class/c1"],
+      ["Leave requests", "/leave-requests"],
+      ["Absences", "/class/c1/absences"],
+    ]);
     const both = portalsOf(teacher, {}, two);
-    expect(both[0]!.links.map((l) => [l.label, l.href])).toEqual([
+    expect(menu1(both)).toEqual([
       ["Grade 2 A", "/class/c1"],
       ["Grade 5 A", "/class/c2"],
+      ["Leave requests", "/leave-requests"],
+      ["Absences, Grade 2 A", "/class/c1/absences"],
+      ["Absences, Grade 5 A", "/class/c2/absences"],
     ]);
     expect(landing(both)).toBe("/class/c1");
   });
@@ -259,6 +280,25 @@ describe("My class (N4, N8): its links are the login's own classes", () => {
     expect(landing(portals)).toBe(MENU_PAGE);
     expect(portalOf("/class/c1/students/e1", portals, "academics")?.key).toBe("class");
     expect(currentLink("/class/c1/students/e1", portals[1]!.links)).toBe("/class/c1");
+  });
+
+  it("absences and leave requests are placed in the portal that lists them", () => {
+    const teacher = portalsOf(login([at("teacher")]), {}, two);
+    expect(portalOf("/class/c2/absences", teacher)?.key).toBe("class");
+    expect(currentLink("/class/c2/absences", teacher[0]!.links)).toBe("/class/c2/absences");
+    expect(portalOf("/leave-requests", teacher)?.key).toBe("class");
+
+    const coordinator = portalsOf(login([at("academic_coordinator")]));
+    expect(portalOf("/class/c9/absences", coordinator)?.key).toBe("academics");
+    expect(currentLink("/class/c9/absences", coordinator[0]!.links)).toBe("/divisions");
+    expect(currentLink("/leave-requests", coordinator[0]!.links)).toBe("/leave-requests");
+
+    const both = portalsOf(login([at("teacher"), at("academic_coordinator")]), {}, one);
+    expect(portalOf("/leave-requests", both, "class")?.key).toBe("class");
+    expect(portalOf("/leave-requests", both, "academics")?.key).toBe("academics");
+    expect(portalOf("/leave-requests", both)?.key).toBe("academics");
+    expect(portalOf("/class/c1/absences", both, "academics")?.key).toBe("class");
+    expect(portalOf("/class/c9/absences", both, "class")?.key).toBe("academics");
   });
 
   it("a class the coordinator covers is shown in Academics, under Divisions", () => {

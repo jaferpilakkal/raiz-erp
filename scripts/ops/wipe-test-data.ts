@@ -33,6 +33,7 @@ import {
   guardian,
   hrStart,
   issuedNumber,
+  leaveRequest,
   monthClose,
   numberCounter,
   payment,
@@ -54,6 +55,7 @@ import {
   staffSalary,
   staffWarning,
   student,
+  studentAbsence,
   studentRemark,
   teacherRemark,
   termEntry,
@@ -168,6 +170,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["acting_class_teacher", "acting_class_teacher_no_delete"],
     ["teacher_remark", "teacher_remark_no_delete"],
     ["student_remark", "student_remark_no_delete"],
+    ["student_absence", "student_absence_no_delete"],
+    ["leave_request", "leave_request_no_delete"],
     ["staff_leave", "staff_leave_no_delete"],
     ["staff_warning", "staff_warning_no_delete"],
     ["book_party", "book_party_guard"],
@@ -190,6 +194,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     actingClassTeacher, // names its leave and its person
     teacherRemark, // names its person
     studentRemark, // names its enrolment, deleted below
+    studentAbsence, // names its enrolment and its request
+    leaveRequest,
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,
     receiptFlag,

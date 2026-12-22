@@ -118,6 +118,21 @@ change_log  ← trigger on every audited table
   `<institution_id>/<uuid>.<pdf|jpg>`), `added_by`, `added_at`, `removed_at`, `removed_by` (both or neither).
   Removed, never deleted (triggers `student_remark_no_delete`, `_no_truncate`); audited, RLS.
 
+- **leave_request** (stage 2, `s2_absences`; `lib/db/schema/teachers.ts`, written only by
+  `lib/workflows/teachers/requests.ts`): a parent's request for leave. `id`, `enrolment_id`, `institution_id`,
+  `academic_year_id` (FK the three → enrolment), `from_date`, `to_date`, `half_day` (one day only), `reason`, `path` and
+  `file_name` (both or neither, as a remark's), `asked_by`, `asked_at`, `outcome` enum `leave_request_outcome` (`approved`,
+  `rejected`, `closed` when the child left, `taken_back`; null while it waits), `answer_reason` (a rejection's, and only
+  its), `answered_by`, `answered_at` (with `outcome`: all or none). It ends once (trigger `leave_request_answered_once`),
+  never deleted (`leave_request_no_delete`, `_no_truncate`). Who may answer it is worked out from the child's class today.
+- **student_absence** (stage 2, `s2_absences`; `lib/db/schema/teachers.ts`, written only by
+  `lib/workflows/teachers/absences.ts` and `requests.ts`): one child away on one day. `id`, `enrolment_id`,
+  `institution_id`, `academic_year_id` (FK the three → enrolment), `day` (never a Saturday or Sunday), `half_day`, `reason`
+  (null: "Not told"), `request_id` (FK (request_id, enrolment_id) → leave_request; null: without leave), `recorded_by`,
+  `recorded_at`, `removed_at`, `removed_by` (both or neither). Partial UNIQUE INDEX `student_absence_live` (enrolment_id,
+  day) over the rows not removed. Removed, never deleted (`student_absence_no_delete`, `_no_truncate`). Whether a row
+  counts is decided when it is read (ADR-055). Both tables: audited, RLS.
+
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
 "Lab fee" stays). Tables without an `id` (`fee_type_amount`, `hr_setting`) are audited with
@@ -692,7 +707,8 @@ Three additive changes, each with a default that leaves every existing row's fig
   checks are `refund_request_term`, `_amount`, `_reason`, `_decision`, the index `refund_request_one_pending`.
 - **email_send** (PR 5, replaces M15's design of §10): `id`, `kind` enum `email_kind` (`form_received`,
   `needs_info`, `rejected`, `approved`, `allocated`, `receipt`, `refund`, `cancelled`, `fee_reminder`,
-  `refund_requested`), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
+  `refund_requested`; since M18 `salary_slip`, `staff_expiry`; since `s2_absences` `absence` and `leave_answered`, both
+  about an enrolment), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
   each kind names, and nothing else, since `s1_guards`), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
   `sent_at`; insert-only trigger as the money rows; index on (`document_id`, `sent_at`) and (`enrolment_id`,
   `sent_at`).

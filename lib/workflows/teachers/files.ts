@@ -57,7 +57,7 @@ export async function storeAll(
 
 /** Runs the save; what was stored for it is removed again when the save does not happen. */
 export async function saving(
-  actor: AuthUser,
+  actor: Pick<AuthUser, "id">,
   stored: Stored[],
   fn: (tx: Tx) => Promise<BooksResult>,
 ): Promise<BooksResult> {

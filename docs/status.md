@@ -1,4 +1,11 @@
-_Last updated: 22 Dec 2026, 10:25 UAE (PC run `pc-20261222T0614Z`, records only): **stage 2, PR 5's live check passed at
+_Last updated: 22 Dec 2026, 10:57 UAE (cloud run `cloud-20261222T0635Z`, branch `claude/s2-absences`): **stage 2, PR 6 (absences and
+leave requests) is built: tasks 6.1 to 6.7 ticked**, reviewed and fixed (see the journal). Migration `s2_absences`: two
+new tables and two kinds of mail, no row changed. **Next:** its PR, CI and Codex, merge, `db-push` **at once after the
+merge** (until it has run, every page of a coordinator or an admin fails on the live site, since the menu counts the
+waiting requests), the live check on the PC; then PR 7, report cards and the timetable (`claude/s2-class-files`, tasks
+7.x, migration `s2_class_files`)._
+
+_Earlier: 22 Dec 2026, 10:25 UAE (PC run `pc-20261222T0614Z`, records only): **stage 2, PR 5's live check passed at
 10:18 UAE** (Zara Example Nair's student page with Health as a part of its own and no medical line under "Previous school and
 residence", at 1211 px and 375 px; her form's page keeps "Medical information"; her letter still v1; the short round with
 her fee page; no console error, nothing written; the journal has the steps). Seen, not from PR 5: at 1211 px a long email

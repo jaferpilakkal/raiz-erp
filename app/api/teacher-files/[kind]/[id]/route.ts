@@ -5,6 +5,7 @@ import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { remarkFile } from "@/lib/db/teachers/remarks";
+import { requestFile } from "@/lib/db/teachers/requests";
 import { presentClasses, studentRemarkFile } from "@/lib/db/teachers/student";
 import { signedUrl } from "@/lib/documents/read";
 
@@ -28,12 +29,19 @@ async function studentPath(user: SessionUser, id: string) {
   return null;
 }
 
+/** A leave request's file (T8): for whoever has the class the child is in now, today. */
+async function requestPath(user: SessionUser, id: string) {
+  const r = await requestFile(id);
+  return r?.divisionId && (await classAccess(user, r.divisionId, today())) ? r.path : null;
+}
+
 const KINDS = new Map([
   ["remark", teacherPath],
   ["student-remark", studentPath],
+  ["leave-request", requestPath],
 ]);
 
-/** GET a remark's file: checked as the page that links it. */
+/** GET a teacher's or a parent's file: checked as the page that links it. */
 export async function GET(_req: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
   const user = await getUser();
   if (!user) return new NextResponse(null, { status: 401 });

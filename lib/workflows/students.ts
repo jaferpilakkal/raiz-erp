@@ -20,6 +20,7 @@ import { HEALTH_LEFT, type ChangeStatusInput, type RecordSave, type RecordSectio
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
 import { pgError } from "./form";
+import { closeRequestsOf } from "./teachers/requests";
 import { ENROLMENT_MOVES, fromsOf, STUDENT_MOVES } from "./transitions";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
@@ -236,6 +237,7 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
           .set({ status: "withdrawn" })
           .where(and(eq(student.id, moved.studentId), eq(student.status, "active")));
       if (to === "withdrawn") await untickAfter(tx, actorId, { id, ...moved }, effectiveDate, reason);
+      if (!back) await closeRequestsOf(tx, actorId, id); // withdrawn or completed: the child has left
       if (back) {
         await tx
           .update(student)

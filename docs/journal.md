@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 7: the pick-up pin, branch `claude/s3-pin` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 7, tasks 7.1 and 7.2 (C5, Q15; DR-57; R3, R6, R9; decisions 3, 4, 12). Migration `s3_pin`: columns, checks and one trigger; no row changed. New dependency `leaflet` (ADR-057).
+- **Branch**: from PR 6's, by the same cloud run, `cloud-20261222T1235Z`; a worker (Sonnet) built it to the architect's design while PR 6 was in review.
+- **Decided in the build**: a trigger takes the verification off when the area or the pick-up point changes, so no writer can forget it; a place keeps a copy of the pin, so one left for a new point keeps the old pin to its last day; Verify is refused when the pin or the point changed after the window was opened;
+  a child without a pin has no mark on the bus's list, only "Not placed yet" on their own page.
+- **Seen, not changed**: while a new point waits for its first month, the old bus's list says "Pin not verified" beside the old point too. For stage 4: a parent who places a pin or sends a request needs a `user_profile` row, since `transport_note` names its writer.
+
 ### Stage 3, PR 6: parents' requests, branch `claude/s3-requests` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 6, tasks 6.1 to 6.3 (R8, R0; DR-41; gaps 14 to 16, 19, 20; decision 10). Migrations `s3_email_kind` and `s3_requests`: one kind of mail, one new table; no row changed.
 - **Branch**: from PR 5's, by the same cloud run, `cloud-20261222T1235Z`; a worker (Sonnet) built it to the architect's design while PR 5 was in review.
@@ -28,6 +35,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   window, now "None, never rode" only); a skip of every month was offered and then refused.
 - **Checks** (cloud): types, lint, build, unit tests; no drift between schema and migrations; the whole integration suite on a fresh database 1,272 of 1,272; in the browser `transport`, `login` and `leave-requests`, 17 of 17. The list and both windows were looked at beside the drawing at 1440 and 375 px.
 - **Seen, not changed**: Add student counts the seats from today and not from the first month ticked, so it may ask for a reason that is not needed; it never lets a full trip through.
+- **PR** [#344](https://github.com/jaferpilakkal/raiz-erp/pull/344), opened 19:12 UAE. **Codex round 1** (19:13 UAE): no finding. **Merged** 19:30 UAE as `fbe60675`, CI green; smoke test green (run `51097210088`). `db-push`: `51096478252` (dry run, exactly `20261222144325_s3_email_kind` and `20261222144339_s3_requests`), `51096683180` (applied), `51096845188` ("Remote database is up to date").
 
 ### Stage 3, PR 5: the bus's list, branch `claude/s3-list` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 5, tasks 5.1 and 5.2 (A13; DR-41; R6, R9; gaps 4, 11, 18). No migration.

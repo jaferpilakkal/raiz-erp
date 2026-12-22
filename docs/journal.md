@@ -34,6 +34,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks** (cloud): types, lint, unit tests, build; `teachers-files`, `teachers-class`, `teachers-remarks`; in the browser
   `class-teacher`, `class-student`, `leave-requests`, `teachers` and `login`. The pictures of T6, T7 and T10 with its window
   were looked at beside the drawing, T10 at 375 px too.
+- **PR** [#331](https://github.com/jaferpilakkal/raiz-erp/pull/331), opened 11:32 UAE: `check` and `e2e` green on `e8e0712`
+  at the first run; **Codex round 1**: no finding (11:34 UAE). The whole integration suite in the cloud: 1,055 of 1,055.
+- **Merged**: `approved` by the run; Auto-merge merged #331 as `96052cf` at 11:46 UAE. Smoke test green (run `51003872252`).
+- **Production**: `db-push` dry run `51003579970` (would push exactly `s2_class_files`), apply `51003975149`, dry run
+  `51004027844` ("Remote database is up to date"), 11:50 UAE.
+- **Live check**: pending with PR 6's, for a PC run (status says what it can show).
 
 ### Stage 2, PR 6: absences and leave requests, branch `claude/s2-absences` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 6, tasks 6.1 to 6.7 (A10; DR-44; T6 to T9; gaps 5 to 7, 15, 17, 18; decisions 6, 7,

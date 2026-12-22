@@ -108,7 +108,11 @@ export type TimetableInput = z.output<typeof timetableInput>;
 
 const circularFields = {
   title: z.string({ error: "Title is required" }).trim().min(1, "Title is required").max(150, "Keep the title under 150 characters"), // prettier-ignore
-  text: z.string({ error: "Text is required" }).trim().min(1, "Text is required").max(5000, "Keep the text under 5000 characters"), // prettier-ignore
+  // a form sends a new line as two characters, where its box counted one
+  text: z
+    .string({ error: "Text is required" })
+    .transform((t) => t.replaceAll("\r\n", "\n").trim())
+    .pipe(z.string().min(1, "Text is required").max(5000, "Keep the text under 5000 characters")),
   scope: z.enum(["all", "grades", "classes"], { error: "Choose who it is for" }).optional(),
   gradeIds: z.array(z.uuid()).max(100).default([]),
   divisionIds: z.array(z.uuid()).max(100).default([]),

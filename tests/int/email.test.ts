@@ -1,4 +1,5 @@
 import "./setup";
+import { readFileSync } from "node:fs";
 import { rolesFor } from "./users";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -669,6 +670,8 @@ describe("a circular (T5)", () => {
     expect(await postCircular(SUPER, { ...fields, readers: "parents", scope: "all" }, null)).toEqual({ ok: true });
     expect(await postCircular(SUPER, { ...fields, readers: "teachers" }, null)).toEqual({ ok: true });
     expect([taken.length, await sends()]).toEqual([0, before]);
+    // the mails of this app are sent from its actions, after the answer (lib/email/after.ts)
+    expect(readFileSync("lib/actions/circulars.ts", "utf8")).not.toMatch(/email/i);
   });
 });
 

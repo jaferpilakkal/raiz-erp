@@ -37,6 +37,8 @@ export function WithdrawCircular({ id, title }: { id: string; title: string }) {
             const r = await withdrawCircularAction(id);
             if (!r.ok) return setError(r.error.message);
             toast("Circular withdrawn.");
+          } catch {
+            setError("Not withdrawn. Try again; if this repeats, reload the page."); // readers still see it
           } finally {
             setPending(false);
           }

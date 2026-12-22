@@ -99,9 +99,19 @@ beforeAll(async () => {
 });
 // what a beforeAll that failed half way left is removed too
 afterAll(async () => {
-  const at = [a?.id, b?.id].filter((id) => id !== undefined);
+  await db()
+    .delete(staffAccess)
+    .where(
+      inArray(
+        staffAccess.institutionId,
+        [a?.id, b?.id].filter((id) => id !== undefined),
+      ),
+    );
+  await dropLogins(noor ? [noor.userId] : []);
+  await clean([a?.id, b?.id].filter((id) => id !== undefined));
+});
+async function clean(at: string[]) {
   if (!at.length) return;
-  await db().delete(staffAccess).where(inArray(staffAccess.institutionId, at));
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // a circular is never deleted
     const mine = tx.select({ id: circular.id }).from(circular).where(inArray(circular.institutionId, at));
@@ -109,10 +119,9 @@ afterAll(async () => {
     await tx.delete(circularAudience).where(inArray(circularAudience.institutionId, at));
     await tx.delete(circular).where(inArray(circular.institutionId, at));
   });
-  await dropLogins(noor ? [noor.userId] : []);
   await cleanStaff(at);
   await cleanBooks(at);
-});
+}
 
 const signIn = (id: string, role: Role, at = a.id) => {
   session.user = { id, ...rolesFor(role, [at]), isActive: true, institutionIds: [at], fullName: "Test", email: null, employmentId: null } satisfies SessionUser; // prettier-ignore
@@ -200,6 +209,29 @@ describe("posting", () => {
     const teachers = await posted({ readers: "teachers", scope: "grades", gradeIds: [g7] });
     expect(teachers.sender).toBe("management");
     expect(await rowsOf(teachers.id)).toEqual([]); // every teacher gets it
+  });
+
+  it("is in the next year while the day's year has no children in Raiz, so it reaches somebody", async () => {
+    const c = await testBooks("TCC", null);
+    try {
+      await yearAt(c.id, { label: "Now", startDate: day(-100), endDate: day(200) });
+      const following = await yearAt(c.id, { label: "Next", startDate: day(201), endDate: day(500) });
+      const child = await pupil(c.id, "Hana Example", following);
+      const klass = await division(c.id, "A", following);
+      await place(child, klass);
+      asCoordinator(c.id);
+      expect(await post({ scope: "classes", divisionIds: [klass] }, c.id)).toBe("ok");
+      const [row] = await circularList(c.id, "parents");
+      expect(row!.academicYearId).toBe(following);
+      expect(await given(child)).toEqual([row!.id]);
+    } finally {
+      await clean([c.id]);
+    }
+  });
+
+  it("counts a new line in the text once, as the box does", async () => {
+    asCoordinator();
+    expect((await posted({ text: `${"a".repeat(4990)}\r\n`.padEnd(5001, "b") })).text).toHaveLength(5000);
   });
 
   it("refuses an empty choice and a grade or class that is not this institution's this year", async () => {
@@ -325,10 +357,10 @@ describe("who is given one", () => {
     asCoordinator();
     const before = await posted();
     const after = await posted();
-    const at = (id: string, days: number) =>
-      db().execute(sql`update circular set posted_at = ${`${day(days)}T20:30:00+04:00`} where id = ${id}`);
-    await at(before.id, -3); // late in the evening of the last day itself
-    await at(after.id, -2);
+    const at = (id: string, days: number, time: string) =>
+      db().execute(sql`update circular set posted_at = ${`${day(days)}T${time}:00+04:00`} where id = ${id}`);
+    await at(before.id, -3, "23:30"); // late in the evening of the last day itself
+    await at(after.id, -2, "00:30"); // half an hour into the next day, which in UTC is still the last one
     await db().execute(sql`update enrolment set status = 'withdrawn', status_reason = 'Moved away',
       status_effective_date = ${day(-3)} where id = ${aisha}`);
     const mine = await given(aisha);

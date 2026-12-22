@@ -24,7 +24,7 @@ import { circularChoices, circularList, type CircularRow } from "@/lib/db/teache
 import { yearsOf } from "@/lib/db/years";
 import { forText } from "@/lib/teachers/circulars";
 import { circularStamp } from "@/lib/workflows/teachers/circulars";
-import { yearOn } from "@/lib/years";
+import { openingYear } from "@/lib/years";
 
 // the day it was posted, in the UAE
 const day = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
@@ -48,8 +48,8 @@ export default async function CircularsPage({
   const rows = await circularList(one.id, readers);
   const c = rows.find((r) => r.id === sp.open);
   const adding = sp.dialog === "new";
-  // the form's grades and classes are this year's; the record's are its own year's
-  const year = adding ? yearOn(await yearsOf([one.id]), today()) : null;
+  // the form's grades and classes are those of the year it will be posted in; the record's are its own year's
+  const year = adding ? openingYear(await yearsOf([one.id]), today()) : null;
   const [newChoices, ownChoices] = await Promise.all([
     year ? circularChoices(one.id, year.id) : { grades: [], divisions: [] },
     c && !c.withdrawnAt ? circularChoices(one.id, c.academicYearId, c.audience) : { grades: [], divisions: [] },

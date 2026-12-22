@@ -1,16 +1,23 @@
 // The parts of T5 and T11: the New circular window, the record's fields and the circular a teacher opens.
+import Link from "next/link";
 import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
+import { LinkPending } from "@/components/LinkPending";
 import { CircularFor, type ForChoices } from "@/components/teachers/CircularFor";
 import { CircularRead } from "@/components/teachers/CircularRead";
 import { SmallFile } from "@/components/teachers/SmallFile";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
+import { Section } from "@/components/ui/section";
 import { ROW_LINK } from "@/components/ui/table";
 import { postCircularAction } from "@/lib/actions/circulars";
-import type { CircularRow } from "@/lib/db/teachers/circulars";
+import type { AuthUser } from "@/lib/authz";
+import { myCirculars, type CircularRow } from "@/lib/db/teachers/circulars";
+import { formatDate } from "@/lib/format";
 
 export const SENDER = { academic: "Academic", management: "Management" } as const;
 
@@ -105,3 +112,39 @@ export const OpenCircular = ({
     {c.fresh && <CircularRead id={c.id} />}
   </Dialog>
 );
+
+/** T11: the teachers' circulars where the reader teaches, and the one opened; nothing for a login that teaches nowhere. */
+export async function MyCirculars({ user, open }: { user: Pick<AuthUser, "id" | "grants">; open?: string | string[] }) {
+  const mine = await myCirculars(user);
+  if (!mine) return null;
+  const opened = mine.rows.find((c) => c.id === open);
+  return (
+    <Section title="Circulars">
+      {mine.rows.length ? (
+        <ul className="grid gap-4 text-sm" data-testid="my-circulars">
+          {mine.rows.map((c) => (
+            <li key={c.id} className="grid justify-items-start gap-1">
+              <span className="flex flex-wrap items-center gap-3">
+                <Link href={`/my?circular=${c.id}`} scroll={false} prefetch={false} className={ROW_LINK}>
+                  {c.title}
+                  <LinkPending />
+                </Link>
+                {c.fresh && <Badge role="info">New</Badge>}
+              </span>
+              <span className="text-muted-foreground">
+                {[
+                  SENDER[c.sender],
+                  formatDate(c.postedAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" })),
+                  ...(mine.several ? [c.institutionName] : []),
+                ].join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState>None.</EmptyState>
+      )}
+      {opened && <OpenCircular key={opened.id} c={opened} />}
+    </Section>
+  );
+}

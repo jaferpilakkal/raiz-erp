@@ -1,4 +1,10 @@
-_Last updated: 22 Dec 2026, 12:25 UAE (PC run `pc-20261222T0814Z`, records only): **the live check of stage 2's PRs 6 and 7
+_Last updated: 22 Dec 2026, 13:02 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-circulars`): **stage 2, PR 8 (circulars)
+is built: tasks 8.1 to 8.4 ticked**, reviewed and fixed (see the journal). Migration `s2_circulars`: three new tables and one
+more record for the lock switch's log, no row changed. **Next:** its PR, CI and Codex, merge, `db-push` at once after the
+merge, the live check on the PC (Academics' menu has Circulars, its two tabs and the New circular window; nothing is
+posted); then PR 9, the office, the dashboard and the bell (`claude/s2-office`, tasks 9.1 to 9.5, no migration)._
+
+_Earlier: 22 Dec 2026, 12:25 UAE (PC run `pc-20261222T0814Z`, records only): **the live check of stage 2's PRs 6 and 7
 passed at 12:17 UAE** (Academics' menu with Leave requests, its two tabs each saying that none is there and why, at 1211 px
 and 375 px; the short round with Zara Example Nair's form and fee pages; no console error, nothing written; the journal has
 the steps). **Next:** PR 8, circulars (`claude/s2-circulars`, tasks 8.1 to 8.4, migration `s2_circulars`), cut from
@@ -855,6 +861,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261222T0835Z`** (22 Dec 12:35 UAE): took the lease (`pc-20261222T0814Z` had released it at 12:27 UAE).
+  No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed, no live check pending.
+  Built PR 8 (top of this file).
 - **PC run `pc-20261222T0814Z`** (22 Dec 12:14 UAE): took the lease (`cloud-20261222T0635Z` had released it at 11:54 UAE).
   No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed, no open PR. Live check
   of PRs 6 and 7 passed (top of this file). 3.2 GB free; PR 8 left to the cloud runner (top of this file). The two runs

@@ -141,7 +141,7 @@ change_log  ← trigger on every audited table
   Replace adds a row; the old one and its file stay, and are never served. Never deleted (triggers); audited, RLS.
 - **circular**, **circular_audience** and **circular_read** (stage 2, `s2_circulars`; `lib/db/schema/teachers.ts`, written
   only by `lib/workflows/teachers/circulars.ts`): a notice for parents or teachers (T5). `circular`: `institution_id`,
-  `academic_year_id` (FK the two → academic_year: the year of the day it is posted, DR-17), `readers` (`parents`,
+  `academic_year_id` (FK the two → academic_year: the year of the day it is posted, DR-17, or the next one while that has no children in Raiz), `readers` (`parents`,
   `teachers`), `sender` (`academic`, `management`), `title`, `text` (not blank), `path` and `file_name` (both or neither) or
   `link` (`http(s)://`), never a file and a link, `posted_by`, `posted_at`, `withdrawn_at`, `withdrawn_by` (both or
   neither). Withdrawn, never deleted (`circular_no_delete`, `_no_truncate`). `circular_audience`: whom a parents' circular

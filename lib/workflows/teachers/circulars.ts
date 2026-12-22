@@ -10,7 +10,7 @@ import { withActor } from "@/lib/db/with-actor";
 import { yearsOf } from "@/lib/db/years";
 import type { PostCircularInput, SaveCircularInput, WithdrawCircularInput } from "@/lib/validators/teachers";
 import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
-import { yearOn } from "@/lib/years";
+import { openingYear } from "@/lib/years";
 import { saving, STALE, store, type RemarkFile } from "./files";
 
 const NOT_THERE = fail("not_found", "This circular is not available to you.");
@@ -59,7 +59,8 @@ export async function postCircular(
   const { institutionId, readers, title, text, link } = input;
   if (!may(actor, institutionId)) return NOT_THERE;
   if (file && link) return BOTH;
-  const year = yearOn(await yearsOf([institutionId]), today()); // the year of the day it is posted (DR-17)
+  // the year of the day it is posted (DR-17); the next one while that has no children in Raiz: nobody would get it (gap 21)
+  const year = openingYear(await yearsOf([institutionId]), today());
   if (!year) return NO_YEAR;
   const stored = file && (await store(institutionId, file));
   if (stored && !stored.ok) return stored;

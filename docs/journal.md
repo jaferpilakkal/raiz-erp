@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 8: circulars, branch `claude/s2-circulars` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 8, tasks 8.1 to 8.4 (DR-17; T5, T11; gaps 9, 11; decisions 8, 9, 14). Migration
+  `s2_circulars` (`circular`, `circular_audience`, `circular_read`, and the lock switch's record `circular`).
+- **Branch**: from `main` at `3499bfa` (PRs 6 and 7 in production and checked live), by cloud run `cloud-20261222T0835Z`
+  (22 Dec 12:38 UAE). The architect wrote the schema and handed the rest to a worker (Sonnet).
+- **Decided in the build**: an audience row is a grade, or one class of it, and no row is the whole institution, so an
+  empty choice of grades or classes is refused, never stored; who a circular is from, its readers and its year stay as
+  posted; Withdraw is an ordinary button under the record, as Remove division is, and a withdrawn record has no switch;
+  the count beside the title is the shown tab's, the withdrawn ones included; what somebody has read is not in the change
+  log, as the bell's.
+- **Review** (`superpowers:code-reviewer` on the whole change): no way found to post, read or open one out of scope, and no
+  wider audience than chosen. Fixed: (1) until April 2027 the year of the day has no children, so a parents' circular
+  would have reached nobody and its classes could not be chosen: it goes into the next year then (gap 21); (2) a Withdraw
+  that failed on the way said nothing; (3) a teacher whose staff record HR has not added yet now sees the circulars on My
+  page too; (4) a text near its limit was refused for its line breaks; (5) the tests of the leaving day and of "no email"
+  could not fail where they should.
+  Left: My page lists every teachers' circular there is, as drawn (PR 9's bell has its own 60 days); a notice posted in
+  March cannot name next year's classes, since a circular is of the year of its day (DR-17).
+- **Checks** (cloud): types, lint, 1,464 unit tests, build; the whole integration suite before the review's fixes (1,067 of
+  1,067), and `teachers-circulars`, `hr-my`, `email` and `teachers-remarks` again after them; in the browser `teachers`,
+  `login` and `class-teacher` (17 tests). The pictures of T5 with its record and window, at 1440 and 375 px, and of T11
+  were looked at beside the drawing.
+- **Between the merge and `db-push`** the Circulars page, and My page of a teacher, ask for tables the database does not
+  have yet; production has no teachers, and `db-push` follows the merge at once.
+
 ### Stage 2, PR 7: report cards and the timetable, branch `claude/s2-class-files` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 7, tasks 7.1 and 7.2 (T10, T6, T7; gap 19; decision 8). Migration `s2_class_files`
   (`report_card`, `division_timetable`).

@@ -236,7 +236,7 @@ Migration `s3_places`.
 ### PR 4 · Changes that move the fees (`claude/s3-fees`)
 Migration `s3_fees`. Existing screens: F2, screen 12, "Officer confirms" after approval.
 
-- [ ] **4.1 What a change does to the fees** (DR-68; R3, R4). Decision 7. Files: `lib/transport/change.ts` (new). Test:
+- [x] **4.1 What a change does to the fees** (DR-68; R3, R4). Decision 7. Files: `lib/transport/change.ts` (new). Test:
   `lib/transport/__tests__/change.test.ts` (new), golden: +750, −1,320, −330 and +1,900 as drawn; a month's own figure; back to an earlier area, also one whose line was removed; a year from September.
 - [ ] **4.2 One writer of transport lines** (DR-68). Decisions 2 and 8. Files: `lib/workflows/collection/transport.ts` (new),
   `lib/__tests__/guards.test.ts`. Test: `tests/int/transport-fees.test.ts` (new): before and after a payment, the note, the version, a payment at the same

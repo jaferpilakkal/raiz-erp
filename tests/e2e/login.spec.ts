@@ -176,6 +176,9 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
   },
 ];
 
+// a link may carry how many wait (Transportation's Students counts those not assigned, which the other specs leave)
+const named = (label: string) => new RegExp(`^${label}(\\s*\\d+ waiting)?$`);
+
 for (const m of menus) {
   test(`${m.email} has exactly its tiles, and each portal's menu lists exactly its links`, async ({ page }) => {
     await page.goto("/login");
@@ -188,9 +191,9 @@ for (const m of menus) {
       await openPortal(page, portal);
       await expect(page, portal).toHaveURL(new RegExp(`${links[1]![1]}$`)); // a tile opens the portal's first page
       const nav = page.getByRole("navigation", { name: "Main" });
-      await expect(nav.getByRole("link"), portal).toHaveText(links.map(([label]) => label));
+      await expect(nav.getByRole("link"), portal).toHaveText(links.map(([label]) => named(label)));
       for (const [label, href] of links)
-        await expect(nav.getByRole("link", { name: label, exact: true }), `${portal}: ${label}`).toHaveAttribute(
+        await expect(nav.getByRole("link", { name: named(label) }), `${portal}: ${label}`).toHaveAttribute(
           "href",
           href,
         );

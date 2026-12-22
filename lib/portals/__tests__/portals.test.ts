@@ -5,7 +5,7 @@ import { may, type Action, type AuthUser, type Grant, type Role } from "@/lib/au
 import { MENU_PAGE, currentLink, landing, portalOf, portalsOf, realPortals, type Portal } from "../index";
 
 // The contract is the approved drawing (docs/wireframes/raiz-portal-menu-wireframe.html v1.0): N0 and N2 for the
-// tiles, N4 for the menus, for what is built by the end of stage 1 (docs/plans/portal-menu.md) and what stage 2 adds.
+// tiles, N4 for the menus, for what is built by the end of stage 1 (docs/plans/portal-menu.md) what stage 2 adds and what stage 3 has built.
 
 type Login = AuthUser & { employmentId: string | null };
 const A = "inst-a";
@@ -29,7 +29,7 @@ const menu = (u: Login, name: string) =>
     .find((p) => p.name === name)
     ?.links.map((l) => (l.group ? `${l.group}: ${l.label}` : l.label));
 
-const SIX = ["Admission", "Academics", "Fee collection", "Accounts", "HR", "Settings"];
+const SIX = ["Admission", "Academics", "Fee collection", "Accounts", "HR", "Transportation", "Settings"];
 const ACCOUNTS = [
   "Dashboard",
   "Add",
@@ -62,6 +62,7 @@ describe("the tiles of each login, and where it lands (N0, N2)", () => {
     ["an academic coordinator", login([at("academic_coordinator")]), ["Academics", "My page"], "/dashboard/academics"],
     ["an accountant", login([at("accountant")]), ["Fee collection", "Accounts", "My page"], MENU_PAGE],
     ["HR", login([at("hr")]), ["HR", "My page"], "/hr"],
+    ["the transport coordinator", login([at("transport_coordinator")]), ["Transportation", "My page"], "/transport/buses"], // prettier-ignore
     ["a teacher", login([at("teacher")]), ["My page"], "/my"],
     ["staff with no role", login([]), ["My page"], "/my"],
     // someone with two roles: the tiles of both together (N2)
@@ -106,6 +107,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
     expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
     expect(menu(user, "HR")).toEqual(HR);
+    expect(menu(user, "Transportation")).toEqual(["Buses", "Routes"]);
     expect(menu(user, "Settings")).toEqual(["Masters", "Fee structure"]);
   });
 
@@ -123,6 +125,10 @@ describe("each portal's menu, and who sees which link (N4)", () => {
     const user = login([at("accountant")]);
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
     expect(menu(user, "Accounts")).toEqual([...ACCOUNTS, "From HR: Salaries"]);
+  });
+
+  it("the transport coordinator: Transportation, with the pages built so far", () => {
+    expect(menu(login([at("transport_coordinator")]), "Transportation")).toEqual(["Buses", "Routes"]);
   });
 
   it("HR: its eight links", () => {
@@ -179,6 +185,9 @@ describe("nothing is lost and nothing is added", () => {
     ["/hr/appraisals", (has) => has("hr.read") || has("appraisal.fill")],
     ["/hr/warnings", (has) => has("hr.read")],
     ["/hr/setup", (has) => has("hr.read")],
+    // added since: the Transportation portal (stage 3)
+    ["/transport/buses", (has) => has("transport.manage")],
+    ["/transport/routes", (has) => has("transport.manage")],
     ["/masters", (has) => has("masters.manage") || has("institution.settings")],
     ["/masters/fees", (has) => has("institution.settings")],
   ];
@@ -191,6 +200,7 @@ describe("nothing is lost and nothing is added", () => {
     ["accountant", login([at("accountant")])],
     ["HR", login([at("hr")])],
     ["teacher", login([at("teacher")])],
+    ["transport coordinator", login([at("transport_coordinator")])],
     ["accountant and HR", login([at("accountant"), at("hr")])],
     ["officer and coordinator", login([at("admission_officer"), at("academic_coordinator")])],
   ];

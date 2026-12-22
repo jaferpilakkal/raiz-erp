@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 type Line = { id: string; name: string; held: string[] };
 
 /**
- * A staff member's roles, one line per institution with a tick per role (the four non-Super roles). A Super Admin
+ * A staff member's roles, one line per institution with a tick per role (every role but Super Admin). A Super Admin
  * tick comes first, shown to Super Admins only: a Super Admin works in every institution, so the lines are replaced
  * by "All institutions" and stay in the form, hidden (the server ignores them for a Super Admin).
  * Field names: `superAdmin`, `grants.<institutionId>.<role>`.

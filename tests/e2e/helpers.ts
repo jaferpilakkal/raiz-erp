@@ -22,7 +22,7 @@ export const landed = (page: Page) =>
     .getByTestId("portal-menu")
     .or(page.getByTestId("dashboard-shell"))
     .or(page.getByTestId("class-students"))
-    .or(page.getByRole("heading", { name: /^(HR dashboard|My page)$/, level: 1 }));
+    .or(page.getByRole("heading", { name: /^(HR dashboard|My page|Buses)( \d+)?$/, level: 1 }));
 
 /** Presses a portal's tile on the menu page, and waits for that portal's sidebar. */
 export async function openPortal(page: Page, name: string) {

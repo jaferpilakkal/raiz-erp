@@ -149,7 +149,7 @@ Production holds fictional data only.
    year's places do not count today. Every write that moves places locks the bus before it counts seats or gives a number (decision 8), so two coordinators cannot take the last seat unseen or write one number twice. The number shown is the rank by position.
 6. **A bus** (`bus`), who uses it (`bus_institution`), its crew (`bus_crew`: a person with their papers; `bus_crew_turn`: who
    drove or supervised which bus, from and until), its routes (`bus_route` with bus and trip 1 or 2, tied to `bus_institution`, and
-   `bus_route_area`, tied to the institution's areas). A driver known by role and mobile is one record on every bus (DR-38). `bus_crew.staff_id` links the school's own
+   `bus_route_area`, tied to the institution's areas). A driver known by role, name and mobile is one record on every bus the coordinator's institutions use now (DR-38); the mobile alone is not enough, since a bus's phone goes to its next driver. `bus_crew.staff_id` links the school's own
    employee: set by itself when one current staff member of an institution using the bus has that mobile, never shown, never a right.
 7. **The fee effect is worked out by one pure function** (`transportChange`: lines, months, rates → new ticks and the difference in
    dirhams), used by the preview, by the save and by the parents' pages of stage 4. The save compares it with what the coordinator was shown and
@@ -182,24 +182,24 @@ checklist" of `docs/design-system.md`; each screen photographed at desktop width
 ### PR 1 · Buses and routes (`claude/s3-buses`)
 Migrations `s3_role`, `s3_buses`. New tables only.
 
-- [ ] **1.1 The role** (R0). Decision 14; it is given in HR's Login and roles and in Masters → Staff access like the others, and "Hari", employed by
+- [x] **1.1 The role** (R0). Decision 14; it is given in HR's Login and roles and in Masters → Staff access like the others, and "Hari", employed by
   one institution, may hold it at the other. Files: `lib/authz/index.ts`, `lib/db/schema/access.ts`,
   `lib/workflows/staff-rules.ts`. Test: `lib/authz/__tests__/authz.test.ts`, `tests/int/staff-roles.test.ts`.
-- [ ] **1.2 The tile and its menu** (R0, R1). Transportation after HR, with the links whose pages exist; each later PR adds its own. Files:
+- [x] **1.2 The tile and its menu** (R0, R1). Transportation after HR, with the links whose pages exist; each later PR adds its own. Files:
   `lib/portals/index.ts`, `components/nav-icons.ts`. Test: `lib/portals/__tests__/portals.test.ts`, every role's tiles and the coordinator
   landing straight in it.
-- [ ] **1.3 The bus, its crew and its routes in the database** (A13, B7; DR-16, DR-38). Decisions 4 (trip on the route), 6 and 11. Files:
+- [x] **1.3 The bus, its crew and its routes in the database** (A13, B7; DR-16, DR-38). Decisions 4 (trip on the route), 6 and 11. Files:
   `lib/db/schema/transport.ts` (new), `lib/__tests__/guards.test.ts`, `scripts/ops/wipe-test-data.ts`, `supabase/seed.sql`. Test:
   `tests/int/transport-schema.test.ts` (new): a route on a bus its institution does not use, an area of the other institution
   and two drivers on one day are refused; nothing can be deleted.
-- [ ] **1.4 Buses** (R5; A13; DR-16). The list, Add bus, a bus used by both. Gap 12. Files: `app/(staff)/transport/buses/page.tsx` (new),
+- [x] **1.4 Buses** (R5; A13; DR-16). The list, Add bus, a bus used by both. Gap 12. Files: `app/(staff)/transport/buses/page.tsx` (new),
   `lib/workflows/transport/buses.ts` (new), `lib/actions/transport.ts` (new), `lib/validators/transport.ts` (new). Test:
   `tests/int/transport-buses.test.ts` (new): both coordinators see one record; a stranger to the bus is refused, and typing its plate shows and joins nothing.
-- [ ] **1.5 A bus's page** (R6; B7; DR-38). Driver, Supervisor, Bus and Trip times, each behind its switch, with their files; Earlier; Remove bus.
+- [x] **1.5 A bus's page** (R6; B7; DR-38). Driver, Supervisor, Bus and Trip times, each behind its switch, with their files; Earlier; Remove bus.
   Gaps 8 and 13. Tracking phone comes with PR 8, the list with PR 5. Files: `app/(staff)/transport/buses/[id]/page.tsx` (new),
   `app/api/transport-files/[kind]/[id]/route.ts` (new), `lib/actions/unlock.ts`, `lib/db/schema/audit.ts`. Test: `tests/int/transport-buses.test.ts`, a new driver has none of the old one's
   papers and the old one ends the day before; a file is refused to the other institution unless the bus is shared.
-- [ ] **1.6 Routes** (R7). The list, Add route, and a route's record behind the switch: name, bus, areas, trip, Remove. Files:
+- [x] **1.6 Routes** (R7). The list, Add route, and a route's record behind the switch: name, bus, areas, trip, Remove. Files:
   `app/(staff)/transport/routes/page.tsx` (new), `lib/workflows/transport/routes.ts` (new). Test: `tests/int/transport-routes.test.ts` (new);
   `tests/e2e/transport.spec.ts` (new): a bus and its route are added.
 

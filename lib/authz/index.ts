@@ -7,6 +7,7 @@ export const ROLES = [
   "institution_admin",
   "hr",
   "teacher",
+  "transport_coordinator",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -18,6 +19,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   institution_admin: "Institution Admin",
   hr: "HR",
   teacher: "Teacher",
+  transport_coordinator: "Transport Coordinator",
 };
 
 /** One role at one institution (staff_access). Super Admin is not a grant: it is global (`AuthUser.superAdmin`). */
@@ -72,6 +74,8 @@ export const ACTIONS = [
   "class.cover", // a class with no teacher, or whose teacher is away that day: never enough alone either
   "circular.post", // for parents and for teachers (T5)
   "student.health",
+  // the Transportation portal (stage 3, decision 14)
+  "transport.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -130,6 +134,7 @@ export const can: Record<Role, ReadonlySet<Action>> = {
   institution_admin: new Set(institutionAdmin),
   hr: new Set(hr),
   teacher: new Set(["class.teach"]),
+  transport_coordinator: new Set(["transport.manage"]),
 };
 
 /** A grant's role has the action. A `super_admin` grant row gives nothing: Super Admin is `user_profile.role` alone. */

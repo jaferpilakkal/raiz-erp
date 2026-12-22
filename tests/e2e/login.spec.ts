@@ -52,7 +52,7 @@ type Menu = { portal: string; headings: string[]; links: [label: string, href: s
 const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
   {
     email: "admin@raiz.test", // a super admin, not on the staff list: no My page
-    tiles: [/^Admission/, /^Academics/, /^Fee collection/, /^Accounts/, /^HR/, /^Settings/],
+    tiles: [/^Admission/, /^Academics/, /^Fee collection/, /^Accounts/, /^HR/, /^Transportation/, /^Settings/],
     portals: [
       {
         portal: "Admission",
@@ -120,6 +120,15 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
           ["Appraisals", "/hr/appraisals"],
           ["Warnings", "/hr/warnings"],
           ["HR setup", "/hr/setup"],
+        ],
+      },
+      {
+        portal: "Transportation",
+        headings: ["Transportation"],
+        links: [
+          ["All portals", "/portals"],
+          ["Buses", "/transport/buses"],
+          ["Routes", "/transport/routes"],
         ],
       },
       {

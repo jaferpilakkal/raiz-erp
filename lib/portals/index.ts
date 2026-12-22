@@ -42,6 +42,8 @@ export type NavIcon =
   | "hr-appraisals"
   | "hr-warnings"
   | "hr-setup"
+  | "buses"
+  | "routes"
   | "class"
   | "absences"
   | "report-cards"
@@ -242,6 +244,17 @@ const PORTALS: readonly PortalDef[] = [
       hr("/hr/appraisals", "Appraisals", "hr-appraisals"),
       hr("/hr/warnings", "Warnings", "hr-warnings"),
       hr("/hr/setup", "HR setup", "hr-setup"),
+    ],
+  },
+  {
+    key: "transport",
+    name: "Transportation",
+    line: "Buses, routes, requests",
+    icon: "buses",
+    open: (has) => has("transport.manage"),
+    links: [
+      { href: "/transport/buses", label: "Buses", icon: "buses", when: (has) => has("transport.manage") },
+      { href: "/transport/routes", label: "Routes", icon: "routes", when: (has) => has("transport.manage") },
     ],
   },
   {

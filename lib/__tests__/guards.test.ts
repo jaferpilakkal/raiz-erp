@@ -224,6 +224,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "circular_audience",
     "circular_read",
   ];
+  // the Transportation portal's own tables: lib/workflows/transport/ writes these (stage 3, decision 1)
+  const TRANSPORT = ["bus", "bus_institution", "bus_crew", "bus_crew_turn", "bus_route", "bus_route_area"];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member", "lib/workflows/masters.ts staff_employment"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
@@ -269,15 +271,17 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
               ? [`${path}: writes ${t}; the books' tables and lib/workflows/books/ belong together`]
               : TEACHERS.includes(t) && !path.startsWith("lib/workflows/teachers/")
                 ? [`${path}: writes ${t}, a Teachers table`]
-                : HR.includes(t) && !path.startsWith("lib/workflows/hr/") && !HR_TOO.has(`${path} ${t}`)
-                  ? [`${path}: writes ${t}, an HR table`]
-                  : path.startsWith("lib/workflows/collection/")
-                    ? COLLECTION_MAY.has(t)
-                      ? []
-                      : [`${path}: fee collection writes ${t}, a table it does not own`]
-                    : MONEY.includes(t)
-                      ? [`${path}: writes ${t}, a fee collection table`]
-                      : [],
+                : TRANSPORT.includes(t) && !path.startsWith("lib/workflows/transport/")
+                  ? [`${path}: writes ${t}, a Transportation table`]
+                  : HR.includes(t) && !path.startsWith("lib/workflows/hr/") && !HR_TOO.has(`${path} ${t}`)
+                    ? [`${path}: writes ${t}, an HR table`]
+                    : path.startsWith("lib/workflows/collection/")
+                      ? COLLECTION_MAY.has(t)
+                        ? []
+                        : [`${path}: fee collection writes ${t}, a table it does not own`]
+                      : MONEY.includes(t)
+                        ? [`${path}: writes ${t}, a fee collection table`]
+                        : [],
     );
   const tree = sources("lib", "app");
 

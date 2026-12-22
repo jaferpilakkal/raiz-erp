@@ -11,6 +11,7 @@ export const userRole = pgEnum("user_role", [
   "institution_admin",
   "hr",
   "teacher",
+  "transport_coordinator",
 ]);
 
 const auth = pgSchema("auth");

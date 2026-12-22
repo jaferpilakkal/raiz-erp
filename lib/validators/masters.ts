@@ -257,6 +257,7 @@ export const GRANT_ROLES = [
   "accountant",
   "hr",
   "teacher",
+  "transport_coordinator",
 ] as const;
 export type GrantRole = (typeof GRANT_ROLES)[number];
 

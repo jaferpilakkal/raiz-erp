@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 1: buses and routes, branch `claude/s3-buses` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 1, tasks 1.1 to 1.6 (A13, B7; DR-16, DR-38; R0, R1, R5, R6, R7; gaps 8, 11, 12, 13). New tables only; it waits for
+  neither Q37 nor Q38.
+- **Branch**: from the plan's last commit (`b7bba35`, in `main` since `62207ad`), by cloud run `cloud-20261222T1035Z` (22 Dec 14:50 UAE). The architect wrote the
+  schema, the scope and the guards; two workers (Sonnet) side by side built buses and routes, each on its own files.
+- **Decided in the build**: a driver is known by role, name **and** mobile, since a bus's phone goes to its next driver; a new driver starts today or
+  earlier, never ahead; only the present crew's papers can be opened; a file can be replaced, not taken away.
+- **Corrected by the architect**: the worker had raised the limit of a request to 7 MB for a bus's three files, which Vercel refuses above 4.5 MB; the photos are
+  redrawn smaller in the browser instead, as the parent form does.
+- **Review** (`superpowers:code-reviewer` on the whole change): no page, action or file lets an institution at the other's bus. Fixed: (1) a driver who had once driven a
+  shared bus could be taken on again by the first institution, and the papers the other had added since came with him: only somebody on a bus **now** is known; (2) two saves of
+  one driver through two buses could undo each other; (3) the refusal of a same-day change of driver sent the coordinator to "Correct the details", which would have put the
+  new name on the old papers; (4) the tie to the school's own employee was lost by a save at the other institution; (5) a correction could make a second record of one
+  driver; (6) a route added while its institution is taken off the bus is now a test.
+- **Checks** (cloud): `db:reset` clean with both migrations; types, lint, unit tests, build; the whole integration suite 1,134 of 1,134, then the transport, wipe and roles files
+  again after the review's corrections, 61 of 61; in the browser `transport` and `login`, 12 of 12. R5, R6 and R7 were looked at beside the drawing, at 1440 and 375 px.
+
 ### Stage 3's plan: the Transportation portal, branch `claude/stage-3-plan` (22 Dec)
 - **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 2 is built. Docs only.
 - **Branch**: from `main` at `5908b60`, by cloud run `cloud-20261222T1035Z` (22 Dec 14:36 UAE). Stage 2's last live check (PRs 8 and 9) stays with the PC.
@@ -25,6 +42,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   yes is asked for in a Claude session, since it rewrites data).
 - **The audit of the plan** (`docs/audits/agreed-2026-12.md`): the count 4 of 4 lines, 7 of 7 items, 12 of 12 screens; two independent readers, twice each: 21 points at the first reading, seven at the second, all
   corrected (`docs/plans/stage-3.md` → The count). The last seven corrections were not read again.
+- **PR** [#337](https://github.com/jaferpilakkal/raiz-erp/pull/337): `check` and `e2e` green, Codex without a finding at the first round; `approved` by the run, merged as `62207ad` at 14:52 UAE. Smoke test green (run
+  `51039007070`). Docs only.
 
 ### Stage 2, PR 9: the office, the dashboard and the bell, branch `claude/s2-office` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 9, tasks 9.1 to 9.5 (A10, B8, B9; DR-39, DR-56; T0, T1, T6, T11, T12, T13; gaps 3,

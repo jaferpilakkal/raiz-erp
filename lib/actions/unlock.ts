@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { authorize, may, type Action } from "@/lib/authz";
+import { authorize, may, type Action, type AuthUser } from "@/lib/authz";
 import { divisionInstitution } from "@/lib/db/divisions";
 import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
 import { institutionOf } from "@/lib/db/review";
@@ -10,6 +10,7 @@ import { unlockRecord } from "@/lib/db/schema";
 import { inCollectionScope } from "@/lib/db/collection";
 import { enrolmentScope } from "@/lib/db/students";
 import { circularInstitution } from "@/lib/db/teachers/circulars";
+import { busInstitutionFor, routeInstitution } from "@/lib/db/transport/scope";
 import { HEALTH_LEFT } from "@/lib/validators/students";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
@@ -25,7 +26,7 @@ const student = "student.unlock.details";
 const SECTIONS: Record<
   UnlockRecord,
   {
-    scope: ((id: string, section: string) => Promise<string | null>) | null;
+    scope: ((id: string, section: string, user: AuthUser) => Promise<string | null>) | null;
     sections: Record<string, Action>;
   }
 > = {
@@ -96,6 +97,17 @@ const SECTIONS: Record<
   hr: { scope: async (id) => id, sections: { holidays: "hr.manage", lists: "hr.manage", bank_file: "hr.manage" } },
   // T5 (saveCircularAction)
   circular: { scope: circularInstitution, sections: { circular: "circular.post" } },
+  // R6 and R7 (lib/actions/transport.ts, lib/actions/bus-routes.ts); a shared bus is either institution's to change
+  bus: {
+    scope: (id, _section, user) => busInstitutionFor(user, id),
+    sections: {
+      driver: "transport.manage",
+      supervisor: "transport.manage",
+      bus: "transport.manage",
+      trip_times: "transport.manage",
+    },
+  },
+  bus_route: { scope: (id) => routeInstitution(id), sections: { route: "transport.manage" } },
   // the masters pages (lib/actions/masters.ts)
   masters: {
     scope: null,
@@ -159,7 +171,7 @@ export async function unlockAction(
   // a scoped record is named by its own id alone; only a masters fee section names a year
   if (!action || (rule.scope && (!u.recordId || u.academicYearId))) return NOT_FOUND;
   const user = await requireUser();
-  const institutionId = rule.scope && u.recordId ? await rule.scope(u.recordId, u.section) : null;
+  const institutionId = rule.scope && u.recordId ? await rule.scope(u.recordId, u.section, user) : null;
   if (rule.scope && !institutionId) return NOT_FOUND;
   if (u.record === "masters" && INSTITUTION_SECTIONS.has(u.section)) {
     if (!u.recordId || !authorize(user, action, { institutionId: u.recordId }).ok) return NOT_FOUND;

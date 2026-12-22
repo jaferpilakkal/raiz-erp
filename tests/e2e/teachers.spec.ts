@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import sharp from "sharp";
 import { RUN, signIn } from "./helpers";
 
 // Stage 2 (T2, T3): the coordinator adds a teacher, opens the profile and takes them off the list.
@@ -11,6 +12,7 @@ test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`;
+    await tx`delete from teacher_remark where staff_id in (select id from staff_member where full_name = ${NAME})`;
     await tx`delete from staff_employment where staff_id in (select id from staff_member where full_name = ${NAME})`;
     await tx`delete from staff_member where full_name = ${NAME}`;
     const users = tx`select id from auth.users where email = ${EMAIL}`;
@@ -54,6 +56,41 @@ test("a coordinator adds a teacher the other institution employs, then takes the
   await expect(page.getByText(EMAIL)).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Leave, / })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Appraisals" })).toBeVisible();
+
+  // T3: an appreciation with a photo, put right behind the switch, then removed
+  await page.getByRole("link", { name: "Add remark" }).click();
+  const remark = page.getByRole("dialog");
+  await expect(remark).toContainText("Tariq gets a bell and sees it on their page.");
+  await expect(remark.getByLabel("Appreciation")).toBeChecked();
+  await remark.getByLabel("Text").fill("Ran the science fair.");
+  const jpg = await sharp({ create: { width: 8, height: 8, channels: 3, background: "white" } })
+    .jpeg()
+    .toBuffer();
+  await remark.getByLabel("File").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: jpg });
+  await remark.getByRole("button", { name: "Save" }).click();
+  await expect(remark).toHaveCount(0);
+  const remarks = page.getByTestId("teacher-remarks");
+  await expect(remarks).toContainText("Ran the science fair.");
+  await expect(remarks).toContainText("Appreciation");
+  await expect(remarks).toContainText(/, \d{1,2} [A-Z][a-z]{2} \d{4}/); // the writer's name, then the date
+  await expect(remarks.getByRole("link", { name: "photo.jpg" })).toHaveAttribute(
+    "href",
+    /\/api\/teacher-files\/remark\//,
+  );
+
+  const unlock = async () => {
+    await page.getByRole("switch", { name: "Unlock Remarks and appreciations" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Unlock" }).click();
+  };
+  await unlock();
+  await page.getByLabel("Text").fill("Ran the science fair well.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(remarks).toContainText("Ran the science fair well.");
+  await expect(remarks.getByRole("link", { name: "photo.jpg" })).toBeVisible();
+  await unlock();
+  await page.getByRole("checkbox", { name: /^Remove the remark of / }).check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("No remark yet.")).toBeVisible();
 
   await page.getByRole("button", { name: "Take off the list" }).click();
   const asked = page.getByRole("alertdialog");

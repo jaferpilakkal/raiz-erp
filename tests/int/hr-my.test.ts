@@ -10,7 +10,17 @@ import { slipLines } from "@/lib/db/email";
 import { appraisalsOf, pointsOf } from "@/lib/db/hr/appraisals";
 import { draftOf, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
 import { staffRecord } from "@/lib/db/hr/staff";
-import { emailSend, staffAccess, staffEmployment, staffExpiryMail, userProfile } from "@/lib/db/schema";
+import { leavesOf } from "@/lib/db/hr/leave";
+import { myTeacherRemarks } from "@/lib/db/teachers/remarks";
+import {
+  emailSend,
+  staffAccess,
+  staffEmployment,
+  staffExpiryMail,
+  staffLeave,
+  teacherRemark,
+  userProfile,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
 import { formatDate, formatMonth } from "@/lib/format";
@@ -180,6 +190,31 @@ describe("the bell (§1.6)", () => {
     await ok(payAdvance(SUPER, id, payAdvanceInput.parse({ date: today() })));
     expect(await bell(as("accountant", "accountant"))).toEqual([]);
     expect(texts(await bell(as("hr", "hr")))).toContain(paidOut);
+  });
+});
+
+describe("a teacher's own page (T11)", () => {
+  it("has their remarks and leave and nobody else's; without the Teacher role there are no remarks", async () => {
+    const [mine, hers] = [await personOf(omar), await personOf(lina)];
+    const day = today();
+    await withActor(SUPER, "test", async (tx) => {
+      const remark = { institutionId: a.id, kind: "remark" as const, addedBy: SUPER };
+      await tx.insert(teacherRemark).values([
+        { ...remark, staffId: mine, text: "Mine." },
+        { ...remark, staffId: hers, text: "Hers." },
+      ]);
+      await tx.insert(staffLeave).values([
+        { employmentId: omar, fromDate: day, toDate: day, halfDay: true },
+        { employmentId: lina, fromDate: day, toDate: day },
+      ]);
+    });
+    const remarks = await myTeacherRemarks(as("omar", "teacher"), mine);
+    expect(remarks?.map((r) => r.text)).toEqual(["Mine."]);
+    expect(remarks![0]).not.toHaveProperty("addedBy");
+    expect(await myTeacherRemarks(as("hr", "hr"), mine)).toBeNull();
+    expect(await leavesOf(omar, { from: day, to: day })).toMatchObject([
+      { employmentId: omar, half: true, long: false },
+    ]);
   });
 });
 

@@ -117,6 +117,7 @@ export const leavesOf = (employmentId: string | string[], year: { from: string; 
       from: staffLeave.fromDate,
       to: staffLeave.toDate,
       half: staffLeave.halfDay,
+      long: staffLeave.longLeave,
       decision: staffLeave.decision,
     })
     .from(staffLeave)

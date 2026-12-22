@@ -10,6 +10,7 @@ import type { JoinInput, LinkInput } from "@/lib/validators/hr";
 import { movePartyTo } from "@/lib/workflows/books/party";
 import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
 import { endActing, moveActing } from "@/lib/workflows/teachers/acting";
+import { moveRemarks } from "@/lib/workflows/teachers/remarks";
 
 const CHANGED = fail("stale", "The list has changed since you opened it. Reload the page and check it again.");
 
@@ -22,11 +23,15 @@ async function classesTo(tx: Tx, from: string, to: string | null) {
   if (to === null) await endActing(tx, { divisionIds: moved.map((d) => d.id) });
 }
 
-/** A name turned out to be somebody's record: its classes and its book go there, and the name itself is gone (DR-76). */
+/**
+ * A name turned out to be somebody's record: its classes, its book, its acting places and its remarks go there, and the
+ * name itself is gone (DR-76).
+ */
 async function becomes(tx: Tx, name: string, to: string) {
   await classesTo(tx, name, to);
   await movePartyTo(tx, name, to);
   await moveActing(tx, name, to);
+  await moveRemarks(tx, name, to);
   await tx.delete(staffEmployment).where(eq(staffEmployment.staffId, name));
   await tx.delete(staffMember).where(eq(staffMember.id, name));
 }

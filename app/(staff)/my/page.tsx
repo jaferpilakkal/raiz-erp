@@ -1,5 +1,6 @@
 import { APPRAISAL_COLUMNS } from "@/components/hr/appraisals";
 import { WARNING_COLUMNS } from "@/components/hr/warnings";
+import { Badge } from "@/components/ui/badge";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,9 +18,11 @@ import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
 import { personSlips } from "@/lib/db/hr/salaries";
 import { staffRecord } from "@/lib/db/hr/staff";
 import { hrYears } from "@/lib/db/hr/years";
+import { myTeacherRemarks } from "@/lib/db/teachers/remarks";
 import { formatDate, formatMonth } from "@/lib/format";
 import { periodText } from "@/lib/hr/appraisal";
 import { daysText, leaveTotals } from "@/lib/hr/days";
+import { leaveKind, leaveState } from "@/lib/teachers/labels";
 
 type Slip = Awaited<ReturnType<typeof personSlips>>[number];
 const SLIP_COLUMNS: Column<Slip>[] = [
@@ -61,7 +64,7 @@ export default async function MyPage() {
     );
   const { institutionId, joinedOn } = r.member;
   const { now: year } = await hrYears(institutionId, today());
-  const [slips, earlier, leaves, holidays, appraisals, warnings] = await Promise.all([
+  const [slips, earlier, leaves, holidays, appraisals, warnings, remarks] = await Promise.all([
     personSlips(id),
     Promise.all(
       r.employments
@@ -72,6 +75,7 @@ export default async function MyPage() {
     holidaysOf(institutionId, year),
     appraisalsOf(id),
     warningsOf(id),
+    myTeacherRemarks(user, r.member.staffId),
   ]);
   const leave = leaveTotals(leaves, year, holidays);
   return (
@@ -117,16 +121,73 @@ export default async function MyPage() {
         </Section>
       ))}
       <Section title={`My leave, ${formatMonth(year.startDate)} to ${formatMonth(year.endDate)}`}>
-        <DescriptionList
-          inline
-          items={[
-            { label: "Days off", value: daysText(leave.off) },
-            { label: "Paid", value: daysText(leave.paid) },
-            { label: "Unpaid", value: daysText(leave.unpaid) },
-            ...(leave.open ? [{ label: "To verify", value: daysText(leave.open) }] : []),
-          ]}
-        />
+        <div className="grid gap-3">
+          <DescriptionList
+            inline
+            items={[
+              { label: "Days off", value: daysText(leave.off) },
+              { label: "Paid", value: daysText(leave.paid) },
+              { label: "Unpaid", value: daysText(leave.unpaid) },
+              ...(leave.open ? [{ label: "To verify", value: daysText(leave.open) }] : []),
+            ]}
+          />
+          {remarks && (
+            <Table
+              label="My leave"
+              testId="my-leave"
+              rows={leaves}
+              rowId={(l) => `${l.from} ${l.to} ${l.half}`}
+              empty={<EmptyState>No leave this year.</EmptyState>}
+              columns={[
+                { key: "from", header: "From", type: "date", cell: (l) => <DateText value={l.from} /> },
+                { key: "to", header: "To", type: "date", cell: (l) => <DateText value={l.to} /> },
+                // this year's share of it, as the totals above count it
+                {
+                  key: "days",
+                  header: "Days",
+                  type: "numeric",
+                  cell: (l) => daysText(leaveTotals([l], year, holidays).off),
+                },
+                {
+                  key: "kind",
+                  header: "Kind",
+                  type: "status",
+                  cell: (l) => {
+                    const k = leaveState(l.decision);
+                    return <Badge role={k.role}>{l.long || l.half ? leaveKind(l) : k.label}</Badge>;
+                  },
+                },
+              ]}
+            />
+          )}
+        </div>
       </Section>
+      {remarks && (
+        <Section title="Remarks about me">
+          {remarks.length ? (
+            <ul className="grid gap-4 text-sm" data-testid="my-remarks">
+              {remarks.map((m) => (
+                <li key={m.id} className="grid justify-items-start gap-1">
+                  <Badge role={m.kind === "appreciation" ? "success" : "neutral"}>
+                    {m.kind === "appreciation" ? "Appreciation" : "Remark"}
+                  </Badge>
+                  <p className="max-w-prose whitespace-pre-line">{m.text}</p>
+                  <span className="text-muted-foreground">
+                    {formatDate(m.addedAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" }))}
+                  </span>
+                  {m.fileName && (
+                    <a href={`/api/teacher-files/remark/${m.id}`} target="_blank" rel="noreferrer" className={ROW_LINK}>
+                      {m.fileName}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState>None.</EmptyState>
+          )}
+        </Section>
+      )}
       <Section title="My appraisals">
         <Table
           label="My appraisals"

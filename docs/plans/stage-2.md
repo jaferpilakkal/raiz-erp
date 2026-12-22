@@ -344,10 +344,10 @@ Migration `s2_teacher_remarks` (`teacher_remark`, the bucket of decision 8). **T
   `app/api/teacher-files/[kind]/[id]/route.ts` (new). Test: `tests/int/teachers-remarks.test.ts` (new): the other
   institution's coordinator neither reads nor writes it; a file that is not what its name says is refused; a removed
   remark stays in the table.
-- [ ] **4.2 Remarks and appreciations on the profile** (T3). The part behind the switch, Add remark with its two choices, Text
+- [x] **4.2 Remarks and appreciations on the profile** (T3). The part behind the switch, Add remark with its two choices, Text
   and File, and the line "gets a bell and sees it on his page". Files: `app/(staff)/teachers/[id]/page.tsx`,
   `lib/actions/teachers.ts`, `lib/validators/teachers.ts`. Test: `tests/e2e/teachers.spec.ts`.
-- [ ] **4.3 My page for a teacher** (T11). "Remarks about me", with the date and without the writer's name, as drawn; the
+- [x] **4.3 My page for a teacher** (T11). "Remarks about me", with the date and without the writer's name, as drawn; the
   list under My leave (From, To, Days, Kind); HR's parts as they are (gap 11). Files: `app/(staff)/my/page.tsx`, `lib/db/teachers/remarks.ts`. Test:
   `tests/int/hr-my.test.ts`, a teacher sees their own remarks and leave and nobody else's; a login without the Teacher
   role sees the page as before.

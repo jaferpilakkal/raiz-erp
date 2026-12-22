@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LinkPending } from "@/components/LinkPending";
+import { LockSection } from "@/components/LockSection";
+import { AddRemark, RemarkFields, RemarkList } from "@/components/teachers/remarks";
 import { AddTeacherLeave } from "@/components/teachers/AddTeacherLeave";
 import { TakeOffList } from "@/components/teachers/TakeOffList";
 import { TeacherStatusCell } from "@/components/teachers/TeacherStatusCell";
@@ -17,17 +19,20 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { ROW_LINK, Table } from "@/components/ui/table";
+import { saveRemarksAction, unlockRemarksAction } from "@/lib/actions/teachers";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { hrScope } from "@/lib/db/hr/scope";
 import { teacherProfile } from "@/lib/db/teachers/list";
+import { remarksOf } from "@/lib/db/teachers/remarks";
 import { formatDate, formatMonth } from "@/lib/format";
 import { periodText } from "@/lib/hr/appraisal";
 import { daysText } from "@/lib/hr/days";
 import { leaveState } from "@/lib/teachers/labels";
+import { remarksStamp } from "@/lib/workflows/teachers/remarks";
 
-/** T3, a teacher's profile: their class, leave and appraisals. Never a salary or a document. */
+/** T3, a teacher's profile: their class, leave, appraisals and remarks. Never a salary or a document. */
 export default async function TeacherPage({
   params,
   searchParams,
@@ -54,6 +59,7 @@ export default async function TeacherPage({
   const here = `/teachers/${t.id}?institution=${at.id}`;
   const enters = authorize(user, "leave.enter", { institutionId: at.id }).ok;
   const { leave } = t;
+  const remarks = await remarksOf(t.id, at.id);
 
   return (
     <Page template="record" className="grid gap-5">
@@ -67,7 +73,16 @@ export default async function TeacherPage({
             <InstitutionName name={at.name} />
           </MetaList>
         }
-        actions={<TakeOffList institutionId={at.id} staffId={t.id} name={t.name} frees={t.frees} backHref={list} />}
+        actions={
+          <>
+            <Link href={`${here}&dialog=remark`} scroll={false} prefetch={false} className={buttonVariants()}>
+              <Plus aria-hidden="true" />
+              Add remark
+              <LinkPending />
+            </Link>
+            <TakeOffList institutionId={at.id} staffId={t.id} name={t.name} frees={t.frees} backHref={list} />
+          </>
+        }
       />
       <div className="grid max-w-2xl gap-6">
         <Section title="Teacher">
@@ -166,7 +181,16 @@ export default async function TeacherPage({
             <EmptyState>No appraisal yet.</EmptyState>
           )}
         </Section>
+        <LockSection
+          title="Remarks and appreciations"
+          closed={!remarks.length}
+          view={<RemarkList remarks={remarks} />}
+          fields={<RemarkFields remarks={remarks} seen={remarksStamp(remarks)} />}
+          onSave={saveRemarksAction.bind(null, at.id, t.id)}
+          onUnlock={unlockRemarksAction.bind(null, at.id, t.id)}
+        />
       </div>
+      {dialog === "remark" && <AddRemark institutionId={at.id} staffId={t.id} name={t.name} closeHref={here} />}
       {dialog === "add" && enters && (
         <AddTeacherLeave institutionId={at.id} day={today()} chosen={t.id} closeHref={here} />
       )}

@@ -81,6 +81,7 @@ export async function saveRemarks(
   if (!may(actor, institutionId)) return NOT_THERE;
   const stored = new Map<string, Stored>();
   for (const [id, file] of Object.entries(files)) {
+    if (id in input.gone) continue; // a remark removed keeps the file it had; a new one would be named by no row
     const s = await store(institutionId, file);
     if (!s.ok) {
       await removeDocuments([...stored.values()].map((x) => x.path), BUCKET); // prettier-ignore
@@ -111,4 +112,9 @@ export async function saveRemarks(
     }
     return done;
   });
+}
+
+/** A teacher's name in Masters turned out to be a staff record (HR's start, DR-76): its remarks go with it. */
+export async function moveRemarks(tx: Tx, from: string, to: string) {
+  await tx.update(teacherRemark).set({ staffId: to }).where(eq(teacherRemark.staffId, from));
 }

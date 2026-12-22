@@ -25,6 +25,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (22 Dec 06:14 UAE), the architect handing each task to a worker (Sonnet): 4.1 first, then 4.2 and 4.3 side by side
   (they share no file). Docker cannot start in a scheduled PC run, so the integration tests run in CI
   (`gh workflow run ci.yml --ref claude/s2-remarks`).
+- **Commits**: `e1f12be` task 4.1 (`teacher_remark`, the bucket `teachers`, `addRemark`, `saveRemarks`, `remarksOf`,
+  `myRemarks`, the file route; `processNamed` refuses a file whose bytes are not what its name says) with PR 3's live
+  check; then tasks 4.2 and 4.3 with the review's fixes.
+- **Review** (`superpowers:code-reviewer` on `e1f12be`): one real bug, fixed: HR's start (`becomes`) moves a Masters
+  name's classes, book and acting places to the person's record and then deletes the name, but not its remarks, so a
+  remark written about a name before HR started would have made the join fail on the new foreign key every time.
+  `moveRemarks` now goes with them, and `hr-login.test.ts` writes such a remark before the join and finds it on the
+  record after it. Also fixed: a replacement file sent with "Remove" on the same remark is not stored (no row would name
+  it). Checked sound: the other institution neither reads nor writes, a remark id of another person or institution
+  changes nothing, the migration (RLS, grants revoked, no-delete and audit triggers), files never overwritten.
+- **Decided in the build**: PNG is accepted and kept as JPEG, as every photo upload is (a transparent part may turn
+  black); a removed remark's file is no longer served; the switch on remarks is its own unlock (record `staff`, the
+  person's id, section `teacher_remarks`), since a teacher is a person at one institution, not an employment; several
+  replacement files in one save share the 5 MB request limit (a `shortcut:` comment says so); dates in the house format
+  ("14 Oct 2027"), not the drawing's long month, as every page; My page's leave list is this year's leave of the current
+  employment, as its totals above it (leave lands on the employer, ADR-049), and a row's Days is its share of the year;
+  Kind reads Half day or Long leave where it is one, with the paid state's colour, else Paid, Unpaid or To verify.
 
 ### Stage 2, PR 3: teachers' leave and the acting class teacher, branch `claude/s2-leave` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 3, tasks 3.1 to 3.5 (B8, B9; DR-04, DR-39; T2, T3, T4). Migration `s2_acting`.

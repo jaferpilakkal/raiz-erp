@@ -108,7 +108,9 @@ export default async function BusPage({
         meta={
           <MetaList>
             {b.plate}
-            {`${b.seats} seats`}
+            {b.students.length === 1
+              ? `${b.students[0]} of ${b.seats} seats`
+              : b.students.map((n, i) => `${i ? "Second" : "First"} trip ${n} of ${b.seats} seats`)}
             {b.institutions.map((i) => (
               <InstitutionName key={i.id} name={i.name} />
             ))}

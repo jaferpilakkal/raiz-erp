@@ -11,10 +11,14 @@ import { area, bus, busCrew, busCrewTurn, busInstitution, busRoute, busRouteArea
 import { busList, busRecord, turnsOf } from "@/lib/db/transport/buses";
 import { withActor } from "@/lib/db/with-actor";
 import { busStamp, crewStamp, timesStamp } from "@/lib/workflows/transport/buses";
+import { routeList } from "@/lib/db/transport/routes";
+import { studentTransport } from "@/lib/db/transport/student";
+import { placeStamp, placeStudent, savePlace } from "@/lib/workflows/transport/places";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { OFFICER } from "./forms";
 import { cleanStaff, insertStaff, staffValues } from "./staff";
-import { rolesFor } from "./users";
+import { addRoute, cleanPlaces, rider } from "./riders";
+import { authUserFor, rolesFor } from "./users";
 
 // Stage 3 tasks 1.4 and 1.5: buses, their crew and their files (R5, R6; gaps 8, 12, 13). Storage is a map and the
 // session stubbed; the actions, the route, the workflows and the database are real.
@@ -72,6 +76,7 @@ beforeAll(async () => {
 afterAll(async () => {
   const at = [a?.id, b?.id].filter((id) => id !== undefined);
   if (!at.length) return;
+  await cleanPlaces(at);
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // nothing of a bus is ever deleted
     const ids = (
@@ -512,5 +517,56 @@ describe("Remove bus (gap 13)", () => {
     expect((await busList(a.id)).some((r) => r.id === id)).toBe(false);
     refused(await removeBusAction(id), "not_found");
     await added({ plate });
+  });
+});
+
+// Task 3.5. The clock stands at 10 May 2027.
+describe("a bus that has children", () => {
+  beforeAll(() => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-05-10T08:00:00Z") }));
+  afterAll(() => void vi.useRealTimers());
+
+  const areaOf = async (at: TestBooks) => (await db().select({ id: area.id }).from(area).where(eq(area.institutionId, at.id)))[0]!.id; // prettier-ignore
+  async function put(at: TestBooks, routeId: string, ticks?: number) {
+    const id = await rider(at.id, await areaOf(at), { ticks });
+    const keeps = authUserFor(OFFICER, "transport_coordinator", at.id);
+    expect(await placeStudent(keeps, { enrolmentId: id, routeId })).toEqual({ ok: true });
+    return id;
+  }
+  const off = async (at: TestBooks, id: string) => {
+    const now = (await studentTransport(id))!.place!;
+    const keeps = authUserFor(OFFICER, "transport_coordinator", at.id);
+    const input = { enrolmentId: id, routeId: null, seen: placeStamp(now, now.number) };
+    expect(await savePlace(keeps, input)).toEqual({ ok: true });
+  };
+  const counts = async (busId: string) => ({
+    list: (await busList(a.id)).find((r) => r.id === busId)!.students,
+    record: (await record(busId)).students,
+  });
+
+  it("counts both institutions' children seated now, trip by trip", async () => {
+    keeper(a);
+    const busId = await added({ at: [a, b] });
+    expect(await counts(busId)).toEqual({ list: [0], record: [0] });
+    const ours = await addRoute(a.id, busId, [await areaOf(a)]);
+    const theirs = await addRoute(b.id, busId, [await areaOf(b)]);
+    const later = await addRoute(a.id, busId, [await areaOf(a)], { trip: 2 });
+    await put(a, ours);
+    await put(b, theirs);
+    await put(a, ours, 0b1111 << 5); // starts in September
+    expect(await counts(busId)).toEqual({ list: [2], record: [2] });
+    await put(a, later);
+    expect(await counts(busId)).toEqual({ list: [2, 1], record: [2, 1] });
+    expect((await routeList(a.id)).find((r) => r.id === ours)!.students).toBe(1);
+  });
+
+  it("cannot be removed while a child has a place on it", async () => {
+    keeper(a);
+    const busId = await added();
+    const id = await put(a, await addRoute(a.id, busId, [await areaOf(a)]), 0b1111 << 5);
+    refused(await removeBusAction(busId), "has_students");
+    expect(await busRecord(busId)).not.toBeNull();
+    await off(a, id);
+    expect(await removeBusAction(busId)).toEqual({ ok: true });
+    expect(await busRecord(busId)).toBeNull();
   });
 });

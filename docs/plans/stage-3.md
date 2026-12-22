@@ -218,18 +218,18 @@ Migration `s3_area`. **Q37: yes** (the owner, 22 Dec 2026). Existing screens: th
 ### PR 3 · Students and their places (`claude/s3-places`)
 Migration `s3_places`.
 
-- [ ] **3.1 A place, its days and its seats** (A13; DR-41, DR-16). Decisions 4, 5 and 9; gaps 3 and 4. Files: `lib/db/schema/transport.ts`,
+- [x] **3.1 A place, its days and its seats** (A13; DR-41, DR-16). Decisions 4, 5 and 9; gaps 3 and 4. Files: `lib/db/schema/transport.ts`,
   `lib/transport/places.ts` (new): who rides on a day, seats taken from a day on, ranks. Test:
   `lib/transport/__tests__/places.test.ts` (new): a skipped month, July, a start next month, two institutions with different years, two
   trips; `tests/int/transport-places.test.ts` (new): two places on one day refused, two coordinators for the last seat at the same moment.
-- [ ] **3.2 Students** (R2). Everyone who needs transport from approval on, All and Not assigned, the five filters, the open requests aside. Files:
+- [x] **3.2 Students** (R2). Everyone who needs transport from approval on, All and Not assigned, the five filters, the open requests aside. Files:
   `app/(staff)/transport/students/page.tsx` (new), `lib/db/transport/students.ts` (new). Test: `tests/int/transport-students.test.ts` (new): an approved child without a
   division is on it, a withdrawn one is not, the other institution's never.
-- [ ] **3.3 Place** (R2). Only routes that cover the area; a full trip asks for a reason (gap 19); last in the order; no fee moves; only a child who is billed (gap 6). Files:
+- [x] **3.3 Place** (R2). Only routes that cover the area; a full trip asks for a reason (gap 19); last in the order; no fee moves; only a child who is billed (gap 6). Files:
   `lib/workflows/transport/places.ts` (new). Test: `tests/int/transport-places.test.ts`, with the plan's version unchanged; an unbilled child refused.
-- [ ] **3.4 A student's transport** (R3). The Transport part with Call and WhatsApp, Months read only, Activity; behind the switch another route, another number in the order, or off the bus. The officers read it, without buttons or switches (R0). Files: `app/(staff)/transport/students/[enrolmentId]/page.tsx` (new),
+- [x] **3.4 A student's transport** (R3). The Transport part with Call and WhatsApp, Months read only, Activity; behind the switch another route, another number in the order, or off the bus. The officers read it, without buttons or switches (R0). Files: `app/(staff)/transport/students/[enrolmentId]/page.tsx` (new),
   `lib/db/transport/student.ts` (new). Test: `tests/int/transport-places.test.ts`; `tests/e2e/transport.spec.ts`: placed, moved, off the bus.
-- [ ] **3.5 A route or a bus that has children** (R5, R7). A route given to another bus or trip takes them along, with a full trip's reason; an area in use, a route or a
+- [x] **3.5 A route or a bus that has children** (R5, R7). A route given to another bus or trip takes them along, with a full trip's reason; an area in use, a route or a
   bus with places cannot go. Files: `lib/workflows/transport/routes.ts`, `lib/workflows/transport/buses.ts`. Test:
   `tests/int/transport-routes.test.ts`, no fee and no letter moves.
 
@@ -240,7 +240,8 @@ Migration `s3_fees`. Existing screens: F2, screen 12, "Officer confirms" after a
   `lib/transport/__tests__/change.test.ts` (new), golden: +750, −1,320, −330 and +1,900 as drawn; a month's own figure; back to an earlier area, also one whose line was removed; a year from September.
 - [ ] **4.2 One writer of transport lines** (DR-68). Decisions 2 and 8. Files: `lib/workflows/collection/transport.ts` (new),
   `lib/__tests__/guards.test.ts`. Test: `tests/int/transport-fees.test.ts` (new): before and after a payment, the note, the version, a payment at the same
-  moment; overpaid shows as such; a completed year refused; two coordinators and a payment at once never deadlock.
+  moment; overpaid shows as such; a completed year refused; two coordinators and a payment at once never deadlock. (From PR 3's review: enrolments are
+  locked `for no key update` wherever a bus is locked after them, since a note's foreign key holds its enrolment; and `saveAreas` locks the enrolments it will refresh before it renames the area.)
 - [ ] **4.3 Change area** (R3; DR-07). The new route in the same save when the old one does not cover it. A new OT card; a new letter before the first payment
   only (gap 5). Gaps 3 and 7. Files: `lib/workflows/transport/changes.ts` (new), `lib/documents/refresh.ts`. Test:
   `tests/int/transport-changes.test.ts` (new), the documents before and after the first payment, and that a later save by the office does not bring the area into the letter; on 28 October the list still has the old point.
@@ -251,7 +252,7 @@ Migration `s3_fees`. Existing screens: F2, screen 12, "Officer confirms" after a
   October pays from October; again after a stop; `tests/e2e/transport.spec.ts`: added, area changed, stopped.
 - [ ] **4.6 Fee accounts and corrections read transport only** (DR-68; R0, R11). F2's rows without boxes, no transport under Add fee, a link to R3;
   gaps 1 and 14. Files: `components/FeeLinesForm.tsx`, `lib/workflows/collection/fees.ts`, `lib/validators/collection.ts`, `lib/workflows/correct.ts`,
-  `lib/applications/fee-plan.ts`. Test: `tests/int/fee-lines.test.ts`, `tests/int/correct.test.ts`, `tests/e2e/fee-changes.spec.ts`: a posted transport row is refused, not ignored; a corrected date moves the transport months; an earlier one bills no bus month to a child added in November, to two areas at once or to one who never rode.
+  `lib/applications/fee-plan.ts`. Test: `tests/int/fee-lines.test.ts`, `tests/int/correct.test.ts`, `tests/e2e/fee-changes.spec.ts`: a posted transport row is refused, not ignored; a corrected date moves the transport months; an earlier one bills no bus month to a child added in November, to two areas at once or to one who never rode. (From PR 3's review: a place that has not begun takes `startDay` again when the ticks move, under the bus's lock; the same in 4.4 when a skipped first month is put back.)
 - [ ] **4.7 The student's page** (T12; R11). Area there only for a child without the bus; an address change of one with it leaves the mark of gap 7 on each year it is for. Files:
   `lib/workflows/students.ts`, `components/RecordSections.tsx`, `lib/validators/students.ts`. Test: `tests/int/students.test.ts`, `tests/int/student-actions.test.ts`.
 - [ ] **4.8 Leaving and coming back** (DR-68; R0). A withdrawal ends the place that day and takes the transport months off through

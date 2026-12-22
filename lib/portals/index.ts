@@ -253,6 +253,7 @@ const PORTALS: readonly PortalDef[] = [
     icon: "buses",
     open: (has) => has("transport.manage"),
     links: [
+      { href: "/transport/students", label: "Students", icon: "students", when: (has) => has("transport.manage") },
       { href: "/transport/buses", label: "Buses", icon: "buses", when: (has) => has("transport.manage") },
       { href: "/transport/routes", label: "Routes", icon: "routes", when: (has) => has("transport.manage") },
     ],

@@ -16,6 +16,7 @@ import {
   staffMember,
 } from "@/lib/db/schema";
 import { turnsOf, type CrewRole } from "@/lib/db/transport/buses";
+import { placesOnBuses } from "@/lib/db/transport/places";
 import { busInstitutions } from "@/lib/db/transport/scope";
 import { formatDate } from "@/lib/format";
 import type { AddBusInput, SaveBusInput, SaveCrewInput, TripTimesInput } from "@/lib/validators/transport";
@@ -315,6 +316,8 @@ export async function removeBus(actor: AuthUser, busId: string): Promise<BooksRe
         "other_route",
         `${other.institution} has a route on this bus. Its coordinator removes that route first.`,
       );
+    if ((await placesOnBuses([busId], tx)).some((p) => p.lastDay >= today()))
+      return fail("has_students", "This bus has students. Move them to another bus first.");
     const gone = { removedAt: new Date(), removedBy: actor.id };
     if (routes.length)
       await tx

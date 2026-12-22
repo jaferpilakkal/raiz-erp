@@ -400,7 +400,7 @@ describe("approveApplication (data-model §6)", () => {
     const [rate] = await db()
       .select()
       .from(tuitionRate)
-      .where(and(eq(tuitionRate.institutionId, RLC), eq(tuitionRate.gradeId, g)));
+      .where(and(eq(tuitionRate.academicYearId, YEAR), eq(tuitionRate.gradeId, g)));
     const uniform = before.lines.find((l) => l.label.startsWith("Uniform"))!;
     const [fta] = await db()
       .select()
@@ -436,7 +436,7 @@ describe("approveApplication (data-model §6)", () => {
     const [rate] = await db()
       .select()
       .from(tuitionRate)
-      .where(and(eq(tuitionRate.institutionId, RLC), eq(tuitionRate.gradeId, g)));
+      .where(and(eq(tuitionRate.academicYearId, YEAR), eq(tuitionRate.gradeId, g)));
     // a Masters save landing after approval's check and before its freeze: fired, inside the approval, by the student
     // insert that sits between the two
     const fn = `m5_race_${Date.now()}`;
@@ -467,7 +467,7 @@ describe("approveApplication (data-model §6)", () => {
     const [rate] = await db()
       .select()
       .from(tuitionRate)
-      .where(and(eq(tuitionRate.institutionId, RLC), eq(tuitionRate.gradeId, g1)));
+      .where(and(eq(tuitionRate.academicYearId, YEAR), eq(tuitionRate.gradeId, g1)));
     const id = await f.submit({ gradeId: g1 });
     await f.confirm(id);
     await db().delete(tuitionRate).where(eq(tuitionRate.id, rate.id));

@@ -1,4 +1,9 @@
-_Last updated: 22 Dec 2026, 16:14 UAE (cloud run `cloud-20261222T1035Z`, records only): **stage 3, PR 2 (the area belongs to the school year) is merged and in
+_Last updated: 22 Dec 2026, 17:05 UAE (cloud run `cloud-20261222T1235Z`, branch `claude/s3-places`): **stage 3, PR 3 (students and their places) is built: tasks 3.1 to 3.5 ticked**, reviewed and
+fixed (see the journal). Migration `s3_places`: two new tables, no row changed. **No question is open.** **Next:** its PR, CI and Codex, merge, `db-push` at once after the merge; then PR 4, changes that move the fees
+(`claude/s3-fees`, tasks 4.1 to 4.9, migration `s3_fees`), cut from `main`. **Live checks pending, a PC run:** the three in the entry below, and (4) stage 3's PR 3: Transportation opens on Students; a child with transport
+stands under Not assigned; their page (R3) with Transport, Months and Activity; the Place window says that no route covers the area, and is closed; nothing written; at desktop width and 375 px; the short round._
+
+_Earlier: 22 Dec 2026, 16:14 UAE (cloud run `cloud-20261222T1035Z`, records only): **stage 3, PR 2 (the area belongs to the school year) is merged and in
 production**: [#339](https://github.com/jaferpilakkal/raiz-erp/pull/339) as `bc8d986` (16:11 UAE), on the owner's Q37 A; CI green, Codex without a finding, smoke test green (run `51054335855`). `db-push` runs
 `51054085724` (would push exactly `s3_area`), `51054415808` (applied), `51054626864` ("Remote database is up to date"). **No question is open** (Q38 is A too: "Map location" in Masters, task 8.3). **Next:** PR 3, students and
 their places (`claude/s3-places`, tasks 3.1 to 3.5, migration `s3_places`), cut from `main`: for the cloud runner, or a PC run after its live checks. **Live checks pending, a PC run:** (1) stage 2's PRs 8 and 9, then stage 2's

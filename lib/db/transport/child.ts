@@ -1,0 +1,113 @@
+// A child's year as Transportation reads it (R2, R3): the enrolment's transport facts beside the plan's bus months.
+import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { db, type Db, type Tx } from "@/lib/db/client";
+import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
+import {
+  academicYear,
+  area,
+  division,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  grade,
+  institution,
+  student,
+} from "@/lib/db/schema";
+import { billedMonths, type FeeYear } from "@/lib/fees/terms";
+import type { RideYear } from "@/lib/transport/places";
+
+/** The children `where` names who use transport or not, each with the lines their bus is billed by. */
+export async function transportChildren(where: SQL | undefined, q: Db | Tx = db()) {
+  const rows = await q
+    .select({
+      id: enrolment.id,
+      studentId: student.id,
+      name: student.fullName,
+      admissionNo: student.admissionNo,
+      family: { mobile: student.mobile, whatsapp: student.whatsapp },
+      institutionId: enrolment.institutionId,
+      institutionName: institution.name,
+      academicYearId: enrolment.academicYearId,
+      yearLabel: academicYear.label,
+      startDate: academicYear.startDate,
+      endDate: academicYear.endDate,
+      yearTerms: academicYear.termMonths,
+      status: enrolment.status,
+      gradeId: grade.id,
+      gradeName: grade.name,
+      gradeSequence: grade.sequence,
+      divisionId: division.id,
+      divisionName: division.name,
+      uses: enrolment.transportOptIn,
+      until: enrolment.transportUntil,
+      areaId: enrolment.areaId,
+      areaName: area.name,
+      pickupPoint: enrolment.pickupPoint,
+      feePlanId: enrolment.feePlanId,
+      ...keptYearColumns,
+    })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(feePlan, and(eq(feePlan.id, enrolment.feePlanId), isNotNull(feePlan.frozenAt)))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(area, eq(area.id, enrolment.areaId))
+    .where(where)
+    .orderBy(asc(sql`lower(${student.fullName})`), asc(student.admissionNo));
+  if (!rows.length) return [];
+  const lines = await q
+    .select({
+      feePlanId: feePlanLine.feePlanId,
+      areaId: feePlanLine.areaId,
+      areaName: area.name,
+      amount: feePlanLine.amount,
+      monthMask: feePlanLine.monthMask,
+      monthAmounts: feePlanLine.monthAmounts,
+      isRemoved: feePlanLine.isRemoved,
+    })
+    .from(feePlanLine)
+    .innerJoin(area, eq(area.id, feePlanLine.areaId))
+    .where(
+      and(
+        eq(feePlanLine.kind, "transport"),
+        inArray(
+          feePlanLine.feePlanId,
+          rows.map((r) => r.feePlanId),
+        ),
+      ),
+    )
+    .orderBy(asc(feePlanLine.sortOrder));
+  return rows.map(({ monthsFrom, termMonths, yearTerms, ...r }) => {
+    // the ticks count from the plan's own year (ADR-050)
+    const year: FeeYear = keptYear({ monthsFrom, termMonths });
+    const own = lines.filter((l) => l.feePlanId === r.feePlanId);
+    const billed = own.filter((l) => !l.isRemoved && l.monthMask & billedMonths(year.termMonths));
+    return {
+      ...r,
+      /** The months of the year the plan was frozen with, to its own last day. */
+      year: { ...year, endDate: r.endDate } satisfies RideYear,
+      ownYear: { startDate: r.startDate, endDate: r.endDate, termMonths: yearTerms } satisfies RideYear,
+      lines: billed,
+      /** The months the bus is billed: a child rides in those. */
+      ticks: billed.reduce((mask, l) => mask | l.monthMask, 0) & billedMonths(year.termMonths),
+      /** Why the child cannot be placed: nobody rides unbilled by accident (gap 6). */
+      unbilled: billed.length
+        ? null
+        : own.length
+          ? "No transport month is billed"
+          : r.areaName
+            ? `No transport fee: ${r.areaName} had no price`
+            : "No transport fee",
+    };
+  });
+}
+export type TransportChild = Awaited<ReturnType<typeof transportChildren>>[number];
+
+/** On the bus list from approval until they leave or stop: whether on `day` this child still uses transport. */
+export const usesOn = (c: Pick<TransportChild, "uses" | "until" | "status">, day: string) =>
+  c.uses && (c.status === "approved" || c.status === "enrolled") && (c.until === null || c.until >= day);
+
+export const transportChild = async (enrolmentId: string, q: Db | Tx = db()) =>
+  (await transportChildren(eq(enrolment.id, enrolmentId), q))[0] ?? null;

@@ -25,7 +25,7 @@ opt-out, promotion from AY 2028–29, refunds, all other portals).
 | Institution Admin | Assigned | All a Super Admin does, inside their institutions: admission and allocation, refunds, cancels, the payments log, the fee structure, receipt settings, class teachers, staff | Everything in their institutions |
 | Admission Officer | Assigned (one by default; super admin can add more) | Step 2: review, verify sibling, discount, approve or reject | Student details, fees, discounts |
 | Academic Coordinator | Assigned | Step 3: divisions, allocation, class teacher | Student details, divisions |
-| Transport Coordinator | Assigned | Stage 3: buses, routes and who rides them; needs no employment at the institution (22 Dec 2026) | Buses and routes |
+| Transport Coordinator | Assigned | Stage 3: buses, routes and who rides them; needs no employment at the institution (22 Dec 2026) | Students and their places, buses and routes |
 | Parent | — | Fills and submits the admission form. **No login.** | — |
 
 A person can hold several roles, given per institution (7 Dec 2026, §5). A staff member with several institutions sees them together on one dashboard with an

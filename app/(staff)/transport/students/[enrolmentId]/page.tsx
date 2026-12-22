@@ -1,0 +1,261 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { LinkPending } from "@/components/LinkPending";
+import { LockSection } from "@/components/LockSection";
+import { PlaceFields } from "@/components/transport/places";
+import { PlaceWindow } from "@/components/transport/PlaceWindow";
+import { routeText } from "@/components/transport/route-text";
+import { buttonVariants } from "@/components/ui/button";
+import { DescriptionList } from "@/components/ui/description-list";
+import { Empty } from "@/components/ui/empty";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InstitutionName } from "@/components/ui/institution-name";
+import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
+import { Section } from "@/components/ui/section";
+import { savePlaceAction } from "@/lib/actions/bus-places";
+import { unlockAction } from "@/lib/actions/unlock";
+import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
+import { enrolmentScope } from "@/lib/db/students";
+import { routesFor } from "@/lib/db/transport/places";
+import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
+import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
+import { formatClass, formatDateTime, formatMoney, formatPhone } from "@/lib/format";
+import { placeStamp } from "@/lib/workflows/transport/places";
+
+/** R3, a student's transport. Fee and admission officers read it, without buttons or switches (R0). */
+export default async function StudentTransportPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ enrolmentId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireUser();
+  const { enrolmentId } = await params;
+  const sp = await searchParams;
+  if (!z.uuid().safeParse(enrolmentId).success) notFound();
+  const at = await enrolmentScope(enrolmentId);
+  if (!at) notFound();
+  const manage = authorize(user, "transport.manage", at).ok;
+  if (!manage && !authorize(user, "fee.read", at).ok) notFound();
+  const data = await studentTransport(enrolmentId);
+  if (!data) notFound();
+  const { child, place, uses, activity } = data;
+  const here = `/transport/students/${enrolmentId}`;
+  const canPlace = manage && uses && !place && !child.unbilled && !!child.areaId;
+
+  return (
+    <Page template="record" className="grid gap-5">
+      <PageHeader
+        title={child.name}
+        breadcrumb={[
+          {
+            label: "Students",
+            href: manage ? `/transport/students?institution=${child.institutionId}` : undefined,
+          },
+          { label: child.name },
+        ]}
+        meta={
+          <MetaList>
+            {child.admissionNo}
+            {child.divisionName ? formatClass(child.gradeName, child.divisionName) : formatClass(child.gradeName)}
+            <InstitutionName name={child.institutionName} />
+          </MetaList>
+        }
+      />
+      <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
+        <Transport data={data} manage={manage} placeHref={canPlace ? `${here}?place=1` : null} />
+        <div className="grid min-w-0 gap-6">
+          <Months data={data} />
+          <Section title="Activity" testId="transport-activity">
+            {activity.length ? (
+              <ul className="grid gap-3 text-sm">
+                {activity.map((n) => (
+                  <li key={n.id}>
+                    <p>{n.summary}</p>
+                    {n.reason && <p>Reason: {n.reason}</p>}
+                    <p className="text-xs text-muted-foreground">
+                      {n.by}, {formatDateTime(n.at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState>Nothing has happened yet.</EmptyState>
+            )}
+          </Section>
+        </div>
+      </div>
+      {canPlace && sp.place && <PlaceWindow child={child} closeHref={here} />}
+    </Page>
+  );
+}
+
+async function Transport({
+  data,
+  manage,
+  placeHref,
+}: {
+  data: StudentTransport;
+  manage: boolean;
+  placeHref: string | null;
+}) {
+  const { child, place, uses, parent } = data;
+  if (!uses)
+    return (
+      <Section title="Transport" testId="transport">
+        <EmptyState>This student does not use transport.</EmptyState>
+      </Section>
+    );
+
+  const small = buttonVariants({ variant: "secondary", size: "sm" });
+  const named = place && { name: place.routeName, busNumber: place.busNumber, trip: place.trip };
+  const view = (
+    <DescriptionList
+      inline
+      items={[
+        { label: "Area", value: place ? place.areaName : child.areaName },
+        { label: "Pick-up and drop point", value: place ? place.pickupPoint : child.pickupPoint },
+        {
+          label: "Route",
+          value: named ? (
+            routeText(named)
+          ) : (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {child.unbilled ? `Not assigned. ${child.unbilled}.` : "Not assigned"}
+              {placeHref && (
+                <Link prefetch={false} scroll={false} href={placeHref} className={small}>
+                  Place
+                  <LinkPending />
+                </Link>
+              )}
+            </span>
+          ),
+        },
+        { label: "Pick-up order", value: place?.number },
+        {
+          label: "Parent",
+          value: (
+            <span className="grid justify-items-start gap-2">
+              <span>
+                {parent.name ?? <Empty />}
+                {parent.mobile && (
+                  <>
+                    , <span className="whitespace-nowrap">{formatPhone(parent.mobile)}</span>
+                  </>
+                )}
+              </span>
+              {(parent.whatsapp || parent.mobile) && (
+                <span className="flex gap-2">
+                  {parent.mobile && (
+                    <a href={`tel:${parent.mobile}`} className={small}>
+                      Call
+                    </a>
+                  )}
+                  <a
+                    href={`https://wa.me/${(parent.whatsapp || parent.mobile)!.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={small}
+                  >
+                    WhatsApp
+                  </a>
+                </span>
+              )}
+            </span>
+          ),
+        },
+      ]}
+    />
+  );
+  if (!manage || !place || !named)
+    return (
+      <Section title="Transport" testId="transport">
+        {view}
+      </Section>
+    );
+
+  // the routes a save would take (`savePlace`): those that cover the place's area in the days it still has
+  const now = today();
+  const choices = await routesFor({
+    institutionId: child.institutionId,
+    areaId: place.areaId,
+    from: place.firstDay > now ? place.firstDay : now,
+    to: place.lastDay,
+    except: child.id,
+  });
+  const seen = placeStamp(place, place.number);
+  return (
+    <div className="min-w-0" data-testid="transport">
+      <LockSection
+        key={seen}
+        title="Transport"
+        onUnlock={unlockAction.bind(null, "enrolment", "transport", child.id)}
+        onSave={savePlaceAction.bind(null, child.id)}
+        view={view}
+        fields={
+          <PlaceFields
+            place={{ ...named, routeId: place.routeId, busId: place.busId, number: place.number, of: place.of }}
+            choices={choices}
+            firstName={child.name.split(" ")[0]!}
+            seen={seen}
+          />
+        }
+      />
+    </div>
+  );
+}
+
+/** The year's billed months: ridden, not ridden, and past ones already billed. Changed by another change, not here. */
+function Months({ data }: { data: StudentTransport }) {
+  const { child } = data;
+  const thisMonth = today().slice(0, 7);
+  const months = monthColumns(child.year).map((m) => ({
+    ...m,
+    on: (child.ticks & (1 << m.bit)) !== 0,
+    past: monthAt(m.bit, child.year.startDate) < thisMonth,
+  }));
+  return (
+    <Section title={`Months, ${child.yearLabel.replace("-", " to ")}`} testId="transport-months">
+      <div className="grid gap-3">
+        <ul className="flex flex-wrap gap-2 text-xs">
+          {months.map((m) => (
+            <li
+              key={m.bit}
+              data-on={m.on}
+              className={`min-w-11 rounded-md border px-2 py-1 text-center ${
+                !m.on
+                  ? "border-border text-subtle-foreground line-through"
+                  : m.past
+                    ? "border-dashed border-primary text-primary"
+                    : "border-primary bg-primary text-primary-foreground"
+              }`}
+            >
+              {m.name}
+              <span className="sr-only">{!m.on ? ", not billed" : m.past ? ", past and billed" : ", billed"}</span>
+            </li>
+          ))}
+        </ul>
+        {child.lines.length > 0 && (
+          <div className="text-xs text-muted-foreground">
+            {months.some((m) => m.on && m.past) && <p>Dashed months are past and billed.</p>}
+            {child.lines.length === 1 ? (
+              <p>{formatMoney(child.lines[0]!.amount)} a month.</p>
+            ) : (
+              child.lines.map((l) => (
+                <p key={l.areaId}>
+                  {l.areaName}, {monthRuns(l.monthMask, child.year)}: {formatMoney(l.amount)} a month.
+                </p>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}

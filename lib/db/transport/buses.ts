@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm
 import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { bus, busCrew, busCrewTurn, busInstitution, busRoute, institution } from "@/lib/db/schema";
+import { seatCounts } from "./places";
 
 export type CrewRole = "driver" | "supervisor";
 
@@ -25,6 +26,12 @@ export const turnsOf = (busIds: string[], q: Db | Tx = db()) =>
     .where(inArray(busCrewTurn.busId, busIds))
     .orderBy(sql`${busCrewTurn.untilDay} desc nulls first`, desc(busCrewTurn.fromDay));
 
+/** The children seated now on each trip of a bus, both institutions together; the second only when it carries someone. */
+const tripsOf = (busId: string, seated: Awaited<ReturnType<typeof seatCounts>>): number[] => {
+  const [first, second] = [seated.trip(busId, 1), seated.trip(busId, 2)];
+  return second ? [first, second] : [first];
+};
+
 /** R5: the buses one institution uses, each with its crew and that institution's routes on it. */
 export async function busList(institutionId: string) {
   const rows = await db()
@@ -41,8 +48,9 @@ export async function busList(institutionId: string) {
     .where(isNull(bus.removedAt));
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const [turns, routes] = await Promise.all([
+  const [turns, seated, routes] = await Promise.all([
     turnsOf(ids),
+    seatCounts(ids),
     db()
       .select({ busId: busRoute.busId, name: busRoute.name })
       .from(busRoute)
@@ -57,6 +65,7 @@ export async function busList(institutionId: string) {
       driver: running(r.id, "driver"),
       supervisor: running(r.id, "supervisor"),
       routes: routes.filter((x) => x.busId === r.id).map((x) => x.name),
+      students: tripsOf(r.id, seated),
     }))
     .sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }
@@ -68,7 +77,7 @@ export async function busRecord(busId: string) {
     .from(bus)
     .where(and(eq(bus.id, busId), isNull(bus.removedAt)));
   if (!row) return null;
-  const [used, turns] = await Promise.all([
+  const [used, turns, seated] = await Promise.all([
     db()
       .select({ id: institution.id, name: institution.name })
       .from(busInstitution)
@@ -76,12 +85,19 @@ export async function busRecord(busId: string) {
       .where(and(eq(busInstitution.busId, busId), isNull(busInstitution.endedAt)))
       .orderBy(asc(institution.name)),
     turnsOf([busId]),
+    seatCounts([busId]),
   ]);
   const of = (role: CrewRole) => {
     const own = turns.filter((t) => t.role === role);
     return { now: own.find((t) => !t.untilDay) ?? null, earlier: own.filter((t) => t.untilDay) };
   };
-  return { ...row, institutions: used, driver: of("driver"), supervisor: of("supervisor") };
+  return {
+    ...row,
+    institutions: used,
+    students: tripsOf(busId, seated),
+    driver: of("driver"),
+    supervisor: of("supervisor"),
+  };
 }
 export type BusRecord = NonNullable<Awaited<ReturnType<typeof busRecord>>>;
 

@@ -69,8 +69,25 @@ export default async function BusesPage({
             { key: "driver", header: "Driver", cell: (r) => r.driver ?? <Empty /> },
             { key: "supervisor", header: "Supervisor", cell: (r) => r.supervisor ?? <Empty /> },
             { key: "routes", header: "Routes", cell: (r) => r.routes.join(", ") || <Empty /> },
-            // places come with PR 3: no count is made up before
-            { key: "students", header: "Students", type: "numeric", cell: () => <Empty /> },
+            {
+              key: "students",
+              header: "Students",
+              type: "numeric",
+              // a bus that drives twice: the first trip's children, then the second's
+              cell: ({ students: [first, second] }) =>
+                second === undefined ? (
+                  first
+                ) : (
+                  <span className="whitespace-nowrap">
+                    <span aria-hidden="true">
+                      {first} and {second}
+                    </span>
+                    <span className="sr-only">
+                      First trip {first}, second trip {second}
+                    </span>
+                  </span>
+                ),
+            },
             { key: "seats", header: "Seats", type: "numeric", cell: (r) => r.seats },
           ]}
         />

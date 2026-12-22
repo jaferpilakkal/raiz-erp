@@ -25,7 +25,8 @@ function refusal(error: z.ZodError): ActionResult {
 }
 
 function refresh(result: ActionResult) {
-  if (result.ok) {
+  // a trip filled meanwhile: the page reads its seats again and asks for the reason
+  if (result.ok || result.error.code === "full") {
     revalidatePath("/transport/routes");
     revalidatePath("/transport/buses"); // the list of buses names their routes
   }

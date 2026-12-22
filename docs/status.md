@@ -1,4 +1,10 @@
-_Last updated: 22 Dec 2026, 07:30 UAE (PC run `pc-20261222T0314Z`, records only): **stage 2, PR 4 (remarks about a
+_Last updated: 22 Dec 2026, 07:40 UAE (PC run `pc-20261222T0314Z`, branch `claude/autopilot-supervisor-wait`, docs
+only): **§11's Supervisor no longer takes over a live run that waits between turns**: `isRunning` false counts as dead
+only with the run `failed` or `stopped`, or the lease's last write over 45 minutes old (ADR-033 amended; the journal
+says why). Nothing else changed: **Next** is still PR 5 (`claude/s2-my-class`), for the cloud runner or a PC run with 3 GB
+free._
+
+_Earlier: 22 Dec 2026, 07:30 UAE (PC run `pc-20261222T0314Z`, records only): **stage 2, PR 4 (remarks about a
 teacher, and My page) is merged, in production and checked live**: [#324](https://github.com/jaferpilakkal/raiz-erp/pull/324)
 as `09a4fa8` (07:15 UAE), Codex's second round without a finding, smoke test green (run `50961612589`). `db-push` runs
 `50961712201` (would push exactly `s2_teacher_remarks`), `50961848188` (applied), `50961986856` ("Remote database is up

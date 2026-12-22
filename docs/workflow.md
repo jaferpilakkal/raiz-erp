@@ -294,7 +294,11 @@ minutes, and one whose renewals carry on in the background keeps it for ever. So
 1. Its session: `mcp__ccd_session_mgmt__get_session` with the lease's `session=`. A lease line without one: the run
    of `mcp__scheduled-tasks__list_task_runs` (task `raiz-autopilot-pc`) started in the 10 minutes before the holder's
    run id; none found counts as not found.
-2. **Dead** (not found, `isArchived`, or `isRunning` false: stopped, crashed, failed or ended without releasing):
+2. **Dead** (not found, `isArchived`, or `isRunning` false with either its run in `list_task_runs` `failed` or
+   `stopped`, or the lease's `at` more than 45 minutes old, since a live run renews at least that often). `isRunning`
+   false alone is not enough: a run whose turn ended (`succeeded`) and that wrote the lease in the last 45 minutes may be
+   waiting between turns on a background command (22 Dec 2026: one was taken over 15 minutes after its renewal, 13
+   seconds after it approved a PR); it counts as working (3). A dead holder:
    `takeover pc-<run id> <its holder> --session=<yours>`, then go on as after a `take`, on the lease's branch. Its
    worktree (`.claude/worktrees/autopilot-<its run id>`) may hold commits not on origin or uncommitted changes:
    recover them into yours, check them again, and push them before anything else.

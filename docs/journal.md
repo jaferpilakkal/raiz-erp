@@ -19,7 +19,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 ## Entries
 
 ### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
-- **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.**
+- **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.** Given at 15:55 UAE, in the session, word for word: "Record q37 answer as A".
 - **Branch**: from PR 1's commit (`b9fe97a`, in `main` as `cc309e4`), by the same cloud run. The architect wrote the schema and the migration; a worker (Sonnet) the rest.
 - **The upgrade was tried** on a database at the version before it, with rows of its own: it stopped with nothing changed on a child with transport and no area; put right, it filled the
   rows as planned.

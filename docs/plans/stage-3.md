@@ -17,7 +17,7 @@ fees follow by themselves. The supervisor gets a printed list, both institutions
 pins are answered here, and a map shows where each bus is.
 
 ## Questions for the owner
-1. **Q37: may the live site's test data be rewritten once for PR 2?** The area moves from the child to the child's school year, so
+1. **Q37: may the live site's test data be rewritten once for PR 2? Yes** (A, the owner, 22 Dec 2026). The area moves from the child to the child's school year, so
    PR 2 fills the new column from the old one and then takes the old one away. Deleting or rewriting data is always the owner's to
    allow (workflow §3). It blocks PR 2's `db-push`, and so its merge; PR 1 does not need it.
 2. **Q38: where does the "School" mark on the live map (R10) come from?** The drawing shows it, and no screen asks for the school's
@@ -204,7 +204,7 @@ Migrations `s3_role`, `s3_buses`. New tables only.
   `tests/e2e/transport.spec.ts` (new): a bus and its route are added.
 
 ### PR 2 · The area belongs to the year (`claude/s3-area`)
-Migration `s3_area`. **Waits for Q37.** Existing screens: the student's page (screen 12), T7, the letter, the OT card.
+Migration `s3_area`. **Q37: yes** (the owner, 22 Dec 2026). Existing screens: the student's page (screen 12), T7, the letter, the OT card.
 
 - [x] **2.1 The area moves to the enrolment** (DR-07). Decision 3. Files: `lib/db/schema/admission.ts`, `lib/applications/to-student.ts`,
   `lib/workflows/approve.ts`. Test: `tests/int/approve.test.ts`, next year's form approved in February leaves this year's area and

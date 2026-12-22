@@ -156,3 +156,11 @@ export type SaveCircularInput = z.output<typeof saveCircularInput>;
 
 export const withdrawCircularInput = z.object({ circularId: z.uuid() });
 export type WithdrawCircularInput = z.output<typeof withdrawCircularInput>;
+
+/** "Name an acting teacher" (T1, gap 6): the one field, for a long leave that is there already. */
+export const nameActingInput = z.object({
+  institutionId: z.uuid(),
+  divisionId: z.uuid(),
+  leaveId: z.uuid(),
+  staffId: z.uuid("Choose an acting class teacher"),
+});

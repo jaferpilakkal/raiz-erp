@@ -7,6 +7,15 @@ import { confirmFromList, fillForm, RUN, sendForm, signIn, signOut, submitForm, 
 test.describe.configure({ mode: "serial" });
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+/** T12's parts on the opened record; Health has its switch for whoever keeps it, the other four have none. */
+async function officeParts(page: Page) {
+  const opened = page.getByTestId("opened");
+  for (const name of ["Health", "Transport", /^Absences, /, "Remarks and appreciations", "Report cards"])
+    await expect(opened.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(opened.getByRole("switch", { name: /^Unlock (Transport|Absences|Remarks|Report cards)/ })).toHaveCount(
+    0,
+  );
+}
 const row = (page: Page, name: string) => page.getByTestId("students").getByRole("row", { name: new RegExp(name) });
 
 async function approve(page: Page, name: string) {
@@ -65,6 +74,7 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await expect(row(page, name).getByText("Withdrawn")).toHaveCount(2); // enrolment and student
   await expect(health).toContainText("Peanuts"); // read only once the child has left
   await expect(health.getByRole("switch")).toHaveCount(0);
+  await officeParts(page); // all five stay for a child who has left
 
   // back in the same year (C3): the day of return is asked; then Approved again, waiting for a division
   await expect(box.getByLabel("New status").locator("option")).toHaveText(["Approved"]);
@@ -121,7 +131,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await expect(openRow).toHaveCount(1);
   await expect(openRow).toContainText(first);
   await expect(page.getByTestId("change-status")).toHaveCount(0); // officers change status
-  await expect(page.getByRole("heading", { name: "Health", exact: true })).toBeVisible(); // read, not changed
+  await officeParts(page); // Health is read here, not changed
   await expect(page.getByRole("switch", { name: "Unlock Health" })).toHaveCount(0);
   await expect(page.getByTestId("opened")).toContainText("Photo missing");
 

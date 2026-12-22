@@ -157,7 +157,12 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                   type: "status",
                   cell: (l) => {
                     const k = leaveState(l.decision);
-                    return <Badge role={k.role}>{l.long || l.half ? leaveKind(l) : k.label}</Badge>;
+                    return (
+                      <span className="inline-flex flex-wrap items-center gap-x-2">
+                        <Badge role={k.role}>{k.label}</Badge>
+                        {(l.long || l.half) && <span className="text-muted-foreground">{leaveKind(l)}</span>}
+                      </span>
+                    );
                   },
                 },
               ]}

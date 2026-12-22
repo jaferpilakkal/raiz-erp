@@ -22,12 +22,10 @@ import { classYear } from "@/lib/db/teachers/class";
 import { reportCardsOf } from "@/lib/db/teachers/class-files";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { classStudent, studentRemarksOf } from "@/lib/db/teachers/student";
-import { formatClass, formatDate, formatPhone, MONTH_NAMES } from "@/lib/format";
+import { formatClass, formatDate, formatMonthName, formatPhone } from "@/lib/format";
 import { remarksStamp } from "@/lib/workflows/teachers/remarks";
 
 const TITLE = "Remarks and appreciations";
-/** "2027-04-01" → "April 2027". */
-const monthOf = (day: string) => `${MONTH_NAMES[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
 /** T7, a student as their class teacher sees one: never fees, payments, identity documents or the office's notes. */
 export default async function ClassStudentPage({
@@ -119,7 +117,7 @@ export default async function ClassStudentPage({
           <ReportCardList cards={reportCards} />
         </Section>
         <LockSection
-          title={`Absences, ${monthOf(year.from)} to ${monthOf(year.to)}`}
+          title={`Absences, ${formatMonthName(year.from)} to ${formatMonthName(year.to)}`}
           closed={!absences.rows.length}
           view={<AbsenceList figures={absences.figures} rows={absences.rows} />}
           fields={<AbsenceFields rows={absences.rows} seen={absencesStamp(absences.rows)} />}

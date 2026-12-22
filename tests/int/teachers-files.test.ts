@@ -234,6 +234,26 @@ describe("who", () => {
     }
   });
 
+  it("opens a report card for the office after the child has left, and no longer for the teacher", async () => {
+    const c = await newestCard();
+    const as = (status: "withdrawn" | "enrolled") =>
+      withActor(SUPER, "test", (tx) =>
+        tx
+          .update(enrolment)
+          .set({ status, statusReason: "Moved abroad", statusEffectiveDate: today() })
+          .where(eq(enrolment.id, aisha)),
+      );
+    await as("withdrawn");
+    try {
+      signIn(OFFICER, "admission_officer");
+      expect(await status("report-card", c)).toBe(307);
+      asNoor();
+      expect(await status("report-card", c)).toBe(404);
+    } finally {
+      await as("enrolled");
+    }
+  });
+
   it("covers the class reads both and uploads neither", async () => {
     await teacherOf(one, null);
     try {

@@ -49,7 +49,7 @@ export async function addLeaveIn(
     .select({ id: staffEmployment.id })
     .from(staffEmployment)
     .innerJoin(staffMember, itsPerson)
-    .where(and(eq(staffEmployment.id, employmentId), exists(teachesAt(at.institutionId))));
+    .where(and(eq(staffEmployment.id, employmentId), exists(teachesAt(isHr ? undefined : at.institutionId))));
   if (!isHr) {
     // another institution's person who does not teach here is nobody to them
     if (!teacher.length && at.institutionId !== m.institutionId) return NOT_THERE;

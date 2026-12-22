@@ -11,7 +11,7 @@ let _db: ReturnType<typeof create> | undefined;
  * The rest keeps a frozen serverless instance from reusing a socket the pooler already closed,
  * which otherwise waits until Vercel's 300 s limit: sockets expire when idle (seconds) and by age
  * (seconds), a dead host fails the connect fast, and the pool stays small (the pooler shares).
- * max is 3 because every staff page runs the bell (~25 queries at once since HR); with 10 sockets that was a
+ * max is 3 because every staff page runs the bell (~25 queries at once since HR, ~8 more an institution for a coordinator); with 10 sockets that was a
  * burst of fresh pooler connections, and some of those stalled after their first Parse until the 300 s limit.
  * Extra queries now wait in this pool instead.
  * idle_timeout is short because attachDatabasePool keeps the instance awake that long after its last query: Vercel

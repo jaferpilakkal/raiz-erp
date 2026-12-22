@@ -3,9 +3,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { ROLES, type Role } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import {
   actingClassTeacher,
+  appraisal,
+  enrolment,
+  leaveRequest,
   staffAccess,
   staffEmployment,
   staffLeave,
@@ -14,7 +18,8 @@ import {
 } from "@/lib/db/schema";
 import { classAccess, myClasses } from "@/lib/db/teachers/classes";
 import { withActor } from "@/lib/db/with-actor";
-import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
+import { code } from "./forms";
+import { cleanBooks, pupil, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { cleanStaff, dropLogins, personOf, teacherAt, testStaff } from "./staff";
 import { authUserFor, rolesFor } from "./users";
 
@@ -22,7 +27,13 @@ import { authUserFor, rolesFor } from "./users";
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
-const { addTeacherAction, takeOffListAction } = await import("@/lib/actions/teachers");
+const { addRemarkAction, addStudentRemarkAction, addTeacherAction, addTeacherLeaveAction, takeOffListAction } =
+  await import("@/lib/actions/teachers");
+const { recordAbsenceAction } = await import("@/lib/actions/absences");
+const { answerRequestAction } = await import("@/lib/actions/leave-requests");
+const { uploadReportCardAction, uploadTimetableAction } = await import("@/lib/actions/class-files");
+const { postCircularAction } = await import("@/lib/actions/circulars");
+const { fillAppraisalAction, verifyLeaveAction } = await import("@/lib/actions/hr");
 
 const as = (role: Role, institutionId: string): SessionUser => ({
   id: role === "super_admin" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
@@ -252,5 +263,157 @@ describe("a class on a day", () => {
     expect(await how(off, rooms.own, USUAL)).toBeNull();
     expect(await myClasses(off, USUAL)).toEqual([]);
     expect(await how({ ...holder("super_admin"), isActive: false }, rooms.none, USUAL)).toBeNull();
+  });
+});
+
+// Stage 2 task 9.5: the drawing's table T0, every row that signs in as staff, against the actions themselves. Each is
+// asked for something its workflow refuses only once it has let the login in (a file that is no PDF, a Saturday), so
+// "not_found" is a closed door, any other answer an open one, and nothing is written.
+describe("T0, who may do what", () => {
+  let c: TestBooks;
+  let d: TestBooks;
+  let holder: { person: string; userId: string }; // class teacher of `held`
+  let spare: { person: string; userId: string }; // a teacher with no class
+  let held: { id: string; child: string; request: string };
+  let empty: typeof held; // a class with no teacher
+  let leaveId: string;
+  let appraisalId: string;
+
+  const day = (days: number) => new Date(Date.parse(today()) + days * 864e5).toISOString().slice(0, 10);
+  const saturday = day(-((new Date(today()).getUTCDay() + 1) % 7 || 7));
+  const form = (fields: Record<string, string> = {}, file?: string) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(fields)) f.set(k, v);
+    if (file) f.set("file", new File(["not a PDF"], file));
+    return f;
+  };
+
+  async function room(name: string, year: string, teacher: string | null) {
+    const [made] = await withActor(SUPER, "test", (tx) =>
+      tx.execute<{ id: string }>(sql`
+        insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity, class_teacher_id, class_teacher_since)
+        select ${c.id}, ${year}, program_id, id, ${name}, 20, ${teacher}, ${teacher && today()} from grade
+        where institution_id = ${c.id} and name = 'GRADE-7' returning id`),
+    );
+    const child = await pupil(c.id, `${name} Example`, year);
+    const own = { enrolmentId: child, institutionId: c.id, academicYearId: year };
+    const [asked] = await withActor(SUPER, "test", async (tx) => {
+      await tx.update(enrolment).set({ divisionId: made!.id, status: "enrolled" }).where(eq(enrolment.id, child));
+      // answered already, so another answer is refused
+      return tx
+        .insert(leaveRequest)
+        .values({
+          ...own,
+          fromDate: today(),
+          toDate: today(),
+          reason: "Example",
+          askedBy: SUPER,
+          outcome: "closed",
+          answeredBy: SUPER,
+          answeredAt: new Date(),
+        }) // prettier-ignore
+        .returning({ id: leaveRequest.id });
+    });
+    return { id: made!.id, child, request: asked!.id };
+  }
+
+  beforeAll(async () => {
+    [c, d] = [await testBooks("TRC", null), await testBooks("TRD", null)];
+    const year = await yearAt(c.id, { label: "Now", startDate: day(-100), endDate: day(200) });
+    holder = await teacherAt("Holder Example", c.id);
+    logins.push(holder.userId);
+    spare = await onTheList("Spare Example", c.id); // with a staff record, so there is leave to enter and verify
+    held = await room("Held", year, holder.person);
+    empty = await room("Empty", year, null);
+    const [job] = await db()
+      .select()
+      .from(staffEmployment)
+      .where(and(eq(staffEmployment.staffId, spare.person), eq(staffEmployment.isActive, true)));
+    await withActor(SUPER, "test", async (tx) => {
+      [{ id: leaveId }] = await tx
+        .insert(staffLeave)
+        .values({ employmentId: job!.id, fromDate: day(-30), toDate: day(-30) })
+        .returning({ id: staffLeave.id });
+      [{ id: appraisalId }] = await tx
+        .insert(appraisal)
+        .values({
+          employmentId: job!.id,
+          fromMonth: "2026-01-01",
+          toMonth: "2026-02-01",
+          startedOn: today(),
+          startedBy: SUPER,
+        }) // prettier-ignore
+        .returning({ id: appraisal.id });
+    });
+  });
+  afterAll(async () => {
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`); // a request is never deleted
+      await tx.delete(leaveRequest).where(eq(leaveRequest.institutionId, c.id));
+    });
+    await db().delete(staffAccess).where(eq(staffAccess.institutionId, c.id));
+    await cleanStaff([c.id, d.id]);
+    await cleanBooks([c.id, d.id]);
+  });
+
+  /** What each action answers the signed-in login: whether the door is open. */
+  const doors = {
+    "teachers' leave": () =>
+      addTeacherLeaveAction(c.id, undefined, form({ staffId: spare.person, length: "days", from: saturday, to: saturday })), // prettier-ignore
+    "a remark about a teacher": () =>
+      addRemarkAction(c.id, spare.person, undefined, form({ kind: "remark", text: "Example" }, "a.pdf")),
+    "a circular": () =>
+      postCircularAction(c.id, undefined, form({ readers: "teachers", title: "T", text: "T", link: "https://example.test" }, "a.pdf")), // prettier-ignore
+    "a teacher's appraisal": () =>
+      fillAppraisalAction(
+        appraisalId,
+        undefined,
+        form({ [`marks.${crypto.randomUUID()}`]: "3", wentWell: "T", improve: "T" }),
+      ),
+    "verify a leave": () => verifyLeaveAction(leaveId, undefined, form({ decision: "none", seen: "old" })),
+    ...inClass("their class", () => held),
+    ...inClass("a class with no teacher", () => empty),
+  };
+  function inClass(which: string, of: () => typeof held) {
+    return {
+      [`absences of ${which}`]: () => {
+        const f = form({ day: saturday, length: "full" });
+        f.append("enrolmentIds", of().child);
+        return recordAbsenceAction(of().id, undefined, f);
+      },
+      [`leave requests of ${which}`]: () => answerRequestAction(of().request, "approve", undefined, form()),
+      [`remarks in ${which}`]: () =>
+        addStudentRemarkAction(of().id, of().child, undefined, form({ kind: "remark", text: "Example" }, "a.pdf")),
+      [`report cards of ${which}`]: () => uploadReportCardAction(of().id, of().child, 1, undefined, form({}, "a.pdf")),
+      [`timetable of ${which}`]: () => uploadTimetableAction(of().id, undefined, form({}, "a.pdf")),
+    };
+  }
+  // the teachers list has its own test above
+  const office = ["teachers' leave", "a remark about a teacher", "a circular"];
+  const covered = ["absences of a class with no teacher", "leave requests of a class with no teacher"];
+  const taught = ["absences of", "leave requests of", "remarks in", "report cards of", "timetable of"].map((w) => `${w} their class`); // prettier-ignore
+
+  const rows: [string, () => [string, Role], string[]][] = [
+    ["Academic coordinator", () => [crypto.randomUUID(), "academic_coordinator"], [...office, "a teacher's appraisal", ...covered]], // prettier-ignore
+    ["Class teacher", () => [holder.userId, "teacher"], taught],
+    ["Every teacher", () => [spare.userId, "teacher"], []],
+    ["Institution admin", () => [crypto.randomUUID(), "institution_admin"], [...office, ...covered]],
+    ["Super admin", () => [SUPER, "super_admin"], [...office, "a teacher's appraisal", "verify a leave", ...covered]],
+    ["HR", () => [crypto.randomUUID(), "hr"], ["verify a leave"]],
+    ["Admission officer", () => [crypto.randomUUID(), "admission_officer"], []],
+    ["Accountant", () => [crypto.randomUUID(), "accountant"], []],
+  ];
+  const open = async () => {
+    const found: string[] = [];
+    for (const [name, ask] of Object.entries(doors)) if (code(await ask()) !== "not_found") found.push(name);
+    return found;
+  };
+  it.each(rows)("%s", async (_row, who, may) => {
+    const [id, role] = who();
+    session.user = { ...as(role, c.id), id };
+    expect((await open()).sort()).toEqual([...may].sort());
+    if (role === "super_admin") return;
+    session.user = { ...as(role, d.id), id }; // the same role at the other institution opens nothing here
+    expect(await open()).toEqual([]);
   });
 });

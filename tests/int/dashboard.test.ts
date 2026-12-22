@@ -1,10 +1,17 @@
 import "./setup";
-import { rolesFor } from "./users";
+import { authUserFor, rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { actingClassTeacher, division, staffAccess, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
+import { academicsToday, officeNeeds } from "@/lib/db/teachers/needs";
+import { withActor } from "@/lib/db/with-actor";
+import { teacherNeeds } from "@/lib/teachers/needs";
+import { leavingInput } from "@/lib/validators/hr";
+import { readBellTo } from "@/lib/workflows/bell";
+import { removeStaff } from "@/lib/workflows/hr/leaving";
 import { dashboardData, feeDashboard } from "@/lib/db/dashboard";
 import { collectionList } from "@/lib/db/collection";
 import { today } from "@/lib/db/applications";
@@ -12,12 +19,19 @@ import { allocationQueue } from "@/lib/db/divisions";
 import { pendingRefundRequests } from "@/lib/db/refund-requests";
 import { studentsList } from "@/lib/db/students";
 import { openingYears, pickYears } from "@/lib/db/years";
-import { cleanBooks, pupil as child, testBooks, yearAt } from "./books";
-import { BUDS, gradeId, JUNIOR, RLC, RZG, yearOf, YEARS } from "./forms";
+import { cleanBooks, pupil as child, SUPER, testBooks, yearAt } from "./books";
+import { BUDS, code, gradeId, JUNIOR, OFFICER, RLC, RZG, yearOf, YEARS } from "./forms";
+import { cleanStaff, dropLogins, personOf, testStaff } from "./staff";
 
 // PR 6 task 24: the dashboard's fee and grade figures, per role and institution. Fictional pupils written straight in SQL
 // (a frozen plan of tuition 6,800: Terms 2,040 · 2,720 · 2,040) with money rows beside them; every figure is read before
 // and after, so the stack's other rows do not matter, only this file's.
+// only the last block calls an action: who is signed in is set there
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+const { nameActingTeacherAction } = await import("@/lib/actions/teachers");
+
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `pr6dash-${Date.now()}`;
 const TODAY = "2027-11-15"; // Terms 1 and 2 are due, Term 3 is not
@@ -392,5 +406,161 @@ describe("the current year is each institution's own (A8)", () => {
     } finally {
       await cleanBooks([id]);
     }
+  });
+});
+
+// Stage 2 task 9.2: what waits for the coordinator (T1), worked out from the records as they stand.
+describe("the coordinator's list (T1)", () => {
+  const later = (days: number) => new Date(Date.parse(today()) + days * 864e5).toISOString().slice(0, 10);
+  const logins: string[] = [];
+  let a: Awaited<ReturnType<typeof testBooks>>;
+  let b: typeof a;
+  let year: string;
+
+  beforeAll(async () => {
+    [a, b] = [await testBooks("DNA", null), await testBooks("DNB", null)];
+    year = await yearAt(a.id, { label: "Now", startDate: later(-100), endDate: later(200) });
+    await yearAt(b.id, { label: "Now", startDate: later(-100), endDate: later(200) });
+  });
+  afterAll(async () => {
+    await db()
+      .delete(staffAccess)
+      .where(inArray(staffAccess.institutionId, [a.id, b.id]));
+    await dropLogins(logins);
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`); // neither is ever deleted
+      await tx.delete(actingClassTeacher).where(eq(actingClassTeacher.institutionId, a.id));
+      await tx.delete(division).where(eq(division.institutionId, a.id));
+    });
+    await cleanStaff([a.id, b.id]);
+    await cleanBooks([a.id, b.id]);
+  });
+
+  /** A teacher of `a` with a complete staff record, and their employment. */
+  async function teacher(fullName: string) {
+    const employment = await testStaff(a.id, { fullName });
+    const person = await personOf(employment);
+    const userId = crypto.randomUUID();
+    await db().execute(
+      sql`insert into auth.users (id, email, aud, role) values (${userId}, ${`${userId}@example.test`}, 'authenticated', 'authenticated')`,
+    );
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.insert(userProfile).values({ userId, fullName });
+      await tx.update(staffMember).set({ userId }).where(eq(staffMember.id, person));
+      await tx.insert(staffAccess).values({ userId, institutionId: a.id, role: "teacher" });
+    });
+    logins.push(userId);
+    return { person, employment };
+  }
+  async function room(name: string, teacherId: string) {
+    const [made] = await withActor(SUPER, "test", (tx) =>
+      tx.execute<{ id: string }>(sql`
+        insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity, class_teacher_id, class_teacher_since)
+        select ${a.id}, ${year}, program_id, id, ${name}, 20, ${teacherId}, ${today()} from grade
+        where institution_id = ${a.id} limit 1 returning id`),
+    );
+    return made!.id;
+  }
+  const longLeave = (employmentId: string, fromDate: string, toDate: string) =>
+    withActor(SUPER, "test", (tx) => tx.insert(staffLeave).values({ employmentId, fromDate, toDate, longLeave: true }));
+  const needs = async (institutionId: string) => {
+    const { classes, toName } = await officeNeeds(institutionId, today());
+    return teacherNeeds(institutionId, classes, toName);
+  };
+  const lines = async (institutionId: string) => (await needs(institutionId)).map((n) => [n.tag, n.text]);
+  const coordinator = (at: string) => authUserFor(OFFICER, "academic_coordinator", at);
+
+  it("a teacher who leaves puts No teacher on it at once; reading the bell takes nothing off; naming one does", async () => {
+    const gone = await teacher("Gone Example");
+    const next = await teacher("Next Example");
+    const id = await room("T1-A", gone.person);
+    expect(await lines(a.id)).toEqual([]);
+
+    const leaving = leavingInput.parse({ lastDay: later(-1), reason: "resigned" });
+    expect(code(await removeStaff(SUPER, gone.employment, leaving))).toBe("ok");
+    const found = await lines(a.id);
+    expect(found).toEqual([["No teacher", expect.stringContaining("T1-A has no class teacher")]]);
+    await readBellTo(OFFICER, new Date());
+    expect(await lines(a.id)).toEqual(found);
+    expect(await lines(b.id)).toEqual([]);
+
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(division).set({ classTeacherId: next.person, classTeacherSince: today() }).where(eq(division.id, id)),
+    );
+    expect(await lines(a.id)).toEqual([]);
+  });
+
+  it("an acting teacher is named through the action, by this institution's coordinator only", async () => {
+    const [away, soon, stand] = [
+      await teacher("Away Example"),
+      await teacher("Soon Example"),
+      await teacher("Stand Example"),
+    ];
+    const now = await room("T1-B", away.person);
+    const then = await room("T1-C", soon.person);
+    await longLeave(away.employment, today(), later(10));
+    await longLeave(soon.employment, later(30), later(60));
+    await longLeave(soon.employment, later(90), later(120)); // a second one, with an acting teacher of its own
+
+    let t1 = await academicsToday(a.id, today());
+    // also for the leaves to come, from the day each is entered (T4)
+    expect(await lines(a.id)).toEqual(
+      ["Away", "Soon", "Soon"].map((n) => ["To name", expect.stringMatching(`T1-[BC]: ${n} Example is on long leave`)]),
+    );
+    expect(t1.away.map((l) => [l.name, l.long, l.decision])).toEqual([["Away Example", true, null]]);
+    expect(t1.away[0]!.classTeacherOf).toContain("T1-B");
+    expect(t1.coming.map((l) => l.name)).toEqual(["Soon Example", "Soon Example"]);
+    expect(t1.coming[0]!.text).toMatch(/^On long leave .+ to .+\. Nobody acts for .+T1-C yet$/);
+    expect(t1.toName.map((r) => r.divisionId)).toEqual([now, then, then]);
+    expect(new Set(t1.toName.map((r) => r.leaveId)).size).toBe(3);
+    const other = await academicsToday(b.id, today());
+    expect([other.classes, other.away, other.coming, other.toName]).toEqual([[], [], [], []]);
+
+    const form = new FormData();
+    form.set("staffId", stand.person);
+    const name = (r: (typeof t1.toName)[number]) =>
+      nameActingTeacherAction(r.institutionId, r.divisionId, r.leaveId, undefined, form);
+    session.user = coordinator(b.id);
+    expect(code(await name(t1.toName[0]!))).toBe("not_found");
+    session.user = coordinator(a.id);
+    // the last one alone: the first of the same class still waits
+    expect(code(await name(t1.toName[2]!))).toBe("ok");
+    expect((await academicsToday(a.id, today())).toName.map((r) => r.leaveId)).toEqual(t1.toName.slice(0, 2).map((r) => r.leaveId)); // prettier-ignore
+    for (const r of t1.toName.slice(0, 2)) expect(code(await name(r))).toBe("ok");
+
+    expect(await lines(a.id)).toEqual([]);
+    t1 = await academicsToday(a.id, today());
+    expect(t1.toName).toEqual([]);
+    expect(t1.coming[0]!.text).toMatch(/Stand Example acts for .+T1-C$/);
+
+    // the acting teacher leaves: each line is back, and new to who read the bell before (DR-56)
+    const read = new Date();
+    const leaving = leavingInput.parse({ lastDay: later(-1), reason: "resigned" });
+    expect(code(await removeStaff(SUPER, stand.employment, leaving))).toBe("ok");
+    const back = await needs(a.id);
+    expect(back.map((n) => [n.tag, n.at > read])).toEqual(Array(3).fill(["To name", true]));
+  });
+
+  it("a long leave over the turn of a school year asks for an acting teacher for the class of each year", async () => {
+    const [over, stand] = [await teacher("Over Example"), await teacher("Second Example")];
+    const first = await room("T1-D", over.person);
+    const following = await yearAt(a.id, { label: "Next", startDate: later(201), endDate: later(500) });
+    const [second] = await withActor(SUPER, "test", (tx) =>
+      tx.execute<{ id: string }>(sql`
+        insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity, class_teacher_id, class_teacher_since)
+        select ${a.id}, ${following}, program_id, id, 'T1-E', 20, ${over.person}, ${later(201)} from grade
+        where institution_id = ${a.id} limit 1 returning id`),
+    );
+    await longLeave(over.employment, later(150), later(250));
+    const asked = async () => (await academicsToday(a.id, today())).toName.filter((t) => t.staffId === over.person);
+    session.user = coordinator(a.id);
+    const form = new FormData();
+    form.set("staffId", stand.person);
+    for (const divisionId of [first, second!.id]) {
+      const [t, ...more] = await asked();
+      expect([t!.divisionId, more]).toEqual([divisionId, []]);
+      expect(code(await nameActingTeacherAction(a.id, t!.divisionId, t!.leaveId, undefined, form))).toBe("ok");
+    }
+    expect(await asked()).toEqual([]);
   });
 });

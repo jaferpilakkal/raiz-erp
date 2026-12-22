@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
+import { AcademicsToday } from "@/components/dashboard/AcademicsToday";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
 import { ChartBar } from "@/components/ui/chart-bar";
@@ -57,7 +58,7 @@ export type DashboardParams = Promise<Record<string, string | string[] | undefin
  * the charts about money and who owes most. They are the parts of the one Dashboard there was, each moved as it was.
  */
 export async function Dashboard({ portal, searchParams }: { portal: DashboardKey; searchParams: DashboardParams }) {
-  const user = await requireUser();
+  const [user, sp] = await Promise.all([requireUser(), searchParams]);
   const { href: base, portal: portalName, right } = DASHBOARDS[portal];
   if (!may(user, right)) redirect(MENU_PAGE); // it sends on to where this login lands
   const [admission, academics] = [portal === "admission", portal === "academics"];
@@ -65,7 +66,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
   const institutions = await visibleInstitutions(user, right);
   const multi = institutions.length > 1;
   // the drawn institution filter is only for someone with more than one institution; an unknown id means all of them
-  const wanted = parseFilters(await searchParams).institutionId;
+  const wanted = parseFilters(sp).institutionId;
   const institutionId = multi && institutions.some((i) => i.id === wanted) ? wanted : undefined;
   const f = { institutionId };
   const [data, queue, tones] = await Promise.all([
@@ -227,6 +228,15 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
               </div>
               {intake}
             </div>
+          )}
+          {academics && (
+            <AcademicsToday
+              user={user}
+              institutions={institutions}
+              institutionId={institutionId}
+              acting={sp.acting}
+              leave={sp.leave}
+            />
           )}
           {fees && (
             <Section title={`Fees ${formatYears(data.years, { ay: true })}`}>

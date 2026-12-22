@@ -1,4 +1,4 @@
-import { and, asc, countDistinct, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -116,6 +116,7 @@ export async function divisionScreen(
     queue: [],
     teachers: [],
     division: null,
+    unlisted: false,
     roll: [],
   };
   if ((!inst && !allInstitutions) || !years.length) return empty;
@@ -131,7 +132,7 @@ export async function divisionScreen(
   const g = allGrades ? null : (grades.find((x) => x.id === pick.gradeId) ?? grades[0] ?? null);
   if (!allGrades && !g) return { ...empty, grades };
 
-  const [divisions, queue] = await Promise.all([
+  const rows = (where: SQL | undefined) =>
     db()
       .select({
         id: division.id,
@@ -144,21 +145,18 @@ export async function divisionScreen(
         institutionId: division.institutionId,
         institution: institution.name,
         grade: grade.name,
+        year: academicYear.label,
       })
       .from(division)
       .innerJoin(institution, eq(institution.id, division.institutionId))
+      .innerJoin(academicYear, eq(academicYear.id, division.academicYearId))
       .innerJoin(grade, eq(grade.id, division.gradeId))
       .innerJoin(program, eq(program.id, grade.programId))
       .leftJoin(staffMember, eq(staffMember.id, division.classTeacherId))
-      .where(
-        and(
-          inArray(division.institutionId, scope),
-          inArray(division.academicYearId, yearIds),
-          isNull(division.removedAt),
-          g ? eq(division.gradeId, g.id) : undefined,
-        ),
-      )
-      .orderBy(asc(institution.name), asc(program.name), asc(grade.sequence), asc(division.name)),
+      .where(and(inArray(division.institutionId, scope), isNull(division.removedAt), where))
+      .orderBy(asc(institution.name), asc(program.name), asc(grade.sequence), asc(division.name));
+  const [divisions, queue, [unlisted]] = await Promise.all([
+    rows(and(inArray(division.academicYearId, yearIds), g ? eq(division.gradeId, g.id) : undefined)),
     inst && g
       ? db()
           .select({
@@ -180,8 +178,18 @@ export async function divisionScreen(
           )
           .orderBy(asc(student.fullName))
       : [],
+    // a class no list here can hold (another year's, or of a grade switched off) still opens by its link: the
+    // dashboard's "Choose" must never open somebody else's record instead
+    z.uuid().safeParse(pick.divisionId).success
+      ? rows(
+          and(
+            eq(division.id, pick.divisionId!),
+            or(notInArray(division.academicYearId, yearIds), eq(grade.isActive, false)),
+          ),
+        )
+      : [],
   ]);
-  const sel = divisions.find((d) => d.id === pick.divisionId) ?? divisions[0] ?? null;
+  const sel = divisions.find((d) => d.id === pick.divisionId) ?? unlisted ?? divisions[0] ?? null;
   // the record's teachers are its own institution's; with one institution chosen, also the new division's
   const teachersOf = sel?.institutionId ?? inst?.id;
   const [teachers, roll] = await Promise.all([
@@ -212,6 +220,8 @@ export async function divisionScreen(
     queue,
     teachers,
     division: sel,
+    /** The record is of a class that is not on the list: its title says whose. */
+    unlisted: !!sel && !divisions.includes(sel),
     roll,
   };
 }

@@ -1,5 +1,5 @@
 // Circulars for parents and for teachers (T5, T11; decision 9).
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { circular, circularAudience, circularRead, division, grade, institution, program } from "@/lib/db/schema";
@@ -79,8 +79,11 @@ export async function circularChoices(
   return { grades, divisions };
 }
 
-/** My page (T11): the live teachers' circulars where the reader teaches; null for a login that teaches nowhere. */
-export async function myCirculars(user: Pick<AuthUser, "id" | "grants">) {
+/**
+ * My page (T11) and the bell: the live teachers' circulars where the reader teaches, posted after `since` if given; null
+ * for a login that teaches nowhere.
+ */
+export async function myCirculars(user: Pick<AuthUser, "id" | "grants">, since?: Date) {
   const at = user.grants.filter((g) => g.role === "teacher").map((g) => g.institutionId);
   if (!at.length) return null;
   const rows = await db()
@@ -97,7 +100,14 @@ export async function myCirculars(user: Pick<AuthUser, "id" | "grants">) {
     })
     .from(circular)
     .innerJoin(institution, eq(institution.id, circular.institutionId))
-    .where(and(eq(circular.readers, "teachers"), isNull(circular.withdrawnAt), inArray(circular.institutionId, at)))
+    .where(
+      and(
+        eq(circular.readers, "teachers"),
+        isNull(circular.withdrawnAt),
+        inArray(circular.institutionId, at),
+        since ? gt(circular.postedAt, since) : undefined,
+      ),
+    )
     .orderBy(...newest);
   return { several: new Set(at).size > 1, rows };
 }

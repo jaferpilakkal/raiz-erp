@@ -215,6 +215,7 @@ export async function studentRecord(enrolmentId: string) {
       s: student,
       areaName: area.name,
       yearLabel: academicYear.label,
+      year: { from: academicYear.startDate, to: academicYear.endDate },
       institutionName: institution.name,
       gradeName: grade.name,
       divisionName: division.name,
@@ -281,6 +282,9 @@ export async function studentRecord(enrolmentId: string) {
     balance,
     enrolment: {
       id: e.id,
+      studentId: s.id,
+      /** The day it ended, for a withdrawn or completed one. */
+      endedOn: ["withdrawn", "completed"].includes(e.status) ? e.statusEffectiveDate : null,
       version: e.version,
       status: e.status,
       institutionId: e.institutionId,
@@ -298,6 +302,7 @@ export async function studentRecord(enrolmentId: string) {
       otherDocPath: s.otherDocPath,
     },
     yearLabel: r.yearLabel,
+    year: r.year,
     institutionName: r.institutionName,
     klass: `${r.gradeName} · ${r.divisionName ?? "none"}`,
     /** The current ID and OT cards (Q21 A, 3 Dec 2026): set once the enrolment has a division. */

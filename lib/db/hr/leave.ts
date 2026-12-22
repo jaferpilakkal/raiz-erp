@@ -23,13 +23,17 @@ export const holidaysOf = (institutionId: string, within?: { from: string; to: s
     .orderBy(asc(holiday.fromDate), asc(holiday.id));
 export type HolidayRow = Awaited<ReturnType<typeof holidaysOf>>[number];
 
-/** Who a leave can be entered for: the people employed on or after a day, teachers told apart. */
+/**
+ * Who a leave can be entered for: the people employed on or after a day. `teacher`: teaches here; `teaches`: here or at
+ * the other institution, so HR may enter a long leave.
+ */
 export const leavePeople = (institutionId: string, since: string) =>
   db()
     .select({
       id: staffEmployment.id,
       name: staffMember.fullName,
       teacher: sql<boolean>`(${exists(teachesAt(institutionId))})`,
+      teaches: sql<boolean>`(${exists(teachesAt())})`,
     })
     .from(staffEmployment)
     .innerJoin(staffMember, itsPerson)

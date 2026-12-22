@@ -15,6 +15,10 @@ import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { HealthSection, RecordSections, recordGrid, Val } from "@/components/RecordSections";
+import { AbsenceList } from "@/components/teachers/absences";
+import { ReportCardList } from "@/components/teachers/class-files";
+import { RemarkList } from "@/components/teachers/remarks";
+import { DescriptionList } from "@/components/ui/description-list";
 import type { RecordSection } from "@/lib/validators/students";
 import {
   changeStatusAction,
@@ -32,6 +36,9 @@ import { LIST_CAP, today } from "@/lib/db/applications";
 import { gradeDivisions } from "@/lib/db/divisions";
 import { activeAreas } from "@/lib/db/review";
 import { classChoices, enrolmentScope, studentRecord, studentsList } from "@/lib/db/students";
+import { absencesOf } from "@/lib/db/teachers/absences";
+import { reportCardsOf } from "@/lib/db/teachers/class-files";
+import { studentRemarksOf } from "@/lib/db/teachers/student";
 import { pickYears } from "@/lib/db/years";
 import { signedUrl } from "@/lib/documents/read";
 import { DocumentsSection, documentUrls } from "@/components/DocumentsSection";
@@ -50,7 +57,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { EmptyList } from "@/components/ui/empty-state";
-import { formatAdmissionType, formatClass, formatGrade, formatMoney, formatYear } from "@/lib/format";
+import { formatAdmissionType, formatClass, formatGrade, formatMoney, formatMonthName, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PrintButton } from "@/components/PrintButton";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -319,10 +326,15 @@ async function Opened({
   canHealth: boolean;
 }) {
   const id = o.enrolment.id;
-  const [areas, photo, divisions] = await Promise.all([
-    activeAreas(o.enrolment.institutionId),
+  const { studentId, institutionId, endedOn } = o.enrolment;
+  const day = today();
+  const [areas, photo, divisions, absences, remarks, reportCards] = await Promise.all([
+    activeAreas(institutionId),
     signedUrl("photos", o.student.photoPath),
     canMove ? gradeDivisions(o.enrolment) : [],
+    absencesOf(id, institutionId, endedOn && endedOn < day ? endedOn : day), // an approved leave may run past the leaving
+    studentRemarksOf(studentId, institutionId), // this institution's only, never the other's (ADR-048)
+    reportCardsOf(id),
   ]);
   const docs = documentUrls("enrolment", id, o.student);
   const choices = statusChoices(o.enrolment.status);
@@ -488,6 +500,25 @@ async function Opened({
         save={save("health")}
         unlock={unlock("health")}
       />
+      {/* T12: read only here; the class teacher keeps the last three, and the area is changed in the record above (gap 4) */}
+      <Section title="Transport">
+        <DescriptionList
+          inline
+          items={[
+            { label: "Area", value: o.record.areaName },
+            { label: "Pick-up and drop point", value: o.record.transportOptIn ? o.record.pickupPoint : null },
+          ]}
+        />
+      </Section>
+      <Section title={`Absences, ${formatMonthName(o.year.from)} to ${formatMonthName(o.year.to)}`}>
+        <AbsenceList figures={absences.figures} rows={absences.rows} />
+      </Section>
+      <Section title="Remarks and appreciations">
+        <RemarkList remarks={remarks} of="student" />
+      </Section>
+      <Section title="Report cards">
+        <ReportCardList cards={reportCards} />
+      </Section>
     </div>
   );
 }

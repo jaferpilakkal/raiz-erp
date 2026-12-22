@@ -293,6 +293,18 @@ describe("remarks about a student (T7)", () => {
       who();
       expect(await status(r.id), JSON.stringify(session.user)).toBe(expected);
     }
+    // the child has left: the office still opens it, their last teacher does not
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .update(enrolment)
+        .set({ status: "withdrawn", statusReason: "Moved abroad", statusEffectiveDate: today() })
+        .where(eq(enrolment.id, aisha)),
+    );
+    signIn(OFFICER, "admission_officer");
+    expect(await status(r.id)).toBe(307);
+    asNoor();
+    expect(await status(r.id)).toBe(404);
+    await place(one);
   });
 
   it("go with the child to the new class teacher, who may correct and remove them", async () => {

@@ -9,7 +9,12 @@ import { leaveDays } from "@/lib/hr/days";
 import { heldClasses } from "./classes";
 
 const its = eq(enrolment.id, leaveRequest.enrolmentId);
-const waiting = and(isNull(leaveRequest.outcome), eq(enrolment.status, "enrolled"), isNotNull(enrolment.divisionId));
+/** A request still to answer: of a child in Raiz and in a class. Read with its enrolment joined. */
+export const waiting = and(
+  isNull(leaveRequest.outcome),
+  eq(enrolment.status, "enrolled"),
+  isNotNull(enrolment.divisionId),
+);
 
 /** How many wait for an answer in one class (T6). */
 export async function waitingIn(divisionId: string) {

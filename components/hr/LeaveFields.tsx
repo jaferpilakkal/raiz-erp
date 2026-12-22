@@ -16,7 +16,7 @@ export function LeaveFields({
   holidays,
   today,
 }: {
-  people: { id: string; name: string; teacher: boolean }[];
+  people: { id: string; name: string; teaches: boolean }[];
   holidays: Holiday[];
   today: string;
 }) {
@@ -66,7 +66,7 @@ export function LeaveFields({
         {days !== null && `Counts ${daysText(days)} working ${days === 0.5 || days === 1 ? "day" : "days"}. `}
         <span className="text-muted-foreground">Weekends and holidays are never leave.</span>
       </p>
-      {!half && people.find((p) => p.id === who)?.teacher && (
+      {!half && people.find((p) => p.id === who)?.teaches && (
         <div className="grid gap-1">
           <Checkbox name="long" label="Long leave" />
           <p className="pl-6 text-sm text-muted-foreground">

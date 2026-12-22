@@ -1,24 +1,48 @@
 import "./setup";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, max, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { seenOf, stamp } from "@/lib/books/seen";
+import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { endingPapers } from "@/lib/db/hr/needs";
 import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
 import { filesIn, filesOf, findPeople, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff"; // prettier-ignore
-import { changeLog, staffEmployment, staffWarning } from "@/lib/db/schema";
+import {
+  actingClassTeacher,
+  changeLog,
+  division,
+  staffAccess,
+  staffEmployment,
+  staffLeave,
+  staffMember,
+  staffWarning,
+  userProfile,
+} from "@/lib/db/schema";
+import { classesOn } from "@/lib/db/teachers/classes";
 import { withActor } from "@/lib/db/with-actor";
+import { daysAfter } from "@/lib/hr/days";
 import { addStaffInput, addWarningInput, staffFilters, startEmploymentInput } from "@/lib/validators/hr";
 import type { FilesOf } from "@/lib/hr/labels";
-import { startEmployment } from "@/lib/workflows/hr/leaving";
+import { endLeavers, startEmployment } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
 import { addWarning } from "@/lib/workflows/hr/warnings";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
-import { addFile, cleanStaff, employ, iban, insertStaff, listItem, personOf, testStaff } from "./staff";
+import {
+  addFile,
+  cleanStaff,
+  dropLogins,
+  employ,
+  iban,
+  insertStaff,
+  listItem,
+  personOf,
+  teacherAt,
+  testStaff,
+} from "./staff";
 
 // M18 task 2: Add staff, the profile's sections and the short lists (H2, H3, H4, H13). Storage is a map.
 const store = vi.hoisted(() => new Map<string, Buffer>());
@@ -52,7 +76,17 @@ beforeAll(async () => {
     .jpeg()
     .toBuffer();
 });
+const logins: string[] = [];
 afterAll(async () => {
+  await db()
+    .delete(staffAccess)
+    .where(inArray(staffAccess.institutionId, [a.id, b.id]));
+  await dropLogins(logins);
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // neither is ever deleted
+    await tx.delete(actingClassTeacher).where(inArray(actingClassTeacher.institutionId, [a.id, b.id]));
+    await tx.delete(division).where(inArray(division.institutionId, [a.id, b.id]));
+  });
   await cleanStaff([a.id, b.id]);
   await cleanBooks([a.id, b.id]);
 });
@@ -373,4 +407,92 @@ it("the short lists: renamed, switched off, added; not over somebody else's chan
   expect(after.find((l) => l.id === pe)?.isActive).toBe(false);
   expect(after.filter((l) => l.kind === "job_title").at(-1)?.name).toBe("Nurse");
   expect(code(await save({}))).toBe("stale");
+});
+
+it("the daily run ends a leaver's role, class and acting place once, the day after the last one (DR-56)", async () => {
+  const [last, after] = [today(), daysAfter(today(), 1)];
+  const year = await yearAt(a.id, { label: "Now", startDate: daysAfter(last, -100), endDate: daysAfter(last, 200) });
+  // a complete record (a leaving needs one) with a login that holds the Teacher role
+  const leaver = {
+    person: await personOf(await testStaff(a.id, { fullName: "Leaving Example" })),
+    userId: randomUUID(),
+  };
+  await db().execute(
+    sql`insert into auth.users (id, email, aud, role) values (${leaver.userId}, ${`${leaver.userId}@example.test`}, 'authenticated', 'authenticated')`,
+  );
+  await withActor(SUPER, "test", async (tx) => {
+    await tx.insert(userProfile).values({ userId: leaver.userId, fullName: "Leaving Example" });
+    await tx.update(staffMember).set({ userId: leaver.userId }).where(eq(staffMember.id, leaver.person));
+    await tx.insert(staffAccess).values({ userId: leaver.userId, institutionId: a.id, role: "teacher" });
+  });
+  const away = await teacherAt("Away Example", a.id);
+  logins.push(leaver.userId, away.userId);
+  const classOf = async (name: string, teacher: string) => {
+    const [made] = await withActor(SUPER, "test", (tx) =>
+      tx.execute<{ id: string }>(sql`
+        insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity, class_teacher_id, class_teacher_since)
+        select ${a.id}, ${year}, program_id, id, ${name}, 20, ${teacher}, ${last} from grade
+        where institution_id = ${a.id} and name = 'GRADE-7' returning id`),
+    );
+    return made!.id;
+  };
+  const [own, acted] = [await classOf("Own", leaver.person), await classOf("Acted", away.person)];
+  const now = (person: string) => and(eq(staffEmployment.staffId, person), isNull(staffEmployment.lastDay));
+  const [theirs] = await db().select().from(staffEmployment).where(now(away.person));
+  await withActor(SUPER, "test", async (tx) => {
+    const [leave] = await tx
+      .insert(staffLeave)
+      .values({ employmentId: theirs.id, fromDate: last, toDate: daysAfter(last, 10), longLeave: true })
+      .returning({ id: staffLeave.id });
+    await tx
+      .insert(actingClassTeacher)
+      .values({ institutionId: a.id, divisionId: acted, leaveId: leave.id, staffId: leaver.person, namedBy: SUPER });
+    await tx.update(staffEmployment).set({ lastDay: last, leavingReason: "resigned" }).where(now(leaver.person));
+  });
+  const state = async (day: string) => {
+    const classes = await classesOn(a.id, day);
+    return {
+      roles: (await db().select().from(staffAccess).where(eq(staffAccess.userId, leaver.userId))).map((r) => r.role),
+      classes: [own, acted].map((id) => [classes.get(id)!.teacher, classes.get(id)!.coordinator]),
+      acting: (await db().select().from(actingClassTeacher).where(eq(actingClassTeacher.divisionId, acted))).map(
+        (r) => !r.endedAt,
+      ),
+    };
+  };
+  const logged = async () =>
+    (
+      await db()
+        .select({ id: max(changeLog.id) })
+        .from(changeLog)
+    )[0].id ?? 0;
+  const since = async (id: number) =>
+    (await db().select({ table: changeLog.tableName }).from(changeLog).where(gt(changeLog.id, id)))
+      .map((r) => r.table)
+      .sort();
+
+  let mark = await logged();
+  await endLeavers(last); // it is still their last day
+  expect(await since(mark)).toEqual([]);
+  expect(await state(last)).toEqual({
+    roles: ["teacher"],
+    classes: [
+      [leaver.person, false],
+      [leaver.person, false],
+    ],
+    acting: [true],
+  });
+  mark = await logged();
+  await endLeavers(after);
+  expect(await since(mark)).toEqual(["acting_class_teacher", "division", "staff_access", "staff_employment"]);
+  mark = await logged();
+  await endLeavers(after);
+  expect(await since(mark)).toEqual([]);
+  expect(await state(after)).toEqual({
+    roles: [],
+    classes: [
+      [null, true],
+      [null, true],
+    ],
+    acting: [false],
+  });
 });

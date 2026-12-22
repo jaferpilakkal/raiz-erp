@@ -1,4 +1,11 @@
-_Last updated: 22 Dec 2026, 11:50 UAE (cloud run `cloud-20261222T0635Z`, records only): **stage 2, PR 7 (report cards and the timetable) is
+_Last updated: 22 Dec 2026, 12:25 UAE (PC run `pc-20261222T0814Z`, records only): **the live check of stage 2's PRs 6 and 7
+passed at 12:17 UAE** (Academics' menu with Leave requests, its two tabs each saying that none is there and why, at 1211 px
+and 375 px; the short round with Zara Example Nair's form and fee pages; no console error, nothing written; the journal has
+the steps). **Next:** PR 8, circulars (`claude/s2-circulars`, tasks 8.1 to 8.4, migration `s2_circulars`), cut from
+`main`: **for the cloud runner** (due about 12:35 UAE). The PC had 3.2 GB free, at the edge of the 3 GB a build needs, and
+most of PR 8's checks are integration tests, which a scheduled PC run cannot run (no Docker)._
+
+_Earlier: 22 Dec 2026, 11:50 UAE (cloud run `cloud-20261222T0635Z`, records only): **stage 2, PR 7 (report cards and the timetable) is
 merged and in production**: [#331](https://github.com/jaferpilakkal/raiz-erp/pull/331) as `96052cf` (11:46 UAE), CI and
 Codex green at the first round, smoke test green (run `51003872252`). `db-push` runs `51003579970` (would push exactly
 `s2_class_files`), `51003975149` (applied), `51004027844` ("Remote database is up to date"), 11:50 UAE. **Live check pending
@@ -848,6 +855,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261222T0814Z`** (22 Dec 12:14 UAE): took the lease (`cloud-20261222T0635Z` had released it at 11:54 UAE).
+  No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed, no open PR. Live check
+  of PRs 6 and 7 passed (top of this file). 3.2 GB free; PR 8 left to the cloud runner (top of this file). The two runs
+  before it did not fail, so no Problem message. The main checkout is on `claude/records-16dec-db-pooler`, so it was not
+  fast-forwarded; no older `autopilot-*` worktree could go (each has uncommitted changes or a commit not on origin).
 - **PC run `pc-20261222T0614Z`** (22 Dec 10:14 UAE): took the lease (`cloud-20261222T0435Z`'s had lapsed at 09:18 UAE).
   No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed. Live check of PR 5 passed
   (top of this file). 3.7 GB free once the dependencies were in; PR 6 left to the cloud runner (top of this file). The two

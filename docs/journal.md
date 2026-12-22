@@ -22,7 +22,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Asked**: `docs/plans/stage-2.md`, PR 7, tasks 7.1 and 7.2 (T10, T6, T7; gap 19; decision 8). Migration `s2_class_files`
   (`report_card`, `division_timetable`).
 - **Branch**: from `main` at `3bb4100` (PR 6 merged and in production), by cloud run `cloud-20261222T0635Z` (22 Dec 11:20 UAE), the
-  same run that built PR 6. The architect writes the schema and hands the rest to a worker (Sonnet).
+  same run that built PR 6. The architect wrote the schema and handed the rest to a worker (Sonnet).
+- **Review** (`superpowers:code-reviewer` on the whole change): no file reachable by someone who may not. Fixed: (1) the
+  page opened a term late in a year whose terms' billed months end early: a term ends with its last billed month, as
+  `termOf` has it; (2) a new test failed at random (two deletes started at once); (3) the timetable's save locks the class
+  before it asks whose it is. Also fixed, for remarks too: a file over the request's own limit (5 MB, a phone's photo)
+  got the error page; every file field of the Teachers portal now says "larger than 2 MB" as the file is chosen.
+- **Decided in the build**: a term's report cards are the children's now in the class, so a child who moves takes theirs
+  along; the coordinator opens a report card as the office does (its page comes with task 9.1), and the timetable only on
+  a day they cover the class; with no timetable yet, My class's button leads the teacher to where it is uploaded.
+- **Checks** (cloud): types, lint, unit tests, build; `teachers-files`, `teachers-class`, `teachers-remarks`; in the browser
+  `class-teacher`, `class-student`, `leave-requests`, `teachers` and `login`. The pictures of T6, T7 and T10 with its window
+  were looked at beside the drawing, T10 at 375 px too.
 
 ### Stage 2, PR 6: absences and leave requests, branch `claude/s2-absences` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 6, tasks 6.1 to 6.7 (A10; DR-44; T6 to T9; gaps 5 to 7, 15, 17, 18; decisions 6, 7,

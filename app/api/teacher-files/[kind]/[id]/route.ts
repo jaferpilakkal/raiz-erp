@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getUser, type SessionUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
+import { reportCardFile, timetableFile } from "@/lib/db/teachers/class-files";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { remarkFile } from "@/lib/db/teachers/remarks";
 import { requestFile } from "@/lib/db/teachers/requests";
@@ -35,13 +36,29 @@ async function requestPath(user: SessionUser, id: string) {
   return r?.divisionId && (await classAccess(user, r.divisionId, today())) ? r.path : null;
 }
 
+/** A report card (T7, T10): for whoever has the child's class today, and for the office that opens the student's page. */
+async function reportCardPath(user: SessionUser, id: string) {
+  const r = await reportCardFile(id);
+  if (!r) return null;
+  if (authorize(user, "student.unlock.details", r).ok) return r.path;
+  return r.divisionId && (await classAccess(user, r.divisionId, today())) ? r.path : null;
+}
+
+/** A class's timetable (T6, T10): for whoever has the class today. */
+async function timetablePath(user: SessionUser, id: string) {
+  const r = await timetableFile(id);
+  return r && (await classAccess(user, r.divisionId, today())) ? r.path : null;
+}
+
 const KINDS = new Map([
   ["remark", teacherPath],
   ["student-remark", studentPath],
   ["leave-request", requestPath],
+  ["report-card", reportCardPath],
+  ["timetable", timetablePath],
 ]);
 
-/** GET a teacher's or a parent's file: checked as the page that links it. */
+/** GET one of the Teachers portal's files: checked as the page that links it. */
 export async function GET(_req: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
   const user = await getUser();
   if (!user) return new NextResponse(null, { status: 401 });

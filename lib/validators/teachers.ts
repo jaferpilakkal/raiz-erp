@@ -99,3 +99,9 @@ export const askLeaveInput = z
   .transform(({ length, to, ...d }) => ({ ...d, half: length === "half", to: length === "half" || !to ? d.from : to }))
   .superRefine(leaveRange);
 export type AskLeaveInput = z.output<typeof askLeaveInput>;
+
+/** Upload or Replace (T10). The file goes to the workflow beside these. */
+export const reportCardInput = z.object({ ...inClass, term: z.literal([1, 2, 3], { error: "Choose a term" }) });
+export type ReportCardInput = z.output<typeof reportCardInput>;
+export const timetableInput = z.object({ divisionId: z.uuid() });
+export type TimetableInput = z.output<typeof timetableInput>;

@@ -1,10 +1,13 @@
-_Last updated: 22 Dec 2026, 11:19 UAE (cloud run `cloud-20261222T0635Z`, branch `claude/s2-class-files`): **stage 2, PR 6 (absences and
+_Last updated: 22 Dec 2026, 11:31 UAE (cloud run `cloud-20261222T0635Z`, branch `claude/s2-class-files`): **stage 2, PR 6 (absences and
 leave requests) is merged and in production**: [#330](https://github.com/jaferpilakkal/raiz-erp/pull/330) as `3bb4100`
 (11:15 UAE), CI and Codex green at the first round, smoke test green (run `50998617736`). `db-push` runs `50998359607`
 (would push exactly `s2_absences`), `50998698929` (applied), `50998807332` ("Remote database is up to date"), 11:19 UAE.
 **Live check of PR 6 pending** (a PC run: Academics' menu has Leave requests, and its page says that none is waiting and
 why; the short round. Production has no teachers and no request, so T6, T7 and T9 cannot open there: the browser tests cover
-them). **Building PR 7**, report cards and the timetable (tasks 7.1 and 7.2, migration `s2_class_files`), cut from `main`._
+them). **PR 7 (report cards and the
+timetable) is built: tasks 7.1 and 7.2 ticked**, reviewed and fixed (see the journal). Migration `s2_class_files`: two new
+tables, no row changed. **Next:** its PR, CI and Codex, merge, `db-push` at once after the merge, the live check of both on
+the PC; then PR 8, circulars (`claude/s2-circulars`, tasks 8.x, migration `s2_circulars`)._
 
 _Earlier: 22 Dec 2026, 10:57 UAE (cloud run `cloud-20261222T0635Z`, branch `claude/s2-absences`): **stage 2, PR 6 (absences and
 leave requests) is built: tasks 6.1 to 6.7 ticked**, reviewed and fixed (see the journal). Migration `s2_absences`: two

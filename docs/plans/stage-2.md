@@ -439,18 +439,18 @@ screens:** none.
 ### PR 7 · Report cards and the timetable (`claude/s2-class-files`)
 Migration `s2_class_files` (`report_card`, `division_timetable`). **Test data:** none. **Existing screens:** none.
 
-- [ ] **7.1 The files** (T10). Decision 8. A report card is a PDF for one child and one term of the year; the timetable a
+- [x] **7.1 The files** (T10). Decision 8. A report card is a PDF for one child and one term of the year; the timetable a
   PDF, JPG or PNG for the class. Upload and Replace by the class teacher of the day; the old file stays in the record.
-  Files: `lib/db/schema/teachers.ts`, `lib/workflows/teachers/files.ts` (new), `lib/db/teachers/files.ts` (new),
+  Files: `lib/db/schema/teachers.ts`, `lib/workflows/teachers/class-files.ts` (new), `lib/db/teachers/class-files.ts` (new),
   `app/api/teacher-files/[kind]/[id]/route.ts`. Test: `tests/int/teachers-files.test.ts` (new): a JPG as a report card and
   a file over 2 MB are refused; after Replace both rows are there and only the newest is given; another class's teacher
   gets no link.
-- [ ] **7.2 Report cards and timetable on the screens** (T10, T6, T7). T10: Term 1, 2 and 3, opening as gap 19 says;
+- [x] **7.2 Report cards and timetable on the screens** (T10, T6, T7). T10: Term 1, 2 and 3, opening as gap 19 says;
   Student, Report card, Uploaded, Upload or Replace; the Timetable part. T6's "Report cards, Term n: x of y" and its
   Timetable button; T7's Report cards part. Files: `app/(staff)/class/[divisionId]/report-cards/page.tsx` (new),
   `app/(staff)/class/[divisionId]/page.tsx`, `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx`,
   `lib/actions/teachers.ts`, `lib/portals/index.ts`. Test: `tests/e2e/class-teacher.spec.ts`;
-  `tests/int/teachers-files.test.ts`, which term opens in April, in October and in February.
+  `lib/teachers/__tests__/files.test.ts`, which term opens in April, in October and in February.
 
 ### PR 8 · Circulars (`claude/s2-circulars`)
 Migration `s2_circulars` (the three tables of decision 9). **Test data:** none. **Existing screens:** My page.

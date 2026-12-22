@@ -290,6 +290,10 @@ beforeAll(async () => {
   });
 }, 30_000);
 afterAll(async () => {
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // never deleted
+    await tx.execute(sql`delete from division_timetable where division_id = ${classOf}`);
+  });
   await dropDivisions([classOf]);
   await cleanStaff([accounts.id]);
   await cleanBooks([accounts.id]);

@@ -252,6 +252,7 @@ describe("My class (N4, N8): its links are the login's own classes", () => {
       ["Grade 2 A", "/class/c1"],
       ["Leave requests", "/leave-requests"],
       ["Absences", "/class/c1/absences"],
+      ["Report cards", "/class/c1/report-cards"],
     ]);
     const both = portalsOf(teacher, {}, two);
     expect(menu1(both)).toEqual([
@@ -260,6 +261,8 @@ describe("My class (N4, N8): its links are the login's own classes", () => {
       ["Leave requests", "/leave-requests"],
       ["Absences, Grade 2 A", "/class/c1/absences"],
       ["Absences, Grade 5 A", "/class/c2/absences"],
+      ["Report cards, Grade 2 A", "/class/c1/report-cards"],
+      ["Report cards, Grade 5 A", "/class/c2/report-cards"],
     ]);
     expect(landing(both)).toBe("/class/c1");
   });
@@ -287,6 +290,7 @@ describe("My class (N4, N8): its links are the login's own classes", () => {
     expect(portalOf("/class/c2/absences", teacher)?.key).toBe("class");
     expect(currentLink("/class/c2/absences", teacher[0]!.links)).toBe("/class/c2/absences");
     expect(portalOf("/leave-requests", teacher)?.key).toBe("class");
+    expect(currentLink("/class/c2/report-cards", teacher[0]!.links)).toBe("/class/c2/report-cards");
 
     const coordinator = portalsOf(login([at("academic_coordinator")]));
     expect(portalOf("/class/c9/absences", coordinator)?.key).toBe("academics");

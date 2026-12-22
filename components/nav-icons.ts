@@ -8,6 +8,7 @@ import {
   ChartColumn,
   CirclePlus,
   ClipboardCheck,
+  FileText,
   Gauge,
   GraduationCap,
   HandCoins,
@@ -66,6 +67,7 @@ export const NAV_ICONS = {
   "hr-setup": ListPlus,
   class: School,
   absences: UserX,
+  "report-cards": FileText,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<NavIcon, LucideIcon>;

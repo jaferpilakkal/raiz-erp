@@ -2,22 +2,14 @@
 // removes (gap 10); the coordinator who covers the class reads only (gap 15).
 import { and, eq } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
-import { today } from "@/lib/db/applications";
-import { db, type Db, type Tx } from "@/lib/db/client";
+import type { Tx } from "@/lib/db/client";
 import { enrolment, studentRemark } from "@/lib/db/schema";
-import { classAccess } from "@/lib/db/teachers/classes";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
 import type { AddStudentRemarkInput, StudentRemarksInput } from "@/lib/validators/teachers";
 import { done, fail, type BooksResult } from "@/lib/workflows/books/run";
-import { changes, saving, STALE, store, storeAll, type RemarkFile } from "./files";
+import { changes, saving, STALE, store, storeAll, taught, type RemarkFile } from "./files";
 
 const NOT_THERE = fail("not_found", "This student is not available to you.");
-
-/** The institution of the class, when the actor has it today as its teacher. */
-async function taught(actor: AuthUser, divisionId: string, q: Db | Tx = db()) {
-  const access = await classAccess(actor, divisionId, today(), q);
-  return access?.as === "teacher" ? access.institutionId : null;
-}
 
 /**
  * Inside the save: the class is still theirs and the child still in it. The enrolment's row is locked, so a move or a

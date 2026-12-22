@@ -132,6 +132,13 @@ change_log  ← trigger on every audited table
   `recorded_at`, `removed_at`, `removed_by` (both or neither). Partial UNIQUE INDEX `student_absence_live` (enrolment_id,
   day) over the rows not removed. Removed, never deleted (`student_absence_no_delete`, `_no_truncate`). Whether a row
   counts is decided when it is read (ADR-055). Both tables: audited, RLS.
+- **report_card** and **division_timetable** (stage 2, `s2_class_files`; `lib/db/schema/teachers.ts`, written only by
+  `lib/workflows/teachers/class-files.ts`): the files a class teacher uploads (T10). A report card names `enrolment_id`,
+  `institution_id`, `academic_year_id` (FK the three → enrolment) and `term` (1 to 3); a timetable `division_id`,
+  `institution_id` (FK the two → division). Both: `path` (`<institution_id>/<uuid>.pdf`, the timetable also `.jpg`) and
+  `file_name`, `uploaded_by`, `uploaded_at`, `replaced_at`, `replaced_by` (both or neither). Partial UNIQUE INDEXES
+  `report_card_newest` (enrolment_id, term) and `division_timetable_newest` (division_id) over the rows not replaced.
+  Replace adds a row; the old one and its file stay, and are never served. Never deleted (triggers); audited, RLS.
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",

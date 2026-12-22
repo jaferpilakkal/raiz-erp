@@ -1,10 +1,10 @@
 import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
+import { SmallFile } from "@/components/teachers/SmallFile";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { FileInput } from "@/components/ui/file-input";
 import { Textarea } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { ROW_LINK } from "@/components/ui/table";
@@ -74,7 +74,7 @@ export const RemarkFields = ({ remarks, seen }: { remarks: RemarkRow[]; seen: st
           <Textarea name={`text.${r.id}`} defaultValue={r.text} maxLength={2000} rows={3} required />
         </Field>
         <Field label="File" hint={r.fileName ? `Now ${r.fileName}. A new file replaces it. ${FILE_HINT}` : FILE_HINT}>
-          <FileInput name={`file.${r.id}`} accept={ACCEPT} />
+          <SmallFile name={`file.${r.id}`} accept={ACCEPT} />
         </Field>
         <Checkbox name={`gone.${r.id}`} label="Remove" aria-label={`Remove the remark of ${addedOn(r.addedAt)}`} />
       </div>
@@ -100,7 +100,7 @@ export function AddRemarkWindow({
           <Textarea name="text" maxLength={2000} rows={3} required />
         </Field>
         <Field label="File" hint={FILE_HINT}>
-          <FileInput name="file" accept={ACCEPT} />
+          <SmallFile name="file" accept={ACCEPT} />
         </Field>
         <p className="text-sm text-muted-foreground">{notice}</p>
       </DialogForm>

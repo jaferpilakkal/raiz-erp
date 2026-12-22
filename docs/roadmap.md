@@ -378,6 +378,9 @@ fee engine's goldens and October 2027's payroll unchanged; the migrations applie
 ## Stage 3 — Transportation (M20)  (plan: `docs/plans/stage-3.md`, audited 22 Dec 2026; spec `docs/remaining-portals.md` §5)
 Done means: the plan's 37 tasks ticked, lines A13, B7, C1 and C5 each with a green test, screens R0 to R11 compared with the drawing, the fee goldens unchanged,
 and all eight pull requests live.
+**Built 22 and 23 Dec 2026**, eight PRs (#338 to #346), all live at 00:42 UAE on 23 Dec; the audit of the finished stage 4 of 4 lines,
+7 of 7 items, 12 of 12 screens. Learned: CI can be run on a branch without its PR, so a PC with no Docker still gets the whole suite before the
+PR's one Codex round; a menu count that depends on other tests' leftovers breaks an exact menu check, so a link's count is allowed for there.
 
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,

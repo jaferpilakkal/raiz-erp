@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 6: parents' requests, branch `claude/s3-requests` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 6, tasks 6.1 to 6.3 (R8, R0; DR-41; gaps 14 to 16, 19, 20; decision 10). Migrations `s3_email_kind` and `s3_requests`: one kind of mail, one new table; no row changed.
+- **Branch**: from PR 5's, by the same cloud run, `cloud-20261222T1235Z`; a worker (Sonnet) built it to the architect's design while PR 5 was in review.
+- **Decided in the build**: accepting runs PR 4's own change in the transaction that ends the request, so a refusal keeps nothing and the request waits on; the months still to change are worked out by one pure function, for the window and the save alike;
+  the parent's words are the reason of the change but never open a full trip; in July and August a stop from September ends with June; the parent's note stands under Details, which R8 does not draw, since the coordinator needs it to answer.
+- **Review** (`superpowers:code-reviewer`; 1.3 million combinations of months, stops and days run against the saves' own rules, and 12 rounds of answers racing a take-back, a stop or a withdrawal): the save, the locks and the rights hold. Corrected with tests: Accept did not say that next
+  year's transport stops too; the mail left out a month skipped earlier; the window counted a seat that is free by the first day as taken; no test held the figure the window shows; a stop dated before a child's first month ridden left them riding in no month (also in PR 4's Stop
+  window, now "None, never rode" only); a skip of every month was offered and then refused.
+- **Seen, not changed**: Add student counts the seats from today and not from the first month ticked, so it may ask for a reason that is not needed; it never lets a full trip through.
+
 ### Stage 3, PR 5: the bus's list, branch `claude/s3-list` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 5, tasks 5.1 and 5.2 (A13; DR-41; R6, R9; gaps 4, 11, 18). No migration.
 - **Branch**: from PR 4's branch, by the same cloud run, `cloud-20261222T1235Z`; a worker (Sonnet) built it in a folder of its own while PR 4 was in review.
@@ -30,6 +40,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks** (cloud), on PR 4's last commit: types, lint, build; unit tests 1,547; the transport integration tests 155 of 155; in the browser `transport`, 4 of 4. The bus page's lists and the printed list were looked at beside the drawing.
 - **PR** [#343](https://github.com/jaferpilakkal/raiz-erp/pull/343), opened 18:39 UAE. **Codex round 1** (18:41 UAE), one P2, fair: about 30 names filled a sheet, so a full bus printed two pages a trip where R9 says one. A longer list is now printed smaller, down to about 6 points, with tighter lines;
   the browser test prints 50 rows, half of them long in every column, on one sheet. A list too long even for that runs on under its headings.
+- **Codex round 2** (18:48 UAE): no finding. **Merged** 19:01 UAE as `e3928983`, CI green; smoke test green (run `51090316554`). No migration.
 
 ### Stage 3, PR 4: changes that move the fees, branch `claude/s3-fees` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 4, tasks 4.1 to 4.9 (C1; DR-07, DR-18, DR-68; R0, R3, R4, R11, T12; gaps 1 to 3, 5 to 7, 9, 10, 14, 15, 17, 19). Migration `s3_fees`: columns only, no row changed.

@@ -613,6 +613,9 @@ the union, institution by institution.
   transport, Skip months, Add student), from this month or the coming ones, each with the difference shown before it is saved and a
   reason. Each area has its own line; coming back to an earlier area bills that line at its old price. A special transport price for one
   child is set on screen 6, before approval.
+- **A parent's transport request** (stage 3, R8): start, stop or skip months, one waiting for each child; the transport coordinator accepts it, which makes the
+  same change with the parent's words as its reason, or declines it with a reason. The parents get an email either way. A month that has passed while it waited is
+  left as it was. The parents' own page for sending one comes with the Parents portal.
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
   (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6

@@ -127,6 +127,7 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
         headings: ["Transportation"],
         links: [
           ["All portals", "/portals"],
+          ["Dashboard", "/transport"],
           ["Students", "/transport/students"],
           ["Buses", "/transport/buses"],
           ["Routes", "/transport/routes"],

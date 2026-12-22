@@ -515,6 +515,7 @@ async function Opened({
           inline
           items={[
             { label: "Area", value: o.record.areaName },
+            ...(o.bus ? [{ label: "Bus", value: o.bus }] : []),
             { label: "Pick-up and drop point", value: o.record.transportOptIn ? o.record.pickupPoint : null },
           ]}
         />

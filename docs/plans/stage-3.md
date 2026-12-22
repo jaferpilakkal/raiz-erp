@@ -302,11 +302,11 @@ Migration `s3_positions`.
   time to come and a place off the earth refused; `tests/int/transport-positions.test.ts`; `lib/jobs/__tests__/jobs.test.ts`: 31 days old goes, 29 stays.
 - [ ] **8.3 Live map** (R10). Every bus the institution uses, the School mark (Q38: "Map location" on the institution's record in Masters, behind its switch, set with the map of PR 7; no mark while it is empty), the table with the trip of the hour and "No signal for n minutes" after five; it
   refreshes itself. Files: `app/(staff)/transport/map/page.tsx` (new), `lib/db/transport/positions.ts` (new), `lib/db/schema/masters.ts`, `lib/workflows/masters.ts`. Test: `tests/int/masters.test.ts`, the location saved and emptied; `tests/int/transport-positions.test.ts`, the other institution's own bus is not on it; `tests/e2e/transport.spec.ts`.
-- [ ] **8.4 The dashboard** (R1). The three figures, Needs action and Seats, a row for each trip. Files: `app/(staff)/transport/page.tsx` (new), `lib/transport/needs.ts` (new),
+- [x] **8.4 The dashboard** (R1). The three figures, Needs action and Seats, a row for each trip. Files: `app/(staff)/transport/page.tsx` (new), `lib/transport/needs.ts` (new),
   `lib/db/transport/needs.ts` (new). Test: `lib/transport/__tests__/needs.test.ts` (new), `tests/e2e/transport.spec.ts`.
-- [ ] **8.5 The bell and the numbers** (R1). Requests, students not assigned, a new address, next year's area to set, for the coordinator, the institution admin and the super admin
+- [x] **8.5 The bell and the numbers** (R1). Requests, students not assigned, a new address, next year's area to set, for the coordinator, the institution admin and the super admin
   (§1.6); Students and Requests carry their numbers, and so the tile. Files: `lib/db/bell.ts`, `lib/db/menu.ts`, `lib/portals/index.ts`. Test: `tests/int/transport-bell.test.ts` (new).
-- [ ] **8.6 The Bus line** (R0; T7, T12). "Bus 1, Baniyas route" for the class teacher and the office, T12's Transport part read only. Files:
+- [x] **8.6 The Bus line** (R0; T7, T12). "Bus 1, Baniyas route" for the class teacher and the office, T12's Transport part read only. Files:
   `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx`, `app/(staff)/students/page.tsx`, `lib/db/teachers/student.ts`. Test: `tests/int/teachers-class.test.ts`, `tests/int/students.test.ts`.
 - [ ] **8.7 The comparison** (R0, R11; A13, B7, C1, C5). Each row of R0's table and of R11 beside the task and test that keep it; "Stage 3, line by line" in the list. Files:
   `docs/audits/agreed-2026-12.md`, `tests/int/transport-rights.test.ts` (new). Test: `tests/int/transport-rights.test.ts`: every action asked by every role, here and at the other institution.

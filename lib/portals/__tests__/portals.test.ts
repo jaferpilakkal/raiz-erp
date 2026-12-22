@@ -62,7 +62,7 @@ describe("the tiles of each login, and where it lands (N0, N2)", () => {
     ["an academic coordinator", login([at("academic_coordinator")]), ["Academics", "My page"], "/dashboard/academics"],
     ["an accountant", login([at("accountant")]), ["Fee collection", "Accounts", "My page"], MENU_PAGE],
     ["HR", login([at("hr")]), ["HR", "My page"], "/hr"],
-    ["the transport coordinator", login([at("transport_coordinator")]), ["Transportation", "My page"], "/transport/students"], // prettier-ignore
+    ["the transport coordinator", login([at("transport_coordinator")]), ["Transportation", "My page"], "/transport"], // prettier-ignore
     ["a teacher", login([at("teacher")]), ["My page"], "/my"],
     ["staff with no role", login([]), ["My page"], "/my"],
     // someone with two roles: the tiles of both together (N2)
@@ -107,7 +107,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
     expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
     expect(menu(user, "HR")).toEqual(HR);
-    expect(menu(user, "Transportation")).toEqual(["Students", "Buses", "Routes", "Requests"]);
+    expect(menu(user, "Transportation")).toEqual(["Dashboard", "Students", "Buses", "Routes", "Requests"]);
     expect(menu(user, "Settings")).toEqual(["Masters", "Fee structure"]);
   });
 
@@ -129,6 +129,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
 
   it("the transport coordinator: Transportation, with the pages built so far", () => {
     expect(menu(login([at("transport_coordinator")]), "Transportation")).toEqual([
+      "Dashboard",
       "Students",
       "Buses",
       "Routes",
@@ -191,6 +192,7 @@ describe("nothing is lost and nothing is added", () => {
     ["/hr/warnings", (has) => has("hr.read")],
     ["/hr/setup", (has) => has("hr.read")],
     // added since: the Transportation portal (stage 3)
+    ["/transport", (has) => has("transport.manage")],
     ["/transport/students", (has) => has("transport.manage")],
     ["/transport/buses", (has) => has("transport.manage")],
     ["/transport/routes", (has) => has("transport.manage")],

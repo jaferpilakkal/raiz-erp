@@ -619,6 +619,10 @@ the union, institution by institution.
 - **The pick-up pin** (stage 3, C5): the parent places it on the map; the transport coordinator opens it and verifies it. Until then
   the child's page says so and the bus's list, on screen and on paper, marks "Pin not verified". Moving the pin, or a new area or
   pick-up point, takes the verification off; no fee or document moves. The parents' page for placing it comes with the Parents portal.
+- **What waits, and the Bus line** (stage 3, R1, T7, T12): the dashboard and the bell of Transportation list the waiting requests, the students
+  not assigned, a new address and next year's transport to check, for the transport coordinator, the institution admin and the super admin;
+  Students and Requests carry their numbers in the menu. A mark is listed only for a child who uses transport. The dashboard's Seats shows each
+  trip of each bus. The class teacher and the office read "Bus 1, Baniyas route" (of today) on the student's page, or "Not assigned".
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
   (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6

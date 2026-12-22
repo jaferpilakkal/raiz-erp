@@ -21,6 +21,7 @@ export function BooksHeader({
   keep = {},
   together,
   note,
+  breadcrumb,
 }: {
   title: string;
   count?: number;
@@ -35,12 +36,15 @@ export function BooksHeader({
   together?: boolean;
   /** A fact about what is listed, before the institution ("From October 2027"). */
   note?: string;
+  /** The portal, over a dashboard's title. */
+  breadcrumb?: string;
 }) {
   return (
     <div className="mb-5 flex flex-col gap-3">
       <PageHeader
         title={title}
         count={count}
+        breadcrumb={breadcrumb ? [{ label: breadcrumb }] : undefined}
         actions={actions}
         meta={
           note ? (

@@ -214,7 +214,7 @@ within a grade and year ("7-a" is "7-A").
   `transport_opt_in` (`enrolment_transport_until`). Approval copies the form's area. After it only
   Transportation changes them, and for a child without the bus the student's page the area; a stop and Add student move
   `transport_until`, a skip never does. `transport_check` (`address`, `next_year`) with its day is what the coordinator still has to
-  look at (gaps 7 and 9); Change area clears it.
+  look at (gaps 7 and 9); Change area clears it. The dashboard and the bell list it only for a child who uses transport.
   The pick-up pin (`s3_pin`): `pin_lat`, `pin_lng` (double precision) and `pin_placed_at`, all or none and on the earth;
   `pin_verified_at` with `pin_verified_by`, only with a pin. A changed `area_id` or `pickup_point` empties the last two,
   whoever writes it (trigger `enrolment_pin_unverify`); the pin stays. Each year's enrolment has its own.

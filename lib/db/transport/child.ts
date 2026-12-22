@@ -35,6 +35,7 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
       endDate: academicYear.endDate,
       yearTerms: academicYear.termMonths,
       status: enrolment.status,
+      approvedAt: enrolment.approvedAt,
       gradeId: grade.id,
       gradeName: grade.name,
       gradeSequence: grade.sequence,

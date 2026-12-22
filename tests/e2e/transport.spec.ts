@@ -55,7 +55,7 @@ test.afterAll(async () => {
 
 test("a transport coordinator adds a bus and a route on it, then removes the route", async ({ page }) => {
   await signIn(page, "transport.lc@raiz.test");
-  await expect(page).toHaveURL(/\/transport\/students$/); // one portal: straight into it
+  await expect(page).toHaveURL(/\/transport$/); // one portal: straight into it
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Buses" }).click();
   await page.getByRole("link", { name: "Add bus" }).click();
   const bus = page.getByRole("dialog");
@@ -128,6 +128,7 @@ test("a coordinator places a student, moves them and takes them off the bus", as
   await expect(page.getByTestId("review-status")).toHaveText("Approved");
   await signOut(page);
   await signIn(page, "transport.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Students" }).click();
   const list = page.getByTestId("transport-students");
   const row = list.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Approved, no division yet");
@@ -142,6 +143,17 @@ test("a coordinator places a student, moves them and takes them off the bus", as
   await page.getByRole("link", { name: "All", exact: true }).click();
   await expect(page).not.toHaveURL(/tab=/);
   await expect(row).toContainText(`${FIRST}, ${RIDE_BUS}`);
+
+  // tasks 8.4 and 8.5 (R1): the dashboard's figures are the Students page's own, and the bus has one seat taken
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" }).click();
+  const figures = page.getByTestId("transport-figures");
+  const unassigned = figures.getByRole("link", { name: /^Not assigned:/ });
+  const n = Number(await unassigned.textContent());
+  await expect(page.getByTestId("seats").getByRole("row").filter({ hasText: RIDE_BUS })).toContainText(/1\s*30\s*Has room/); // prettier-ignore
+  await unassigned.click();
+  await expect(page).toHaveURL(/tab=unassigned/);
+  await expect(page.getByTestId("transport-students").locator("tbody tr")).toHaveCount(n);
+  await page.getByRole("link", { name: "All", exact: true }).click();
 
   await row.getByRole("link", { name }).click();
   const transport = page.getByTestId("transport");
@@ -173,6 +185,7 @@ test("a coordinator adds a student, changes the area, skips a month and stops tr
   await expect(page.getByTestId("review-status")).toHaveText("Approved");
   await signOut(page);
   await signIn(page, "transport.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Students" }).click();
 
   await page.getByRole("link", { name: "Add student" }).click();
   await page.getByRole("searchbox", { name: "Student" }).fill(name);

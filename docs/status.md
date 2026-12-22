@@ -1,4 +1,11 @@
-_Last updated: 22 Dec 2026, 15:35 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/s3-area`): **stage 3, PR 1 (buses and routes) is merged and in
+_Last updated: 22 Dec 2026, 16:14 UAE (cloud run `cloud-20261222T1035Z`, records only): **stage 3, PR 2 (the area belongs to the school year) is merged and in
+production**: [#339](https://github.com/jaferpilakkal/raiz-erp/pull/339) as `bc8d986` (16:11 UAE), on the owner's Q37 A; CI green, Codex without a finding, smoke test green (run `51054335855`). `db-push` runs
+`51054085724` (would push exactly `s3_area`), `51054415808` (applied), `51054626864` ("Remote database is up to date"). **No question is open** (Q38 is A too: "Map location" in Masters, task 8.3). **Next:** PR 3, students and
+their places (`claude/s3-places`, tasks 3.1 to 3.5, migration `s3_places`), cut from `main`: for the cloud runner, or a PC run after its live checks. **Live checks pending, a PC run:** (1) stage 2's PRs 8 and 9, then stage 2's
+"done" message (the steps are in the entry of 14:15 below); (2) stage 3's PR 1: Transportation's tile, Buses and Routes, each saying that there is none, their Add windows opened and cancelled, nothing written; (3) stage 3's
+PR 2, where nothing may look different: Zara Example Nair's student page, form, letter (still the same version) and fee page show the area they showed; at desktop width and 375 px; the short round._
+
+_Earlier: 22 Dec 2026, 15:35 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/s3-area`): **stage 3, PR 1 (buses and routes) is merged and in
 production**: [#338](https://github.com/jaferpilakkal/raiz-erp/pull/338) as `cc309e4` (15:22 UAE), CI and Codex green at the first round, smoke test green (run `51045049440`).
 `db-push` runs `51045561806` (would push exactly `s3_role` and `s3_buses`), `51047205995` (applied), `51047386641` ("Remote database is up to date"). **PR 2 (the area belongs to the
 year) is built, tasks 2.1 to 2.3 ticked, and the owner has answered Q37 with A** (15:55 UAE): it is merged once its checks are green (its migration `s3_area` rewrites the test data once and drops a

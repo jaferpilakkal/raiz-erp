@@ -30,6 +30,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR** [#339](https://github.com/jaferpilakkal/raiz-erp/pull/339), opened 15:37 UAE. Codex round 1 on `474f41d`: no finding. **CI's `e2e` was red** (`fee-changes`, "letter unchanged"): the review's first correction had a
   fault of its own. The kept Conveyance rows come back from the database with their keys in another order, so the letter's hash moved and a paid child got a second letter with the same words. The
   rows are now built as the builder builds them, and the integration test reads the version too (red before, green after); the five browser files about letters and fees, 18 of 18.
+- **Merged**: `check` and `e2e` green and Codex without a finding on `aadfbbb`; `approved` by the run after the owner's Q37 A; merged as `bc8d986` at 16:11 UAE.
+- **After the merge**: smoke test green (run `51054335855`). `db-push` runs `51054085724` (would push exactly `s3_area`), `51054415808` (applied), `51054626864` ("Remote database is up to date"). The live
+  check waits for a PC run.
 
 ### Stage 3, PR 1: buses and routes, branch `claude/s3-buses` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 1, tasks 1.1 to 1.6 (A13, B7; DR-16, DR-38; R0, R1, R5, R6, R7; gaps 8, 11, 12, 13). New tables only; it waits for

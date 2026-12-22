@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/format";
 import { employmentOn, workingDays } from "@/lib/hr/days";
 import type { HolidaysInput, LeaveInput, VerifyInput } from "@/lib/validators/hr";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
+import { endActing } from "@/lib/workflows/teachers/acting";
 import { lockStaff, NOT_THERE, STALE } from "./staff";
 
 export function addLeave(actor: AuthUser, input: LeaveInput): Promise<BooksResult> {
@@ -117,6 +118,7 @@ export function removeLeave(actorId: string, id: string): Promise<BooksResult> {
   return run(actorId, "remove_leave", async (tx) => {
     if (!(await lockLeave(tx, id))) return NOT_THERE;
     await tx.update(staffLeave).set({ removedAt: new Date() }).where(eq(staffLeave.id, id));
+    await endActing(tx, { leaveId: id }); // nobody acts for a leave that is not there
     return done;
   });
 }

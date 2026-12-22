@@ -1723,3 +1723,22 @@ wedges on pipelined queries (supabase/supavisor#1239, #1061; porsager/postgres#9
 queries on a socket; its own README says to use `max_pipeline: 1` with Supavisor before 2.10. The pool now sends one
 query at a time per socket (`max_pipeline: 1`) and gives up on a query after 20 s (`query_timeout`), so a silent pooler
 fails fast and the pool connects again. The pool stays at 3 sockets; transaction mode stays if the same load test passes.
+
+## ADR-054 — Who has a class on a day is worked out, never stored
+**Status:** Accepted (stage 2's plan, decision 2, approved by the owner on 20 Dec 2026; written with its PR 3) · **Date:** 22 Dec 2026
+
+**Context.** A class teacher can be away a day, half a day or on a long leave, with or without an acting class teacher;
+a leave can be removed, a teacher can lose the Teacher role or leave, and a class has a school year. Every page and
+action of the class (T6 to T10), the coordinator's dashboard and the bell must agree on who has the class that day.
+Stored hand-overs would need a daily job to start and end them, and every removal or role change to clean them up.
+
+**Decision.** One pure function, `classOn` in `lib/teachers/classes.ts`, answers for a division and a day from the
+records as they are: the class teacher; or, while that teacher's long leave covers the day, the acting teacher named
+for that leave (`acting_class_teacher`, which has no dates of its own); or nobody. A class is somebody's only inside its
+own school year and only while they hold the Teacher role at its institution and have not left. A second answer says
+whether the coordinator has it too: when nobody has it, or whoever has it is away a full day (a half day hands nothing
+over). `lib/db/teachers/classes.ts` loads its input. So a class comes back by itself the day after a leave, and a
+removed leave takes its acting place with it; no job runs for it.
+
+**Alternatives.** A stored "current teacher" per class kept by the daily run (a missed run leaves it wrong for a day,
+and every change must remember to update it). A date range on the acting place (two sources for the same dates).

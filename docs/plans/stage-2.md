@@ -171,7 +171,7 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
    (T2 to T5), `app/(staff)/class/[divisionId]` (T6, T7, T9, T10), `app/(staff)/leave-requests` (T8); T1 is the dashboard,
    T11 is `/my`, T12 is `/students`. A teacher's page takes the **person's** id (`staff_member.id`): a teacher is a person
    with the role, whoever employs them.
-2. **Who has a class on a day is worked out, never stored** (ADR-052, written with PR 3). One pure function answers, for a
+2. **Who has a class on a day is worked out, never stored** (ADR-054, written with PR 3; the plan named ADR-052, which went to the portal menu). One pure function answers, for a
    division and a day: its class teacher; or, while that teacher's long leave covers the day, the acting teacher named for
    that leave; or nobody. A class is somebody's only on the days of its own school year, and only while they hold the
    Teacher role there (decision 15). Before its year starts and after it ends a class has no pages and nobody is asked to
@@ -188,7 +188,7 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
 6. **An absence is a row for one child and one day** (`student_absence`: enrolment, date, half day, reason, the request it
    came from, who recorded it, `removed_at`); one live row per child and day. Approving a request writes a row for each of
    its days but Saturdays and Sundays, or ties the row that is already there to the request. **Whether a day counts is decided when it is
-   read**, against the institution's holiday list as it stands then (ADR-053, written with PR 6): a holiday added later
+   read**, against the institution's holiday list as it stands then (ADR-055, written with PR 6; ADR-053 went to the database sockets): a holiday added later
    takes its days out of every figure, and taking it off the list brings them back, a day inside an approved leave included.
    No row is cleaned or rewritten.
    School days are `workingDays` of `lib/hr/days.ts`, the same rule as staff leave.
@@ -314,13 +314,13 @@ different; a leave entered at the other institution now appears there to verify.
   at Raiz Learning Centre, entered by its coordinator, shown on Raiz Global's H6, verified there, refused to the other HR; a
   day that is a holiday only at the employer is not counted; a coordinator is refused for someone who does not teach there,
   and so is the HR of the institution where the person only teaches.
-- [ ] **3.2 The acting place** (B9; DR-39; T4). `nameActing` (a long leave of a class teacher; any teacher on the list, also
+- [x] **3.2 The acting place** (B9; DR-39; T4). `nameActing` (a long leave of a class teacher; any teacher on the list, also
   one with a class) and `endActing`, called when the leave is removed, the acting teacher comes off the list or leaves, or
   the class changes its teacher. Files: `lib/db/schema/teachers.ts` (new), `lib/workflows/teachers/acting.ts` (new),
   `lib/workflows/hr/leave.ts`, `lib/workflows/divisions.ts`. Test: `tests/int/teachers-acting.test.ts` (new): a teacher with
   a class acts for a second one; the other institution's teacher is refused; the place ends when HR removes the leave, when
   the acting teacher comes off the list or leaves, and when the class gets another teacher.
-- [ ] **3.3 Who has a class on a day** (B9; DR-39; T3). Decision 2, with ADR-052. Files: `lib/teachers/classes.ts` (new),
+- [x] **3.3 Who has a class on a day** (B9; DR-39; T3). Decision 2, with ADR-054. Files: `lib/teachers/classes.ts` (new),
   `lib/db/teachers/classes.ts` (new). Test: `lib/teachers/__tests__/classes.test.ts` (new): the class teacher; a long leave
   with and without an acting teacher; the day after its last day; a full day and a half day of leave; a removed leave; an
   acting teacher who has a class of their own; a class with no teacher; a class teacher who does not hold the role; the
@@ -399,7 +399,7 @@ screens:** none.
   `lib/db/schema/email.ts`. Test: `tests/int/teachers-absences.test.ts` (new): a second row for the day, the other
   institution's enrolment, a second answer and a DELETE are each refused.
 - [ ] **6.2 School days, counted when read** (A10; DR-44). Pure: Days away, With approved leave, Without, with a half day as
-  half; a weekend or a holiday is never counted, whenever the holiday was added (ADR-053). Files:
+  half; a weekend or a holiday is never counted, whenever the holiday was added (ADR-055). Files:
   `lib/teachers/absences.ts` (new), `lib/db/teachers/absences.ts` (new). Test: `lib/teachers/__tests__/absences.test.ts`
   (new): a holiday added after an approved leave takes its day out, and taken off the list brings it back; a holiday that
   stood inside a leave when it was approved counts once it is taken off the list; the other

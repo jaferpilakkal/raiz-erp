@@ -1,4 +1,13 @@
-_Last updated: 22 Dec 2026, 06:25 UAE (PC run `pc-20261222T0214Z`, branch `claude/s2-remarks`): **PR 3's live check
+_Last updated: 22 Dec 2026, 07:30 UAE (PC run `pc-20261222T0314Z`, records only): **stage 2, PR 4 (remarks about a
+teacher, and My page) is merged, in production and checked live**: [#324](https://github.com/jaferpilakkal/raiz-erp/pull/324)
+as `09a4fa8` (07:15 UAE), Codex's second round without a finding, smoke test green (run `50961612589`). `db-push` runs
+`50961712201` (would push exactly `s2_teacher_remarks`), `50961848188` (applied), `50961986856` ("Remote database is up
+to date"), 07:19 UAE. **Live check, 07:23 UAE: passed** (T2 at both institutions, My page, the short round, at desktop
+width and 375 px; production has no teachers, so nothing was written; the journal has the steps). Tasks 4.1 to 4.3
+ticked. **Next:** PR 5, My class and a student (`claude/s2-my-class`, tasks 5.1 to 5.5, migration `s2_class`), cut from
+`main`: **for the cloud runner**, or a PC run with 3 GB free (this one had 2.0 GB once the dependencies were in)._
+
+_Earlier: 22 Dec 2026, 06:25 UAE (PC run `pc-20261222T0214Z`, branch `claude/s2-remarks`): **PR 3's live check
 passed at 06:16 UAE** (T4 and its Add leave window, T2, H6 and the short round, at desktop width and 375 px; production
 has no teachers, so nothing was saved; the journal has the steps). **Building PR 4** (remarks about a teacher and My page,
 tasks 4.1 to 4.3), cut from `main` at `9ac9a75`; integration tests run in CI (Docker cannot start in a scheduled PC run)._
@@ -781,6 +790,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261222T0314Z`** (22 Dec 07:14 UAE): `take` found `pc-20261222T0214Z` holding the lease with its session
+  not running, so it took the lease over (§11 Supervisor 2; that run had just added `approved` to #324 and then confirmed
+  it did nothing more). Its worktree was clean, its commits on origin. No open question, so no WhatsApp read was needed.
+  PR 4 merged at 07:15 UAE: smoke test, `db-push` and the live check done (top of this file). 3.6 GB free at the start,
+  2.0 GB once the dependencies were in, so it built nothing. The two runs before it did not fail, so no Problem message.
+  The main checkout is on `claude/records-16dec-db-pooler`, so it was not fast-forwarded.
 - **PC run `pc-20261222T0214Z`** (22 Dec 06:14 UAE): took the lease (`cloud-20261222T0035Z`'s had lapsed at 05:37 UAE).
   No reply from the owner, no open question, no `db-push` owed. Live check of PR 3 passed (top of this file). 4.9 GB free,
   so it builds PR 4 on `claude/s2-remarks` with Sonnet workers. The two runs before it did not fail, so no Problem

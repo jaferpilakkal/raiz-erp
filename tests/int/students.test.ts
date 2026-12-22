@@ -2,15 +2,31 @@ import "./setup";
 import { csvRows, xlsxRows } from "../xlsx";
 import { authUserFor, rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { and, asc, eq, gt, max } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, max, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { saveRecordAction } from "@/lib/actions/students";
 import { unlockAction } from "@/lib/actions/unlock";
 import type { SessionUser } from "@/lib/auth";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
-import { studentsList, type StudentFilters } from "@/lib/db/students";
-import { application, changeLog, division, document, enrolment, exportLog, guardian, student } from "@/lib/db/schema";
+import { studentRecord, studentsList, type StudentFilters } from "@/lib/db/students";
+import {
+  application,
+  changeLog,
+  division,
+  document,
+  enrolment,
+  exportLog,
+  guardian,
+  reportCard,
+  student,
+  studentAbsence,
+  studentRemark,
+} from "@/lib/db/schema";
+import { absencesOf } from "@/lib/db/teachers/absences";
+import { reportCardsOf } from "@/lib/db/teachers/class-files";
+import { studentRemarksOf } from "@/lib/db/teachers/student";
+import { withActor } from "@/lib/db/with-actor";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -40,6 +56,7 @@ import {
   YEARS,
   dropDivisions,
 } from "./forms";
+import { cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
 
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
@@ -57,7 +74,18 @@ const TAG = `m9stu-${Date.now()}`;
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const f = fixtures(TAG);
 const divisions: string[] = [];
+const elsewhere: string[] = []; // the institution of the office's-parts test
+const parted: string[] = []; // and the enrolments its rows are about
 afterAll(async () => {
+  if (parted.length)
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`); // none of these is ever deleted
+      for (const t of [studentAbsence, studentRemark, reportCard])
+        await tx.delete(t).where(inArray(t.enrolmentId, parted));
+      // the other institution's enrolment goes first: its student is the form's, which `f.cleanup` removes
+      await tx.delete(enrolment).where(inArray(enrolment.institutionId, elsewhere));
+    });
+  if (elsewhere.length) await cleanBooks(elsewhere);
   await f.cleanup(); // enrolments and their documents first: they reference the divisions
   if (divisions.length) await dropDivisions(divisions);
 });
@@ -260,6 +288,61 @@ describe("changeStatus (screen 12, data-model §4)", () => {
     expect(code(await setSiblingVerdict(OFFICER, child, { verdict: "verified", siblingAdmissionNo: elder.no }))).toBe(
       "sibling_inactive",
     );
+  });
+});
+
+describe("the parts of the student's page the office reads (T12)", () => {
+  it("are the child's own, never the other institution's remarks, and stay after the child has left", async () => {
+    const e = await enrolledEnrolment();
+    const other = await enrolledEnrolment();
+    const b = await testBooks("T12", null);
+    elsewhere.push(b.id);
+    // a year before this one: a child is never in two at once
+    const before = await yearAt(b.id, { label: "Before", startDate: "2026-04-01", endDate: "2027-03-31" });
+    const theirs = await pupil(b.id, "Other Example", before);
+    parted.push(e.id, other.id, theirs);
+    await withActor(SUPER, "test", async (tx) => {
+      // the same child at the other institution
+      const [made] = await tx.select().from(enrolment).where(eq(enrolment.id, theirs));
+      await tx.update(enrolment).set({ studentId: e.studentId }).where(eq(enrolment.id, theirs));
+      await tx.delete(student).where(eq(student.id, made.studentId));
+      for (const [enrolmentId, text] of [
+        [e.id, "Ours"],
+        [other.id, "Another child's"],
+        [theirs, "Theirs"],
+      ]) {
+        const [r] = await tx.select().from(enrolment).where(eq(enrolment.id, enrolmentId));
+        const at = { enrolmentId, institutionId: r.institutionId, academicYearId: r.academicYearId };
+        await tx.insert(studentRemark).values({ ...at, kind: "remark", text, addedBy: SUPER });
+        await tx.insert(studentAbsence).values({ ...at, day: "2027-09-20", reason: text, recordedBy: SUPER });
+        await tx.insert(reportCard).values({
+          ...at,
+          term: 1,
+          path: `${r.institutionId}/${crypto.randomUUID()}.pdf`,
+          fileName: `${text}.pdf`,
+          uploadedBy: SUPER,
+        });
+      }
+    });
+    const read = async () => {
+      const o = (await studentRecord(e.id))!;
+      const { studentId, institutionId } = o.enrolment;
+      return {
+        year: o.year,
+        absences: (await absencesOf(e.id, institutionId, "2027-10-25")).rows.map((r) => r.reason),
+        remarks: (await studentRemarksOf(studentId, institutionId)).map((r) => r.text),
+        cards: (await reportCardsOf(e.id)).map((r) => r.fileName),
+      };
+    };
+    const own = {
+      year: { from: "2027-04-01", to: "2028-03-31" },
+      absences: ["Ours"],
+      remarks: ["Ours"],
+      cards: ["Ours.pdf"],
+    };
+    expect(await read()).toEqual(own);
+    expect(await withdraw(e)).toEqual({ ok: true });
+    expect(await read()).toEqual(own);
   });
 });
 

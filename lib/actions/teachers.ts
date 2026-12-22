@@ -14,6 +14,7 @@ import {
   addRemarkInput,
   addStudentRemarkInput,
   addTeacherInput,
+  nameActingInput,
   remarksInput,
   studentInClassInput,
   studentRemarksInput,
@@ -21,6 +22,7 @@ import {
   teacherLeaveInput,
 } from "@/lib/validators/teachers";
 import type { StaffResult } from "@/lib/workflows/staff-rules";
+import { nameActingTeacher } from "@/lib/workflows/teachers/acting";
 import { addTeacherLeave } from "@/lib/workflows/teachers/leave";
 import { addTeacher, takeOffList } from "@/lib/workflows/teachers/list";
 import { chosenFile, type RemarkFile } from "@/lib/workflows/teachers/files";
@@ -82,6 +84,18 @@ export async function addTeacherLeaveAction(
   const r = await guarded(teacherLeaveInput, input, addTeacherLeave, ["leave.enter"]);
   if (r.ok) revalidatePath("/hr/leave"); // HR verifies it there
   return r;
+}
+
+/** "Name" (T1, gap 6): who acts for a long leave that is there already. */
+export async function nameActingTeacherAction(
+  institutionId: string,
+  divisionId: string,
+  leaveId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const input = { ...formToObject(form), institutionId, divisionId, leaveId };
+  return guarded(nameActingInput, input, nameActingTeacher);
 }
 
 export async function addRemarkAction(

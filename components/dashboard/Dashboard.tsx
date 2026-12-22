@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
+import { AcademicsToday } from "@/components/dashboard/AcademicsToday";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
 import { ChartBar } from "@/components/ui/chart-bar";
@@ -227,6 +228,14 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
               </div>
               {intake}
             </div>
+          )}
+          {academics && (
+            <AcademicsToday
+              user={user}
+              institutions={institutions}
+              institutionId={institutionId}
+              acting={(await searchParams).acting}
+            />
           )}
           {fees && (
             <Section title={`Fees ${formatYears(data.years, { ay: true })}`}>

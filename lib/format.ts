@@ -61,6 +61,9 @@ export const formatDay = (iso: string) => {
 /** "2027-10" → "Oct 2027". */
 export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 
+/** "2027-04-01" → "April 2027". */
+export const formatMonthName = (day: string) => `${MONTH_NAMES[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+
 /** 4 → "1 April": the day a financial year starts on. */
 export const formatYearStart = (month: number) => `1 ${MONTH_NAMES[month - 1]}`;
 

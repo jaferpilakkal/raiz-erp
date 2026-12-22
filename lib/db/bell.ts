@@ -1,7 +1,7 @@
 // The bell (remaining-portals §1.6): what waits for somebody, and what happened to them, worked out from the records.
 // Nothing is stored but how far each person has read. Every portal adds its items here.
-import { and, eq, gt, isNotNull } from "drizzle-orm";
-import { may, type AuthUser } from "@/lib/authz";
+import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { may, type Action, type AuthUser } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
@@ -9,6 +9,9 @@ import { appraisalsOf, appraisalsToFill } from "@/lib/db/hr/appraisals";
 import { needsOf } from "@/lib/db/hr/needs";
 import { advancesToPay } from "@/lib/db/hr/salaries";
 import { itsPerson } from "@/lib/db/hr/staff";
+import { myCirculars } from "@/lib/db/teachers/circulars";
+import { myClasses } from "@/lib/db/teachers/classes";
+import { officeClasses, waitingRequests } from "@/lib/db/teachers/needs";
 import {
   bellRead,
   salaryAdvance,
@@ -17,9 +20,12 @@ import {
   staffEmployment,
   staffMember,
   staffWarning,
+  teacherRemark,
 } from "@/lib/db/schema";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import { asked, periodText } from "@/lib/hr/appraisal";
+import type { Need } from "@/lib/hr/needs";
+import { teacherNeeds } from "@/lib/teachers/needs";
 
 /** `at` is when it came up; `fresh` until its reader has opened it or something newer. */
 export type BellItem = { key: string; at: Date; text: string; href: string; fresh: boolean };
@@ -54,6 +60,53 @@ async function own(employmentId: string, since: Date): Promise<Item[]> {
   ].map((i) => ({ ...i, href: "/my" }));
 }
 
+const asItem = ({ key, at, tag, text, href }: Need): Item => ({ key, at, text: `${tag}: ${text}`, href });
+
+/** The coordinator's: the lines of their dashboard about classes. Appraisals come through `toFillIn`. */
+const ofAcademics = async (institutionId: string, day: string) =>
+  teacherNeeds(institutionId, await officeClasses(institutionId, day)).map(asItem);
+
+/**
+ * A teacher's: the requests waiting in the classes they have today, the teachers' circulars where they teach and the
+ * remarks about them. A login without the Teacher role costs no query.
+ */
+async function ofTeacher(user: AuthUser, since: Date, day: string): Promise<Item[]> {
+  if (!user.grants.some((g) => g.role === "teacher")) return [];
+  const [classes, circulars, remarks] = await Promise.all([
+    myClasses(user, day),
+    myCirculars(user),
+    db()
+      .select({ id: teacherRemark.id, kind: teacherRemark.kind, at: teacherRemark.addedAt })
+      .from(teacherRemark)
+      .innerJoin(staffMember, eq(staffMember.id, teacherRemark.staffId))
+      .where(and(eq(staffMember.userId, user.id), isNull(teacherRemark.removedAt), gt(teacherRemark.addedAt, since))),
+  ]);
+  const requests = await waitingRequests(classes.map((c) => c.id));
+  return [
+    ...requests.map((r) => ({
+      key: `request:${r.id}`,
+      at: r.askedAt,
+      text: `Leave request of ${r.name}, ${classes.find((c) => c.id === r.divisionId)!.label}`,
+      href: "/leave-requests",
+    })),
+    ...(circulars?.rows ?? [])
+      .filter((c) => c.postedAt > since)
+      .map((c) => ({
+        key: `circular:${c.id}`,
+        at: c.postedAt,
+        text: `Circular: ${c.title}`,
+        href: `/my?circular=${c.id}`,
+      })),
+    // never who wrote it, or what
+    ...remarks.map((r) => ({
+      key: `remark:${r.id}`,
+      at: r.at,
+      text: r.kind === "appreciation" ? "An appreciation about you" : "A remark about you",
+      href: "/my",
+    })),
+  ];
+}
+
 /** HR's: the same lines as its dashboard, and each advance the accountant has paid out. */
 async function ofHr(institutionId: string, since: Date, day: string): Promise<Item[]> {
   const [needs, paidOut] = await Promise.all([
@@ -72,7 +125,7 @@ async function ofHr(institutionId: string, since: Date, day: string): Promise<It
       ),
   ]);
   return [
-    ...needs.map(({ key, at, tag, text, href }) => ({ key, at, text: `${tag}: ${text}`, href })),
+    ...needs.map(asItem),
     ...paidOut.map((a) => ({
       key: `paid-out:${a.id}`,
       at: a.at!,
@@ -103,18 +156,22 @@ const toFillIn = async (user: AuthUser): Promise<Item[]> =>
 /** What the bell lists for somebody, the newest first. */
 export async function bell(user: AuthUser & { employmentId: string | null }, now = new Date()): Promise<BellItem[]> {
   const since = new Date(now.getTime() - KEPT);
-  const at = async (action: "hr.manage" | "accounts.use") =>
+  const day = today();
+  const at = async (action: Action) =>
     may(user, action) ? (await visibleInstitutions(user, action)).map((i) => i.id) : [];
-  const [hr, books, [read]] = await Promise.all([
+  const [hr, books, academics, [read]] = await Promise.all([
     at("hr.manage"),
     at("accounts.use"),
+    at("teachers.manage"),
     db().select({ to: bellRead.readTo }).from(bellRead).where(eq(bellRead.userId, user.id)),
   ]);
   const items = await Promise.all([
     user.employmentId ? own(user.employmentId, since) : [],
     may(user, "appraisal.fill") ? toFillIn(user) : [],
-    ...hr.map((id) => ofHr(id, since, today())),
+    ofTeacher(user, since, day),
+    ...hr.map((id) => ofHr(id, since, day)),
     ...books.map(toPayOut),
+    ...academics.map((id) => ofAcademics(id, day)),
   ]);
   return items
     .flat()

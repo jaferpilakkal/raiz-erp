@@ -240,7 +240,11 @@ function Unlocked({
               header: m,
               type: "numeric" as const,
               cell: ({ r }: { r: PlanRow; n: number }) => {
-                if (r.kind === "transport") return "";
+                if (r.kind === "transport") {
+                  // read only: what is billed, as the locked table shows it
+                  const billed = !r.isRemoved && r.monthMask & (1 << bit);
+                  return billed ? <Money value={r.monthAmounts?.[bit] ?? r.amount} bare /> : "";
+                }
                 const s = state[r.id]!;
                 if (r.chargeBasis === "one_time") {
                   // a one-time fee sits under its term: one cell across that term's months

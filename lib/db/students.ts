@@ -201,6 +201,8 @@ export type RecordData = {
   areaName: string | null;
   villaDetails: string | null;
   transportOptIn: boolean;
+  /** The last day after a stop (stage 3); a form has none. */
+  transportUntil?: string | null;
   pickupPoint: string | null;
 } & { [K in `${"father" | "mother"}${Parent}`]: string | null };
 
@@ -265,6 +267,7 @@ export async function studentRecord(enrolmentId: string) {
     areaName: r.areaName,
     villaDetails: s.villaDetails,
     transportOptIn: e.transportOptIn,
+    transportUntil: e.transportUntil,
     pickupPoint: e.pickupPoint,
     ...parent("father"),
     ...parent("mother"),

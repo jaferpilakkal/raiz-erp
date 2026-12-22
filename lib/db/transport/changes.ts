@@ -52,7 +52,7 @@ export async function areaChoices(c: TransportChild, to: string, now = today()):
   );
 }
 
-/** Add student (R4): the children of the opening year who do not use transport, or are not billed for it. */
+/** Add student (R4): the children of the opening year who do not use transport, are not billed for it, or stop soon. */
 export async function addable(institutionId: string, now = today()) {
   const [year] = await openingYears([institutionId], now);
   if (!year) return [];
@@ -63,7 +63,7 @@ export async function addable(institutionId: string, now = today()) {
       inArray(enrolment.status, ["approved", "enrolled"]),
     ),
   );
-  return all.filter((c) => !usesOn(c, now) || c.unbilled);
+  return all.filter((c) => !usesOn(c, now) || c.unbilled || c.until);
 }
 
 export const found = <C extends { name: string; admissionNo: string | null }>(children: C[], q: string) =>

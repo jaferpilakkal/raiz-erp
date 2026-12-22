@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeeYear } from "@/lib/fees/terms";
-import { transportChange, type BusLine } from "../change";
+import { homes, transportChange, type BusLine } from "../change";
 
 // April 2027, billed April to June and September to March. Prices of R3 and R4: Baniyas 330, Shamkha 480, Al Wathba 380.
 const year: FeeYear = { startDate: "2027-04-01", termMonths: [7, 480, 3584] };
@@ -112,5 +112,28 @@ describe("what a change keeps", () => {
     const r = transportChange(sept, [line({ monthMask: 1023 })], { kind: "area", ...shamkha, from: 2 });
     expect(r.difference).toBe(8 * 150);
     expect(masks(r)).toEqual({ baniyas: 3, shamkha: 1020 });
+  });
+});
+
+describe("the area a month put back is ridden from", () => {
+  const two = [
+    line({ monthMask: 7 | bits(5, OCT) }),
+    line({ areaId: "shamkha", amount: 480, monthMask: bits(JAN, 10, MAR) }),
+  ]; // November and December skipped; Shamkha from January
+  it("is that of the place on its first day, else of the nearest month billed before it", () => {
+    expect(homes(year, two, "shamkha", (b) => (b === DEC ? "shamkha" : undefined))).toMatchObject({
+      [NOV]: "baniyas",
+      [DEC]: "shamkha",
+      [JAN]: "baniyas", // December is not billed, so October is the nearest
+    });
+  });
+  it("is the present area before the first billed month, and for an area the plan never billed", () => {
+    expect(homes(year, [line({ monthMask: bits(OCT) })], "baniyas", () => undefined)[APR]).toBe("baniyas");
+    expect(homes(year, two, "shamkha", () => "elsewhere")[NOV]).toBe("shamkha");
+  });
+  it("prices the month by it", () => {
+    const home = homes(year, two, "shamkha", () => undefined);
+    const change = { kind: "months", ...shamkha, home, from: NOV, ticks: TO_MARCH } as const;
+    expect(transportChange(year, two, change)).toMatchObject({ difference: 660, moved: bits(NOV, DEC) });
   });
 });

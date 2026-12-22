@@ -82,7 +82,7 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
   return rows.map(({ monthsFrom, termMonths, yearTerms, ...r }) => {
     // the ticks count from the plan's own year (ADR-050)
     const year: FeeYear = keptYear({ monthsFrom, termMonths });
-    const own = lines.filter((l) => l.feePlanId === r.feePlanId);
+    const own = lines.filter((l) => l.feePlanId === r.feePlanId).map((l) => ({ ...l, areaId: l.areaId! }));
     const billed = own.filter((l) => !l.isRemoved && l.monthMask & billedMonths(year.termMonths));
     return {
       ...r,

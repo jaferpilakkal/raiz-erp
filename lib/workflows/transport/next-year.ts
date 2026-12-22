@@ -13,11 +13,22 @@ import { billedMonths, bitsOf } from "@/lib/fees/terms";
 import type { BusChange } from "@/lib/transport/change";
 import { recordPlanChange } from "@/lib/workflows/collection/fees";
 import { setTransport } from "@/lib/workflows/collection/transport";
+import { fail, type Refusal } from "@/lib/workflows/books/run";
 import { endPlaces, nextPosition, note } from "./places";
+
+const NO_REASON = fail("reason_needed", "Give a reason: next year's fees change.");
 
 /** What this year changed. `routeId` is the route chosen in the same save, if one was. */
 export type Followed =
-  | { kind: "area"; areaId: string; areaName: string; pickupPoint: string | null; routeId: string | null }
+  | {
+      kind: "area";
+      areaId: string;
+      areaName: string;
+      pickupPoint: string | null;
+      routeId: string | null;
+      /** The area is as it was: a next year with another one keeps it. */
+      pointOnly: boolean;
+    }
   | { kind: "route"; routeId: string }
   | { kind: "stop" };
 
@@ -90,7 +101,7 @@ export async function followNextYear(
   c: TransportChild,
   what: Followed,
   o: { summary: string; reason: string | null },
-) {
+): Promise<Refusal | undefined> {
   const n = await nextYearOf(tx, c);
   if (!n) return;
   const said = `As in ${c.yearLabel}: ${o.summary}`;
@@ -101,8 +112,9 @@ export async function followNextYear(
     change: BusChange | null,
     facts: Partial<typeof enrolment.$inferInsert>,
     place?: () => Promise<{ look: boolean; changed: boolean }>,
-  ) => {
+  ): Promise<Refusal | undefined> => {
     const fees = change ? await setTransport(tx, n, n.year, change) : { moved: 0, summary: "" };
+    if (fees.moved && !o.reason) return NO_REASON; // this year's own months may all be skipped
     if (Object.keys(facts).length) await tx.update(enrolment).set(facts).where(eq(enrolment.id, n.id));
     const moved = await place?.();
     if (moved?.look) await tx.update(enrolment).set(look()).where(eq(enrolment.id, n.id));
@@ -137,6 +149,8 @@ export async function followNextYear(
         .select({ id: area.id })
         .from(area)
         .where(and(eq(area.institutionId, n.institutionId), eq(area.name, what.areaName), eq(area.isActive, true)));
+  if (what.pointOnly && own?.id !== n.areaId)
+    return what.routeId ? followNextYear(tx, actor, c, { kind: "route", routeId: what.routeId }, o) : undefined;
   const price = own && uses ? await loadTransport(n.institutionId, n.academicYearId, own.id, tx) : null;
   const billed = own && n.lines.some((l) => l.areaId === own.id);
   if (!own || (uses && !price && !billed)) {

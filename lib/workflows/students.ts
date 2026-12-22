@@ -282,24 +282,25 @@ export async function saveStudentSection<S extends RecordSection>(
 ): Promise<StudentResult> {
   return withActor(actorId, "unlock", async (tx) => {
     // an address change may mark other years: the child's enrolments, in decision 8's order, before anything is read
-    if (section === "school")
+    if (section === "school") {
+      // the person first, as an approval takes them
+      const child = tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, enrolmentId));
+      await tx.select({ id: student.id }).from(student).where(inArray(student.id, child)).for("no key update");
       await tx
         .select({ id: enrolment.id })
         .from(enrolment)
         .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-        .where(
-          inArray(
-            enrolment.studentId,
-            tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, enrolmentId)),
-          ),
-        )
+        .where(inArray(enrolment.studentId, child))
         .orderBy(asc(academicYear.startDate), asc(enrolment.id))
         .for("no key update", { of: enrolment });
+    }
     const [e] = await tx
       .select({
         studentId: enrolment.studentId,
         villa: student.villaDetails,
-        transport: enrolment.transportOptIn,
+        // riding still: after a stop the area is the office's again (gap 17)
+        transport: sql<boolean>`${enrolment.transportOptIn} and coalesce(${enrolment.transportUntil} >= ${today()}, true)`,
+        optedIn: enrolment.transportOptIn,
         institutionId: enrolment.institutionId,
         areaId: enrolment.areaId,
       })
@@ -364,7 +365,10 @@ export async function saveStudentSection<S extends RecordSection>(
       return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
     }
     if (school && !e.transport)
-      await tx.update(enrolment).set({ areaId, pickupPoint: null }).where(eq(enrolment.id, enrolmentId));
+      await tx
+        .update(enrolment)
+        .set({ areaId, ...(!e.optedIn && { pickupPoint: null }) })
+        .where(eq(enrolment.id, enrolmentId));
     // gap 7: Transportation looks at the area of every year the child rides that is not over, at either institution
     if (school && school.villaDetails !== e.villa) {
       const day = today();

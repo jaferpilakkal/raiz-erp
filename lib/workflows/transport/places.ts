@@ -167,8 +167,7 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
         });
         const summary = `Moved from the ${was.routeName} route to the ${route.name} route`;
         await note(tx, actor, [enrolmentId], summary, reason);
-        await followNextYear(tx, actor, c, { kind: "route", routeId }, { summary, reason });
-        return done;
+        return (await followNextYear(tx, actor, c, { kind: "route", routeId }, { summary, reason })) ?? done;
       }
       if (number && number !== old) {
         if (number > seated.length)

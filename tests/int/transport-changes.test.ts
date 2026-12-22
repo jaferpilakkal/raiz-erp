@@ -31,7 +31,7 @@ import { authUserFor } from "./users";
 // Stage 3 tasks 4.3 to 4.5: Change area, Stop transport, Skip months and Add student (R3, R4). The workflows and the
 // database are real. A school of its own whose year, from 1 April 2027, bills April to June (bits 0 to 2) and
 // September to March (bits 5 to 11); a bit is the month's place in the year.
-const [APRIL, SEP, OCT, NOV, DEC, FEB, MAR] = [0, 5, 6, 7, 8, 10, 11];
+const [APRIL, SEP, OCT, NOV, DEC, JAN, FEB, MAR] = [0, 5, 6, 7, 8, 9, 10, 11];
 const bits = (...b: number[]) => b.reduce((m, x) => m | (1 << x), 0);
 const from = (bit: number) => ALL_MONTHS & ~((1 << bit) - 1);
 const to = (bit: number) => ALL_MONTHS & ((2 << bit) - 1);
@@ -204,6 +204,18 @@ describe("Change area (R3)", () => {
     });
   });
 
+  it("brings a change that has not begun forward: the fees move with the bus", async () => {
+    const { id } = await riding();
+    expect(code(await change(id, { from: JAN, shown: 3 * 80 }))).toBe("ok");
+    expect(code(await change(id, { shown: 0 }))).toBe("fees_moved");
+    expect(code(await change(id, { shown: 2 * 80 }))).toBe("ok"); // the same area, from November now
+    expect(await busLinesOf(id)).toEqual([
+      { areaId: baniyas, monthMask: to(OCT), amount: 300 },
+      { areaId: wathba, monthMask: from(NOV), amount: 380 },
+    ]);
+    expect((await notesOf(id)).at(-1)!.summary).toBe("Area changed to Al Wathba from November 2027");
+  });
+
   it("refuses an area without a price, and a month that has passed", async () => {
     const { id } = await riding();
     const before = await everything(id);
@@ -307,6 +319,18 @@ describe("Skip months (R3)", () => {
     clock("2027-10-10");
   });
 
+  it("puts a month back at the price of the area ridden then, not of one that begins later", async () => {
+    const { id } = await riding();
+    expect(code(await change(id, { from: JAN, shown: 3 * 80 }))).toBe("ok");
+    expect(code(await skip(id, from(DEC), -300))).toBe("ok");
+    expect(code(await skip(id, from(NOV), 380))).toBe("fees_moved");
+    expect(code(await skip(id, from(NOV), 300))).toBe("ok");
+    expect(await busLinesOf(id)).toEqual([
+      { areaId: baniyas, monthMask: to(DEC), amount: 300 },
+      { areaId: wathba, monthMask: from(JAN), amount: 380 },
+    ]);
+  });
+
   it("does not end the seat with the year's last month", async () => {
     const { id, routeId } = await riding();
     expect(code(await skip(id, from(NOV) & ~bits(MAR), -300))).toBe("ok");
@@ -352,6 +376,19 @@ describe("Add student (R4)", () => {
     expect((await placeRows(id)).map((p) => [p.firstDay, p.lastDay])).toEqual([
       ["2027-10-10", "2027-10-31"],
       ["2027-12-01", null],
+    ]);
+  });
+
+  it("lets a family think again before the stop is reached: the months after it only", async () => {
+    const { id, routeId } = await riding();
+    expect(code(await stop(id, NOV, -4 * 300))).toBe("ok");
+    expect(code(await add(id, { months: from(NOV), shown: 5 * 300 }))).toBe("no_month");
+    expect(code(await add(id, { months: from(DEC), shown: 4 * 300, routeId }))).toBe("ok");
+    expect((await enrolmentOf(id)).transportUntil).toBeNull();
+    expect(await busLinesOf(id)).toEqual([{ areaId: baniyas, monthMask: ALL_MONTHS, amount: 300 }]);
+    expect(await placeRows(id)).toMatchObject([
+      { lastDay: "2027-11-30", cancelledAt: null },
+      { firstDay: "2027-12-01", lastDay: null, cancelledAt: null },
     ]);
   });
 

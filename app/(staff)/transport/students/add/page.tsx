@@ -17,7 +17,7 @@ import { hrScope } from "@/lib/db/hr/scope";
 import { addable, areaChoices, busLinesOf, found } from "@/lib/db/transport/changes";
 import { monthColumns } from "@/lib/fees/terms";
 import { formatClass } from "@/lib/format";
-import { openMonths } from "@/lib/workflows/transport/changes";
+import { addMonths } from "@/lib/workflows/transport/changes";
 
 const SHOWN = 20;
 
@@ -121,7 +121,7 @@ async function Chosen({
   institutionId: string;
 }) {
   const now = today();
-  const open = openMonths(child, now);
+  const open = addMonths(child, now) ?? [];
   if (!open.length) return <EmptyState>No month of this year can be billed any more.</EmptyState>;
   const [areas, lines] = await Promise.all([areaChoices(child, child.endDate, now), busLinesOf(child.feePlanId)]);
   return (

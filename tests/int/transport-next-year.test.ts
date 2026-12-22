@@ -87,6 +87,39 @@ const line = async (areaIds: string[], seats = 22) => {
 const place = async (id: string, routeId: string) =>
   expect(code(await placeStudent(coordinator(a.id), { enrolmentId: id, routeId, reason: undefined }))).toBe("ok");
 
+describe("what a new pick-up point leaves alone next year (review of PR 4)", () => {
+  const point = (id: string, over = {}) => change(id, { areaId: baniyas, reason: undefined, shown: 0, ...over });
+
+  it("another area of next year's own, its fees and its point", async () => {
+    const { now, later } = await twoYears(a, { areaName: "Al Wathba" });
+    await payOn(later, 500, "2027-10-10");
+    const before = await everything(later);
+    expect(code(await point(now))).toBe("ok");
+    expect(await everything(later)).toEqual(before);
+  });
+
+  it("next year's own route: only the point is new", async () => {
+    const { now, later } = await twoYears();
+    const [x, y] = [await line([baniyas]), await line([baniyas])];
+    await place(now, x.routeId);
+    await place(later, y.routeId);
+    expect(code(await point(now, { routeId: x.routeId }))).toBe("ok"); // the window posts the present route
+    expect((await studentTransport(later))!.place).toMatchObject({ routeId: y.routeId, pickupPoint: "New gate" });
+    expect((await enrolmentOf(later)).transportCheck).toBeNull();
+  });
+
+  it("asks for a reason when only next year's fees move", async () => {
+    const { now, later } = await twoYears();
+    const skipped = { enrolmentId: now, months: 0, reason: "Away", shown: -5 * 300 };
+    expect(code(await skipMonths(coordinator(a.id), skipped))).toBe("ok"); // nothing billed from November on
+    const before = [await everything(now), await everything(later)];
+    expect(code(await change(now, { reason: undefined, shown: 0 }))).toBe("reason_needed");
+    expect([await everything(now), await everything(later)]).toEqual(before);
+    expect(code(await change(now, { shown: 0 }))).toBe("ok");
+    expect((await feeNotes(later))[0]!.note).toBe("Moved house");
+  });
+});
+
 describe.each([
   ["before", false],
   ["after", true],

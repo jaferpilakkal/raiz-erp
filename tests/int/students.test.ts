@@ -773,6 +773,22 @@ describe("a child with the bus on the student's page", () => {
     expect(await enrolmentRow(id)).toMatchObject({ areaId: before.areaId, pickupPoint: "Old gate" });
   });
 
+  it("after a stop the area is the office's again, and the point is kept", async () => {
+    const at = await made("STP");
+    const id = await rider(at.id, at.areas.Baniyas!, { pickupPoint: "Old gate" });
+    await withActor(SUPER, "test", async (tx) =>
+      tx.update(enrolment).set({ transportUntil: "2027-11-30" }).where(eq(enrolment.id, id)),
+    );
+    const moved = async () => ({ ...(await posts(id, "Villa 9")), areaId: at.areas["Al Wathba"]! });
+    const saves = async () => saveStudentSection(OFFICER, id, "school", recordInputs.school.parse(await moved()));
+    clock("2027-11-30"); // the last day: still on the bus
+    expect(await saves()).toMatchObject({ ok: false, error: { code: "invalid" } });
+    clock("2028-01-10");
+    expect(await saves()).toEqual({ ok: true });
+    expect(await enrolmentRow(id)).toMatchObject({ areaId: at.areas["Al Wathba"]!, pickupPoint: "Old gate" });
+    vi.useRealTimers();
+  });
+
   it("a changed address marks each year the child rides that is not over, at either institution", async () => {
     const [a, b] = [await made("MKA"), await made("MKB")];
     const now = await rider(a.id, a.areas.Baniyas!);
@@ -818,7 +834,11 @@ describe("a child with the bus on the student's page", () => {
         .where(eq(enrolment.id, left));
     });
     clock("2027-10-10");
-    expect(await save(stopped, "Villa 43")).toEqual({ ok: true });
+    // after a stop the page shows the area again, and posts it (gap 17)
+    const again = { ...(await posts(stopped, "Villa 43")), areaId: at.areas.Baniyas! };
+    expect(await saveStudentSection(OFFICER, stopped, "school", recordInputs.school.parse(again))).toEqual({
+      ok: true,
+    });
     expect(await save(left, "Villa 44")).toEqual({ ok: true });
     expect([await mark(stopped), await mark(left)]).toEqual([null, null]);
     clock("2028-05-01"); // the first year is over

@@ -135,7 +135,8 @@ export function RecordSections({
 }) {
   const { r, transport } = record;
   const medical = record.transport === "asked" ? record.r : null; // the form's own answer
-  const rides = transport === "shown" && r.transportOptIn; // the area and the pick-up point are Transportation's
+  // the area and the pick-up point are Transportation's while the child rides, and the office's again after a stop
+  const rides = transport === "shown" && r.transportOptIn && (!r.transportUntil || r.transportUntil >= today());
   const version = <input type="hidden" name="version" value={r.version} />;
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
   // an area switched off since stays selectable, so a save never changes it silently

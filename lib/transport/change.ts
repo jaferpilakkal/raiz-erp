@@ -19,12 +19,32 @@ export type BusChange =
   | { kind: "area"; areaId: string; monthly: Aed; from: number }
   /** Nothing after the month `last`; null: never rode, so nothing at all (gap 15). */
   | { kind: "stop"; last: number | null }
-  /** The months from `from` on that are ridden; one put back is the area's. */
-  | { kind: "months"; areaId: string; monthly: Aed; from: number; ticks: number }
+  /** The months from `from` on that are ridden. One put back is billed by its `home` area, else by `areaId` (`homes`). */
+  | { kind: "months"; areaId: string; monthly: Aed; from: number; ticks: number; home?: Record<number, string> }
   /** A child without the bus gets these months. */
   | { kind: "add"; areaId: string; monthly: Aed; ticks: number };
 
 const fromBit = (bit: number, billed: number) => bitsOf(billed).reduce((m, b) => (b >= bit ? m | (1 << b) : m), 0);
+
+/**
+ * The area each month would be ridden from, were it put back: that of the child's place on its first day (`placed`), as a
+ * new area may only begin later; else the area of the nearest billed month before it; else the present one.
+ */
+export function homes(
+  year: FeeYear,
+  lines: readonly BusLine[],
+  present: string,
+  placed: (bit: number) => string | undefined,
+): Record<number, string> {
+  const on = (bit: number) => lines.find((l) => !l.isRemoved && l.monthMask & (1 << bit))?.areaId;
+  const months = bitsOf(billedMonths(year.termMonths));
+  const area = (bit: number) => {
+    const before = months.filter((b) => b < bit).findLast((b) => on(b));
+    const home = placed(bit) ?? (before === undefined ? present : on(before)!);
+    return lines.some((l) => l.areaId === home) ? home : present; // an area the plan never billed has no price here
+  };
+  return Object.fromEntries(months.map((b) => [b, area(b)]));
+}
 
 /**
  * The plan's transport lines after the change, a new area's line last, and the difference in dirhams for the year. A
@@ -47,18 +67,20 @@ export function transportChange(year: FeeYear, lines: readonly BusLine[], change
   const stays = (l: BusLine) => (keeps ? own(l) & window & ticks : 0);
   const placed = lines.reduce((mask, l) => mask | stays(l), 0);
   const toArea = ticks & ~placed;
-  const areaId = change.kind === "stop" ? null : change.areaId;
+  const areaOf = (b: number) =>
+    change.kind === "stop" ? null : (change.kind === "months" && change.home?.[b]) || change.areaId;
+  const given = (areaId: string) => bitsOf(toArea).reduce((m, b) => (areaOf(b) === areaId ? m | (1 << b) : m), 0);
 
   const after = lines.map((l) => {
-    const monthMask = (own(l) & ~window) | stays(l) | (l.areaId === areaId ? toArea : 0);
+    const monthMask = (own(l) & ~window) | stays(l) | given(l.areaId);
     // a removed line that bills nothing stays as it was
     return l.isRemoved && !monthMask ? l : { ...l, monthMask, isRemoved: false };
   });
-  if (change.kind !== "stop" && toArea && !lines.some((l) => l.areaId === areaId))
+  if (change.kind !== "stop" && given(change.areaId) && !lines.some((l) => l.areaId === change.areaId))
     after.push({
       areaId: change.areaId,
       amount: change.monthly,
-      monthMask: toArea,
+      monthMask: given(change.areaId),
       monthAmounts: null,
       isRemoved: false,
     });

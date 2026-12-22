@@ -22,6 +22,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Asked**: `docs/plans/stage-3.md`, PR 4, tasks 4.1 to 4.9 (C1; DR-07, DR-18, DR-68; R0, R3, R4, R11, T12; gaps 1 to 3, 5 to 7, 9, 10, 14, 15, 17, 19). Migration `s3_fees`: columns only, no row changed.
 - **Branch**: from PR 3's last commit (in `main` as `ee7684b5`), by the same cloud run, `cloud-20261222T1235Z`. The architect wrote the fee rule, the one writer of transport lines, the four changes and next year's; three workers (Sonnet)
   the windows, the read-only side with leaving, and the tests.
+- **Decided in the build**: the months ridden are the plan's transport ticks, with one writer (ADR-056); a week of second thoughts and a skipped month put back are gaps 21 and 22; next year's child without a place stays "Not assigned";
+  where next year's trip is full and this year gave no reason, next year keeps its own route and is marked to look at.
+- **Review** (`superpowers:code-reviewer`): the figures, the one writer, the letters after a payment, withdrawals and returns, and the rights are right. Six faults, all reproduced by it and all fixed, each but the last with its test: (1) a new
+  pick-up point alone could move next year to another area and re-price it, without a reason; (2) an area change brought forward moved the bus but not the fees; (3) a new point took next year's own route away; (4) after a stop nobody could
+  correct the child's area; (5) a skipped month put back was billed at the price of an area that begins later; (6) the student's page and an approval of next year took their locks in opposite order. Taken from its suggestions: gap 21, and F2
+  shows a transport month's figure instead of a blank.
+- **Tests changed with the rule**: on F2 transport can no longer move, so the tests that made an overpayment by unticking it now do it through Transportation's writer; the F2 tests of an area change went, and their cases are in
+  `transport-changes`, `transport-fees` and `transport-next-year`. No golden figure changed.
 
 ### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new

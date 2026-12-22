@@ -147,8 +147,8 @@ export function ChangeAreaForm({
   const routeId = picked ?? (covers ? was.routeId : "");
   const route = to?.routes.find((r) => r.id === routeId);
   const full = !!route && !(was?.busId === route.busId && was.trip === route.trip) && route.taken >= route.seats;
-  const change: BusChange | null =
-    to && to.id !== now ? { kind: "area", areaId: to.id, monthly: to.monthly!, from } : null;
+  // the present area too: it may begin only later, on a change saved before
+  const change: BusChange | null = to ? { kind: "area", areaId: to.id, monthly: to.monthly ?? 0, from } : null;
   const fee = effect(fees, change);
   return (
     <DialogForm action={changeAreaAction.bind(null, enrolmentId)} submit="Save change" closeHref={closeHref}>
@@ -314,19 +314,22 @@ export function SkipFields({
   fees,
   areaId,
   monthly,
+  home,
   ticks: was,
   months,
 }: {
   fees: Fees;
   areaId: string;
   monthly: number;
+  /** The area each month is ridden from (`homes`). */
+  home: Record<number, string>;
   ticks: number;
   months: MonthChip[];
 }) {
   const coming = open(months);
   const [ticks, setTicks] = useState(was);
   const from = bitsOf(coming)[0]!;
-  const fee = effect(fees, { kind: "months", areaId, monthly, from, ticks: (ticks & coming) | (was & ~coming) });
+  const fee = effect(fees, { kind: "months", areaId, monthly, home, from, ticks: (ticks & coming) | (was & ~coming) });
   return (
     <>
       <input type="hidden" name="months" value={ticks & coming} />

@@ -127,6 +127,9 @@ Production holds fictional data only.
     Accept a full trip asks for one of its own, beside the parent's words.
 20. **The route on Accept** (R8). With one route for the area it is filled in; with several the coordinator picks; with none, or none picked, the child is "Not assigned", as R4
     allows.
+21. **A family that thinks again before a stop is reached.** Until its last day a stop can be moved earlier in Stop transport; to ride on, the child is added again
+    (Add student) for the months after it. (Found in PR 4's review.)
+22. **A skipped month put back** is billed at the price of the area the child rides from in that month, not of a new area that begins later.
 
 ## Decided here (technical, recorded)
 1. **Tables** in `lib/db/schema/transport.ts`, read through `lib/db/transport/`, written only by `lib/workflows/transport/` (the guard

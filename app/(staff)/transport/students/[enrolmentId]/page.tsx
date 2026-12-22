@@ -27,11 +27,11 @@ import { loadTransport } from "@/lib/db/fee-structure";
 import { enrolmentScope } from "@/lib/db/students";
 import { busLinesOf } from "@/lib/db/transport/changes";
 import { usesOn } from "@/lib/db/transport/child";
-import { routesFor } from "@/lib/db/transport/places";
+import { placesOf, routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
 import { formatClass, formatDateTime, formatMoney, formatPhone } from "@/lib/format";
-import { openMonths } from "@/lib/workflows/transport/changes";
+import { homesOf, openMonths } from "@/lib/workflows/transport/changes";
 import { placeStamp } from "@/lib/workflows/transport/places";
 
 /** R3, a student's transport. Fee and admission officers read it, without buttons or switches (R0). */
@@ -298,8 +298,9 @@ async function Months({ data, canChange }: { data: StudentTransport; canChange: 
         {view}
       </Section>
     );
-  const [lines, rate] = await Promise.all([
+  const [lines, places, rate] = await Promise.all([
     busLinesOf(child.feePlanId),
+    placesOf([child.id]),
     loadTransport(child.institutionId, child.academicYearId, child.areaId!),
   ]);
   return (
@@ -315,6 +316,7 @@ async function Months({ data, canChange }: { data: StudentTransport; canChange: 
             fees={{ year: child.year, lines }}
             areaId={child.areaId!}
             monthly={rate?.monthly ?? 0}
+            home={homesOf(child, places)}
             ticks={child.ticks}
             months={months.map((m) => ({ bit: m.bit, name: m.name, fixed: !open.includes(m.bit) }))}
           />

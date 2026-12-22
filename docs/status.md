@@ -1,4 +1,13 @@
-_Last updated: 22 Dec 2026, 11:31 UAE (cloud run `cloud-20261222T0635Z`, branch `claude/s2-class-files`): **stage 2, PR 6 (absences and
+_Last updated: 22 Dec 2026, 11:50 UAE (cloud run `cloud-20261222T0635Z`, records only): **stage 2, PR 7 (report cards and the timetable) is
+merged and in production**: [#331](https://github.com/jaferpilakkal/raiz-erp/pull/331) as `96052cf` (11:46 UAE), CI and
+Codex green at the first round, smoke test green (run `51003872252`). `db-push` runs `51003579970` (would push exactly
+`s2_class_files`), `51003975149` (applied), `51004027844` ("Remote database is up to date"), 11:50 UAE. **Live check pending
+for PRs 6 and 7** (a PC run: Academics' menu has Leave requests, and its page says that none is waiting and why, at desktop
+width and 375 px; the short round. Production has no teachers, so My class, a student, Absences and Report cards cannot
+open there: the browser tests cover them). **Next:** PR 8, circulars (`claude/s2-circulars`, tasks 8.1 to 8.4, migration
+`s2_circulars`), cut from `main`: for the cloud runner, or a PC run after the live check._
+
+_Earlier: 22 Dec 2026, 11:31 UAE (cloud run `cloud-20261222T0635Z`, branch `claude/s2-class-files`): **stage 2, PR 6 (absences and
 leave requests) is merged and in production**: [#330](https://github.com/jaferpilakkal/raiz-erp/pull/330) as `3bb4100`
 (11:15 UAE), CI and Codex green at the first round, smoke test green (run `50998617736`). `db-push` runs `50998359607`
 (would push exactly `s2_absences`), `50998698929` (applied), `50998807332` ("Remote database is up to date"), 11:19 UAE.

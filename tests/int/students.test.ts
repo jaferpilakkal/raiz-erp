@@ -456,8 +456,9 @@ describe("the student record behind the switch (screen 12)", () => {
       pickupPoint: "Gate 2",
     });
     expect(await saveStudentSection(OFFICER, e.id, "school", school)).toEqual({ ok: true });
-    expect(await studentRow(e.studentId)).toMatchObject({ areaId: school.areaId, previousSchool: "Fictional Primary" });
-    expect((await enrolmentRow(e.id)).pickupPoint).toBeNull(); // this family did not opt into transport
+    expect(await studentRow(e.studentId)).toMatchObject({ previousSchool: "Fictional Primary" });
+    // the area is the year's (DR-07); no pick-up point, this family did not opt into transport
+    expect(await enrolmentRow(e.id)).toMatchObject({ areaId: school.areaId, pickupPoint: null });
     expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
   });
 

@@ -38,8 +38,8 @@ change_log  ← trigger on every audited table
 - **Programs, grades and areas are each institution's own** (ADR-048; `s1_programs_areas`): the same name at both is two
   rows, and renaming one leaves the other. Composite foreign keys (section 5) make it impossible to price, allocate or enrol
   a child in a grade of the other institution, or to give them its area.
-- **Areas are places; prices are per year.** A student's area (printed on the OT card) survives a price change or a year
-  change.
+- **Areas are places; prices are per year.** An enrolment's area (printed on the OT card) survives a price change, and next
+  year's form never moves it (DR-07).
 
 ## 3. Tables
 
@@ -61,7 +61,7 @@ change_log  ← trigger on every audited table
   UNIQUE (program_id, name), UNIQUE (program_id, sequence), UNIQUE (id, program_id, institution_id) — the last one exists only so
   other tables can reference `(grade_id, program_id, institution_id)` together (`<table>_grade_fk`).
 - **area**: `id`, `institution_id`, `name` (`Baniyas`), `is_active`. UNIQUE (institution_id, name). Transport rates and forms name
-  it with their institution (`<table>_area_fk`); a student's row names no institution, so the student workflow checks it.
+  it with their institution (`<table>_area_fk`), enrolments included (`enrolment_area_fk`).
 - **transport_rate**: `id`, `institution_id`, `academic_year_id`, `area_id`, `monthly_fee` int ≥ 0.
   UNIQUE (institution_id, academic_year_id, area_id).
 - **tuition_rate**: `id`, `institution_id`, `academic_year_id`, `program_id`, `grade_id`, `annual_new` int ≥ 0,
@@ -192,7 +192,7 @@ within a grade and year ("7-a" is "7-A").
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `health_conditions`, `health_allergies`, `health_medication`,
-  `health_notes`, `area_id`, `villa_details`,
+  `health_notes`, `villa_details`,
   `status` enum (`active`, `withdrawn`, `alumni`), `created_from_application_id`, `version`.
   Built in M4 (ADR-015) with `id`, `admission_no` (CHECK upper-cased and trimmed), `full_name`, `dob`, `gender`,
   `status`, `version`; M5 adds the other columns, all nullable (pupils carried over from before the system have only
@@ -206,8 +206,15 @@ within a grade and year ("7-a" is "7-A").
 - **enrolment**: `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `division_id`
   (nullable until allocation), `application_id` UNIQUE (nullable; promotion later creates enrolments without one),
   `admission_type`, `admission_date`, `status` enum (`approved`, `enrolled`, `completed`, `withdrawn`),
-  `status_reason`, `status_effective_date`, `transport_opt_in`, `pickup_point`, `fee_plan_id` UNIQUE NOT NULL,
-  `approved_by`, `approved_at`, `allocated_by`, `allocated_at`, `version`.
+  `status_reason`, `status_effective_date`, `area_id`, `transport_opt_in`, `transport_until`, `pickup_point`,
+  `fee_plan_id` UNIQUE NOT NULL, `approved_by`, `approved_at`, `allocated_by`, `allocated_at`, `version`.
+  The year's transport facts (stage 3, `s3_area`; they were the student's `area_id` before): `area_id` is one of the
+  institution's own (`enrolment_area_fk`), required with `transport_opt_in` (`enrolment_transport_area`);
+  `transport_until` is the last day after a stop, empty while it runs to the year's end, and only with
+  `transport_opt_in` (`enrolment_transport_until`). Approval copies the form's area. Until Transportation takes
+  transport off F2, F2's save works the three out from the plan's transport lines (`lib/transport/facts.ts`): the area
+  ridden last, and the last ticked month's last day when that is before the year's last billed month, months a
+  withdrawal took off counted as ticked. Without a billed line the enrolment keeps what it has.
   UNIQUE (student_id, academic_year_id), and a child's enrolments never overlap in dates, whichever institution they are
   at (trigger `enrolment_no_overlap`, on the enrolment and on a year whose dates move; a withdrawn one holds its days up
   to the leaving day: SQL function `enrolment_days`, `s1_years`). A year's days move under an advisory lock that placing

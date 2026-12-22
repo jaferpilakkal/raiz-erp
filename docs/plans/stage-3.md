@@ -17,11 +17,11 @@ fees follow by themselves. The supervisor gets a printed list, both institutions
 pins are answered here, and a map shows where each bus is.
 
 ## Questions for the owner
-1. **Q37: may the live site's test data be rewritten once for PR 2?** The area moves from the child to the child's school year, so
+1. **Q37: may the live site's test data be rewritten once for PR 2? Yes** (A, the owner, 22 Dec 2026). The area moves from the child to the child's school year, so
    PR 2 fills the new column from the old one and then takes the old one away. Deleting or rewriting data is always the owner's to
    allow (workflow §3). It blocks PR 2's `db-push`, and so its merge; PR 1 does not need it.
-2. **Q38: where does the "School" mark on the live map (R10) come from?** The drawing shows it, and no screen asks for the school's
-   place. Recommended: a "Map location" on each institution's record in Masters, set on the map. It blocks task 8.3's mark only.
+2. **Q38: where does the "School" mark on the live map (R10) come from? From Masters** (A, the owner, 22 Dec 2026): each institution's record gets a "Map
+   location", set on the map (task 8.3). It is an addition to screen 10, which the drawing takes in the next time it is changed.
 
 Everything else is settled by the drawing, the list and the owner's answers. The small gaps are decided below; the owner may
 overrule any of them. The five most worth a look: gaps 1, 2, 5, 9 and 14.
@@ -204,15 +204,15 @@ Migrations `s3_role`, `s3_buses`. New tables only.
   `tests/e2e/transport.spec.ts` (new): a bus and its route are added.
 
 ### PR 2 · The area belongs to the year (`claude/s3-area`)
-Migration `s3_area`. **Waits for Q37.** Existing screens: the student's page (screen 12), T7, the letter, the OT card.
+Migration `s3_area`. **Q37: yes** (the owner, 22 Dec 2026). Existing screens: the student's page (screen 12), T7, the letter, the OT card.
 
-- [ ] **2.1 The area moves to the enrolment** (DR-07). Decision 3. Files: `lib/db/schema/admission.ts`, `lib/applications/to-student.ts`,
+- [x] **2.1 The area moves to the enrolment** (DR-07). Decision 3. Files: `lib/db/schema/admission.ts`, `lib/applications/to-student.ts`,
   `lib/workflows/approve.ts`. Test: `tests/int/approve.test.ts`, next year's form approved in February leaves this year's area and
   OT card as they are; `tests/int/transport-schema.test.ts`, the other institution's area refused.
-- [ ] **2.2 Everything that reads it** (DR-07; T7, T12). Files: `lib/db/documents.ts`, `lib/documents/refresh.ts`, `lib/db/students.ts`,
+- [x] **2.2 Everything that reads it** (DR-07; T7, T12). Files: `lib/db/documents.ts`, `lib/documents/refresh.ts`, `lib/db/students.ts`,
   `lib/db/teachers/student.ts`, `lib/workflows/students.ts`. Test: `tests/int/documents.test.ts`, `tests/int/students.test.ts`,
   `tests/int/teachers-class.test.ts`: the same print and pages as before; a renamed area re-versions only the enrolments that have it.
-- [ ] **2.3 The test data** (DR-07). The filling, and its stop, as "The test data in production" says. F2's save keeps the year's facts in step until PR 4 (decision 3). Files: the migration `s3_area`, `lib/workflows/collection/fees.ts`. Test:
+- [x] **2.3 The test data** (DR-07). The filling, and its stop, as "The test data in production" says. F2's save keeps the year's facts in step until PR 4 (decision 3). Files: the migration `s3_area`, `lib/workflows/collection/fees.ts`. Test:
   `tests/int/transport-area-fill.test.ts` (new), the migration's own statements on rows of each kind; a line added and one stopped on F2 after it; a withdrawn child who then comes back rides and is billed to the year's end.
 
 ### PR 3 · Students and their places (`claude/s3-places`)
@@ -296,8 +296,8 @@ Migration `s3_positions`.
   ends the old one. Files: `lib/db/schema/transport.ts`, `lib/workflows/transport/phone.ts` (new). Test: `tests/int/transport-positions.test.ts` (new): one phone for a shared bus; an old code refused.
 - [ ] **8.2 Positions** (R10). Files: `app/api/bus-position/route.ts` (new), `lib/transport/positions.ts` (new), `lib/jobs/index.ts`. Test: `lib/transport/__tests__/positions.test.ts` (new), both formats, a
   time to come and a place off the earth refused; `tests/int/transport-positions.test.ts`; `lib/jobs/__tests__/jobs.test.ts`: 31 days old goes, 29 stays.
-- [ ] **8.3 Live map** (R10). Every bus the institution uses, the School mark (Q38), the table with the trip of the hour and "No signal for n minutes" after five; it
-  refreshes itself. Files: `app/(staff)/transport/map/page.tsx` (new), `lib/db/transport/positions.ts` (new). Test: `tests/int/transport-positions.test.ts`, the other institution's own bus is not on it; `tests/e2e/transport.spec.ts`.
+- [ ] **8.3 Live map** (R10). Every bus the institution uses, the School mark (Q38: "Map location" on the institution's record in Masters, behind its switch, set with the map of PR 7; no mark while it is empty), the table with the trip of the hour and "No signal for n minutes" after five; it
+  refreshes itself. Files: `app/(staff)/transport/map/page.tsx` (new), `lib/db/transport/positions.ts` (new), `lib/db/schema/masters.ts`, `lib/workflows/masters.ts`. Test: `tests/int/masters.test.ts`, the location saved and emptied; `tests/int/transport-positions.test.ts`, the other institution's own bus is not on it; `tests/e2e/transport.spec.ts`.
 - [ ] **8.4 The dashboard** (R1). The three figures, Needs action and Seats, a row for each trip. Files: `app/(staff)/transport/page.tsx` (new), `lib/transport/needs.ts` (new),
   `lib/db/transport/needs.ts` (new). Test: `lib/transport/__tests__/needs.test.ts` (new), `tests/e2e/transport.spec.ts`.
 - [ ] **8.5 The bell and the numbers** (R1). Requests, students not assigned, a new address, next year's area to set, for the coordinator, the institution admin and the super admin

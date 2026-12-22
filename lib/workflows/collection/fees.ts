@@ -9,6 +9,7 @@ import { loadPlan } from "@/lib/db/fee-plan";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { discount, enrolment, feeChangeNote, feePlan, feePlanLine, payment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { keepTransportFacts } from "@/lib/workflows/transport/facts";
 import { refreshDocuments, type RefreshReason } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
 import { billedMonths, joinTicks } from "@/lib/fees/terms";
@@ -200,6 +201,10 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
 
     for (const u of updates) await tx.update(feePlanLine).set(u.set).where(eq(feePlanLine.id, u.id));
     if (add) await tx.insert(feePlanLine).values(add);
+    // before the documents are made: the letter and the OT card print the enrolment's area
+    const moved = (u: (typeof updates)[number]) => "monthMask" in u.set || "isRemoved" in u.set; // an amount moves no month
+    if (add?.kind === "transport" || updates.some((u) => byId.get(u.id)!.kind === "transport" && moved(u)))
+      await keepTransportFacts(tx, o.e, before.year, before.rows);
     return finish(tx, actor, o, before.result, [], input.reason);
   });
 }

@@ -5,23 +5,33 @@ import { db } from "@/lib/db/client";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import {
+  academicYear,
   application,
+  area,
+  division,
+  document,
   enrolment,
   feePlan,
   feePlanLine,
   feeTypeAmount,
   guardian,
   student,
+  transportRate,
   tuitionRate,
 } from "@/lib/db/schema";
+import { allocateDivision } from "@/lib/workflows/divisions";
+import { aprilYear } from "@/tests/factories";
 import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
 import { confirmApplication, lockAdmissionNo, setSiblingVerdict } from "@/lib/workflows/review";
 import {
+  areaId,
   broken,
   code,
+  dropDivisions,
   fixtures,
   gradeId,
+  JUNIOR,
   OFFICER,
   OMAR,
   RLC,
@@ -34,8 +44,17 @@ import {
 } from "./forms";
 
 const TAG = `m5appr-${Date.now()}`;
+const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const f = fixtures(TAG);
-afterAll(f.cleanup);
+const made = { year: "", division: "" };
+afterAll(async () => {
+  await f.cleanup(); // enrolments first: they reference the year and the division
+  if (made.division) await dropDivisions([made.division]);
+  if (!made.year) return;
+  await db().delete(tuitionRate).where(eq(tuitionRate.academicYearId, made.year));
+  await db().delete(transportRate).where(eq(transportRate.academicYearId, made.year));
+  await db().delete(academicYear).where(eq(academicYear.id, made.year));
+});
 
 const enrolmentsOf = (id: string) => db().select().from(enrolment).where(eq(enrolment.applicationId, id));
 const createdFrom = (id: string) => db().select().from(student).where(eq(student.createdFromApplicationId, id));
@@ -82,7 +101,6 @@ describe("approveApplication (data-model §6)", () => {
       dob: a.dob,
       mobile: "+971501112222",
       villaDetails: "Villa 1",
-      areaId: a.areaId,
       status: "active",
       healthConditions: a.medicalInfo,
       healthAllergies: null,
@@ -103,7 +121,9 @@ describe("approveApplication (data-model §6)", () => {
       status: "approved",
       admissionType: "new",
       admissionDate: "2026-11-16",
+      areaId: a.areaId,
       transportOptIn: true,
+      transportUntil: null,
       pickupPoint: "Villa 1",
       feePlanId: a.feePlanId,
       approvedBy: OFFICER,
@@ -113,6 +133,54 @@ describe("approveApplication (data-model §6)", () => {
     expect(v.rows.map((l) => l.kind)).toEqual(["fee_type", "fee_type", "fee_type", "transport", "tuition"]);
     expect(v.discounts.map((d) => d.kind)).toEqual(["sibling"]);
     expect(v.result!.totals.year).toBe(200 + 600 + 350 + 3300 + 6120);
+  });
+
+  it("next year's form with another area leaves this year's enrolment, letter and OT card as they are (DR-07)", async () => {
+    const child = { studentName: `${TAG} Mover`, transportOptIn: "yes" };
+    const id = await f.submit(child);
+    const no = await f.confirm(id);
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const [first] = await enrolmentsOf(id);
+    const g7 = await gradeId("GRADE-7");
+    const at = { institutionId: RLC, programId: JUNIOR, gradeId: g7 };
+    [{ id: made.division }] = await db()
+      .insert(division)
+      .values({ ...at, academicYearId: YEAR, name: TAG, capacity: 25 })
+      .returning({ id: division.id });
+    await allocateDivision(COORD, { divisionId: made.division, enrolment: [first.id] });
+    const now = async () => ({
+      enrolment: (await enrolmentsOf(id))[0],
+      documents: await db().select().from(document).where(eq(document.enrolmentId, first.id)).orderBy(document.id),
+    });
+    const before = await now();
+    expect(before.documents.map((d) => d.kind).sort()).toEqual(["admission_letter", "id_card", "ot_card"]);
+
+    const wathba = await areaId("Al Wathba");
+    const dates = { label: "2028-2029", startDate: "2028-04-01", endDate: "2029-03-31" };
+    [{ id: made.year }] = await db()
+      .insert(academicYear)
+      .values({ ...aprilYear, ...dates, institutionId: RLC })
+      .returning({ id: academicYear.id });
+    await db()
+      .insert(tuitionRate)
+      .values({ ...at, academicYearId: made.year, annualNew: 6800, annualRereg: 6800 });
+    await db()
+      .insert(transportRate)
+      .values({ institutionId: RLC, academicYearId: made.year, areaId: wathba, monthlyFee: 380 });
+    const again = await f.submit({
+      ...child,
+      admissionType: "re_registration",
+      claimedAdmissionNo: no,
+      areaId: wathba,
+    });
+    await db().update(application).set({ academicYearId: made.year }).where(eq(application.id, again));
+    await f.confirm(again, no);
+    expect(code(await approveApplication(OFFICER, again))).toBe("ok");
+
+    expect((await enrolmentsOf(again))[0]).toMatchObject({ studentId: first.studentId, areaId: wathba });
+    expect(await now()).toEqual(before);
+    const [zone] = await db().select({ name: area.name }).from(area).where(eq(area.id, first.areaId!));
+    expect(zone.name).toBe("Baniyas");
   });
 
   it("re-approving an approved form is refused and writes nothing", async () => {

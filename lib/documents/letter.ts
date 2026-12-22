@@ -45,7 +45,8 @@ export type LetterFacts = {
     whatsapp: Text;
     email: Text;
   }[];
-  transport: { optIn: boolean; areaName: Text; pickupPoint: Text };
+  /** `areaId` chooses the fee printed beside the area, when the year has lines for two. */
+  transport: { optIn: boolean; areaId?: Text; areaName: Text; pickupPoint: Text };
   fees: FeePlan; // the engine's result for the enrolment's own (frozen) plan
 };
 
@@ -91,8 +92,9 @@ export function buildLetterSnapshot(f: LetterFacts): LetterSnapshot {
       row("WhatsApp number", plain(g?.whatsapp ?? null)),
     ];
   };
-  const transportLine = f.fees.lines.find((l) => l.kind === "transport");
   const t = f.transport;
+  const transportLines = f.fees.lines.filter((l) => l.kind === "transport");
+  const transportLine = transportLines.find((l) => l.areaId === t.areaId) ?? transportLines[0];
   return {
     title: `ADMISSION FORM ${f.yearLabel}`,
     // a letterhead replaces the printed logo, name and address; the name stays for the PDF's metadata

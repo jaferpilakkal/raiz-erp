@@ -1,8 +1,8 @@
 import "./setup";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
-import { area, bus, busCrew, busCrewTurn, busInstitution, busRoute, busRouteArea } from "@/lib/db/schema";
+import { area, bus, busCrew, busCrewTurn, busInstitution, busRoute, busRouteArea, enrolment } from "@/lib/db/schema";
 import { cleanBooks, testBooks, type TestBooks } from "./books";
 import { broken, OFFICER } from "./forms";
 
@@ -70,6 +70,18 @@ afterAll(async () => {
     if (driver) await tx.delete(busCrew).where(inArray(busCrew.id, [driver, other]));
   });
   await cleanBooks(at);
+});
+
+describe("an enrolment's area", () => {
+  it("is one of its own institution's: the other's is refused", async () => {
+    const [e] = await db()
+      .select({ id: enrolment.id, institutionId: enrolment.institutionId })
+      .from(enrolment)
+      .limit(1);
+    const [theirs] = await db().select({ id: area.id }).from(area).where(ne(area.institutionId, e!.institutionId));
+    const move = db().update(enrolment).set({ areaId: theirs!.id }).where(eq(enrolment.id, e!.id));
+    expect(await broken(move)).toBe("enrolment_area_fk");
+  });
 });
 
 describe("routes", () => {

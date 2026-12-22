@@ -226,7 +226,7 @@ export async function studentRecord(enrolmentId: string) {
     .innerJoin(institution, eq(institution.id, enrolment.institutionId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(area, eq(area.id, student.areaId))
+    .leftJoin(area, eq(area.id, enrolment.areaId))
     .where(eq(enrolment.id, enrolmentId));
   if (!r) return null;
   const { e, s } = r;
@@ -261,7 +261,7 @@ export async function studentRecord(enrolmentId: string) {
     completedClass: s.completedClass,
     schoolCountry: s.schoolCountry,
     curriculum: s.curriculum,
-    areaId: s.areaId,
+    areaId: e.areaId,
     areaName: r.areaName,
     villaDetails: s.villaDetails,
     transportOptIn: e.transportOptIn,

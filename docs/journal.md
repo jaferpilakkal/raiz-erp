@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.** Given at 15:55 UAE, in the session, word for word: "Record q37 answer as A". Q38 at 15:56 UAE: "Q38 also A" (the plan's task 8.3).
+- **Branch**: from PR 1's commit (`b9fe97a`, in `main` as `cc309e4`), by the same cloud run. The architect wrote the schema and the migration; a worker (Sonnet) the rest.
+- **The upgrade was tried** on a database at the version before it, with rows of its own: it stopped with nothing changed on a child with transport and no area; put right, it filled the
+  rows as planned.
+- **Review** (`superpowers:code-reviewer`): the migration is sound. Fixed: (1) after the first payment a change of transport on F2 made a letter with the new area beside the old fee; a bus child's
+  Conveyance information now stays as it was, as gap 5 says; (2) before it, a letter with two areas printed the new area with the first one's fee; (3) unticking a month on F2 undid
+  an area the office had set; (4) the migration's stop has its test. Left: a student's page opened before a save on F2 can write the old area back; PR 4 ends it, when F2 no longer changes transport.
+- **Checks** (cloud): types, lint, unit tests 1,493; the whole integration suite 1,145 of 1,145 after the corrections; every fee golden test unchanged.
+- **PR** [#339](https://github.com/jaferpilakkal/raiz-erp/pull/339), opened 15:37 UAE. Codex round 1 on `474f41d`: no finding. **CI's `e2e` was red** (`fee-changes`, "letter unchanged"): the review's first correction had a
+  fault of its own. The kept Conveyance rows come back from the database with their keys in another order, so the letter's hash moved and a paid child got a second letter with the same words. The
+  rows are now built as the builder builds them, and the integration test reads the version too (red before, green after); the five browser files about letters and fees, 18 of 18.
+
 ### Stage 3, PR 1: buses and routes, branch `claude/s3-buses` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 1, tasks 1.1 to 1.6 (A13, B7; DR-16, DR-38; R0, R1, R5, R6, R7; gaps 8, 11, 12, 13). New tables only; it waits for
   neither Q37 nor Q38.
@@ -34,6 +47,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   driver; (6) a route added while its institution is taken off the bus is now a test.
 - **Checks** (cloud): `db:reset` clean with both migrations; types, lint, unit tests, build; the whole integration suite 1,134 of 1,134, then the transport, wipe and roles files
   again after the review's corrections, 61 of 61; in the browser `transport` and `login`, 12 of 12. R5, R6 and R7 were looked at beside the drawing, at 1440 and 375 px.
+- **PR** [#338](https://github.com/jaferpilakkal/raiz-erp/pull/338), opened 15:08 UAE: `check` and `e2e` green, Codex without a finding at the first round. `approved` by the run; merged as `cc309e4` at 15:22 UAE.
+- **After the merge**: CI on `main` and the smoke test green (runs `51044727728`, `51045049440`). `db-push` runs `51045561806` (would push exactly `s3_role`, `s3_buses`), `51047205995` (applied, 15:35 UAE),
+  `51047386641` ("Remote database is up to date"). The live check waits for a PC run.
 
 ### Stage 3's plan: the Transportation portal, branch `claude/stage-3-plan` (22 Dec)
 - **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 2 is built. Docs only.

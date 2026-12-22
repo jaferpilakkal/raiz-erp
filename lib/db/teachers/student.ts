@@ -33,7 +33,7 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
     .innerJoin(student, eq(student.id, enrolment.studentId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .innerJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(area, eq(area.id, student.areaId))
+    .leftJoin(area, eq(area.id, enrolment.areaId))
     .where(and(eq(enrolment.id, enrolmentId), eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")));
   if (!r) return null;
   const parents = await q

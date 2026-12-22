@@ -38,7 +38,7 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
   const { e, s, i } = r;
   const [[year], [zone], guardians] = await Promise.all([
     exec.select({ label: academicYear.label }).from(academicYear).where(eq(academicYear.id, e.academicYearId)),
-    s.areaId ? exec.select({ name: area.name }).from(area).where(eq(area.id, s.areaId)) : Promise.resolve([]),
+    e.areaId ? exec.select({ name: area.name }).from(area).where(eq(area.id, e.areaId)) : Promise.resolve([]),
     exec.select().from(guardian).where(eq(guardian.studentId, s.id)),
   ]);
   const p = await loadPlan(
@@ -50,7 +50,7 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
       gradeId: e.gradeId,
       admissionType: e.admissionType ?? "new",
       transportOptIn: e.transportOptIn,
-      areaId: s.areaId ?? "",
+      areaId: e.areaId ?? "",
     },
     { structure: false }, // approved: the frozen plan alone (ADR-006)
   );
@@ -71,7 +71,7 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
     admissionType: e.admissionType,
     student: s,
     guardians,
-    transport: { optIn: e.transportOptIn, areaName: zone?.name ?? null, pickupPoint: e.pickupPoint },
+    transport: { optIn: e.transportOptIn, areaId: e.areaId, areaName: zone?.name ?? null, pickupPoint: e.pickupPoint },
     fees: computeFeePlan(p.input),
   };
 }
@@ -312,7 +312,7 @@ export async function cardFacts(exec: Db | Tx, enrolmentId: string): Promise<Car
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .innerJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(area, eq(area.id, student.areaId))
+    .leftJoin(area, eq(area.id, enrolment.areaId))
     .where(eq(enrolment.id, enrolmentId));
   if (!r) return null;
   const { studentId, ...facts } = r;

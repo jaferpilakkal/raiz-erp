@@ -1,4 +1,11 @@
-_Last updated: 22 Dec 2026, 15:05 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/s3-buses`): **stage 3, PR 1 (buses and routes) is built: tasks
+_Last updated: 22 Dec 2026, 15:35 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/s3-area`): **stage 3, PR 1 (buses and routes) is merged and in
+production**: [#338](https://github.com/jaferpilakkal/raiz-erp/pull/338) as `cc309e4` (15:22 UAE), CI and Codex green at the first round, smoke test green (run `51045049440`).
+`db-push` runs `51045561806` (would push exactly `s3_role` and `s3_buses`), `51047205995` (applied), `51047386641` ("Remote database is up to date"). **PR 2 (the area belongs to the
+year) is built, tasks 2.1 to 2.3 ticked, and the owner has answered Q37 with A** (15:55 UAE): it is merged once its checks are green (its migration `s3_area` rewrites the test data once and drops a
+column; after the merge `db-push` at once, since pages that read a child's area fail until it has run). **Next:** PR 3, students and their places (`claude/s3-places`, tasks 3.1 to 3.5, migration `s3_places`), cut from `main` once PR 2 is merged and its `db-push` has run. **Live checks pending, a PC run:** (1) stage 2's PRs 8 and 9, then stage 2's "done" message (the steps are in the entry of 14:15
+below); (2) stage 3's PR 1: Transportation's tile, Buses and Routes, each saying that there is none, their Add windows opened and cancelled, nothing written; at desktop width and 375 px; the short round._
+
+_Earlier: 22 Dec 2026, 15:05 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/s3-buses`): **stage 3, PR 1 (buses and routes) is built: tasks
 1.1 to 1.6 ticked**, reviewed and fixed (see the journal). Migrations `s3_role` and `s3_buses`: a role, two kinds of the lock switch's log, six new
 tables and a private bucket, no row changed. The plan is in `main` ([#337](https://github.com/jaferpilakkal/raiz-erp/pull/337), `62207ad`). **Open:** Q37 (PR 2 waits for it) and Q38. **Next:** its PR, CI and Codex,
 merge, `db-push`, the live check on the PC (Transportation's tile, Buses and Routes, each saying that there is none, their windows opened and cancelled); then PR 2 if
@@ -1458,12 +1465,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-**Q37: open** (22 Dec 2026, 14:41 UAE, cloud run `cloud-20261222T1035Z`): may the made-up data on the live site be rewritten once for stage 3's PR 2? A
+**Q37: answered A** (the owner, 22 Dec 2026 15:55 UAE, in the Claude session of the cloud run, word for word: "Record q37 answer as A"): the test data may be
+rewritten once by `s3_area`. The question was (22 Dec 2026, 14:41 UAE, cloud run `cloud-20261222T1035Z`): may the made-up data on the live site be rewritten once for stage 3's PR 2? A
 child's area moves to the child's school year: the new column is filled from the old one and the old one is removed, and a child whose fees bill transport is
 marked as using it, until its last billed month. The owner's yes is needed in a Claude session: WhatsApp never authorizes rewriting data
 (workflow §11). A) Yes. B) No, wait. Recommended: A, since no real data is there yet.
 
-**Q38: open** (same time): the live map (R10) shows a "School" mark, but no screen asks where the school is. A) A "Map location" on each institution's record in
+**Q38: answered A** (the owner, 22 Dec 2026 15:56 UAE, in the same session, word for word: "Q38 also A"): each institution's record in Masters gets a "Map location". The question was (same time): the live map (R10) shows a "School" mark, but no screen asks where the school is. A) A "Map location" on each institution's record in
 Masters, set on the map. B) No School mark. Recommended: A.
 
 **Q36: answered** (the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word: "Approve as drawn"): approved, each of the four

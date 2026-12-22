@@ -1471,7 +1471,7 @@ child's area moves to the child's school year: the new column is filled from the
 marked as using it, until its last billed month. The owner's yes is needed in a Claude session: WhatsApp never authorizes rewriting data
 (workflow §11). A) Yes. B) No, wait. Recommended: A, since no real data is there yet.
 
-**Q38: open** (same time): the live map (R10) shows a "School" mark, but no screen asks where the school is. A) A "Map location" on each institution's record in
+**Q38: answered A** (the owner, 22 Dec 2026 15:56 UAE, in the same session, word for word: "Q38 also A"): each institution's record in Masters gets a "Map location". The question was (same time): the live map (R10) shows a "School" mark, but no screen asks where the school is. A) A "Map location" on each institution's record in
 Masters, set on the map. B) No School mark. Recommended: A.
 
 **Q36: answered** (the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word: "Approve as drawn"): approved, each of the four

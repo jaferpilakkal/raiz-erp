@@ -106,6 +106,7 @@ const SECTIONS: Record<
       supervisor: "transport.manage",
       bus: "transport.manage",
       trip_times: "transport.manage",
+      order: "transport.manage", // the list's pick-up order (saveOrderAction)
     },
   },
   bus_route: { scope: (id) => routeInstitution(id), sections: { route: "transport.manage" } },

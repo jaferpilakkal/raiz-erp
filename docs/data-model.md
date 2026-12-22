@@ -880,5 +880,6 @@ bus on one day, a file under another record's id, a bus, a route or a crew membe
 **What the workflow refuses**, under the bus's lock: an institution taken off while it has a route on the bus, a route on a bus its
 institution uses no longer, a bus removed while the other institution has a route on it; a place for a child whose bus is not
 billed, or on a route that does not cover the area; a full trip without a reason; a route or a bus removed, or an area taken off a
-route, while a child has a place there, today or later. A place moves no fee: the plan's transport lines stay the only record of the
+route, while a child has a place there, today or later. The pick-up order typed on a bus's list (R6) is sorted as typed (a child moved to a number takes it) into the places of those shown: one who skips the month keeps the number, a child's place still to come goes
+along; a list that changed meanwhile is refused. A place moves no fee: the plan's transport lines stay the only record of the
 months a child rides.

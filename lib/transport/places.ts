@@ -70,10 +70,39 @@ export function renumbered<P extends Place>(
   const all = seatedOn(places, (p) => p.firstDay); // every place, in order
   const moved = all.find((p) => p.id === id);
   if (!moved) return all;
-  const rest = all.filter((p) => p !== moved);
+  // a place of the same child still to come (another area from a later month) goes along
+  const own = all.filter((p) => p !== moved && p.enrolmentId === moved.enrolmentId);
+  const rest = all.filter((p) => p.enrolmentId !== moved.enrolmentId);
   const seated = seatedOn(rest, day);
   const before = seated[number - 1];
   const last = seated.at(-1);
   const at = before ? rest.indexOf(before) : last ? rest.indexOf(last) + 1 : 0;
-  return [...rest.slice(0, at), moved, ...rest.slice(at)];
+  return [...rest.slice(0, at), moved, ...own, ...rest.slice(at)];
+}
+
+/**
+ * The trip's places after numbers were typed against some of them (R6): those are sorted by what was typed into
+ * the slots they held, so the others keep their place (a child who skips the month keeps the number). A child moved to a
+ * number takes it, `was` being the numbers shown: moved up they stand before the one who has it, moved down after. A
+ * child's other place on the trip, one still to come, goes along.
+ */
+export function sortedByNumbers<P extends Place>(
+  places: readonly P[],
+  typed: ReadonlyMap<string, number>,
+  was: ReadonlyMap<string, number>,
+): P[] {
+  const all = seatedOn(places, (p) => p.firstDay); // every place, in order
+  const shown = all.filter((p) => typed.has(p.id));
+  const step = (p: P) => Math.sign(typed.get(p.id)! - was.get(p.id)!);
+  const sorted = [...shown].sort((a, b) => typed.get(a.id)! - typed.get(b.id)! || step(a) - step(b));
+  const moved = new Set(shown.map((p) => p.enrolmentId));
+  const along = (p: P) => !typed.has(p.id) && moved.has(p.enrolmentId);
+  let slot = 0;
+  return all
+    .filter((p) => !along(p))
+    .flatMap((p) => {
+      if (!typed.has(p.id)) return [p];
+      const next = sorted[slot++]!;
+      return [next, ...all.filter((o) => along(o) && o.enrolmentId === next.enrolmentId)];
+    });
 }

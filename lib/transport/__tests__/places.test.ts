@@ -6,6 +6,7 @@ import {
   ridesOn,
   seatedOn,
   seatsTaken,
+  sortedByNumbers,
   startDay,
   type Place,
   type RideYear,
@@ -123,5 +124,36 @@ describe("the order", () => {
     expect(ids(renumbered(trip, "c", 1, day))).toEqual(["c", "a", "w", "b"]);
     expect(ids(renumbered(trip, "a", 3, day))).toEqual(["w", "b", "c", "a"]);
     expect(ids(renumbered(trip, "nobody", 1, day))).toEqual(["a", "w", "b", "c"]);
+  });
+});
+
+it("renumbered takes a child's place still to come along", () => {
+  const later = place("z", 1, { enrolmentId: "e-a", firstDay: "2027-11-01" });
+  const trip = [place("a", 1), later, place("b", 2), place("c", 3)];
+  expect(ids(renumbered(trip, "a", 3, "2027-05-10"))).toEqual(["b", "c", "a", "z"]);
+});
+
+describe("sortedByNumbers (task 5.1)", () => {
+  const trip = [place("a", 1), place("b", 2), place("c", 3), place("d", 4)];
+  const sorted = (typed: Record<string, number>, over = trip) =>
+    ids(sortedByNumbers(over, new Map(Object.entries(typed)), new Map(over.map((p) => [p.id, p.position]))));
+
+  it("sorts by the typed numbers, gaps and all", () => {
+    expect(sorted({ a: 3, b: 2, c: 1, d: 90 })).toEqual(["c", "b", "a", "d"]);
+    expect(sorted({ a: 1, b: 2, c: 3, d: 4 })).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("gives a child the number typed, though another still has it", () => {
+    expect(sorted({ a: 1, b: 2, c: 1, d: 4 })).toEqual(["c", "a", "b", "d"]); // up: before the one who had it
+    expect(sorted({ a: 3, b: 2, c: 3, d: 4 })).toEqual(["b", "c", "a", "d"]); // down: after
+  });
+
+  it("leaves one who is not shown where they are", () => {
+    expect(sorted({ a: 4, c: 3, d: 1 })).toEqual(["d", "b", "c", "a"]);
+  });
+
+  it("takes a child's place still to come along with the one shown", () => {
+    const later = place("z", 2, { enrolmentId: "e-a", firstDay: "2027-11-01" });
+    expect(sorted({ a: 3, b: 1, c: 2 }, [trip[0]!, later, trip[1]!, trip[2]!])).toEqual(["b", "c", "a", "z"]);
   });
 });

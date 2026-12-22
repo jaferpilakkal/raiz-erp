@@ -268,10 +268,10 @@ Migration `s3_fees`. Existing screens: F2, screen 12, "Officer confirms" after a
 ### PR 5 · The bus's list (`claude/s3-list`)
 No migration.
 
-- [ ] **5.1 Students in pick-up order** (R6; A13; DR-41). One table for each trip, both institutions together, Call and WhatsApp; the order behind the
+- [x] **5.1 Students in pick-up order** (R6; A13; DR-41). One table for each trip, both institutions together, Call and WhatsApp; the order behind the
   switch. Files: `app/(staff)/transport/buses/[id]/page.tsx`, `lib/db/transport/bus-list.ts` (new), `lib/workflows/transport/places.ts`. Test:
   `tests/int/transport-list.test.ts` (new): one order over both; a stale order refused; the other institution's child's page refused.
-- [ ] **5.2 The printed list** (R9; DR-41). One page for each trip, with the count and the day; gap 18. Printing is recorded in `export_log`. Files:
+- [x] **5.2 The printed list** (R9; DR-41). One page for each trip, with the count and the day; gap 18. Printing is recorded in `export_log`. Files:
   `app/print/bus-list/[busId]/page.tsx` (new). Test: `tests/int/transport-list.test.ts`, who is on it on a day; `tests/e2e/transport.spec.ts`, two trips are two pages.
 
 ### PR 6 · Parents' requests (`claude/s3-requests`)

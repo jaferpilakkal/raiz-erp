@@ -25,3 +25,12 @@ export const savePlaceInput = z.object({
   seen: z.string().max(64),
 });
 export type SavePlaceInput = z.output<typeof savePlaceInput>;
+
+/** The pick-up order behind the switch of a bus's list (R6): a number against each child shown, by place. */
+export const orderInput = z.object({
+  busId: z.uuid(),
+  trip: z.union([z.literal(1), z.literal(2)]),
+  order: z.record(z.uuid(), z.coerce.number({ error: NUMBER }).int(NUMBER).min(1, NUMBER).max(1000, NUMBER)),
+  seen: z.string().max(64),
+});
+export type OrderInput = z.output<typeof orderInput>;

@@ -79,7 +79,7 @@ export async function busRecord(busId: string) {
   if (!row) return null;
   const [used, turns, seated] = await Promise.all([
     db()
-      .select({ id: institution.id, name: institution.name })
+      .select({ id: institution.id, name: institution.name, logoPath: institution.logoPath })
       .from(busInstitution)
       .innerJoin(institution, eq(institution.id, busInstitution.institutionId))
       .where(and(eq(busInstitution.busId, busId), isNull(busInstitution.endedAt)))

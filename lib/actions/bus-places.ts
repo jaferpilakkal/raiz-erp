@@ -6,8 +6,9 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
 import { formToObject } from "@/lib/validators/masters";
-import { placeInput, savePlaceInput } from "@/lib/validators/transport-places";
-import { placeStudent, savePlace } from "@/lib/workflows/transport/places";
+import { orderInput, placeInput, savePlaceInput } from "@/lib/validators/transport-places";
+import { busInstitutionFor } from "@/lib/db/transport/scope";
+import { placeStudent, saveOrder, savePlace } from "@/lib/workflows/transport/places";
 import type { ActionResult } from "./auth";
 
 const NOT_FOUND: ActionResult = {
@@ -52,4 +53,18 @@ export async function savePlaceAction(enrolmentId: string, form: FormData): Prom
   if (!parsed.success) return refusal(parsed.error);
   const user = await keeper(parsed.data.enrolmentId);
   return user ? refresh(await savePlace(user, parsed.data)) : NOT_FOUND;
+}
+
+/** The pick-up order behind the switch of a bus's list (R6). */
+export async function saveOrderAction(busId: string, trip: number, form: FormData): Promise<ActionResult> {
+  const parsed = orderInput.safeParse({ order: {}, ...formToObject(form), busId, trip });
+  const notThere: ActionResult = {
+    ok: false,
+    error: { code: "not_found", message: "This bus is not available to you." },
+  };
+  if (!parsed.success) return parsed.error.issues[0].path[0] === "busId" ? notThere : refusal(parsed.error);
+  const user = await requireUser();
+  const at = await busInstitutionFor(user, parsed.data.busId);
+  if (!at || !authorize(user, "transport.manage", { institutionId: at }).ok) return notThere;
+  return refresh(await saveOrder(user, parsed.data));
 }

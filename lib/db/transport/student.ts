@@ -4,7 +4,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { area, guardian, transportNote, userProfile } from "@/lib/db/schema";
 import { listDay, startDay } from "@/lib/transport/places";
-import { transportChild, usesOn, type TransportChild } from "./child";
+import { parentToCall, transportChild, usesOn, type TransportChild } from "./child";
 import { placeOn, placesOf, routesFor, tripOrder } from "./places";
 
 /** The routes a child without a place can be put on, with the seats taken in their days. */
@@ -41,10 +41,6 @@ export async function studentTransport(enrolmentId: string, now = today()) {
   ]);
   const place = placeOn(places, now);
   const order = place && (await tripOrder(place, now));
-  // the parent who can be called; the form asks for the family's own number, a parent's is optional
-  const named = ["father", "mother"].flatMap((r) => parents.find((p) => p.relation === r) ?? []);
-  const parent = named.find((p) => p.mobile || p.whatsapp) ?? named[0];
-  const phones = parent?.mobile || parent?.whatsapp ? parent : child.family;
   return {
     child,
     day,
@@ -56,7 +52,7 @@ export async function studentTransport(enrolmentId: string, now = today()) {
         number: order.number,
         of: order.seated.length,
       },
-    parent: { name: parent?.fullName ?? null, mobile: phones.mobile, whatsapp: phones.whatsapp },
+    parent: parentToCall(parents, child.family),
     activity,
   };
 }

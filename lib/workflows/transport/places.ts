@@ -6,12 +6,23 @@ import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { busPlace, busRoute, transportNote } from "@/lib/db/schema";
+import { busTrips, orderStamp } from "@/lib/db/transport/bus-list";
 import { transportChild, usesOn } from "@/lib/db/transport/child";
-import { placeOn, placesOf, routesFor, tripOrder, type BusPlace, type RouteChoice } from "@/lib/db/transport/places";
-import { renumbered, startDay } from "@/lib/transport/places";
-import type { PlaceInput, SavePlaceInput } from "@/lib/validators/transport-places";
+import {
+  onTrip,
+  placeOn,
+  placesOf,
+  placesOnBuses,
+  routesFor,
+  tripOrder,
+  type BusPlace,
+  type RouteChoice,
+} from "@/lib/db/transport/places";
+import { busInstitutionFor } from "@/lib/db/transport/scope";
+import { renumbered, sortedByNumbers, startDay } from "@/lib/transport/places";
+import type { OrderInput, PlaceInput, SavePlaceInput } from "@/lib/validators/transport-places";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
-import { lockBusesOf, lockYears } from "./lock";
+import { lockBuses, lockBusesOf, lockYears } from "./lock";
 import { followNextYear, nextYearOf } from "./next-year";
 
 const NOT_THERE = fail("not_found", "This student is not available to you.");
@@ -179,6 +190,28 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
     },
     ONE_A_DAY,
   );
+}
+
+/** The pick-up order of one trip, typed against each child on the bus's list (R6): both institutions' in one. */
+export async function saveOrder(actor: AuthUser, { busId, trip, order, seen }: OrderInput): Promise<BooksResult> {
+  return run(actor.id, "transport", async (tx) => {
+    await lockBuses(tx, [busId]);
+    if (!(await busInstitutionFor(actor, busId, tx))) return fail("not_found", "This bus is not available to you.");
+    const day = today();
+    const shown = (await busTrips(busId, day, tx)).find((t) => t.trip === trip)?.rows ?? [];
+    const typed = new Map(Object.entries(order));
+    if (seen !== orderStamp(shown) || typed.size !== shown.length || !shown.every((r) => typed.has(r.placeId)))
+      return STALE;
+    const was = new Map(shown.map((r) => [r.placeId, r.number]));
+    await writeOrder(tx, sortedByNumbers(onTrip(await placesOnBuses([busId], tx), { busId, trip }), typed, was));
+    const after = (await busTrips(busId, day, tx)).find((t) => t.trip === trip)!.rows;
+    // in id order, as `note` takes its enrolments
+    for (const r of [...after].sort((a, b) => (a.enrolmentId < b.enrolmentId ? -1 : 1))) {
+      const was = shown.find((s) => s.placeId === r.placeId)!.number;
+      if (was !== r.number) await note(tx, actor, [r.enrolmentId], `Pick-up order ${r.number}, before it was ${was}`);
+    }
+    return done;
+  });
 }
 
 /** Writes a trip's order, 1 upwards, only where it moved. */

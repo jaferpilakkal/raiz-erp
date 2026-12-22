@@ -28,6 +28,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks** (cloud): types, lint, build, unit tests 1,558; no drift between schema and migrations; the whole integration suite on a fresh database 1,286 of 1,286 before the review's corrections, the transport tests 194 of 194 after them; in the browser `transport` and `login`, 16 of 16, and `transport` again after them. R3, the window, R6 and the printed list were looked at
   beside the drawing at 1440 and 375 px.
 - **Seen, not changed**: while a new point waits for its first month, the old bus's list says "Pin not verified" beside the old point too. For stage 4: a parent who places a pin or sends a request needs a `user_profile` row, since `transport_note` names its writer.
+- **PR** [#345](https://github.com/jaferpilakkal/raiz-erp/pull/345), opened 19:46 UAE. **Codex round 1** (19:48 UAE): no finding. CI's `check` was red: the types of an imported picture come from `next-env.d.ts`, which only a build writes, and a fresh clone has none when types are checked. `Map.tsx` now names those types itself; seen failing and passing without that file.
 
 ### Stage 3, PR 6: parents' requests, branch `claude/s3-requests` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 6, tasks 6.1 to 6.3 (R8, R0; DR-41; gaps 14 to 16, 19, 20; decision 10). Migrations `s3_email_kind` and `s3_requests`: one kind of mail, one new table; no row changed.

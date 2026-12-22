@@ -26,6 +26,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review** (`superpowers:code-reviewer`; 1.3 million combinations of months, stops and days run against the saves' own rules, and 12 rounds of answers racing a take-back, a stop or a withdrawal): the save, the locks and the rights hold. Corrected with tests: Accept did not say that next
   year's transport stops too; the mail left out a month skipped earlier; the window counted a seat that is free by the first day as taken; no test held the figure the window shows; a stop dated before a child's first month ridden left them riding in no month (also in PR 4's Stop
   window, now "None, never rode" only); a skip of every month was offered and then refused.
+- **Checks** (cloud): types, lint, build, unit tests; no drift between schema and migrations; the whole integration suite on a fresh database 1,272 of 1,272; in the browser `transport`, `login` and `leave-requests`, 17 of 17. The list and both windows were looked at beside the drawing at 1440 and 375 px.
 - **Seen, not changed**: Add student counts the seats from today and not from the first month ticked, so it may ask for a reason that is not needed; it never lets a full trip through.
 
 ### Stage 3, PR 5: the bus's list, branch `claude/s3-list` (22 Dec)

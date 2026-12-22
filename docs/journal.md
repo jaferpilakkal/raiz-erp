@@ -37,6 +37,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Seen, not changed**: while a new point waits for its first month, the old bus's list says "Pin not verified" beside the old point too. For stage 4: a parent who places a pin or sends a request needs a `user_profile` row, since `transport_note` names its writer.
 - **PR** [#345](https://github.com/jaferpilakkal/raiz-erp/pull/345), opened 19:46 UAE. **Codex round 1** (19:48 UAE): no finding. CI's `check` was red: the types of an imported picture come from `next-env.d.ts`, which only a build writes, and a fresh clone has none when types are checked. `Map.tsx` now names those types itself; seen failing and passing without that file.
 - **Codex round 2** (19:50 UAE): no finding. **Merged** 20:04 UAE as `5faf29d4`, CI green; smoke test green (run `51104749877`). `db-push`: `51104141416` (dry run, exactly `20261222151536_s3_pin`), `51104332464` (applied), `51104470532` ("Remote database is up to date").
+- **Live check, 23:20 UAE: passed**, for stage 3's PRs 1 to 7 together (PC run `pc-20261222T1914Z`; screenshots looked at, at 1211 and 375 px; nothing written, every window cancelled). The Portals page has the Transportation tile, which opens on Students; Raiz Global's All and Not assigned tabs list Ayaan Example Khan (KG 1 A, Al Wathba) with Place. Zara Example Nair's R3: Area Baniyas, her point, "Pick-up pin: Not placed yet", Route "Not assigned" with Place, the parent with Call and WhatsApp, the ten months ticked at AED 330, "Nothing has happened yet"; the Place window says that no route covers Baniyas and closes; Change area and Stop transport opened and cancelled; the Months switch asked "Unlock this section?" and was cancelled. Buses and Routes each say that there is none, their Add windows opened and cancelled; Requests says that no request is waiting and why, its Answered tab that none has been answered; Add student shows its find box. The short round: her student page shows Transport (read only, "Change it in Transportation"), her fee page "Transport: Baniyas" and the transport line at AED 330 with the same link, her form's page the area Baniyas, her letter still v1; the Admission dashboard, Submissions, Students, Fee accounts and Divisions load. No console error but the 404 of `/transport`, PR 8's page, opened on purpose. Seen, not from these PRs and already noted on 22 Dec: at 1211 px the long email on her form's page runs into the right column and the letter page's Versions table is cut at its right edge.
 
 ### Stage 3, PR 6: parents' requests, branch `claude/s3-requests` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 6, tasks 6.1 to 6.3 (R8, R0; DR-41; gaps 14 to 16, 19, 20; decision 10). Migrations `s3_email_kind` and `s3_requests`: one kind of mail, one new table; no row changed.
@@ -184,6 +185,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   **Round 2** on `80a376e`: no finding (14:03 UAE). `check` and `e2e` green.
 - **Merged**: `approved` by the run; Auto-merge merged #335 as `e1f7348` at 14:13 UAE. Smoke test green (run `51031491502`).
   No migration.
+- **Live check of PRs 8 and 9, 23:20 UAE: passed** (PC run `pc-20261222T1914Z`, at 1211 and 375 px, nothing written). Academics' menu has
+  Circulars and Leave requests; Circulars' two tabs say "No circular for parents yet" and "No circular for teachers yet"; the New circular
+  window (Parents or Teachers, Title, Text, File or a link) opened and cancelled. Academics' dashboard: Needs action "Nothing waits for you",
+  Teachers away today "Nobody is away", Coming up "No long leave is planned". Zara Example Nair's student page has Transport, Absences
+  (April 2027 to March 2028, none), Remarks and appreciations and Report cards after Health; Divisions shows Pre-KG A with its roll.
+  **Stage 2's "done" message** sent to the owner at 23:27 UAE.
 
 ### Stage 2, PR 8: circulars, branch `claude/s2-circulars` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 8, tasks 8.1 to 8.4 (DR-17; T5, T11; gaps 9, 11; decisions 8, 9, 14). Migration

@@ -37,6 +37,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   sight; T8 has a Class column only for a login with several classes, and T9 one menu link per class then; a grade
   correction leaves a request waiting for the child's new class; removing an absence of an approved leave and recording
   that day again ties it to the same leave; T7 lists the newest day first; T6's Report cards and Timetable come with PR 7.
+- **Checks** (cloud): types, lint, 1,450 unit tests, build; the integration files the change touches; in the browser
+  `class-teacher`, `class-student`, `leave-requests`, `teachers`, `students` and `login` (20 tests). The pictures of T6 to
+  T9 with their windows were looked at beside the drawing, at 1440 and 375 px.
 - **Between the merge and `db-push`** the menu asks for a table the database does not have yet, so every page of a
   coordinator, a teacher or an admin fails for those minutes (test data only): `db-push` follows the merge at once.
 

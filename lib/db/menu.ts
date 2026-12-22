@@ -1,5 +1,7 @@
 import type { AuthUser } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import { pendingRefundRequests } from "@/lib/db/refund-requests";
+import { pendingLeaveRequests } from "@/lib/db/teachers/requests";
 import type { Counts } from "@/lib/portals";
 
 /**
@@ -8,5 +10,9 @@ import type { Counts } from "@/lib/portals";
  */
 export async function menuCounts(user: AuthUser): Promise<Counts> {
   // for whoever may refund, with how many wait (the owner, 8 Dec 2026); 0 for everyone else, without a query
-  return { refunds: await pendingRefundRequests(user) };
+  const [refunds, leaveRequests] = await Promise.all([
+    pendingRefundRequests(user),
+    pendingLeaveRequests(user, today()),
+  ]);
+  return { refunds, leaveRequests };
 }

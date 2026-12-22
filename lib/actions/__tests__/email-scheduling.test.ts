@@ -70,8 +70,17 @@ vi.mock("@/lib/workflows/collection/money", () => ({
   approveRefundRequest: workflow,
   cancelReceipt: workflow,
 }));
+vi.mock("@/lib/db/teachers/classes", () => ({
+  classAccess: async () => (m.allow ? { divisionId: DIV, institutionId: INST, as: "teacher" } : null),
+}));
+vi.mock("@/lib/db/teachers/requests", () => ({ requestFile: async () => ({ path: null, divisionId: DIV }) }));
+vi.mock("@/lib/db/teachers/student", () => ({}));
+vi.mock("@/lib/workflows/teachers/absences", () => ({ recordAbsence: workflow }));
+vi.mock("@/lib/workflows/teachers/requests", () => ({ answerRequest: workflow }));
 vi.mock("@/lib/workflows/email", () => ({ feeReminders: workflow, sendEmail: workflow }));
 
+const absences = await import("@/lib/actions/absences");
+const requests = await import("@/lib/actions/leave-requests");
 const forms = await import("@/lib/actions/applications");
 const review = await import("@/lib/actions/review");
 const divisions = await import("@/lib/actions/divisions");
@@ -314,6 +323,35 @@ describe("fee collection", () => {
     expect((await email.sendRemindersAction(undefined, ticked)).ok).toBe(false);
     m.allow = true;
     expect((await email.sendRemindersAction(undefined, fd({ year: id(0) }))).ok).toBe(false);
+    expect(scheduled()).toEqual([]);
+  });
+});
+
+describe("the class (stage 2, tasks 6.5 and 6.6)", () => {
+  const away = () => fd({ day: "2027-11-15", enrolmentIds: E1, length: "full", reason: "" });
+
+  it("Record absence tells the parents the workflow names; nothing when it is refused", async () => {
+    const mail = [{ kind: "absence", enrolmentId: E1, day: "2027-11-15", half: false }];
+    m.result = { ok: true, mail };
+    expect((await absences.recordAbsenceAction(DIV, undefined, away())).ok).toBe(true);
+    expect(scheduled()).toEqual([[mail, BY]]);
+    m.emailAfter.mockClear();
+    m.result = { ok: false, error: { code: "recorded", message: "Refused." } };
+    expect((await absences.recordAbsenceAction(DIV, undefined, away())).ok).toBe(false);
+    m.allow = false;
+    expect((await absences.recordAbsenceAction(DIV, undefined, away())).ok).toBe(false);
+    expect(scheduled()).toEqual([]);
+  });
+
+  it("Approve and Reject tell the parents; nothing when refused or without a reason", async () => {
+    m.result = { ok: true };
+    for (const answer of ["approve", "reject"] as const)
+      expect((await requests.answerRequestAction(REQUEST, answer, undefined, fd({ reason: "A test." }))).ok).toBe(true);
+    expect(scheduled()).toEqual(Array(2).fill([{ kind: "leave_answered", requestId: REQUEST }, USER]));
+    m.emailAfter.mockClear();
+    expect((await requests.answerRequestAction(REQUEST, "reject", undefined, fd({ reason: " " }))).ok).toBe(false);
+    m.result = { ok: false, error: { code: "ended", message: "Refused." } };
+    expect((await requests.answerRequestAction(REQUEST, "approve", undefined, fd({}))).ok).toBe(false);
     expect(scheduled()).toEqual([]);
   });
 });

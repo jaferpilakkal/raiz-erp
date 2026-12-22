@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { PASSWORD, RUN, signIn, signOut } from "./helpers";
+import { PASSWORD, RUN, signIn, signOut, unlock } from "./helpers";
 
 // Stage 2 (T6): a class teacher signs in, lands on their class and sees its students, on a laptop and on a phone.
 const TEACHER = `Noor Example ${RUN}`;
@@ -72,6 +72,9 @@ test.afterAll(() =>
     const staff = tx`select id from staff_member where full_name in (${TEACHER}, ${SPARE})`;
     const users = tx`select id from auth.users where email in (${email(TEACHER)}, ${email(SPARE)})`;
     const pupils = tx`select id from student where full_name = ${PUPIL}`;
+    const enrolments = tx`select id from enrolment where student_id in (${pupils})`;
+    await tx`delete from student_absence where enrolment_id in (${enrolments})`;
+    await tx`delete from unlock_event where record_id in (${enrolments})`;
     await tx`delete from fee_plan where id in (select fee_plan_id from enrolment where student_id in (${pupils}))`;
     await tx`delete from enrolment where student_id in (${pupils})`;
     await tx`delete from guardian where student_id in (${pupils})`;
@@ -113,4 +116,53 @@ test("a class teacher lands on their class and sees its students, on a phone too
   await expect(page.getByRole("heading", { name: "My page", level: 1 })).toBeVisible();
   await page.goto(address);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
+
+/** Today in the UAE; on a weekend, which no absence can be recorded for, the Friday before. */
+function schoolDay() {
+  const at = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date())}T00:00:00Z`);
+  const today = at.getUTCDay() % 6 !== 0;
+  while (at.getUTCDay() % 6 === 0) at.setUTCDate(at.getUTCDate() - 1);
+  return { day: at.toISOString().slice(0, 10), today };
+}
+
+test("a class teacher records an absence, and removes it behind the switch", async ({ page }) => {
+  const { day, today } = schoolDay();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, email(TEACHER));
+  const address = page.url();
+  await page.getByRole("link", { name: "Record absence" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Raiz emails the parent.");
+  await dialog.getByLabel("Date").fill(day);
+  await dialog.getByLabel(PUPIL).check();
+  await dialog.getByLabel("Reason").fill("Fever");
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  if (today) {
+    const listed = page.getByTestId("class-absences").getByRole("row").filter({ hasText: PUPIL });
+    for (const text of ["Full day", "Fever", "None", "No email on file"]) await expect(listed).toContainText(text);
+  }
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(address);
+  const row = page.getByTestId("class-students").getByRole("row").filter({ hasText: PUPIL });
+  await expect(row.getByRole("cell").nth(4)).toHaveText("1");
+  await expect(row.getByRole("cell").nth(5)).toHaveText(today ? "Away today" : "Asthma");
+  await expect(page.getByTestId("figure-away").locator("[data-value]")).toHaveText(today ? "1" : "0");
+
+  await row.getByRole("link", { name: PUPIL }).click();
+  const list = page.getByTestId("student-absences");
+  await expect(list.getByRole("row").filter({ hasText: "Fever" })).toContainText("None");
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const title = await page.getByRole("heading", { name: /^Absences, April \d{4} to March \d{4}$/ }).textContent();
+  await unlock(page, title!);
+  await page.getByRole("checkbox", { name: /^Remove the absence of / }).check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("No day away this year.")).toBeVisible();
 });

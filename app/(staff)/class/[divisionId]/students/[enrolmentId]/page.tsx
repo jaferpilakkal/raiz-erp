@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { AbsenceFields, AbsenceList } from "@/components/teachers/absences";
 import { AddRemarkWindow, RemarkFields, RemarkList } from "@/components/teachers/remarks";
 import { buttonVariants } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/description-list";
@@ -11,15 +12,20 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
+import { removeAbsencesAction, unlockAbsencesAction } from "@/lib/actions/absences";
 import { addStudentRemarkAction, saveStudentRemarksAction, unlockStudentRemarksAction } from "@/lib/actions/teachers";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
+import { absencesOf, absencesStamp } from "@/lib/db/teachers/absences";
+import { classYear } from "@/lib/db/teachers/class";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { classStudent, studentRemarksOf } from "@/lib/db/teachers/student";
-import { formatClass, formatDate, formatPhone } from "@/lib/format";
+import { formatClass, formatDate, formatPhone, MONTH_NAMES } from "@/lib/format";
 import { remarksStamp } from "@/lib/workflows/teachers/remarks";
 
 const TITLE = "Remarks and appreciations";
+/** "2027-04-01" → "April 2027". */
+const monthOf = (day: string) => `${MONTH_NAMES[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
 /** T7, a student as their class teacher sees one: never fees, payments, identity documents or the office's notes. */
 export default async function ClassStudentPage({
@@ -32,11 +38,16 @@ export default async function ClassStudentPage({
   const [{ divisionId, enrolmentId }, { dialog }] = await Promise.all([params, searchParams]);
   const user = await requireUser();
   if (![divisionId, enrolmentId].every((id) => z.uuid().safeParse(id).success)) notFound();
-  const access = await classAccess(user, divisionId, today());
+  const day = today();
+  const access = await classAccess(user, divisionId, day);
   if (!access) notFound();
   const s = await classStudent(divisionId, enrolmentId);
   if (!s) notFound();
-  const remarks = await studentRemarksOf(s.studentId, s.institutionId);
+  const [remarks, absences, year] = await Promise.all([
+    studentRemarksOf(s.studentId, s.institutionId),
+    absencesOf(enrolmentId, s.institutionId, day),
+    classYear(divisionId),
+  ]);
   const writes = access.as === "teacher";
   const here = `/class/${divisionId}/students/${enrolmentId}`;
   const klass = formatClass(s.gradeName, s.divisionName);
@@ -101,6 +112,14 @@ export default async function ClassStudentPage({
             ]}
           />
         </Section>
+        <LockSection
+          title={`Absences, ${monthOf(year.from)} to ${monthOf(year.to)}`}
+          closed={!absences.rows.length}
+          view={<AbsenceList figures={absences.figures} rows={absences.rows} />}
+          fields={<AbsenceFields rows={absences.rows} seen={absencesStamp(absences.rows)} />}
+          onSave={removeAbsencesAction.bind(null, divisionId, enrolmentId)}
+          onUnlock={unlockAbsencesAction.bind(null, divisionId, enrolmentId)}
+        />
         {writes ? (
           <LockSection
             title={TITLE}

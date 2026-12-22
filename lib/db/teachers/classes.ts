@@ -201,10 +201,16 @@ export const heldClasses = cache(async (user: AuthUser, day: string): Promise<He
       ),
     )
     .orderBy(asc(grade.sequence), asc(division.name));
-  const covered = new Map<string, ClassOn>();
-  for (const at of new Set(rows.map((r) => r.institutionId)))
-    if (authorize(user, "class.cover", { institutionId: at }).ok)
-      for (const [id, on] of await classesOn(at, day)) covered.set(id, on);
+  const at = [...new Set(rows.map((r) => r.institutionId))];
+  const covered = new Map(
+    (
+      await Promise.all(
+        at
+          .filter((institutionId) => authorize(user, "class.cover", { institutionId }).ok)
+          .map((institutionId) => classesOn(institutionId, day)),
+      )
+    ).flatMap((m) => [...m]),
+  );
   return rows
     .filter((r) => mine.has(r.id) || covered.get(r.id)?.coordinator)
     .map((r) => ({ id: r.id, institutionId: r.institutionId, label: formatClass(r.grade, r.name) }));

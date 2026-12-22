@@ -3,8 +3,8 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { saysNothing } from "@/lib/applications/to-student";
 import { today } from "@/lib/db/applications";
-import { db } from "@/lib/db/client";
-import { division, enrolment, grade, guardian, institution, staffMember, student } from "@/lib/db/schema";
+import { db, type Db, type Tx } from "@/lib/db/client";
+import { academicYear, division, enrolment, grade, guardian, institution, staffMember, student } from "@/lib/db/schema";
 import { formatClass } from "@/lib/format";
 import { classOfDivision } from "./classes";
 
@@ -14,6 +14,16 @@ const mother = alias(guardian, "mother");
 const nameOf = async (personId: string) =>
   (await db().select({ name: staffMember.fullName }).from(staffMember).where(eq(staffMember.id, personId)))[0]?.name ??
   null;
+
+/** The school year of a class; the caller has asked `classAccess`. */
+export async function classYear(divisionId: string, q: Db | Tx = db()) {
+  const [y] = await q
+    .select({ from: academicYear.startDate, to: academicYear.endDate })
+    .from(division)
+    .innerJoin(academicYear, eq(academicYear.id, division.academicYearId))
+    .where(eq(division.id, divisionId));
+  return y!;
+}
 
 /** One class and its enrolled students by name; the page has already asked `classAccess`. */
 export async function classPage(divisionId: string, day = today()) {

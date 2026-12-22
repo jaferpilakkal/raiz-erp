@@ -1,9 +1,13 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LinkPending } from "@/components/LinkPending";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Figure, Figures } from "@/components/ui/figures";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
@@ -12,9 +16,12 @@ import { Section } from "@/components/ui/section";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
+import { classAbsences } from "@/lib/db/teachers/absences";
 import { classPage } from "@/lib/db/teachers/class";
 import { classAccess } from "@/lib/db/teachers/classes";
+import { waitingIn } from "@/lib/db/teachers/requests";
 import { formatPhone } from "@/lib/format";
+import { daysText } from "@/lib/hr/days";
 
 export const metadata = { title: "My class" };
 
@@ -22,10 +29,18 @@ export const metadata = { title: "My class" };
 export default async function ClassPage({ params }: { params: Promise<{ divisionId: string }> }) {
   const { divisionId } = await params;
   const user = await requireUser();
-  if (!z.uuid().safeParse(divisionId).success || !(await classAccess(user, divisionId, today()))) notFound();
-  const c = await classPage(divisionId);
+  if (!z.uuid().safeParse(divisionId).success) notFound();
+  const day = today();
+  const access = await classAccess(user, divisionId, day);
+  if (!access) notFound();
+  const [c, absences, requests] = await Promise.all([
+    classPage(divisionId),
+    classAbsences(divisionId, access.institutionId, day),
+    waitingIn(divisionId),
+  ]);
   if (!c) notFound();
   const count = c.students.length;
+  const awayToday = c.students.filter((s) => absences.get(s.enrolmentId)?.today).length;
 
   return (
     <Page template="list" className="grid gap-5">
@@ -39,7 +54,27 @@ export default async function ClassPage({ params }: { params: Promise<{ division
             <InstitutionName name={c.institution} />
           </MetaList>
         }
+        actions={
+          <Link href={`/class/${divisionId}/absences?dialog=record`} prefetch={false} className={buttonVariants()}>
+            <Plus aria-hidden="true" />
+            Record absence
+            <LinkPending />
+          </Link>
+        }
       />
+      <Figures counts testId="class-figures">
+        <Figure label="Away today" value={awayToday} testId="figure-away" />
+        <Figure
+          label="Leave requests"
+          value={
+            <Link href="/leave-requests" prefetch={false} className="underline underline-offset-4">
+              {requests}
+              <span className="sr-only"> leave requests to answer</span>
+            </Link>
+          }
+          testId="figure-requests"
+        />
+      </Figures>
       <Section title="Students">
         <Table
           label="Students"
@@ -72,7 +107,18 @@ export default async function ClassPage({ params }: { params: Promise<{ division
                   <Empty />
                 ),
             },
-            { key: "note", header: "Note", cell: (s) => s.note ?? <Empty /> },
+            {
+              key: "away",
+              header: "Days away",
+              type: "numeric",
+              cell: (s) => daysText(absences.get(s.enrolmentId)?.days ?? 0),
+            },
+            {
+              key: "note",
+              header: "Note",
+              cell: (s) =>
+                absences.get(s.enrolmentId)?.today ? <Badge role="warning">Away today</Badge> : (s.note ?? <Empty />),
+            },
           ]}
         />
       </Section>

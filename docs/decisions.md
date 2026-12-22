@@ -1745,3 +1745,25 @@ removed leave takes its acting place with it; no job runs for it.
 
 **Alternatives.** A stored "current teacher" per class kept by the daily run (a missed run leaves it wrong for a day,
 and every change must remember to update it). A date range on the acting place (two sources for the same dates).
+
+## ADR-055 — Whether an absence counts is decided when it is read
+**Status:** Accepted (stage 2's plan, decision 6, approved by the owner on 20 Dec 2026; written with its PR 6) · **Date:** 22 Dec 2026
+
+**Context.** A weekend or a holiday is never an absence (A10), and each institution keeps its own holiday list, which HR
+changes during the year: a holiday is announced after a leave was approved over it, or taken off the list again. A
+parent's request covers dates; the figures (days away, with approved leave, without) stand on the class's page, the
+student's page and, later, the parent's.
+
+**Decision.** An absence is one row for one child and one day (`student_absence`). Approving a request writes a row for
+each of its days but Saturdays and Sundays, holidays included. Whether a row counts is worked out whenever it is read, by
+one pure function (`counted` and `absenceFigures`, `lib/teachers/absences.ts`) against the holiday list as it stands then:
+a holiday added later takes its days out of every figure, taking it off the list brings them back, and a day that has not
+come is not counted yet. No row is cleaned or rewritten when a holiday changes. School days are `isWorkingDay` of
+`lib/hr/days.ts`, the rule staff leave has.
+
+**Consequences.** Nothing may count absences in SQL alone: every page and list goes through `lib/db/teachers/absences.ts`.
+A holiday inside an approved leave leaves a row that no page shows while the holiday stands.
+
+**Alternatives.** Writing only the school days of the moment (a holiday taken off the list later would leave the day
+missing, and one added later would need its rows removed). Storing the totals (every change of a holiday, a request or an
+absence would have to rewrite them).

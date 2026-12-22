@@ -21,7 +21,10 @@ export async function waitingIn(divisionId: string) {
   return r!.n;
 }
 
-/** How many wait for this login today: the menu's number, asked on every request, so most logins cost one query or none. */
+/**
+ * How many wait for this login today: the menu's number, asked on every request. A login that answers none costs no
+ * query, one with nothing waiting at its institutions one; only then is it worked out whose class each is in.
+ */
 export async function pendingLeaveRequests(user: AuthUser, day: string): Promise<number> {
   const at = institutionsForAny(user, ["class.teach", "class.cover"]);
   if (!user.isActive || at?.length === 0) return 0;
@@ -83,7 +86,7 @@ export async function leaveRequests(user: AuthUser, day: string) {
 }
 export type LeaveRequestRow = Awaited<ReturnType<typeof leaveRequests>>["waiting"][number];
 
-/** A request's file, with the class the child is in now; null for an unknown one. */
+/** A request's file and the class the child is in now; null for an unknown one. */
 export async function requestFile(id: string) {
   const [r] = await db()
     .select({ path: leaveRequest.path, divisionId: enrolment.divisionId })

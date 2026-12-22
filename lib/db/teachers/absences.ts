@@ -92,9 +92,9 @@ export async function absencesOn(divisionId: string, institutionId: string, day:
       )
       .orderBy(desc(emailSend.sentAt), asc(emailSend.status)), // "sent" before "failed" within one attempt
   ]);
-  return here.map(({ recordedAt, ...r }) => {
+  return here.map((r) => {
     // the mail of this row, not of one removed before it
-    const mail = sends.find((s) => s.id === r.enrolmentId && s.at >= recordedAt);
+    const mail = sends.find((s) => s.id === r.enrolmentId && s.at >= r.recordedAt);
     return {
       ...r,
       asked: !r.approved && asked.has(r.enrolmentId),

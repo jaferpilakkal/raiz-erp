@@ -8,7 +8,7 @@ import { may, type Action, type AuthUser } from "@/lib/authz";
 
 type Has = (action: Action) => boolean;
 /** A number a link shows: what waits behind it. `lib/db/menu.ts` counts them. */
-export type CountKey = "refunds";
+export type CountKey = "refunds" | "leaveRequests";
 export type Counts = Partial<Record<CountKey, number>>;
 
 /** Every icon a link or a tile names; the sidebar keeps one drawing for each (`components/StaffNav.tsx`). */
@@ -42,6 +42,7 @@ export type NavIcon =
   | "hr-warnings"
   | "hr-setup"
   | "class"
+  | "absences"
   | "masters"
   | "fee-structure";
 
@@ -156,6 +157,14 @@ const PORTALS: readonly PortalDef[] = [
         when: (has) => has("teachers.manage"),
       },
       {
+        href: "/leave-requests",
+        label: "Leave requests",
+        icon: "hr-leave",
+        group: "Teachers",
+        when: (has) => has("class.cover"),
+        count: "leaveRequests",
+      },
+      {
         href: "/hr/appraisals",
         label: "Appraisals",
         icon: "hr-appraisals",
@@ -249,7 +258,7 @@ const PORTALS: readonly PortalDef[] = [
   },
 ];
 
-/** My class (N4): its links are the login's own classes, so it is not in the table above; it comes after Settings (N8). */
+/** My class (N4): its links follow from the login's own classes, so it is not in the table above; it comes after Settings (N8). */
 const CLASS = { key: "class", name: "My class", line: "Your class and its students", icon: "class" } as const;
 
 /** My page: a tile for everyone on the staff list, and the line under "Me" in every portal's menu (N0). */
@@ -311,8 +320,17 @@ export function portalsOf(
     };
   });
   if (classes.length) {
-    const links = classes.map((c): NavLink => ({ href: `/class/${c.id}`, label: c.label, icon: CLASS.icon }));
-    portals.push({ ...CLASS, href: links[0]!.href, links, count: 0 });
+    const waiting = counts.leaveRequests ?? 0;
+    const links: NavLink[] = [
+      ...classes.map((c): NavLink => ({ href: `/class/${c.id}`, label: c.label, icon: CLASS.icon })),
+      { href: "/leave-requests", label: "Leave requests", icon: "hr-leave", count: waiting },
+      ...classes.map((c): NavLink => ({
+        href: `/class/${c.id}/absences`,
+        label: classes.length > 1 ? `Absences, ${c.label}` : "Absences",
+        icon: "absences",
+      })),
+    ];
+    portals.push({ ...CLASS, href: links[0]!.href, links, count: waiting });
   }
   const onStaffList = !user.superAdmin || user.employmentId !== null;
   return onStaffList ? [...portals, { ...MY, links: [], count: 0 }] : portals;

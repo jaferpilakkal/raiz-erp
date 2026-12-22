@@ -117,7 +117,7 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
     subject: `Absent today · ${f.student}`,
     lines: [
       `${f.student} was recorded as absent for ${f.half ? "half of today" : "today"}, ${formatDate(f.from ?? "")}.`,
-      "No leave was asked for. Please contact the school office.",
+      "No approved leave covers this absence. Please contact the school office.",
     ],
   }),
   leave_answered: (f) => ({

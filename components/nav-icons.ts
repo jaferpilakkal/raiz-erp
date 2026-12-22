@@ -29,6 +29,7 @@ import {
   Undo2,
   UserRound,
   Users,
+  UserX,
   Wallet,
 } from "lucide-react";
 import type { NavIcon } from "@/lib/portals";
@@ -64,6 +65,7 @@ export const NAV_ICONS = {
   "hr-warnings": TriangleAlert,
   "hr-setup": ListPlus,
   class: School,
+  absences: UserX,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<NavIcon, LucideIcon>;

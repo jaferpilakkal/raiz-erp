@@ -25,6 +25,7 @@ import { endPlaces, full, nextPosition, note } from "./places";
 const NOT_THERE = fail("not_found", "This student is not available to you.");
 const NOT_RIDING = fail("not_riding", "This student does not use transport now. Reload the page.");
 const NO_MONTH = fail("no_month", "That month cannot be changed any more. Reload the page.");
+const NONE_LEFT = fail("none_left", "Leave at least one month on. For none at all, use Stop transport.");
 const NO_PRICE = fail("no_price", "That area has no price for this school year. Set one in Masters first.");
 const NO_ROUTE = fail("no_route", "That route does not cover the area. Choose another.");
 const NO_REASON = fail("reason_needed", "Give a reason: the fees change.");
@@ -293,6 +294,8 @@ export async function skipMonths(actor: AuthUser, input: SkipInput): Promise<Boo
     if (on & ~known && monthly === null && !lines.some((l) => l.areaId === c.areaId)) return NO_PRICE;
     // the months after a stop are not this window's: they keep what they have
     const ticks = months | (c.ticks & ~mask);
+    // billed in no month they would count as never billed, and no month could be put back
+    if (!ticks) return NONE_LEFT;
     const names = (bits: number) =>
       bitsOf(bits)
         .map((b) => inWords(c, b))

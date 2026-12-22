@@ -310,6 +310,17 @@ describe("Skip months (R3)", () => {
     ]);
   });
 
+  it("leaves at least one month on, so that a month can always be put back (Codex on #342)", async () => {
+    clock("2027-03-10"); // before the year: every month is still to come
+    const id = await rider(a.id, baniyas);
+    const before = await everything(id);
+    expect(code(await skip(id, 0, -10 * 300))).toBe("none_left");
+    expect(await everything(id)).toEqual(before);
+    expect(code(await skip(id, bits(MAR), -9 * 300))).toBe("ok");
+    expect(code(await skip(id, ALL_MONTHS, 9 * 300))).toBe("ok");
+    clock("2027-10-10");
+  });
+
   it("starts a place not begun with the first month put back, and keeps the seat of one taken off", async () => {
     clock("2027-05-10");
     const { routeId } = await line([baniyas]);

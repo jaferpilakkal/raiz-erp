@@ -73,9 +73,12 @@ async function followPlace(
   // nobody is put on a full trip unasked: without this year's reason next year keeps its own route
   const refused = !!chosen && !same(chosen) && chosen.taken >= chosen.seats && !why;
   const route = chosen && !refused ? chosen : own;
-  const stays = route?.id === was.routeId && was.areaId === to.areaId && was.pickupPoint === to.pickupPoint;
+  const samePoint = was.areaId === to.areaId && was.pickupPoint === to.pickupPoint;
+  const stays = route?.id === was.routeId && samePoint;
   if (stays) return { look: refused, changed: false };
   await endPlaces(tx, n.id, from);
+  // at the same point the place's own pin goes along; at a new one the child's, which is next year's own
+  const pin = samePoint ? was : n;
   if (route)
     await tx.insert(busPlace).values({
       enrolmentId: n.id,
@@ -84,6 +87,8 @@ async function followPlace(
       routeId: route.id,
       areaId: to.areaId,
       pickupPoint: to.pickupPoint,
+      pinLat: pin.pinLat,
+      pinLng: pin.pinLng,
       position: same(route) ? was.position : await nextPosition(tx, route.busId, route.trip),
       firstDay: from,
       addedBy: actor.id,

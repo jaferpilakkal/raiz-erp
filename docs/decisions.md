@@ -1792,3 +1792,16 @@ read only; a corrected admission date moves its months without anyone being bill
 enrolment keeps the year's area, pick-up point and last day of transport; the place on a bus is `bus_place` and moves no fee. A stop, "None, never
 rode" and Add student move `transport_until`; a skip never does. Next year follows a new area, a new point, another route and a stop
 (C1) in the same transaction.
+
+## ADR-057 — Maps are Leaflet on OpenStreetMap's own tiles
+**Status:** Accepted (stage 3, plan decision 12; the owner, 14 Dec 2026: maps use OpenStreetMap, which is free)
+
+**Context.** The coordinator verifies a parent's pick-up pin on a map (R3), and the next PR draws the buses on one (R10).
+
+**Decision.** `leaflet` in one client component (`components/transport/Map.tsx`), loaded when a map is shown; its tiles from
+`tile.openstreetmap.org` with the attribution their policy asks for. Its css and marker images are served by us. Only map
+squares are asked of that server: no name, id or pin is in a URL, and the tiles carry `referrerPolicy="origin"`, which names the
+site (their policy wants a referer) and not the page.
+
+**Consequences.** The tile server learns which squares a signed-in coordinator's browser asks for, and so roughly where a pin is.
+Without the tiles the coordinates still stand beside the map. Their service has no guarantee; a paid tile host would replace one URL.

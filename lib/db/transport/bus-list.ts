@@ -56,6 +56,7 @@ export async function busTrips(busId: string, day = today(), q: Db | Tx = db()) 
           gradeName: c.gradeName,
           divisionName: c.divisionName,
           pickupPoint: p.pickupPoint,
+          pinUnverified: c.pinLat !== null && c.pinVerifiedAt === null,
           parent: parentToCall(
             parents.filter((g) => g.studentId === c.studentId),
             c.family,

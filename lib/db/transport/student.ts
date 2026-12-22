@@ -2,7 +2,7 @@
 import { desc, eq } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { area, guardian, transportNote, userProfile } from "@/lib/db/schema";
+import { area, enrolment, guardian, transportNote, userProfile } from "@/lib/db/schema";
 import { listDay, startDay } from "@/lib/transport/places";
 import { parentToCall, transportChild, usesOn, type TransportChild } from "./child";
 import { placeOn, placesOf, routesFor, tripOrder } from "./places";
@@ -23,9 +23,14 @@ export async function studentTransport(enrolmentId: string, now = today()) {
   const child = await transportChild(enrolmentId);
   if (!child) return null;
   const day = listDay(child.ownYear, now);
-  const [places, parents, activity] = await Promise.all([
+  const [places, parents, verifier, activity] = await Promise.all([
     placesOf([enrolmentId]),
     db().select().from(guardian).where(eq(guardian.studentId, child.studentId)),
+    db()
+      .select({ name: userProfile.fullName })
+      .from(enrolment)
+      .innerJoin(userProfile, eq(userProfile.userId, enrolment.pinVerifiedBy))
+      .where(eq(enrolment.id, enrolmentId)),
     db()
       .select({
         id: transportNote.id,
@@ -53,6 +58,7 @@ export async function studentTransport(enrolmentId: string, now = today()) {
         of: order.seated.length,
       },
     parent: parentToCall(parents, child.family),
+    pinVerifiedBy: verifier[0]?.name ?? null,
     activity,
   };
 }

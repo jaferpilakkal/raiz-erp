@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -222,6 +223,9 @@ export const busPlace = pgTable(
     routeId: uuid("route_id").notNull(),
     areaId: uuid("area_id").notNull(),
     pickupPoint: text("pickup_point"),
+    /** The child's pin while this place had the present point: a place left behind by a new one keeps the old pin. */
+    pinLat: doublePrecision("pin_lat"),
+    pinLng: doublePrecision("pin_lng"),
     /** The order on the trip of the route's bus, both institutions together. The number shown is the rank by it. */
     position: integer("position").notNull(),
     firstDay: date("first_day").notNull(),
@@ -249,6 +253,7 @@ export const busPlace = pgTable(
     }),
     index("bus_place_route").on(t.routeId),
     check("bus_place_days", sql`${t.firstDay} <= ${t.lastDay}`),
+    check("bus_place_pin", sql`(${t.pinLat} is null) = (${t.pinLng} is null)`),
   ],
 );
 

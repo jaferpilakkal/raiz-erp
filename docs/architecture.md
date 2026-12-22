@@ -177,7 +177,8 @@ support packages `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` 
 by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
 `pino`, `@sentry/nextjs`, `@vercel/functions` (ADR-053: `attachDatabasePool`, so a frozen instance closes its database sockets), `pdf-lib` (ADR-038: joins a document's photo and PDF parts into one PDF; pure JavaScript,
 MIT), `write-excel-file` (ADR-041: a list's Excel export; MIT, writes an `.xlsx` in Node, strings and numbers only,
-never a formula). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
+never a formula), `leaflet` (ADR-057: the maps of Transportation; BSD-2, its css and marker images are bundled and served by us,
+dev `@types/leaflet`). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
 of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
 number; never shipped). Accepted for Phase 2 (ADR-029, the owner, 30 Nov 2026), added with PR 5 of the owner's changes

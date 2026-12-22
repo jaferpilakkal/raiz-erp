@@ -16,6 +16,8 @@ const columns = {
   routeId: busPlace.routeId,
   areaId: busPlace.areaId,
   pickupPoint: busPlace.pickupPoint,
+  pinLat: busPlace.pinLat,
+  pinLng: busPlace.pinLng,
   position: busPlace.position,
   firstDay: busPlace.firstDay,
   lastDay,

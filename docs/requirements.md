@@ -616,6 +616,9 @@ the union, institution by institution.
 - **A parent's transport request** (stage 3, R8): start, stop or skip months, one waiting for each child; the transport coordinator accepts it, which makes the
   same change with the parent's words as its reason, or declines it with a reason. The parents get an email either way. A month that has passed while it waited is
   left as it was. The parents' own page for sending one comes with the Parents portal.
+- **The pick-up pin** (stage 3, C5): the parent places it on the map; the transport coordinator opens it and verifies it. Until then
+  the child's page says so and the bus's list, on screen and on paper, marks "Pin not verified". Moving the pin, or a new area or
+  pick-up point, takes the verification off; no fee or document moves. The parents' page for placing it comes with the Parents portal.
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
   (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6

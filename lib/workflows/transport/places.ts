@@ -118,6 +118,8 @@ export async function placeStudent(actor: AuthUser, input: PlaceInput): Promise<
         routeId,
         areaId: c.areaId,
         pickupPoint: c.pickupPoint,
+        pinLat: c.pinLat,
+        pinLng: c.pinLng,
         position: await nextPosition(tx, route.busId, route.trip),
         firstDay: from,
         addedBy: actor.id,
@@ -170,6 +172,8 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
           routeId,
           areaId: was.areaId,
           pickupPoint: was.pickupPoint,
+          pinLat: was.pinLat,
+          pinLng: was.pinLng,
           // two routes of one trip share its order, so there the number stays
           position: sameTrip ? was.position : await nextPosition(tx, route.busId, route.trip),
           firstDay: from,

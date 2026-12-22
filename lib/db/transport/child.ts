@@ -45,6 +45,10 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
       areaId: enrolment.areaId,
       areaName: area.name,
       pickupPoint: enrolment.pickupPoint,
+      pinLat: enrolment.pinLat,
+      pinLng: enrolment.pinLng,
+      pinPlacedAt: enrolment.pinPlacedAt,
+      pinVerifiedAt: enrolment.pinVerifiedAt,
       feePlanId: enrolment.feePlanId,
       planVersion: feePlan.version,
       ...keptYearColumns,
@@ -131,6 +135,9 @@ export function whatsappHref({ mobile, whatsapp }: Phones) {
 /** What a change of this child's transport is opened with: a save from an older one would undo what came between. */
 export const childStamp = (c: TransportChild) =>
   stamp([c.planVersion, c.uses, c.until, c.areaId, c.pickupPoint, c.status]);
+
+/** The pin a Verify window showed, with the point it stands for: nobody verifies what they did not see. */
+export const pinStamp = (c: TransportChild) => stamp([c.pinLat, c.pinLng, c.pinPlacedAt, c.areaId, c.pickupPoint]);
 
 export { usesOn };
 

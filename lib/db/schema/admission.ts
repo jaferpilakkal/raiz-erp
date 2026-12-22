@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -257,6 +258,15 @@ export const enrolment = pgTable(
     /** The last day of transport after a stop; null while it runs to the year's end. */
     transportUntil: date("transport_until"),
     pickupPoint: text("pickup_point"),
+    /**
+     * The pick-up pin the parent placed on the map, and who verified it (stage 3, task 7.1). A new area or pick-up point
+     * takes the verification off, whoever writes it (hand-written trigger `enrolment_pin_unverify`).
+     */
+    pinLat: doublePrecision("pin_lat"),
+    pinLng: doublePrecision("pin_lng"),
+    pinPlacedAt: timestamp("pin_placed_at", { withTimezone: true }),
+    pinVerifiedAt: timestamp("pin_verified_at", { withTimezone: true }),
+    pinVerifiedBy: uuid("pin_verified_by").references(() => userProfile.userId),
     /** Under Needs action in Transportation, from this day, until the coordinator saves Change area. */
     transportCheck: transportCheck("transport_check"),
     transportCheckOn: date("transport_check_on"),
@@ -281,6 +291,12 @@ export const enrolment = pgTable(
     check("enrolment_transport_area", sql`not ${t.transportOptIn} or ${t.areaId} is not null`),
     check("enrolment_transport_check", sql`(${t.transportCheck} is null) = (${t.transportCheckOn} is null)`),
     check("enrolment_transport_until", sql`${t.transportUntil} is null or ${t.transportOptIn}`),
+    check("enrolment_pin", sql`num_nonnulls(${t.pinLat}, ${t.pinLng}, ${t.pinPlacedAt}) in (0, 3)`),
+    check("enrolment_pin_range", sql`${t.pinLat} between -90 and 90 and ${t.pinLng} between -180 and 180`),
+    check(
+      "enrolment_pin_verified",
+      sql`num_nonnulls(${t.pinVerifiedAt}, ${t.pinVerifiedBy}) in (0, 2) and (${t.pinVerifiedAt} is null or ${t.pinLat} is not null)`,
+    ),
     unique("enrolment_student_year").on(t.studentId, t.academicYearId),
     unique("enrolment_id_institution_year").on(t.id, t.institutionId, t.academicYearId),
     check("enrolment_withdrawn_reason", sql`${t.status} <> 'withdrawn' or ${t.statusReason} is not null`),

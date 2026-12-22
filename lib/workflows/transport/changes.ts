@@ -87,6 +87,8 @@ async function movePlace(tx: Tx, actor: AuthUser, c: Child, m: Move) {
     routeId,
     areaId: m.areaId,
     pickupPoint: m.pickupPoint,
+    pinLat: c.pinLat,
+    pinLng: c.pinLng,
     position: sameTrip ? was!.position : await nextPosition(tx, route.busId, route.trip),
     firstDay: m.from,
     addedBy: actor.id,

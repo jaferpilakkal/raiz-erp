@@ -5,7 +5,8 @@ import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { busPlace, enrolment } from "@/lib/db/schema";
-import { pinStamp, transportChild } from "@/lib/db/transport/child";
+import { pinStamp, transportChild, usesOn } from "@/lib/db/transport/child";
+import { listDay } from "@/lib/transport/places";
 import type { PinInput, VerifyPinInput } from "@/lib/validators/transport-places";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 import { lockBusesOf, lockYears } from "./lock";
@@ -54,6 +55,8 @@ export async function verifyPin(actor: AuthUser, { enrolmentId, seen }: VerifyPi
     if (!(await lockYears(tx, enrolmentId, may))) return NOT_THERE;
     const c = await transportChild(enrolmentId, tx);
     if (!c || c.pinLat === null) return fail("no_pin", "No pick-up pin has been placed for this student.");
+    // the page's own rule: nobody is on the bus, so nobody verifies
+    if (!usesOn(c, listDay(c.ownYear, today()))) return fail("not_riding", "This student does not use transport now.");
     if (seen !== pinStamp(c)) return fail("moved", "The pin or the pick-up point changed since you opened it. Look again."); // prettier-ignore
     if (c.pinVerifiedAt) return done; // verified by someone else meanwhile: their name stays
     await tx

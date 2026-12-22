@@ -27,7 +27,7 @@ import { today } from "@/lib/db/applications";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { enrolmentScope } from "@/lib/db/students";
 import { busLinesOf } from "@/lib/db/transport/changes";
-import { childStamp, usesOn, whatsappHref } from "@/lib/db/transport/child";
+import { atPin, childStamp, usesOn, whatsappHref } from "@/lib/db/transport/child";
 import { routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
@@ -153,6 +153,8 @@ async function Transport({
 
   const small = buttonVariants({ variant: "secondary", size: "sm" });
   const named = place && { name: place.routeName, busNumber: place.busNumber, trip: place.trip };
+  // until a new area or point begins, the place shown is the old one and the pin is the new one's
+  const ahead = place && !atPin(place, child) && child.pickupPoint ? `For ${child.pickupPoint}: ` : "";
   const view = (
     <DescriptionList
       inline
@@ -165,10 +167,10 @@ async function Transport({
             child.pinLat === null ? (
               "Not placed yet"
             ) : child.pinVerifiedAt ? (
-              `Verified by ${pinVerifiedBy}, ${formatDateTime(child.pinVerifiedAt)}`
+              `${ahead}Verified by ${pinVerifiedBy}, ${formatDateTime(child.pinVerifiedAt)}`
             ) : (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                Placed by the parent, not verified
+                {ahead}Placed by the parent, not verified
                 {verifyHref && (
                   <Link prefetch={false} scroll={false} href={verifyHref} className={small}>
                     Verify

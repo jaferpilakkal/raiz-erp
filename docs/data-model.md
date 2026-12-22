@@ -873,7 +873,7 @@ Every table is audited and has RLS on with no policy. Only `lib/workflows/transp
 - **bus_route**, **bus_route_area**: a route of one institution on trip 1 or 2 of a bus it uses, and the areas of that institution
   it covers. An area can be on several routes.
 - **bus_place**: a child's place on a route from a first to a last day (empty: the year's end), with its own area and pick-up point,
-  so October's list keeps October's point. `pin_lat`, `pin_lng` copy the child's pin when the place is made, and a moved pin is written to the present and
+  so October's list keeps October's point. `pin_lat`, `pin_lng` copy the child's pin when the place is made (on another route at the same point, the pin of the place before it), and a moved pin is written to the present and
   coming places at the present area and point only, so a place left for a new point keeps its pin. One for each enrolment and day (exclusion constraint). `position` orders the trip of the
   route's bus over both institutions; the number shown is the rank by it among those seated that day. Replaced or given up it ends,
   or is cancelled when it had not begun; never deleted. It counts while the child is Approved or Enrolled, uses transport and has not

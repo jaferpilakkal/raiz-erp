@@ -139,6 +139,10 @@ export const childStamp = (c: TransportChild) =>
 /** The pin a Verify window showed, with the point it stands for: nobody verifies what they did not see. */
 export const pinStamp = (c: TransportChild) => stamp([c.pinLat, c.pinLng, c.pinPlacedAt, c.areaId, c.pickupPoint]);
 
+/** Whether a place stands where the child's live pin does: one still at an older point has the older pin. */
+export const atPin = (p: Pick<TransportChild, "areaId" | "pickupPoint" | "pinLat" | "pinLng">, c: TransportChild) =>
+  p.areaId === c.areaId && p.pickupPoint === c.pickupPoint && p.pinLat === c.pinLat && p.pinLng === c.pinLng;
+
 export { usesOn };
 
 export const transportChild = async (enrolmentId: string, q: Db | Tx = db()) =>

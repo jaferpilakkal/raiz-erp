@@ -26,7 +26,9 @@ export const savePlaceInput = z.object({
 });
 export type SavePlaceInput = z.output<typeof savePlaceInput>;
 
-const degrees = (max: number) => z.preprocess(blank, z.coerce.number().min(-max).max(max));
+// a missing one is refused, not read as 0
+const degrees = (max: number) =>
+  z.preprocess(blank, z.union([z.string(), z.number()]).pipe(z.coerce.number<string | number>().min(-max).max(max)));
 /** The pin a parent places on the map (stage 4). */
 export const pinInput = z.object({ enrolmentId: z.uuid(), lat: degrees(90), lng: degrees(180) });
 export type PinInput = z.output<typeof pinInput>;

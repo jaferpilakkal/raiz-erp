@@ -27,6 +27,7 @@ export function MapView({ marks, height, label }: { marks: Mark[]; height: numbe
       if (gone) return;
       const all = JSON.parse(shown) as Mark[];
       const map = L.map(box.current!);
+      map.attributionControl.setPrefix(false); // the squares' own credit is the one asked for
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         referrerPolicy: "origin",

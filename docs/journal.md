@@ -23,6 +23,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: from PR 6's, by the same cloud run, `cloud-20261222T1235Z`; a worker (Sonnet) built it to the architect's design while PR 6 was in review.
 - **Decided in the build**: a trigger takes the verification off when the area or the pick-up point changes, so no writer can forget it; a place keeps a copy of the pin, so one left for a new point keeps the old pin to its last day; Verify is refused when the pin or the point changed after the window was opened;
   a child without a pin has no mark on the bus's list, only "Not placed yet" on their own page.
+- **Review** (`superpowers:code-reviewer`): the trigger, the locks, the rights and what leaves for the tile server are right. Corrected with tests: a new point's verified pin also took the mark off the old point, which nobody had checked, while the child still stood there (the mark now goes only where the verified pin stands, and R3 says which point the pin
+  is for); Verify went through for a child who had left or stopped; next year's place could take an older pin; a missing coordinate was read as 0; Leaflet's flag is off the map. Its six ways to break the code unseen, and two more, are now each caught by a test.
+- **Checks** (cloud): types, lint, build, unit tests 1,558; no drift between schema and migrations; the whole integration suite on a fresh database 1,286 of 1,286 before the review's corrections, the transport tests 194 of 194 after them; in the browser `transport` and `login`, 16 of 16, and `transport` again after them. R3, the window, R6 and the printed list were looked at
+  beside the drawing at 1440 and 375 px.
 - **Seen, not changed**: while a new point waits for its first month, the old bus's list says "Pin not verified" beside the old point too. For stage 4: a parent who places a pin or sends a request needs a `user_profile` row, since `transport_note` names its writer.
 
 ### Stage 3, PR 6: parents' requests, branch `claude/s3-requests` (22 Dec)

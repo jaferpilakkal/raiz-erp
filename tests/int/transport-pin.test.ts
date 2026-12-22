@@ -9,6 +9,7 @@ import { busTrips } from "@/lib/db/transport/bus-list";
 import { pinStamp, transportChild } from "@/lib/db/transport/child";
 import { withActor } from "@/lib/db/with-actor";
 import { askTransportInput } from "@/lib/validators/transport-requests";
+import { pinInput } from "@/lib/validators/transport-places";
 import { recordInputs } from "@/lib/validators/students";
 import { saveStudentSection } from "@/lib/workflows/students";
 import { placePin, verifyPin } from "@/lib/workflows/transport/pin";
@@ -42,7 +43,7 @@ vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: a
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const { verifyPinAction } = await import("@/lib/actions/bus-places");
 
-const NOV = 7; // the month's place in the year
+const [NOV, DEC] = [7, 8]; // the months' places in the year
 const FROM_NOV = (1 << 7) | (1 << 8) | (0b111 << 9);
 let a: School;
 let b: School;
@@ -135,6 +136,37 @@ describe("placing and verifying", () => {
     clock("2027-10-10");
   });
 
+  it("is not verified for a point saved after the window was opened, nor for a child off the bus", async () => {
+    const id = await rider(a.id, baniyas);
+    await pin(id);
+    const opened = await stampOf(id);
+    expect(await change(id)).toBe("ok");
+    expect(code(await verify(id, coordinator(a.id), opened))).toBe("moved");
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(enrolment).set({ transportUntil: "2027-09-30" }).where(eq(enrolment.id, id)),
+    );
+    expect(code(await verify(id))).toBe("not_riding");
+    expect(await verified(id)).toBe(false);
+  });
+
+  it("keeps the name of who verified it first", async () => {
+    const id = await pinned();
+    const first = (await enrolmentOf(id)).pinVerifiedAt;
+    clock("2027-10-12");
+    expect(code(await verify(id, authUserFor(SUPER, "super_admin", a.id)))).toBe("ok");
+    expect(await enrolmentOf(id)).toMatchObject({ pinVerifiedAt: first, pinVerifiedBy: OFFICER });
+    expect((await notesOf(id)).filter((n) => n.summary === "Pick-up pin verified")).toHaveLength(1);
+    clock("2027-10-10");
+  });
+
+  it("refuses a pin with half of it missing, rather than read it as 0", () => {
+    const parse = (lat: unknown, lng: unknown) =>
+      pinInput.safeParse({ enrolmentId: crypto.randomUUID(), lat, lng }).success;
+    expect(parse("24.3", 54.6)).toBe(true);
+    for (const none of [null, undefined, "", " ", false, [], "x"]) expect(parse(none, 54.6)).toBe(false);
+    expect(parse(91, 54.6)).toBe(false);
+  });
+
   it("takes a pin of next year, and refuses one for a year that is over or a child who left", async () => {
     const now = await rider(a.id, baniyas);
     const later = await nextYear(now, a, { areaId: baniyas });
@@ -220,6 +252,38 @@ describe("a new area or pick-up point takes the verification off", () => {
     ]);
   });
 
+  it("a moved pin leaves the places that are over, and reaches one without a point", async () => {
+    const [x, y] = [await line([baniyas]), await line([baniyas])];
+    clock("2027-10-10");
+    const id = await rider(a.id, baniyas, { pickupPoint: undefined });
+    await withActor(SUPER, "test", (tx) => tx.update(enrolment).set({ pickupPoint: null }).where(eq(enrolment.id, id)));
+    await pin(id);
+    await place(id, x.routeId);
+    clock("2027-10-20");
+    const [at] = await placeRows(id);
+    const seen = placeStamp({ id: at!.id, routeId: x.routeId, busId: x.busId, trip: 1 }, 1);
+    expect(code(await savePlace(coordinator(a.id), { enrolmentId: id, routeId: y.routeId, number: undefined, reason: undefined, seen }))).toBe("ok"); // prettier-ignore
+    clock("2027-10-25");
+    await pin(id, THERE);
+    expect((await placeRows(id)).map((p) => p.pinLat)).toEqual([HERE.lat, THERE.lat]);
+    clock("2027-10-10");
+  });
+
+  it("another route before a new point begins takes the old point's pin", async () => {
+    const [x, y] = [await line([baniyas]), await line([baniyas])];
+    const id = await pinned();
+    await place(id, x.routeId);
+    expect(await change(id)).toBe("ok"); // from November
+    await pin(id, THERE);
+    const [at] = await placeRows(id);
+    const seen = placeStamp({ id: at!.id, routeId: x.routeId, busId: x.busId, trip: 1 }, 1);
+    clock("2027-10-12");
+    expect(code(await savePlace(coordinator(a.id), { enrolmentId: id, routeId: y.routeId, number: undefined, reason: undefined, seen }))).toBe("ok"); // prettier-ignore
+    const old = (await placeRows(id)).filter((p) => p.pickupPoint === "Old gate");
+    expect(old.map((p) => p.pinLat)).toEqual([HERE.lat, HERE.lat]);
+    clock("2027-10-10");
+  });
+
   it("the same point saved again keeps it, and another route takes the pin along", async () => {
     const [x, y] = [await line([baniyas]), await line([baniyas])];
     const id = await pinned();
@@ -276,6 +340,19 @@ describe("a new area or pick-up point takes the verification off", () => {
     expect(await pinsOf(later)).toEqual([["New gate", THERE.lat, THERE.lng, null]]);
   });
 
+  it("next year following back to its place's point takes next year's live pin", async () => {
+    const id = await rider(a.id, baniyas, { pickupPoint: "Example gate" });
+    const later = await nextYear(id, a, { areaId: baniyas, pickupPoint: "Old gate" });
+    const [x, y] = [await line([baniyas]), await line([baniyas])];
+    await pin(later);
+    await place(later, x.routeId);
+    expect(await change(later, { from: DEC })).toBe("ok"); // next year's own change, from its December
+    await pin(later, THERE);
+    expect(await change(id, { pickupPoint: "Old gate", routeId: y.routeId })).toBe("ok");
+    const now = (await placeRows(later)).filter((p) => !p.cancelledAt && p.routeId === y.routeId);
+    expect(now.map((p) => [p.pickupPoint, p.pinLat])).toEqual([["Old gate", THERE.lat]]);
+  });
+
   it("the student's page, for a child without the bus", async () => {
     const id = await pinned();
     // after a stop: the area is the office's again and the point is kept (gap 17)
@@ -308,5 +385,21 @@ describe("the mark on the bus's list (R6, R9)", () => {
       ["Bilal Example", false],
       ["Sara Example", true],
     ]);
+  });
+
+  it("stays by an old point nobody verified, though the new one's pin is verified", async () => {
+    const { busId, routeId } = await line([baniyas]);
+    clock("2027-10-10");
+    const id = await rider(a.id, baniyas, { pickupPoint: "Old gate" });
+    await pin(id);
+    await place(id, routeId);
+    expect(await change(id)).toBe("ok"); // from November
+    await pin(id, THERE);
+    expect(code(await verify(id))).toBe("ok");
+    const shown = async () => (await busTrips(busId))[0]!.rows.map((r) => [r.pickupPoint, r.pinUnverified]);
+    expect(await shown()).toEqual([["Old gate", true]]);
+    clock("2027-11-02");
+    expect(await shown()).toEqual([["New gate", false]]);
+    clock("2027-10-10");
   });
 });

@@ -255,16 +255,20 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
         values (${RLC}, ${bus}, ${`List ${trip} ${RUN}`}, ${trip}, ${COORDINATOR}) returning id`;
       routes.push(id);
     }
-    for (const [i, name] of names.entries())
+    // as the app leaves them: a place has the point and the pin of its child
+    for (const [i, name] of names.entries()) {
+      await tx`update enrolment set pickup_point = ${`Villa ${i + 8}`}
+        where student_id in (select id from student where full_name = ${name})`;
+      if (i === 1)
+        await tx`update enrolment set pin_lat = 24.301234, pin_lng = 54.637891, pin_placed_at = now()
+          where student_id in (select id from student where full_name = ${name})`;
       await tx`insert into bus_place (enrolment_id, institution_id, academic_year_id, route_id, area_id, position,
-          pickup_point, first_day, added_by)
-        select e.id, e.institution_id, e.academic_year_id, ${routes[0]!}, e.area_id, ${i + 1}, ${`Villa ${i + 8}`},
-          y.start_date,
-          ${COORDINATOR}
+          pickup_point, pin_lat, pin_lng, first_day, added_by)
+        select e.id, e.institution_id, e.academic_year_id, ${routes[0]!}, e.area_id, ${i + 1}, e.pickup_point,
+          e.pin_lat, e.pin_lng, y.start_date, ${COORDINATOR}
         from enrolment e join student s on s.id = e.student_id join academic_year y on y.id = e.academic_year_id
         where s.full_name = ${name}`;
-    await tx`update enrolment set pin_lat = 24.301234, pin_lng = 54.637891, pin_placed_at = now()
-      where student_id in (select id from student where full_name = ${names[1]!})`;
+    }
     return bus as string;
   });
   await sql.end();

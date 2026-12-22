@@ -5,7 +5,7 @@ import { today } from "@/lib/db/applications";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { busRoute, enrolment, guardian } from "@/lib/db/schema";
 import { ridesOn, seatedOn } from "@/lib/transport/places";
-import { parentToCall, transportChildren } from "./child";
+import { atPin, parentToCall, transportChildren } from "./child";
 import { listDays, onTrip, placesOnBuses } from "./places";
 
 /**
@@ -56,7 +56,8 @@ export async function busTrips(busId: string, day = today(), q: Db | Tx = db()) 
           gradeName: c.gradeName,
           divisionName: c.divisionName,
           pickupPoint: p.pickupPoint,
-          pinUnverified: c.pinLat !== null && c.pinVerifiedAt === null,
+          // a verified pin speaks for the point it stands at, not for the one a place has until a change begins
+          pinUnverified: p.pinLat !== null && (c.pinVerifiedAt === null || !atPin(p, c)),
           parent: parentToCall(
             parents.filter((g) => g.studentId === c.studentId),
             c.family,

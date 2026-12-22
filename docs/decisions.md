@@ -1767,3 +1767,28 @@ A holiday inside an approved leave leaves a row that no page shows while the hol
 **Alternatives.** Writing only the school days of the moment (a holiday taken off the list later would leave the day
 missing, and one added later would need its rows removed). Storing the totals (every change of a holiday, a request or an
 absence would have to rewrite them).
+
+---
+
+## ADR-056 — The months a child rides are the ticks of the plan's transport lines, and Transportation decides them
+**Status:** Accepted · **Date:** 22 Dec 2026 · Settles blueprint D4
+
+**Context.** Until stage 3 the accountant changed a child's transport on F2: months, area and amount, as any fee line. The
+Transportation portal (screens R3 and R4) now decides who rides, from which month and from where, and "their fees follow by
+themselves" (R0, DR-68).
+
+**Options.** (1) A list of ridden months of its own beside the fee plan, kept in step. (2) The plan's transport lines stay the only
+record of the months; Transportation decides them, one function of Fee collection writes them.
+
+**Decision.** (2). `setTransport` (`lib/workflows/collection/transport.ts`) is the one writer of a frozen plan's transport lines, called only
+from `lib/workflows/transport/` (guard test). What a change does is one pure function, `transportChange` (`lib/transport/change.ts`), used by the
+window and by the save, which refuses a figure other than the one shown. F2, the student's page and a correction show transport
+read only; a corrected admission date moves its months without anyone being billed a month they did not ride. Before approval screen 6 and
+`freezePlan` write the lines, as before.
+
+**Why.** Two lists of the same months would fall out of step the first time one save failed or was forgotten, and the family is billed by one of them.
+
+**Consequences.** A fee officer can no longer give one child a special transport price after approval: it is set on screen 6 before it. The
+enrolment keeps the year's area, pick-up point and last day of transport; the place on a bus is `bus_place` and moves no fee. A stop, "None, never
+rode" and Add student move `transport_until`; a skip never does. Next year follows a new area, a new point, another route and a stop
+(C1) in the same transaction.

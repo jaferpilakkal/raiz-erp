@@ -53,7 +53,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Divisions and class teachers, per school year | Admission (coordinator) | Teachers, Parents | Built |
 | Re-registration answers | The parent, or the office for them | Admission, Transportation | New |
 | Fee plan: lines, discounts, month ticks | Admission until the first payment, then Fee collection | Parents, Accounts | Built |
-| Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Area on the student, pick-up point on the enrolment, months on the fee plan; D4 |
+| Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Built (stage 3, PRs 2 to 4): area, point and last day on the year, months on the fee plan's transport lines, the place in `bus_place` (ADR-056) |
 | Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | Buses and routes built (stage 3, PR 1), children's places on them (PR 3); positions with its PR 8 |
 | Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments are new |
 | Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents | New |
@@ -177,7 +177,8 @@ Each needs a decision record (ADR) before the portal that needs it is built; the
   several roles is a contained change. When: decided with the Teacher or HR portal.
 - **D4 — Who owns transport use.** Today the fee plan holds it (area plus month ticks). When Transport coordination
   arrives it owns "this student rides from month X", and the fee months follow it automatically. Until then the
-  accountant ticks by hand.
+  accountant ticks by hand. **Settled 22 Dec 2026** (ADR-056): the plan's transport lines stay the one list of months,
+  Transportation decides them, one function of Fee collection writes them.
 - **D5 — What the Accounts portal holds.** Decided 12–13 Dec 2026 (ADR-042): full books in the ERP, per institution
   (`docs/remaining-portals.md` §2). The VAT return, e-invoicing and a fixed-asset register stay outside.
 - **D6 — The year-end move up.** Promotion (deferred, from AY 2028–29) touches enrolment, fee plan, unpaid balances,

@@ -211,10 +211,10 @@ within a grade and year ("7-a" is "7-A").
   The year's transport facts (stage 3, `s3_area`; they were the student's `area_id` before): `area_id` is one of the
   institution's own (`enrolment_area_fk`), required with `transport_opt_in` (`enrolment_transport_area`);
   `transport_until` is the last day after a stop, empty while it runs to the year's end, and only with
-  `transport_opt_in` (`enrolment_transport_until`). Approval copies the form's area. Until Transportation takes
-  transport off F2, F2's save works the three out from the plan's transport lines (`lib/transport/facts.ts`): the area
-  ridden last, and the last ticked month's last day when that is before the year's last billed month, months a
-  withdrawal took off counted as ticked. Without a billed line the enrolment keeps what it has.
+  `transport_opt_in` (`enrolment_transport_until`). Approval copies the form's area. After it only
+  Transportation changes them, and for a child without the bus the student's page the area; a stop and Add student move
+  `transport_until`, a skip never does. `transport_check` (`address`, `next_year`) with its day is what the coordinator still has to
+  look at (gaps 7 and 9); Change area clears it.
   UNIQUE (student_id, academic_year_id), and a child's enrolments never overlap in dates, whichever institution they are
   at (trigger `enrolment_no_overlap`, on the enrolment and on a year whose dates move; a withdrawn one holds its days up
   to the leaving day: SQL function `enrolment_days`, `s1_years`). A year's days move under an advisory lock that placing
@@ -872,7 +872,8 @@ Every table is audited and has RLS on with no policy. Only `lib/workflows/transp
   route's bus over both institutions; the number shown is the rank by it among those seated that day. Replaced or given up it ends,
   or is cancelled when it had not begun; never deleted. It counts while the child is Approved or Enrolled, uses transport and has not
   passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41).
-- **transport_note**: what happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only.
+- **transport_note**: what happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only. `follows`: a new area, a
+  new point or a stop, which next year takes over, or has to look at when its form is approved later.
 
 **What the database refuses**: two places of one enrolment on a day, a route on a bus its institution never used, an area of the other institution, two drivers on a
 bus on one day, a file under another record's id, a bus, a route or a crew member deleted.

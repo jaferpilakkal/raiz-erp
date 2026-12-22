@@ -28,8 +28,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   dates; (2) days of an approved leave after the day a child left still counted on the office's page; (3) two bell items came
   up as already read (the acting teacher left; a request from before somebody got the class); (4) who teaches at both was
   listed under one key; (5) a coordinator who also teaches the class was asked twice; (6) a remark no longer rings for a login My page
-  cannot show it to yet. Left: Choose on a class of a grade that has been switched off opens Divisions without it; the
-  bell shows the newest thirty, as before.
+  cannot show it to yet. Left: the bell shows the newest
+  thirty, as before.
 - **The audit of the finished stage** (an independent reader; `docs/audits/agreed-2026-12.md` → Stage 2, line by line): 3 of 3
   lines, 9 of 9 items, 12 of 14 screens. Corrected: a long leave **to come** with nobody acting is under Needs action and in the bell
   from the day it is entered (T4); the employer's HR may enter a long leave for whoever teaches at either institution (PR 3
@@ -42,6 +42,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   leave over the turn of a school year hid the second class: fixed with a test, `dashboard`, `teachers-bell` and
   `teachers-acting` run again. One browser test (`admission.spec.ts`, "exactly the right staff") stalled once on the public
   form, which this change does not touch, and passed when run again.
+- **PR** [#335](https://github.com/jaferpilakkal/raiz-erp/pull/335), opened 13:55 UAE. **Codex round 1** (13:58 UAE), one P2: Choose on a
+  class of a year Divisions is not open on (this year's, while it has no children) opened another class's record. Fair, and
+  the review had named it as an edge: Divisions now opens a class it cannot list (another year's, or of a grade switched
+  off) by its link, with its grade and year in the title; its lists, the queue and New division stay on the page's year.
 
 ### Stage 2, PR 8: circulars, branch `claude/s2-circulars` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 8, tasks 8.1 to 8.4 (DR-17; T5, T11; gaps 9, 11; decisions 8, 9, 14). Migration

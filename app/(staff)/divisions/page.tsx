@@ -29,7 +29,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
-import { formatAdmissionType, formatGrade, formatSeats, formatYears, isFull } from "@/lib/format";
+import { formatAdmissionType, formatGrade, formatSeats, formatYear, formatYears, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 
@@ -295,7 +295,12 @@ export default async function DivisionsPage({
             <div id="division" className="grid min-w-0 scroll-mt-4 gap-5" data-testid="division-record">
               <LockSection
                 key={d.id}
-                title={[s.allInstitutions && d.institution, s.allGrades && formatGrade(d.grade), `Division ${d.name}`]
+                title={[
+                  s.allInstitutions && d.institution,
+                  (s.allGrades || s.unlisted) && formatGrade(d.grade),
+                  `Division ${d.name}`,
+                  s.unlisted && formatYear(d.year, { ay: true }),
+                ]
                   .filter(Boolean)
                   .join(" · ")}
                 onUnlock={unlockAction.bind(null, "division", "division", d.id)}

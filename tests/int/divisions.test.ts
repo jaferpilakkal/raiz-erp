@@ -706,6 +706,23 @@ describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
     expect(s.division?.id).not.toBe(lc.id);
   });
 
+  it("opens a class of a year that is not on the list by its link, never another one's record in its place", async () => {
+    const shown = await newDivision(); // the first of the list
+    const [before] = await db().execute<{ id: string }>(
+      sql`select id from academic_year where institution_id = ${RLC} and label = '2025-2026'`,
+    );
+    const old = await newDivision({ yearId: before!.id });
+    const pick = { institutionId: RLC, gradeId: old.gradeId, divisionId: old.id };
+    const s = await divisionScreen(coordinatorOf(RLC), pick);
+    expect([s.division?.id, s.division?.year, s.unlisted]).toEqual([old.id, "2025-2026", true]);
+    expect(s.divisions.map((d) => d.id)).toContain(shown.id);
+    expect(s.divisions.map((d) => d.id)).not.toContain(old.id);
+    const other = await divisionScreen(coordinatorOf(RZG), pick);
+    expect(other.division?.id).not.toBe(old.id);
+    for (const divisionId of ["nope", shown.id])
+      expect((await divisionScreen(coordinatorOf(RLC), { ...pick, divisionId })).unlisted).toBe(false);
+  });
+
   it("lists the divisions with their allocated count, the approved-no-division queue and the roll", async () => {
     const a = await approvedEnrolment({ studentName: `${TAG} Zara` });
     const b = await approvedEnrolment({ studentName: `${TAG} Adam` });

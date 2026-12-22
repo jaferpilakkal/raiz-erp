@@ -156,12 +156,11 @@ test("the super admin's grade chart is coloured by institution, with a legend th
 test.describe("the coordinator's day", () => {
   const DIVISION = `N${String(RUN).slice(-5)}`;
   const RLC = "22222222-2222-4222-8222-222222222222"; // the seeded coordinator's own
-  const PUPIL = `Day Example ${RUN}`;
   const run = async (fn: (tx: postgres.TransactionSql) => Promise<unknown>) => {
     const sql = postgres(process.env.DATABASE_URL!);
     try {
       await sql.begin(async (tx) => {
-        await tx`set local session_replication_role = replica`; // approval and fees are not part of this test
+        await tx`set local session_replication_role = replica`; // a division is never deleted
         await fn(tx);
       });
     } finally {
@@ -171,27 +170,15 @@ test.describe("the coordinator's day", () => {
 
   test.beforeAll(() =>
     run(async (tx) => {
-      const [d] = await tx`insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
+      // no child in it, so Divisions opens on the next year: the link must still open this one
+      await tx`insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
         select ${RLC}, y.id, g.program_id, g.id, ${DIVISION}, 20
         from academic_year y, grade g where y.institution_id = ${RLC} and g.institution_id = ${RLC}
-          and current_date between y.start_date and y.end_date limit 1
-        returning id, academic_year_id, program_id, grade_id`;
-      // a child in it: Divisions opens on the year of the day once that year has children
-      const [s] = await tx`insert into student (admission_no, full_name, dob, gender, status)
-        values (${`DAY-${RUN}`.toUpperCase()}, ${PUPIL}, '2015-03-04', 'girl', 'active') returning id`;
-      const [plan] = await tx`insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type)
-        values (${RLC}, ${d!.academic_year_id}, ${d!.grade_id}, 'new') returning id`;
-      await tx`insert into enrolment
-          (student_id, institution_id, academic_year_id, program_id, grade_id, division_id, fee_plan_id, status)
-        values (${s!.id}, ${RLC}, ${d!.academic_year_id}, ${d!.program_id}, ${d!.grade_id}, ${d!.id}, ${plan!.id}, 'enrolled')`;
+          and current_date between y.start_date and y.end_date limit 1`;
     }),
   );
   test.afterAll(() =>
     run(async (tx) => {
-      const pupils = tx`select id from student where full_name = ${PUPIL}`;
-      await tx`delete from fee_plan where id in (select fee_plan_id from enrolment where student_id in (${pupils}))`;
-      await tx`delete from enrolment where student_id in (${pupils})`;
-      await tx`delete from student where full_name = ${PUPIL}`;
       await tx`delete from division where name = ${DIVISION}`;
     }),
   );

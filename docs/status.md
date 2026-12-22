@@ -1,4 +1,13 @@
-_Last updated: 22 Dec 2026, 09:15 UAE (cloud run `cloud-20261222T0435Z`, records only): **stage 2, PR 5 (My class and a
+_Last updated: 22 Dec 2026, 10:25 UAE (PC run `pc-20261222T0614Z`, records only): **stage 2, PR 5's live check passed at
+10:18 UAE** (Zara Example Nair's student page with Health as a part of its own and no medical line under "Previous school and
+residence", at 1211 px and 375 px; her form's page keeps "Medical information"; her letter still v1; the short round with
+her fee page; no console error, nothing written; the journal has the steps). Seen, not from PR 5: at 1211 px a long email
+on the form's page reaches the edge of the right column, and the letter page's Versions table is cut at its right edge.
+**Next:** PR 6, absences and leave requests (`claude/s2-absences`, tasks 6.1 to 6.7, migration `s2_absences`), cut from
+`main`: **for the cloud runner** (due about 10:35 UAE). The PC had 3.7 GB free, enough to build, but most of PR 6's checks
+are integration tests, and a scheduled PC run cannot start Docker, so each round would wait on CI._
+
+_Earlier: 22 Dec 2026, 09:15 UAE (cloud run `cloud-20261222T0435Z`, records only): **stage 2, PR 5 (My class and a
 student) is merged and in production**: [#327](https://github.com/jaferpilakkal/raiz-erp/pull/327) as `7222f9c` (09:09 UAE),
 CI and Codex green at the first round, smoke test green (run `50978561816`). `db-push` runs `50978362254` (would push exactly
 `s2_class`), `50978648863` (applied), `50978768422` ("Remote database is up to date"), 09:12 UAE. Tasks 5.1 to 5.5 ticked.
@@ -812,6 +821,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261222T0614Z`** (22 Dec 10:14 UAE): took the lease (`cloud-20261222T0435Z`'s had lapsed at 09:18 UAE).
+  No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed. Live check of PR 5 passed
+  (top of this file). 3.7 GB free once the dependencies were in; PR 6 left to the cloud runner (top of this file). The two
+  runs before it did not fail, so no Problem message. The main checkout is on `claude/records-16dec-db-pooler`, so it was
+  not fast-forwarded; no older `autopilot-*` worktree could go (each has uncommitted changes or a commit not on origin).
 - **PC run `pc-20261222T0314Z`** (22 Dec 07:14 UAE): `take` found `pc-20261222T0214Z` holding the lease with its session
   not running, so it took the lease over (§11 Supervisor 2; that run had just added `approved` to #324 and then confirmed
   it did nothing more). Its worktree was clean, its commits on origin. No open question, so no WhatsApp read was needed.

@@ -47,7 +47,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Merged**: `approved` by the run; Auto-merge merged #327 as `7222f9c` at 09:09 UAE. Smoke test green (run `50978561816`).
 - **Production**: `db-push` dry run `50978362254` (would push exactly `s2_class`), apply `50978648863`, dry run
   `50978768422` ("Remote database is up to date"), 09:12 UAE: about two and a half minutes after the merge.
-  **Live check pending** (a PC run).
+- **Live check, 10:18 UAE: passed** (PC run `pc-20261222T0614Z`, as pictures, a super admin, the pane 1211 px wide and
+  375 px). Zara Example Nair's student page: Health is a part of its own behind its switch (Conditions "NIL", Allergies,
+  Medication and Notes empty, the line "Starts from the medical answers on the admission form."), and "Previous school and
+  residence" has no medical line; the same at 375 px, one field under another. Her form's page keeps "Previous school,
+  medical and residence" with "Medical information: NIL". Her letter is still v1 (21 Dec 2026, 02:06, on approval), its
+  medical line "NIL". The short round: Admission's dashboard (53 awaiting approval, 6 enrolled of 59 forms), Submissions,
+  Students (6 enrolled), Fee accounts (Nothing due 6) and her fee page (terms 3,990 paid, 3,920 and 2,940; year 10,850, the
+  letter's total). No console error on any page. Nothing was written. My class and a student (T6, T7) cannot open there:
+  production has no teachers. Seen, not from this PR: at 1211 px her email on the form's page reaches the edge of the right
+  column, and the letter page's Versions table is cut at its right edge with a scroll bar.
 
 ### The supervisor's dead test, branch `claude/autopilot-supervisor-wait` (22 Dec)
 - **Asked**: PC run `pc-20261222T0214Z`, by message after it was taken over, offered the lesson: a run waiting between

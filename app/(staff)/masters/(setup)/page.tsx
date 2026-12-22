@@ -34,6 +34,7 @@ import { signedUrl } from "@/lib/documents/read";
 import { bitsOf, monthName, termOf, type FeeYear } from "@/lib/fees/terms";
 import { formatIban, formatPhone, formatTrn } from "@/lib/format";
 import { AreasSection } from "./areas-section";
+import { LocationFields } from "./location-fields";
 import { ProgramsSection } from "./programs-section";
 import { YearsSection } from "./years-section";
 
@@ -192,6 +193,15 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                         />
                       ),
                     },
+                    {
+                      label: "Map location",
+                      value:
+                        sel.mapLat !== null && sel.mapLng !== null ? (
+                          <span className="tabular-nums">
+                            {sel.mapLat}, {sel.mapLng}
+                          </span>
+                        ) : null,
+                    },
                     { label: "Logo", value: <Asset url={logoUrl} alt={`${sel.name} logo`} /> },
                     { label: "Letterhead", value: <Asset url={letterheadUrl} alt={`${sel.name} letterhead`} /> },
                   ]}
@@ -242,6 +252,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     </ul>
                   }
                 />
+                <LocationFields lat={sel?.mapLat ?? null} lng={sel?.mapLng ?? null} />
                 <Field label="Logo">
                   <FileInput name="logo" accept="image/png,image/jpeg,image/webp" />
                 </Field>

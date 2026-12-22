@@ -107,7 +107,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
     expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
     expect(menu(user, "HR")).toEqual(HR);
-    expect(menu(user, "Transportation")).toEqual(["Dashboard", "Students", "Buses", "Routes", "Requests"]);
+    expect(menu(user, "Transportation")).toEqual(["Dashboard", "Students", "Buses", "Routes", "Requests", "Live map"]);
     expect(menu(user, "Settings")).toEqual(["Masters", "Fee structure"]);
   });
 
@@ -134,6 +134,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
       "Buses",
       "Routes",
       "Requests",
+      "Live map",
     ]);
   });
 
@@ -197,6 +198,7 @@ describe("nothing is lost and nothing is added", () => {
     ["/transport/buses", (has) => has("transport.manage")],
     ["/transport/routes", (has) => has("transport.manage")],
     ["/transport/requests", (has) => has("transport.manage")],
+    ["/transport/map", (has) => has("transport.manage")],
     ["/masters", (has) => has("masters.manage") || has("institution.settings")],
     ["/masters/fees", (has) => has("institution.settings")],
   ];

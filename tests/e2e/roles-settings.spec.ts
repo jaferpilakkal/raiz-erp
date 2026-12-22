@@ -3,6 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { openPortal, RUN, signIn, unlock } from "./helpers";
 
+// an institution's record shows a map: its squares are not asked of OpenStreetMap by a test
+test.beforeEach(({ page }) => page.route("https://tile.openstreetmap.org/**", (route) => route.abort()));
+
 // Roles per institution (docs/plans/roles.md, tasks 5 and 6): the institution admin's settings are their own
 // institution's; the Staff screen gives a role per institution. Fictional users only.
 const RZG = "11111111-1111-4111-8111-111111111111";

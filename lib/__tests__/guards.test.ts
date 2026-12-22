@@ -72,7 +72,8 @@ describe("every write path sets an actor (DR-59)", () => {
   const RAW =
     /\bdb\(\)\s*\.\s*execute\b[^`]*`[^`]*\b(?:insert\s+into|delete\s+from|update\s+\S+\s+set|truncate|merge\s+into)\b/i;
   // withActor itself; the request counters, which are no records
-  const MAY = new Set(["lib/db/with-actor.ts", "lib/db/rate-limit.ts"]);
+  // and the buses' position stream, held to its one table below
+  const MAY = new Set(["lib/db/with-actor.ts", "lib/db/rate-limit.ts", "lib/workflows/transport/positions.ts"]);
   const global = ({ path, src }: { path: string; src: string }) => !MAY.has(path) && (CALL.test(src) || RAW.test(src));
 
   it("nothing in the app or its scripts writes through the global db()", () => {
@@ -235,6 +236,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "bus_place",
     "transport_note",
     "transport_request",
+    "bus_position",
   ];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member", "lib/workflows/masters.ts staff_employment"]);
@@ -303,6 +305,10 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     // the scanner sees both kinds of write elsewhere too: drizzle calls and raw SQL
     expect(writes(tree.find((t) => t.path === "lib/db/rate-limit.ts")!.src)).toContain("rate_limit");
     expect(writes(tree.find((t) => t.path === "lib/workflows/masters.ts")!.src)).toContain("institution");
+  });
+  it("the position stream, which writes without an actor, writes nothing but the positions", () => {
+    const stream = tree.find((t) => t.path === "lib/workflows/transport/positions.ts")!;
+    expect(new Set(writes(stream.src))).toEqual(new Set(["bus_position"]));
   });
   it("lets only the Teachers workflows write an acting place", () => {
     const raw = "await tx.execute(sql`delete from acting_class_teacher where id = 1`);";

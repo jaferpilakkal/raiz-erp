@@ -25,6 +25,7 @@ import {
   busCrewTurn,
   busInstitution,
   busPlace,
+  busPosition,
   busRoute,
   busRouteArea,
   circular,
@@ -237,6 +238,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     busCrewTurn,
     busCrew, // names its staff member, deleted below
     busInstitution,
+    busPosition, // names its bus; the phones' codes are on the buses
     bus,
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,

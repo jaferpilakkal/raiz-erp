@@ -72,11 +72,13 @@ export async function busList(institutionId: string) {
 
 /** R6: a live bus with who uses it and its turns; the caller has checked that it is theirs (`busInstitutionFor`). */
 export async function busRecord(busId: string) {
-  const [row] = await db()
+  const [found] = await db()
     .select()
     .from(bus)
     .where(and(eq(bus.id, busId), isNull(bus.removedAt)));
-  if (!row) return null;
+  if (!found) return null;
+  // the hash of the phone's code is for the server alone: the record goes on to the browser
+  const { phoneCodeHash, ...row } = found;
   const [used, turns, seated] = await Promise.all([
     db()
       .select({ id: institution.id, name: institution.name, logoPath: institution.logoPath })
@@ -93,6 +95,7 @@ export async function busRecord(busId: string) {
   };
   return {
     ...row,
+    registered: phoneCodeHash !== null,
     institutions: used,
     students: tripsOf(busId, seated),
     driver: of("driver"),

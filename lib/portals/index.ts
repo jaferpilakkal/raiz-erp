@@ -25,6 +25,7 @@ export type NavIcon =
   | "payments"
   | "refund-requests"
   | "requests"
+  | "live-map"
   | "accounts"
   | "accounts-add"
   | "accounts-entries"
@@ -271,6 +272,7 @@ const PORTALS: readonly PortalDef[] = [
         when: (has) => has("transport.manage"),
         count: "transportRequests",
       },
+      { href: "/transport/map", label: "Live map", icon: "live-map", when: (has) => has("transport.manage") },
     ],
   },
   {

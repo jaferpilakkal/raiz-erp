@@ -3,9 +3,14 @@
 import * as Sentry from "@sentry/nextjs";
 import { endLeavers } from "@/lib/workflows/hr/leaving";
 import { mailEndingPapers } from "@/lib/workflows/hr/expiry";
+import { deleteOldPositions } from "@/lib/workflows/transport/positions";
 
 type Job = (today: string) => Promise<void>;
-const JOBS: Record<string, Job> = { leavers: endLeavers, "staff documents": mailEndingPapers };
+const JOBS: Record<string, Job> = {
+  leavers: endLeavers,
+  "staff documents": mailEndingPapers,
+  "old bus positions": () => deleteOldPositions(),
+};
 
 /** Runs them one after the other and names the ones that failed: one failing never stops the others. */
 export async function runJobs(today: string, jobs = JOBS): Promise<string[]> {

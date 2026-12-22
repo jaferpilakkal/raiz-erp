@@ -14,6 +14,7 @@ import {
   busCrewTurn,
   busInstitution,
   busPlace,
+  busPosition,
   busRoute,
   busRouteArea,
   area,
@@ -303,10 +304,18 @@ beforeAll(async () => {
     const own = { institutionId: accounts.id };
     const [made] = await tx
       .insert(bus)
-      .values({ number: "WIPE", plate: `WIPE ${accounts.id}`, seats: 22, addedBy: OFFICER })
+      .values({
+        number: "WIPE",
+        plate: `WIPE ${accounts.id}`,
+        seats: 22,
+        addedBy: OFFICER,
+        phoneCodeHash: accounts.id,
+        phoneCodeAt: new Date(),
+      }) // prettier-ignore
       .returning({ id: bus.id });
     busId = made!.id;
     await tx.insert(busInstitution).values({ ...own, busId });
+    await tx.insert(busPosition).values({ busId, at: new Date(), lat: 24.3, lng: 54.6 });
     const [driver] = await tx
       .insert(busCrew)
       .values({ role: "driver", fullName: "WIPE Driver", mobile: "+971500000207", staffId: teacher })
@@ -368,6 +377,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from bus_crew_turn where bus_id = ${busId}`);
     await tx.execute(sql`delete from bus_crew where full_name = 'WIPE Driver'`);
     await tx.execute(sql`delete from bus_institution where bus_id = ${busId}`);
+    await tx.execute(sql`delete from bus_position where bus_id = ${busId}`);
     await tx.execute(sql`delete from bus where id = ${busId}`);
   });
   await cleanStaff([accounts.id]);
@@ -433,6 +443,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.staffRecords).toBeGreaterThanOrEqual(1);
     expect(before.buses).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "bus_place")).toBeGreaterThanOrEqual(1);
+    expect(await rows(db(), "bus_position")).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "transport_note")).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "transport_request")).toBeGreaterThanOrEqual(1);
     const names = await db().$count(staffMember, isNull(staffMember.iban)); // nobody is employed without one
@@ -495,6 +506,7 @@ describe("wiping the test data before go-live", () => {
           "bus_crew_turn",
           "bus_crew",
           "bus_institution",
+          "bus_position",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's

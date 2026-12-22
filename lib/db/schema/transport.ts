@@ -50,6 +50,9 @@ export const bus = pgTable(
     morningTo: time("morning_to"),
     afternoonFrom: time("afternoon_from"),
     afternoonTo: time("afternoon_to"),
+    /** The sha-256 of the tracking phone's code, which itself is never kept (R6); null while no phone is registered. */
+    phoneCodeHash: text("phone_code_hash").unique("bus_phone_code_once"),
+    phoneCodeAt: timestamp("phone_code_at", { withTimezone: true }),
     addedBy: uuid("added_by").notNull(),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
     removedAt: timestamp("removed_at", { withTimezone: true }),
@@ -74,6 +77,30 @@ export const bus = pgTable(
       sql`(${t.afternoonFrom} is null) = (${t.afternoonTo} is null) and coalesce(${t.afternoonFrom} < ${t.afternoonTo}, true)`,
     ),
     check("bus_removed", sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+    check("bus_phone", sql`(${t.phoneCodeHash} is null) = (${t.phoneCodeAt} is null)`),
+  ],
+);
+
+/**
+ * Where a bus's phone said it was (R10; decision 12). A stream, not a record: not audited, and the daily run deletes
+ * what is older than 30 days. One for each bus and moment, so a position sent twice is kept once.
+ */
+export const busPosition = pgTable(
+  "bus_position",
+  {
+    busId: uuid("bus_id")
+      .notNull()
+      .references(() => bus.id),
+    /** By the phone's clock. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.busId, t.at] }), // and the latest of each bus
+    index("bus_position_at").on(t.at),
+    check("bus_position_on_earth", sql`${t.lat} between -90 and 90 and ${t.lng} between -180 and 180`),
   ],
 );
 

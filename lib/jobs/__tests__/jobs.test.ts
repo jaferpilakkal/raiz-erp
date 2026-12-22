@@ -4,12 +4,14 @@ import { NextRequest } from "next/server";
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/lib/workflows/hr/leaving", () => ({ endLeavers: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/hr/expiry", () => ({ mailEndingPapers: vi.fn(async () => {}) }));
+vi.mock("@/lib/workflows/transport/positions", () => ({ deleteOldPositions: vi.fn(async () => {}) }));
 const settings = vi.hoisted(() => ({ CRON_SECRET: undefined as string | undefined }));
 vi.mock("@/lib/env", () => ({ env: () => ({ ...settings, APP_TIMEZONE: "Asia/Dubai" }) }));
 const { runJobs } = await import("..");
 const { GET } = await import("@/app/api/cron/route");
 const { endLeavers } = await import("@/lib/workflows/hr/leaving");
 const { mailEndingPapers } = await import("@/lib/workflows/hr/expiry");
+const { deleteOldPositions } = await import("@/lib/workflows/transport/positions");
 
 afterEach(() => vi.clearAllMocks());
 
@@ -38,6 +40,8 @@ describe("GET /api/cron", () => {
     settings.CRON_SECRET = "a-fictional-secret";
     expect((await call("Bearer a-fictional-secret")).status).toBe(200);
     expect(endLeavers).toHaveBeenCalledOnce();
+    // what deletes, and what stays at 29 days, is tried against the database (tests/int/transport-positions.test.ts)
+    expect(deleteOldPositions).toHaveBeenCalledExactlyOnceWith();
     vi.mocked(endLeavers).mockRejectedValueOnce(new Error("no"));
     const r = await call("Bearer a-fictional-secret");
     expect([r.status, await r.json()]).toEqual([500, { failed: ["leavers"] }]);

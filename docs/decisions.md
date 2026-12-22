@@ -1805,3 +1805,16 @@ site (their policy wants a referer) and not the page.
 
 **Consequences.** The tile server learns which squares a signed-in coordinator's browser asks for, and so roughly where a pin is.
 Without the tiles the coordinates still stand beside the map. Their service has no guarantee; a paid tile host would replace one URL.
+
+## ADR-058 — The bus's phone posts to one public address with a code of its own
+**Status:** Accepted (stage 3, plan decision 12)
+
+**Context.** An Android phone in each bus runs the free app Traccar Client (R10). It can send a device identifier and nothing
+else of our choosing: no sign-in, no signature.
+
+**Decision.** `/api/bus-position` takes what the app sends (`docs/architecture.md` §3). The identifier is a 128-bit random code
+made by Raiz, shown once and stored as its sha-256 hash on the bus; a new one ends the old. The one write without an actor:
+`bus_position` is a stream, not audited, deleted after 30 days.
+
+**Consequences.** Whoever has a bus's code can say where that bus is, and nothing more; a new code ends it. No Traccar server
+is run or paid for.

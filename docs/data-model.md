@@ -53,7 +53,7 @@ change_log  ← trigger on every audited table
   **Every table that names an institution and a year names the institution's own**: `<table>_year_fk` (academic_year_id,
   institution_id) on transport_rate, tuition_rate, fee_type, division, enrolment, application, fee_plan and number_counter.
 - **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`,
-  `phone` ("+971…", nullable; migration `institution_phone`), `tone` (`green` or `purple`: its colour in the lists, ADR-044), `logo_path`, `letterhead_path`, `admission_no_format` (no default; one format is one institution's, `sameFormat`, stage 1 PR 6) and `admission_no_start` (default 1, CHECK
+  `phone` ("+971…", nullable; migration `institution_phone`), `map_lat`, `map_lng` (both or neither; the school's mark on the live map, printed nowhere), `tone` (`green` or `purple`: its colour in the lists, ADR-044), `logo_path`, `letterhead_path`, `admission_no_format` (no default; one format is one institution's, `sameFormat`, stage 1 PR 6) and `admission_no_start` (default 1, CHECK
   ≥ 1) for "next free" (ADR-019), `is_main` bool (one institution at most: `institution_one_main`), `is_active`.
 - **program**: `id`, `institution_id`, `name` (`Raiz Buds`, `Raiz Junior Scholar`), `is_active`. UNIQUE (institution_id, name).
 - **grade**: `id`, `institution_id` (its program's: `grade_program_fk`), `program_id`, `name` (`KG-1`, `GRADE-7`), `sequence` int,
@@ -862,10 +862,14 @@ count, what ends soon, the dashboard and the bell.
 functions, in the same transaction. Where an institution's books have not started, nothing is posted.
 
 ## 15. The Transportation portal (stage 3; plan `docs/plans/stage-3.md`)
-Every table is audited and has RLS on with no policy. Only `lib/workflows/transport` writes them.
+Every table but `bus_position` is audited; all have RLS on with no policy. Only `lib/workflows/transport` writes them.
 
 - **bus**: one record for every institution that uses it, the one exception to ADR-048 (A13): number, plate, seats for each
   trip, Mulkiyah, two photos, one pair of morning and of afternoon times. One live bus for each plate, spaces and capitals aside.
+  `phone_code_hash` (sha-256 of the tracking phone's code, unique; null = no phone) and `phone_code_at`.
+- **bus_position** (`s3_positions`): where a bus's phone said it was: `bus_id`, `at` (the phone's time), `received_at`, `lat`,
+  `lng`. Key (`bus_id`, `at`), so one sent twice is kept once. A stream, not a record: not audited, written without an actor
+  (`lib/workflows/transport/positions.ts`), deleted after 30 days by the daily run. The latest of a bus is by `at`.
 - **bus_institution**: who uses it. One taken off keeps its row (`ended_at`), which its old routes still name.
 - **bus_crew**: a driver or a supervisor, a person outside staff with their own papers (DR-38). The same role, name and mobile is
   the same person on every bus. `staff_id` ties the school's own employee, set by itself, never shown, never a right.

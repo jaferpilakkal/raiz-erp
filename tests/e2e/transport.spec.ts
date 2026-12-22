@@ -18,6 +18,9 @@ const SECOND = `Ride second ${RUN}`;
 const LIST_PLATE = `E2L ${RUN}`;
 // and the requests test's
 const ASK_PLATE = `E2Q ${RUN}`;
+// and the live map's
+const LIVE_BUS = `Live ${RUN}`;
+const LIVE_PLATE = `E2M ${RUN}`;
 /** A grey map square, one pixel stretched. */
 const SQUARE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGO4fv36fwAH2wOTcn0y6gAAAABJRU5ErkJggg==", "base64"); // prettier-ignore
 const RLC = "22222222-2222-4222-8222-222222222222"; // the seed's Raiz Learning Centre
@@ -27,7 +30,7 @@ test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`; // never deleted
-    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE})`;
+    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE}, ${LIVE_PLATE})`;
     const riders = tx`select e.id from enrolment e join student s on s.id = e.student_id
       where s.full_name like ${`E2E ${RUN} Ride %`}`;
     await tx`delete from transport_note where enrolment_id in (${riders})`;
@@ -47,8 +50,10 @@ test.afterAll(async () => {
     await tx`delete from bus_route where bus_id in (${bus})`;
     await tx`delete from bus_crew_turn where bus_id in (${bus})`;
     await tx`delete from bus_crew where full_name in (${DRIVER}, ${SUPERVISOR})`;
+    await tx`delete from bus_position where bus_id in (${bus})`;
     await tx`delete from bus_institution where bus_id in (${bus})`;
-    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE})`;
+    await tx`update institution set map_lat = null, map_lng = null where id = ${RLC}`;
+    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE}, ${LIVE_PLATE})`;
   });
   await sql.end();
 });
@@ -438,4 +443,86 @@ test("a coordinator accepts one transport request and declines another", async (
   await expect(row).toContainText("Accepted");
   await expect(other).toContainText("Declined");
   await expect(other).toContainText("Please call me first.");
+});
+
+// Tasks 8.1 to 8.3 (R6, R10) and Q38: the phone's code is made and shown once, what it then sends stands on the live map
+// beside the school, and the map moves its buses without being made again.
+test("a bus's phone is registered and the bus shows on the live map", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const sql = postgres(process.env.DATABASE_URL!);
+  const [{ id: busId }] = await sql`insert into bus (number, plate, seats, added_by)
+    values (${LIVE_BUS}, ${LIVE_PLATE}, 30, ${COORDINATOR}) returning id`;
+  await sql`insert into bus_institution (bus_id, institution_id) values (${busId}, ${RLC})`;
+  await sql.end();
+  const squares = async (p: typeof page) =>
+    p.route("https://tile.openstreetmap.org/**", (route) => route.fulfill({ contentType: "image/png", body: SQUARE }));
+
+  const office = await browser.newPage();
+  await squares(office);
+  await signIn(office, "admin@raiz.test");
+  await office.goto(`/masters?id=${RLC}`);
+  await unlock(office, "Raiz Learning Centre");
+  const location = office.getByRole("region", { name: "Map with the school's location" });
+  await location.click(); // a click places it
+  await expect(office.getByLabel("Latitude")).not.toHaveValue("");
+  await office.getByLabel("Latitude").fill("24.3");
+  await office.getByLabel("Longitude").fill("54.63");
+  await expect(location.getByRole("button", { name: "School" })).toBeVisible();
+  await office.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(office.getByText("24.3, 54.63")).toBeVisible();
+  await signOut(office);
+  await office.close();
+
+  await squares(page);
+  await signIn(page, "transport.lc@raiz.test");
+  await page.goto(`/transport/buses/${busId}`);
+  const trips = page.locator("section", { has: page.getByRole("heading", { name: "Trip times" }) });
+  await expect(trips).toContainText("No phone");
+  await unlock(page, "Trip times");
+  await trips.getByRole("button", { name: "New phone code" }).click();
+  const shown = trips.getByRole("status");
+  await expect(shown).toContainText("/api/bus-position");
+  const code = (await shown.locator("dd").nth(1).innerText()).trim();
+  expect(code).toMatch(/^[0-9a-f]{32}$/);
+  expect(page.url()).not.toContain(code);
+  await trips.getByRole("button", { name: "Cancel" }).click();
+  await expect(trips).toContainText("No signal yet");
+  await expect(trips).not.toContainText(code);
+  await unlock(page, "Trip times");
+  await expect(trips.getByRole("button", { name: "New phone code" })).toBeVisible(); // not the code again
+  await expect(trips).not.toContainText(code);
+
+  // as the phone does: a posted form, no session
+  const phone = await browser.newContext();
+  const at = Math.floor(Date.now() / 1000);
+  const sends = (lat: string, later = 0) =>
+    phone.request.post("/api/bus-position", {
+      form: { id: code, lat, lon: "54.64", timestamp: String(at + later) },
+      maxRedirects: 0,
+    });
+  expect((await sends("24.31")).status()).toBe(200);
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Live map" }).click();
+  const row = page.getByTestId("live-buses").getByRole("row").filter({ hasText: LIVE_BUS });
+  await expect(row).toContainText("Sending");
+  const map = page.getByRole("region", { name: "Map with the bus positions" });
+  const marker = map.getByRole("button", { name: LIVE_BUS });
+  await expect(marker).toBeVisible();
+  await expect(map.getByRole("button", { name: "School" })).toBeVisible();
+  await map.evaluate((el) => Object.assign(el, { kept: true }));
+  await map.getByRole("button", { name: "Zoom out" }).click();
+  await page.waitForTimeout(500); // the zoom's animation
+  // where a mark stands on the map, whatever the page around it does
+  const on = async (mark: typeof marker) => {
+    const [own, of] = [(await mark.boundingBox())!, (await map.boundingBox())!];
+    return { x: Math.round(own.x - of.x), y: Math.round(own.y - of.y) };
+  };
+  const school = map.getByRole("button", { name: "School" });
+  const [bus, zoomed] = [await on(marker), await on(school)];
+  expect((await sends("24.312", 1)).status()).toBe(200); // a little north, a second later
+  await expect.poll(async () => (await on(marker)).y, { timeout: 45_000 }).toBeLessThan(bus.y);
+  // the same map, at the same view: only the bus moved
+  expect(await map.evaluate((el) => (el as unknown as { kept?: boolean }).kept)).toBe(true);
+  expect(await on(school)).toEqual(zoomed);
+  await phone.close();
 });

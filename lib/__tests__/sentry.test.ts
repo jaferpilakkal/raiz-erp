@@ -21,6 +21,17 @@ describe("Sentry events carry no form data (architecture §9)", () => {
     ]);
   });
 
+  it("drops a bus phone's code, sent in the query string or the body (app/api/bus-position)", () => {
+    const event = {
+      request: { url: "https://erp.example/api/bus-position?id=secret", query_string: "id=secret", data: "id=secret" },
+      contexts: { nextjs: { request_path: "/api/bus-position?id=secret" } },
+    };
+    expect(scrubEvent(event)).toEqual({
+      request: { url: "https://erp.example/api/bus-position" },
+      contexts: { nextjs: { request_path: "/api/bus-position" } },
+    });
+  });
+
   it("leaves other events as they are", () => {
     const plain = { message: "x" } as { message: string; exception?: undefined };
     expect(scrubEvent(plain)).toEqual({ message: "x" });

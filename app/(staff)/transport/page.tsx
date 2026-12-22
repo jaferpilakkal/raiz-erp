@@ -107,7 +107,11 @@ export default async function TransportPage({
                   key: "bus",
                   header: "Bus",
                   cell: (t) => (
-                    <Link prefetch={false} href={`/transport/buses/${t.busId}`} className={ROW_LINK}>
+                    <Link
+                      prefetch={false}
+                      href={`/transport/buses/${t.busId}?institution=${one.id}`}
+                      className={ROW_LINK}
+                    >
                       {t.name}
                     </Link>
                   ),

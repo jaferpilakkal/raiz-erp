@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { ROLES, type Role } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { hrScope } from "@/lib/db/hr/scope";
 import { bus, busRoute, transportRequest } from "@/lib/db/schema";
 import { placeStudent } from "@/lib/workflows/transport/places";
 import { askTransport } from "@/lib/workflows/transport/requests";
@@ -212,6 +213,12 @@ describe("the pages and files", () => {
             const page = () => Page({ searchParams: Promise.resolve({ institution: target.at.id }) });
             // another institution's id shows one's own
             expect(await opens(page)).toBe(MAY.includes(role));
+          }
+          // ...because the pages' scope keeps to one's own institution: only the super admin's follows the id
+          if (MAY.includes(role)) {
+            const scope = await hrScope(as(role, mine.at.id), target.at.id, ["transport.manage"]);
+            const shown = role === "super_admin" ? target.at.id : mine.at.id;
+            expect([role, mine === target, scope?.one.id]).toEqual([role, mine === target, shown]);
           }
         }
     },

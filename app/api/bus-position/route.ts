@@ -12,7 +12,7 @@ const MAX_BYTES = 4096;
  * A minute's allowance. A live phone sends a few; one back from a dead spot empties its queue one request after the
  * other. The address's is far above a fleet's, since a mobile network gives many phones one address.
  */
-const PER_BUS = 600;
+const PER_BUS = 120;
 const PER_ADDRESS = 1200;
 
 const answer = (status: number) => new NextResponse(null, { status, headers: { "cache-control": "no-store" } });

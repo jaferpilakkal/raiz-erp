@@ -280,7 +280,8 @@ within a grade and year ("7-a" is "7-A").
   transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
   RLS on, audited like export_log; index (record, record_id, at). No family data: retention and the wipe keep it.
 - **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for
-  the public form; RLS on, not audited (request counters, no personal data). Rows older than a day are deleted on write.
+  the public form and the bus phones' address (stage 3); RLS on, not audited (request counters, no personal data). Rows older than a day are
+  deleted on write, found by the index on `window_start` (stage 3, PR 8).
 - **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,
   `snapshot` jsonb (everything the template prints, already formatted: names upper-cased, amounts in whole AED,
   discount lines), `content_hash` text, `template_version` text, `generated_at`, `reason` text (`approval`,

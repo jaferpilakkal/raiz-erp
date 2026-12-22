@@ -921,7 +921,10 @@ off or overloaded, and Claude's usage limits stop any session until they reset.
   at once (`lease takeover`, a compare-and-set on that exact holder, never an owner's), one silent an hour is sent a
   message, one silent two hours is stopped and taken over. The lease line names the holder's session and its last
   write. Why: the app had stopped seven runs on their PR's merge, and crashes and hangs left leases that blocked every
-  run behind them for up to 90 minutes, or for ever while a background timer renewed them.
+  run behind them for up to 90 minutes, or for ever while a background timer renewed them. Amended 22 Dec 2026: a
+  session whose turn merely ended (`isRunning` false, its run `succeeded`) counts as dead only once the lease's last
+  write is 45 minutes old, since it may be waiting between turns on a background command; twice (4 and 22 Dec) such a
+  live run was taken over.
 - A lease keeps the work to one runner, or the owner, at a time: one line on the branch `claude/autopilot-lease`,
   written only by compare-and-set (`scripts/lease.mjs`), so two runs that read it together cannot both take it. Closing
   issue #52 turns the autopilot off. (Until 28 Nov 2026 it was the tag `autopilot-lease`; cloud runs may push only

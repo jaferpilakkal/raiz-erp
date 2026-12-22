@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The supervisor's dead test, branch `claude/autopilot-supervisor-wait` (22 Dec)
+- **Asked**: PC run `pc-20261222T0214Z`, by message after it was taken over, offered the lesson: a run waiting between
+  turns on a background command looked dead to §11's Supervisor (`isRunning` false), though its lease was renewed 15
+  minutes before. The same happened on 4 Dec (`pc-20261204T1955Z`, which woke later and handed over by message).
+- **Done** by PC run `pc-20261222T0314Z`, docs only: §11 Supervisor 2 counts `isRunning` false as dead only with its run
+  `failed` or `stopped` in `list_task_runs`, or with the lease's last write more than 45 minutes old (a live run renews at
+  least that often); a run whose turn ended and that renewed within 45 minutes counts as working. ADR-033 amended.
+  The cost: a run that ended without releasing now blocks the next PC run until its lease is 45 minutes old, not at once.
+- **Checks**: docs only; lint-staged on commit.
+
 ### Stage 2, PR 4: remarks about a teacher, and My page, branch `claude/s2-remarks` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 4, tasks 4.1 to 4.3 (T3, T11; gaps 10 and 11; decision 8). Migration
   `s2_teacher_remarks` (`teacher_remark`, the private bucket `teachers`).
@@ -54,9 +64,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Codex round 2** on `42806b5` (asked 07:00 UAE): no finding ("Didn't find any major issues", 07:02 UAE).
 - **Merged**: `approved` by run `pc-20261222T0214Z` at 07:14 UAE; Auto-merge merged #324 as `09a4fa8` at 07:15 UAE.
   Smoke test green (run `50961612589`).
-- **Handover**: at 07:15 UAE the session of `pc-20261222T0214Z` showed not running (its turn had ended after the label),
-  so PC run `pc-20261222T0314Z` took the lease over (§11 Supervisor 2) and did the steps after the merge. The old run
-  confirmed by message that it did nothing after the takeover; its worktree was clean and its commits on origin.
+- **Handover**: at 07:15 UAE the session of `pc-20261222T0214Z` showed not running, so PC run `pc-20261222T0314Z` took
+  the lease over (§11 Supervisor 2) and did the steps after the merge. The old run was in fact alive, waiting between
+  turns on a background `gh` command for CI (its lease renewed at 07:00, valid to 08:30 UAE); it stopped and pushed
+  nothing after the takeover, and its worktree was clean, its commits on origin. §11 changed for it (next entry up).
 - **Production**: `db-push` dry run `50961712201` (would push exactly `s2_teacher_remarks`; read: a new type, a new table
   with its no-delete and audit triggers, RLS on and grants revoked, the private bucket `teachers`; no row changed), apply
   `50961848188`, dry run `50961986856` ("Remote database is up to date"), 07:19 UAE.

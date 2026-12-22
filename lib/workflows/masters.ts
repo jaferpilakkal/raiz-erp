@@ -284,7 +284,9 @@ export async function saveInstitution(
     if (id) {
       const [before] = await tx.select().from(institution).where(eq(institution.id, id));
       await tx.update(institution).set(next).where(eq(institution.id, id));
-      if (before && changed(before, next)) await refreshDocumentsIn(tx, inScope.institution(id));
+      // where the school is stands on the live map only, on no document
+      if (before && changed(before, { ...next, mapLat: undefined, mapLng: undefined }))
+        await refreshDocumentsIn(tx, inScope.institution(id));
     } else {
       // a new institution numbers its receipts and credit notes like the first two (plan M10, decision 7)
       const formats = {

@@ -3,8 +3,10 @@ import { z } from "zod";
 import { LockSection } from "@/components/LockSection";
 import { PrintButton } from "@/components/PrintButton";
 import { BusFields, CrewFields, TripFields } from "@/components/transport/buses";
+import { PhoneCode } from "@/components/transport/PhoneCode";
 import { RemoveBus } from "@/components/transport/RemoveBus";
 import { TripList } from "@/components/transport/TripList";
+import { Badge } from "@/components/ui/badge";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
 import { InstitutionName } from "@/components/ui/institution-name";
@@ -18,8 +20,10 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { allInstitutions, busRecord, removedBusOf, type BusRecord, type CrewRole } from "@/lib/db/transport/buses";
 import { busTrips } from "@/lib/db/transport/bus-list";
+import { lastPosition } from "@/lib/db/transport/positions";
 import { busInstitutionFor } from "@/lib/db/transport/scope";
 import { formatDate, formatPhone } from "@/lib/format";
+import { phoneState } from "@/lib/transport/positions";
 import { busStamp, crewStamp, timesStamp } from "@/lib/workflows/transport/buses";
 
 const file = (kind: string, id: string, name: string | null) =>
@@ -102,7 +106,8 @@ export default async function BusPage({
     notFound();
   }
   const institutionIds = b.institutions.map((i) => i.id);
-  const [all, trips] = await Promise.all([allInstitutions(), busTrips(id)]);
+  const [all, trips, last] = await Promise.all([allInstitutions(), busTrips(id), lastPosition(id)]);
+  const phone = phoneState(b.registered, last?.at ?? null, new Date());
 
   return (
     <Page template="record" className="grid gap-5">
@@ -176,12 +181,23 @@ export default async function BusPage({
                   items={[
                     { label: "Morning", value: trip(b.morningFrom, b.morningTo) },
                     { label: "Afternoon", value: trip(b.afternoonFrom, b.afternoonTo) },
+                    {
+                      label: "Tracking phone",
+                      value: (
+                        <Badge role={phone.heard ? "success" : b.registered ? "danger" : "neutral"}>{phone.text}</Badge>
+                      ),
+                    },
                   ]}
                 />
                 <p className="text-xs text-muted-foreground">Parents see the bus only at these times.</p>
               </div>
             }
-            fields={<TripFields b={b} seen={timesStamp(b)} />}
+            fields={
+              <>
+                <TripFields b={b} seen={timesStamp(b)} />
+                <PhoneCode busId={b.id} registered={b.registered} />
+              </>
+            }
           />
         </div>
       </div>

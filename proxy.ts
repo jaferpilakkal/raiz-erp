@@ -21,4 +21,5 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+// a bus's phone has no session to refresh (app/api/bus-position)
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/bus-position).*)"] };

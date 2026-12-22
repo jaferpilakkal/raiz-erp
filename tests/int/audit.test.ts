@@ -219,7 +219,13 @@ describe("schema guards", () => {
           and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname like 'audit_%')
           order by c.relname`,
     );
-    expect(rows.map((r) => r.relname)).toEqual(["bell_read", "change_log", "circular_read", "rate_limit"]);
+    expect(rows.map((r) => r.relname)).toEqual([
+      "bell_read",
+      "bus_position",
+      "change_log",
+      "circular_read",
+      "rate_limit",
+    ]);
   });
 
   /** What the Data API's roles, or everybody, may do with a table, a view, a sequence or a function of ours. */

@@ -9,6 +9,7 @@ import {
   bus,
   busInstitution,
   busPlace,
+  busPosition,
   busRoute,
   busRouteArea,
   document,
@@ -146,6 +147,7 @@ export async function cleanRiders(institutionIds: string[]) {
     await tx.delete(busRouteArea).where(inArray(busRouteArea.institutionId, institutionIds));
     await tx.delete(busRoute).where(inArray(busRoute.institutionId, institutionIds));
     if (!buses.length) return;
+    await tx.delete(busPosition).where(inArray(busPosition.busId, buses));
     await tx.delete(busInstitution).where(inArray(busInstitution.busId, buses));
     await tx.delete(bus).where(inArray(bus.id, buses));
   });

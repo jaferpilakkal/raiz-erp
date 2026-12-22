@@ -296,11 +296,11 @@ Migration `s3_pin`. Leaflet is added (`docs/architecture.md`).
 ### PR 8 · The live map, the dashboard and the bell (`claude/s3-map`)
 Migration `s3_positions`.
 
-- [ ] **8.1 The bus's phone** (A13; R6, R10). Decision 12. On R6 "Tracking phone" says Connected, No signal or No phone; behind the switch a new code is made, which
+- [x] **8.1 The bus's phone** (A13; R6, R10). Decision 12. On R6 "Tracking phone" says Connected, No signal or No phone; behind the switch a new code is made, which
   ends the old one. Files: `lib/db/schema/transport.ts`, `lib/workflows/transport/phone.ts` (new). Test: `tests/int/transport-positions.test.ts` (new): one phone for a shared bus; an old code refused.
-- [ ] **8.2 Positions** (R10). Files: `app/api/bus-position/route.ts` (new), `lib/transport/positions.ts` (new), `lib/jobs/index.ts`. Test: `lib/transport/__tests__/positions.test.ts` (new), both formats, a
+- [x] **8.2 Positions** (R10). Files: `app/api/bus-position/route.ts` (new), `lib/transport/positions.ts` (new), `lib/jobs/index.ts`. Test: `lib/transport/__tests__/positions.test.ts` (new), both formats, a
   time to come and a place off the earth refused; `tests/int/transport-positions.test.ts`; `lib/jobs/__tests__/jobs.test.ts`: 31 days old goes, 29 stays.
-- [ ] **8.3 Live map** (R10). Every bus the institution uses, the School mark (Q38: "Map location" on the institution's record in Masters, behind its switch, set with the map of PR 7; no mark while it is empty), the table with the trip of the hour and "No signal for n minutes" after five; it
+- [x] **8.3 Live map** (R10). Every bus the institution uses, the School mark (Q38: "Map location" on the institution's record in Masters, behind its switch, set with the map of PR 7; no mark while it is empty), the table with the trip of the hour and "No signal for n minutes" after five; it
   refreshes itself. Files: `app/(staff)/transport/map/page.tsx` (new), `lib/db/transport/positions.ts` (new), `lib/db/schema/masters.ts`, `lib/workflows/masters.ts`. Test: `tests/int/masters.test.ts`, the location saved and emptied; `tests/int/transport-positions.test.ts`, the other institution's own bus is not on it; `tests/e2e/transport.spec.ts`.
 - [ ] **8.4 The dashboard** (R1). The three figures, Needs action and Seats, a row for each trip. Files: `app/(staff)/transport/page.tsx` (new), `lib/transport/needs.ts` (new),
   `lib/db/transport/needs.ts` (new). Test: `lib/transport/__tests__/needs.test.ts` (new), `tests/e2e/transport.spec.ts`.

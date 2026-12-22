@@ -79,6 +79,10 @@ export const formatDateTime = (d: Date) =>
     timeZone: env().APP_TIMEZONE,
   });
 
+/** A moment's time of day in the display time zone: "14:02". */
+export const formatClock = (d: Date) =>
+  d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: env().APP_TIMEZONE });
+
 // ---- The display-format layer (docs/plans/ui-redesign.md §5): no screen prints a raw value. ----
 
 /** The one mark for "nothing" (an en dash); `<Empty />` draws it. */

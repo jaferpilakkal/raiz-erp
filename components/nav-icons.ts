@@ -17,6 +17,7 @@ import {
   Inbox,
   Landmark,
   LayoutDashboard,
+  Map as MapIcon,
   ListChecks,
   ListPlus,
   type LucideIcon,
@@ -75,6 +76,7 @@ export const NAV_ICONS = {
   buses: Bus,
   routes: Route,
   requests: Inbox,
+  "live-map": MapIcon,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<NavIcon, LucideIcon>;

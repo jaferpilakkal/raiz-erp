@@ -33,11 +33,12 @@ type Crew = typeof busCrew.$inferSelect;
 type Bus = typeof bus.$inferSelect;
 
 /** What each record showed behind the switch, as `circularStamp`. */
-export const busStamp = (b: Bus, institutionIds: string[]) =>
+export const busStamp = (b: Omit<Bus, "phoneCodeHash">, institutionIds: string[]) =>
   stamp([b.number, b.plate, b.seats, [...institutionIds].sort(), b.mulkiyahPath, b.photo1Path, b.photo2Path]);
 export const crewStamp = (turnId: string, c: Crew) =>
   stamp([turnId, c.fullName, c.mobile, c.licencePath, c.emiratesIdPath, c.photoPath]);
-export const timesStamp = (b: Bus) => stamp([b.morningFrom, b.morningTo, b.afternoonFrom, b.afternoonTo]);
+export const timesStamp = (b: Omit<Bus, "phoneCodeHash">) =>
+  stamp([b.morningFrom, b.morningTo, b.afternoonFrom, b.afternoonTo]);
 
 /** Refused when another live bus has this plate, spaces and capitals aside; one the actor uses is named. */
 async function plateTaken(tx: Tx, actor: AuthUser, plate: string, self?: string) {
@@ -149,7 +150,7 @@ export async function addBus(actor: AuthUser, input: AddBusInput): Promise<Books
 }
 
 /** The bus, locked, with who uses it; null when it is gone or not the actor's. Every save of a bus starts here. */
-async function locked(tx: Tx, actor: AuthUser, busId: string) {
+export async function lockedBus(tx: Tx, actor: AuthUser, busId: string) {
   const [row] = await tx.select().from(bus).where(eq(bus.id, busId)).for("no key update");
   if (!row || row.removedAt) return null;
   const used = await busInstitutions(busId, tx);
@@ -172,7 +173,7 @@ export async function saveBus(actor: AuthUser, input: SaveBusInput, files: BusFi
     actor,
     stored.stored,
     async (tx) => {
-      const b = await locked(tx, actor, busId);
+      const b = await lockedBus(tx, actor, busId);
       if (!b) return NOT_THERE;
       if (input.seen !== busStamp(b.row, b.used)) return STALE;
       const taken = await plateTaken(tx, actor, plate, busId);
@@ -248,7 +249,7 @@ export async function saveCrew(actor: AuthUser, input: SaveCrewInput, files: Cre
     photoName: photo?.fileName,
   };
   return savingFiles(actor, stored.stored, async (tx) => {
-    const b = await locked(tx, actor, busId);
+    const b = await lockedBus(tx, actor, busId);
     if (!b) return NOT_THERE;
     // the record is one for every bus the person is on, so the bus's lock alone does not hold it
     await tx.select({ id: busCrew.id }).from(busCrew).where(eq(busCrew.id, running.crew.id)).for("no key update");
@@ -292,7 +293,7 @@ type CrewStored = Partial<Record<"licence" | "emiratesId" | "photo", { path: str
 export async function saveTripTimes(actor: AuthUser, input: TripTimesInput): Promise<BooksResult> {
   const { busId, morningFrom = null, morningTo = null, afternoonFrom = null, afternoonTo = null } = input;
   return run(actor.id, "transport", async (tx) => {
-    const b = await locked(tx, actor, busId);
+    const b = await lockedBus(tx, actor, busId);
     if (!b) return NOT_THERE;
     if (input.seen !== timesStamp(b.row)) return STALE;
     await tx.update(bus).set({ morningFrom, morningTo, afternoonFrom, afternoonTo }).where(eq(bus.id, busId));
@@ -303,7 +304,7 @@ export async function saveTripTimes(actor: AuthUser, input: TripTimesInput): Pro
 /** Removed, never deleted, with the empty routes of the actor's institutions (gap 13). */
 export async function removeBus(actor: AuthUser, busId: string): Promise<BooksResult> {
   return run(actor.id, "transport", async (tx) => {
-    const b = await locked(tx, actor, busId);
+    const b = await lockedBus(tx, actor, busId);
     if (!b) return NOT_THERE;
     const routes = await tx
       .select({ id: busRoute.id, institutionId: busRoute.institutionId, institution: institution.name })

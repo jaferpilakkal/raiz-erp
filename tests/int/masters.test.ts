@@ -37,7 +37,7 @@ import {
   saveStaffAccess,
   saveTransport,
 } from "@/lib/workflows/masters";
-import { feeTypesInput } from "@/lib/validators/masters";
+import { feeTypesInput, institutionInput } from "@/lib/validators/masters";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
 import { areaId, broken, fixtures, gradeId, row, YEAR_RZG, yearOf } from "./forms";
 import { authUserFor } from "./users";
@@ -388,6 +388,32 @@ describe("institutions, programs, grades and years", () => {
       tx.update(institution).set({ isMain: true }).where(eq(institution.id, other)),
     );
     expect(await broken(second)).toBe("institution_one_main");
+  });
+
+  it("the map location is saved, is emptied by clearing both, and is never half (Q38)", async () => {
+    const { id } = await testBooks("MAP", null);
+    cleanups.push(() => cleanBooks([id]));
+    const [was] = await db().select().from(institution).where(eq(institution.id, id));
+    const save = (mapLat: string, mapLng: string) =>
+      saveInstitution(ADMIN, {
+        id,
+        name: was!.name,
+        shortCode: "MAPX",
+        admissionNoFormat: was!.admissionNoFormat,
+        admissionNoStart: 1,
+        mapLat,
+        mapLng,
+      });
+    const where = async () => {
+      const [now] = await db().select().from(institution).where(eq(institution.id, id));
+      return [now!.mapLat, now!.mapLng];
+    };
+    expect(await save("24.3005", " 54.645 ")).toEqual({ ok: true });
+    expect(await where()).toEqual([24.3005, 54.645]);
+    for (const [lat, lng] of [["24.3", ""], ["91", "54"], ["24", "181"], ["north", "54"]])
+      expect(() => institutionInput.parse({ name: "X", shortCode: "MAPX", admissionNoFormat: "M-{YYYY}-{NNN}", admissionNoStart: 1, mapLat: lat, mapLng: lng })).toThrow(); // prettier-ignore
+    expect(await save("", "")).toEqual({ ok: true });
+    expect(await where()).toEqual([null, null]);
   });
 
   it("an admission number format another institution uses is refused with its name; each counts its own (DR-81)", async () => {

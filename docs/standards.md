@@ -36,7 +36,9 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 - IDs from the client are UUIDs validated by zod before use; never trust record ownership from the client.
 - CSRF: server actions are same-origin by framework design; the only mutating route handlers are document routes
   that are `GET` and side-effect-free except an optional cache write. Any future `POST` route handler must verify the
-  `Origin` header and the session.
+  `Origin` header and the session. The one exception is `/api/bus-position` (ADR-058), which a bus's phone calls: it reads
+  no cookie, so there is nothing to forge, and its code, checked by hash, is all it has; its body is capped at 4 KB, it is
+  rate-limited by address and by code, and every refusal is the same 404 (429 past a limit).
 
 ### 1.5 Files and uploads
 - Photos: accept only JPEG/PNG/WebP by sniffing bytes (not extension), ≤ 2 MB, re-encode with `sharp` to JPEG ≤ 800px,

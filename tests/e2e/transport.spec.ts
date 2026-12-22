@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { printFit } from "@/lib/transport/print-fit";
 import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Stage 3 task 1.6 (R5, R7): the coordinator adds a bus and its route, opens the route's record and removes it.
@@ -282,4 +283,25 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
   await expect(pages.first().locator("tbody tr")).toContainText([names[1]!, names[0]!]);
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
   expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
+
+  // a full bus still prints one page for each trip: 50 rows, every other one long in each column that wraps
+  const long = ["Abdulrahman Example Mathew, Raiz Learning Centre", "Building 14, East 1, behind the clinic", "Mohammed Example Al Mathew"]; // prettier-ignore
+  const fit = printFit(Array.from({ length: 50 }, (_, i) => (i % 2 ? long[0]!.length : names[0]!.length)));
+  await pages.first().evaluate(
+    (section, { fit, long }) => {
+      const body = section.querySelector("tbody")!;
+      const row = body.rows[0]!;
+      body.replaceChildren(
+        ...Array.from({ length: 50 }, (_, i) => {
+          const copy = row.cloneNode(true) as HTMLTableRowElement;
+          if (i % 2) [1, 3, 4].forEach((cell, n) => (copy.cells[cell]!.textContent = long[n]!));
+          return copy;
+        }),
+      );
+      section.style.setProperty("--fit", String(fit));
+    },
+    { fit, long },
+  );
+  const full = await page.pdf({ preferCSSPageSize: true, path: process.env.BUS_LIST_PDF });
+  expect(full.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(2);
 });

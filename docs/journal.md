@@ -28,6 +28,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review** (`superpowers:code-reviewer`), two faults, both reproduced by it and fixed with their tests: (1) with two children given new numbers in one save, one could land a place away from the number typed; whoever's number is changed
   now takes it, and the others fill what is left in the order they had; (2) several saves on one bus at the same moment waited on each other for a second database connection (the same fault as in PR 4's entry).
 - **Checks** (cloud), on PR 4's last commit: types, lint, build; unit tests 1,547; the transport integration tests 155 of 155; in the browser `transport`, 4 of 4. The bus page's lists and the printed list were looked at beside the drawing.
+- **PR** [#343](https://github.com/jaferpilakkal/raiz-erp/pull/343), opened 18:39 UAE. **Codex round 1** (18:41 UAE), one P2, fair: about 30 names filled a sheet, so a full bus printed two pages a trip where R9 says one. A longer list is now printed smaller, down to about 6 points, with tighter lines;
+  the browser test prints 50 rows, half of them long in every column, on one sheet. A list too long even for that runs on under its headings.
 
 ### Stage 3, PR 4: changes that move the fees, branch `claude/s3-fees` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 4, tasks 4.1 to 4.9 (C1; DR-07, DR-18, DR-68; R0, R3, R4, R11, T12; gaps 1 to 3, 5 to 7, 9, 10, 14, 15, 17, 19). Migration `s3_fees`: columns only, no row changed.

@@ -39,7 +39,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Merged**: `approved` by the run; Auto-merge merged #331 as `96052cf` at 11:46 UAE. Smoke test green (run `51003872252`).
 - **Production**: `db-push` dry run `51003579970` (would push exactly `s2_class_files`), apply `51003975149`, dry run
   `51004027844` ("Remote database is up to date"), 11:50 UAE.
-- **Live check**: pending with PR 6's, for a PC run (status says what it can show).
+- **Live check of PRs 6 and 7, 12:17 UAE: passed** (PC run `pc-20261222T0814Z`, as pictures, a super admin, the pane
+  1211 px wide and 375 px; nothing written). Academics' menu has Teachers, Teachers' leave and Leave requests under
+  "Teachers", at both widths (at 375 px in the Menu panel). Leave requests: "To answer" with a count of 0 and "No leave
+  request is waiting. Parents will send them from their own login, which comes with the Parents portal."; "Answered" says
+  "No request has been answered yet."; the same at 375 px. Production has no teachers, so My class, a student, Absences and
+  Report cards (T6, T7, T9, T10) have nothing to open: the browser tests cover them. The short round: Portals (six tiles),
+  Academics' dashboard (Awaiting division 0 of 59 forms, one student in each of Pre-KG, KG 1, KG 2, Grades 1, 3 and 7),
+  Submissions (59, 53 submitted, 6 enrolled), Zara Example Nair's form page, Students (6 enrolled), Fee accounts (All 6,
+  Nothing due 6) and her fee page (terms 3,990 paid, 3,920 and 2,940; year 10,850; pending now 0). No console error.
 
 ### Stage 2, PR 6: absences and leave requests, branch `claude/s2-absences` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 6, tasks 6.1 to 6.7 (A10; DR-44; T6 to T9; gaps 5 to 7, 15, 17, 18; decisions 6, 7,
@@ -70,7 +78,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Merged**: `approved` by the run; Auto-merge merged #330 as `3bb4100` at 11:15 UAE. Smoke test green (run `50998617736`).
 - **Production**: `db-push` dry run `50998359607` (would push exactly `s2_absences`), apply `50998698929`, dry run
   `50998807332` ("Remote database is up to date"), 11:19 UAE: about three and a half minutes after the merge.
-- **Live check**: pending, for a PC run (status says what it can show).
+- **Live check, 12:17 UAE: passed**, with PR 7's (its entry has the steps).
 
 ### Stage 2, PR 5: My class and a student, branch `claude/s2-my-class` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 5, tasks 5.1 to 5.5 (T6, T7, T12; B9; gaps 1, 2, 10, 13; decisions 2 and 10).

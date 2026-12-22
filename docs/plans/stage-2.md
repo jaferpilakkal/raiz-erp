@@ -82,6 +82,8 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
 - After PR 9 the agent enters a fictional set for the live check, through the screens: seven teachers, a class with its
   students, a long leave with an acting teacher, absences, a report card, a timetable and four circulars. No screen enters a
   leave request before stage 4, and nothing is ever written to production by hand, so requests are in the local seed only.
+  **Not entered for now** (22 Dec 2026): a teacher needs a staff record with an IBAN, which the agent does not type on the live
+  site, and no class there opens before 1 April 2027, since its children are in 2027–2028 (`docs/status.md`).
 
 ## How the two institutions stay apart (ADR-048)
 - **The Teacher role is per institution.** The teachers list of an institution is everyone who holds the role there,

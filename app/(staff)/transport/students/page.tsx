@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -104,6 +105,13 @@ export default async function TransportStudentsPage({
           all={all}
           one={one}
           keep={unassigned ? { tab: "unassigned" } : {}}
+          actions={
+            <Link prefetch={false} href={`/transport/students/add?institution=${one.id}`} className={buttonVariants()}>
+              <Plus aria-hidden="true" />
+              Add student
+              <LinkPending />
+            </Link>
+          }
         />
         <Tabs
           label="Students"

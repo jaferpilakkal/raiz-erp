@@ -1,7 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { expect } from "vitest";
 import { db } from "@/lib/db/client";
-import { payment, refund, termEntry } from "@/lib/db/schema";
+import { enrolment, payment, refund, termEntry } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { recordPlanChange } from "@/lib/workflows/collection/fees";
+import { busLines, lockPlan, setTransport } from "@/lib/workflows/collection/transport";
 
 /** A payment written straight at the database, with the entry that puts it in a term (DR-36). */
 export const insertPayment = (values: typeof payment.$inferInsert, term = 1) =>
@@ -67,3 +70,19 @@ export const clearNumbers = (institutionId: string) =>
         and i.number in (p.receipt_no, p.credit_note_no))
       and not exists (select 1 from refund r where r.institution_id = i.institution_id and r.credit_note_no = i.number)`);
   });
+
+/**
+ * The child's bus billed for `ticks` alone, as Transportation's "Skip months" writes it: F2 no longer changes transport
+ * (stage 3, DR-68).
+ */
+export async function busMonths(actorId: string, enrolmentId: string, ticks: number, reason: string) {
+  return withActor(actorId, "fee_lines", async (tx) => {
+    const [e] = await tx.select().from(enrolment).where(eq(enrolment.id, enrolmentId)).for("no key update");
+    const year = (await lockPlan(tx, e!.feePlanId))!;
+    const [line] = await busLines(tx, e!.feePlanId);
+    const change = { kind: "months", areaId: line!.areaId!, monthly: line!.amount, from: 0, ticks } as const;
+    const { moved, summary } = await setTransport(tx, e!, year, change);
+    if (moved) await recordPlanChange(tx, actorId, e!, summary, reason);
+    return { ok: true as const };
+  });
+}

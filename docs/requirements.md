@@ -310,8 +310,9 @@ Added by engineering (12 Nov 2026):
   Conditions, Allergies, Medication, Notes; Conditions starts as the form's medical answer) is a section of its own:
   everyone who opens the student reads it; officers, institution admins and the super admin change it, not coordinators,
   and nobody once the child has left Raiz. The letter prints the four under Medical information.
-  A change there gives the letter and cards a new version where they print it. Transport and its fee stay as approved
-  there: the officer changes the transport line on the Fees tab. A parent can be removed while the other is on record.
+  A change there gives the letter and cards a new version where they print it. Transport and its fee are
+  read only there: with the bus the area and the pick-up point are Transportation's too, without it the area is changed here. A new home address
+  of a child with the bus is marked for the transport coordinator (`transport_check`). A parent can be removed while the other is on record.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.
@@ -606,11 +607,12 @@ the union, institution by institution.
   for this student, and an empty box puts it back. A changed month keeps its figure when a discount changes; a grade
   or type correction (ADR-023) puts tuition and fee-type months back to the sheet's, transport and one-off months keep
   theirs.
-- **Add fee asks the months or the term (owner, 7 Dec 2026):** a monthly fee (transport included) shows its ten ticks,
+- **Add fee asks the months or the term (owner, 7 Dec 2026):** a monthly fee shows its ten ticks,
   ticked from the current month to March at first; a one-time fee a Term picker, the current term at first.
-- **Transport area change:** untick the old area's remaining months, then add Transportation fee for the new area at
-  its zone rate, ticked from the month of the move. The year's area and last day of transport follow the lines (DR-07,
-  until Transportation takes transport off F2).
+- **Transport is read only here** (stage 3, DR-68, ADR-056): its months, area and amount change only in Transportation (Change area, Stop
+  transport, Skip months, Add student), from this month or the coming ones, each with the difference shown before it is saved and a
+  reason. Each area has its own line; coming back to an earlier area bills that line at its old price. A special transport price for one
+  child is set on screen 6, before approval.
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
   (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6

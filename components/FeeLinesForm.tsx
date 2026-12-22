@@ -15,7 +15,6 @@ import { computeFeePlan, type AdmissionType, type Discount } from "@/lib/fees";
 import { monthColumns, monthFigures, type FeeYear } from "@/lib/fees/terms";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
-import { formatMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/help";
 import { Table } from "@/components/ui/table";
@@ -25,7 +24,6 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 const small = "text-xs text-muted-foreground";
 const dirhams = /^\d{1,7}$/;
 
-type Zone = { id: string; name: string; monthly: number };
 /** `figures`: each month's own figure as typed, "" = the usual figure (owner, 7 Dec 2026, ADR-038). */
 type RowState = { mask: number; amount: string; removed: boolean; figures: string[] };
 /** A monthly line removed on screen 6 before approval shows with no month ticked; ticking one brings it back. */
@@ -37,16 +35,14 @@ const initial = (r: PlanRow, months: number): RowState => {
 };
 /** The typed figures as the plan keeps them: null where blank, NaN where not whole dirhams (the server refuses it). */
 const figuresOf = (f: string[]) => f.map((v) => (v.trim() === "" ? null : dirhams.test(v.trim()) ? Number(v) : NaN));
-type Add =
-  | {
-      type: "particular";
-      label: string;
-      basis: "one_time" | "monthly" | "";
-      amount: string;
-      months: number;
-      term: 1 | 2 | 3;
-    }
-  | { type: "transport"; areaId: string; months: number };
+type Add = {
+  type: "particular";
+  label: string;
+  basis: "one_time" | "monthly" | "";
+  amount: string;
+  months: number;
+  term: 1 | 2 | 3;
+};
 type AddFrom = { months: number; term: 1 | 2 | 3 };
 
 type Plan = {
@@ -65,14 +61,16 @@ const priced = (p: Plan, rows: PlanRow[]) =>
     feeInput({ frozen: true, year: p.year, admissionType: p.admissionType, rows, discounts: p.discounts }, null),
   );
 
-/** F2's fee lines behind the switch (plan M13 decision 3): months ticked, amounts, a remove control on one-time rows, Add fee. */
+/**
+ * F2's fee lines behind the switch (plan M13 decision 3): months ticked, amounts, a remove control on one-time rows, Add
+ * fee. A transport row is read only here: its months and area are Transportation's (stage 3, DR-68).
+ */
 export function FeeLinesForm({
   view,
-  zones,
   addFrom,
   paymentsStarted,
   ...plan
-}: Plan & { view: ReactNode; zones: Zone[]; addFrom: AddFrom; paymentsStarted: boolean }) {
+}: Plan & { view: ReactNode; addFrom: AddFrom; paymentsStarted: boolean }) {
   const payload = useRef<unknown>(null);
   return (
     <LockSection
@@ -83,7 +81,6 @@ export function FeeLinesForm({
       fields={
         <Unlocked
           plan={plan}
-          zones={zones}
           addFrom={addFrom}
           paymentsStarted={paymentsStarted}
           onChange={(p) => (payload.current = p)}
@@ -96,13 +93,11 @@ export function FeeLinesForm({
 // A fresh Unlocked panel on every unlock, so Cancel or a save leaves nothing behind.
 function Unlocked({
   plan,
-  zones,
   addFrom,
   paymentsStarted,
   onChange,
 }: {
   plan: Plan;
-  zones: Zone[];
   addFrom: AddFrom;
   paymentsStarted: boolean;
   onChange: (p: unknown) => void;
@@ -116,7 +111,6 @@ function Unlocked({
   const [reason, setReason] = useState("");
   const set = (id: string, patch: Partial<RowState>) => setState((s) => ({ ...s, [id]: { ...s[id]!, ...patch } }));
 
-  const free = zones.filter((z) => !plan.rows.some((r) => r.kind === "transport" && r.areaId === z.id));
   const rows = plan.rows.map((r) => {
     const s = state[r.id]!;
     const amount = dirhams.test(s.amount) ? Number(s.amount) : r.amount;
@@ -145,6 +139,7 @@ function Unlocked({
     enrolmentId: plan.enrolmentId,
     version: plan.version,
     rows: plan.rows.flatMap((r) => {
+      if (r.kind === "transport") return [];
       const s = state[r.id]!;
       const row: { id: string; mask?: number; amount?: number; removed?: boolean; figures?: (number | null)[] } = {
         id: r.id,
@@ -158,19 +153,16 @@ function Unlocked({
       return Object.keys(row).length > 1 ? [row] : [];
     }),
     // undefined, not null, when nothing is added (the schema's `add` is optional, not nullable)
-    add:
-      add?.type === "transport"
-        ? add
-        : add
-          ? {
-              type: add.type,
-              label: add.label,
-              basis: add.basis || undefined,
-              amount: Number(add.amount),
-              months: add.basis === "monthly" ? add.months : undefined,
-              term: add.basis === "one_time" ? add.term : undefined,
-            }
-          : undefined,
+    add: add
+      ? {
+          type: add.type,
+          label: add.label,
+          basis: add.basis || undefined,
+          amount: Number(add.amount),
+          months: add.basis === "monthly" ? add.months : undefined,
+          term: add.basis === "one_time" ? add.term : undefined,
+        }
+      : undefined,
     reason,
   };
   useEffect(() => {
@@ -207,7 +199,7 @@ function Unlocked({
                 const oneTime = r.chargeBasis === "one_time";
                 const std =
                   r.standardAmount !== null && Number(s.amount) !== r.standardAmount ? r.standardAmount : null;
-                return r.kind === "tuition" ? (
+                return r.kind === "tuition" || r.kind === "transport" ? (
                   <span className={small}>Monthly</span>
                 ) : (
                   <span className="flex items-center gap-2 whitespace-nowrap">
@@ -248,6 +240,11 @@ function Unlocked({
               header: m,
               type: "numeric" as const,
               cell: ({ r }: { r: PlanRow; n: number }) => {
+                if (r.kind === "transport") {
+                  // read only: what is billed, as the locked table shows it
+                  const billed = !r.isRemoved && r.monthMask & (1 << bit);
+                  return billed ? <Money value={r.monthAmounts?.[bit] ?? r.amount} bare /> : "";
+                }
                 const s = state[r.id]!;
                 if (r.chargeBasis === "one_time") {
                   // a one-time fee sits under its term: one cell across that term's months
@@ -333,72 +330,41 @@ function Unlocked({
               <Hint label="Add fee">For this student only.</Hint>
             </span>
           </legend>
-          <Field label="Particular">
+          <Field label="Name">
+            <Input
+              name="add.label"
+              value={add.label}
+              maxLength={60}
+              onChange={(e) => setAdd({ ...add, label: e.target.value })}
+            />
+          </Field>
+          <Field label="Charged">
             <Select
-              value={add.type === "transport" ? "transport" : "particular"}
-              onChange={(e) =>
-                setAdd(
-                  e.target.value === "transport"
-                    ? { type: "transport", areaId: free[0]!.id, months: addFrom.months }
-                    : { type: "particular", label: "", basis: "", amount: "", ...addFrom },
-                )
-              }
+              name="add.basis"
+              value={add.basis}
+              onChange={(e) => setAdd({ ...add, basis: e.target.value as "one_time" | "monthly" })}
             >
-              <option value="particular">Another fee (name it)</option>
-              {free.length > 0 && <option value="transport">Transportation fee</option>}
+              <option value="" disabled>
+                Choose
+              </option>
+              <option value="one_time">One-time</option>
+              <option value="monthly">Monthly</option>
             </Select>
           </Field>
-          {add.type === "transport" ? (
-            <Field label="Area">
-              <Select name="add.areaId" value={add.areaId} onChange={(e) => setAdd({ ...add, areaId: e.target.value })}>
-                {free.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {`${z.name}, ${formatMoney(z.monthly)} a month`}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          ) : (
-            <>
-              <Field label="Name">
-                <Input
-                  name="add.label"
-                  value={add.label}
-                  maxLength={60}
-                  onChange={(e) => setAdd({ ...add, label: e.target.value })}
-                />
-              </Field>
-              <Field label="Charged">
-                <Select
-                  name="add.basis"
-                  value={add.basis}
-                  onChange={(e) => setAdd({ ...add, basis: e.target.value as "one_time" | "monthly" })}
-                >
-                  <option value="" disabled>
-                    Choose
-                  </option>
-                  <option value="one_time">One-time</option>
-                  <option value="monthly">Monthly</option>
-                </Select>
-              </Field>
-              <Field label="Amount (AED)">
-                <Input
-                  name="add.amount"
-                  value={add.amount}
-                  inputMode="numeric"
-                  onChange={(e) => setAdd({ ...add, amount: e.target.value })}
-                />
-              </Field>
-            </>
-          )}
-          {(add.type === "transport" || add.basis === "monthly") && (
+          <Field label="Amount (AED)">
+            <Input
+              name="add.amount"
+              value={add.amount}
+              inputMode="numeric"
+              onChange={(e) => setAdd({ ...add, amount: e.target.value })}
+            />
+          </Field>
+          {add.basis === "monthly" && (
             <div className="sm:col-span-3">
               <MonthTicks year={plan.year} mask={add.months} onChange={(months) => setAdd({ ...add, months })} />
             </div>
           )}
-          {add.type === "particular" && add.basis === "one_time" && (
-            <TermField value={add.term} onChange={(term) => setAdd({ ...add, term })} />
-          )}
+          {add.basis === "one_time" && <TermField value={add.term} onChange={(term) => setAdd({ ...add, term })} />}
           <Button type="button" variant="link" className="justify-self-start" onClick={() => setAdd(null)}>
             Do not add
           </Button>

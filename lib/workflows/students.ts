@@ -1,11 +1,12 @@
 // Screen 12: Change status and the student record. M8 brought the photo, which the ID card and the letter print.
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { studentsExport } from "@/lib/applications/export";
 import { renderList, type ExportFormat } from "@/lib/export";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
+import { today } from "@/lib/db/applications";
 import { db, type Tx } from "@/lib/db/client";
 import { academicYear, area, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
@@ -21,6 +22,7 @@ import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
 import { pgError } from "./form";
 import { closeRequestsOf } from "./teachers/requests";
+import { backToSchool, leaveSchool } from "./transport/leaving";
 import { ENROLMENT_MOVES, fromsOf, STUDENT_MOVES } from "./transitions";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
@@ -123,7 +125,13 @@ async function untickAfter(
       monthMask: sql`${feePlanLine.monthMask} & ${keep}`,
       untickedMask: sql`${feePlanLine.monthMask} & ${~keep}`, // what was taken off, for a return in the same year
     })
-    .where(and(eq(feePlanLine.feePlanId, e.feePlanId), sql`${feePlanLine.chargeBasis} <> 'one_time'`));
+    .where(
+      and(
+        eq(feePlanLine.feePlanId, e.feePlanId),
+        sql`${feePlanLine.chargeBasis} <> 'one_time'`,
+        ne(feePlanLine.kind, "transport"), // Transportation's: `leaveSchool` has taken them off
+      ),
+    );
   const month = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const what = keep === 0 ? "all months unticked" : `months after ${month} unticked`;
   await recordPlanChange(tx, actorId, e, `Withdrawn from ${formatDate(date)}: ${what}`, reason);
@@ -158,7 +166,8 @@ async function tickFrom(
       monthMask: sql`${feePlanLine.monthMask} | (${feePlanLine.untickedMask} & ${mask})`,
       untickedMask: null,
     })
-    .where(off);
+    .where(and(off, ne(feePlanLine.kind, "transport")));
+  await backToSchool(tx, actorId, e, date); // the transport lines, once what was taken off has been read
   if (!taken) return; // the withdrawal took nothing off: no version, note or letter
   if (!again) {
     // back after the last month it took off: the fees stay, but a letter paid on still prices the months away
@@ -236,6 +245,7 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
           .update(student)
           .set({ status: "withdrawn" })
           .where(and(eq(student.id, moved.studentId), eq(student.status, "active")));
+      if (to !== "approved") await leaveSchool(tx, actorId, { id, ...moved }, effectiveDate, to);
       if (to === "withdrawn") await untickAfter(tx, actorId, { id, ...moved }, effectiveDate, reason);
       if (!back) await closeRequestsOf(tx, actorId, id); // withdrawn or completed: the child has left
       if (back) {
@@ -271,14 +281,31 @@ export async function saveStudentSection<S extends RecordSection>(
   input: RecordSave[S],
 ): Promise<StudentResult> {
   return withActor(actorId, "unlock", async (tx) => {
+    // an address change may mark other years: the child's enrolments, in decision 8's order, before anything is read
+    if (section === "school") {
+      // the person first, as an approval takes them
+      const child = tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, enrolmentId));
+      await tx.select({ id: student.id }).from(student).where(inArray(student.id, child)).for("no key update");
+      await tx
+        .select({ id: enrolment.id })
+        .from(enrolment)
+        .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+        .where(inArray(enrolment.studentId, child))
+        .orderBy(asc(academicYear.startDate), asc(enrolment.id))
+        .for("no key update", { of: enrolment });
+    }
     const [e] = await tx
       .select({
         studentId: enrolment.studentId,
-        transport: enrolment.transportOptIn,
+        villa: student.villaDetails,
+        // riding still: after a stop the area is the office's again (gap 17)
+        transport: sql<boolean>`${enrolment.transportOptIn} and coalesce(${enrolment.transportUntil} >= ${today()}, true)`,
+        optedIn: enrolment.transportOptIn,
         institutionId: enrolment.institutionId,
         areaId: enrolment.areaId,
       })
       .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
       .where(eq(enrolment.id, enrolmentId));
     if (!e) return fail("not_found", "This student is not available to you.");
     const { version, ...d } = input as RecordSave[RecordSection];
@@ -306,6 +333,12 @@ export async function saveStudentSection<S extends RecordSection>(
     // the area and the pick-up point are the year's (DR-07); the rest of the section is the person's
     const { pickupPoint, areaId, ...schoolColumns } = school ?? { pickupPoint: undefined, areaId: undefined };
     const health = section === "health" ? (d as Omit<RecordSave["health"], "version">) : null;
+    // with the bus, both are Transportation's (gap 17)
+    if (school && e.transport && (areaId !== undefined || pickupPoint)) {
+      const message = "This child uses the bus: the area and the pick-up point are changed in Transportation.";
+      return fail("invalid", message, { [areaId !== undefined ? "areaId" : "pickupPoint"]: message });
+    }
+    if (school && !e.transport && !areaId) return fail("invalid", NO_AREA, { areaId: NO_AREA });
     // an area of this institution's own list (ADR-048), or the one the child already has
     if (areaId && areaId !== e.areaId) {
       const [own] = await tx
@@ -331,11 +364,30 @@ export async function saveStudentSection<S extends RecordSection>(
       if (health && now.status !== "active") return fail("not_allowed", HEALTH_LEFT);
       return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
     }
-    if (school)
+    if (school && !e.transport)
       await tx
         .update(enrolment)
-        .set({ areaId, pickupPoint: e.transport ? (pickupPoint ?? school.villaDetails) : null })
+        .set({ areaId, ...(!e.optedIn && { pickupPoint: null }) })
         .where(eq(enrolment.id, enrolmentId));
+    // gap 7: Transportation looks at the area of every year the child rides that is not over, at either institution
+    if (school && school.villaDetails !== e.villa) {
+      const day = today();
+      await tx
+        .update(enrolment)
+        .set({ transportCheck: "address", transportCheckOn: day })
+        .where(
+          and(
+            eq(enrolment.studentId, e.studentId),
+            eq(enrolment.transportOptIn, true),
+            or(isNull(enrolment.transportUntil), gte(enrolment.transportUntil, day)),
+            inArray(enrolment.status, ["approved", "enrolled"]),
+            inArray(
+              enrolment.academicYearId,
+              tx.select({ id: academicYear.id }).from(academicYear).where(gte(academicYear.endDate, day)),
+            ),
+          ),
+        );
+    }
     if (relation && parent) {
       const p = (k: string) => parent[`${relation}${k}`] ?? null;
       const name = p("Name");

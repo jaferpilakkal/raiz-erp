@@ -57,6 +57,7 @@ import {
   dropDivisions,
 } from "./forms";
 import { cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
+import { cleanSchools, clock, nextYear, rider, school } from "./riders";
 
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
@@ -725,5 +726,123 @@ describe("carry-over (slice 8, requirements §6 Q5): manual entry with the issue
     const rows = (docs[0].snapshot as LetterSnapshot).sections.flatMap((x) => x.rows);
     expect(rows.find((r) => r.label === "Date of admission")?.value).toBe("15-09-2026");
     expect(rows.find((r) => r.label === "Admission number")?.value).toBe(issued);
+  });
+});
+
+// Stage 3 task 4.7 (gap 7, gap 17): with the bus, the area and the pick-up point are Transportation's.
+describe("a child with the bus on the student's page", () => {
+  const ids: string[] = [];
+  afterAll(async () => {
+    vi.useRealTimers();
+    await cleanSchools(ids);
+  }, 60_000);
+
+  const made = async (name: string) => {
+    const s = await school(name);
+    ids.push(s.id);
+    return s;
+  };
+  const studentOf = async (enrolmentId: string) => studentRow((await enrolmentRow(enrolmentId)).studentId);
+  /** The school section as the page posts it for a child with the bus: no area, no pick-up point. */
+  const posts = async (enrolmentId: string, villaDetails: string) => ({
+    version: (await studentOf(enrolmentId)).version,
+    previousSchool: "NIL",
+    completedClass: "NIL",
+    villaDetails,
+  });
+  const save = async (enrolmentId: string, villa: string) =>
+    saveStudentSection(OFFICER, enrolmentId, "school", recordInputs.school.parse(await posts(enrolmentId, villa)));
+  const mark = async (id: string) => (await enrolmentRow(id)).transportCheck;
+
+  it("refuses a posted area or pick-up point, by the workflow and by the action, and keeps both otherwise", async () => {
+    const at = await made("REC");
+    const id = await rider(at.id, at.areas.Baniyas!, { pickupPoint: "Old gate" });
+    const before = await enrolmentRow(id);
+    for (const extra of [{ areaId: at.areas["Al Wathba"]! }, { areaId: before.areaId! }, { pickupPoint: "New gate" }]) {
+      const input = recordInputs.school.parse({ ...(await posts(id, "Villa 2")), ...extra });
+      expect(await saveStudentSection(OFFICER, id, "school", input)).toMatchObject({
+        ok: false,
+        error: { code: "invalid", fields: { [Object.keys(extra)[0]!]: expect.stringContaining("Transportation") } },
+      });
+    }
+    session.user = { ...authUserFor(OFFICER, "admission_officer", at.id), fullName: "Fictional", email: "x@example.com" }; // prettier-ignore
+    const crafted = { ...(await posts(id, "Villa 2")), areaId: at.areas["Al Wathba"]! };
+    expect(await saveRecordAction(id, "school", posted(crafted))).toMatchObject({ ok: false, error: { code: "invalid" } }); // prettier-ignore
+    expect(await enrolmentRow(id)).toEqual(before);
+    expect(await saveRecordAction(id, "school", posted(await posts(id, "Villa 2")))).toEqual({ ok: true });
+    expect(await enrolmentRow(id)).toMatchObject({ areaId: before.areaId, pickupPoint: "Old gate" });
+  });
+
+  it("after a stop the area is the office's again, and the point is kept", async () => {
+    const at = await made("STP");
+    const id = await rider(at.id, at.areas.Baniyas!, { pickupPoint: "Old gate" });
+    await withActor(SUPER, "test", async (tx) =>
+      tx.update(enrolment).set({ transportUntil: "2027-11-30" }).where(eq(enrolment.id, id)),
+    );
+    const moved = async () => ({ ...(await posts(id, "Villa 9")), areaId: at.areas["Al Wathba"]! });
+    const saves = async () => saveStudentSection(OFFICER, id, "school", recordInputs.school.parse(await moved()));
+    clock("2027-11-30"); // the last day: still on the bus
+    expect(await saves()).toMatchObject({ ok: false, error: { code: "invalid" } });
+    clock("2028-01-10");
+    expect(await saves()).toEqual({ ok: true });
+    expect(await enrolmentRow(id)).toMatchObject({ areaId: at.areas["Al Wathba"]!, pickupPoint: "Old gate" });
+    vi.useRealTimers();
+  });
+
+  it("a changed address marks each year the child rides that is not over, at either institution", async () => {
+    const [a, b] = [await made("MKA"), await made("MKB")];
+    const now = await rider(a.id, a.areas.Baniyas!);
+    const later = await nextYear(now, a, { areaId: a.areas.Baniyas! });
+    const moved = await rider(a.id, a.areas.Baniyas!);
+    const elsewhere = await nextYear(moved, b, { areaId: b.areas.Baniyas! });
+    const walks = await nextYear(await rider(a.id, a.areas.Baniyas!), a, {
+      areaId: a.areas.Baniyas!,
+      transport: false,
+    });
+
+    await withActor(SUPER, "test", async (tx) =>
+      tx
+        .update(student)
+        .set({ villaDetails: "Villa 1" })
+        .where(eq(student.id, (await enrolmentRow(now)).studentId)),
+    );
+    clock("2027-10-10");
+    expect(await save(now, "Villa 1")).toEqual({ ok: true });
+    expect([await mark(now), await mark(later)]).toEqual([null, null]); // the same address
+    expect(await save(now, "Villa 40")).toEqual({ ok: true });
+    expect(await enrolmentRow(now)).toMatchObject({ transportCheck: "address", transportCheckOn: "2027-10-10" });
+    expect(await mark(later)).toBe("address");
+    expect(await save(moved, "Villa 41")).toEqual({ ok: true });
+    expect([await mark(moved), await mark(elsewhere)]).toEqual(["address", "address"]);
+    // the year without the bus posts its area, as the page does
+    const own = recordInputs.school.parse({ ...(await posts(walks, "Villa 42")), areaId: a.areas.Baniyas! });
+    expect(await saveStudentSection(OFFICER, walks, "school", own)).toEqual({ ok: true });
+    expect(await mark(walks)).toBeNull(); // that year has no transport; the one that had it is marked
+  });
+
+  it("not a year that is over, one the child stopped riding in, or one they have left", async () => {
+    const at = await made("MKC");
+    const past = await rider(at.id, at.areas.Baniyas!);
+    const coming = await nextYear(past, at, { areaId: at.areas.Baniyas! });
+    const stopped = await rider(at.id, at.areas.Baniyas!);
+    const left = await rider(at.id, at.areas.Baniyas!);
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.update(enrolment).set({ transportUntil: "2027-09-30" }).where(eq(enrolment.id, stopped));
+      await tx
+        .update(enrolment)
+        .set({ status: "withdrawn", statusReason: "Left", statusEffectiveDate: "2027-05-01" })
+        .where(eq(enrolment.id, left));
+    });
+    clock("2027-10-10");
+    // after a stop the page shows the area again, and posts it (gap 17)
+    const again = { ...(await posts(stopped, "Villa 43")), areaId: at.areas.Baniyas! };
+    expect(await saveStudentSection(OFFICER, stopped, "school", recordInputs.school.parse(again))).toEqual({
+      ok: true,
+    });
+    expect(await save(left, "Villa 44")).toEqual({ ok: true });
+    expect([await mark(stopped), await mark(left)]).toEqual([null, null]);
+    clock("2028-05-01"); // the first year is over
+    expect(await save(past, "Villa 45")).toEqual({ ok: true });
+    expect([await mark(past), await mark(coming)]).toEqual([null, "address"]);
   });
 });

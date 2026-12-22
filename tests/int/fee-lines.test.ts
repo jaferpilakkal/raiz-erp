@@ -15,13 +15,11 @@ import {
   feeChangeNote,
   feePlan,
   feePlanLine,
+  feeType,
   institution,
   unlockEvent,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { latestDocument } from "@/lib/db/documents";
-import type { LetterSnapshot } from "@/lib/documents/letter";
-import { refreshDocuments } from "@/lib/documents/refresh";
 import { computeFeePlan, type FeeInput } from "@/lib/fees";
 import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
@@ -55,8 +53,15 @@ const OFFICER = as("admission_officer", [RLC]);
 let div = "";
 const made: string[] = [];
 
-/** A frozen plan from a fixture: tuition, one real transport row (its area), every other line an own particular. */
-async function pupil(label: string, o: { who?: FeeInput; withDivision?: boolean; unfrozen?: boolean } = {}) {
+/**
+ * A frozen plan from a fixture: tuition, and every other line an own particular. The fixture's transport line is a
+ * monthly particular "Lunch" of the same figures, since F2 no longer changes transport (stage 3, DR-68); `bus` keeps it
+ * as the real transport row with its area.
+ */
+async function pupil(
+  label: string,
+  o: { who?: FeeInput; withDivision?: boolean; unfrozen?: boolean; bus?: true } = {},
+) {
   const input = o.who ?? aisha;
   const isDaniel = input === daniel;
   const inst = isDaniel ? RZG : RLC;
@@ -78,12 +83,12 @@ async function pupil(label: string, o: { who?: FeeInput; withDivision?: boolean;
     .values(
       plan.lines.map((l, i) => ({
         feePlanId: fp!.id,
-        kind: l.kind === "tuition" || l.kind === "transport" ? l.kind : ("adhoc" as const),
-        areaId: l.kind === "transport" ? home : null,
-        label: l.label,
+        kind: l.kind === "tuition" || (l.kind === "transport" && o.bus) ? l.kind : ("adhoc" as const),
+        areaId: l.kind === "transport" && o.bus ? home : null,
+        label: l.kind === "transport" && !o.bus ? "Lunch" : l.label,
         chargeBasis: l.basis,
         amount: l.amount,
-        standardAmount: l.kind === "tuition" || l.kind === "transport" ? l.amount : null,
+        standardAmount: l.kind === "tuition" || (l.kind === "transport" && o.bus) ? l.amount : null,
         sortOrder: i,
         monthMask: l.months,
         term: l.term ?? null,
@@ -127,7 +132,7 @@ const rowsOf = async (id: string) => {
 };
 const lineOf = async (id: string, pick: (l: Awaited<ReturnType<typeof rowsOf>>[number]) => boolean) =>
   (await rowsOf(id)).find(pick)!;
-const transport = (id: string) => lineOf(id, (l) => l.kind === "transport");
+const lunch = (id: string) => lineOf(id, (l) => l.label === "Lunch");
 const planIdOf = async (id: string) =>
   (await db().select({ p: enrolment.feePlanId }).from(enrolment).where(eq(enrolment.id, id)))[0]!.p;
 const versionOf = async (id: string) =>
@@ -220,10 +225,10 @@ afterAll(async () => {
 });
 
 describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
-  it("Aisha after payments unticks December transport with a reason: Term 2 3,622 → 3,292, year 9,325", async () => {
+  it("Aisha after payments unticks December of a monthly fee with a reason: Term 2 3,622 → 3,292, year 9,325", async () => {
     const id = await aishaPaid("A1");
     expect(await termTotals(id)).toEqual([3317, 3622, 2716]);
-    const t = await transport(id);
+    const t = await lunch(id);
     const v = await versionOf(id);
     const r = await lines(id, v, { rows: [{ id: t.id, mask: ALL & ~DEC }], reason: "family away in December" });
     expect(r).toEqual({ ok: true, version: v + 1, changed: true });
@@ -231,11 +236,11 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
     expect(f.terms.map((x) => x.total)).toEqual([3317, 3292, 2716]);
     expect(f.year.total).toBe(9325);
     expect(f.year.dueNow).toBe(3292 - 2000); // Term 2 owes what is left of the new total; pending follows
-    expect((await transport(id)).monthMask).toBe(ALL & ~DEC);
+    expect((await lunch(id)).monthMask).toBe(ALL & ~DEC);
     expect(await notes(id)).toMatchObject([
       {
         feePlanVersion: v + 1,
-        summary: "unticked December transport (330) · Term 2 3,622 → 3,292",
+        summary: "unticked December lunch (330) · Term 2 3,622 → 3,292",
         note: "family away in December",
         createdBy: ADMIN_ID,
       },
@@ -246,7 +251,7 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
   it("the same save without a reason is refused once paid; before any payment it saves with no reason", async () => {
     const paid = await aishaPaid("A2");
     const v = await versionOf(paid);
-    const t = await transport(paid);
+    const t = await lunch(paid);
     expect(await lines(paid, v, { rows: [{ id: t.id, mask: ALL & ~DEC }] })).toEqual({
       ok: false,
       code: "reason_needed",
@@ -256,22 +261,22 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
       code: "reason_needed",
     }); // blank after trimming
     expect(await versionOf(paid)).toBe(v);
-    expect((await transport(paid)).monthMask).toBe(ALL);
+    expect((await lunch(paid)).monthMask).toBe(ALL);
     expect(await notes(paid)).toEqual([]);
     await assertMoneyHeld(paid);
 
     const fresh = await pupil("A3");
-    const ft = await transport(fresh);
+    const ft = await lunch(fresh);
     expect(await save(fresh, { rows: [{ id: ft.id, mask: ALL & ~DEC }] })).toMatchObject({ ok: true });
     expect(await notes(fresh)).toMatchObject([{ note: null, summary: expect.stringContaining("unticked December") }]);
   });
 
-  it("Daniel pays Term 2 and then Nov-Dec transport is unticked: terms 3,840 · 3,160 · 2,940, Term 2 Overpaid 760", async () => {
+  it("Daniel pays Term 2 and then Nov-Dec of a monthly fee is unticked: terms 3,840 · 3,160 · 2,940, Term 2 Overpaid 760", async () => {
     const id = await pupil("D1", { who: daniel });
     expect(await termTotals(id)).toEqual([3840, 3920, 2940]);
     expect(await pay(id, 3840, "2027-04-10")).toMatchObject({ ok: true, split: [3840, 0, 0] });
     expect(await pay(id, 3920, "2027-09-05")).toMatchObject({ ok: true, split: [0, 3920, 0] });
-    const t = await transport(id);
+    const t = await lunch(id);
     expect(
       await save(id, { rows: [{ id: t.id, mask: ten(1023 & ~(3 << 5)) }], reason: "away in November" }),
     ).toMatchObject({
@@ -290,7 +295,7 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
     expect(await pay(id, 3317, "2027-04-10")).toMatchObject({ ok: true, split: [3317, 0, 0] });
     expect(await pay(id, 3622, "2027-09-05")).toMatchObject({ ok: true, split: [0, 3622, 0] });
     expect(await pay(id, 2716, "2027-11-01")).toMatchObject({ ok: true, split: [0, 0, 2716] }); // Term 3 ahead
-    const t = await transport(id);
+    const t = await lunch(id);
     expect(
       await save(id, { rows: [{ id: t.id, mask: ten(1023 & ~(1 << 7)) }], reason: "away in January" }),
     ).toMatchObject({
@@ -315,7 +320,7 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
 
   it("an unchanged save writes nothing: no version, no note, no reason asked", async () => {
     const id = await aishaPaid("A4");
-    const t = await transport(id);
+    const t = await lunch(id);
     const v = await versionOf(id);
     expect(await lines(id, v, { rows: [{ id: t.id, mask: ALL, amount: 330, removed: false }] })).toEqual({
       ok: true,
@@ -355,50 +360,36 @@ describe("saveFeeLines: + Add fee (15 Nov 2027)", () => {
       "added swim club (250) · Term 2 3,742 → 3,842 · Term 3 2,716 → 2,866",
     ]);
   });
+});
 
-  it("an area change: Baniyas unticked from January, Al Wathba added at its zone rate ticked from January", async () => {
-    const id = await pupil("B2");
-    const wathba = await areaId("Al Wathba");
-    const t = await transport(id);
-    const over = { rows: [{ id: t.id, mask: ten(0b0001111111) }], add: { type: "transport", areaId: wathba } };
-    expect(await save(id, over, COLLECTOR, "2028-01-10")).toMatchObject({ ok: true });
-    expect(await lineOf(id, (l) => l.areaId === wathba)).toMatchObject({
-      kind: "transport",
-      label: "Transportation fee",
-      chargeBasis: "monthly",
-      amount: 380,
-      standardAmount: 380,
-      monthMask: ten(0b1110000000),
-    });
-    const f = await totals(id);
-    expect(f.terms.map((x) => x.total)).toEqual([3317, 3622, 2866]);
-    expect(f.year.total).toBe(9805);
-    expect(f.lines.filter((l) => l.kind === "transport").map((l) => [l.area, l.annual])).toEqual([
-      ["Baniyas", 2310],
-      ["Al Wathba", 1140],
-    ]);
-    const [n] = await notes(id);
-    expect(n!.summary).toContain("unticked January, February, March transport (990)");
-    expect(n!.summary).toContain("added Al Wathba transport (1,140)");
-    expect(n!.summary).toContain("Term 3 2,716 → 2,866");
+describe("saveFeeLines: transport is Transportation's (stage 3, DR-68)", () => {
+  it("a posted transport row is refused whatever it carries, not ignored, and nothing else of that save happens", async () => {
+    const id = await pupil("B2", { bus: true });
+    const [t, tuition] = [
+      await lineOf(id, (l) => l.kind === "transport"),
+      await lineOf(id, (l) => l.kind === "tuition"),
+    ];
+    const before = { rows: await rowsOf(id), v: await versionOf(id) };
+    const trip = { type: "particular", label: "Trip", basis: "one_time", amount: 20 };
+    const own = { id: tuition.id, mask: ten(0b0111111111) };
+    for (const posted of [
+      { id: t.id },
+      { id: t.id, mask: ALL },
+      { id: t.id, mask: ALL & ~DEC },
+      { id: t.id, amount: 400 },
+      { id: t.id, figures: Array(12).fill(null) },
+    ])
+      expect(await save(id, { rows: [own, posted], add: trip })).toEqual({ ok: false, code: "invalid" });
+    expect({ rows: await rowsOf(id), v: await versionOf(id) }).toEqual(before);
+    expect(await notes(id)).toEqual([]);
+    // the other rows still save, and the transport row is left as it is
+    expect(await save(id, { rows: [own], add: trip })).toMatchObject({ ok: true });
+    expect(await lineOf(id, (l) => l.kind === "transport")).toEqual(t);
   });
 
-  it("the same area twice is refused, a plan's own area too, and an area the institution does not price", async () => {
-    const id = await pupil("B3");
-    const wathba = await areaId("Al Wathba");
-    expect(await save(id, { add: { type: "transport", areaId: wathba } })).toMatchObject({ ok: true });
-    const v = await versionOf(id);
-    expect(await save(id, { add: { type: "transport", areaId: wathba } })).toEqual({ ok: false, code: "area_in_plan" });
-    expect(await save(id, { add: { type: "transport", areaId: await areaId("Baniyas") } })).toEqual({
-      ok: false,
-      code: "area_in_plan",
-    });
-    expect(await save(id, { add: { type: "transport", areaId: crypto.randomUUID() } })).toEqual({
-      ok: false,
-      code: "invalid",
-    });
-    expect(await versionOf(id)).toBe(v);
-    expect((await rowsOf(id)).filter((l) => l.kind === "transport")).toHaveLength(2);
+  it("there is no transport to add: the save's shape has none", async () => {
+    const add = { type: "transport", areaId: await areaId("Al Wathba") };
+    expect(feeLinesInput.safeParse({ enrolmentId: crypto.randomUUID(), version: 1, add }).success).toBe(false);
   });
 });
 
@@ -422,9 +413,9 @@ describe("saveFeeLines: a month's own figure and an added fee's months or term (
     expect(await termTotals(id)).toEqual([3317, 3622, 2716]);
   });
 
-  it("transport December at 200: Term 2 3,622 → 3,492; the same figures again change nothing", async () => {
+  it("a monthly fee's December at 200: Term 2 3,622 → 3,492; the same figures again change nothing", async () => {
     const id = await pupil("N2");
-    const t = await transport(id);
+    const t = await lunch(id);
     expect(await save(id, { rows: [{ id: t.id, figures: fig(DEC_I, 200) }] })).toMatchObject({ ok: true });
     expect(await termTotals(id)).toEqual([3317, 3492, 2716]);
     const v = await versionOf(id);
@@ -439,7 +430,7 @@ describe("saveFeeLines: a month's own figure and an added fee's months or term (
     const id = await pupil("N3");
     const once = await lineOf(id, (l) => l.chargeBasis === "one_time");
     expect(await save(id, { rows: [{ id: once.id, figures: fig(SEP, 10) }] })).toEqual({ ok: false, code: "invalid" });
-    const t = await transport(id);
+    const t = await lunch(id);
     expect(() =>
       feeLinesInput.parse({ enrolmentId: id, version: 1, rows: [{ id: t.id, figures: fig(SEP, 10.5) }] }),
     ).toThrow();
@@ -449,7 +440,7 @@ describe("saveFeeLines: a month's own figure and an added fee's months or term (
     ).toThrow();
   });
 
-  it("an added monthly fee keeps the months chosen, a one-time fee the term chosen, transport its months", async () => {
+  it("an added monthly fee keeps the months chosen, a one-time fee the term chosen", async () => {
     const id = await pupil("N4");
     const JAN_MAR = ten(0b1110000000);
     const club = { type: "particular", label: "Robotics club", basis: "monthly", amount: 40, months: JAN_MAR };
@@ -467,7 +458,7 @@ describe("saveFeeLines: the months are the plan's own (ADR-050)", () => {
     const JUL = 1 << 3;
     const id = await pupil("Y1");
     const before = await totals(id);
-    const t = await transport(id);
+    const t = await lunch(id);
     const tuition = await lineOf(id, (l) => l.kind === "tuition");
     const v = await versionOf(id);
     const bill = (termMonths: [number, number, number]) =>
@@ -499,18 +490,24 @@ describe("saveFeeLines: amounts, removal and refusals", () => {
     expect(await save(id, { rows: [{ id: books.id, removed: false, amount: 650 }] })).toMatchObject({ ok: true });
     expect(await lineOf(id, (l) => l.id === books.id)).toMatchObject({ isRemoved: false, amount: 650 });
     expect((await totals(id)).year.total).toBe(9705);
-    const t = await transport(id);
+    const t = await lunch(id);
+    // as a fee type's line, so there is a standard amount to move away from
+    const [type] = await db().select().from(feeType).where(eq(feeType.academicYearId, YEAR)).limit(1);
+    await db()
+      .update(feePlanLine)
+      .set({ kind: "fee_type", feeTypeId: type!.id, standardAmount: 330 })
+      .where(eq(feePlanLine.id, t.id));
     expect(await save(id, { rows: [{ id: t.id, amount: 400 }] })).toMatchObject({ ok: true });
-    expect(await transport(id)).toMatchObject({ amount: 400, standardAmount: 330, isOverridden: true });
+    expect(await lunch(id)).toMatchObject({ amount: 400, standardAmount: 330, isOverridden: true });
     expect((await totals(id)).year.total).toBe(9705 + 700);
-    expect((await notes(id)).at(-1)!.summary).toContain("transport set to 400");
+    expect((await notes(id)).at(-1)!.summary).toContain("lunch set to 400");
     expect(await save(id, { rows: [{ id: t.id, amount: 330 }] })).toMatchObject({ ok: true });
-    expect((await transport(id)).isOverridden).toBe(false); // back at the standard
+    expect((await lunch(id)).isOverridden).toBe(false); // back at the standard
   });
 
   it("a monthly line removed on screen 6 before approval comes back by ticking its months (Codex on #68)", async () => {
     const id = await pupil("R1");
-    const t = (await rowsOf(id)).find((r) => r.kind === "transport")!;
+    const t = await lunch(id);
     await withActor(ADMIN_ID, "test", (tx) =>
       tx.update(feePlanLine).set({ isRemoved: true }).where(eq(feePlanLine.id, t.id)),
     );
@@ -552,10 +549,10 @@ describe("saveFeeLines: amounts, removal and refusals", () => {
   it("a stale version is refused and nothing changes", async () => {
     const id = await pupil("C3");
     const v = await versionOf(id);
-    const t = await transport(id);
+    const t = await lunch(id);
     expect(await lines(id, v + 1, { rows: [{ id: t.id, mask: 0 }] })).toEqual({ ok: false, code: "stale" });
     expect(await versionOf(id)).toBe(v);
-    expect((await transport(id)).monthMask).toBe(ALL);
+    expect((await lunch(id)).monthMask).toBe(ALL);
   });
 
   it("a plan that is not frozen is refused", async () => {
@@ -623,14 +620,14 @@ describe("saveDiscount", () => {
 describe("who may save", () => {
   it("the super admin saves; the officer saves with or without a division; the accountant is refused", async () => {
     const id = await pupil("F1");
-    const t = await transport(id);
+    const t = await lunch(id);
     expect(await save(id, { rows: [{ id: t.id, mask: ten(1022) }] }, SUPER)).toMatchObject({ ok: true });
     const trip = { type: "particular", label: "Trip", basis: "one_time", amount: 20 };
     expect(await save(id, { add: trip }, OFFICER)).toMatchObject({ ok: true });
     expect(await setDiscount(id, { name: "Staff child", percent: 2 }, OFFICER)).toMatchObject({ ok: true });
 
     const placed = await pupil("F2", { withDivision: true });
-    const pt = await transport(placed);
+    const pt = await lunch(placed);
     const v = await versionOf(placed);
     // changed with the owner's decision of 7 Dec 2026: the officer also saves once a division is set
     const READER = as("accountant", [RLC, RZG]);
@@ -659,7 +656,7 @@ describe("who may save", () => {
   it("the coordinator and another institution's accountant are refused, and nothing changes", async () => {
     const id = await pupil("F3");
     const v = await versionOf(id);
-    const t = await transport(id);
+    const t = await lunch(id);
     for (const who of [as("academic_coordinator", [RLC]), as("accountant", [RZG]), { ...COLLECTOR, isActive: false }]) {
       expect(await save(id, { rows: [{ id: t.id, mask: 0 }] }, who)).toEqual({ ok: false, code: "out_of_scope" });
       expect(await setDiscount(id, { name: "X", percent: 1 }, who)).toEqual({ ok: false, code: "out_of_scope" });
@@ -688,7 +685,7 @@ describe("a save and a payment queue", () => {
   it("a save waits for a payment in flight (enrolment, then plan) and then completes", async () => {
     const id = await pupil("G1");
     const planId = await planIdOf(id);
-    const t = await transport(id);
+    const t = await lunch(id);
     const v = await versionOf(id);
     const inFlight = await held(id, async (tx) => {
       await tx.execute(sql`select 1 from enrolment where id = ${id} for update`);
@@ -707,7 +704,7 @@ describe("a save and a payment queue", () => {
   it("a save in flight holds the next one back, which then sees the new version: stale", async () => {
     const id = await pupil("G2");
     const planId = await planIdOf(id);
-    const t = await transport(id);
+    const t = await lunch(id);
     const v = await versionOf(id);
     const first = await held(id, (tx) =>
       tx.execute(sql`update fee_plan set version = version + 1 where id = ${planId}`),
@@ -720,7 +717,7 @@ describe("a save and a payment queue", () => {
     }
     await first.run;
     expect(await second).toEqual({ ok: false, code: "stale" });
-    expect((await transport(id)).monthMask).toBe(ALL);
+    expect((await lunch(id)).monthMask).toBe(ALL);
     expect(await notes(id)).toEqual([]);
   });
 });
@@ -728,7 +725,7 @@ describe("a save and a payment queue", () => {
 describe("F2: the activity and the switches (M13 task 8)", () => {
   it("each save is a line in Activity, newest first, worded like the wireframe, beside the payments", async () => {
     const id = await aishaPaid("H1");
-    const t = await transport(id);
+    const t = await lunch(id);
     await save(id, { rows: [{ id: t.id, mask: ALL & ~DEC }], reason: "family away in December" });
     await setDiscount(id, { name: "Staff child", percent: 5, reason: "staff child" });
     const f = await totals(id);
@@ -738,13 +735,12 @@ describe("F2: the activity and the switches (M13 task 8)", () => {
     expect(changes[0]!.notes.slice(0, 2)).toEqual(["officer discount Staff child 5%", "reason: staff child"]);
     expect(changes[0]!.notes[2]).toMatch(/^Term/);
     expect(changes[1]!.notes).toEqual([
-      "unticked December transport (330)",
+      "unticked December lunch (330)",
       "reason: family away in December",
       "Term 2 3,622 → 3,292",
     ]);
     expect(f.activity.filter((a) => a.title?.startsWith("collected"))).toHaveLength(2); // the payments sit in the same list
     expect(f.plan!.version).toBe(await versionOf(id));
-    expect(f.plan!.zones.length).toBeGreaterThan(0);
   });
 
   it("the unlock records the actor, the enrolment and the section; the coordinator and a stranger's institution cannot unlock", async () => {
@@ -763,78 +759,5 @@ describe("F2: the activity and the switches (M13 task 8)", () => {
     // outside scope the page itself is a 404: the read gives nothing
     expect(await studentFees(as("academic_coordinator", [RLC]), id, TODAY)).toBeNull();
     expect(await studentFees(as("accountant", [RZG]), id, TODAY)).toBeNull();
-  });
-
-  it("keeps the enrolment's area and last day of transport in step with a line added and one stopped (DR-07)", async () => {
-    const id = await pupil("B4");
-    const facts = async () => {
-      const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
-      return { areaId: e!.areaId, transportOptIn: e!.transportOptIn, transportUntil: e!.transportUntil };
-    };
-    const [baniyas, wathba] = [await areaId("Baniyas"), await areaId("Al Wathba")];
-    const t = await transport(id);
-    const none = { areaId: null, transportOptIn: false, transportUntil: null };
-    // a line that is not transport says nothing about it
-    const swim = { type: "particular", label: "Swim club", basis: "monthly", amount: 50 };
-    expect(await save(id, { add: swim })).toMatchObject({ ok: true });
-    expect(await facts()).toEqual(none);
-
-    // stopped after November
-    expect(await save(id, { rows: [{ id: t.id, mask: ten(0b0000111111) }] })).toMatchObject({ ok: true });
-    expect(await facts()).toEqual({ areaId: baniyas, transportOptIn: true, transportUntil: "2027-11-30" });
-
-    // another area added from January: it is the one ridden last, to the year's end
-    const add = { type: "transport", areaId: wathba, months: ten(0b1110000000) };
-    expect(await save(id, { add })).toMatchObject({ ok: true });
-    expect(await facts()).toEqual({ areaId: wathba, transportOptIn: true, transportUntil: null });
-
-    // every month of both unticked: no billed line says nothing, so the enrolment keeps what it has
-    const rows = (await rowsOf(id)).filter((l) => l.kind === "transport").map((l) => ({ id: l.id, mask: 0 }));
-    expect(await save(id, { rows })).toMatchObject({ ok: true });
-    expect(await facts()).toEqual({ areaId: wathba, transportOptIn: true, transportUntil: null });
-  });
-
-  it("prints the new area with its own fee before the first payment, and keeps the letter's conveyance after it", async () => {
-    const wathba = await areaId("Al Wathba");
-    const conveyance = async (id: string) => {
-      const last = await latestDocument(db(), id, "admission_letter");
-      const { rows } = (last!.snapshot as LetterSnapshot).sections.find((x) => x.title === "Conveyance information")!;
-      return ["Transportation required", "Area", "Transportation fee / month"].map(
-        (label) => rows.find((r) => r.label === label)!.value,
-      );
-    };
-    const moved = async (id: string) => {
-      const t = await transport(id);
-      const add = { type: "transport", areaId: wathba, months: ten(0b1110000000) };
-      return save(id, { rows: [{ id: t.id, mask: ten(0b0001111111) }], add, reason: "The family moved" });
-    };
-    const lettered = async (label: string) => {
-      const id = await pupil(label);
-      await db()
-        .update(enrolment)
-        .set({ areaId: await areaId("Baniyas"), transportOptIn: true })
-        .where(eq(enrolment.id, id));
-      await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
-      return id;
-    };
-    const unpaid = await lettered("L1");
-    expect(await conveyance(unpaid)).toEqual(["YES", "BANIYAS", "330"]);
-    expect(await moved(unpaid)).toMatchObject({ ok: true });
-    expect(await conveyance(unpaid)).toEqual(["YES", "AL WATHBA", "380"]);
-    const paid = await lettered("L2");
-    expect(await pay(paid, 500, TODAY)).toMatchObject({ ok: true });
-    expect(await moved(paid)).toMatchObject({ ok: true });
-    expect(await conveyance(paid)).toEqual(["YES", "BANIYAS", "330"]);
-    expect((await latestDocument(db(), paid, "admission_letter"))!.version).toBe(1); // nothing printed changed
-  });
-
-  it("leaves an area the office has set since, while the area ridden last is the same", async () => {
-    const id = await pupil("B5");
-    const wathba = await areaId("Al Wathba");
-    await db().update(enrolment).set({ areaId: wathba, transportOptIn: true }).where(eq(enrolment.id, id));
-    const t = await transport(id);
-    expect(await save(id, { rows: [{ id: t.id, mask: ten(0b1110111111) }] })).toMatchObject({ ok: true });
-    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
-    expect(e!.areaId).toBe(wathba);
   });
 });

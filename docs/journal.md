@@ -18,6 +18,27 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 4: changes that move the fees, branch `claude/s3-fees` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 4, tasks 4.1 to 4.9 (C1; DR-07, DR-18, DR-68; R0, R3, R4, R11, T12; gaps 1 to 3, 5 to 7, 9, 10, 14, 15, 17, 19). Migration `s3_fees`: columns only, no row changed.
+- **Branch**: from PR 3's last commit (in `main` as `ee7684b5`), by the same cloud run, `cloud-20261222T1235Z`. The architect wrote the fee rule, the one writer of transport lines, the four changes and next year's; three workers (Sonnet)
+  the windows, the read-only side with leaving, and the tests.
+- **Decided in the build**: the months ridden are the plan's transport ticks, with one writer (ADR-056); a week of second thoughts and a skipped month put back are gaps 21 and 22; next year's child without a place stays "Not assigned";
+  where next year's trip is full and this year gave no reason, next year keeps its own route and is marked to look at.
+- **Review** (`superpowers:code-reviewer`): the figures, the one writer, the letters after a payment, withdrawals and returns, and the rights are right. Six faults, all reproduced by it and all fixed, each but the last with its test: (1) a new
+  pick-up point alone could move next year to another area and re-price it, without a reason; (2) an area change brought forward moved the bus but not the fees; (3) a new point took next year's own route away; (4) after a stop nobody could
+  correct the child's area; (5) a skipped month put back was billed at the price of an area that begins later; (6) the student's page and an approval of next year took their locks in opposite order. Taken from its suggestions: gap 21, and F2
+  shows a transport month's figure instead of a blank.
+- **Tests changed with the rule**: on F2 transport can no longer move, so the tests that made an overpayment by unticking it now do it through Transportation's writer; the F2 tests of an area change went, and their cases are in
+  `transport-changes`, `transport-fees` and `transport-next-year`. No golden figure changed.
+- **Checks** (cloud): types, lint, unit tests, build; the whole integration suite 1,236 of 1,236 before the review's corrections and 1,242 of 1,243 after them (`books-reports` reads the first row of a log no test cleans, so it fails on a
+  second run over one database; it passes on a fresh one, as CI's is); in the browser `transport`, `fee-changes`, `fee-collection`, `students`, `correct`, `fees`, `login` and `money-back`, 44 of 44 once `money-back` made its overpayment
+  through the coordinator. Change area, Stop transport, Months behind the switch, Add student and R3 were looked at beside the drawing, at 1440 and 375 px: +750, −1,320, −330 and +1,900 as drawn.
+- **PR** [#342](https://github.com/jaferpilakkal/raiz-erp/pull/342), opened 17:53 UAE. **Codex round 1** (17:57 UAE), one P2, fair: two coordinators with Months open could undo each other when the difference happened to agree. Each of the four changes now
+  carries a stamp of what its form was opened with (the plan's version and the year's facts), checked under the lock. **Round 2** (18:05 UAE), one P2, fair: for a child without a place, a month skipped after a coming area change
+  went back to the old area's price. Guessing the area from the places and the months around it was the fault; each area's line now remembers the months skipped from it (`skipped_mask`), also through a new area and a correction. **Found by PR 5's review and fixed here, since PR 3 brought it to production**: a save that renumbers asked the pool for a
+  second connection while it held the bus, so three saves on one bus at once waited 20 seconds and failed; it now reads on its own connection, with a test of five at once. The whole integration suite after all of it: 1,246 of 1,246. **Round 3** (18:17 UAE), one P2, fair: before the first billed month every month could be
+  skipped, and then none could be put back. The window now leaves at least one month on (for none, there is Stop transport), with its test. Three rounds are the limit (workflow §10), so the PR waits for the owner's yes to a fourth, Q39.
+
 ### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new
   tables (`bus_place`, `transport_note`), no row changed.
@@ -34,6 +55,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR** [#341](https://github.com/jaferpilakkal/raiz-erp/pull/341), opened 16:59 UAE. **Codex round 1** (17:02 UAE), one P2, fair: when somebody else filled the trip while a route's record was open,
   the save asked for a reason but its field stayed hidden; the field now follows the seats as they are read again. **Round 2** on `236a2cb`: no finding. **CI's `check` was red** on it: `approve.test.ts` took "the" tuition rate of a grade without its year, and since
   PR 2 the same file adds the next year's rate for that grade, so the order of the rows decided which one it changed. Reproduced here with CI's own figures (8050 for 7950); the test now names the year.
+- **Merged**: round 3 on `3d5c6af` without a finding, `check` and `e2e` green; `approved` by the run; merged as `ee7684b5` at 17:24 UAE.
+- **After the merge**: smoke test green (run `51069152081`). `db-push` runs `51068808868` (would push exactly `s3_places`), `51068964314` (applied), `51069105233` ("Remote database is up to date"), 17:26 UAE. The live check
+  waits for a PC run.
 
 ### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.** Given at 15:55 UAE, in the session, word for word: "Record q37 answer as A". Q38 at 15:56 UAE: "Q38 also A" (the plan's task 8.3).

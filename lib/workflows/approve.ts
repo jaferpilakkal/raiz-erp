@@ -20,6 +20,7 @@ import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
 import { freezePlan, syncSiblingDiscount } from "./fees";
+import { checkNextYear } from "./transport/next-year";
 import { lockForm } from "./form";
 import { lockAdmissionNo } from "./review";
 import { APPLICATION_MOVES, canMove, fromsOf, OPEN_STATUSES, STUDENT_MOVES } from "./transitions";
@@ -149,7 +150,10 @@ export async function approveApplication(
       .returning({ id: enrolment.id });
     await refreshDocuments(tx, enrolmentId, "approval"); // letter v1 (requirements §4.7): from approval, never a button
     // a re-registration may have changed the shared person and guardian rows, which earlier years' documents print too
-    if (owner) await refreshDocumentsIn(tx, inScope.student(studentId, a.institutionId));
+    if (owner) {
+      await refreshDocumentsIn(tx, inScope.student(studentId, a.institutionId));
+      await checkNextYear(tx, enrolmentId, a.submittedAt);
+    }
     const moved = await tx
       .update(application)
       .set({ status: "approved", reviewedBy: actorId, decidedAt: new Date(), version: sql`${application.version} + 1` })

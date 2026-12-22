@@ -1,17 +1,18 @@
 // A child's place on a bus (R2, R3; stage 3, tasks 3.1 to 3.4). No fee moves here: the area does that. Lock order
 // (decision 8): the enrolment, then the buses in id order; seats are counted and numbers given only under the bus's lock.
-import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
-import { busPlace, busRoute, enrolment, transportNote } from "@/lib/db/schema";
+import { busPlace, busRoute, transportNote } from "@/lib/db/schema";
 import { transportChild, usesOn } from "@/lib/db/transport/child";
 import { placeOn, placesOf, routesFor, tripOrder, type BusPlace, type RouteChoice } from "@/lib/db/transport/places";
 import { renumbered, startDay } from "@/lib/transport/places";
 import type { PlaceInput, SavePlaceInput } from "@/lib/validators/transport-places";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
-import { lockBuses } from "./lock";
+import { lockBusesOf, lockYears } from "./lock";
+import { followNextYear, nextYearOf } from "./next-year";
 
 const NOT_THERE = fail("not_found", "This student is not available to you.");
 const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
@@ -27,10 +28,19 @@ export const full = (r: { busNumber: string; seats: number }, taken: number) =>
   fail("full", `${r.busNumber} is full: ${taken} of ${r.seats} seats are taken. Give a reason to go on.`);
 
 /** In id order, as a document refresh locks enrolments: each row holds its enrolment through the foreign key. */
-export const note = (tx: Tx, actor: AuthUser, enrolmentIds: string[], summary: string, reason: string | null = null) =>
+export const note = (
+  tx: Tx,
+  actor: { id: string },
+  enrolmentIds: string[],
+  summary: string,
+  reason: string | null = null,
+  follows = false,
+) =>
   tx
     .insert(transportNote)
-    .values([...enrolmentIds].sort().map((enrolmentId) => ({ enrolmentId, summary, reason, createdBy: actor.id })));
+    .values(
+      [...enrolmentIds].sort().map((enrolmentId) => ({ enrolmentId, summary, reason, follows, createdBy: actor.id })),
+    );
 
 /** The number after the last one given on a trip; the bus is locked by the caller. */
 export async function nextPosition(tx: Tx, busId: string, trip: number): Promise<number> {
@@ -59,23 +69,10 @@ export async function endPlaces(tx: Tx, enrolmentId: string, day: string, only?:
     .where(and(live, lt(busPlace.firstDay, day), or(isNull(busPlace.lastDay), gte(busPlace.lastDay, day))));
 }
 
-/** The child, their enrolment locked; null when it is not one the actor keeps transport for. */
+/** The child, this year and the coming ones locked; null when it is not one the actor keeps transport for. */
 async function lockedChild(tx: Tx, actor: AuthUser, enrolmentId: string) {
-  const [e] = await tx
-    .select({ institutionId: enrolment.institutionId })
-    .from(enrolment)
-    .where(eq(enrolment.id, enrolmentId))
-    .for("no key update");
-  if (!e || !authorize(actor, "transport.manage", { institutionId: e.institutionId }).ok) return null;
-  return transportChild(enrolmentId, tx);
-}
-
-/** Locks the buses of these routes, then reads the choices: a route moved to another bus meanwhile is not one of them. */
-async function choicesLocked(tx: Tx, routeIds: string[], of: Parameters<typeof routesFor>[0]) {
-  const buses = await tx.select({ id: busRoute.busId }).from(busRoute).where(inArray(busRoute.id, routeIds));
-  const locked = [...new Set(buses.map((b) => b.id))];
-  await lockBuses(tx, locked);
-  return (await routesFor(of, tx)).filter((r) => locked.includes(r.busId));
+  const may = (institutionId: string) => authorize(actor, "transport.manage", { institutionId }).ok;
+  return (await lockYears(tx, enrolmentId, may)) && transportChild(enrolmentId, tx);
 }
 
 const isFull = (r: RouteChoice) => r.taken >= r.seats;
@@ -97,15 +94,9 @@ export async function placeStudent(actor: AuthUser, input: PlaceInput): Promise<
       if (placeOn(await placesOf([enrolmentId], tx), day))
         return fail("placed", "This student has a place already. Reload the page.");
       const to = c.until ?? c.endDate;
-      const route = (
-        await choicesLocked(tx, [routeId], {
-          institutionId: c.institutionId,
-          areaId: c.areaId,
-          from,
-          to,
-          except: enrolmentId,
-        })
-      ).find((r) => r.id === routeId);
+      const locked = await lockBusesOf(tx, [enrolmentId], [routeId]);
+      const of = { institutionId: c.institutionId, areaId: c.areaId, from, to, except: enrolmentId };
+      const route = (await routesFor(of, tx)).find((r) => r.id === routeId && locked.includes(r.busId));
       if (!route) return NO_ROUTE;
       if (isFull(route) && !reason) return full(route, route.taken);
       await endPlaces(tx, enrolmentId, from); // one kept from before a withdrawal, or on a route removed since
@@ -140,13 +131,8 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
       const was = placeOn(await placesOf([enrolmentId], tx), day);
       if (!was) return STALE;
       const from = was.firstDay > day ? was.firstDay : day;
-      const choices = await choicesLocked(tx, routeId ? [was.routeId, routeId] : [was.routeId], {
-        institutionId: c.institutionId,
-        areaId: was.areaId,
-        from,
-        to: was.lastDay,
-        except: enrolmentId,
-      });
+      const n = await nextYearOf(tx, c);
+      const locked = await lockBusesOf(tx, [enrolmentId, ...(n ? [n.id] : [])], routeId ? [routeId] : []);
       // read again now that the bus is locked: its order, and the route's bus, may have moved while we waited
       const now = placeOn(await placesOf([enrolmentId], tx), day);
       if (now?.id !== was.id || now.busId !== was.busId || now.trip !== was.trip) return STALE;
@@ -159,7 +145,8 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
         return done;
       }
       if (routeId !== was.routeId) {
-        const route = choices.find((r) => r.id === routeId);
+        const of = { institutionId: c.institutionId, areaId: was.areaId, from, to: was.lastDay, except: enrolmentId };
+        const route = (await routesFor(of, tx)).find((r) => r.id === routeId && locked.includes(r.busId));
         if (!route) return NO_ROUTE;
         const sameTrip = route.busId === was.busId && route.trip === was.trip;
         if (!sameTrip && isFull(route) && !reason) return full(route, route.taken);
@@ -178,8 +165,9 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
           lastDay: row!.lastDay,
           addedBy: actor.id,
         });
-        await note(tx, actor, [enrolmentId], `Moved from the ${was.routeName} route to the ${route.name} route`, reason); // prettier-ignore
-        return done;
+        const summary = `Moved from the ${was.routeName} route to the ${route.name} route`;
+        await note(tx, actor, [enrolmentId], summary, reason);
+        return (await followNextYear(tx, actor, c, { kind: "route", routeId }, { summary, reason })) ?? done;
       }
       if (number && number !== old) {
         if (number > seated.length)

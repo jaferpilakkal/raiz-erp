@@ -1,7 +1,16 @@
-_Last updated: 22 Dec 2026, 17:05 UAE (cloud run `cloud-20261222T1235Z`, branch `claude/s3-places`): **stage 3, PR 3 (students and their places) is built: tasks 3.1 to 3.5 ticked**, reviewed and
-fixed (see the journal). Migration `s3_places`: two new tables, no row changed. **No question is open.** **Next:** its PR, CI and Codex, merge, `db-push` at once after the merge; then PR 4, changes that move the fees
-(`claude/s3-fees`, tasks 4.1 to 4.9, migration `s3_fees`), cut from `main`. **Live checks pending, a PC run:** the three in the entry below, and (4) stage 3's PR 3: Transportation opens on Students; a child with transport
-stands under Not assigned; their page (R3) with Transport, Months and Activity; the Place window says that no route covers the area, and is closed; nothing written; at desktop width and 375 px; the short round._
+_Last updated: 22 Dec 2026, 18:25 UAE (cloud run `cloud-20261222T1235Z`, branch `claude/s3-fees`): **stopped at Q39: stage 3's PR 4 ([#342](https://github.com/jaferpilakkal/raiz-erp/pull/342)) has had its three Codex rounds**, each with one finding, all three
+fixed with tests (see the journal). It is not labelled and no fourth review is asked for until the owner says so (workflow §10). **On Q39 A:** comment `@codex review`; when it is clean and CI is green, label, merge, `db-push` at once (the dry run
+must list exactly `20261222140627_s3_fees`), since the student's page and Transportation read the new columns. **PR 5 (the bus's list) is built and reviewed** on `claude/s3-list` (tasks 5.1 and 5.2, no migration), on top of PR 4's branch: merge
+`claude/s3-fees` into it once more, then open its PR after PR 4 is in production. **Then** PR 6, parents' requests (`claude/s3-requests`, tasks 6.1 to 6.3). **Known fault in production until PR 4 is merged:** three saves on one bus at the same moment
+wait 20 seconds and fail (no bus is in use there yet). **Live checks pending, a PC run:** as in the entry below; after the merges also PR 4 (R3's Change area, Stop transport and Months opened and cancelled, Add student, transport read only on F2 and
+the student's page) and PR 5 (a bus's lists and Print list), nothing written._
+
+_Earlier: 22 Dec 2026, 18:05 UAE (cloud run `cloud-20261222T1235Z`, branch `claude/s3-fees`): **stage 3, PR 4 (changes that move the fees) is built: tasks 4.1 to 4.9 ticked**, reviewed and fixed (see the journal). Migration
+`s3_fees`: three columns and a type, no row changed. PR 3 (students and their places) is merged and in production: [#341](https://github.com/jaferpilakkal/raiz-erp/pull/341) as `ee7684b5` (17:24 UAE), smoke test green (run
+`51069152081`), `db-push` runs `51068808868`, `51068964314`, `51069105233`. **No question is open.** **Next:** PR 4's CI and Codex, merge, `db-push` at once after the merge (the student's page and Transportation read the new columns); then PR 5,
+the bus's list (`claude/s3-list`, tasks 5.1 and 5.2, no migration), cut from `main`. **Live checks pending, a PC run:** the three in the entry
+below, and (4) stage 3's PR 3: Transportation opens on Students; a child with transport stands under Not assigned; their page (R3) with Transport, Months and Activity; the Place window says that no route covers the area, and is
+closed; nothing written; at desktop width and 375 px; the short round._
 
 _Earlier: 22 Dec 2026, 16:14 UAE (cloud run `cloud-20261222T1035Z`, records only): **stage 3, PR 2 (the area belongs to the school year) is merged and in
 production**: [#339](https://github.com/jaferpilakkal/raiz-erp/pull/339) as `bc8d986` (16:11 UAE), on the owner's Q37 A; CI green, Codex without a finding, smoke test green (run `51054335855`). `db-push` runs
@@ -1477,6 +1486,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+**Q39: open** (22 Dec 2026, 18:25 UAE, WhatsApp): PR 4 of stage 3 (#342, transport changes that move the fees) has had the three review rounds the rules allow; every finding is fixed. A) up to two more rounds, merged when the review is clean (recommended);
+B) wait, the owner looks first.
+
 **Q37: answered A** (the owner, 22 Dec 2026 15:55 UAE, in the Claude session of the cloud run, word for word: "Record q37 answer as A"): the test data may be
 rewritten once by `s3_area`. The question was (22 Dec 2026, 14:41 UAE, cloud run `cloud-20261222T1035Z`): may the made-up data on the live site be rewritten once for stage 3's PR 2? A
 child's area moves to the child's school year: the new column is filled from the old one and the old one is removed, and a child whose fees bill transport is

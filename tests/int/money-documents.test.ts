@@ -10,9 +10,8 @@ import { studentFees } from "@/lib/db/collection";
 import { document, documentPrint, enrolment, feePlan, feePlanLine, institution, payment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
-import { collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
+import { collectInput, refundInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, carryOverpaid, refundOverpaid } from "@/lib/workflows/collection/money";
 import { recordPrint } from "@/lib/workflows/collection/print";
 import { cancelInput } from "@/lib/validators/collection";
@@ -20,7 +19,7 @@ import { cancelledStamp, moneyPdf, readDocument } from "@/lib/documents/read";
 import { contentHash } from "@/lib/documents/letter";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
 import { areaId, BUDS, gradeId, RLC, RZG, YEAR_RZG } from "./forms";
-import { assertMoneyHeld, clearNumbers } from "./money";
+import { assertMoneyHeld, busMonths, clearNumbers } from "./money";
 
 // M14 task 6: serving the refund letter, credit notes and a cancelled receipt; a receipt after a carry. Daniel (KG-1, Al Wathba).
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -111,22 +110,7 @@ async function overpaidDaniel(label: string) {
   const id = await daniel1(label);
   expect(await pay(id, 3840, "2027-04-10")).toMatchObject({ ok: true });
   expect(await pay(id, 3920, "2027-09-05")).toMatchObject({ ok: true });
-  const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
-  const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e!.feePlanId));
-  const t = lines.find((l) => l.kind === "transport")!;
-  const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
-  expect(
-    await saveFeeLines(
-      COLLECTOR,
-      feeLinesInput.parse({
-        enrolmentId: id,
-        version: fp!.version,
-        rows: [{ id: t.id, mask: ten(1023 & ~(3 << 5)) }],
-        reason: "away in November",
-      }),
-      TODAY,
-    ),
-  ).toMatchObject({ ok: true });
+  expect(await busMonths(COLLECTOR.id, id, ten(1023 & ~(3 << 5)), "away in November")).toMatchObject({ ok: true });
   expect((await fees(id)).terms.map((x) => x.overpaid)).toEqual([0, 760, 0]);
   return id;
 }

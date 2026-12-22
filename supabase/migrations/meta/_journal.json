@@ -617,6 +617,13 @@
       "when": 1797943103733,
       "tag": "20261222123823_s3_places",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797948387236,
+      "tag": "20261222140627_s3_fees",
+      "breakpoints": true
     }
   ]
 }

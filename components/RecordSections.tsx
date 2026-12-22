@@ -114,7 +114,8 @@ export function HealthSection({
 
 /**
  * The Student, Father, Mother and "Previous school, medical and residence" sections, each a record behind the switch.
- * `transport`: screen 5 asks it; the student record shows it (it would change a frozen fee plan, requirements §5),
+ * `transport`: screen 5 asks it; the student record shows it (it would change a frozen fee plan, requirements §5; with
+ * the bus, the area and the pick-up point are read only there too, stage 3 gap 17),
  * and keeps medical details under Health (`HealthSection`), so its last section is "Previous school and residence".
  */
 export function RecordSections({
@@ -134,6 +135,8 @@ export function RecordSections({
 }) {
   const { r, transport } = record;
   const medical = record.transport === "asked" ? record.r : null; // the form's own answer
+  // the area and the pick-up point are Transportation's while the child rides, and the office's again after a stop
+  const rides = transport === "shown" && r.transportOptIn && (!r.transportUntil || r.transportUntil >= today());
   const version = <input type="hidden" name="version" value={r.version} />;
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
   // an area switched off since stays selectable, so a save never changes it silently
@@ -266,16 +269,22 @@ export function RecordSections({
             <Input label="Completed class" name="completedClass" defaultValue={r.completedClass ?? ""} />
             <Input label="Country of school" name="schoolCountry" defaultValue={r.schoolCountry ?? ""} />
             <Input label="Curriculum" name="curriculum" defaultValue={r.curriculum ?? ""} />
-            <Field label="Area">
-              <Select name="areaId" defaultValue={r.areaId ?? ""}>
-                {!r.areaId && <option value="">Choose an area</option>}
-                {areaChoices.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            {rides ? (
+              <dl className={recordGrid}>
+                <Val label="Area">{r.areaName}</Val>
+              </dl>
+            ) : (
+              <Field label="Area">
+                <Select name="areaId" defaultValue={r.areaId ?? ""}>
+                  {!r.areaId && <option value="">Choose an area</option>}
+                  {areaChoices.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
             <Input label="Villa details" name="villaDetails" defaultValue={r.villaDetails ?? ""} required />
             {transport === "asked" ? (
               <fieldset className="flex flex-col gap-2 text-sm">
@@ -290,8 +299,13 @@ export function RecordSections({
                 <Val label="Transport">{yesNo(r.transportOptIn)}</Val>
               </dl>
             )}
-            {(transport === "asked" || r.transportOptIn) && (
+            {transport === "asked" && (
               <Input label="Drop / pickup point" name="pickupPoint" defaultValue={r.pickupPoint ?? ""} />
+            )}
+            {rides && (
+              <dl className={recordGrid}>
+                <Val label="Drop / pickup point">{r.pickupPoint}</Val>
+              </dl>
             )}
             {medical && (
               <Field label="Medical information" className="col-span-full">

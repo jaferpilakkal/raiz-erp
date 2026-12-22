@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   date,
   foreignKey,
@@ -261,6 +262,8 @@ export const transportNote = pgTable(
       .references(() => enrolment.id),
     summary: text("summary").notNull(),
     reason: text("reason"),
+    /** A new area, a new point or a stop: next year takes it too, or has it to look at (gap 9). */
+    follows: boolean("follows").notNull().default(false),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => userProfile.userId),

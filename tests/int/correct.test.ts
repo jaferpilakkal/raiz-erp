@@ -313,13 +313,13 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     const e = await enrolmentOf(id);
     const rows = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId));
     const t = rows.find((r) => r.kind === "transport")!;
-    const [{ version }] = await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId));
-    const r = await saveFeeLines(
-      COLLECTOR,
-      feeLinesInput.parse({ enrolmentId: e.id, version, rows: [{ id: t.id, mask: ALL & ~DEC }] }),
-      "2027-04-01",
+    // as Transportation's "Skip months" writes it: F2 no longer changes transport (stage 3, DR-68)
+    await withActor(OFFICER, "test", (tx) =>
+      tx
+        .update(feePlanLine)
+        .set({ monthMask: ALL & ~DEC, skippedMask: DEC })
+        .where(eq(feePlanLine.id, t.id)),
     );
-    expect(r).toMatchObject({ ok: true });
     return { id, e };
   }
   const transport = async (feePlanId: string) =>
@@ -366,7 +366,8 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     const april = "2027-04-01";
     officer();
     expect(await correctAction(id, fd(await form(id, { admissionDate: april })))).toEqual({ ok: true });
-    expect((await transport(e.feePlanId)).monthMask).toBe(ALL & ~DEC); // April join: nothing moved
+    // April join: nothing moved, and December is still known as skipped from this area
+    expect(await transport(e.feePlanId)).toMatchObject({ monthMask: ALL & ~DEC, skippedMask: DEC });
     const before = (await fees(id)).totals.year;
     const { preview, second } = await correct(id, { admissionDate: "2027-09-01" });
     expect(second).toEqual({ ok: true });

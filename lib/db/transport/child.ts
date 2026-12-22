@@ -1,5 +1,6 @@
 // A child's year as Transportation reads it (R2, R3): the enrolment's transport facts beside the plan's bus months.
 import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import {
@@ -44,6 +45,7 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
       areaName: area.name,
       pickupPoint: enrolment.pickupPoint,
       feePlanId: enrolment.feePlanId,
+      planVersion: feePlan.version,
       ...keptYearColumns,
     })
     .from(enrolment)
@@ -82,7 +84,7 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
   return rows.map(({ monthsFrom, termMonths, yearTerms, ...r }) => {
     // the ticks count from the plan's own year (ADR-050)
     const year: FeeYear = keptYear({ monthsFrom, termMonths });
-    const own = lines.filter((l) => l.feePlanId === r.feePlanId);
+    const own = lines.filter((l) => l.feePlanId === r.feePlanId).map((l) => ({ ...l, areaId: l.areaId! }));
     const billed = own.filter((l) => !l.isRemoved && l.monthMask & billedMonths(year.termMonths));
     return {
       ...r,
@@ -104,6 +106,10 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
   });
 }
 export type TransportChild = Awaited<ReturnType<typeof transportChildren>>[number];
+
+/** What a change of this child's transport is opened with: a save from an older one would undo what came between. */
+export const childStamp = (c: TransportChild) =>
+  stamp([c.planVersion, c.uses, c.until, c.areaId, c.pickupPoint, c.status]);
 
 /** On the bus list from approval until they leave or stop: whether on `day` this child still uses transport. */
 export const usesOn = (c: Pick<TransportChild, "uses" | "until" | "status">, day: string) =>

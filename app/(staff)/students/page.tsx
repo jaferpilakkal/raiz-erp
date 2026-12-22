@@ -306,6 +306,13 @@ export default async function StudentsPage({
           canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok}
           canHealth={authorize(user, "student.health", opened.enrolment).ok}
           canMove={authorize(user, "enrolment.allocate", opened.enrolment).ok && opened.enrolment.status === "enrolled"}
+          transportLink={
+            authorize(user, "transport.manage", opened.enrolment).ok
+              ? "Change it in Transportation"
+              : authorize(user, "fee.read", opened.enrolment).ok
+                ? "See transport"
+                : null
+          }
         />
       )}
     </Page>
@@ -317,6 +324,7 @@ async function Opened({
   canChange,
   canMove,
   canHealth,
+  transportLink,
 }: {
   o: NonNullable<Awaited<ReturnType<typeof studentRecord>>>;
   canChange: boolean;
@@ -324,6 +332,7 @@ async function Opened({
   canMove: boolean;
   /** Who keeps Health (T12); everyone who opens the record reads it. */
   canHealth: boolean;
+  transportLink: string | null;
 }) {
   const id = o.enrolment.id;
   const { studentId, institutionId, endedOn } = o.enrolment;
@@ -500,7 +509,7 @@ async function Opened({
         save={save("health")}
         unlock={unlock("health")}
       />
-      {/* T12: read only here; the class teacher keeps the last three, and the area is changed in the record above (gap 4) */}
+      {/* T12: read only here; the class teacher keeps the last three. Without the bus the area is changed in the record above; with it, in Transportation (gap 17) */}
       <Section title="Transport">
         <DescriptionList
           inline
@@ -509,6 +518,13 @@ async function Opened({
             { label: "Pick-up and drop point", value: o.record.transportOptIn ? o.record.pickupPoint : null },
           ]}
         />
+        {o.record.transportOptIn && transportLink && (
+          <p className="text-sm">
+            <Link href={`/transport/students/${id}`} className="font-semibold underline">
+              {transportLink}
+            </Link>
+          </p>
+        )}
       </Section>
       <Section title={`Absences, ${formatMonthName(o.year.from)} to ${formatMonthName(o.year.to)}`}>
         <AbsenceList figures={absences.figures} rows={absences.rows} />

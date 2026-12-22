@@ -228,17 +228,25 @@ type Join = { mask: number; term: Term };
 /**
  * A frozen plan's month masks and one-time terms after the admission date moved from `from` to `to` (plan M13, decision
  * 11): masks by `moveJoin`, one-time rows in the old join term go to the new one, every other tick and term stays. Without
- * `moved` they are the rows' own.
+ * `moved` they are the rows' own. A transport line gains months only if it billed the old join month (stage 3, gap 14):
+ * nobody is billed a month they did not ride.
  */
-export function moveTicks(year: FeeYear, old: Pick<PlanDiff, "months" | "terms">, moved?: { from: Join; to: Join }) {
+export function moveTicks(
+  year: FeeYear,
+  old: Pick<PlanDiff, "months" | "terms" | "removed">,
+  moved?: { from: Join; to: Join },
+) {
   if (!moved) return { months: old.months, terms: old.terms };
   const first = (m: number) => 31 - Math.clz32(m & -m); // lowest set bit = the join month
   const { from, to } = moved;
   const billed = billedMonths(year.termMonths);
+  const mask = (key: string, m: number) => {
+    const next = moveJoin(m, first(from.mask), first(to.mask), billed);
+    const rode = m & (1 << first(from.mask)) && !old.removed?.includes(key);
+    return !key.startsWith("transport") || rode ? next : next & m;
+  };
   return {
-    months: Object.fromEntries(
-      Object.entries(old.months ?? {}).map(([k, m]) => [k, moveJoin(m, first(from.mask), first(to.mask), billed)]),
-    ),
+    months: Object.fromEntries(Object.entries(old.months ?? {}).map(([k, m]) => [k, mask(k, m)])),
     terms: Object.fromEntries(Object.entries(old.terms ?? {}).map(([k, t]) => [k, t === from.term ? to.term : t])),
   };
 }

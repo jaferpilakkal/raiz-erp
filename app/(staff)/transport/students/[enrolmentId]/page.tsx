@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { SkipFields } from "@/components/transport/change-forms";
+import { AreaWindow, StopWindow } from "@/components/transport/ChangeWindows";
 import { PlaceFields } from "@/components/transport/places";
 import { PlaceWindow } from "@/components/transport/PlaceWindow";
 import { routeText } from "@/components/transport/route-text";
@@ -16,15 +18,20 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { savePlaceAction } from "@/lib/actions/bus-places";
+import { skipMonthsAction } from "@/lib/actions/transport-changes";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
+import { loadTransport } from "@/lib/db/fee-structure";
 import { enrolmentScope } from "@/lib/db/students";
+import { busLinesOf } from "@/lib/db/transport/changes";
+import { childStamp, usesOn } from "@/lib/db/transport/child";
 import { routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
 import { formatClass, formatDateTime, formatMoney, formatPhone } from "@/lib/format";
+import { openMonths } from "@/lib/workflows/transport/changes";
 import { placeStamp } from "@/lib/workflows/transport/places";
 
 /** R3, a student's transport. Fee and admission officers read it, without buttons or switches (R0). */
@@ -48,6 +55,8 @@ export default async function StudentTransportPage({
   const { child, place, uses, activity } = data;
   const here = `/transport/students/${enrolmentId}`;
   const canPlace = manage && uses && !place && !child.unbilled && !!child.areaId;
+  const canChange = manage && usesOn(child, today()) && !child.unbilled;
+  const header = buttonVariants({ variant: "secondary" });
 
   return (
     <Page template="record" className="grid gap-5">
@@ -60,6 +69,20 @@ export default async function StudentTransportPage({
           },
           { label: child.name },
         ]}
+        actions={
+          canChange && (
+            <>
+              <Link prefetch={false} scroll={false} href={`${here}?dialog=area`} className={header}>
+                Change area
+                <LinkPending />
+              </Link>
+              <Link prefetch={false} scroll={false} href={`${here}?dialog=stop`} className={header}>
+                Stop transport
+                <LinkPending />
+              </Link>
+            </>
+          )
+        }
         meta={
           <MetaList>
             {child.admissionNo}
@@ -71,7 +94,7 @@ export default async function StudentTransportPage({
       <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
         <Transport data={data} manage={manage} placeHref={canPlace ? `${here}?place=1` : null} />
         <div className="grid min-w-0 gap-6">
-          <Months data={data} />
+          <Months data={data} canChange={canChange} />
           <Section title="Activity" testId="transport-activity">
             {activity.length ? (
               <ul className="grid gap-3 text-sm">
@@ -92,6 +115,10 @@ export default async function StudentTransportPage({
         </div>
       </div>
       {canPlace && sp.place && <PlaceWindow child={child} closeHref={here} />}
+      {canChange && sp.dialog === "area" && <AreaWindow child={child} closeHref={here} />}
+      {canChange && sp.dialog === "stop" && (
+        <StopWindow child={child} busNumber={place?.busNumber ?? null} closeHref={here} />
+      )}
     </Page>
   );
 }
@@ -211,51 +238,89 @@ async function Transport({
   );
 }
 
-/** The year's billed months: ridden, not ridden, and past ones already billed. Changed by another change, not here. */
-function Months({ data }: { data: StudentTransport }) {
+/** The year's billed months: ridden, not ridden, and past ones already billed; the coming ones change behind the switch. */
+async function Months({ data, canChange }: { data: StudentTransport; canChange: boolean }) {
   const { child } = data;
-  const thisMonth = today().slice(0, 7);
+  const now = today();
+  const thisMonth = now.slice(0, 7);
   const months = monthColumns(child.year).map((m) => ({
     ...m,
     on: (child.ticks & (1 << m.bit)) !== 0,
     past: monthAt(m.bit, child.year.startDate) < thisMonth,
   }));
+  const title = `Months, ${child.yearLabel.replace("-", " to ")}`;
+  const view = (
+    <div className="grid gap-3">
+      <ul className="flex flex-wrap gap-2 text-xs">
+        {months.map((m) => (
+          <li
+            key={m.bit}
+            data-on={m.on}
+            className={`min-w-11 rounded-md border px-2 py-1 text-center ${
+              !m.on
+                ? "border-border text-subtle-foreground line-through"
+                : m.past
+                  ? "border-dashed border-primary text-primary"
+                  : "border-primary bg-primary text-primary-foreground"
+            }`}
+          >
+            {m.name}
+            <span className="sr-only">{!m.on ? ", not billed" : m.past ? ", past and billed" : ", billed"}</span>
+          </li>
+        ))}
+      </ul>
+      {child.lines.length > 0 && (
+        <div className="text-xs text-muted-foreground">
+          {months.some((m) => m.on && m.past) && <p>Dashed months are past and billed.</p>}
+          {child.lines.length === 1 ? (
+            <p>{formatMoney(child.lines[0]!.amount)} a month.</p>
+          ) : (
+            child.lines.map((l) => (
+              <p key={l.areaId}>
+                {l.areaName}, {monthRuns(l.monthMask, child.year)}: {formatMoney(l.amount)} a month.
+              </p>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+  // a skip touches coming months only, up to the day a stop left
+  const open =
+    canChange && child.areaId
+      ? openMonths(child, now, true).filter(
+          (b) => !child.until || `${monthAt(b, child.year.startDate)}-01` <= child.until,
+        )
+      : [];
+  if (!open.length)
+    return (
+      <Section title={title} testId="transport-months">
+        {view}
+      </Section>
+    );
+  const [lines, rate] = await Promise.all([
+    busLinesOf(child.feePlanId),
+    loadTransport(child.institutionId, child.academicYearId, child.areaId!),
+  ]);
   return (
-    <Section title={`Months, ${child.yearLabel.replace("-", " to ")}`} testId="transport-months">
-      <div className="grid gap-3">
-        <ul className="flex flex-wrap gap-2 text-xs">
-          {months.map((m) => (
-            <li
-              key={m.bit}
-              data-on={m.on}
-              className={`min-w-11 rounded-md border px-2 py-1 text-center ${
-                !m.on
-                  ? "border-border text-subtle-foreground line-through"
-                  : m.past
-                    ? "border-dashed border-primary text-primary"
-                    : "border-primary bg-primary text-primary-foreground"
-              }`}
-            >
-              {m.name}
-              <span className="sr-only">{!m.on ? ", not billed" : m.past ? ", past and billed" : ", billed"}</span>
-            </li>
-          ))}
-        </ul>
-        {child.lines.length > 0 && (
-          <div className="text-xs text-muted-foreground">
-            {months.some((m) => m.on && m.past) && <p>Dashed months are past and billed.</p>}
-            {child.lines.length === 1 ? (
-              <p>{formatMoney(child.lines[0]!.amount)} a month.</p>
-            ) : (
-              child.lines.map((l) => (
-                <p key={l.areaId}>
-                  {l.areaName}, {monthRuns(l.monthMask, child.year)}: {formatMoney(l.amount)} a month.
-                </p>
-              ))
-            )}
-          </div>
-        )}
-      </div>
-    </Section>
+    <div className="min-w-0" data-testid="transport-months">
+      <LockSection
+        key={child.ticks}
+        title={title}
+        onUnlock={unlockAction.bind(null, "enrolment", "transport", child.id)}
+        onSave={skipMonthsAction.bind(null, child.id)}
+        view={view}
+        fields={
+          <SkipFields
+            seen={childStamp(child)}
+            fees={{ year: child.year, lines }}
+            areaId={child.areaId!}
+            monthly={rate?.monthly ?? 0}
+            ticks={child.ticks}
+            months={months.map((m) => ({ bit: m.bit, name: m.name, fixed: !open.includes(m.bit) }))}
+          />
+        }
+      />
+    </div>
   );
 }

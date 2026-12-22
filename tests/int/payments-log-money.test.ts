@@ -6,16 +6,15 @@ import { aisha, daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { paymentsLog } from "@/lib/db/payments";
-import { discount, enrolment, feePlan, feePlanLine, institution } from "@/lib/db/schema";
+import { discount, feePlan, feePlanLine, institution } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
-import { cancelInput, collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
+import { cancelInput, collectInput, refundInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
-import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { areaId, BUDS, clearExports, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG } from "./forms";
-import { clearNumbers } from "./money";
+import { busMonths, clearNumbers } from "./money";
 
 // M14 task 8: F6 with a refund and a cancellation, on fictional pupils (Daniel at Raiz Global, Aisha at RLC), all by Nomod.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -156,21 +155,9 @@ beforeAll(async () => {
   danielId = await danielPupil("D");
   expect(await pay(danielId, 3840, "2027-04-10")).toMatchObject({ ok: true });
   expect(await pay(danielId, 3920, "2027-09-05")).toMatchObject({ ok: true });
-  const [e] = await db().select().from(enrolment).where(eq(enrolment.id, danielId));
-  const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e!.feePlanId));
-  const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
-  expect(
-    await saveFeeLines(
-      COLLECTOR_RZG,
-      feeLinesInput.parse({
-        enrolmentId: danielId,
-        version: fp!.version,
-        rows: [{ id: lines.find((l) => l.kind === "transport")!.id, mask: ten(1023 & ~(3 << 5)) }],
-        reason: "away in November",
-      }),
-      TODAY,
-    ),
-  ).toMatchObject({ ok: true });
+  expect(await busMonths(COLLECTOR_RZG.id, danielId, ten(1023 & ~(3 << 5)), "away in November")).toMatchObject({
+    ok: true,
+  });
   const r = await refundOverpaid(
     SUPER,
     refundInput("2027-12-31").parse({

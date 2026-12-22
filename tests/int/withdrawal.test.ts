@@ -9,6 +9,10 @@ import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
 import { refundRequests } from "@/lib/db/refund-requests";
 import {
+  bus,
+  busInstitution,
+  busPlace,
+  busRoute,
   division,
   document,
   enrolment,
@@ -18,8 +22,10 @@ import {
   institution,
   refund,
   student,
+  transportNote,
 } from "@/lib/db/schema";
 import { studentRecord } from "@/lib/db/students";
+import { placesOf } from "@/lib/db/transport/places";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import { collectInput, refundInput, refundRequestInput } from "@/lib/validators/collection";
@@ -28,6 +34,7 @@ import { refundOverpaid, requestRefund } from "@/lib/workflows/collection/money"
 import { changeStatus } from "@/lib/workflows/students";
 import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, YEAR, YEAR_RZG, dropDivisions } from "./forms";
 import { assertMoneyHeld, clearNumbers } from "./money";
+import { addBus, addRoute, notesOf, placeRows } from "./riders";
 
 // The refresh runs last in a withdrawal's transaction, so a test can fail it to prove the unticks roll back with it.
 vi.mock("@/lib/documents/refresh", async (orig) => {
@@ -35,6 +42,12 @@ vi.mock("@/lib/documents/refresh", async (orig) => {
   return { ...m, refreshDocuments: vi.fn(m.refreshDocuments) };
 });
 const { refreshDocuments } = await import("@/lib/documents/refresh");
+// Transportation's half of the unticking, left out once to show Change status itself writes no transport line.
+vi.mock("@/lib/workflows/collection/transport", async (orig) => {
+  const m = await orig<typeof import("@/lib/workflows/collection/transport")>();
+  return { ...m, moveForLeaving: vi.fn(m.moveForLeaving) };
+});
+const { moveForLeaving } = await import("@/lib/workflows/collection/transport");
 
 // M13 task 7, decision 10: a withdrawal unticks the months after the effective month in its own transaction.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -54,6 +67,7 @@ const MAR = ten(0b1000000000);
 let div = "";
 const made: string[] = [];
 let trn: string | null = null;
+const buses: string[] = [];
 
 /** Aisha (GRADE-7, Baniyas transport) with a frozen plan, enrolled in the division. */
 async function pupil(label: string) {
@@ -161,6 +175,14 @@ afterAll(async () => {
         xs.map((x) => sql`${x}::uuid`),
         sql`, `,
       )})`;
+    await tx.delete(transportNote).where(inArray(transportNote.enrolmentId, made));
+    await tx.delete(busPlace).where(inArray(busPlace.enrolmentId, made));
+    for (const id of buses) {
+      await tx.execute(sql`delete from bus_route_area where route_id in (select id from bus_route where bus_id = ${id})`); // prettier-ignore
+      await tx.delete(busRoute).where(eq(busRoute.busId, id));
+      await tx.delete(busInstitution).where(eq(busInstitution.busId, id));
+      await tx.delete(bus).where(eq(bus.id, id));
+    }
     await tx.execute(sql`delete from refund_request where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from term_entry where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from document where enrolment_id in (${ids})`);
@@ -463,5 +485,117 @@ describe("transport after a return (DR-07, decision 3)", () => {
     expect(await enrol(id)).toMatchObject(rides);
     const bus = (await rowsOf(id)).find((l) => l.kind === "transport")!;
     expect(bus.monthMask & MAR).toBe(MAR);
+  });
+});
+
+describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
+  const back = async (id: string, effectiveDate: string) =>
+    changeStatus(ADMIN_ID, { id, version: (await enrol(id)).version, status: "approved", effectiveDate, reason: null });
+  let route = { id: "", name: "" };
+  beforeAll(async () => {
+    const busId = await addBus([RLC]);
+    buses.push(busId);
+    const id = await addRoute(RLC, busId, [await areaId("Baniyas")], { name: `${TAG} Baniyas` });
+    route = { id, name: `${TAG} Baniyas` };
+  });
+
+  /** A pupil who uses transport; with a place from each of `from`, the earlier ending the day before the next. */
+  async function rides(label: string, from: string[] = ["2027-04-01"]) {
+    const id = await pupil(label);
+    const home = await areaId("Baniyas");
+    await withActor(ADMIN_ID, "test", (tx) =>
+      tx.update(enrolment).set({ areaId: home, transportOptIn: true }).where(eq(enrolment.id, id)),
+    );
+    for (const [i, firstDay] of from.entries()) {
+      const next = from[i + 1];
+      await db()
+        .insert(busPlace)
+        .values({
+          enrolmentId: id,
+          institutionId: RLC,
+          academicYearId: YEAR,
+          routeId: route.id,
+          areaId: home,
+          position: i + 1,
+          firstDay,
+          lastDay: next && new Date(Date.parse(next) - 86_400_000).toISOString().slice(0, 10),
+          addedBy: ADMIN_ID,
+        });
+    }
+    return id;
+  }
+  const days = async (id: string) => (await placeRows(id)).map((p) => [p.firstDay, p.lastDay, !!p.cancelledAt]);
+  const bus_ = async (id: string) => (await rowsOf(id)).find((l) => l.kind === "transport")!;
+  const letters = async (id: string) =>
+    (await db().select().from(document).where(eq(document.enrolmentId, id))).filter((d) => d.kind === "admission_letter").length; // prettier-ignore
+
+  it("ends the place that day, cancels one not begun, takes the months off with one version, note and letter", async () => {
+    const id = await rides("T1", ["2027-04-01", "2028-01-01"]);
+    await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
+    const v = await planVersion(id);
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await days(id)).toEqual([
+      ["2027-04-01", "2027-11-15", false],
+      ["2028-01-01", null, true],
+    ]);
+    expect(await placesOf([id])).toEqual([]); // the seat is free in every count
+    expect((await bus_(id)).monthMask & DEC_TO_MAR).toBe(0);
+    expect((await bus_(id)).untickedMask! & DEC_TO_MAR).toBe(DEC_TO_MAR);
+    expect(await planVersion(id)).toBe(v + 1);
+    expect(await notes(id)).toHaveLength(1);
+    expect(await letters(id)).toBe(2);
+    expect(await notesOf(id)).toEqual([{ summary: `Left the school: off the ${route.name} route`, reason: null }]);
+
+    expect(await back(id, "2028-01-10")).toEqual({ ok: true });
+    expect((await bus_(id)).monthMask & DEC_TO_MAR).toBe(JAN_TO_MAR);
+    expect((await bus_(id)).untickedMask).toBeNull();
+    expect(await days(id)).toEqual([
+      ["2027-04-01", "2027-11-15", false],
+      ["2028-01-01", null, true],
+    ]);
+    expect(await placesOf([id])).toMatchObject([{ lastDay: "2027-11-15" }]); // not assigned from the day of return
+    expect(await planVersion(id)).toBe(v + 2);
+    expect(await notes(id)).toHaveLength(2);
+    expect((await notesOf(id)).at(-1)!.summary).toBe("Back at the school: a place is needed");
+  });
+
+  it("in the year's last month no fee moves, and the place still ends", async () => {
+    const id = await rides("T2");
+    const was = { masks: await masks(id), v: await planVersion(id) };
+    expect(await withdraw(id, "2028-03-10")).toEqual({ ok: true });
+    expect(await days(id)).toEqual([["2027-04-01", "2028-03-10", false]]);
+    expect({ masks: await masks(id), v: await planVersion(id) }).toEqual(was);
+    expect(await notes(id)).toEqual([]);
+    expect(await notesOf(id)).toHaveLength(1);
+  });
+
+  it("a completed year ends the place too; a child without a place, and one without the bus, say what is true", async () => {
+    const done = await rides("T3");
+    const status = { status: "completed" as const, effectiveDate: "2028-03-31", reason: null };
+    expect(await changeStatus(ADMIN_ID, { id: done, version: (await enrol(done)).version, ...status })).toEqual({ ok: true }); // prettier-ignore
+    expect(await days(done)).toEqual([["2027-04-01", "2028-03-31", false]]);
+    expect(await notesOf(done)).toEqual([]);
+
+    const waiting = await rides("T4", []);
+    expect(await withdraw(waiting, "2027-11-15")).toEqual({ ok: true });
+    expect((await notesOf(waiting)).map((n) => n.summary)).toEqual(["Left the school"]);
+
+    const walks = await pupil("T5");
+    expect(await withdraw(walks, "2027-11-15")).toEqual({ ok: true });
+    expect(await back(walks, "2027-12-01")).toEqual({ ok: true });
+    expect(await notesOf(walks)).toEqual([]);
+  });
+
+  it("Change status writes no transport line itself: with Transportation's half left out it stays as it was", async () => {
+    const id = await pupil("T6");
+    const was = await bus_(id);
+    vi.mocked(moveForLeaving).mockImplementationOnce(async () => {});
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await bus_(id)).toEqual(was);
+    vi.mocked(moveForLeaving).mockImplementationOnce(async () => {});
+    const unticked = { monthMask: ten(1), untickedMask: ten(0b1111000000) };
+    await db().update(feePlanLine).set(unticked).where(eq(feePlanLine.id, was.id));
+    expect(await back(id, "2027-12-01")).toEqual({ ok: true });
+    expect(await bus_(id)).toMatchObject(unticked);
   });
 });

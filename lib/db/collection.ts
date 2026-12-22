@@ -41,7 +41,6 @@ import {
   refund,
   student,
   termEntry,
-  transportRate,
   userProfile,
 } from "./schema";
 
@@ -295,7 +294,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
-  const [rows, discounts, log, paidOf, payments, movements, notes, zones] = await Promise.all([
+  const [rows, discounts, log, paidOf, payments, movements, notes] = await Promise.all([
     db()
       .select(planLineColumns)
       .from(feePlanLine)
@@ -308,12 +307,6 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     studentPayments(e.id),
     studentMovements(e.id),
     feeNotes(e.id),
-    db()
-      .select({ id: area.id, name: area.name, monthly: transportRate.monthlyFee })
-      .from(transportRate)
-      .innerJoin(area, eq(area.id, transportRate.areaId))
-      .where(and(eq(transportRate.institutionId, e.institutionId), eq(transportRate.academicYearId, e.academicYearId)))
-      .orderBy(asc(area.name)),
   ]);
   const plan =
     e.frozen && rows.some((r) => r.kind === "tuition")
@@ -377,13 +370,12 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     },
     lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!) })),
     discounts: discounts.filter((d) => d.percent > 0 || d.flatAmount > 0).map(engineDiscount),
-    // what F2's switches work on (M13): the plan as stored, its version, and the institution's transport zones
+    // what F2's switches work on (M13): the plan as stored and its version
     plan: plan && {
       version: e.planVersion,
       admissionType: e.admissionType,
       rows,
       discounts: discounts.map(engineDiscount),
-      zones,
       // what F2's Add fee starts with (ADR-038): this month to the year's last, or this term
       addFrom: { months: joinTicks(today, plan.year).mask, term: termOf(today, plan.year) },
     },

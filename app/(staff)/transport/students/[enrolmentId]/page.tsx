@@ -26,7 +26,7 @@ import { today } from "@/lib/db/applications";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { enrolmentScope } from "@/lib/db/students";
 import { busLinesOf } from "@/lib/db/transport/changes";
-import { usesOn } from "@/lib/db/transport/child";
+import { childStamp, usesOn } from "@/lib/db/transport/child";
 import { placesOf, routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
@@ -313,6 +313,7 @@ async function Months({ data, canChange }: { data: StudentTransport; canChange: 
         view={view}
         fields={
           <SkipFields
+            seen={childStamp(child)}
             fees={{ year: child.year, lines }}
             areaId={child.areaId!}
             monthly={rate?.monthly ?? 0}

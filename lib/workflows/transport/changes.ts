@@ -7,7 +7,7 @@ import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { area, busPlace, enrolment } from "@/lib/db/schema";
-import { transportChild, usesOn, type TransportChild } from "@/lib/db/transport/child";
+import { childStamp, transportChild, usesOn, type TransportChild } from "@/lib/db/transport/child";
 import { placesOf, routesFor, type BusPlace } from "@/lib/db/transport/places";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf, monthAt, monthOf } from "@/lib/fees/terms";
@@ -29,6 +29,7 @@ const NO_PRICE = fail("no_price", "That area has no price for this school year. 
 const NO_ROUTE = fail("no_route", "That route does not cover the area. Choose another.");
 const NO_REASON = fail("reason_needed", "Give a reason: the fees change.");
 const MOVED = fail("fees_moved", "The transport fees changed since you opened this. Look at the new figure and save again."); // prettier-ignore
+const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
 const ONE_A_DAY = {
   bus_place_one: "Someone else saved this since you opened it. Reload the page to see their changes.",
 };
@@ -178,6 +179,7 @@ export async function changeArea(actor: AuthUser, input: ChangeAreaInput): Promi
     async (tx) => {
       const c = await openChild(tx, actor, enrolmentId);
       if (!c) return NOT_THERE;
+      if (input.seen !== childStamp(c)) return STALE;
       if (!live(c) || !usesOn(c, c.now) || c.unbilled) return NOT_RIDING;
       const open = openMonths(c, c.now).filter((b) => !c.until || firstOf(c, b) <= c.until);
       if (!open.includes(from)) return NO_MONTH;
@@ -227,6 +229,7 @@ export async function stopTransport(actor: AuthUser, input: StopInput): Promise<
   return run(actor.id, "transport", async (tx) => {
     const c = await openChild(tx, actor, enrolmentId);
     if (!c) return NOT_THERE;
+    if (input.seen !== childStamp(c)) return STALE;
     if (!live(c) || !usesOn(c, c.now) || c.unbilled) return NOT_RIDING;
     if (last === null) {
       if (!neverOpen(c, c.now)) return NO_MONTH;
@@ -283,6 +286,7 @@ export async function skipMonths(actor: AuthUser, input: SkipInput): Promise<Boo
   return run(actor.id, "transport", async (tx) => {
     const c = await openChild(tx, actor, enrolmentId);
     if (!c) return NOT_THERE;
+    if (input.seen !== childStamp(c)) return STALE;
     if (!live(c) || !usesOn(c, c.now) || c.unbilled || !c.areaId) return NOT_RIDING;
     const open = openMonths(c, c.now, true).filter((b) => !c.until || lastOf(c, b) <= c.until);
     const mask = open.reduce((m, b) => m | (1 << b), 0);
@@ -327,6 +331,7 @@ export async function addToTransport(actor: AuthUser, input: AddInput): Promise<
     async (tx) => {
       const c = await openChild(tx, actor, enrolmentId);
       if (!c) return NOT_THERE;
+      if (input.seen !== childStamp(c)) return STALE;
       if (!live(c)) return fail("not_here", "This student is not at the school this year.");
       const open = addMonths(c, c.now);
       if (!open) return fail("rides", "This student uses transport already. Open their page to change it.");

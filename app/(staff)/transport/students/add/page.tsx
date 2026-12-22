@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
 import { hrScope } from "@/lib/db/hr/scope";
+import { childStamp } from "@/lib/db/transport/child";
 import { addable, areaChoices, busLinesOf, found } from "@/lib/db/transport/changes";
 import { monthColumns } from "@/lib/fees/terms";
 import { formatClass } from "@/lib/format";
@@ -127,6 +128,7 @@ async function Chosen({
   return (
     <AddForm
       enrolmentId={child.id}
+      seen={childStamp(child)}
       doneHref={`/transport/students/${child.id}?institution=${institutionId}`}
       fees={{ year: child.year, lines }}
       areas={areas.filter((a) => a.monthly !== null)}

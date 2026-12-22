@@ -116,6 +116,7 @@ export type Riding = { routeId: string; busId: string; trip: number; routeName: 
 
 export function ChangeAreaForm({
   enrolmentId,
+  seen,
   closeHref,
   firstName,
   fees,
@@ -126,6 +127,8 @@ export function ChangeAreaForm({
   places,
 }: {
   enrolmentId: string;
+  /** `childStamp` of the child as the window was opened. */
+  seen: string;
   closeHref: string;
   firstName: string;
   fees: Fees;
@@ -153,6 +156,7 @@ export function ChangeAreaForm({
   return (
     <DialogForm action={changeAreaAction.bind(null, enrolmentId)} submit="Save change" closeHref={closeHref}>
       <input type="hidden" name="shown" value={fee.difference} />
+      <input type="hidden" name="seen" value={seen} />
       <Field label="New area" required>
         <Select
           name="areaId"
@@ -215,6 +219,7 @@ export function ChangeAreaForm({
 
 export function StopForm({
   enrolmentId,
+  seen,
   closeHref,
   firstName,
   busNumber,
@@ -223,6 +228,8 @@ export function StopForm({
   never,
 }: {
   enrolmentId: string;
+  /** `childStamp` of the child as the window was opened. */
+  seen: string;
   closeHref: string;
   firstName: string;
   busNumber: string | null;
@@ -239,6 +246,7 @@ export function StopForm({
   return (
     <DialogForm action={stopTransportAction.bind(null, enrolmentId)} submit="Stop transport" closeHref={closeHref}>
       <input type="hidden" name="shown" value={fee.difference} />
+      <input type="hidden" name="seen" value={seen} />
       <Field label="Last month" required>
         <Select name="last" value={last} onChange={(e) => setLast(e.target.value)} required>
           <option value="">Choose…</option>
@@ -311,6 +319,7 @@ const open = (all: MonthChip[]) => all.reduce((mask, m) => (m.fixed ? mask : mas
 
 /** Months behind the switch (R3): the coming ones off or back on. */
 export function SkipFields({
+  seen,
   fees,
   areaId,
   monthly,
@@ -318,6 +327,7 @@ export function SkipFields({
   ticks: was,
   months,
 }: {
+  seen: string;
   fees: Fees;
   areaId: string;
   monthly: number;
@@ -334,6 +344,7 @@ export function SkipFields({
     <>
       <input type="hidden" name="months" value={ticks & coming} />
       <input type="hidden" name="shown" value={fee.difference} />
+      <input type="hidden" name="seen" value={seen} />
       <Months all={months} ticks={ticks} onToggle={(b) => setTicks((t) => t ^ (1 << b))} />
       <FeeLine {...fee} />
       <Reason required />
@@ -345,6 +356,7 @@ export function SkipFields({
 /** R4's form for the chosen child. */
 export function AddForm({
   enrolmentId,
+  seen,
   doneHref,
   fees,
   areas,
@@ -353,6 +365,8 @@ export function AddForm({
   months,
 }: {
   enrolmentId: string;
+  /** `childStamp` of the child as the window was opened. */
+  seen: string;
   doneHref: string;
   fees: Fees;
   areas: AreaChoice[];
@@ -387,6 +401,7 @@ export function AddForm({
       <div className="grid min-w-0 content-start gap-4">
         <input type="hidden" name="months" value={ticks & open(months)} />
         <input type="hidden" name="shown" value={fee.difference} />
+        <input type="hidden" name="seen" value={seen} />
         <Field label="Area" required hint="An area without a price cannot be chosen until Masters has one.">
           <Select
             name="areaId"

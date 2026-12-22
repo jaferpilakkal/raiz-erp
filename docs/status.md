@@ -1,4 +1,13 @@
-_Last updated: 22 Dec 2026, 08:55 UAE (cloud run `cloud-20261222T0435Z`, branch `claude/s2-my-class`): **stage 2, PR 5 (My
+_Last updated: 22 Dec 2026, 09:15 UAE (cloud run `cloud-20261222T0435Z`, records only): **stage 2, PR 5 (My class and a
+student) is merged and in production**: [#327](https://github.com/jaferpilakkal/raiz-erp/pull/327) as `7222f9c` (09:09 UAE),
+CI and Codex green at the first round, smoke test green (run `50978561816`). `db-push` runs `50978362254` (would push exactly
+`s2_class`), `50978648863` (applied), `50978768422` ("Remote database is up to date"), 09:12 UAE. Tasks 5.1 to 5.5 ticked.
+**Live check pending** (a PC run: Zara Example Nair's student page, where Health is a part of its own and "Previous school and
+residence" has no medical line; her letter, still the same version; one form's page, which keeps "Medical information"; the
+short round. Production has no teachers, so My class and a student (T6, T7) cannot open there: the browser tests cover them).
+**Next:** PR 6, absences and leave requests (`claude/s2-absences`, tasks 6.1 to 6.7, migration `s2_absences`), cut from `main`._
+
+_Earlier: 22 Dec 2026, 08:55 UAE (cloud run `cloud-20261222T0435Z`, branch `claude/s2-my-class`): **stage 2, PR 5 (My
 class and a student) is built: tasks 5.1 to 5.5 ticked**, reviewed and fixed (see the journal). Migration `s2_class`: the
 student's "Medical information" becomes Conditions with three empty fields beside it (the rename the owner's yes to the plan
 covers; no text changes), and the new table `student_remark`. **Next:** its PR, CI and Codex, merge, `db-push` **at once

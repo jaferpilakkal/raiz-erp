@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PDFDocument } from "pdf-lib";
 import postgres from "postgres";
 import { PASSWORD, RUN, signIn, signOut, unlock } from "./helpers";
 
@@ -74,6 +75,8 @@ test.afterAll(() =>
     const pupils = tx`select id from student where full_name = ${PUPIL}`;
     const enrolments = tx`select id from enrolment where student_id in (${pupils})`;
     await tx`delete from student_absence where enrolment_id in (${enrolments})`;
+    await tx`delete from report_card where enrolment_id in (${enrolments})`;
+    await tx`delete from division_timetable where division_id in (select id from division where name = ${DIVISION})`;
     await tx`delete from unlock_event where record_id in (${enrolments})`;
     await tx`delete from fee_plan where id in (select fee_plan_id from enrolment where student_id in (${pupils}))`;
     await tx`delete from enrolment where student_id in (${pupils})`;
@@ -165,4 +168,54 @@ test("a class teacher records an absence, and removes it behind the switch", asy
   await page.getByRole("checkbox", { name: /^Remove the absence of / }).check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("No day away this year.")).toBeVisible();
+});
+
+test("a class teacher uploads a report card and the timetable, and replaces the card", async ({ page }) => {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  const buffer = Buffer.from(await doc.save());
+  const upload = async (name: string) => {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("File").setInputFiles({ name, mimeType: "application/pdf", buffer });
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, email(TEACHER));
+  const address = page.url();
+  await expect(page.getByTestId("figure-report-cards").locator("[data-value]")).toContainText("0 of 1");
+  await page.getByRole("link", { name: "Timetable", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Report cards", level: 1 })).toBeVisible();
+
+  const row = page.getByTestId("class-report-cards").getByRole("row").filter({ hasText: PUPIL });
+  await page.getByRole("link", { name: `Upload the report card of ${PUPIL}` }).click();
+  // too large is said at once, and nothing is sent
+  const field = page.getByRole("dialog").getByLabel("File");
+  await field.setInputFiles({ name: "big.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(6 * 1024 * 1024) });
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  expect(await field.evaluate((e: HTMLInputElement) => e.validationMessage)).toContain("larger than 2 MB");
+  await upload("first.pdf");
+  await expect(row.getByRole("link", { name: "first.pdf" })).toBeVisible();
+  await page.getByRole("link", { name: "Upload the timetable" }).click();
+  await upload("timetable.pdf");
+  await expect(page.getByTestId("class-timetable").getByRole("link", { name: "timetable.pdf" })).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const replace = page.getByRole("link", { name: `Replace the report card of ${PUPIL}` });
+  await expect(replace).toBeInViewport();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await replace.click();
+  await upload("second.pdf");
+  await expect(row.getByRole("link", { name: "second.pdf" })).toBeVisible();
+  await expect(row.getByRole("link", { name: "first.pdf" })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(address);
+  await expect(page.getByTestId("figure-report-cards").locator("[data-value]")).toContainText("1 of 1");
+  await expect(page.getByRole("link", { name: "Timetable", exact: true })).toHaveAttribute("target", "_blank");
+  await page.getByTestId("class-students").getByRole("link", { name: PUPIL }).click();
+  await expect(page.getByTestId("student-report-cards").getByRole("link", { name: /^Open/ })).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });

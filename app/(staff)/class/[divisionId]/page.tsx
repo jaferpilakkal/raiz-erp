@@ -18,10 +18,12 @@ import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
 import { classAbsences } from "@/lib/db/teachers/absences";
 import { classPage } from "@/lib/db/teachers/class";
+import { classReportCards, classTerms, timetableOf } from "@/lib/db/teachers/class-files";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { waitingIn } from "@/lib/db/teachers/requests";
 import { formatPhone } from "@/lib/format";
 import { daysText } from "@/lib/hr/days";
+import { reportTerm } from "@/lib/teachers/files";
 
 export const metadata = { title: "My class" };
 
@@ -39,6 +41,10 @@ export default async function ClassPage({ params }: { params: Promise<{ division
     waitingIn(divisionId),
   ]);
   if (!c) notFound();
+  const term = reportTerm(day, await classTerms(divisionId));
+  const [cards, timetable] = await Promise.all([classReportCards(divisionId, term), timetableOf(divisionId)]);
+  const reportCards = `/class/${divisionId}/report-cards`;
+  const timetableButton = buttonVariants({ variant: "secondary", size: "sm" });
   const count = c.students.length;
   const awayToday = c.students.filter((s) => absences.get(s.enrolmentId)?.today).length;
 
@@ -74,8 +80,39 @@ export default async function ClassPage({ params }: { params: Promise<{ division
           }
           testId="figure-requests"
         />
+        <Figure
+          label={`Report cards, Term ${term}`}
+          value={
+            <Link href={reportCards} prefetch={false} className="underline underline-offset-4">
+              {cards.size} of {count}
+              <span className="sr-only"> report cards uploaded</span>
+            </Link>
+          }
+          testId="figure-report-cards"
+        />
       </Figures>
-      <Section title="Students">
+      <Section
+        title="Students"
+        actions={
+          timetable ? (
+            <a
+              href={`/api/teacher-files/timetable/${timetable.id}`}
+              target="_blank"
+              rel="noreferrer"
+              className={timetableButton}
+            >
+              Timetable
+            </a>
+          ) : (
+            access.as === "teacher" && (
+              <Link href={`${reportCards}#timetable`} prefetch={false} className={timetableButton}>
+                Timetable
+                <LinkPending />
+              </Link>
+            )
+          )
+        }
+      >
         <Table
           label="Students"
           testId="class-students"

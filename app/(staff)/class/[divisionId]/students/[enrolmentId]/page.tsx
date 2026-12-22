@@ -5,6 +5,7 @@ import { z } from "zod";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { AbsenceFields, AbsenceList } from "@/components/teachers/absences";
+import { ReportCardList } from "@/components/teachers/class-files";
 import { AddRemarkWindow, RemarkFields, RemarkList } from "@/components/teachers/remarks";
 import { buttonVariants } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/description-list";
@@ -18,6 +19,7 @@ import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
 import { absencesOf, absencesStamp } from "@/lib/db/teachers/absences";
 import { classYear } from "@/lib/db/teachers/class";
+import { reportCardsOf } from "@/lib/db/teachers/class-files";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { classStudent, studentRemarksOf } from "@/lib/db/teachers/student";
 import { formatClass, formatDate, formatPhone, MONTH_NAMES } from "@/lib/format";
@@ -43,10 +45,11 @@ export default async function ClassStudentPage({
   if (!access) notFound();
   const s = await classStudent(divisionId, enrolmentId);
   if (!s) notFound();
-  const [remarks, absences, year] = await Promise.all([
+  const [remarks, absences, year, reportCards] = await Promise.all([
     studentRemarksOf(s.studentId, s.institutionId),
     absencesOf(enrolmentId, s.institutionId, day),
     classYear(divisionId),
+    reportCardsOf(enrolmentId),
   ]);
   const writes = access.as === "teacher";
   const here = `/class/${divisionId}/students/${enrolmentId}`;
@@ -111,6 +114,9 @@ export default async function ClassStudentPage({
               { label: "Transport", value: s.transport ? "Yes" : "No" },
             ]}
           />
+        </Section>
+        <Section title="Report cards">
+          <ReportCardList cards={reportCards} />
         </Section>
         <LockSection
           title={`Absences, ${monthOf(year.from)} to ${monthOf(year.to)}`}

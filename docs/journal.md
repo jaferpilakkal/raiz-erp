@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 7: report cards and the timetable, branch `claude/s2-class-files` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 7, tasks 7.1 and 7.2 (T10, T6, T7; gap 19; decision 8). Migration `s2_class_files`
+  (`report_card`, `division_timetable`).
+- **Branch**: from `main` at `3bb4100` (PR 6 merged and in production), by cloud run `cloud-20261222T0635Z` (22 Dec 11:20 UAE), the
+  same run that built PR 6. The architect wrote the schema and handed the rest to a worker (Sonnet).
+- **Review** (`superpowers:code-reviewer` on the whole change): no file reachable by someone who may not. Fixed: (1) the
+  page opened a term late in a year whose terms' billed months end early: a term ends with its last billed month, as
+  `termOf` has it; (2) a new test failed at random (two deletes started at once); (3) the timetable's save locks the class
+  before it asks whose it is. Also fixed, for remarks too: a file over the request's own limit (5 MB, a phone's photo)
+  got the error page; every file field of the Teachers portal now says "larger than 2 MB" as the file is chosen.
+- **Decided in the build**: a term's report cards are the children's now in the class, so a child who moves takes theirs
+  along; the coordinator opens a report card as the office does (its page comes with task 9.1), and the timetable only on
+  a day they cover the class; with no timetable yet, My class's button leads the teacher to where it is uploaded.
+- **Checks** (cloud): types, lint, unit tests, build; `teachers-files`, `teachers-class`, `teachers-remarks`; in the browser
+  `class-teacher`, `class-student`, `leave-requests`, `teachers` and `login`. The pictures of T6, T7 and T10 with its window
+  were looked at beside the drawing, T10 at 375 px too.
+
 ### Stage 2, PR 6: absences and leave requests, branch `claude/s2-absences` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 6, tasks 6.1 to 6.7 (A10; DR-44; T6 to T9; gaps 5 to 7, 15, 17, 18; decisions 6, 7,
   12, 14). Migration `s2_absences` (`leave_request`, `student_absence`, the mails `absence` and `leave_answered`).
@@ -42,6 +59,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   T9 with their windows were looked at beside the drawing, at 1440 and 375 px.
 - **Between the merge and `db-push`** the menu asks for a table the database does not have yet, so every page of a
   coordinator, a teacher or an admin fails for those minutes (test data only): `db-push` follows the merge at once.
+- **PR** [#330](https://github.com/jaferpilakkal/raiz-erp/pull/330), opened 11:04 UAE: `check` and `e2e` green on `5775f25`
+  at the first run; **Codex round 1**: no finding (11:07 UAE). The whole integration suite in the cloud: 1,048 of 1,048.
+- **Merged**: `approved` by the run; Auto-merge merged #330 as `3bb4100` at 11:15 UAE. Smoke test green (run `50998617736`).
+- **Production**: `db-push` dry run `50998359607` (would push exactly `s2_absences`), apply `50998698929`, dry run
+  `50998807332` ("Remote database is up to date"), 11:19 UAE: about three and a half minutes after the merge.
+- **Live check**: pending, for a PC run (status says what it can show).
 
 ### Stage 2, PR 5: My class and a student, branch `claude/s2-my-class` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 5, tasks 5.1 to 5.5 (T6, T7, T12; B9; gaps 1, 2, 10, 13; decisions 2 and 10).

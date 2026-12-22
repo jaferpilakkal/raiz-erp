@@ -11,10 +11,12 @@ import {
   bookParty,
   changeLog,
   division,
+  divisionTimetable,
   institution,
   leaveRequest,
   refund,
   refundRequest,
+  reportCard,
   staffEmployment,
   staffLeave,
   staffMember,
@@ -264,6 +266,13 @@ beforeAll(async () => {
       }) // prettier-ignore
       .returning({ id: leaveRequest.id });
     await tx.insert(studentAbsence).values({ ...day, day: "2027-05-03", requestId: asked.id, recordedBy: OFFICER });
+    const file = (at: string) => ({
+      path: `${at}/${crypto.randomUUID()}.pdf`,
+      fileName: "wipe.pdf",
+      uploadedBy: OFFICER,
+    });
+    await tx.insert(reportCard).values({ ...day, term: 1, ...file(day.institutionId) });
+    await tx.insert(divisionTimetable).values({ ...own, divisionId: classOf, ...file(own.institutionId) });
   });
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
@@ -281,6 +290,10 @@ beforeAll(async () => {
   });
 }, 30_000);
 afterAll(async () => {
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // never deleted
+    await tx.execute(sql`delete from division_timetable where division_id = ${classOf}`);
+  });
   await dropDivisions([classOf]);
   await cleanStaff([accounts.id]);
   await cleanBooks([accounts.id]);
@@ -292,6 +305,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from student_remark where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from student_absence where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from report_card where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from leave_request where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from refund_request where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from refund where enrolment_id = ${enrolmentId}`);
@@ -386,6 +400,8 @@ describe("wiping the test data before go-live", () => {
           "student_remark",
           "student_absence",
           "leave_request",
+          "report_card",
+          "division_timetable",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
@@ -412,9 +428,10 @@ describe("wiping the test data before go-live", () => {
             'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard',
             'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
             'acting_class_teacher_no_delete', 'teacher_remark_no_delete', 'student_remark_no_delete',
-            'student_absence_no_delete', 'leave_request_no_delete')`,
+            'student_absence_no_delete', 'leave_request_no_delete',
+            'report_card_no_delete', 'division_timetable_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(21).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(23).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

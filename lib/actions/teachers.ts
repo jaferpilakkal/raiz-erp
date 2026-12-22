@@ -23,7 +23,8 @@ import {
 import type { StaffResult } from "@/lib/workflows/staff-rules";
 import { addTeacherLeave } from "@/lib/workflows/teachers/leave";
 import { addTeacher, takeOffList } from "@/lib/workflows/teachers/list";
-import { addRemark, saveRemarks, type RemarkFile } from "@/lib/workflows/teachers/remarks";
+import { chosenFile, type RemarkFile } from "@/lib/workflows/teachers/files";
+import { addRemark, saveRemarks } from "@/lib/workflows/teachers/remarks";
 import { addStudentRemark, saveStudentRemarks } from "@/lib/workflows/teachers/student-remarks";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
@@ -83,13 +84,6 @@ export async function addTeacherLeaveAction(
   return r;
 }
 
-/** A chosen file as the workflow takes it; nothing chosen (or an empty file) is no file. */
-async function remarkFileOf(value: FormDataEntryValue | null): Promise<RemarkFile | null> {
-  return value instanceof File && value.size
-    ? { name: value.name, bytes: Buffer.from(await value.arrayBuffer()) }
-    : null;
-}
-
 export async function addRemarkAction(
   institutionId: string,
   staffId: string,
@@ -98,7 +92,7 @@ export async function addRemarkAction(
 ): Promise<ActionResult> {
   const input = { ...formToObject(form), institutionId, staffId };
   return guarded(addRemarkInput, input, async (actor, data) =>
-    addRemark(actor, data, await remarkFileOf(form.get("file"))),
+    addRemark(actor, data, await chosenFile(form.get("file"))),
   );
 }
 
@@ -107,7 +101,7 @@ async function replacementsOf(form: FormData) {
   // shortcut: all replacements travel in one request (5 MB limit), so several big ones need a save each
   const files: Record<string, RemarkFile> = {};
   for (const [key, value] of form) {
-    const file = key.startsWith("file.") ? await remarkFileOf(value) : null;
+    const file = key.startsWith("file.") ? await chosenFile(value) : null;
     if (file) files[key.slice("file.".length)] = file;
   }
   return files;
@@ -168,7 +162,7 @@ export async function addStudentRemarkAction(
 ): Promise<ActionResult> {
   const input = { ...formToObject(form), divisionId, enrolmentId };
   return inClass(addStudentRemarkInput, input, async (actor, data) =>
-    shown(await addStudentRemark(actor, data, await remarkFileOf(form.get("file")))),
+    shown(await addStudentRemark(actor, data, await chosenFile(form.get("file")))),
   );
 }
 

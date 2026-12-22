@@ -1,9 +1,11 @@
-// What both kinds of remark do with their files and their rows behind the switch. Writes no table.
+// What the class's and the teachers' files share, and both kinds of remark behind the switch. Writes no table.
 import { randomUUID } from "node:crypto";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
-import type { Tx } from "@/lib/db/client";
+import { today } from "@/lib/db/applications";
+import { db, type Db, type Tx } from "@/lib/db/client";
+import { classAccess } from "@/lib/db/teachers/classes";
 import type { RemarkRow } from "@/lib/db/teachers/remarks";
 import { PART_ERROR, processNamed } from "@/lib/uploads/document";
 import { fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
@@ -18,6 +20,19 @@ export const STALE = fail(
   "stale",
   "Someone else saved this since you opened it. Reload the page to see their changes.",
 );
+
+/** A chosen file as a workflow takes it; nothing chosen (or an empty file) is no file. */
+export async function chosenFile(value: FormDataEntryValue | null): Promise<RemarkFile | null> {
+  return value instanceof File && value.size
+    ? { name: value.name, bytes: Buffer.from(await value.arrayBuffer()) }
+    : null;
+}
+
+/** The institution of the class, when the actor has it today as its teacher. */
+export async function taught(actor: AuthUser, divisionId: string, q: Db | Tx = db()) {
+  const access = await classAccess(actor, divisionId, today(), q);
+  return access?.as === "teacher" ? access.institutionId : null;
+}
 
 export const remarksStamp = (rows: RemarkRow[]) => stamp(rows.map((r) => [r.id, r.kind, r.text, r.path]));
 

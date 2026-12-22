@@ -43,6 +43,7 @@ export type NavIcon =
   | "hr-setup"
   | "class"
   | "absences"
+  | "report-cards"
   | "masters"
   | "fee-structure";
 
@@ -321,14 +322,18 @@ export function portalsOf(
   });
   if (classes.length) {
     const waiting = counts.leaveRequests ?? 0;
+    // a page each class has: its link says which class only when there are several
+    const ofEach = (icon: "absences" | "report-cards", label: string) =>
+      classes.map((c): NavLink => ({
+        href: `/class/${c.id}/${icon}`,
+        label: classes.length > 1 ? `${label}, ${c.label}` : label,
+        icon,
+      }));
     const links: NavLink[] = [
       ...classes.map((c): NavLink => ({ href: `/class/${c.id}`, label: c.label, icon: CLASS.icon })),
       { href: "/leave-requests", label: "Leave requests", icon: "hr-leave", count: waiting },
-      ...classes.map((c): NavLink => ({
-        href: `/class/${c.id}/absences`,
-        label: classes.length > 1 ? `Absences, ${c.label}` : "Absences",
-        icon: "absences",
-      })),
+      ...ofEach("absences", "Absences"),
+      ...ofEach("report-cards", "Report cards"),
     ];
     portals.push({ ...CLASS, href: links[0]!.href, links, count: waiting });
   }

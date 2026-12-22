@@ -212,7 +212,15 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "staff_expiry_mail",
   ];
   // the Teachers portal's own tables: lib/workflows/teachers/ writes these (stage 2, decision 1)
-  const TEACHERS = ["acting_class_teacher", "teacher_remark", "student_remark", "leave_request", "student_absence"];
+  const TEACHERS = [
+    "acting_class_teacher",
+    "teacher_remark",
+    "student_remark",
+    "leave_request",
+    "student_absence",
+    "report_card",
+    "division_timetable",
+  ];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member", "lib/workflows/masters.ts staff_employment"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);

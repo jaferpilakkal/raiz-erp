@@ -20,6 +20,12 @@ import {
   bookLine,
   bookParty,
   books,
+  bus,
+  busCrew,
+  busCrewTurn,
+  busInstitution,
+  busRoute,
+  busRouteArea,
   circular,
   circularAudience,
   circularRead,
@@ -89,6 +95,8 @@ export type Counts = {
   bookEntries: number;
   /** HR's staff records. A class teacher's bare name, from Masters, is no record and stays. */
   staffRecords: number;
+  /** The Transportation portal's buses: until go-live every one is made up (stage 3, decision 13). */
+  buses: number;
   /** Objects in the form's buckets: photos, documents and staged document files (ADR-038). */
   files: number;
   counters: number;
@@ -114,7 +122,8 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from email_send)::int as emails,
     (select count(*) from book_entry)::int as "bookEntries",
     (select count(*) from staff_employment where joined_on is not null)::int as "staffRecords",
-    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files', 'teachers'))::int as files,
+    (select count(*) from bus)::int as buses,
+    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files', 'teachers', 'transport'))::int as files,
     (select count(*) from number_counter)::int as counters`);
   return c;
 }
@@ -180,6 +189,11 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["report_card", "report_card_no_delete"],
     ["division_timetable", "division_timetable_no_delete"],
     ["circular", "circular_no_delete"],
+    ["bus_route", "bus_route_no_delete"],
+    ["bus_crew_turn", "bus_crew_turn_no_delete"],
+    ["bus_crew", "bus_crew_no_delete"],
+    ["bus_institution", "bus_institution_no_delete"],
+    ["bus", "bus_no_delete"],
     ["staff_leave", "staff_leave_no_delete"],
     ["staff_warning", "staff_warning_no_delete"],
     ["book_party", "book_party_guard"],
@@ -209,6 +223,12 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     circularRead,
     circularAudience,
     circular, // named by the two before it
+    busRouteArea,
+    busRoute, // names its bus and who uses it
+    busCrewTurn,
+    busCrew, // names its staff member, deleted below
+    busInstitution,
+    bus,
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,
     receiptFlag,
@@ -264,8 +284,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   return before;
 }
 
-/** The buckets that hold only what forms, students and staff records have: photos, documents and staged files. */
-export const FORM_BUCKETS = ["photos", "documents", "uploads", "staff-files", "teachers"] as const;
+/** The buckets that hold only what forms, students, staff records and buses have: photos, documents and staged files. */
+export const FORM_BUCKETS = ["photos", "documents", "uploads", "staff-files", "teachers", "transport"] as const;
 
 /**
  * Every object in the form's buckets (every photo version a document printed, every document, every staged file).
@@ -291,7 +311,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.files} files (photos and documents), ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.buses} buses, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

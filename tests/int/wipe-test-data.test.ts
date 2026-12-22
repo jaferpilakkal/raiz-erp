@@ -9,6 +9,13 @@ import {
   bookItem,
   bookLine,
   bookParty,
+  bus,
+  busCrew,
+  busCrewTurn,
+  busInstitution,
+  busRoute,
+  busRouteArea,
+  area,
   changeLog,
   division,
   circular,
@@ -105,6 +112,7 @@ const COLLECTOR: AuthUser = {
 let trn: string | null;
 let enrolmentId: string;
 let classOf: string;
+let busId: string;
 let accounts: TestBooks; // another institution's started books, with a bill in them
 const setTrn = (v: string | null) =>
   withActor(OFFICER, "test", (tx) => tx.update(institution).set({ trn: v }).where(eq(institution.id, RLC)));
@@ -284,6 +292,27 @@ beforeAll(async () => {
     await tx.insert(circularAudience).values({ ...at, circularId: notice.id, gradeId: child!.gradeId });
     await tx.insert(circularRead).values({ circularId: notice.id, userId: OFFICER });
   });
+  // a bus with its crew and a route, of that other institution
+  await withActor(OFFICER, "test", async (tx) => {
+    const own = { institutionId: accounts.id };
+    const [made] = await tx
+      .insert(bus)
+      .values({ number: "WIPE", plate: `WIPE ${accounts.id}`, seats: 22, addedBy: OFFICER })
+      .returning({ id: bus.id });
+    busId = made!.id;
+    await tx.insert(busInstitution).values({ ...own, busId });
+    const [driver] = await tx
+      .insert(busCrew)
+      .values({ role: "driver", fullName: "WIPE Driver", mobile: "+971500000207", staffId: teacher })
+      .returning({ id: busCrew.id });
+    await tx.insert(busCrewTurn).values({ busId, crewId: driver!.id, role: "driver", fromDay: "2027-05-01" });
+    const [route] = await tx
+      .insert(busRoute)
+      .values({ ...own, busId, name: "WIPE", addedBy: OFFICER })
+      .returning({ id: busRoute.id });
+    const [where] = await tx.select({ id: area.id }).from(area).where(eq(area.institutionId, accounts.id));
+    await tx.insert(busRouteArea).values({ ...own, routeId: route!.id, areaId: where!.id });
+  });
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
   await withActor(OFFICER, "test", async (tx) => {
@@ -305,6 +334,15 @@ afterAll(async () => {
     await tx.execute(sql`delete from division_timetable where division_id = ${classOf}`);
   });
   await dropDivisions([classOf]);
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // never deleted
+    for (const t of ["bus_route_area", "bus_route"])
+      await tx.execute(sql`delete from ${sql.identifier(t)} where institution_id = ${accounts.id}`);
+    await tx.execute(sql`delete from bus_crew_turn where bus_id = ${busId}`);
+    await tx.execute(sql`delete from bus_crew where full_name = 'WIPE Driver'`);
+    await tx.execute(sql`delete from bus_institution where bus_id = ${busId}`);
+    await tx.execute(sql`delete from bus where id = ${busId}`);
+  });
   await cleanStaff([accounts.id]);
   await cleanBooks([accounts.id]);
   await db().transaction(async (tx) => {
@@ -366,6 +404,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.emails).toBeGreaterThanOrEqual(1);
     expect(before.bookEntries).toBeGreaterThanOrEqual(1);
     expect(before.staffRecords).toBeGreaterThanOrEqual(1);
+    expect(before.buses).toBeGreaterThanOrEqual(1);
     const names = await db().$count(staffMember, isNull(staffMember.iban)); // nobody is employed without one
     const [{ n: audit }] = await earlierAudit(db());
 
@@ -388,6 +427,7 @@ describe("wiping the test data before go-live", () => {
           emails: 0,
           bookEntries: 0,
           staffRecords: 0,
+          buses: 0,
           counters: 0,
         });
         expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the year's first number
@@ -417,6 +457,11 @@ describe("wiping the test data before go-live", () => {
           "leave_request",
           "report_card",
           "division_timetable",
+          "bus_route_area",
+          "bus_route",
+          "bus_crew_turn",
+          "bus_crew",
+          "bus_institution",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
@@ -444,9 +489,10 @@ describe("wiping the test data before go-live", () => {
             'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
             'acting_class_teacher_no_delete', 'teacher_remark_no_delete', 'student_remark_no_delete',
             'student_absence_no_delete', 'leave_request_no_delete',
-            'report_card_no_delete', 'division_timetable_no_delete')`,
+            'report_card_no_delete', 'division_timetable_no_delete', 'bus_no_delete', 'bus_institution_no_delete',
+            'bus_crew_no_delete', 'bus_crew_turn_no_delete', 'bus_route_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(23).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(28).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);
@@ -463,11 +509,12 @@ describe("wiping the test data before go-live", () => {
         );
         await tx.execute(
           sql`insert into storage.objects (bucket_id, name) values ('institution-assets', 'wipe-test/logo.png'),
-              ('documents', 'applications/wipe-test-0/passport-0a1b2c3d4e5f.pdf'), ('uploads', 'parts/wipe-test.pdf')`,
+              ('documents', 'applications/wipe-test-0/passport-0a1b2c3d4e5f.pdf'), ('uploads', 'parts/wipe-test.pdf'),
+              ('transport', 'wipe-test/mulkiyah.pdf')`,
         );
         const listed = (
           await tx.execute<{ name: string }>(
-            sql`select name from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files', 'teachers')`,
+            sql`select name from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files', 'teachers', 'transport')`,
           )
         ).map((r) => r.name);
         expect(await removeFiles(tx)).toBe(listed.length);
@@ -478,6 +525,7 @@ describe("wiping the test data before go-live", () => {
             ...fake,
             "applications/wipe-test-0/passport-0a1b2c3d4e5f.pdf",
             "parts/wipe-test.pdf",
+            "wipe-test/mulkiyah.pdf",
           ]),
         );
         throw new Rollback();

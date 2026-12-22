@@ -54,7 +54,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Re-registration answers | The parent, or the office for them | Admission, Transportation | New |
 | Fee plan: lines, discounts, month ticks | Admission until the first payment, then Fee collection | Parents, Accounts | Built |
 | Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Area on the student, pick-up point on the enrolment, months on the fee plan; D4 |
-| Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | New |
+| Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | Buses and routes built (stage 3, PR 1); positions with its PR 8 |
 | Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments are new |
 | Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents | New |
 | Circulars | Whoever posts them | Parents, teachers | New |
@@ -138,7 +138,7 @@ milestone plan of that portal starts from this table.
 |---|---|---|---|
 | In the books a staff member who owes is a **login** (`book_party.user_id`) | HR's staff can have no login, so no advance could be booked for them | point it to the staff record; join the ones that exist | HR (done, M18) |
 | `staff_member` is a list of names; logins are separate | One person, two records | a person with one employer at a time, the optional login on the person (ADR-049); every login has a person | HR (one record done, M18; the split done, ADR-051) |
-| Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation, Parents |
+| Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation (done, stage 3 PR 1), Parents |
 | `document`, `email_send` and `unlock_event` accept fixed kinds, and a document belongs to an enrolment | A salary slip or appraisal belongs to a staff member; certificates, reminders and invitations are new | staff documents in a table of their own; new kinds for the rest, with a number series for the certificate | HR (done, M18: its own files, slips and appraisals, and two kinds of email), Parents, Year end |
 | A class names its teacher but not since when | The teacher's profile shows "class teacher since" (T3) | a date on the division, set with the teacher (DR-71) | Teachers (done, stage 2 PR 1) |
 | Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher, institution and year, acting places left out (the owner, 18 Dec 2026, Q13) | Teachers (done, stage 2 PR 1) |

@@ -42,6 +42,8 @@ export const unlockRecord = pgEnum("unlock_record", [
   "staff",
   "hr",
   "circular",
+  "bus",
+  "bus_route",
 ]);
 
 /**

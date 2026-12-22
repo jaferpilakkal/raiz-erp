@@ -30,7 +30,7 @@ const ok = (u: AuthUser, a: Action, institutionId?: string) =>
   authorize(u, a, institutionId ? { institutionId } : undefined).ok;
 
 describe("roles and the permission table", () => {
-  it("covers the seven roles, the same list as the database enum user_role", () => {
+  it("covers the eight roles, the same list as the database enum user_role", () => {
     expect(ROLES).toEqual([
       "super_admin",
       "admission_officer",
@@ -39,6 +39,7 @@ describe("roles and the permission table", () => {
       "institution_admin",
       "hr",
       "teacher",
+      "transport_coordinator",
     ]);
     expect([...ROLES]).toEqual(userRole.enumValues);
   });
@@ -108,6 +109,14 @@ describe("roles and the permission table", () => {
       ok: false,
       error: { code: "out_of_scope" },
     });
+  });
+  it("transport is kept by its coordinator and the admins, who do nothing else with it (stage 3, decision 14)", () => {
+    expect([...can.transport_coordinator]).toEqual(["transport.manage"]);
+    expect(ROLES.filter((r) => can[r].has("transport.manage")).sort()).toEqual([
+      "institution_admin",
+      "super_admin",
+      "transport_coordinator",
+    ]);
   });
   it("coordinator cannot unlock fees, discounts or masters, or correct an approved form (ADR-003, ADR-023)", () => {
     for (const a of ["feePlan.unlock", "discount.unlock", "masters.manage", "application.correct"] as const) {

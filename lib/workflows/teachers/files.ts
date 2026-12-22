@@ -11,7 +11,8 @@ import { PART_ERROR, processNamed } from "@/lib/uploads/document";
 import { fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
 import { removeDocuments } from "@/lib/workflows/uploads";
 
-const BUCKET = "teachers";
+// the Transportation portal keeps its files the same way, in a bucket of its own
+type Bucket = "teachers" | "transport";
 /** A file as chosen: its name on the person's device and its bytes. */
 export type RemarkFile = { name: string; bytes: Buffer };
 export type Stored = { path: string; fileName: string };
@@ -36,20 +37,24 @@ export async function taught(actor: AuthUser, divisionId: string, q: Db | Tx = d
 
 export const remarksStamp = (rows: RemarkRow[]) => stamp(rows.map((r) => [r.id, r.kind, r.text, r.path]));
 
-/** Checked and hardened, then kept under the institution's id by a name of its own: nothing is ever written over. */
-export async function store(institutionId: string, file: RemarkFile): Promise<({ ok: true } & Stored) | Refusal> {
+/** Checked and hardened, then kept under its owner's id by a name of its own: nothing is ever written over. */
+export async function store(
+  folder: string,
+  file: RemarkFile,
+  bucket: Bucket = "teachers",
+): Promise<({ ok: true } & Stored) | Refusal> {
   const r = await processNamed(file.name, file.bytes);
   if (!r.ok)
     return fail(r.reason, r.reason === "not_a_document" ? "The file must be a PDF, JPG or PNG." : PART_ERROR[r.reason]);
-  const path = `${institutionId}/${randomUUID()}.${r.part.kind}`;
+  const path = `${folder}/${randomUUID()}.${r.part.kind}`;
   const { error } = await supabaseAdmin()
-    .storage.from(BUCKET)
+    .storage.from(bucket)
     .upload(path, r.part.bytes, { contentType: r.part.kind === "pdf" ? "application/pdf" : "image/jpeg" });
   if (error) return fail("document_not_stored", PART_ERROR.not_stored);
   return { ok: true, path, fileName: file.name.slice(-120) };
 }
 
-const drop = (stored: Iterable<Stored>) => removeDocuments([...stored].map((s) => s.path), BUCKET); // prettier-ignore
+const drop = (stored: Iterable<Stored>, bucket: Bucket = "teachers") => removeDocuments([...stored].map((s) => s.path), bucket); // prettier-ignore
 
 /** The replacements by remark id, all stored or none. A remark removed keeps the file it had. */
 export async function storeAll(
@@ -75,12 +80,14 @@ export async function saving(
   actor: Pick<AuthUser, "id">,
   stored: Stored[],
   fn: (tx: Tx) => Promise<BooksResult>,
+  bucket: Bucket = "teachers",
+  refusals: Record<string, string> = {},
 ): Promise<BooksResult> {
-  const saved = await run(actor.id, "teachers", fn).catch(async (e) => {
-    await drop(stored);
+  const saved = await run(actor.id, bucket, fn, refusals).catch(async (e) => {
+    await drop(stored, bucket);
     throw e;
   });
-  if (!saved.ok) await drop(stored);
+  if (!saved.ok) await drop(stored, bucket);
   return saved;
 }
 

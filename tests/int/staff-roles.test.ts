@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadAuthUser } from "@/lib/auth/profile";
-import { ACTIONS, may } from "@/lib/authz";
+import { ACTIONS, authorize, may } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { changeLog, division, staffAccess, staffEmployment, staffMember } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -221,5 +221,32 @@ describe("saveStaffAccess and the class of a teacher", () => {
     }
     expect((await rolesOf(t.userId)).sort()).toEqual([RLC, RZG].sort());
     expect((await row(d)).classTeacherId).toBe(t.person);
+  });
+});
+
+// Stage 3 (R0, decision 14): the transport coordinator is given per institution and needs no employment there.
+describe("the transport coordinator role", () => {
+  const made: { person: string; userId: string }[] = [];
+  afterAll(async () => {
+    await dropLogins(made.map((t) => t.userId));
+    const people = made.map((t) => t.person);
+    if (!people.length) return;
+    await db().delete(staffEmployment).where(inArray(staffEmployment.staffId, people));
+    await db().delete(staffMember).where(inArray(staffMember.id, people));
+  });
+
+  it("is given at an institution that does not employ the person, and works there alone", async () => {
+    const t = await teacherAt(`s3role-${Date.now()} Hari`, RLC);
+    made.push(t);
+    const saved = await saveStaffAccess(authUserFor(ACTOR, "super_admin"), {
+      userId: t.userId,
+      superAdmin: false,
+      grants: [{ institutionId: RZG, role: "transport_coordinator" }],
+    });
+    expect(saved.ok).toBe(true);
+    const user = (await loadAuthUser(t.userId))!;
+    expect(authorize(user, "transport.manage", { institutionId: RZG }).ok).toBe(true);
+    expect(authorize(user, "transport.manage", { institutionId: RLC }).ok).toBe(false);
+    expect(ACTIONS.filter((a) => may(user, a))).toEqual(["transport.manage"]);
   });
 });

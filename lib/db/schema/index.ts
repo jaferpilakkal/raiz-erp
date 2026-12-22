@@ -8,3 +8,4 @@ export * from "./email";
 export * from "./books";
 export * from "./hr";
 export * from "./teachers";
+export * from "./transport";

@@ -848,3 +848,20 @@ count, what ends soon, the dashboard and the bell.
 
 **Who writes what**: `lib/workflows/hr` writes these tables and nothing else does; the books only through Accounts' `people`
 functions, in the same transaction. Where an institution's books have not started, nothing is posted.
+
+## 15. The Transportation portal (stage 3; plan `docs/plans/stage-3.md`)
+Every table is audited and has RLS on with no policy. Only `lib/workflows/transport` writes them.
+
+- **bus**: one record for every institution that uses it, the one exception to ADR-048 (A13): number, plate, seats for each
+  trip, Mulkiyah, two photos, one pair of morning and of afternoon times. One live bus for each plate, spaces and capitals aside.
+- **bus_institution**: who uses it. One taken off keeps its row (`ended_at`), which its old routes still name.
+- **bus_crew**: a driver or a supervisor, a person outside staff with their own papers (DR-38). The same role, name and mobile is
+  the same person on every bus. `staff_id` ties the school's own employee, set by itself, never shown, never a right.
+- **bus_crew_turn**: who drove or supervised which bus, from and until; one of each on a bus a day (exclusion constraint).
+- **bus_route**, **bus_route_area**: a route of one institution on trip 1 or 2 of a bus it uses, and the areas of that institution
+  it covers. An area can be on several routes.
+
+**What the database refuses**: a route on a bus its institution never used, an area of the other institution, two drivers on a
+bus on one day, a file under another record's id, a bus, a route or a crew member deleted.
+**What the workflow refuses**, under the bus's lock: an institution taken off while it has a route on the bus, a route on a bus its
+institution uses no longer, a bus removed while the other institution has a route on it.

@@ -1,4 +1,10 @@
-_Last updated: 22 Dec 2026, 14:41 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/stage-3-plan`): **stage 3's plan (Transportation, M20)
+_Last updated: 22 Dec 2026, 15:05 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/s3-buses`): **stage 3, PR 1 (buses and routes) is built: tasks
+1.1 to 1.6 ticked**, reviewed and fixed (see the journal). Migrations `s3_role` and `s3_buses`: a role, two kinds of the lock switch's log, six new
+tables and a private bucket, no row changed. The plan is in `main` ([#337](https://github.com/jaferpilakkal/raiz-erp/pull/337), `62207ad`). **Open:** Q37 (PR 2 waits for it) and Q38. **Next:** its PR, CI and Codex,
+merge, `db-push`, the live check on the PC (Transportation's tile, Buses and Routes, each saying that there is none, their windows opened and cancelled); then PR 2 if
+Q37 is answered. **Still owed, a PC run:** the live check of stage 2's PRs 8 and 9, then stage 2's "done" message (the steps are two entries below)._
+
+_Earlier: 22 Dec 2026, 14:41 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/stage-3-plan`): **stage 3's plan (Transportation, M20)
 is written and audited**: `docs/plans/stage-3.md`, eight PRs, 37 tasks. Two questions for the owner, Q37 (blocks PR 2's
 merge) and Q38 (blocks one mark on the live map), under "Decisions pending". **Still owed, a PC run:** the live check of stage 2's PRs 8
 and 9, then the "done" message (the steps are in the entry below). **Next:** the plan's PR, then PR 1, buses and routes

@@ -65,7 +65,7 @@ async function image(bucket: "photos" | "institution-assets", path: string | nul
 
 /** A 5-minute signed URL for a private file (standards §1.5): a photo, a logo, a form's or a student's document. */
 export async function signedUrl(
-  bucket: "photos" | "institution-assets" | "documents" | "staff-files" | "teachers",
+  bucket: "photos" | "institution-assets" | "documents" | "staff-files" | "teachers" | "transport",
   path: string | null,
   seconds = 300,
 ) {

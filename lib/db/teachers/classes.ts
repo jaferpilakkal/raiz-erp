@@ -1,8 +1,19 @@
 // Who has a class on a day (stage 2, decision 2): the rows lib/teachers/classes.ts asks for, in two queries.
-import { and, eq, exists, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { cache } from "react";
+import { authorize, type AuthUser } from "@/lib/authz";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { itsPerson, notLeft, teachesAt } from "@/lib/db/hr/staff";
-import { academicYear, actingClassTeacher, division, staffEmployment, staffLeave, staffMember } from "@/lib/db/schema";
+import {
+  academicYear,
+  actingClassTeacher,
+  division,
+  grade,
+  staffEmployment,
+  staffLeave,
+  staffMember,
+} from "@/lib/db/schema";
+import { formatClass } from "@/lib/format";
 import { classOn, type ClassOn, type ClassTeacher, type TeacherLeave } from "@/lib/teachers/classes";
 
 async function read(where: SQL, day: string, q: Db | Tx): Promise<Map<string, ClassOn>> {
@@ -81,3 +92,86 @@ export const classesOn = (institutionId: string, day: string, q: Db | Tx = db())
 /** One class; null when there is no such division, or it was removed. */
 export const classOfDivision = async (divisionId: string, day: string, q: Db | Tx = db()) =>
   (await read(eq(division.id, divisionId), day, q)).get(divisionId) ?? null;
+
+const personOfLogin = (userId: string, q: Db | Tx) =>
+  q.select({ id: staffMember.id }).from(staffMember).where(eq(staffMember.userId, userId));
+
+export type ClassAccess = { divisionId: string; institutionId: string; as: "teacher" | "cover" };
+
+/**
+ * How the reader has a class on a day: as its teacher (the class teacher, or whoever acts for them), or as the
+ * coordinator who covers it (gaps 5 and 6). Null for everybody else, and for a class that does not exist: every page and
+ * action of T6 to T10 asks this and answers both the same.
+ */
+export async function classAccess(
+  user: AuthUser,
+  divisionId: string,
+  day: string,
+  q: Db | Tx = db(),
+): Promise<ClassAccess | null> {
+  const [d] = await q
+    .select({ institutionId: division.institutionId })
+    .from(division)
+    .where(eq(division.id, divisionId));
+  if (!d) return null;
+  const [teaches, covers] = (["class.teach", "class.cover"] as const).map((a) => authorize(user, a, d).ok);
+  if (!teaches && !covers) return null;
+  const on = await classOfDivision(divisionId, day, q);
+  if (!on?.open) return null;
+  const at = { divisionId, institutionId: d.institutionId };
+  if (teaches && on.teacher) {
+    const [me] = await personOfLogin(user.id, q);
+    if (me?.id === on.teacher) return { ...at, as: "teacher" };
+  }
+  return covers && on.coordinator ? { ...at, as: "cover" } : null;
+}
+
+export type MyClass = { id: string; label: string };
+
+/**
+ * The classes a login teaches on a day, their own before one they act for: the links of "My class". Nobody without the
+ * Teacher role has one (decision 15), so nobody else costs a query: the staff frame asks on every request.
+ */
+export const myClasses = cache(async (user: AuthUser, day: string): Promise<MyClass[]> => {
+  if (!user.isActive || !user.grants.some((g) => g.role === "teacher")) return [];
+  const [me] = await personOfLogin(user.id, db());
+  if (!me) return [];
+  const mine = await db()
+    .selectDistinct({
+      id: division.id,
+      institutionId: division.institutionId,
+      grade: grade.name,
+      name: division.name,
+      own: sql<boolean>`${division.classTeacherId} is not distinct from ${me.id}`,
+    })
+    .from(division)
+    .innerJoin(grade, eq(grade.id, division.gradeId))
+    .leftJoin(
+      actingClassTeacher,
+      and(eq(actingClassTeacher.divisionId, division.id), isNull(actingClassTeacher.endedAt)),
+    )
+    .where(
+      and(isNull(division.removedAt), or(eq(division.classTeacherId, me.id), eq(actingClassTeacher.staffId, me.id))),
+    )
+    .orderBy(asc(grade.name), asc(division.name));
+  const on = new Map(
+    (
+      await Promise.all(
+        [...Map.groupBy(mine, (d) => d.institutionId).values()].map((own) =>
+          read(
+            inArray(
+              division.id,
+              own.map((d) => d.id),
+            ),
+            day,
+            db(),
+          ),
+        ),
+      )
+    ).flatMap((m) => [...m]),
+  );
+  return mine
+    .filter((d) => on.get(d.id)?.teacher === me.id)
+    .sort((x, y) => Number(y.own) - Number(x.own))
+    .map((d) => ({ id: d.id, label: formatClass(d.grade, d.name) }));
+});

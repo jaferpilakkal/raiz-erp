@@ -71,7 +71,10 @@ const letterFacts: LetterFacts = {
     completedClass: "GRADE-6",
     schoolCountry: "UAE",
     curriculum: "CBSE",
-    medicalInfo: "Nil",
+    healthConditions: "Nil",
+    healthAllergies: null,
+    healthMedication: null,
+    healthNotes: null,
     villaDetails: "Villa 14, Street 9, Baniyas West",
   },
   guardians: [
@@ -227,7 +230,7 @@ it.runIf(out)("renders every document with fictional data", async () => {
       email: "mohammed.abdulrahman1985@example.com",
       previousSchool: "The Example International Private School, Abu Dhabi",
       villaDetails: "Villa 214, Street 19, Sector E-12, Mohammed Bin Zayed City, near the Example Park gate 3",
-      medicalInfo: "Mild asthma; inhaler kept in the school bag. Allergic to peanuts.",
+      healthConditions: "Mild asthma; inhaler kept in the school bag. Allergic to peanuts.",
     },
   });
   save("letter-letterhead-long", await renderLetterPdf(long, { letterhead, logo, photo: null }, LETTER_TEMPLATE));

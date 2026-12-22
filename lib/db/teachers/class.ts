@@ -1,0 +1,78 @@
+// What My class (T6) shows. The columns are named one by one: a class teacher sees no fee, document or office note.
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { saysNothing } from "@/lib/applications/to-student";
+import { today } from "@/lib/db/applications";
+import { db } from "@/lib/db/client";
+import { division, enrolment, grade, guardian, institution, staffMember, student } from "@/lib/db/schema";
+import { formatClass } from "@/lib/format";
+import { classOfDivision } from "./classes";
+
+const father = alias(guardian, "father");
+const mother = alias(guardian, "mother");
+
+const nameOf = async (personId: string) =>
+  (await db().select({ name: staffMember.fullName }).from(staffMember).where(eq(staffMember.id, personId)))[0]?.name ??
+  null;
+
+/** One class and its enrolled students by name; the page has already asked `classAccess`. */
+export async function classPage(divisionId: string, day = today()) {
+  const [d] = await db()
+    .select({
+      grade: grade.name,
+      name: division.name,
+      institution: institution.name,
+      classTeacher: division.classTeacherId,
+    })
+    .from(division)
+    .innerJoin(grade, eq(grade.id, division.gradeId))
+    .innerJoin(institution, eq(institution.id, division.institutionId))
+    .where(and(eq(division.id, divisionId), isNull(division.removedAt)));
+  if (!d) return null;
+  const [on, rows] = await Promise.all([
+    classOfDivision(divisionId, day),
+    db()
+      .select({
+        enrolmentId: enrolment.id,
+        admissionNo: student.admissionNo,
+        name: student.fullName,
+        father: father.fullName,
+        fatherMobile: father.mobile,
+        mother: mother.fullName,
+        motherMobile: mother.mobile,
+        conditions: student.healthConditions,
+      })
+      .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
+      .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+      .leftJoin(mother, and(eq(mother.studentId, student.id), eq(mother.relation, "mother")))
+      .where(and(eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")))
+      .orderBy(asc(student.fullName), asc(student.admissionNo)),
+  ]);
+  const [classTeacher, acting] = await Promise.all([
+    d.classTeacher ? nameOf(d.classTeacher) : null,
+    on?.acting && on.teacher ? nameOf(on.teacher) : null,
+  ]);
+  return {
+    label: formatClass(d.grade, d.name),
+    institution: d.institution,
+    classTeacher,
+    acting,
+    students: rows.map((r) => {
+      // gap 13: the father, or the mother when the father has no mobile
+      const [parent, mobile] = r.fatherMobile
+        ? [r.father, r.fatherMobile]
+        : r.motherMobile
+          ? [r.mother, r.motherMobile]
+          : [r.father ?? r.mother, null];
+      return {
+        enrolmentId: r.enrolmentId,
+        admissionNo: r.admissionNo,
+        name: r.name,
+        parent,
+        mobile,
+        note: saysNothing(r.conditions) ? null : r.conditions,
+      };
+    }),
+  };
+}

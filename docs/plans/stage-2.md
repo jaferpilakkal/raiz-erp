@@ -356,7 +356,7 @@ Migration `s2_teacher_remarks` (`teacher_remark`, the bucket of decision 8). **T
 Migration `s2_class` (Health's columns, `student_remark`). **Test data:** the new name of gap 1; no text changes.
 **Existing screens:** the student's page (screen 12): Health is a part of its own, behind its own switch.
 
-- [ ] **5.1 Health in four fields** (T7, T12). Decision 10, gaps 1 and 2. Conditions, Allergies, Medication, Notes behind
+- [x] **5.1 Health in four fields** (T7, T12). Decision 10, gaps 1 and 2. Conditions, Allergies, Medication, Notes behind
   the switch for the admission officer and the admins (`student.health`), and not offered for a child who has left Raiz
   (T12: "all of it stays, read only"); on the student's page "Medical information" leaves the part it shares today, and on
   the form's page (screen 5) it stays where it is. T12 and remaining-portals §10.7 are later than screen 13's "coordinators
@@ -367,23 +367,23 @@ Migration `s2_class` (Health's columns, `student_remark`). **Test data:** the ne
   `lib/authz/index.ts`, `docs/requirements.md`, `docs/remaining-portals.md`. Test: `tests/int/students.test.ts`, a coordinator is refused, and so is anybody for a child who has left; `tests/int/approve.test.ts`, the
   form's answer becomes Conditions; `lib/documents/__tests__/letter.test.ts`, no letter's hash moves, and all four fields are printed;
   `tests/e2e/students.spec.ts`.
-- [ ] **5.2 A class teacher's rights** (T0, T6; B9). `class.teach` and `class.cover` (decision 11), always with decision 2:
+- [x] **5.2 A class teacher's rights** (T0, T6; B9). `class.teach` and `class.cover` (decision 11), always with decision 2:
   the teacher of the class today, the acting teacher during the leave, the coordinator on the days of gaps 5 and 6. Files:
   `lib/authz/index.ts`, `lib/db/teachers/classes.ts`. Test: `tests/int/teachers-rights.test.ts`: another class answers
   like an unknown one; a teacher on long leave is refused and is back the day after; an acting teacher has both classes.
-- [ ] **5.3 My class** (T6). The class, its count, its teacher; Away today, Leave requests, Report cards of the term; the
+- [x] **5.3 My class** (T6). The class, its count, its teacher; Away today, Leave requests, Report cards of the term; the
   students with Admission no., Parent, Mobile, Days away and Note (gap 13); Record absence and Timetable. The first page of a
   login whose work is a class, and My class as a portal of its own with its tile (the portal menu's N4; a class teacher
   with no other portal lands in it by `landing`). Files: `app/(staff)/class/[divisionId]/page.tsx` (new),
   `lib/db/teachers/class.ts` (new), `lib/portals/index.ts`. Test: `lib/portals/__tests__/portals.test.ts`; `tests/e2e/class-teacher.spec.ts` (new), on a phone's
   width too.
-- [ ] **5.4 A student, for the class teacher** (T7). The head (admission number, class, boy or girl, date of birth);
+- [x] **5.4 A student, for the class teacher** (T7). The head (admission number, class, boy or girl, date of birth);
   Parents, Health (read only, "Kept by the office"), Student and school.
   The read names its columns one by one: no fee, payment, letter, Emirates ID, passport or office note is in it. Files:
   `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx` (new), `lib/db/teachers/student.ts` (new). Test:
   `tests/int/teachers-class.test.ts` (new): the read has none of those fields; the document routes refuse a teacher; a
   child of another class is refused.
-- [ ] **5.5 Remarks about a student** (T7). `student_remark` on the enrolment; only the class teacher of that day writes,
+- [x] **5.5 Remarks about a student** (T7). `student_remark` on the enrolment; only the class teacher of that day writes,
   corrects or removes (gap 10); whoever opens the student's page reads. Add remark with its notice for the parent. Files:
   `lib/db/schema/teachers.ts`, `lib/workflows/teachers/student-remarks.ts` (new), `lib/db/teachers/student.ts`,
   `lib/actions/teachers.ts`, `lib/validators/teachers.ts`,
@@ -410,7 +410,7 @@ screens:** none.
   `tests/int/teachers-absences.test.ts`: each refused date; the coordinator on a day the teacher is away, and refused on
   another day; a removed absence leaves the figures.
 - [ ] **6.4 Absences on the screens** (T9, T7). T9: today's absences with Student, Day, Reason, Leave and Parent; the Record
-  absence window with its notice. T7: the year's three figures and Date, Day, Reason, Leave, behind the switch (gap 15).
+  absence window with its notice. T6: the Record absence button, the figure Away today, the column Days away and "Away today" under Note. T7: the year's three figures and Date, Day, Reason, Leave, behind the switch (gap 15).
   Files: `app/(staff)/class/[divisionId]/absences/page.tsx` (new),
   `app/(staff)/class/[divisionId]/students/[enrolmentId]/page.tsx`, `app/(staff)/class/[divisionId]/page.tsx`,
   `lib/db/teachers/absences.ts`. Test: `tests/e2e/class-teacher.spec.ts`.
@@ -430,7 +430,7 @@ screens:** none.
   and not when a request is closed or taken back.
 - [ ] **6.7 Leave requests** (T8). To answer and Answered; Student, Dates, School days, Reason with its file, Approve and
   Reject with "Reason for the parent". One page for the class teacher and, on their days, the coordinator; the menu's count,
-  which the portal's tile then shows too. Files: `app/(staff)/leave-requests/page.tsx` (new), `lib/actions/teachers.ts`,
+  which the portal's tile then shows too, and T6's figure Leave requests. Files: `app/(staff)/leave-requests/page.tsx` (new), `lib/actions/teachers.ts`,
   `lib/validators/teachers.ts`, `lib/portals/index.ts`, `lib/db/menu.ts`, `app/api/teacher-files/[kind]/[id]/route.ts`. Test: `tests/e2e/class-teacher.spec.ts`.
 
 ### PR 7 · Report cards and the timetable (`claude/s2-class-files`)

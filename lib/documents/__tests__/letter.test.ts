@@ -35,7 +35,10 @@ const facts = (over: Partial<LetterFacts> = {}): LetterFacts => ({
     completedClass: "GRADE-6",
     schoolCountry: "UAE",
     curriculum: "CBSE",
-    medicalInfo: "Nil",
+    healthConditions: "Nil",
+    healthAllergies: null,
+    healthMedication: null,
+    healthNotes: null,
     villaDetails: "Villa 14, Street 9, Baniyas West",
   },
   guardians: [
@@ -95,6 +98,19 @@ describe("buildLetterSnapshot (wireframe screen 7, requirements §4.7)", () => {
       "Previous academic information",
       "Conveyance information",
     ]);
+  });
+
+  it("Health prints under Medical information: Conditions alone as before, the others labelled", () => {
+    // the hash these facts had when the student held one "Medical information"
+    expect(contentHash(s)).toBe("fcb662080684e6e753f57669fc87225c470ce80638469293538518dd9a45751d");
+    const printed = (over: Partial<LetterFacts["student"]>) =>
+      value(buildLetterSnapshot(facts({ student: { ...facts().student, ...over } })), "Medical information");
+    const rest = { healthAllergies: "Peanuts", healthMedication: "Inhaler", healthNotes: "Call her mother first" };
+    expect(printed({ healthConditions: "Asthma", ...rest })).toBe(
+      "ASTHMA; ALLERGIES: PEANUTS; MEDICATION: INHALER; NOTES: CALL HER MOTHER FIRST",
+    );
+    expect(printed({ healthConditions: null, healthMedication: "Inhaler" })).toBe("MEDICATION: INHALER");
+    expect(printed({ healthConditions: null })).toBe("");
   });
 
   it("formats like the template: capitals, DD-MM-YYYY dates, e-mail as typed", () => {
@@ -252,7 +268,7 @@ describe("letter templates", () => {
           email: "mohammed.abdulrahman1985@example.com",
           previousSchool: "The Example International Private School, Abu Dhabi",
           villaDetails: "Villa 214, Street 19, Sector E-12, Mohammed Bin Zayed City, near the Example Park gate 3",
-          medicalInfo: "Mild asthma; inhaler kept in the school bag. Allergic to peanuts.",
+          healthConditions: "Mild asthma; inhaler kept in the school bag. Allergic to peanuts.",
         },
       }),
     );

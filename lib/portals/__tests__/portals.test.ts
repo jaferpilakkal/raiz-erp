@@ -5,7 +5,7 @@ import { may, type Action, type AuthUser, type Grant, type Role } from "@/lib/au
 import { MENU_PAGE, currentLink, landing, portalOf, portalsOf, realPortals, type Portal } from "../index";
 
 // The contract is the approved drawing (docs/wireframes/raiz-portal-menu-wireframe.html v1.0): N0 and N2 for the
-// tiles, N4 for the menus, for what is built by the end of stage 1 (docs/plans/portal-menu.md).
+// tiles, N4 for the menus, for what is built by the end of stage 1 (docs/plans/portal-menu.md) and what stage 2 adds.
 
 type Login = AuthUser & { employmentId: string | null };
 const A = "inst-a";
@@ -221,6 +221,54 @@ describe("the numbers (N1): a tile shows the sum of its links' numbers", () => {
     expect(all.filter((p) => p.count > 0).map((p) => p.name)).toEqual(["Fee collection"]);
     const officer = portalsOf(login([at("admission_officer")]), { refunds: 3 });
     expect(officer.every((p) => p.count === 0)).toBe(true);
+  });
+});
+
+describe("My class (N4, N8): its links are the login's own classes", () => {
+  const teacher = login([at("teacher")]);
+  const one = [{ id: "c1", label: "Grade 2 A" }];
+  const two = [...one, { id: "c2", label: "Grade 5 A" }];
+  const names = (portals: Portal[]) => portals.map((p) => p.name);
+
+  it("a teacher with one class lands on it; with two the first", () => {
+    const portals = portalsOf(teacher, {}, one);
+    expect(names(portals)).toEqual(["My class", "My page"]);
+    expect(portals[0]).toMatchObject({ key: "class", line: "Your class and its students", href: "/class/c1" });
+    expect(landing(portals)).toBe("/class/c1");
+    const both = portalsOf(teacher, {}, two);
+    expect(both[0]!.links.map((l) => [l.label, l.href])).toEqual([
+      ["Grade 2 A", "/class/c1"],
+      ["Grade 5 A", "/class/c2"],
+    ]);
+    expect(landing(both)).toBe("/class/c1");
+  });
+
+  it("a teacher without a class has no such portal and lands on My page", () => {
+    const portals = portalsOf(teacher, {}, []);
+    expect(names(portals)).toEqual(["My page"]);
+    expect(landing(portals)).toBe("/my");
+  });
+
+  it("it stands after Settings and before My page", () => {
+    expect(names(portalsOf(superAdmin("emp-9"), {}, one))).toEqual([...SIX, "My class", "My page"]);
+  });
+
+  it("a teacher who is also coordinator sees the menu page, and their class opens in My class", () => {
+    const portals = portalsOf(login([at("teacher"), at("academic_coordinator")]), {}, one);
+    expect(names(portals)).toEqual(["Academics", "My class", "My page"]);
+    expect(landing(portals)).toBe(MENU_PAGE);
+    expect(portalOf("/class/c1/students/e1", portals, "academics")?.key).toBe("class");
+    expect(currentLink("/class/c1/students/e1", portals[1]!.links)).toBe("/class/c1");
+  });
+
+  it("a class the coordinator covers is shown in Academics, under Divisions", () => {
+    for (const classes of [[], one]) {
+      const portals = portalsOf(login([at("teacher"), at("academic_coordinator")]), {}, classes);
+      for (const path of ["/class/c9", "/class/c9/students/e1"]) {
+        expect(portalOf(path, portals, "class")?.key).toBe("academics");
+        expect(currentLink(path, portals[0]!.links)).toBe("/divisions");
+      }
+    }
   });
 });
 

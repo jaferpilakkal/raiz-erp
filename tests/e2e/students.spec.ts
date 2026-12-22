@@ -33,6 +33,18 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await expect(row(page, name)).toContainText("Active");
   await page.getByRole("link", { name: name, exact: true }).click();
 
+  // Health is a part of its own behind its own switch (T12); "Medical information" stays on the form's page only
+  const health = page.locator("section[data-unlocked]", {
+    has: page.getByRole("heading", { name: "Health", exact: true }),
+  });
+  await expect(page.getByRole("heading", { name: "Previous school and residence", exact: true })).toBeVisible();
+  await expect(page.getByTestId("opened")).not.toContainText("Medical information");
+  await unlock(page, health);
+  await health.getByLabel("Allergies").fill("Peanuts");
+  await health.getByRole("button", { name: "Save" }).click();
+  await expect(health.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(health).toContainText("Peanuts");
+
   const box = page.getByTestId("change-status");
   await expect(box).toContainText("Approved");
   await expect(page.getByRole("button", { name: "Print ID card" })).toHaveCount(0); // no division, no cards (Q21 A)
@@ -51,6 +63,8 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await expect(page.getByRole("status").filter({ hasText: "Status updated." })).toBeVisible(); // read from the toast
   await expect(row(page, name)).toContainText("Withdrawn");
   await expect(row(page, name).getByText("Withdrawn")).toHaveCount(2); // enrolment and student
+  await expect(health).toContainText("Peanuts"); // read only once the child has left
+  await expect(health.getByRole("switch")).toHaveCount(0);
 
   // back in the same year (C3): the day of return is asked; then Approved again, waiting for a division
   await expect(box.getByLabel("New status").locator("option")).toHaveText(["Approved"]);
@@ -60,9 +74,9 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await expect(row(page, name)).toContainText("Approved");
   await expect(row(page, name)).toContainText("Active");
 
-  await page.goto(`/applications/${formId}/letter`); // no payment yet: the withdrawal re-issued the letter, and the return did
-  await expect(page.getByTestId("letter-version")).toHaveText("v3");
-  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(3); // all are kept
+  await page.goto(`/applications/${formId}/letter`); // no payment yet: the Health, the withdrawal and the return re-issued it
+  await expect(page.getByTestId("letter-version")).toHaveText("v4");
+  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(4); // all are kept
 
   const csv = await page.request.get(`/api/students/export?status=all&q=${encodeURIComponent(name)}`);
   expect(csv.status()).toBe(200);
@@ -107,6 +121,8 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await expect(openRow).toHaveCount(1);
   await expect(openRow).toContainText(first);
   await expect(page.getByTestId("change-status")).toHaveCount(0); // officers change status
+  await expect(page.getByRole("heading", { name: "Health", exact: true })).toBeVisible(); // read, not changed
+  await expect(page.getByRole("switch", { name: "Unlock Health" })).toHaveCount(0);
   await expect(page.getByTestId("opened")).toContainText("Photo missing");
 
   const renamed = `${first} Renamed`;

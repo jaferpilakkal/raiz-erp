@@ -196,7 +196,11 @@ export const student = pgTable(
     completedClass: text("completed_class"),
     schoolCountry: text("school_country"),
     curriculum: text("curriculum"),
-    medicalInfo: text("medical_info"),
+    /** Health (stage 2, decision 10): the form's one "Medical information" becomes Conditions; the office sorts the rest. */
+    healthConditions: text("health_conditions"),
+    healthAllergies: text("health_allergies"),
+    healthMedication: text("health_medication"),
+    healthNotes: text("health_notes"),
     areaId: uuid("area_id").references(() => area.id),
     villaDetails: text("villa_details"),
     createdFromApplicationId: uuid("created_from_application_id").references((): AnyPgColumn => application.id),

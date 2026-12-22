@@ -112,6 +112,12 @@ change_log  ← trigger on every audited table
   `teacher_remark_no_delete`, `_no_truncate`); audited, RLS. The file is in the private bucket `teachers` (2 MB; PDF, JPEG,
   PNG; no storage policies) at `<institution_id>/<uuid>.<pdf|jpg>`, a PNG kept as a JPEG; a replaced file's object stays.
 
+- **student_remark** (stage 2, `s2_class`; `lib/db/schema/teachers.ts`, written only by
+  `lib/workflows/teachers/student-remarks.ts`): `id`, `enrolment_id`, `institution_id`, `academic_year_id` (FK the three →
+  enrolment), `kind` (the enum of `teacher_remark`), `text` (not blank), `path` and `file_name` (both or neither;
+  `<institution_id>/<uuid>.<pdf|jpg>`), `added_by`, `added_at`, `removed_at`, `removed_by` (both or neither).
+  Removed, never deleted (triggers `student_remark_no_delete`, `_no_truncate`); audited, RLS.
+
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
 "Lab fee" stays). Tables without an `id` (`fee_type_amount`, `hr_setting`) are audited with
@@ -152,12 +158,15 @@ within a grade and year ("7-a" is "7-A").
   the structure itself.
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`,
-  `previous_school`, `completed_class`, `school_country`, `curriculum`, `medical_info`, `area_id`, `villa_details`,
+  `previous_school`, `completed_class`, `school_country`, `curriculum`, `health_conditions`, `health_allergies`, `health_medication`,
+  `health_notes`, `area_id`, `villa_details`,
   `status` enum (`active`, `withdrawn`, `alumni`), `created_from_application_id`, `version`.
   Built in M4 (ADR-015) with `id`, `admission_no` (CHECK upper-cased and trimmed), `full_name`, `dob`, `gender`,
   `status`, `version`; M5 adds the other columns, all nullable (pupils carried over from before the system have only
   the M4 ones). Approval copies them from the form through `lib/applications/to-student.ts`; a unit test fails if a
   form field is neither copied nor listed as a workflow column (ADR-007).
+  Stage 2 (`s2_class`): the student's `medical_info` became `health_conditions` (the form's one answer), with
+  `health_allergies`, `health_medication` and `health_notes` beside it; the application keeps `medical_info`.
 - **guardian**: `id`, `student_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
   `whatsapp`, `email`. UNIQUE (student_id, relation). (A table, not columns, because the parent portal later logs
   guardians in.) Built in M5: one row per parent the form names. No cascade from student since `s1_guards`.

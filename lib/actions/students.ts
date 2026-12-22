@@ -64,7 +64,7 @@ export async function changeStatusAction(_prev: ActionResult | undefined, form: 
 export async function saveRecordAction(enrolmentId: string, section: RecordSection, form: FormData) {
   if (!Object.hasOwn(recordInputs, section)) return NOT_FOUND; // a crafted section name
   return guarded(
-    "student.unlock.details",
+    section === "health" ? "student.health" : "student.unlock.details",
     enrolmentId,
     recordInputs[section],
     formToObject(form),

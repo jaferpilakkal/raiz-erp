@@ -9,6 +9,7 @@ import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
 import { inCollectionScope } from "@/lib/db/collection";
 import { enrolmentScope } from "@/lib/db/students";
+import { HEALTH_LEFT } from "@/lib/validators/students";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
 
@@ -55,6 +56,7 @@ const SECTIONS: Record<
       father: student,
       mother: student,
       school: student,
+      health: "student.health",
       division: "enrolment.allocate",
       fee_lines: "fee.adjust", // F2 (feeLinesAction)
       discounts: "fee.adjust", // F2 (discountAction)
@@ -161,6 +163,10 @@ export async function unlockAction(
   } else if (u.record === "masters" && action === "staff.manage") {
     if (!may(user, action)) return NOT_FOUND;
   } else if (!authorize(user, action, institutionId ? { institutionId } : undefined).ok) return NOT_FOUND;
+  if (u.record === "enrolment" && u.section === "health") {
+    if ((await enrolmentScope(u.recordId!))?.studentStatus !== "active")
+      return { ok: false, error: { code: "not_allowed", message: HEALTH_LEFT } };
+  }
   if (u.record === "enrolment" && FEE_SECTIONS.has(u.section)) {
     // F2's switches follow the saves' own scope (decision 12): the fee read scope, every enrolment from approval on (ADR-040)
     if (!(await inCollectionScope(user, u.recordId!))) return NOT_FOUND;

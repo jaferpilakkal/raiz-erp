@@ -1,9 +1,12 @@
 import "./setup";
 import { csvRows, xlsxRows } from "../xlsx";
-import { rolesFor } from "./users";
+import { authUserFor, rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { and, asc, eq, gt, max } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { saveRecordAction } from "@/lib/actions/students";
+import { unlockAction } from "@/lib/actions/unlock";
+import type { SessionUser } from "@/lib/auth";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { studentsList, type StudentFilters } from "@/lib/db/students";
@@ -37,6 +40,18 @@ import {
   YEARS,
   dropDivisions,
 } from "./forms";
+
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+const as = (id: string, role: Role) => {
+  session.user = { ...authUserFor(id, role, RLC), fullName: "Fictional", email: "x@example.com" } as SessionUser;
+};
+const posted = (values: Record<string, string | number>) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(values)) form.set(k, String(v));
+  return form;
+};
 
 const TAG = `m9stu-${Date.now()}`;
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
@@ -335,7 +350,6 @@ describe("the student record behind the switch (screen 12)", () => {
       version: s.version,
       previousSchool: "Fictional Primary",
       completedClass: "GRADE-6",
-      medicalInfo: "None",
       areaId: await areaId("Al Wathba"),
       villaDetails: "Villa 9",
       pickupPoint: "Gate 2",
@@ -353,7 +367,6 @@ describe("the student record behind the switch (screen 12)", () => {
       version: s.version,
       previousSchool: "NIL",
       completedClass: "NIL",
-      medicalInfo: "NIL",
       areaId: await areaId("Baniyas", RZG), // the same name, the other institution's (ADR-048)
       villaDetails: "Villa 1",
     });
@@ -390,6 +403,83 @@ describe("the student record behind the switch (screen 12)", () => {
     });
     expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
     expect((await studentRow(e.studentId)).version).toBe(t.version);
+  });
+});
+
+describe("Health behind its own switch (T12, stage 2 task 5.1)", () => {
+  const letters = async (enrolmentId: string) =>
+    (await documents(enrolmentId)).filter((d) => d.kind === "admission_letter");
+  const four = {
+    healthConditions: "Asthma",
+    healthAllergies: "Peanuts",
+    healthMedication: "Inhaler",
+    healthNotes: "Call her mother first",
+  };
+
+  it("the officer saves all four and the letter gets a new version that prints them", async () => {
+    const e = await approvedEnrolment();
+    const s = await studentRow(e.studentId);
+    as(OFFICER, "admission_officer");
+    expect(await unlockAction("enrolment", "health", e.id)).toEqual({ ok: true });
+    expect(await saveRecordAction(e.id, "health", posted({ version: s.version, ...four }))).toEqual({ ok: true });
+    expect(await studentRow(e.studentId)).toMatchObject({ ...four, version: s.version + 1 });
+    const all = await letters(e.id);
+    expect(all.map((d) => d.version)).toEqual([1, 2]);
+    const printed = (all[1].snapshot as LetterSnapshot).sections
+      .flatMap((x) => x.rows)
+      .find((r) => r.label === "Medical information");
+    expect(printed?.value).toBe("ASTHMA; ALLERGIES: PEANUTS; MEDICATION: INHALER; NOTES: CALL HER MOTHER FIRST");
+  });
+
+  it("a coordinator is refused on save and on unlock, and still saves the other sections", async () => {
+    const e = await approvedEnrolment();
+    const s = await studentRow(e.studentId);
+    as(COORD, "academic_coordinator");
+    expect(await unlockAction("enrolment", "health", e.id)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await saveRecordAction(e.id, "health", posted({ version: s.version, ...four }))).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+    const school = {
+      version: s.version,
+      previousSchool: "Fictional Primary",
+      completedClass: "GRADE-6",
+      areaId: await areaId("Baniyas"),
+      villaDetails: "Villa 9",
+    };
+    // no health field can ride in with another section
+    for (const extra of ["medicalInfo", "healthNotes"])
+      expect(await saveRecordAction(e.id, "school", posted({ ...school, [extra]: "x" }))).toMatchObject({
+        ok: false,
+        error: { code: "invalid" },
+      });
+    expect(await studentRow(e.studentId)).toEqual(s);
+    expect(await saveRecordAction(e.id, "school", posted(school))).toEqual({ ok: true });
+  });
+
+  it("nobody changes it once the child has left Raiz", async () => {
+    const e = await approvedEnrolment();
+    const { version } = await enrolmentRow(e.id);
+    expect(
+      await changeStatus(OFFICER, {
+        id: e.id,
+        version,
+        status: "withdrawn",
+        effectiveDate: "2027-05-01",
+        reason: "Fictional move",
+      }),
+    ).toEqual({ ok: true });
+    const s = await studentRow(e.studentId);
+    for (const [id, role] of [
+      [OFFICER, "admission_officer"],
+      ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "super_admin"],
+    ] as const) {
+      as(id, role);
+      const refused = { ok: false, error: { code: "not_allowed", message: expect.stringContaining("has left Raiz") } };
+      expect(await unlockAction("enrolment", "health", e.id)).toMatchObject(refused);
+      expect(await saveRecordAction(e.id, "health", posted({ version: s.version, ...four }))).toMatchObject(refused);
+    }
+    expect(await studentRow(e.studentId)).toEqual(s);
   });
 });
 

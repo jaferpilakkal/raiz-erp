@@ -13,6 +13,7 @@ import type { ActionResult } from "@/lib/actions/auth";
 import { today } from "@/lib/db/applications";
 import type { Parent, RecordData } from "@/lib/db/students";
 import type { Section } from "@/lib/validators/review";
+import { HEALTH_MAX } from "@/lib/validators/students";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
 import { formatDate, formatPhone } from "@/lib/format";
@@ -64,28 +65,75 @@ const yesNo = (v: boolean) => (v ? "Yes" : "No");
 
 export type { Section };
 
+/** Health (T12) on the student's page: its own switch, closed for who may only read and once the child has left. */
+export function HealthSection({
+  health,
+  version,
+  closed,
+  save,
+  unlock,
+}: {
+  health: { conditions: string | null; allergies: string | null; medication: string | null; notes: string | null };
+  version: number;
+  closed: boolean;
+  save: (data: FormData) => Promise<ActionResult>;
+  unlock: () => Promise<ActionResult>;
+}) {
+  const parts = [
+    { label: "Conditions", name: "healthConditions", value: health.conditions },
+    { label: "Allergies", name: "healthAllergies", value: health.allergies },
+    { label: "Medication", name: "healthMedication", value: health.medication },
+    { label: "Notes", name: "healthNotes", value: health.notes },
+  ] as const;
+  return (
+    <LockSection
+      title="Health"
+      closed={closed}
+      grid
+      onUnlock={unlock}
+      onSave={save}
+      view={
+        <div className="grid gap-3">
+          <DescriptionList columns={2} items={parts.map(({ label, value }) => ({ label, value }))} />
+          <p className="text-xs text-muted-foreground">Starts from the medical answers on the admission form.</p>
+        </div>
+      }
+      fields={
+        <>
+          <input type="hidden" name="version" value={version} />
+          {parts.map((p) => (
+            <Field key={p.name} label={p.label}>
+              <Textarea name={p.name} defaultValue={p.value ?? ""} rows={2} maxLength={HEALTH_MAX[p.name]} />
+            </Field>
+          ))}
+        </>
+      }
+    />
+  );
+}
+
 /**
  * The Student, Father, Mother and "Previous school, medical and residence" sections, each a record behind the switch.
- * `transport`: screen 5 asks it; the student record shows it (it would change a frozen fee plan, requirements §5).
+ * `transport`: screen 5 asks it; the student record shows it (it would change a frozen fee plan, requirements §5),
+ * and keeps medical details under Health (`HealthSection`), so its last section is "Previous school and residence".
  */
 export function RecordSections({
-  r,
   areas,
   save,
   unlock,
   closed = false,
-  transport,
   lead,
-}: {
-  r: RecordData;
+  ...record
+}: ({ transport: "asked"; r: RecordData & { medicalInfo: string | null } } | { transport: "shown"; r: RecordData }) & {
   areas: { id: string; name: string }[];
   save: (section: Section) => (data: FormData) => Promise<ActionResult>;
   unlock: (section: Section) => () => Promise<ActionResult>;
   closed?: boolean;
-  transport: "asked" | "shown";
   /** A section drawn above Student (Details: the photo). */
   lead?: ReactNode;
 }) {
+  const { r, transport } = record;
+  const medical = record.transport === "asked" ? record.r : null; // the form's own answer
   const version = <input type="hidden" name="version" value={r.version} />;
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
   // an area switched off since stays selectable, so a save never changes it silently
@@ -190,7 +238,7 @@ export function RecordSections({
         {parent("mother", "Mother")}
       </div>
       <LockSection
-        title="Previous school, medical and residence"
+        title={medical ? "Previous school, medical and residence" : "Previous school and residence"}
         closed={closed}
         grid
         onUnlock={unlock("school")}
@@ -207,7 +255,7 @@ export function RecordSections({
               { label: "Villa details", value: r.villaDetails },
               { label: "Transport", value: yesNo(r.transportOptIn) },
               { label: "Drop / pickup point", value: r.pickupPoint },
-              { label: "Medical information", value: r.medicalInfo },
+              ...(medical ? [{ label: "Medical information", value: medical.medicalInfo }] : []),
             ]}
           />
         }
@@ -245,9 +293,11 @@ export function RecordSections({
             {(transport === "asked" || r.transportOptIn) && (
               <Input label="Drop / pickup point" name="pickupPoint" defaultValue={r.pickupPoint ?? ""} />
             )}
-            <Field label="Medical information" className="col-span-full">
-              <Textarea name="medicalInfo" defaultValue={r.medicalInfo ?? ""} rows={2} />
-            </Field>
+            {medical && (
+              <Field label="Medical information" className="col-span-full">
+                <Textarea name="medicalInfo" defaultValue={medical.medicalInfo ?? ""} rows={2} />
+              </Field>
+            )}
           </>
         }
       />

@@ -75,6 +75,7 @@ describe("roles and the permission table", () => {
   it("the coordinator holds no fee action, the permissions Phase 1 gave them, and teachers' list, leave and appraisals", () => {
     expect([...can.academic_coordinator].sort()).toEqual([
       "appraisal.fill",
+      "class.cover",
       "division.manage",
       "document.read",
       "enrolment.allocate",
@@ -83,8 +84,8 @@ describe("roles and the permission table", () => {
       "teachers.manage",
     ]);
   });
-  it("the institution admin holds everything but masters.manage, accounts.manage, hr.manage and appraisal.fill; staff.manage and institution.settings are admin only", () => {
-    const notTheirs = ["masters.manage", "accounts.manage", "hr.manage", "appraisal.fill"];
+  it("the institution admin holds everything but masters.manage, accounts.manage, hr.manage, appraisal.fill and class.teach; staff.manage and institution.settings are admin only", () => {
+    const notTheirs = ["masters.manage", "accounts.manage", "hr.manage", "appraisal.fill", "class.teach"];
     expect([...can.institution_admin].sort()).toEqual(ACTIONS.filter((a) => !notTheirs.includes(a)).sort());
     for (const a of ["staff.manage", "institution.settings"] as const) {
       for (const role of ROLES) expect(can[role].has(a)).toBe(role === "super_admin" || role === "institution_admin");
@@ -92,14 +93,14 @@ describe("roles and the permission table", () => {
     for (const a of ["masters.manage", "accounts.manage"] as const)
       for (const role of ROLES) expect([role, a, can[role].has(a)]).toEqual([role, a, role === "super_admin"]);
   });
-  it("HR is done by HR and the super admin; the institution admin reads, the accountant opens the sheet, a teacher nothing (plan M18, decision 9)", () => {
+  it("HR is done by HR and the super admin; the institution admin reads, the accountant opens the sheet, a teacher only their class (plan M18, decision 9)", () => {
     const holders = (a: Action) => ROLES.filter((r) => can[r].has(a)).sort();
     expect(holders("hr.read")).toEqual(["hr", "institution_admin", "super_admin"]);
     expect(holders("hr.manage")).toEqual(["hr", "super_admin"]);
     expect(holders("hr.sheet")).toEqual(["accountant", "hr", "institution_admin", "super_admin"]);
     expect(holders("leave.enter")).toEqual(["academic_coordinator", "hr", "institution_admin", "super_admin"]);
     expect(holders("appraisal.fill")).toEqual(["academic_coordinator", "hr", "super_admin"]);
-    expect([...can.teacher]).toEqual([]);
+    expect([...can.teacher]).toEqual(["class.teach"]);
     expect([...can.hr].sort()).toEqual(["appraisal.fill", "hr.manage", "hr.read", "hr.sheet", "leave.enter"]);
     expect(ok(user([at("hr", A)]), "hr.manage", A)).toBe(true);
     expect(authorize(user([at("hr", A)]), "hr.manage", { institutionId: B })).toMatchObject({
@@ -257,6 +258,9 @@ describe("the Teachers portal's rights", () => {
   const TABLE: [Action, Role[]][] = [
     ["teachers.manage", ["super_admin", "academic_coordinator", "institution_admin"]],
     ["leave.enter", ["super_admin", "academic_coordinator", "institution_admin", "hr"]],
+    ["class.teach", ["super_admin", "teacher"]], // and the class must be theirs that day (classAccess)
+    ["class.cover", ["super_admin", "academic_coordinator", "institution_admin"]],
+    ["student.health", ["super_admin", "admission_officer", "institution_admin"]], // gap 2: not the coordinator
     ["appraisal.fill", ["super_admin", "academic_coordinator", "hr"]], // not the institution admin
     ["student.unlock.details", ["super_admin", "admission_officer", "academic_coordinator", "institution_admin"]],
     ["hr.manage", ["super_admin", "hr"]],

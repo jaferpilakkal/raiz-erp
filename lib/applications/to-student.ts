@@ -23,7 +23,7 @@ export const studentFromForm = (a: Form) => ({
   completedClass: a.completedClass,
   schoolCountry: a.schoolCountry,
   curriculum: a.curriculum,
-  medicalInfo: a.medicalInfo,
+  healthConditions: a.medicalInfo, // the form's one answer; the office sorts the rest into the other three (stage 2)
   areaId: a.areaId,
   villaDetails: a.villaDetails,
 });
@@ -59,14 +59,20 @@ export const enrolmentFromForm = (a: Form) => ({
   pickupPoint: a.pickupPoint,
 });
 
+/** The form asks "NIL if none" and writes NIL for a blank, so these answers say there is nothing to know. */
+export const saysNothing = (answer: string | null) => /^(nil|none|no|n[/.-]?a)?\.?$/i.test(answer?.trim() ?? "");
+
 /**
  * A re-registration refreshes the student from the form, but a field the new form leaves blank keeps its stored value.
- * The Emirates ID and its expiry describe one card, so they are kept or replaced together.
+ * The Emirates ID and its expiry describe one card, so they are kept or replaced together. A medical answer of NIL is
+ * a blank too: it never clears the Conditions the office keeps.
  */
 export function keepWhereBlank<T extends Record<string, unknown>>(fresh: T, stored: Record<string, unknown>) {
   const out = Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, v ?? stored[k] ?? null]));
   if ("emiratesId" in fresh && fresh.emiratesId == null)
     out.emiratesIdValidTo = stored.emiratesIdValidTo ?? fresh.emiratesIdValidTo ?? null;
+  if (typeof fresh.healthConditions === "string" && saysNothing(fresh.healthConditions))
+    out.healthConditions = stored.healthConditions ?? fresh.healthConditions;
   return out as T;
 }
 

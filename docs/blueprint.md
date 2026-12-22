@@ -47,7 +47,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Staff leave, holiday list | HR: a leave belongs to the person's current employment, entered by HR, or for a teacher by the coordinator or institution admin where they teach, and verified by the employing HR (ADR-049); one holiday list per institution (Q19) | Teachers (who is away: the coordinator where the person teaches sees it), Parents and class teachers (school days) | New |
 | Salaries, advances, appraisals, warnings | HR | Accounts (posts them), My page | New |
 | Admission form | Admission | — | Built (`application`) |
-| Student: the person, one admission number for life; health | Admission officer and admins | Every portal | Built; health is one text field |
+| Student: the person, one admission number for life; health | Admission officer and admins | Every portal | Built; health is four fields, changed by the officer and the admins (stage 2 PR 5) |
 | Family: one login per email (the student's email, Q12), one set of phone numbers and one address | Admission officer and admins, either institution | Fee collection, Transportation, Teachers, Parents | One copy of each parent per child; D1 |
 | Enrolment: year, grade, division, status | Admission | Every portal | Built |
 | Divisions and class teachers, per school year | Admission (coordinator) | Teachers, Parents | Built |

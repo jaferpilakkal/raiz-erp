@@ -84,6 +84,10 @@ describe("approveApplication (data-model §6)", () => {
       villaDetails: "Villa 1",
       areaId: a.areaId,
       status: "active",
+      healthConditions: a.medicalInfo,
+      healthAllergies: null,
+      healthMedication: null,
+      healthNotes: null,
     });
     const gs = await db().select().from(guardian).where(eq(guardian.studentId, s.id));
     expect(gs.map((g) => [g.relation, g.fullName]).sort()).toEqual([
@@ -209,6 +213,30 @@ describe("approveApplication (data-model §6)", () => {
     expect(s).toMatchObject({ status: "active", mobile: "+971500000000", fullName: `${TAG}  linked`, version: 2 });
     expect((await enrolmentsOf(id))[0].studentId).toBe(pupil.id);
     expect(await db().select().from(guardian).where(eq(guardian.studentId, pupil.id))).toHaveLength(2);
+  });
+
+  it("a re-registration's NIL keeps the Conditions the office has; a real answer replaces them, never the rest", async () => {
+    for (const [answer, conditions] of [
+      ["", "Asthma"],
+      ["Epilepsy", "Epilepsy"],
+    ] as const) {
+      const name = `${TAG} Health ${conditions}`;
+      const pupil = await existingPupil({ fullName: name, dob: "2015-03-04", status: "withdrawn" });
+      await db()
+        .update(student)
+        .set({ healthConditions: "Asthma", healthAllergies: "Peanuts" })
+        .where(eq(student.id, pupil.id));
+      const id = await f.submit({
+        admissionType: "re_registration",
+        claimedAdmissionNo: pupil.admissionNo,
+        studentName: name,
+        medicalInfo: answer,
+      });
+      await f.confirm(id, pupil.admissionNo);
+      expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+      const [s] = await db().select().from(student).where(eq(student.id, pupil.id));
+      expect(s).toMatchObject({ healthConditions: conditions, healthAllergies: "Peanuts" });
+    }
   });
 
   it('"Not this child?": a number that looks like another child\'s is linked only after an explicit tick', async () => {

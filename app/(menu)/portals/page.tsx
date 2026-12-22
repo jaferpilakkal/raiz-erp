@@ -11,6 +11,7 @@ import { rolesOf } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { institutionTones } from "@/lib/db/institutions";
 import { menuCounts } from "@/lib/db/menu";
+import { myClasses } from "@/lib/db/teachers/classes";
 import { formatDay } from "@/lib/format";
 import { MENU_PAGE, landing, portalsOf } from "@/lib/portals";
 
@@ -23,8 +24,12 @@ export const metadata = { title: "Portals" };
  */
 export default async function PortalsPage() {
   const user = await requireUser();
-  const [counts, tones] = await Promise.all([menuCounts(user), institutionTones(user)]);
-  const portals = portalsOf(user, counts);
+  const [counts, tones, classes] = await Promise.all([
+    menuCounts(user),
+    institutionTones(user),
+    myClasses(user, today()),
+  ]);
+  const portals = portalsOf(user, counts, classes);
   const lands = landing(portals);
   if (lands !== MENU_PAGE) redirect(lands);
   return (

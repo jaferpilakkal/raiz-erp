@@ -225,7 +225,7 @@ describe("what the pages read", () => {
     expect(seen.leave!.totals).toEqual({ off: 0.5, paid: 0, unpaid: 0, open: 0.5 });
     expect(seen.classes).toEqual([{ label: expect.stringContaining("TL"), since: today() }]);
     expect(seen.appraisals).toMatchObject([{ average: "4.0", byYou: true, opens: true }]);
-    expect(Object.keys(seen).sort()).toEqual(["appraisals", "classes", "email", "frees", "id", "jobTitle", "leave", "mobile", "name"]); // prettier-ignore
+    expect(Object.keys(seen).sort()).toEqual(["appraisals", "classes", "email", "frees", "id", "jobTitle", "leave", "mobile", "name", "status"]); // prettier-ignore
     for (const secret of ["784-1996", "iban", "AE", "salary", "basic", "1996-06-09"])
       expect(JSON.stringify(seen)).not.toContain(secret);
     const row = (await teacherList(a.id, today())).find((t) => t.id === id)!;
@@ -239,5 +239,38 @@ describe("what the pages read", () => {
     const { userId } = await record(id);
     await db().insert(staffAccess).values({ userId: userId!, institutionId: b.id, role: "hr" });
     expect((await read())!.appraisals).toEqual([]);
+  });
+});
+
+// Stage 2 task 3.5: Active, On long leave, Away today (DR-39).
+describe("a teacher's status, from the leave of the day", () => {
+  const statusOn = async (id: string, day: string) => {
+    const row = (await teacherList(a.id, day)).find((t) => t.id === id)!;
+    const profile = (await teacherProfile(coordinator(), a.id, id, day))!;
+    expect(profile.status).toBe(row.status);
+    return row.status;
+  };
+  const leave = async (id: string, fromDate: string, toDate: string, longLeave = false) => {
+    const [e] = await db().select().from(staffEmployment).where(eq(staffEmployment.staffId, id)).orderBy(sql`joined_on desc`); // prettier-ignore
+    await withActor(SUPER, "test", (tx) => tx.insert(staffLeave).values({ employmentId: e.id, fromDate, toDate, longLeave })); // prettier-ignore
+  };
+
+  it("a long leave: from its first day to its last", async () => {
+    const id = await person({ email: address("long") });
+    expect(code(await add(id, address("long")))).toBe("ok");
+    await leave(id, "2027-11-01", "2027-11-12", true);
+    expect(await statusOn(id, "2027-10-31")).toBe("Active");
+    expect(await statusOn(id, "2027-11-01")).toBe("On long leave");
+    expect(await statusOn(id, "2027-11-12")).toBe("On long leave");
+    expect(await statusOn(id, "2027-11-13")).toBe("Active");
+  });
+
+  it("a one-day leave says Away today on its day only", async () => {
+    const id = await person({ email: address("oneday") });
+    expect(code(await add(id, address("oneday")))).toBe("ok");
+    await leave(id, "2027-11-03", "2027-11-03");
+    expect(await statusOn(id, "2027-11-02")).toBe("Active");
+    expect(await statusOn(id, "2027-11-03")).toBe("Away today");
+    expect(await statusOn(id, "2027-11-04")).toBe("Active");
   });
 });

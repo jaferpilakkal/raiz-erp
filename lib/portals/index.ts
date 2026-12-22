@@ -148,6 +148,13 @@ const PORTALS: readonly PortalDef[] = [
         when: (has) => has("teachers.manage"),
       },
       {
+        href: "/teachers/leave",
+        label: "Teachers' leave",
+        icon: "hr-leave",
+        group: "Teachers",
+        when: (has) => has("teachers.manage"),
+      },
+      {
         href: "/hr/appraisals",
         label: "Appraisals",
         icon: "hr-appraisals",

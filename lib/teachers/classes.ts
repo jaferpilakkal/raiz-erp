@@ -67,3 +67,16 @@ export function teacherStatus(leaves: readonly TeacherLeave[], day: string): Tea
   if (today.some((l) => l.longLeave)) return "On long leave";
   return today.length ? "Away today" : "Active";
 }
+
+/**
+ * The class whose acting teacher a long leave asks for (T4): the first of the person's classes whose school year the
+ * leave touches. None for a leave that is over.
+ */
+export function actingClass<C extends { from: string; to: string }>(
+  classes: readonly C[],
+  leave: { from: string; to: string },
+  today: string,
+): C | undefined {
+  if (leave.to < today) return undefined;
+  return classes.find((c) => c.to >= today && leave.from <= c.to && leave.to >= c.from);
+}

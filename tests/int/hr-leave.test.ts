@@ -279,6 +279,18 @@ describe("a teacher the other institution employs", () => {
     }
   });
 
+  it("refuses the employer's HR asking at the other institution, where they have no right to enter", async () => {
+    as(authUserFor(SUPER, "hr", b.id));
+    const form = new FormData();
+    for (const [k, v] of Object.entries({ employmentId: omar, at: b.id, length: "days", from: "2028-05-15" }))
+      form.set(k, v);
+    expect(code(await addLeaveAction(undefined, form))).toBe("not_found");
+    // HR of the employer, naming the other institution: `leave.enter` is asked there and they lack it
+    as(hr());
+    expect(code(await addLeaveAction(undefined, form))).toBe("not_found");
+    expect(await leaveOf(omar, "2028-05-15")).toBeUndefined();
+  });
+
   it("lands on the current employment, never on one that is over", async () => {
     const [old] = (
       await db()

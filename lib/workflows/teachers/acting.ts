@@ -1,6 +1,7 @@
 // The acting class teacher (stage 2, decision 3; T4): the only writer of acting_class_teacher.
 import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { teacherOfCentre } from "@/lib/db/hr/staff";
 import { academicYear, actingClassTeacher, division, staffEmployment, staffLeave } from "@/lib/db/schema";
@@ -23,20 +24,30 @@ export async function nameActing(tx: Tx, actor: AuthUser, input: ActingInput): P
   const { institutionId, divisionId, leaveId, staffId } = input;
   if (!authorize(actor, "teachers.manage", { institutionId }).ok) return NOT_THERE;
   const [d] = await tx
-    .select({ teacher: division.classTeacherId })
+    .select({ teacher: division.classTeacherId, from: academicYear.startDate, to: academicYear.endDate })
     .from(division)
+    .innerJoin(academicYear, eq(academicYear.id, division.academicYearId))
     .where(and(eq(division.id, divisionId), eq(division.institutionId, institutionId), isNull(division.removedAt)))
-    .for("update");
+    .for("update", { of: division });
   if (!d) return NOT_THERE;
   const [leave] = await tx
-    .select({ staffId: staffEmployment.staffId, long: staffLeave.longLeave })
+    .select({
+      staffId: staffEmployment.staffId,
+      long: staffLeave.longLeave,
+      from: staffLeave.fromDate,
+      to: staffLeave.toDate,
+    })
     .from(staffLeave)
     .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
     .where(and(eq(staffLeave.id, leaveId), isNull(staffLeave.removedAt)))
     .for("share", { of: staffLeave });
-  if (!leave?.long || leave.staffId !== d.teacher)
-    return fail("no_long_leave", "An acting teacher is named for a long leave of the class teacher.");
-  if (staffId === d.teacher) return fail("own_class", "Choose somebody else: this is the class teacher.");
+  if (!leave || leave.staffId !== d.teacher) return NOT_THERE;
+  if (!leave.long) return fail("no_long_leave", "An acting teacher is named for a long leave of the class teacher.");
+  if (leave.to < today() || leave.from > d.to || leave.to < d.from)
+    return fail("leave_over", "That leave is over, or is not in this class's school year.");
+  if (!(await teacherOfCentre(tx, institutionId, leave.staffId)))
+    return fail("class_teacher", "The class teacher is not on the teachers list here. Choose a class teacher first.");
+  if (staffId === leave.staffId) return fail("own_class", "Choose somebody else: this is the class teacher.");
   if (!(await teacherOfCentre(tx, institutionId, staffId)))
     return fail("teacher", "Pick a teacher of this institution who has not left.");
   await end(tx, and(eq(actingClassTeacher.divisionId, divisionId), eq(actingClassTeacher.leaveId, leaveId))!);

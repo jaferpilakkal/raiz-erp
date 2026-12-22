@@ -6,12 +6,11 @@ import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { AddTeacherFields } from "@/components/teachers/AddTeacherFields";
-import { Badge } from "@/components/ui/badge";
+import { TeacherStatusCell } from "@/components/teachers/TeacherStatusCell";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
-import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { addTeacherAction } from "@/lib/actions/teachers";
 import { requireUser } from "@/lib/auth";
@@ -79,7 +78,7 @@ export default async function TeachersPage({
             key: "status",
             header: "Status",
             type: "status",
-            cell: () => <Badge role={STATUS_ROLE.active}>Active</Badge>,
+            cell: (t) => <TeacherStatusCell status={t.status} />,
           },
           {
             key: "off",

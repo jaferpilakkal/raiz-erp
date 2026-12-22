@@ -63,3 +63,102 @@ test("a coordinator adds a teacher the other institution employs, then takes the
   await expect(page.getByRole("heading", { name: "Teachers", level: 1 })).toBeVisible();
   await expect(page.getByTestId("teachers").getByText(NAME)).toHaveCount(0);
 });
+
+// T4: the coordinator enters leave; a long leave of a class teacher asks for the acting teacher, both saved at once.
+test.describe("teachers' leave", () => {
+  const CLASS_TEACHER = `Class Example ${RUN}`;
+  const ACTING = `Acting Example ${RUN}`;
+  const DIVISION = `E${String(RUN).slice(-5)}`;
+  const RLC = "22222222-2222-4222-8222-222222222222"; // the seeded coordinator's own
+  const run = async (fn: (sql: postgres.Sql) => Promise<unknown>) => {
+    const sql = postgres(process.env.DATABASE_URL!);
+    try {
+      await fn(sql);
+    } finally {
+      await sql.end();
+    }
+  };
+
+  test.beforeAll(() =>
+    run((sql) =>
+      sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`; // HR's start and the roles are not part of this test
+        const people: string[] = [];
+        for (const [name, i] of [
+          [CLASS_TEACHER, 4],
+          [ACTING, 5],
+        ] as const) {
+          const userId = crypto.randomUUID();
+          await tx`insert into auth.users (id, email, aud, role) values (${userId}, ${`${userId}@example.test`}, 'authenticated', 'authenticated')`;
+          await tx`insert into user_profile (user_id, full_name) values (${userId}, ${name})`;
+          const [{ id }] = await tx`insert into staff_member
+            (full_name, user_id, dob, gender, nationality, mobile, emergency_mobile, bank, iban)
+            values (${name}, ${userId}, '1996-06-09', 'female', 'Indian', ${`+97150000000${i}`}, '+971500000003',
+              'Example Bank', 'AE070331234567890123456') returning id`;
+          await tx`insert into staff_employment (staff_id, institution_id, joined_on) values (${id}, ${RLC}, '2025-01-15')`;
+          await tx`insert into staff_access (user_id, institution_id, role) values (${userId}, ${RLC}, 'teacher')`;
+          people.push(id);
+        }
+        await tx`insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity, class_teacher_id, class_teacher_since)
+          select ${RLC}, y.id, g.program_id, g.id, ${DIVISION}, 20, ${people[0]}, current_date
+          from academic_year y, grade g where y.institution_id = ${RLC} and g.institution_id = ${RLC}
+            and current_date between y.start_date and y.end_date limit 1`;
+      }),
+    ),
+  );
+
+  test.afterAll(() =>
+    run((sql) =>
+      sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        const staff = tx`select id from staff_member where full_name in (${CLASS_TEACHER}, ${ACTING})`;
+        const users = tx`select user_id from staff_member where full_name in (${CLASS_TEACHER}, ${ACTING})`;
+        await tx`delete from acting_class_teacher where staff_id in (${staff})`;
+        await tx`delete from division where name = ${DIVISION}`;
+        await tx`delete from staff_leave where employment_id in (select id from staff_employment where staff_id in (${staff}))`;
+        await tx`delete from staff_access where user_id in (${users})`;
+        await tx`delete from user_profile where user_id in (${users})`;
+        await tx`delete from auth.users where id in (${users})`;
+        await tx`delete from staff_employment where staff_id in (${staff})`;
+        await tx`delete from staff_member where full_name in (${CLASS_TEACHER}, ${ACTING})`;
+      }),
+    ),
+  );
+
+  test("a long leave of a class teacher asks for the acting teacher and saves both", async ({ page }) => {
+    await signIn(page, "coordinator@raiz.test");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Teachers' leave" }).click();
+    await expect(page.getByRole("heading", { name: "Teachers' leave", level: 1 })).toBeVisible();
+    await expect(page.getByText(/^From [A-Z][a-z]+ \d{4}$/)).toBeVisible();
+    await page.getByRole("link", { name: "Add leave" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Teacher").first().selectOption({ label: CLASS_TEACHER });
+    await expect(dialog.getByLabel(/Acting class teacher/)).toHaveCount(0);
+    await dialog.getByLabel("Long leave").check();
+    const acting = dialog.getByLabel(/^Acting class teacher of /);
+    await expect(dialog).toContainText(DIVISION);
+    await acting.selectOption({ label: ACTING });
+    // two weeks, so it has a working day whatever the weekday
+    const to = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+    await dialog.getByLabel("To").fill(to);
+    await dialog.getByRole("button", { name: "Save leave" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    const row = page.getByTestId("teacher-leaves").getByRole("row").filter({ hasText: CLASS_TEACHER });
+    await expect(row).toContainText("Long leave");
+    await expect(row).toContainText("To verify");
+    await run(async (sql) => {
+      const [place] = await sql`select s.full_name from acting_class_teacher a join staff_member s on s.id = a.staff_id
+        join division d on d.id = a.division_id where d.name = ${DIVISION} and a.ended_at is null`;
+      expect(place?.full_name).toBe(ACTING);
+    });
+
+    // T3 opens the same window with the teacher chosen
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Teachers", exact: true }).click();
+    await page.getByTestId("teachers").getByRole("link", { name: CLASS_TEACHER }).click();
+    await expect(page.getByRole("heading", { name: CLASS_TEACHER, level: 1 })).toBeVisible();
+    await expect(page.getByText("On long leave")).toBeVisible();
+    await page.getByRole("link", { name: "Add leave" }).click();
+    await expect(page.getByRole("dialog").getByLabel("Teacher").first()).toHaveValue(/.+/);
+  });
+});

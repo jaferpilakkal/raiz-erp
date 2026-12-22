@@ -325,13 +325,13 @@ different; a leave entered at the other institution now appears there to verify.
   with and without an acting teacher; the day after its last day; a full day and a half day of leave; a removed leave; an
   acting teacher who has a class of their own; a class with no teacher; a class teacher who does not hold the role; the
   day before the class's year starts and the day after it ends.
-- [ ] **3.4 Teachers' leave** (B8, B9; T4). The list from this month (gap 8): Teacher, From, To, Days, Kind, HR. Add leave:
+- [x] **3.4 Teachers' leave** (B8, B9; T4). The list from this month (gap 8): Teacher, From, To, Days, Kind, HR. Add leave:
   Teacher, Full days or Half day, From, To, Long leave, and Acting class teacher of the class, asked only for a long leave
   of a class teacher. One save enters the leave and the acting place. The Add leave links of T1 and T3 open the same window. Files: `app/(staff)/teachers/leave/page.tsx` (new),
   `lib/db/teachers/leave.ts` (new), `lib/workflows/teachers/leave.ts` (new), `lib/actions/teachers.ts`,
   `lib/validators/teachers.ts`, `lib/portals/index.ts`. Test: `tests/int/teachers-acting.test.ts`, the leave and the place are saved together or
   not at all; `tests/e2e/teachers.spec.ts`.
-- [ ] **3.5 Active, On long leave, Away today** (DR-39; T2, T3). The status on the list and the profile, from the leave of
+- [x] **3.5 Active, On long leave, Away today** (DR-39; T2, T3). The status on the list and the profile, from the leave of
   the day. Files: `lib/db/teachers/list.ts`, `lib/teachers/classes.ts`. Test: `tests/int/teachers-list.test.ts`, the day
   before, the first day, the last day and the day after a long leave; a one-day leave says Away today on its day only.
 

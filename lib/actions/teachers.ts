@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { authorize, type AuthUser } from "@/lib/authz";
+import { authorize, type Action, type AuthUser } from "@/lib/authz";
 import { refreshDashboards } from "@/lib/portals/refresh";
 import { formToObject } from "@/lib/validators/masters";
-import { addTeacherInput, takeOffListInput } from "@/lib/validators/teachers";
+import { addTeacherInput, takeOffListInput, teacherLeaveInput } from "@/lib/validators/teachers";
 import type { StaffResult } from "@/lib/workflows/staff-rules";
+import { addTeacherLeave } from "@/lib/workflows/teachers/leave";
 import { addTeacher, takeOffList } from "@/lib/workflows/teachers/list";
 import type { ActionResult } from "./auth";
 
@@ -22,6 +23,7 @@ async function guarded<S extends z.ZodType<{ institutionId: string }>>(
   schema: S,
   input: unknown,
   workflow: (actor: AuthUser, data: z.output<S>) => Promise<StaffResult>,
+  also: Action[] = [],
 ): Promise<ActionResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) {
@@ -30,10 +32,11 @@ async function guarded<S extends z.ZodType<{ institutionId: string }>>(
     return { ok: false, error: { code: "invalid", message: issue.message } };
   }
   const user = await requireUser();
-  if (!authorize(user, "teachers.manage", { institutionId: parsed.data.institutionId }).ok) return NOT_FOUND;
+  const at = { institutionId: parsed.data.institutionId };
+  if (!["teachers.manage" as const, ...also].every((action) => authorize(user, action, at).ok)) return NOT_FOUND;
   const result = await workflow(user, parsed.data);
   if (result.ok) {
-    revalidatePath("/teachers");
+    revalidatePath("/teachers", "layout");
     revalidatePath("/divisions");
     refreshDashboards();
   }
@@ -50,4 +53,16 @@ export async function addTeacherAction(
 
 export async function takeOffListAction(institutionId: string, staffId: string): Promise<ActionResult> {
   return guarded(takeOffListInput, { institutionId, staffId }, takeOffList);
+}
+
+/** Add leave (T4, and T3's link): the leave and, for a long leave of a class teacher, who acts, in one save. */
+export async function addTeacherLeaveAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const input = { ...formToObject(form), institutionId };
+  const r = await guarded(teacherLeaveInput, input, addTeacherLeave, ["leave.enter"]);
+  if (r.ok) revalidatePath("/hr/leave"); // HR verifies it there
+  return r;
 }

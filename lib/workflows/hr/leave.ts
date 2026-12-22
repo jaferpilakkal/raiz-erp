@@ -13,7 +13,7 @@ import { holiday, staffLeave, staffEmployment, staffMember } from "@/lib/db/sche
 import { formatDate } from "@/lib/format";
 import { employmentOn, workingDays } from "@/lib/hr/days";
 import type { HolidaysInput, LeaveInput, VerifyInput } from "@/lib/validators/hr";
-import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
+import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
 import { endActing } from "@/lib/workflows/teachers/acting";
 import { lockStaff, NOT_THERE, STALE } from "./staff";
 
@@ -26,15 +26,25 @@ export function addLeave(actor: AuthUser, input: LeaveInput): Promise<BooksResul
  * coordinator and the institution admin where the person teaches a teacher's. Locking the person keeps two leaves from
  * overlapping.
  */
-export async function addLeaveIn(tx: Tx, actor: AuthUser, input: LeaveInput): Promise<BooksResult> {
+export async function addLeaveIn(
+  tx: Tx,
+  actor: AuthUser,
+  input: LeaveInput,
+): Promise<{ ok: true; id: string } | Refusal> {
   const { employmentId, from, to, half, long } = input;
-  const m = await lockStaff(tx, employmentId);
-  if (!m) return NOT_THERE;
-  const at = { institutionId: input.at ?? m.institutionId };
-  const isHr = authorize(actor, "hr.manage", m).ok;
+  // who may is asked before the person is locked: a plain read of the employer
+  const [employer] = await tx
+    .select({ institutionId: staffEmployment.institutionId })
+    .from(staffEmployment)
+    .where(eq(staffEmployment.id, employmentId));
+  if (!employer) return NOT_THERE;
+  const at = { institutionId: input.at ?? employer.institutionId };
+  const isHr = authorize(actor, "hr.manage", employer).ok;
   // HR has `leave.enter` too: `teachers.manage` leaves the coordinator and the institution admin
   if (!isHr && !(authorize(actor, "leave.enter", at).ok && authorize(actor, "teachers.manage", at).ok))
     return NOT_THERE;
+  const m = await lockStaff(tx, employmentId);
+  if (!m) return NOT_THERE;
   const teacher = await tx
     .select({ id: staffEmployment.id })
     .from(staffEmployment)
@@ -75,10 +85,11 @@ export async function addLeaveIn(tx: Tx, actor: AuthUser, input: LeaveInput): Pr
       "overlap",
       `They have leave already ${clash.from === clash.to ? `on ${formatDate(clash.from)}` : `from ${formatDate(clash.from)} to ${formatDate(clash.to)}`}.`,
     );
-  await tx
+  const [made] = await tx
     .insert(staffLeave)
-    .values({ employmentId, fromDate: from, toDate: to, halfDay: half, longLeave: long, enteredBy: actor.id });
-  return done;
+    .values({ employmentId, fromDate: from, toDate: to, halfDay: half, longLeave: long, enteredBy: actor.id })
+    .returning({ id: staffLeave.id });
+  return { ok: true, id: made!.id };
 }
 
 /** A leave with its person locked first, as Finalize locks them; null when it is not there or was removed. */

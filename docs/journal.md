@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 3: teachers' leave and the acting class teacher, branch `claude/s2-leave` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 3, tasks 3.1 to 3.5 (B8, B9; DR-04, DR-39; T2, T3, T4). Migration `s2_acting`.
+- **Branch**: from `main` at `a9c4692` (PR 2 merged and checked live), by cloud run `cloud-20261222T0035Z` (22 Dec 04:35 UAE), the architect handing each task to a worker (Sonnet); 3.1 and 3.3's pure rule side by side.
+- **Commits**: `db67d07` task 3.1 (`addLeaveIn` in the caller's transaction; leave entered where the person teaches) and 3.3's pure rule (`classOn`, `teacherStatus`); `e145b4b` tasks 3.2 and 3.3 (`acting_class_teacher`, `nameActing`, `endActing`, `classesOn`; ADR-054); `30908bc` the review's grant fix; then tasks 3.4 and 3.5 with the review's other fixes.
+- **ADR numbers**: the plan named ADR-052 for decision 2 and ADR-053 for PR 6's; both were taken (the portal menu, the database sockets), so they are ADR-054 (written here) and ADR-055 (PR 6), and the plan says so.
+- **Review** (`superpowers:code-reviewer` on `db67d07`..`e145b4b`): one real bug, fixed: the new table kept Supabase's default grants to `anon` and `authenticated` (every table since M1 revokes them); `REVOKE ALL` added to `s2_acting` before it reached production. Also fixed: a leave of someone else or of the other institution answers "not available" on Name acting; Add leave authorizes before it locks the person; Name acting refuses a leave that is over or outside the class's year, and a class teacher who no longer holds the role. Tests added: a person who teaches at both keeps the other institution's acting place when taken off one list; the class teacher leaving or taken off ends the places for their class; a role only at the other institution counts as none; HR posting another institution's `at` is refused.
+- **Decided in the build**: long leave is entered where the person teaches (it exists so that institution's coordinator names the acting teacher), so HR's H6 enters a long leave only for a teacher of the employer; on T4 the acting teacher is required whenever it is asked (an HR-entered long leave may still have none: gap 6); the class asked about is the person's class of the first unfinished year the leave touches; T1's Add leave link waits for PR 9 (T1's part is not built yet), T3's is added; "Away today" shows under an Active badge, as T2 draws it.
+- **Checks** (cloud): types, lint, unit tests, the integration suite, `teachers.spec.ts`, `login.spec.ts` and the HR browser tests against the local build (Chromium at `/opt/pw-browsers`); T4 and its window looked at in pictures at 1440 and 375 px beside the drawing.
+
 ### Stage 2, PR 2: the teachers list, branch `claude/s2-teachers` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 2, tasks 2.1 to 2.4 (T0, T2, T3; DR-03, DR-04, DR-27, DR-71). No migration, no test data.
 - **Branch**: from `main` at `adc37e1` (PR 1 merged, in production and checked live), by cloud run `cloud-20261221T2312Z` (22 Dec 03:12 UAE), the architect handing each task to a worker (Sonnet).

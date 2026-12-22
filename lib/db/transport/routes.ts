@@ -2,6 +2,9 @@
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { area, bus, busInstitution, busRoute, busRouteArea } from "@/lib/db/schema";
+import { onTrip, placesOnBuses, seatCounts } from "./places";
+import { today } from "@/lib/db/applications";
+import { seatsTaken } from "@/lib/transport/places";
 
 /** The routes that are not removed, by name, each with its bus and its areas. */
 export async function routeList(institutionId: string) {
@@ -30,8 +33,10 @@ export async function routeList(institutionId: string) {
         )
         .orderBy(asc(area.name))
     : [];
+  const seated = await seatCounts([...new Set(rows.map((r) => r.busId))]);
   return rows.map((r) => ({
     ...r,
+    students: seated.route(r.id),
     areas: areas.filter((x) => x.routeId === r.id).map(({ id, name }) => ({ id, name })),
   }));
 }
@@ -58,3 +63,23 @@ export async function routeChoices(institutionId: string, keep: string[] = [], q
   return { buses, areas };
 }
 export type RouteChoices = Awaited<ReturnType<typeof routeChoices>>;
+
+/**
+ * The trips a route's children would overfill, as "<bus id>:<trip>": there the record asks for a reason before it is
+ * saved (gap 19). The save counts again under the buses' lock.
+ */
+export async function fullTripsFor(route: { id: string; busId: string; trip: number }, busIds: string[]) {
+  const [all, seats] = await Promise.all([
+    placesOnBuses([...new Set([...busIds, route.busId])]),
+    db().select({ id: bus.id, seats: bus.seats }).from(bus).where(inArray(bus.id, busIds)),
+  ]);
+  const riders = all.filter((p) => p.routeId === route.id && p.lastDay >= today());
+  if (!riders.length) return [];
+  const to = riders.map((p) => p.lastDay).sort().at(-1)!; // prettier-ignore
+  return seats.flatMap((b) =>
+    [1, 2]
+      .filter((trip) => b.id !== route.busId || trip !== route.trip)
+      .filter((trip) => seatsTaken([...onTrip(all, { busId: b.id, trip }), ...riders], today(), to) > b.seats)
+      .map((trip) => `${b.id}:${trip}`),
+  );
+}

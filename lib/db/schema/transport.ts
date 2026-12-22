@@ -6,6 +6,7 @@ import {
   date,
   foreignKey,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -17,6 +18,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { userProfile } from "./access";
+import { enrolment } from "./admission";
 import { staffMember } from "./hr";
 import { area, institution } from "./masters";
 
@@ -201,4 +204,67 @@ export const busRouteArea = pgTable(
       name: "bus_route_area_area_fk",
     }),
   ],
+);
+
+/**
+ * A child's place on a route, from and until (stage 3, decision 4). It has its own area and pick-up point, so a list of
+ * October still says where the child stood in October. One a day for each enrolment (hand-written exclusion constraint).
+ * Ended, or cancelled when it had not begun; never deleted.
+ */
+export const busPlace = pgTable(
+  "bus_place",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    routeId: uuid("route_id").notNull(),
+    areaId: uuid("area_id").notNull(),
+    pickupPoint: text("pickup_point"),
+    /** The order on the trip of the route's bus, both institutions together. The number shown is the rank by it. */
+    position: integer("position").notNull(),
+    firstDay: date("first_day").notNull(),
+    /** Null: to the year's end. */
+    lastDay: date("last_day"),
+    addedBy: uuid("added_by").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+      name: "bus_place_enrolment_fk",
+    }),
+    foreignKey({
+      columns: [t.routeId, t.institutionId],
+      foreignColumns: [busRoute.id, busRoute.institutionId],
+      name: "bus_place_route_fk",
+    }),
+    foreignKey({
+      columns: [t.areaId, t.institutionId],
+      foreignColumns: [area.id, area.institutionId],
+      name: "bus_place_area_fk",
+    }),
+    index("bus_place_route").on(t.routeId),
+    check("bus_place_days", sql`${t.firstDay} <= ${t.lastDay}`),
+  ],
+);
+
+/** What happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only. */
+export const transportNote = pgTable(
+  "transport_note",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id")
+      .notNull()
+      .references(() => enrolment.id),
+    summary: text("summary").notNull(),
+    reason: text("reason"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("transport_note_enrolment_created").on(t.enrolmentId, t.createdAt)],
 );

@@ -1,13 +1,18 @@
 // Routes (R7): a writer of `bus_route` and `bus_route_area`. Every write locks the bus before the route (decision 8).
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
 import type { Tx } from "@/lib/db/client";
-import { bus, busRoute, busRouteArea } from "@/lib/db/schema";
+import { area, bus, busPlace, busRoute, busRouteArea } from "@/lib/db/schema";
+import { today } from "@/lib/db/applications";
+import { onTrip, placesOnBuses } from "@/lib/db/transport/places";
 import { routeChoices } from "@/lib/db/transport/routes";
 import { routeInstitution } from "@/lib/db/transport/scope";
 import type { AddRouteInput, RemoveRouteInput, SaveRouteInput } from "@/lib/validators/bus-routes";
+import { seatsTaken } from "@/lib/transport/places";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
+import { lockBuses } from "./lock";
+import { full, nextPosition, note } from "./places";
 
 const NOT_THERE = fail("not_found", "This route is not available to you.");
 const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
@@ -19,10 +24,6 @@ const may = (actor: AuthUser, institutionId: string) => authorize(actor, "transp
 /** What the record showed behind the switch. */
 export const routeStamp = (r: { name: string; busId: string; trip: number }, areaIds: string[]) =>
   stamp([r.name, r.busId, r.trip, [...areaIds].sort()]);
-
-// in id order, so two saves that move routes between the same buses cannot deadlock
-const lockBuses = (tx: Tx, ids: string[]) =>
-  tx.select({ id: bus.id }).from(bus).where(inArray(bus.id, ids)).orderBy(asc(bus.id)).for("no key update");
 
 /** Whether the bus and the areas can make a route here; an area the route has already stays, used or not. */
 async function refusedChoice(tx: Tx, institutionId: string, busId: string, areaIds: string[], keep: string[] = []) {
@@ -64,7 +65,7 @@ async function lockRoute(tx: Tx, routeId: string, also: string[] = []) {
 }
 
 export async function saveRoute(actor: AuthUser, input: SaveRouteInput): Promise<BooksResult> {
-  const { routeId, busId, name, trip, seen } = input;
+  const { routeId, busId, name, trip, seen, reason = null } = input;
   const institutionId = await routeInstitution(routeId);
   if (!institutionId || !may(actor, institutionId)) return NOT_THERE;
   return run(
@@ -80,8 +81,38 @@ export async function saveRoute(actor: AuthUser, input: SaveRouteInput): Promise
       const areaIds = [...new Set(input.areaIds)];
       const refused = await refusedChoice(tx, institutionId, busId, areaIds, before);
       if (refused) return refused;
-      await tx.update(busRoute).set({ name, busId, trip }).where(eq(busRoute.id, routeId));
       const gone = before.filter((id) => !areaIds.includes(id));
+      // whoever has a place on it, today or later; the buses are locked, so nobody joins meanwhile
+      const all = await placesOnBuses([...new Set([now.busId, busId])], tx);
+      const riders = all.filter((p) => p.routeId === routeId && p.lastDay >= today());
+      const kept = riders.find((p) => gone.includes(p.areaId));
+      if (kept) {
+        const [a] = await tx.select({ name: area.name }).from(area).where(eq(area.id, kept.areaId));
+        return fail("area_in_use", `A student from ${a!.name} rides on this route. Move them to another route first.`);
+      }
+      const moves = busId !== now.busId || trip !== now.trip;
+      if (moves && riders.length) {
+        // its children go with it, to the end of the other trip's order; no fee moves (R7)
+        const there = onTrip(all, { busId, trip });
+        const taken = seatsTaken([...there, ...riders], today(), riders.map((p) => p.lastDay).sort().at(-1)!); // prettier-ignore
+        const [b] = await tx.select({ busNumber: bus.number, seats: bus.seats }).from(bus).where(eq(bus.id, busId));
+        if (taken > b!.seats && !reason) return full(b!, taken);
+        const from = await nextPosition(tx, busId, trip);
+        const inOrder = [...riders].sort((x, y) => x.position - y.position || (x.id < y.id ? -1 : 1));
+        for (const [i, p] of inOrder.entries())
+          await tx
+            .update(busPlace)
+            .set({ position: from + i })
+            .where(eq(busPlace.id, p.id));
+        await note(
+          tx,
+          actor,
+          [...new Set(riders.map((p) => p.enrolmentId))],
+          `The ${name} route moved to ${b!.busNumber}${trip === 2 ? ", second trip" : trip !== now.trip ? ", first trip" : ""}`,
+          reason,
+        );
+      }
+      await tx.update(busRoute).set({ name, busId, trip }).where(eq(busRoute.id, routeId));
       if (gone.length)
         await tx.delete(busRouteArea).where(and(eq(busRouteArea.routeId, routeId), inArray(busRouteArea.areaId, gone)));
       const added = areaIds.filter((id) => !before.includes(id));
@@ -97,7 +128,10 @@ export async function removeRoute(actor: AuthUser, { routeId }: RemoveRouteInput
   const institutionId = await routeInstitution(routeId);
   if (!institutionId || !may(actor, institutionId)) return NOT_THERE;
   return run(actor.id, "transport", async (tx) => {
-    if (!(await lockRoute(tx, routeId))) return STALE;
+    const now = await lockRoute(tx, routeId);
+    if (!now) return STALE;
+    const riders = (await placesOnBuses([now.busId], tx)).filter((p) => p.routeId === routeId && p.lastDay >= today());
+    if (riders.length) return fail("has_students", "This route has students. Move them to another route first.");
     await tx.update(busRoute).set({ removedAt: new Date(), removedBy: actor.id }).where(eq(busRoute.id, routeId));
     return done;
   });

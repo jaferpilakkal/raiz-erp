@@ -225,7 +225,16 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "circular_read",
   ];
   // the Transportation portal's own tables: lib/workflows/transport/ writes these (stage 3, decision 1)
-  const TRANSPORT = ["bus", "bus_institution", "bus_crew", "bus_crew_turn", "bus_route", "bus_route_area"];
+  const TRANSPORT = [
+    "bus",
+    "bus_institution",
+    "bus_crew",
+    "bus_crew_turn",
+    "bus_route",
+    "bus_route_area",
+    "bus_place",
+    "transport_note",
+  ];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member", "lib/workflows/masters.ts staff_employment"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);

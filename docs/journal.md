@@ -51,6 +51,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Object's own property in the list of kinds and slipped past the name check (`Object.hasOwn` now; unit test for
   `.constructor` and `.__proto__`); My page's new parts had no test that would fail without them (`teachers.spec.ts` now
   signs in as the teacher: the remark without its writer, the leave list; and again once taken off the list: neither).
+- **Codex round 2** on `42806b5` (asked 07:00 UAE): no finding ("Didn't find any major issues", 07:02 UAE).
+- **Merged**: `approved` by run `pc-20261222T0214Z` at 07:14 UAE; Auto-merge merged #324 as `09a4fa8` at 07:15 UAE.
+  Smoke test green (run `50961612589`).
+- **Handover**: at 07:15 UAE the session of `pc-20261222T0214Z` showed not running (its turn had ended after the label),
+  so PC run `pc-20261222T0314Z` took the lease over (§11 Supervisor 2) and did the steps after the merge. The old run
+  confirmed by message that it did nothing after the takeover; its worktree was clean and its commits on origin.
+- **Production**: `db-push` dry run `50961712201` (would push exactly `s2_teacher_remarks`; read: a new type, a new table
+  with its no-delete and audit triggers, RLS on and grants revoked, the private bucket `teachers`; no row changed), apply
+  `50961848188`, dry run `50961986856` ("Remote database is up to date"), 07:19 UAE.
+- **Live check, 07:23 UAE: passed** (PC run `pc-20261222T0314Z`, signed in as super admin, nothing written): T2 at both
+  institutions, "Teachers 0" and "No teachers yet." (production has no teachers, so T3 and its remarks cannot open; the
+  browser tests and the captures cover them); My page for a login without a staff record, "HR has not added your staff
+  record yet.", as before; both at desktop width and 375 px. One 375 px picture of My page came out zoomed and cut at the
+  right; the page measured 375 px with nothing past its edge, and the retake was whole. The short round with the
+  expected figures: Admission's dashboard (53 awaiting approval, 6 enrolled of 59 forms), Academics' (0 awaiting
+  division, six students by grade), submissions (53 submitted), Zara Example Nair's form page, students (6 enrolled with
+  their fees), fee accounts (Nothing due 6), Zara's fee page (Term 1 AED 3,990 paid, the year AED 10,850). No console
+  error.
 
 ### Stage 2, PR 3: teachers' leave and the acting class teacher, branch `claude/s2-leave` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 3, tasks 3.1 to 3.5 (B8, B9; DR-04, DR-39; T2, T3, T4). Migration `s2_acting`.

@@ -20,6 +20,9 @@ import {
   bookLine,
   bookParty,
   books,
+  circular,
+  circularAudience,
+  circularRead,
   dayClose,
   dayCloseBox,
   dayCloseCollector,
@@ -176,6 +179,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["leave_request", "leave_request_no_delete"],
     ["report_card", "report_card_no_delete"],
     ["division_timetable", "division_timetable_no_delete"],
+    ["circular", "circular_no_delete"],
     ["staff_leave", "staff_leave_no_delete"],
     ["staff_warning", "staff_warning_no_delete"],
     ["book_party", "book_party_guard"],
@@ -202,6 +206,9 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     leaveRequest,
     reportCard, // names its enrolment
     divisionTimetable, // its file is of test data; the division stays
+    circularRead,
+    circularAudience,
+    circular, // named by the two before it
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,
     receiptFlag,

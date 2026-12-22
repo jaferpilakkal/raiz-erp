@@ -70,6 +70,7 @@ export const ACTIONS = [
   "teachers.manage", // the teachers list: who holds the Teacher role there
   "class.teach", // never enough alone: the class must be theirs that day (lib/db/teachers/classes.ts, `classAccess`)
   "class.cover", // a class with no teacher, or whose teacher is away that day: never enough alone either
+  "circular.post", // for parents and for teachers (T5)
   "student.health",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
@@ -105,6 +106,7 @@ const coordinator: Action[] = [
   "appraisal.fill",
   "teachers.manage",
   "class.cover",
+  "circular.post",
 ];
 // refunds, never cancels a receipt (owner, 8 Dec 2026; before that read-only)
 const accountant: Action[] = ["fee.read", "fee.refund", "payment.log", "accounts.use", "hr.sheet"];

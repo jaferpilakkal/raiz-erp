@@ -77,10 +77,11 @@ describe("the short lists", () => {
   });
 });
 
-// a login with its profile, its roles and how far it read its bell; a plan with its lines and discounts; a salary with
+// a login with its profile, its roles and what it has read; a plan with its lines and discounts; a salary with
 // its allowances; and a staff record keeps its person when the login goes
 const WITH_ITS_OWNER = [
   "bell_read <- user_profile",
+  "circular_read <- user_profile",
   "discount <- fee_plan",
   "fee_plan_line <- fee_plan",
   "staff_access <- user_profile",

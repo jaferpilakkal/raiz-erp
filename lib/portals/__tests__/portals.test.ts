@@ -45,7 +45,13 @@ const ACCOUNTS = [
 const HR = ["Dashboard", "Staff", "Leave", "Salaries", "Advances", "Appraisals", "Warnings", "HR setup"];
 const CLASSES = ["Dashboard", "Classes: Allocation", "Classes: Divisions", "Classes: Students"];
 // stage 2 (T1, the menu's N4)
-const ACADEMICS = [...CLASSES, "Teachers: Teachers", "Teachers: Teachers' leave", "Teachers: Leave requests"];
+const ACADEMICS = [
+  ...CLASSES,
+  "Teachers: Teachers",
+  "Teachers: Teachers' leave",
+  "Teachers: Circulars",
+  "Teachers: Leave requests",
+];
 
 describe("the tiles of each login, and where it lands (N0, N2)", () => {
   const cases: [string, Login, string[], string][] = [
@@ -148,6 +154,7 @@ describe("nothing is lost and nothing is added", () => {
     // added since: the Teachers portal (stage 2)
     ["/teachers", (has) => has("teachers.manage")],
     ["/teachers/leave", (has) => has("teachers.manage")],
+    ["/teachers/circulars", (has) => has("circular.post")],
     ["/leave-requests", (has) => has("class.cover")],
     ["/fee-collection", (has) => has("fee.read")],
     ["/fee-collection/payments", (has) => has("payment.log")],

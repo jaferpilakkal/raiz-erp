@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getUser, type SessionUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
+import { circularFile } from "@/lib/db/teachers/circulars";
 import { reportCardFile, timetableFile } from "@/lib/db/teachers/class-files";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { remarkFile } from "@/lib/db/teachers/remarks";
@@ -50,12 +51,25 @@ async function timetablePath(user: SessionUser, id: string) {
   return r && (await classAccess(user, r.divisionId, today())) ? r.path : null;
 }
 
+/**
+ * A circular's file (T5, T11): for whoever posts circulars there, also once withdrawn; and for a teacher there while it
+ * is a live circular for teachers.
+ */
+async function circularPath(user: SessionUser, id: string) {
+  const r = await circularFile(id);
+  if (!r) return null;
+  if (authorize(user, "circular.post", r).ok) return r.path;
+  const teaches = user.grants.some((g) => g.role === "teacher" && g.institutionId === r.institutionId);
+  return user.isActive && teaches && r.readers === "teachers" && !r.withdrawnAt ? r.path : null;
+}
+
 const KINDS = new Map([
   ["remark", teacherPath],
   ["student-remark", studentPath],
   ["leave-request", requestPath],
   ["report-card", reportCardPath],
   ["timetable", timetablePath],
+  ["circular", circularPath],
 ]);
 
 /** GET one of the Teachers portal's files: checked as the page that links it. */

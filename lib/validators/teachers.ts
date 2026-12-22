@@ -105,3 +105,50 @@ export const reportCardInput = z.object({ ...inClass, term: z.literal([1, 2, 3],
 export type ReportCardInput = z.output<typeof reportCardInput>;
 export const timetableInput = z.object({ divisionId: z.uuid() });
 export type TimetableInput = z.output<typeof timetableInput>;
+
+const circularFields = {
+  title: z.string({ error: "Title is required" }).trim().min(1, "Title is required").max(150, "Keep the title under 150 characters"), // prettier-ignore
+  text: z.string({ error: "Text is required" }).trim().min(1, "Text is required").max(5000, "Keep the text under 5000 characters"), // prettier-ignore
+  scope: z.enum(["all", "grades", "classes"], { error: "Choose who it is for" }).optional(),
+  gradeIds: z.array(z.uuid()).max(100).default([]),
+  divisionIds: z.array(z.uuid()).max(100).default([]),
+  link: z
+    .string()
+    .trim()
+    .max(500, "Keep the link under 500 characters")
+    .refine(
+      (l) => !l || (/^https?:\/\/\S+$/.test(l) && URL.canParse(l)),
+      "Enter a link that starts with https:// or http://",
+    )
+    .optional()
+    .transform((l) => l || null),
+};
+
+/** "New circular" (T5). The file goes to the workflow beside this. A teachers' circular is for all of them. */
+export const postCircularInput = z
+  .object({
+    institutionId: z.uuid(),
+    readers: z.enum(["parents", "teachers"], { error: "Choose Parents or Teachers" }),
+    ...circularFields,
+  })
+  .superRefine((d, ctx) => {
+    if (d.readers !== "parents") return;
+    const wrong =
+      (!d.scope && "Choose who it is for") ||
+      (d.scope === "grades" && !d.gradeIds.length && "Choose at least one grade") ||
+      (d.scope === "classes" && !d.divisionIds.length && "Choose at least one class");
+    if (wrong) ctx.addIssue({ code: "custom", message: wrong });
+  });
+export type PostCircularInput = z.output<typeof postCircularInput>;
+
+/** A circular behind the switch; `seen` is `circularStamp` of what the form showed. */
+export const saveCircularInput = z.object({
+  circularId: z.uuid(),
+  seen: z.string().max(64),
+  removeFile: z.literal("on").optional(),
+  ...circularFields,
+});
+export type SaveCircularInput = z.output<typeof saveCircularInput>;
+
+export const withdrawCircularInput = z.object({ circularId: z.uuid() });
+export type WithdrawCircularInput = z.output<typeof withdrawCircularInput>;

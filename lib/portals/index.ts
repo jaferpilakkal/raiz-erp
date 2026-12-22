@@ -20,6 +20,7 @@ export type NavIcon =
   | "divisions"
   | "students"
   | "teachers"
+  | "circulars"
   | "fee-accounts"
   | "payments"
   | "refund-requests"
@@ -156,6 +157,13 @@ const PORTALS: readonly PortalDef[] = [
         icon: "hr-leave",
         group: "Teachers",
         when: (has) => has("teachers.manage"),
+      },
+      {
+        href: "/teachers/circulars",
+        label: "Circulars",
+        icon: "circulars",
+        group: "Teachers",
+        when: (has) => has("circular.post"),
       },
       {
         href: "/leave-requests",

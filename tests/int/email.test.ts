@@ -10,6 +10,7 @@ import { collectionList } from "@/lib/db/collection";
 import { lastSends } from "@/lib/db/email";
 import {
   changeLog,
+  circular,
   document,
   documentPrint,
   emailSend,
@@ -33,6 +34,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
+import { postCircular } from "@/lib/workflows/teachers/circulars";
 import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms";
 import { clearNumbers } from "./money";
 import { insertStaff, personOf, staffValues } from "./staff";
@@ -182,6 +184,7 @@ afterAll(async () => {
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     if (f.forms.length) await tx.delete(emailSend).where(inArray(emailSend.applicationId, f.forms));
+    await tx.delete(circular).where(eq(circular.title, TAG));
     if (!all.length) return;
     await tx.delete(emailSend).where(inArray(emailSend.enrolmentId, all));
     await tx.delete(refundRequest).where(inArray(refundRequest.enrolmentId, all));
@@ -655,6 +658,17 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
     expect(taken[0]!.text).toContain("Term 2: AED 3,920");
     expect(taken[0]!.attachments).toBeUndefined();
     expect(await rowsOf("enrolmentId", owing)).toMatchObject([{ kind: "fee_reminder" }, { kind: "fee_reminder" }]);
+  });
+});
+
+describe("a circular (T5)", () => {
+  it("sends no mail and writes no row, for parents or for teachers", async () => {
+    const sends = async () => (await db().select({ id: emailSend.id }).from(emailSend)).length;
+    const before = await sends();
+    const fields = { institutionId: RLC, title: TAG, text: "Sports day.", gradeIds: [], divisionIds: [], link: null };
+    expect(await postCircular(SUPER, { ...fields, readers: "parents", scope: "all" }, null)).toEqual({ ok: true });
+    expect(await postCircular(SUPER, { ...fields, readers: "teachers" }, null)).toEqual({ ok: true });
+    expect([taken.length, await sends()]).toEqual([0, before]);
   });
 });
 

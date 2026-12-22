@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { APPRAISAL_COLUMNS } from "@/components/hr/appraisals";
 import { WARNING_COLUMNS } from "@/components/hr/warnings";
+import { LinkPending } from "@/components/LinkPending";
+import { OpenCircular, SENDER } from "@/components/teachers/circulars";
 import { Badge } from "@/components/ui/badge";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
@@ -18,6 +21,7 @@ import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
 import { personSlips } from "@/lib/db/hr/salaries";
 import { staffRecord } from "@/lib/db/hr/staff";
 import { hrYears } from "@/lib/db/hr/years";
+import { myCirculars } from "@/lib/db/teachers/circulars";
 import { myTeacherRemarks } from "@/lib/db/teachers/remarks";
 import { formatDate, formatMonth } from "@/lib/format";
 import { periodText } from "@/lib/hr/appraisal";
@@ -51,7 +55,7 @@ const SLIP_COLUMNS: Column<Slip>[] = [
 const At = ({ children }: { children: string }) => <span className="text-sm text-muted-foreground">{children}</span>;
 
 /** H12, My page: what a staff member with a login sees about themselves. Nothing here can be changed. */
-export default async function MyPage() {
+export default async function MyPage({ searchParams }: { searchParams: Promise<{ circular?: string | string[] }> }) {
   const user = await requireUser();
   const id = user.employmentId;
   const r = id ? await staffRecord(id) : null;
@@ -64,7 +68,7 @@ export default async function MyPage() {
     );
   const { institutionId, joinedOn } = r.member;
   const { now: year } = await hrYears(institutionId, today());
-  const [slips, earlier, leaves, holidays, appraisals, warnings, remarks] = await Promise.all([
+  const [slips, earlier, leaves, holidays, appraisals, warnings, remarks, circulars, sp] = await Promise.all([
     personSlips(id),
     Promise.all(
       r.employments
@@ -76,7 +80,10 @@ export default async function MyPage() {
     appraisalsOf(id),
     warningsOf(id),
     myTeacherRemarks(user, r.member.staffId),
+    myCirculars(user),
+    searchParams,
   ]);
+  const opened = circulars?.rows.find((c) => c.id === sp.circular);
   const leave = leaveTotals(leaves, year, holidays);
   return (
     <Page template="record" className="grid gap-8">
@@ -188,6 +195,35 @@ export default async function MyPage() {
           )}
         </Section>
       )}
+      {circulars && (
+        <Section title="Circulars">
+          {circulars.rows.length ? (
+            <ul className="grid gap-4 text-sm" data-testid="my-circulars">
+              {circulars.rows.map((c) => (
+                <li key={c.id} className="grid justify-items-start gap-1">
+                  <span className="flex flex-wrap items-center gap-3">
+                    <Link href={`/my?circular=${c.id}`} scroll={false} prefetch={false} className={ROW_LINK}>
+                      {c.title}
+                      <LinkPending />
+                    </Link>
+                    {c.fresh && <Badge role="info">New</Badge>}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {[
+                      SENDER[c.sender],
+                      formatDate(c.postedAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" })),
+                      ...(circulars.several ? [c.institutionName] : []),
+                    ].join(", ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState>None.</EmptyState>
+          )}
+        </Section>
+      )}
+      {opened && <OpenCircular key={opened.id} c={opened} />}
       <Section title="My appraisals">
         <Table
           label="My appraisals"

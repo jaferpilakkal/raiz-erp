@@ -226,6 +226,9 @@ export const guardian = pgTable(
   (t) => [unique("guardian_student_relation").on(t.studentId, t.relation)],
 );
 
+/** What Transportation still has to look at for a child's year (stage 3, gaps 7 and 9). */
+export const transportCheck = pgEnum("transport_check", ["address", "next_year"]);
+
 /** One academic year of a student: grade, institution, status, own fee plan, and from allocation the division (M7). */
 export const enrolment = pgTable(
   "enrolment",
@@ -251,6 +254,9 @@ export const enrolment = pgTable(
     /** The last day of transport after a stop; null while it runs to the year's end. */
     transportUntil: date("transport_until"),
     pickupPoint: text("pickup_point"),
+    /** Under Needs action in Transportation, from this day, until the coordinator saves Change area. */
+    transportCheck: transportCheck("transport_check"),
+    transportCheckOn: date("transport_check_on"),
     feePlanId: uuid("fee_plan_id")
       .notNull()
       .unique()
@@ -270,6 +276,7 @@ export const enrolment = pgTable(
     ownYear("enrolment", t),
     ownArea("enrolment", t),
     check("enrolment_transport_area", sql`not ${t.transportOptIn} or ${t.areaId} is not null`),
+    check("enrolment_transport_check", sql`(${t.transportCheck} is null) = (${t.transportCheckOn} is null)`),
     check("enrolment_transport_until", sql`${t.transportUntil} is null or ${t.transportOptIn}`),
     unique("enrolment_student_year").on(t.studentId, t.academicYearId),
     unique("enrolment_id_institution_year").on(t.id, t.institutionId, t.academicYearId),

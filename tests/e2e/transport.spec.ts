@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { printFit } from "@/lib/transport/print-fit";
 import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Stage 3 task 1.6 (R5, R7): the coordinator adds a bus and its route, opens the route's record and removes it.
@@ -13,6 +14,8 @@ const RIDE_BUS = `Ride ${RUN}`;
 const RIDE_PLATE = `E2R ${RUN}`;
 const FIRST = `Ride first ${RUN}`;
 const SECOND = `Ride second ${RUN}`;
+// the list test's own bus and routes
+const LIST_PLATE = `E2L ${RUN}`;
 const RLC = "22222222-2222-4222-8222-222222222222"; // the seed's Raiz Learning Centre
 const COORDINATOR = "88888888-8888-4888-8888-888888888888";
 
@@ -20,7 +23,7 @@ test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`; // never deleted
-    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE})`;
+    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE})`;
     const riders = tx`select e.id from enrolment e join student s on s.id = e.student_id
       where s.full_name like ${`E2E ${RUN} Ride %`}`;
     await tx`delete from transport_note where enrolment_id in (${riders})`;
@@ -39,7 +42,7 @@ test.afterAll(async () => {
     await tx`delete from bus_crew_turn where bus_id in (${bus})`;
     await tx`delete from bus_crew where full_name in (${DRIVER}, ${SUPERVISOR})`;
     await tx`delete from bus_institution where bus_id in (${bus})`;
-    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE})`;
+    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE})`;
   });
   await sql.end();
 });
@@ -216,4 +219,89 @@ test("a coordinator adds a student, changes the area, skips a month and stops tr
   await expect(activity).toContainText("Area changed from Baniyas to Shamkha from October 2027");
   await expect(activity).toContainText("Skips January 2028");
   await expect(activity).toContainText("Transport stopped after November 2027");
+});
+
+// Tasks 5.1 and 5.2 (R6, R9): the pick-up order is changed behind the switch; a bus with two trips prints two pages.
+test("a coordinator changes the pick-up order and prints the bus list", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const sql = postgres(process.env.DATABASE_URL!);
+  const names = [
+    await submitForm(browser, "Ride", "C", false, true),
+    await submitForm(browser, "Ride", "D", false, true),
+  ];
+  await signIn(page, "officer.lc@raiz.test");
+  for (const name of names) {
+    await confirmFromList(page, name);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  }
+  await signOut(page);
+
+  const busId = await sql.begin(async (tx) => {
+    const [{ id: bus }] = await tx`insert into bus (number, plate, seats, added_by)
+      values (${`List ${RUN}`}, ${LIST_PLATE}, 30, ${COORDINATOR}) returning id`;
+    await tx`insert into bus_institution (bus_id, institution_id) values (${bus}, ${RLC})`;
+    const routes: string[] = [];
+    for (const trip of [1, 2]) {
+      const [{ id }] = await tx`insert into bus_route (institution_id, bus_id, name, trip, added_by)
+        values (${RLC}, ${bus}, ${`List ${trip} ${RUN}`}, ${trip}, ${COORDINATOR}) returning id`;
+      routes.push(id);
+    }
+    for (const [i, name] of names.entries())
+      await tx`insert into bus_place (enrolment_id, institution_id, academic_year_id, route_id, area_id, position,
+          first_day, added_by)
+        select e.id, e.institution_id, e.academic_year_id, ${routes[0]!}, e.area_id, ${i + 1}, y.start_date,
+          ${COORDINATOR}
+        from enrolment e join student s on s.id = e.student_id join academic_year y on y.id = e.academic_year_id
+        where s.full_name = ${name}`;
+    return bus as string;
+  });
+  await sql.end();
+
+  await signIn(page, "transport.lc@raiz.test");
+  await page.goto(`/transport/buses/${busId}`);
+  await expect(page.getByRole("button", { name: "Print list" })).toBeVisible();
+  const first = page.getByTestId("trip-1");
+  const rows = first.locator("tbody tr");
+  await expect(rows).toContainText([names[0]!, names[1]!]);
+  await expect(first.getByRole("link", { name: `WhatsApp Fictional Father` }).first()).toHaveAttribute(
+    "href",
+    "https://wa.me/971500000000",
+  );
+  await expect(page.getByTestId("trip-2")).toContainText("No students ride this trip.");
+  await unlock(page, `Students on the List 1 ${RUN} route, first trip`);
+  await first.getByLabel(`Order of ${names[1]}`).fill("1");
+  await first.getByLabel(`Order of ${names[0]}`).fill("2");
+  await first.getByRole("button", { name: "Save" }).click();
+  await expect(first.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(rows).toContainText([names[1]!, names[0]!]);
+
+  await page.goto(`/print/bus-list/${busId}`);
+  const pages = page.getByTestId("trip-page");
+  await expect(pages).toHaveCount(2);
+  await expect(pages.first()).toContainText("2 students");
+  await expect(pages.first().locator("tbody tr")).toContainText([names[1]!, names[0]!]);
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
+
+  // a full bus still prints one page for each trip: 50 rows, every other one long in each column that wraps
+  const long = ["Abdulrahman Example Mathew, Raiz Learning Centre", "Building 14, East 1, behind the clinic", "Mohammed Example Al Mathew"]; // prettier-ignore
+  const fit = printFit(Array.from({ length: 50 }, (_, i) => (i % 2 ? long[0]!.length : names[0]!.length)));
+  await pages.first().evaluate(
+    (section, { fit, long }) => {
+      const body = section.querySelector("tbody")!;
+      const row = body.rows[0]!;
+      body.replaceChildren(
+        ...Array.from({ length: 50 }, (_, i) => {
+          const copy = row.cloneNode(true) as HTMLTableRowElement;
+          if (i % 2) [1, 3, 4].forEach((cell, n) => (copy.cells[cell]!.textContent = long[n]!));
+          return copy;
+        }),
+      );
+      section.style.setProperty("--fit", String(fit));
+    },
+    { fit, long },
+  );
+  const full = await page.pdf({ preferCSSPageSize: true, path: process.env.BUS_LIST_PDF });
+  expect(full.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(2);
 });

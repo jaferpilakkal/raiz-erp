@@ -107,6 +107,26 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
 }
 export type TransportChild = Awaited<ReturnType<typeof transportChildren>>[number];
 
+type Phones = { mobile: string | null; whatsapp: string | null };
+
+/**
+ * The parent a coordinator calls, on a child's page and on the bus's list: the father, else the mother, whoever has a
+ * number; else the family's own (the form asks for that one, a parent's is optional).
+ */
+export function parentToCall(
+  guardians: readonly (Phones & { relation: string; fullName: string | null })[],
+  family: Phones,
+) {
+  const named = ["father", "mother"].flatMap((r) => guardians.find((p) => p.relation === r) ?? []);
+  const parent = named.find((p) => p.mobile || p.whatsapp) ?? named[0];
+  const phones = parent?.mobile || parent?.whatsapp ? parent : family;
+  return { name: parent?.fullName ?? null, mobile: phones.mobile, whatsapp: phones.whatsapp };
+}
+
+export function whatsappHref({ mobile, whatsapp }: Phones) {
+  const number = whatsapp || mobile;
+  return number ? `https://wa.me/${number.replace(/\D/g, "")}` : null;
+}
 /** What a change of this child's transport is opened with: a save from an older one would undo what came between. */
 export const childStamp = (c: TransportChild) =>
   stamp([c.planVersion, c.uses, c.until, c.areaId, c.pickupPoint, c.status]);

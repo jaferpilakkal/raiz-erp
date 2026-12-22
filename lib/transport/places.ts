@@ -70,10 +70,49 @@ export function renumbered<P extends Place>(
   const all = seatedOn(places, (p) => p.firstDay); // every place, in order
   const moved = all.find((p) => p.id === id);
   if (!moved) return all;
-  const rest = all.filter((p) => p !== moved);
+  // a place of the same child still to come (another area from a later month) goes along
+  const own = all.filter((p) => p !== moved && p.enrolmentId === moved.enrolmentId);
+  const rest = all.filter((p) => p.enrolmentId !== moved.enrolmentId);
   const seated = seatedOn(rest, day);
   const before = seated[number - 1];
   const last = seated.at(-1);
   const at = before ? rest.indexOf(before) : last ? rest.indexOf(last) + 1 : 0;
-  return [...rest.slice(0, at), moved, ...rest.slice(at)];
+  return [...rest.slice(0, at), moved, ...own, ...rest.slice(at)];
+}
+
+/**
+ * The trip's places after numbers were typed against some of them (R6), `was` being the numbers shown. Whoever's number
+ * was changed takes the one typed, or the next free one when another changed child or one who skips the month has it;
+ * past the end they come last. The others fill the numbers left, in the order they had. One who is not shown keeps
+ * their place, and a child's other place on the trip, one still to come, goes along.
+ */
+export function sortedByNumbers<P extends Place>(
+  places: readonly P[],
+  typed: ReadonlyMap<string, number>,
+  was: ReadonlyMap<string, number>,
+): P[] {
+  const all = seatedOn(places, (p) => p.firstDay); // every place, in order
+  const shown = all.filter((p) => typed.has(p.id));
+  const changed = shown
+    .filter((p) => typed.get(p.id) !== was.get(p.id))
+    .sort((a, b) => typed.get(a.id)! - typed.get(b.id)!);
+  const order: (P | undefined)[] = shown.map(() => undefined);
+  let next = 0;
+  for (const [i, p] of changed.entries()) {
+    const wanted = shown.filter((s) => was.get(s.id)! < typed.get(p.id)!).length;
+    next = Math.max(wanted, next);
+    order[Math.min(next++, shown.length - changed.length + i)] = p; // leaves room for those after
+  }
+  const others = shown.filter((p) => !changed.includes(p));
+  const sorted = order.map((p) => p ?? others.shift()!);
+  const moved = new Set(shown.map((p) => p.enrolmentId));
+  const along = (p: P) => !typed.has(p.id) && moved.has(p.enrolmentId);
+  let slot = 0;
+  return all
+    .filter((p) => !along(p))
+    .flatMap((p) => {
+      if (!typed.has(p.id)) return [p];
+      const child = sorted[slot++]!;
+      return [child, ...all.filter((o) => along(o) && o.enrolmentId === child.enrolmentId)];
+    });
 }

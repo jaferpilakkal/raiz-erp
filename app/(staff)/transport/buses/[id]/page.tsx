@@ -1,8 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { LockSection } from "@/components/LockSection";
+import { PrintButton } from "@/components/PrintButton";
 import { BusFields, CrewFields, TripFields } from "@/components/transport/buses";
 import { RemoveBus } from "@/components/transport/RemoveBus";
+import { TripList } from "@/components/transport/TripList";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
 import { InstitutionName } from "@/components/ui/institution-name";
@@ -13,7 +15,9 @@ import { ROW_LINK } from "@/components/ui/table";
 import { saveBusAction, saveCrewAction, saveTripTimesAction } from "@/lib/actions/transport";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { allInstitutions, busRecord, removedBusOf, type BusRecord, type CrewRole } from "@/lib/db/transport/buses";
+import { busTrips } from "@/lib/db/transport/bus-list";
 import { busInstitutionFor } from "@/lib/db/transport/scope";
 import { formatDate, formatPhone } from "@/lib/format";
 import { busStamp, crewStamp, timesStamp } from "@/lib/workflows/transport/buses";
@@ -78,7 +82,7 @@ function CrewSection({ b, role, title }: { b: BusRecord; role: CrewRole; title: 
   );
 }
 
-/** R6, a bus: who drives and supervises it, its papers and its trip times, each behind its switch. */
+/** R6, a bus: who drives and supervises it, its papers, its trip times and its lists, each behind its switch. */
 export default async function BusPage({
   params,
   searchParams,
@@ -98,7 +102,7 @@ export default async function BusPage({
     notFound();
   }
   const institutionIds = b.institutions.map((i) => i.id);
-  const all = await allInstitutions();
+  const [all, trips] = await Promise.all([allInstitutions(), busTrips(id)]);
 
   return (
     <Page template="record" className="grid gap-5">
@@ -116,7 +120,12 @@ export default async function BusPage({
             ))}
           </MetaList>
         }
-        actions={<RemoveBus id={b.id} number={b.number} backHref={list} />}
+        actions={
+          <>
+            <PrintButton href={`/print/bus-list/${b.id}`} label="Print list" />
+            <RemoveBus id={b.id} number={b.number} backHref={list} />
+          </>
+        }
       />
       <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
         <div className="grid min-w-0 gap-6">
@@ -176,6 +185,16 @@ export default async function BusPage({
           />
         </div>
       </div>
+      {trips.map((t) => (
+        <TripList
+          key={t.trip}
+          busId={b.id}
+          t={t}
+          trips={trips.length}
+          shared={b.institutions.length > 1}
+          opens={(institutionId) => authorize(user, "transport.manage", { institutionId }).ok}
+        />
+      ))}
     </Page>
   );
 }

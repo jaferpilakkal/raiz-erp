@@ -26,7 +26,7 @@ import { today } from "@/lib/db/applications";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { enrolmentScope } from "@/lib/db/students";
 import { busLinesOf } from "@/lib/db/transport/changes";
-import { childStamp, usesOn } from "@/lib/db/transport/child";
+import { childStamp, usesOn, whatsappHref } from "@/lib/db/transport/child";
 import { routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
@@ -133,6 +133,7 @@ async function Transport({
   placeHref: string | null;
 }) {
   const { child, place, uses, parent } = data;
+  const whatsapp = whatsappHref(parent);
   if (!uses)
     return (
       <Section title="Transport" testId="transport">
@@ -177,19 +178,14 @@ async function Transport({
                   </>
                 )}
               </span>
-              {(parent.whatsapp || parent.mobile) && (
+              {whatsapp && (
                 <span className="flex gap-2">
                   {parent.mobile && (
                     <a href={`tel:${parent.mobile}`} className={small}>
                       Call
                     </a>
                   )}
-                  <a
-                    href={`https://wa.me/${(parent.whatsapp || parent.mobile)!.replace(/\D/g, "")}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={small}
-                  >
+                  <a href={whatsapp} target="_blank" rel="noreferrer" className={small}>
                     WhatsApp
                   </a>
                 </span>

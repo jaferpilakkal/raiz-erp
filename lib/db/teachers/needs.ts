@@ -160,6 +160,8 @@ async function longLeaves(institutionId: string, day: string) {
         leaveId: actingClassTeacher.leaveId,
         divisionId: actingClassTeacher.divisionId,
         endedAt: actingClassTeacher.endedAt,
+        /** Still on the teachers list: whoever left acts for nobody, also before the daily run ends the place. */
+        holds: sql<boolean>`(${classTeacherOf(institutionId)})`,
         name: staffMember.fullName,
         grade: grade.name,
         division: division.name,
@@ -180,9 +182,10 @@ async function longLeaves(institutionId: string, day: string) {
   ]);
   return leaves.map((l) => {
     const own = places.filter((p) => p.leaveId === l.id);
-    const acts = own.filter((p) => !p.endedAt);
-    const mine = held.filter((h) => h.staffId === l.staffId);
-    const room = acts.length ? undefined : actingClass(mine, l, day);
+    const acts = own.filter((p) => !p.endedAt && p.holds);
+    // a leave over the turn of a year touches a class of each: the next one without anybody acting
+    const mine = held.filter((h) => h.staffId === l.staffId && !acts.some((p) => p.divisionId === h.divisionId));
+    const room = actingClass(mine, l, day);
     const ended = own.flatMap((p) => (p.divisionId === room?.divisionId && p.endedAt ? [p.endedAt] : []));
     const toName: ToName | null = room
       ? {
@@ -255,11 +258,12 @@ export async function academicsToday(institutionId: string, day: string) {
     coming: long
       .filter((l) => l.from > day)
       .map((l) => {
-        const acts = l.acts.map((p) => ` ${p.name} acts for ${formatClass(p.grade, p.division)}`).join(".");
+        const who = l.acts.map((p) => `${p.name} acts for ${formatClass(p.grade, p.division)}`);
+        if (l.toName) who.push(`Nobody acts for ${l.toName.label} yet`);
         return {
           id: l.id,
           name: l.name,
-          text: `On long leave ${formatDate(l.from)} to ${formatDate(l.to)}.${l.toName ? ` Nobody acts for ${l.toName.label} yet` : acts}`,
+          text: [`On long leave ${formatDate(l.from)} to ${formatDate(l.to)}`, ...who].join(". "),
         };
       }),
     away: away.map((l) => ({

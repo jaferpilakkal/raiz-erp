@@ -540,4 +540,27 @@ describe("the coordinator's list (T1)", () => {
     const back = await needs(a.id);
     expect(back.map((n) => [n.tag, n.at > read])).toEqual(Array(3).fill(["To name", true]));
   });
+
+  it("a long leave over the turn of a school year asks for an acting teacher for the class of each year", async () => {
+    const [over, stand] = [await teacher("Over Example"), await teacher("Second Example")];
+    const first = await room("T1-D", over.person);
+    const following = await yearAt(a.id, { label: "Next", startDate: later(201), endDate: later(500) });
+    const [second] = await withActor(SUPER, "test", (tx) =>
+      tx.execute<{ id: string }>(sql`
+        insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity, class_teacher_id, class_teacher_since)
+        select ${a.id}, ${following}, program_id, id, 'T1-E', 20, ${over.person}, ${later(201)} from grade
+        where institution_id = ${a.id} limit 1 returning id`),
+    );
+    await longLeave(over.employment, later(150), later(250));
+    const asked = async () => (await academicsToday(a.id, today())).toName.filter((t) => t.staffId === over.person);
+    session.user = coordinator(a.id);
+    const form = new FormData();
+    form.set("staffId", stand.person);
+    for (const divisionId of [first, second!.id]) {
+      const [t, ...more] = await asked();
+      expect([t!.divisionId, more]).toEqual([divisionId, []]);
+      expect(code(await nameActingTeacherAction(a.id, t!.divisionId, t!.leaveId, undefined, form))).toBe("ok");
+    }
+    expect(await asked()).toEqual([]);
+  });
 });

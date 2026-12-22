@@ -38,7 +38,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks** (cloud): types, lint, unit tests, build; `teachers-rights` asks the actions for every row of T0; in the browser
   `dashboard`, `teachers`, `students`, `class-student`, `login` and `hr`. T1 with its window, T12 and the bell were looked at beside the
   drawing, at 1440 and 375 px. 9.4 needed no code: the daily run already ended a leaver's class the owners' way; it has its test now.
-@@INT@@
+  The whole integration suite on a clean database: 1,087 of 1,087 (`b43448e`); then the auditor's second reading found that a long
+  leave over the turn of a school year hid the second class: fixed with a test, `dashboard`, `teachers-bell` and
+  `teachers-acting` run again. One browser test (`admission.spec.ts`, "exactly the right staff") stalled once on the public
+  form, which this change does not touch, and passed when run again.
 
 ### Stage 2, PR 8: circulars, branch `claude/s2-circulars` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 8, tasks 8.1 to 8.4 (DR-17; T5, T11; gaps 9, 11; decisions 8, 9, 14). Migration

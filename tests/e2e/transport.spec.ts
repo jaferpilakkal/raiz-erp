@@ -18,6 +18,8 @@ const SECOND = `Ride second ${RUN}`;
 const LIST_PLATE = `E2L ${RUN}`;
 // and the requests test's
 const ASK_PLATE = `E2Q ${RUN}`;
+/** A grey map square, one pixel stretched. */
+const SQUARE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGO4fv36fwAH2wOTcn0y6gAAAABJRU5ErkJggg==", "base64"); // prettier-ignore
 const RLC = "22222222-2222-4222-8222-222222222222"; // the seed's Raiz Learning Centre
 const COORDINATOR = "88888888-8888-4888-8888-888888888888";
 
@@ -38,7 +40,8 @@ test.afterAll(async () => {
     await tx`delete from email_send where document_id in (${later})`;
     await tx`delete from document where enrolment_id in (${riders}) and version > 1`;
     // the approved child stays, as other specs' do, but off the transport lists
-    await tx`update enrolment set transport_opt_in = false, transport_until = null where id in (${riders})`;
+    await tx`update enrolment set transport_opt_in = false, transport_until = null, pin_lat = null, pin_lng = null,
+      pin_placed_at = null, pin_verified_at = null, pin_verified_by = null where id in (${riders})`;
     const routes = tx`select id from bus_route where bus_id in (${bus})`;
     await tx`delete from bus_route_area where route_id in (${routes})`;
     await tx`delete from bus_route where bus_id in (${bus})`;
@@ -225,6 +228,8 @@ test("a coordinator adds a student, changes the area, skips a month and stops tr
 });
 
 // Tasks 5.1 and 5.2 (R6, R9): the pick-up order is changed behind the switch; a bus with two trips prints two pages.
+// Task 7.2 (R3, R6, R9): a parent's pin is marked until the coordinator verifies it on the map. No parent can place one
+// yet (stage 4), so it is put in here; the map's squares are answered here too, nothing leaves the machine.
 test("a coordinator changes the pick-up order and prints the bus list", async ({ page, browser }) => {
   test.setTimeout(120_000);
   const sql = postgres(process.env.DATABASE_URL!);
@@ -250,13 +255,20 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
         values (${RLC}, ${bus}, ${`List ${trip} ${RUN}`}, ${trip}, ${COORDINATOR}) returning id`;
       routes.push(id);
     }
-    for (const [i, name] of names.entries())
+    // as the app leaves them: a place has the point and the pin of its child
+    for (const [i, name] of names.entries()) {
+      await tx`update enrolment set pickup_point = ${`Villa ${i + 8}`}
+        where student_id in (select id from student where full_name = ${name})`;
+      if (i === 1)
+        await tx`update enrolment set pin_lat = 24.301234, pin_lng = 54.637891, pin_placed_at = now()
+          where student_id in (select id from student where full_name = ${name})`;
       await tx`insert into bus_place (enrolment_id, institution_id, academic_year_id, route_id, area_id, position,
-          first_day, added_by)
-        select e.id, e.institution_id, e.academic_year_id, ${routes[0]!}, e.area_id, ${i + 1}, y.start_date,
-          ${COORDINATOR}
+          pickup_point, pin_lat, pin_lng, first_day, added_by)
+        select e.id, e.institution_id, e.academic_year_id, ${routes[0]!}, e.area_id, ${i + 1}, e.pickup_point,
+          e.pin_lat, e.pin_lng, y.start_date, ${COORDINATOR}
         from enrolment e join student s on s.id = e.student_id join academic_year y on y.id = e.academic_year_id
         where s.full_name = ${name}`;
+    }
     return bus as string;
   });
   await sql.end();
@@ -267,6 +279,8 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
   const first = page.getByTestId("trip-1");
   const rows = first.locator("tbody tr");
   await expect(rows).toContainText([names[0]!, names[1]!]);
+  await expect(rows.filter({ hasText: names[1]! })).toContainText("Pin not verified");
+  await expect(rows.filter({ hasText: names[0]! })).not.toContainText("Pin not verified");
   await expect(first.getByRole("link", { name: `WhatsApp Fictional Father` }).first()).toHaveAttribute(
     "href",
     "https://wa.me/971500000000",
@@ -284,12 +298,15 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
   await expect(pages).toHaveCount(2);
   await expect(pages.first()).toContainText("2 students");
   await expect(pages.first().locator("tbody tr")).toContainText([names[1]!, names[0]!]);
+  await expect(pages.first().locator("tbody tr").first()).toContainText("Pin not verified");
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
   expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
 
   // a full bus still prints one page for each trip: 50 rows, every other one long in each column that wraps
   const long = ["Abdulrahman Example Mathew, Raiz Learning Centre", "Building 14, East 1, behind the clinic", "Mohammed Example Al Mathew"]; // prettier-ignore
-  const fit = printFit(Array.from({ length: 50 }, (_, i) => (i % 2 ? long[0]!.length : names[0]!.length)));
+  // and every pin still to be verified
+  const marked = long[1]!.length + "Pin not verified".length + 2;
+  const fit = printFit(Array.from({ length: 50 }, (_, i) => (i % 2 ? Math.max(long[0]!.length, marked) : names[0]!.length))); // prettier-ignore
   await pages.first().evaluate(
     (section, { fit, long }) => {
       const body = section.querySelector("tbody")!;
@@ -297,7 +314,8 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
       body.replaceChildren(
         ...Array.from({ length: 50 }, (_, i) => {
           const copy = row.cloneNode(true) as HTMLTableRowElement;
-          if (i % 2) [1, 3, 4].forEach((cell, n) => (copy.cells[cell]!.textContent = long[n]!));
+          // the first words of each cell, so the pin's mark stays after the point
+          if (i % 2) [1, 3, 4].forEach((cell, n) => (copy.cells[cell]!.firstChild!.textContent = long[n]!));
           return copy;
         }),
       );
@@ -307,6 +325,42 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
   );
   const full = await page.pdf({ preferCSSPageSize: true, path: process.env.BUS_LIST_PDF });
   expect(full.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(2);
+
+  const outside: { url: string; referer: string | undefined }[] = [];
+  const answered: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).hostname !== "localhost") outside.push({ url: r.url(), referer: r.headers().referer });
+  });
+  await page.route("https://tile.openstreetmap.org/**", (route) => {
+    answered.push(route.request().url());
+    return route.fulfill({ contentType: "image/png", body: SQUARE });
+  });
+  await page.goto(`/transport/buses/${busId}`);
+  await page.getByTestId("trip-1").getByRole("link", { name: names[1]! }).click();
+  const transport = page.getByTestId("transport");
+  await expect(transport).toContainText("Placed by the parent, not verified");
+  expect(outside).toEqual([]); // no map until the window opens
+  await transport.getByRole("link", { name: "Verify" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("region", { name: "Map with the pick-up pin" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Pick-up pin" })).toBeVisible();
+  await expect.poll(() => dialog.locator("img.leaflet-marker-icon").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); // prettier-ignore
+  await expect(dialog).toContainText("Pin at 24.301234, 54.637891");
+  await expect(dialog.locator("img.leaflet-tile-loaded").first()).toBeVisible();
+  expect(answered.length).toBeGreaterThan(0);
+  // only map squares are asked for, each answered here, with the site's address and not the page's
+  expect(outside.map((r) => r.url).sort()).toEqual([...answered].sort());
+  for (const r of outside) {
+    expect(r.url).toMatch(/^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/);
+    expect(r.referer).toBe(`${new URL(page.url()).origin}/`);
+  }
+  await dialog.getByRole("button", { name: "Verify" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(transport).toContainText("Verified by ");
+  await expect(transport.getByRole("link", { name: "Verify" })).toHaveCount(0);
+  await expect(page.getByTestId("transport-activity")).toContainText("Pick-up pin verified");
+  await page.goto(`/transport/buses/${busId}`);
+  await expect(page.getByTestId("trip-1")).not.toContainText("Pin not verified");
 });
 
 // Task 6.2 (R8): a parent's request is accepted, with its route and its fee; another is declined with a reason. No parent

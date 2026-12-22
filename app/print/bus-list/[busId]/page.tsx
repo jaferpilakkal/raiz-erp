@@ -23,9 +23,10 @@ export default async function BusListPage({ params }: { params: Promise<{ busId:
     turn && `${title} ${turn.crew.fullName}, ${formatPhone(turn.crew.mobile)}. `;
 
   const shared = bus.institutions.length > 1;
+  const UNVERIFIED = "Pin not verified";
   /** The longest text of a row: what may wrap. */
   const longest = (r: (typeof trips)[number]["rows"][number]) =>
-    Math.max(r.name.length + (shared ? r.institutionName.length + 2 : 0), r.pickupPoint?.length ?? 0, r.parent.name?.length ?? 0); // prettier-ignore
+    Math.max(r.name.length + (shared ? r.institutionName.length + 2 : 0), (r.pickupPoint?.length ?? 0) + (r.pinUnverified ? UNVERIFIED.length + 2 : 0), r.parent.name?.length ?? 0); // prettier-ignore
 
   return (
     <main className="mx-auto w-full max-w-4xl bg-card p-8 text-sm print:max-w-none print:p-0">
@@ -79,7 +80,16 @@ export default async function BusListPage({ params }: { params: Promise<{ busId:
                   <td className="py-1 print:py-0.5 pr-3 whitespace-nowrap">
                     {formatClass(r.gradeName, r.divisionName)}
                   </td>
-                  <td className="py-1 print:py-0.5 pr-3">{r.pickupPoint}</td>
+                  <td className="py-1 print:py-0.5 pr-3">
+                    {r.pickupPoint}
+                    {/* under the point where the column is narrow, beside it where there is room: a row grows no more */}
+                    {r.pinUnverified && (
+                      <span className="text-xs leading-none text-muted-foreground">
+                        {r.pickupPoint && ", "}
+                        {UNVERIFIED}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-1 print:py-0.5 pr-3">{r.parent.name}</td>
                   <td className="py-1 print:py-0.5 whitespace-nowrap">
                     {r.parent.mobile && formatPhone(r.parent.mobile)}

@@ -57,7 +57,13 @@ async function followPlace(
   tx: Tx,
   actor: AuthUser,
   n: TransportChild,
-  to: { areaId: string; pickupPoint: string | null; routeId: string | null },
+  /** `pin`: next year's own, or for another route alone the one its place has. */
+  to: {
+    areaId: string;
+    pickupPoint: string | null;
+    routeId: string | null;
+    pin: Pick<TransportChild, "pinLat" | "pinLng">;
+  },
   why: string | null,
 ): Promise<{ look: boolean; changed: boolean }> {
   const [was] = await placesOf([n.id], tx);
@@ -84,6 +90,8 @@ async function followPlace(
       routeId: route.id,
       areaId: to.areaId,
       pickupPoint: to.pickupPoint,
+      pinLat: to.pin.pinLat,
+      pinLng: to.pin.pinLng,
       position: same(route) ? was.position : await nextPosition(tx, route.busId, route.trip),
       firstDay: from,
       addedBy: actor.id,
@@ -138,7 +146,7 @@ export async function followNextYear(
     const [covers] = await tx.select({ id: busRoute.id }).from(busRoute).where(and(eq(busRoute.id, what.routeId), isNull(busRoute.removedAt))); // prettier-ignore
     const [was] = await placesOf([n.id], tx);
     if (!covers || !was) return;
-    const to = { areaId: was.areaId, pickupPoint: was.pickupPoint, routeId: what.routeId };
+    const to = { areaId: was.areaId, pickupPoint: was.pickupPoint, routeId: what.routeId, pin: was };
     return save(null, {}, () => followPlace(tx, actor, n, to, o.reason));
   }
 
@@ -162,7 +170,7 @@ export async function followNextYear(
   if (!uses) return own.id === n.areaId ? undefined : save(null, { areaId: own.id });
   const first = bitsOf(billedMonths(n.year.termMonths))[0]!;
   const change = own.id === n.areaId ? null : ({ kind: "area", areaId: own.id, monthly: price?.monthly ?? 0, from: first } as const); // prettier-ignore
-  const to = { areaId: own.id, pickupPoint: what.pickupPoint, routeId: here ? what.routeId : null };
+  const to = { areaId: own.id, pickupPoint: what.pickupPoint, routeId: here ? what.routeId : null, pin: n };
   const facts = change || what.pickupPoint !== n.pickupPoint ? { areaId: own.id, pickupPoint: what.pickupPoint } : {};
   return save(change, facts, () => followPlace(tx, actor, n, to, o.reason));
 }

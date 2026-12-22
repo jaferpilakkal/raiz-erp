@@ -288,9 +288,9 @@ Migrations `s3_email_kind`, `s3_requests`.
 ### PR 7 · The pick-up pin (`claude/s3-pin`)
 Migration `s3_pin`. Leaflet is added (`docs/architecture.md`).
 
-- [ ] **7.1 The pin** (C5; DR-57). Decision 3; `placePin` for stage 4; moving it, or a new pick-up point, makes it not verified again; the place on the old bus keeps the old pin until its last day. Files:
+- [x] **7.1 The pin** (C5; DR-57). Decision 3; `placePin` for stage 4; moving it, or a new pick-up point, makes it not verified again; the place on the old bus keeps the old pin until its last day. Files:
   `lib/db/schema/admission.ts`, `lib/workflows/transport/pin.ts` (new). Test: `tests/int/transport-pin.test.ts` (new).
-- [ ] **7.2 Verify** (C5; DR-57; R3, R6, R9). Verify opens the pin on the map with one button; "Pin not verified" on R6 and R9 until then; no pin says "Not placed yet". Files:
+- [x] **7.2 Verify** (C5; DR-57; R3, R6, R9). Verify opens the pin on the map with one button; "Pin not verified" on R6 and R9 until then; no pin says "Not placed yet". Files:
   `components/transport/Map.tsx` (new), `app/(staff)/transport/students/[enrolmentId]/page.tsx`. Test: `tests/int/transport-pin.test.ts`; `tests/e2e/transport.spec.ts`, with the map's squares answered by the test.
 
 ### PR 8 · The live map, the dashboard and the bell (`claude/s3-map`)

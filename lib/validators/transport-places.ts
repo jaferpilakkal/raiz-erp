@@ -26,6 +26,17 @@ export const savePlaceInput = z.object({
 });
 export type SavePlaceInput = z.output<typeof savePlaceInput>;
 
+// a missing one is refused, not read as 0
+const degrees = (max: number) =>
+  z.preprocess(blank, z.union([z.string(), z.number()]).pipe(z.coerce.number<string | number>().min(-max).max(max)));
+/** The pin a parent places on the map (stage 4). */
+export const pinInput = z.object({ enrolmentId: z.uuid(), lat: degrees(90), lng: degrees(180) });
+export type PinInput = z.output<typeof pinInput>;
+
+/** "Verify" (R3). `seen` is `pinStamp` of what the window showed. */
+export const verifyPinInput = z.object({ enrolmentId: z.uuid(), seen: z.string().max(64) });
+export type VerifyPinInput = z.output<typeof verifyPinInput>;
+
 /** The pick-up order behind the switch of a bus's list (R6): a number against each child shown, by place. */
 export const orderInput = z.object({
   busId: z.uuid(),

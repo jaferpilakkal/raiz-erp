@@ -215,6 +215,9 @@ within a grade and year ("7-a" is "7-A").
   Transportation changes them, and for a child without the bus the student's page the area; a stop and Add student move
   `transport_until`, a skip never does. `transport_check` (`address`, `next_year`) with its day is what the coordinator still has to
   look at (gaps 7 and 9); Change area clears it.
+  The pick-up pin (`s3_pin`): `pin_lat`, `pin_lng` (double precision) and `pin_placed_at`, all or none and on the earth;
+  `pin_verified_at` with `pin_verified_by`, only with a pin. A changed `area_id` or `pickup_point` empties the last two,
+  whoever writes it (trigger `enrolment_pin_unverify`); the pin stays. Each year's enrolment has its own.
   UNIQUE (student_id, academic_year_id), and a child's enrolments never overlap in dates, whichever institution they are
   at (trigger `enrolment_no_overlap`, on the enrolment and on a year whose dates move; a withdrawn one holds its days up
   to the leaving day: SQL function `enrolment_days`, `s1_years`). A year's days move under an advisory lock that placing
@@ -870,7 +873,8 @@ Every table is audited and has RLS on with no policy. Only `lib/workflows/transp
 - **bus_route**, **bus_route_area**: a route of one institution on trip 1 or 2 of a bus it uses, and the areas of that institution
   it covers. An area can be on several routes.
 - **bus_place**: a child's place on a route from a first to a last day (empty: the year's end), with its own area and pick-up point,
-  so October's list keeps October's point. One for each enrolment and day (exclusion constraint). `position` orders the trip of the
+  so October's list keeps October's point. `pin_lat`, `pin_lng` copy the child's pin when the place is made (on another route at the same point, the pin of the place before it), and a moved pin is written to the present and
+  coming places at the present area and point only, so a place left for a new point keeps its pin. One for each enrolment and day (exclusion constraint). `position` orders the trip of the
   route's bus over both institutions; the number shown is the rank by it among those seated that day. Replaced or given up it ends,
   or is cancelled when it had not begun; never deleted. It counts while the child is Approved or Enrolled, uses transport and has not
   passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41).

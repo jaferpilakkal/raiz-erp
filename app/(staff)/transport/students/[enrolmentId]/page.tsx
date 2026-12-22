@@ -5,6 +5,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { SkipFields } from "@/components/transport/change-forms";
 import { AreaWindow, StopWindow } from "@/components/transport/ChangeWindows";
+import { PinWindow } from "@/components/transport/PinWindow";
 import { PlaceFields } from "@/components/transport/places";
 import { PlaceWindow } from "@/components/transport/PlaceWindow";
 import { routeText } from "@/components/transport/route-text";
@@ -26,7 +27,7 @@ import { today } from "@/lib/db/applications";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { enrolmentScope } from "@/lib/db/students";
 import { busLinesOf } from "@/lib/db/transport/changes";
-import { childStamp, usesOn, whatsappHref } from "@/lib/db/transport/child";
+import { atPin, childStamp, usesOn, whatsappHref } from "@/lib/db/transport/child";
 import { routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
@@ -56,6 +57,7 @@ export default async function StudentTransportPage({
   const here = `/transport/students/${enrolmentId}`;
   const canPlace = manage && uses && !place && !child.unbilled && !!child.areaId;
   const canChange = manage && usesOn(child, today()) && !child.unbilled;
+  const canVerify = manage && uses && child.pinLat !== null && !child.pinVerifiedAt;
   const header = buttonVariants({ variant: "secondary" });
 
   return (
@@ -92,7 +94,12 @@ export default async function StudentTransportPage({
         }
       />
       <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
-        <Transport data={data} manage={manage} placeHref={canPlace ? `${here}?place=1` : null} />
+        <Transport
+          data={data}
+          manage={manage}
+          placeHref={canPlace ? `${here}?place=1` : null}
+          verifyHref={canVerify ? `${here}?dialog=pin` : null}
+        />
         <div className="grid min-w-0 gap-6">
           <Months data={data} canChange={canChange} />
           <Section title="Activity" testId="transport-activity">
@@ -114,6 +121,7 @@ export default async function StudentTransportPage({
           </Section>
         </div>
       </div>
+      {canVerify && sp.dialog === "pin" && <PinWindow child={child} closeHref={here} />}
       {canPlace && sp.place && <PlaceWindow child={child} closeHref={here} />}
       {canChange && sp.dialog === "area" && <AreaWindow child={child} closeHref={here} />}
       {canChange && sp.dialog === "stop" && (
@@ -127,12 +135,14 @@ async function Transport({
   data,
   manage,
   placeHref,
+  verifyHref,
 }: {
   data: StudentTransport;
   manage: boolean;
   placeHref: string | null;
+  verifyHref: string | null;
 }) {
-  const { child, place, uses, parent } = data;
+  const { child, place, uses, parent, pinVerifiedBy } = data;
   const whatsapp = whatsappHref(parent);
   if (!uses)
     return (
@@ -143,12 +153,33 @@ async function Transport({
 
   const small = buttonVariants({ variant: "secondary", size: "sm" });
   const named = place && { name: place.routeName, busNumber: place.busNumber, trip: place.trip };
+  // until a new area or point begins, the place shown is the old one and the pin is the new one's
+  const ahead = place && !atPin(place, child) && child.pickupPoint ? `For ${child.pickupPoint}: ` : "";
   const view = (
     <DescriptionList
       inline
       items={[
         { label: "Area", value: place ? place.areaName : child.areaName },
         { label: "Pick-up and drop point", value: place ? place.pickupPoint : child.pickupPoint },
+        {
+          label: "Pick-up pin",
+          value:
+            child.pinLat === null ? (
+              "Not placed yet"
+            ) : child.pinVerifiedAt ? (
+              `${ahead}Verified by ${pinVerifiedBy}, ${formatDateTime(child.pinVerifiedAt)}`
+            ) : (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {ahead}Placed by the parent, not verified
+                {verifyHref && (
+                  <Link prefetch={false} scroll={false} href={verifyHref} className={small}>
+                    Verify
+                    <LinkPending />
+                  </Link>
+                )}
+              </span>
+            ),
+        },
         {
           label: "Route",
           value: named ? (

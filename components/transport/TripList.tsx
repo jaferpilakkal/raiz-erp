@@ -90,7 +90,16 @@ export function TripList({
       ),
     },
     { key: "class", header: "Class", cell: (r) => formatClass(r.gradeName, r.divisionName) },
-    { key: "point", header: "Pick-up and drop point", cell: (r) => r.pickupPoint },
+    {
+      key: "point",
+      header: "Pick-up and drop point",
+      cell: (r) => (
+        <>
+          {r.pickupPoint}
+          {r.pinUnverified && <span className="block text-xs text-muted-foreground">Pin not verified</span>}
+        </>
+      ),
+    },
     {
       key: "parent",
       header: "Parent",

@@ -4,7 +4,7 @@ import { and, asc, eq, exists, gte, inArray, isNull, or, type SQL } from "drizzl
 import { db, type Tx } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
 import { cardFacts, latestDocument, letterFacts } from "@/lib/db/documents";
-import { academicYear, document, enrolment, feePlanLine, payment, student } from "@/lib/db/schema";
+import { academicYear, document, enrolment, feePlanLine, payment } from "@/lib/db/schema";
 import { buildIdCard, buildOtCard, CARD_TEMPLATE } from "./cards";
 import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 
@@ -16,11 +16,13 @@ type Last = Awaited<ReturnType<typeof latestDocument>>;
  */
 export type RefreshReason = "approval" | "change" | "photo" | "correction" | "return";
 
-const TRANSPORT_ROW = "Transportation fee / month";
+// as `buildLetterSnapshot` titles them
+const CONVEYANCE = "Conveyance information";
+const REQUIRED = "Transportation required";
 
 /**
  * The letter's snapshot. Once the enrolment has a payment that is not cancelled (P2.11, M13 decision 8) every field the
- * fee engine produced (the letter lines and the transport figure) comes from the previous version, unless the refresh
+ * fee engine produced (the letter lines), and a bus child's Conveyance information, come from the previous version, unless the refresh
  * is the approval, a correction or a return; the rest is fresh. Before that, the plan decides, so an F2 save re-issues the letter.
  */
 async function letterSnapshot(tx: Tx, enrolmentId: string, last: Last, reason: RefreshReason) {
@@ -33,11 +35,15 @@ async function letterSnapshot(tx: Tx, enrolmentId: string, last: Last, reason: R
     .limit(1);
   if (!paid) return snap;
   const prev = last.snapshot as LetterSnapshot;
-  const fee = (x: LetterSnapshot) => x.sections.flatMap((s) => s.rows).find((r) => r.label === TRANSPORT_ROW);
-  const kept = fee(prev);
-  const now = fee(snap);
-  if (kept && now) now.value = kept.value;
-  return { ...snap, fees: prev.fees };
+  const conveyance = (x: LetterSnapshot) => x.sections.find((s) => s.title === CONVEYANCE);
+  const rides = (x: LetterSnapshot) => conveyance(x)?.rows.some((r) => r.label === REQUIRED && r.value === "YES");
+  const kept = conveyance(prev);
+  // for a child with transport the area, the point and the fee stand together; one without it follows a changed area
+  const sections =
+    kept && (rides(prev) || rides(snap))
+      ? snap.sections.map((s) => (s.title === CONVEYANCE ? kept : s))
+      : snap.sections;
+  return { ...snap, sections, fees: prev.fees };
 }
 
 async function write(
@@ -139,12 +145,12 @@ export const inScope = {
   programs: (ids: string[]) => inArray(enrolment.programId, ids),
   grades: (ids: string[]) => inArray(enrolment.gradeId, ids),
   years: (ids: string[]) => inArray(enrolment.academicYearId, ids),
-  /** The child's own area (the cards), and the areas of the fees (the letter), at the institution whose areas they are. */
+  /** The year's area (the cards), and the areas of the fees (the letter), at the institution whose areas they are. */
   areas: (ids: string[], institutionId: string) =>
     and(
       eq(enrolment.institutionId, institutionId),
       or(
-        inArray(enrolment.studentId, db().select({ id: student.id }).from(student).where(inArray(student.areaId, ids))),
+        inArray(enrolment.areaId, ids),
         inArray(
           enrolment.feePlanId,
           db().select({ id: feePlanLine.feePlanId }).from(feePlanLine).where(inArray(feePlanLine.areaId, ids)),

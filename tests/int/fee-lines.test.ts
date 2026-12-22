@@ -19,6 +19,9 @@ import {
   unlockEvent,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { latestDocument } from "@/lib/db/documents";
+import type { LetterSnapshot } from "@/lib/documents/letter";
+import { refreshDocuments } from "@/lib/documents/refresh";
 import { computeFeePlan, type FeeInput } from "@/lib/fees";
 import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
@@ -760,5 +763,77 @@ describe("F2: the activity and the switches (M13 task 8)", () => {
     // outside scope the page itself is a 404: the read gives nothing
     expect(await studentFees(as("academic_coordinator", [RLC]), id, TODAY)).toBeNull();
     expect(await studentFees(as("accountant", [RZG]), id, TODAY)).toBeNull();
+  });
+
+  it("keeps the enrolment's area and last day of transport in step with a line added and one stopped (DR-07)", async () => {
+    const id = await pupil("B4");
+    const facts = async () => {
+      const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
+      return { areaId: e!.areaId, transportOptIn: e!.transportOptIn, transportUntil: e!.transportUntil };
+    };
+    const [baniyas, wathba] = [await areaId("Baniyas"), await areaId("Al Wathba")];
+    const t = await transport(id);
+    const none = { areaId: null, transportOptIn: false, transportUntil: null };
+    // a line that is not transport says nothing about it
+    const swim = { type: "particular", label: "Swim club", basis: "monthly", amount: 50 };
+    expect(await save(id, { add: swim })).toMatchObject({ ok: true });
+    expect(await facts()).toEqual(none);
+
+    // stopped after November
+    expect(await save(id, { rows: [{ id: t.id, mask: ten(0b0000111111) }] })).toMatchObject({ ok: true });
+    expect(await facts()).toEqual({ areaId: baniyas, transportOptIn: true, transportUntil: "2027-11-30" });
+
+    // another area added from January: it is the one ridden last, to the year's end
+    const add = { type: "transport", areaId: wathba, months: ten(0b1110000000) };
+    expect(await save(id, { add })).toMatchObject({ ok: true });
+    expect(await facts()).toEqual({ areaId: wathba, transportOptIn: true, transportUntil: null });
+
+    // every month of both unticked: no billed line says nothing, so the enrolment keeps what it has
+    const rows = (await rowsOf(id)).filter((l) => l.kind === "transport").map((l) => ({ id: l.id, mask: 0 }));
+    expect(await save(id, { rows })).toMatchObject({ ok: true });
+    expect(await facts()).toEqual({ areaId: wathba, transportOptIn: true, transportUntil: null });
+  });
+
+  it("prints the new area with its own fee before the first payment, and keeps the letter's conveyance after it", async () => {
+    const wathba = await areaId("Al Wathba");
+    const conveyance = async (id: string) => {
+      const last = await latestDocument(db(), id, "admission_letter");
+      const { rows } = (last!.snapshot as LetterSnapshot).sections.find((x) => x.title === "Conveyance information")!;
+      return ["Transportation required", "Area", "Transportation fee / month"].map(
+        (label) => rows.find((r) => r.label === label)!.value,
+      );
+    };
+    const moved = async (id: string) => {
+      const t = await transport(id);
+      const add = { type: "transport", areaId: wathba, months: ten(0b1110000000) };
+      return save(id, { rows: [{ id: t.id, mask: ten(0b0001111111) }], add, reason: "The family moved" });
+    };
+    const lettered = async (label: string) => {
+      const id = await pupil(label);
+      await db()
+        .update(enrolment)
+        .set({ areaId: await areaId("Baniyas"), transportOptIn: true })
+        .where(eq(enrolment.id, id));
+      await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
+      return id;
+    };
+    const unpaid = await lettered("L1");
+    expect(await conveyance(unpaid)).toEqual(["YES", "BANIYAS", "330"]);
+    expect(await moved(unpaid)).toMatchObject({ ok: true });
+    expect(await conveyance(unpaid)).toEqual(["YES", "AL WATHBA", "380"]);
+    const paid = await lettered("L2");
+    expect(await pay(paid, 500, TODAY)).toMatchObject({ ok: true });
+    expect(await moved(paid)).toMatchObject({ ok: true });
+    expect(await conveyance(paid)).toEqual(["YES", "BANIYAS", "330"]);
+  });
+
+  it("leaves an area the office has set since, while the area ridden last is the same", async () => {
+    const id = await pupil("B5");
+    const wathba = await areaId("Al Wathba");
+    await db().update(enrolment).set({ areaId: wathba, transportOptIn: true }).where(eq(enrolment.id, id));
+    const t = await transport(id);
+    expect(await save(id, { rows: [{ id: t.id, mask: ten(0b1110111111) }] })).toMatchObject({ ok: true });
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
+    expect(e!.areaId).toBe(wathba);
   });
 });

@@ -24,7 +24,6 @@ export const studentFromForm = (a: Form) => ({
   schoolCountry: a.schoolCountry,
   curriculum: a.curriculum,
   healthConditions: a.medicalInfo, // the form's one answer; the office sorts the rest into the other three (stage 2)
-  areaId: a.areaId,
   villaDetails: a.villaDetails,
 });
 
@@ -55,6 +54,7 @@ export const enrolmentFromForm = (a: Form) => ({
   applicationId: a.id,
   admissionType: a.admissionType,
   admissionDate: a.admissionDate,
+  areaId: a.areaId,
   transportOptIn: a.transportOptIn,
   pickupPoint: a.pickupPoint,
 });

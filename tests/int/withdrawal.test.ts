@@ -441,3 +441,27 @@ describe("back in the same year (C3; the owner, 18 Dec 2026, Q8)", () => {
     expect((await enrol(id)).status).toBe("withdrawn");
   });
 });
+
+describe("transport after a return (DR-07, decision 3)", () => {
+  it("a withdrawal and a return leave the last day of transport alone: still riding to the year's end", async () => {
+    const id = await pupil("RIDE");
+    const home = await areaId("Baniyas");
+    const rides = { areaId: home, transportOptIn: true, transportUntil: null };
+    await withActor(ADMIN_ID, "test", (tx) => tx.update(enrolment).set(rides).where(eq(enrolment.id, id)));
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await enrol(id)).toMatchObject(rides);
+    const e = await enrol(id);
+    expect(
+      await changeStatus(ADMIN_ID, {
+        id,
+        version: e.version,
+        status: "approved",
+        effectiveDate: "2027-12-01",
+        reason: "Family returned",
+      }),
+    ).toEqual({ ok: true });
+    expect(await enrol(id)).toMatchObject(rides);
+    const bus = (await rowsOf(id)).find((l) => l.kind === "transport")!;
+    expect(bus.monthMask & MAR).toBe(MAR);
+  });
+});

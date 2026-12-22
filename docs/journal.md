@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.**
+- **Branch**: from PR 1's commit (`b9fe97a`, in `main` as `cc309e4`), by the same cloud run. The architect wrote the schema and the migration; a worker (Sonnet) the rest.
+- **The upgrade was tried** on a database at the version before it, with rows of its own: it stopped with nothing changed on a child with transport and no area; put right, it filled the
+  rows as planned.
+- **Review** (`superpowers:code-reviewer`): the migration is sound. Fixed: (1) after the first payment a change of transport on F2 made a letter with the new area beside the old fee; a bus child's
+  Conveyance information now stays as it was, as gap 5 says; (2) before it, a letter with two areas printed the new area with the first one's fee; (3) unticking a month on F2 undid
+  an area the office had set; (4) the migration's stop has its test. Left: a student's page opened before a save on F2 can write the old area back; PR 4 ends it, when F2 no longer changes transport.
+
 ### Stage 3, PR 1: buses and routes, branch `claude/s3-buses` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 1, tasks 1.1 to 1.6 (A13, B7; DR-16, DR-38; R0, R1, R5, R6, R7; gaps 8, 11, 12, 13). New tables only; it waits for
   neither Q37 nor Q38.

@@ -201,7 +201,6 @@ export const student = pgTable(
     healthAllergies: text("health_allergies"),
     healthMedication: text("health_medication"),
     healthNotes: text("health_notes"),
-    areaId: uuid("area_id").references(() => area.id),
     villaDetails: text("villa_details"),
     createdFromApplicationId: uuid("created_from_application_id").references((): AnyPgColumn => application.id),
     version: integer("version").notNull().default(1),
@@ -246,7 +245,11 @@ export const enrolment = pgTable(
     applicationId: uuid("application_id").unique(),
     admissionType: admissionType("admission_type"),
     admissionDate: date("admission_date"),
+    /** The year's area (DR-07): approving next year's form never moves this year's card or bus. One of the institution's own. */
+    areaId: uuid("area_id"),
     transportOptIn: boolean("transport_opt_in").notNull().default(false),
+    /** The last day of transport after a stop; null while it runs to the year's end. */
+    transportUntil: date("transport_until"),
     pickupPoint: text("pickup_point"),
     feePlanId: uuid("fee_plan_id")
       .notNull()
@@ -265,6 +268,9 @@ export const enrolment = pgTable(
   },
   (t) => [
     ownYear("enrolment", t),
+    ownArea("enrolment", t),
+    check("enrolment_transport_area", sql`not ${t.transportOptIn} or ${t.areaId} is not null`),
+    check("enrolment_transport_until", sql`${t.transportUntil} is null or ${t.transportOptIn}`),
     unique("enrolment_student_year").on(t.studentId, t.academicYearId),
     unique("enrolment_id_institution_year").on(t.id, t.institutionId, t.academicYearId),
     check("enrolment_withdrawn_reason", sql`${t.status} <> 'withdrawn' or ${t.statusReason} is not null`),

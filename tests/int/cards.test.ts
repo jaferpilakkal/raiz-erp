@@ -188,20 +188,25 @@ describe("a printed change is a new card version; old versions are kept (ADR-008
     }
   });
 
-  it("an area renamed at one institution leaves the other's cards, though the child now lives in it (Codex on #290)", async () => {
+  it("an area renamed re-versions only the enrolments that have it: the other institution's of one name has none", async () => {
     const a = await approvedEnrolment();
     const d = await newDivision();
     await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id] });
-    const theirs = await areaId("Baniyas", RZG);
-    await withActor(ADMIN, "test", (tx) =>
-      tx.update(student).set({ areaId: theirs }).where(eq(student.id, a.studentId)),
-    );
-    const rename = (name: string) => saveAreas(ADMIN, { institutionId: RZG, name: { [theirs]: name } });
-    try {
-      expect(await rename("Baniyas Example")).toEqual({ ok: true });
-      expect((await versions(a.id, "ot_card")).length).toBe(1);
-    } finally {
-      await rename("Baniyas");
+    const rename = (institutionId: string, id: string, name: string) =>
+      saveAreas(ADMIN, { institutionId, name: { [id]: name } });
+    const count = async () => (await versions(a.id, "ot_card")).length;
+    for (const [institutionId, name, after] of [
+      [RZG, "Baniyas", 1], // the same name, the other institution's (Codex on #290)
+      [RLC, "Al Wathba", 1], // this institution's, another child's area
+      [RLC, "Baniyas", 2],
+    ] as const) {
+      const id = await areaId(name, institutionId);
+      try {
+        expect(await rename(institutionId, id, `${name} Example`)).toEqual({ ok: true });
+        expect(await count()).toBe(after);
+      } finally {
+        await rename(institutionId, id, name);
+      }
     }
   });
 

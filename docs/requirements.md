@@ -59,7 +59,8 @@ Enrolled → Completed · Withdrawn; Withdrawn → Approved (back in the same ye
   leaves the other. Today: Raiz Global has Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) has Raiz Junior
   Scholar (GRADE-1 … 9).
 - **Transport areas too**: each institution has its own list, the parent form offers the chosen institution's, and a child
-  holds only an area of their own. Both lists start with the same eight names.
+  holds only an area of their own. Both lists start with the same eight names. The area belongs to the child's school year
+  (DR-07): next year's form never changes this year's area, letter or OT card.
 - Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address, phone number (§4.2).
 - **Academic years are each institution's own** (ADR-048): name, first day, last day, and a tick that opens the year to the
   parent form. A year may be of any length (above 31 months it is refused as a slip), and two years of one institution
@@ -607,7 +608,8 @@ the union, institution by institution.
 - **Add fee asks the months or the term (owner, 7 Dec 2026):** a monthly fee (transport included) shows its ten ticks,
   ticked from the current month to March at first; a one-time fee a Term picker, the current term at first.
 - **Transport area change:** untick the old area's remaining months, then add Transportation fee for the new area at
-  its zone rate, ticked from the month of the move.
+  its zone rate, ticked from the month of the move. The year's area and last day of transport follow the lines (DR-07,
+  until Transportation takes transport off F2).
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
   (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6

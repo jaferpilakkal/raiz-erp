@@ -276,10 +276,9 @@ export async function saveStudentSection<S extends RecordSection>(
         studentId: enrolment.studentId,
         transport: enrolment.transportOptIn,
         institutionId: enrolment.institutionId,
-        areaId: student.areaId,
+        areaId: enrolment.areaId,
       })
       .from(enrolment)
-      .innerJoin(student, eq(student.id, enrolment.studentId))
       .where(eq(enrolment.id, enrolmentId));
     if (!e) return fail("not_found", "This student is not available to you.");
     const { version, ...d } = input as RecordSave[RecordSection];
@@ -304,37 +303,29 @@ export async function saveStudentSection<S extends RecordSection>(
     }
     const person = section === "student" ? studentColumns(d as RecordSave["student"]) : {};
     const school = section === "school" ? (d as RecordSave["school"]) : null;
-    const { pickupPoint, ...schoolColumns } = school ?? { pickupPoint: undefined };
+    // the area and the pick-up point are the year's (DR-07); the rest of the section is the person's
+    const { pickupPoint, areaId, ...schoolColumns } = school ?? { pickupPoint: undefined, areaId: undefined };
     const health = section === "health" ? (d as Omit<RecordSave["health"], "version">) : null;
     // an area of this institution's own list (ADR-048), or the one the child already has
-    if (school?.areaId && school.areaId !== e.areaId) {
+    if (areaId && areaId !== e.areaId) {
       const [own] = await tx
         .select({ id: area.id })
         .from(area)
-        .where(and(eq(area.id, school.areaId), eq(area.institutionId, e.institutionId)));
+        .where(and(eq(area.id, areaId), eq(area.institutionId, e.institutionId)));
       if (!own) return fail("invalid", NO_AREA, { areaId: NO_AREA });
     }
-    let saved: { id: string } | undefined;
-    try {
-      [saved] = await tx.transaction((sp) =>
-        sp
-          .update(student)
-          .set({ ...person, ...schoolColumns, ...health, version: sql`${student.version} + 1` })
-          .where(
-            and(
-              eq(student.id, e.studentId),
-              eq(student.version, version),
-              // in the UPDATE itself: a withdrawal at the same moment does not move the version
-              health ? eq(student.status, "active") : undefined,
-            ),
-          )
-          .returning({ id: student.id }),
-      );
-    } catch (err) {
-      const { code, constraint } = pgError(err);
-      if (code !== "23503" || !constraint.includes("area")) throw err;
-      return fail("invalid", NO_AREA, { areaId: NO_AREA });
-    }
+    const [saved] = await tx
+      .update(student)
+      .set({ ...person, ...schoolColumns, ...health, version: sql`${student.version} + 1` })
+      .where(
+        and(
+          eq(student.id, e.studentId),
+          eq(student.version, version),
+          // in the UPDATE itself: a withdrawal at the same moment does not move the version
+          health ? eq(student.status, "active") : undefined,
+        ),
+      )
+      .returning({ id: student.id });
     if (!saved) {
       const [now] = await tx.select({ status: student.status }).from(student).where(eq(student.id, e.studentId));
       if (health && now.status !== "active") return fail("not_allowed", HEALTH_LEFT);
@@ -343,7 +334,7 @@ export async function saveStudentSection<S extends RecordSection>(
     if (school)
       await tx
         .update(enrolment)
-        .set({ pickupPoint: e.transport ? (pickupPoint ?? school.villaDetails) : null })
+        .set({ areaId, pickupPoint: e.transport ? (pickupPoint ?? school.villaDetails) : null })
         .where(eq(enrolment.id, enrolmentId));
     if (relation && parent) {
       const p = (k: string) => parent[`${relation}${k}`] ?? null;

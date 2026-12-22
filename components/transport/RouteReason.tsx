@@ -11,19 +11,20 @@ import { Textarea } from "@/components/ui/input";
  */
 export function RouteReason({ full }: { full: string[] }) {
   const mark = useRef<HTMLDivElement>(null);
-  const [asks, setAsks] = useState(false);
+  // the choice is kept, not the answer: `full` is read again when somebody else fills the trip meanwhile
+  const [chosen, setChosen] = useState("");
   useEffect(() => {
     const form = mark.current!.closest("form")!;
     const read = () => {
       const data = new FormData(form);
-      setAsks(full.includes(`${data.get("busId")}:${data.get("trip")}`));
+      setChosen(`${data.get("busId")}:${data.get("trip")}`);
     };
     form.addEventListener("change", read);
     return () => form.removeEventListener("change", read);
-  }, [full]);
+  }, []);
   return (
     <div ref={mark} className="grid gap-4 empty:hidden">
-      {asks && (
+      {full.includes(chosen) && (
         <>
           <Alert tone="warning">
             That trip would be over its seats. The route’s students move with it; give a reason to go on.

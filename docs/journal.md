@@ -31,6 +31,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   taken. Two points went into PR 4's tasks 4.2 and 4.6: the lock on enrolments, and a place that follows a corrected admission date.
 - **Checks** (cloud): types, lint, unit tests, build; the whole integration suite 1,177 of 1,177; in the browser `transport`, `login` and `students`, 16 of 16 (one step of `transport` pressed Place before its tab
   had opened, and now waits for it). R2, the window on a full bus, R3, the counts of a bus that drives twice and a route moved onto a bus without the seats were looked at beside the drawing; R2, R3 and the window at 375 px too.
+- **PR** [#341](https://github.com/jaferpilakkal/raiz-erp/pull/341), opened 16:59 UAE. **Codex round 1** (17:02 UAE), one P2, fair: when somebody else filled the trip while a route's record was open,
+  the save asked for a reason but its field stayed hidden; the field now follows the seats as they are read again.
 
 ### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.** Given at 15:55 UAE, in the session, word for word: "Record q37 answer as A". Q38 at 15:56 UAE: "Q38 also A" (the plan's task 8.3).

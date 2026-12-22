@@ -9,6 +9,7 @@ import { formToObject } from "@/lib/validators/masters";
 import { addBusInput, removeBusInput, saveBusInput, saveCrewInput, tripTimesInput } from "@/lib/validators/transport";
 import { addBus, removeBus, saveBus, saveCrew, saveTripTimes } from "@/lib/workflows/transport/buses";
 import { chosenFile } from "@/lib/workflows/transport/files";
+import { newPhoneCode } from "@/lib/workflows/transport/phone";
 import type { ActionResult } from "./auth";
 
 const NOT_FOUND: ActionResult = {
@@ -94,4 +95,15 @@ export async function removeBusAction(busId: string): Promise<ActionResult> {
   const user = await keeper(parsed.data.busId);
   if (!user) return NOT_FOUND;
   return refresh(await removeBus(user, parsed.data.busId));
+}
+
+/** The one time a phone's code leaves the server: to the screen of who made it, never in an address or a message. */
+export async function newPhoneCodeAction(busId: string): Promise<{ ok: true; code: string } | ActionResult> {
+  const parsed = removeBusInput.safeParse({ busId });
+  if (!parsed.success) return NOT_FOUND;
+  const user = await keeper(parsed.data.busId);
+  if (!user) return NOT_FOUND;
+  const result = await newPhoneCode(user, parsed.data.busId);
+  if (result.ok) revalidatePath("/transport", "layout");
+  return result;
 }

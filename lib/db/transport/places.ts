@@ -1,9 +1,10 @@
 // Places on the buses as every screen and every save of Transportation reads them (stage 3, decisions 4 and 5).
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
 import { openingYears } from "@/lib/db/years";
 import { academicYear, busPlace, busRoute, busRouteArea, bus, enrolment } from "@/lib/db/schema";
+import { usesOn, type ChildMonths } from "@/lib/transport/months";
 import { listDay, numberDay, seatedOn, seatsTaken, type Place } from "@/lib/transport/places";
 
 // the place's own last day, the day transport stopped or the year's end, whichever comes first
@@ -27,25 +28,35 @@ const columns = {
   trip: busRoute.trip,
 };
 
-/** The places that count: not cancelled, on a live route, of a child who uses transport and has not left the school. */
-const places = (q: Db | Tx, where: ReturnType<typeof eq>) =>
+// what makes a place count: not cancelled, on a live route, of a child who uses transport and has not left the school
+const onItsRoute = and(eq(busRoute.id, busPlace.routeId), isNull(busRoute.removedAt));
+const counted = and(
+  isNull(busPlace.cancelledAt),
+  eq(enrolment.transportOptIn, true),
+  inArray(enrolment.status, ["approved", "enrolled"]),
+  sql`${busPlace.firstDay} <= ${lastDay}::date`,
+);
+
+const places = (q: Db | Tx, where: SQL) =>
   q
     .select(columns)
     .from(busPlace)
-    .innerJoin(busRoute, and(eq(busRoute.id, busPlace.routeId), isNull(busRoute.removedAt)))
+    .innerJoin(busRoute, onItsRoute)
     .innerJoin(bus, eq(bus.id, busRoute.busId))
     .innerJoin(enrolment, eq(enrolment.id, busPlace.enrolmentId))
     .innerJoin(academicYear, eq(academicYear.id, busPlace.academicYearId))
-    .where(
-      and(
-        where,
-        isNull(busPlace.cancelledAt),
-        eq(enrolment.transportOptIn, true),
-        inArray(enrolment.status, ["approved", "enrolled"]),
-        sql`${busPlace.firstDay} <= ${lastDay}::date`,
-      ),
-    )
+    .where(and(where, counted))
     .orderBy(asc(busPlace.firstDay), asc(busPlace.id));
+
+/** The enrolments `placeOn` finds a place for on `day`, as a subquery: who is not among them is "Not assigned". */
+export const placedFrom = (day: string) =>
+  db()
+    .select({ id: busPlace.enrolmentId })
+    .from(busPlace)
+    .innerJoin(busRoute, onItsRoute)
+    .innerJoin(enrolment, eq(enrolment.id, busPlace.enrolmentId))
+    .innerJoin(academicYear, eq(academicYear.id, busPlace.academicYearId))
+    .where(and(counted, gte(lastDay, day)));
 
 /** Of every institution that uses these buses, on both trips, of all years. */
 export const placesOnBuses = async (busIds: string[], q: Db | Tx = db()) =>
@@ -62,6 +73,21 @@ export const onTrip = <P extends { busId: string; trip: number }>(all: P[], t: {
 /** The place a page shows: that of the day, else the next to come; null for "Not assigned". */
 export const placeOn = <P extends Place>(own: readonly P[], day: string): P | null =>
   own.find((p) => p.lastDay >= day) ?? null;
+
+/**
+ * The Bus line on a child's other pages (R0; T7, T12): the bus of today, else the one to come, as R3 shows it; null for
+ * a child who does not use transport.
+ */
+export async function busLine(
+  c: Pick<ChildMonths, "uses" | "until" | "status"> & { id: string },
+  q: Db | Tx = db(),
+): Promise<string | null> {
+  const day = today();
+  if (!usesOn(c, day)) return null;
+  const place = placeOn(await placesOf([c.id], q), day);
+  if (!place) return "Not assigned";
+  return `${place.busNumber}, ${place.routeName} route${place.trip === 2 ? ", second trip" : ""}`;
+}
 
 /** The day each institution's lists show now (gap 4), by institution. */
 export async function listDays(

@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { parentForm, signIn, unlock } from "./helpers";
 
+// an institution's record shows a map: its squares are not asked of OpenStreetMap by a test
+test.beforeEach(({ page }) => page.route("https://tile.openstreetmap.org/**", (route) => route.abort()));
+
 const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
 

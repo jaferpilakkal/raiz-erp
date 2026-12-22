@@ -423,8 +423,13 @@ export const application = pgTable(
 );
 
 /** Fixed-window counters for the public form (ADR-011). Not audited: it is operational noise, not business data. */
-export const rateLimit = pgTable("rate_limit", {
-  key: text("key").primaryKey(),
-  windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
-  hits: integer("hits").notNull(),
-});
+export const rateLimit = pgTable(
+  "rate_limit",
+  {
+    key: text("key").primaryKey(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+    hits: integer("hits").notNull(),
+  },
+  // every call clears the counters older than a day: without it that is a scan of the whole table (stage 3 PR 8 review)
+  (t) => [index("rate_limit_window_start").on(t.windowStart)],
+);

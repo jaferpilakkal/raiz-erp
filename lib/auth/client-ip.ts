@@ -6,7 +6,11 @@ import { headers } from "next/headers";
  * revisit (ADR-011) if hosting moves off Vercel.
  */
 export async function clientIp(): Promise<string> {
-  const h = await headers();
+  return addressOf(await headers());
+}
+
+/** The same from a route's own request. */
+export function addressOf(h: Headers): string {
   return (
     h.get("x-vercel-forwarded-for") || h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "unknown"
   );

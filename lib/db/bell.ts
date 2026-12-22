@@ -12,6 +12,7 @@ import { itsPerson } from "@/lib/db/hr/staff";
 import { myCirculars } from "@/lib/db/teachers/circulars";
 import { myClasses } from "@/lib/db/teachers/classes";
 import { officeNeeds, waitingRequests } from "@/lib/db/teachers/needs";
+import { transportOpen } from "@/lib/db/transport/needs";
 import {
   bellRead,
   salaryAdvance,
@@ -144,6 +145,15 @@ async function ofHr(institutionId: string, since: Date, day: string): Promise<It
   ];
 }
 
+/** The transport coordinator's: the same lines as the dashboard of Transportation. */
+const ofTransport = async (institutionId: string, day: string): Promise<Item[]> =>
+  (await transportOpen(institutionId, day)).needs.map(({ key, at, title, note, href }) => ({
+    key,
+    at,
+    text: note ? `${title}: ${note}` : title,
+    href,
+  }));
+
 const toPayOut = async (institutionId: string): Promise<Item[]> =>
   (await advancesToPay(db(), institutionId)).map((a) => ({
     key: `advance:${a.id}`,
@@ -168,10 +178,11 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
   const day = today();
   const at = async (action: Action) =>
     may(user, action) ? (await visibleInstitutions(user, action)).map((i) => i.id) : [];
-  const [hr, books, academics, [read]] = await Promise.all([
+  const [hr, books, academics, transport, [read]] = await Promise.all([
     at("hr.manage"),
     at("accounts.use"),
     at("teachers.manage"),
+    at("transport.manage"),
     db().select({ to: bellRead.readTo }).from(bellRead).where(eq(bellRead.userId, user.id)),
   ]);
   const items = await Promise.all([
@@ -181,6 +192,7 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
     ...hr.map((id) => ofHr(id, since, day)),
     ...books.map(toPayOut),
     ...academics.map((id) => ofAcademics(user, id, day)),
+    ...transport.map((id) => ofTransport(id, day)),
   ]);
   return items
     .flat()

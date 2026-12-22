@@ -28,6 +28,14 @@ export function formToObject(form: FormData): Record<string, unknown> {
 
 const id = z.string().uuid();
 const blank = (v: unknown) => (v === "" || v === undefined ? null : v);
+/** One half of a place on the map, in degrees; blank is nothing. */
+const degrees = (limit: number, words: string) =>
+  z
+    .preprocess(
+      (v) => (typeof v === "string" ? v.trim() || null : (v ?? null)),
+      z.coerce.number({ error: words }).min(-limit, words).max(limit, words).nullable(),
+    )
+    .default(null);
 /** Whole dirhams: digits only, so "6,500", "6500.5" and "-1" are refused. Numbers from code are checked the same way. */
 const amount = z.preprocess(
   (v) => (typeof v === "number" ? String(v) : blank(v)),
@@ -139,20 +147,27 @@ const schoolPhone = z
   )
   .default(null);
 
-export const institutionInput = z.object({
-  id: id.optional(),
-  name,
-  shortCode: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2,6}$/, "Short code: 2–6 letters"),
-  tradeLicenceNo: optText,
-  address: optText,
-  phone: schoolPhone,
-  admissionNoFormat,
-  admissionNoStart: firstNumber,
-});
+export const institutionInput = z
+  .object({
+    id: id.optional(),
+    name,
+    shortCode: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2,6}$/, "Short code: 2–6 letters"),
+    tradeLicenceNo: optText,
+    address: optText,
+    phone: schoolPhone,
+    admissionNoFormat,
+    admissionNoStart: firstNumber,
+    mapLat: degrees(90, "Latitude is a number from -90 to 90"),
+    mapLng: degrees(180, "Longitude is a number from -180 to 180"),
+  })
+  .refine((i) => (i.mapLat === null) === (i.mapLng === null), {
+    path: ["mapLat"],
+    message: "Enter both the latitude and the longitude, or neither",
+  });
 export type InstitutionInput = z.input<typeof institutionInput>;
 
 /** ISO 13616 check digits: the first four characters moved to the end, letters as 10…35, the whole mod 97 is 1. */

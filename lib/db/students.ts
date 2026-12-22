@@ -9,6 +9,7 @@ import { leftBalance } from "./collection";
 import { engineDiscount, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { db } from "./client";
 import { latestDocument } from "./documents";
+import { busLine } from "./transport/places";
 import {
   academicYear,
   area,
@@ -232,11 +233,12 @@ export async function studentRecord(enrolmentId: string) {
     .where(eq(enrolment.id, enrolmentId));
   if (!r) return null;
   const { e, s } = r;
-  const [guardians, idCard, otCard, balance] = await Promise.all([
+  const [guardians, idCard, otCard, balance, bus] = await Promise.all([
     db().select().from(guardian).where(eq(guardian.studentId, s.id)),
     latestDocument(db(), e.id, "id_card"),
     latestDocument(db(), e.id, "ot_card"),
     e.status === "withdrawn" ? leftBalance(e.id) : null,
+    busLine({ id: e.id, uses: e.transportOptIn, until: e.transportUntil, status: e.status }),
   ]);
   const parent = (relation: "father" | "mother") => {
     const g = guardians.find((x) => x.relation === relation);
@@ -274,6 +276,8 @@ export async function studentRecord(enrolmentId: string) {
   } as RecordData;
   return {
     record,
+    /** The Transport part's Bus line (T12). */
+    bus,
     /** Health (T12): the student's own, apart from the sections screen 5 shares. */
     health: {
       conditions: s.healthConditions,

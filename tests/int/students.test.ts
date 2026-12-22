@@ -57,7 +57,8 @@ import {
   dropDivisions,
 } from "./forms";
 import { cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
-import { cleanSchools, clock, nextYear, rider, school } from "./riders";
+import { addBus, addRoute, cleanSchools, clock, coordinator, nextYear, rider, school } from "./riders";
+import { placeStudent } from "@/lib/workflows/transport/places";
 
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
@@ -753,6 +754,21 @@ describe("a child with the bus on the student's page", () => {
   const save = async (enrolmentId: string, villa: string) =>
     saveStudentSection(OFFICER, enrolmentId, "school", recordInputs.school.parse(await posts(enrolmentId, villa)));
   const mark = async (id: string) => (await enrolmentRow(id)).transportCheck;
+
+  it("reads the Bus line of today: the bus and the route, Not assigned, or nothing without the bus (R0, T12)", async () => {
+    const at = await made("BUS");
+    const id = await rider(at.id, at.areas.Baniyas!);
+    const line = async () => (await studentRecord(id))!.bus;
+    expect(await line()).toBe("Not assigned");
+    const busId = await addBus([at.id], { number: "Bus 1" });
+    const routeId = await addRoute(at.id, busId, [at.areas.Baniyas!], { name: "Baniyas" });
+    expect(code(await placeStudent(coordinator(at.id), { enrolmentId: id, routeId }))).toBe("ok");
+    expect(await line()).toBe("Bus 1, Baniyas route");
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(enrolment).set({ transportOptIn: false }).where(eq(enrolment.id, id)),
+    );
+    expect(await line()).toBeNull();
+  });
 
   it("refuses a posted area or pick-up point, by the workflow and by the action, and keeps both otherwise", async () => {
     const at = await made("REC");

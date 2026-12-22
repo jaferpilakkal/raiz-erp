@@ -7,8 +7,11 @@ import {
   academicYear,
   area,
   bus,
+  busCrew,
+  busCrewTurn,
   busInstitution,
   busPlace,
+  busPosition,
   busRoute,
   busRouteArea,
   document,
@@ -146,6 +149,9 @@ export async function cleanRiders(institutionIds: string[]) {
     await tx.delete(busRouteArea).where(inArray(busRouteArea.institutionId, institutionIds));
     await tx.delete(busRoute).where(inArray(busRoute.institutionId, institutionIds));
     if (!buses.length) return;
+    await tx.delete(busPosition).where(inArray(busPosition.busId, buses));
+    const crew = await tx.delete(busCrewTurn).where(inArray(busCrewTurn.busId, buses)).returning({ id: busCrewTurn.crewId }); // prettier-ignore
+    if (crew.length) await tx.delete(busCrew).where(inArray(busCrew.id, crew.map((c) => c.id))); // prettier-ignore
     await tx.delete(busInstitution).where(inArray(busInstitution.busId, buses));
     await tx.delete(bus).where(inArray(bus.id, buses));
   });

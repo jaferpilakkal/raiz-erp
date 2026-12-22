@@ -6,13 +6,24 @@ import type { SessionUser } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { document, enrolment, guardian, staffAccess, student, studentRemark, unlockEvent } from "@/lib/db/schema";
+import {
+  area,
+  busPlace,
+  document,
+  enrolment,
+  guardian,
+  staffAccess,
+  student,
+  studentRemark,
+  unlockEvent,
+} from "@/lib/db/schema";
 import { classStudent, studentRemarksOf } from "@/lib/db/teachers/student";
 import { withActor } from "@/lib/db/with-actor";
 import { readDocument } from "@/lib/documents/read";
 import { remarksStamp } from "@/lib/workflows/teachers/remarks";
 import { cleanBooks, pupil, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { broken, code, OFFICER } from "./forms";
+import { addBus, addRoute, cleanRiders } from "./riders";
 import { cleanStaff, dropLogins, teacherAt } from "./staff";
 import { authUserFor, rolesFor } from "./users";
 
@@ -173,6 +184,7 @@ describe("a student for the class teacher (T7)", () => {
         "admissionNo",
         "allergies",
         "areaName",
+        "bus",
         "completedClass",
         "conditions",
         "divisionName",
@@ -199,6 +211,35 @@ describe("a student for the class teacher (T7)", () => {
       father: { name: "Imran Example", mobile: "+971500000101" },
       mother: null,
     });
+  });
+
+  it("has the Bus line of today: the bus and the route, Not assigned, or nothing (R0)", async () => {
+    const line = async () => (await classStudent(one, aisha))!.bus;
+    const set = (values: Partial<typeof enrolment.$inferInsert>) =>
+      withActor(SUPER, "test", (tx) => tx.update(enrolment).set(values).where(eq(enrolment.id, aisha)));
+    expect(await line()).toBeNull(); // no transport
+    const [{ areaId }] = await db().select({ areaId: area.id }).from(area).where(eq(area.institutionId, a.id));
+    await set({ transportOptIn: true, areaId });
+    expect(await line()).toBe("Not assigned");
+
+    const busId = await addBus([a.id], { number: "Bus 1" });
+    const now = await addRoute(a.id, busId, [areaId], { name: "Baniyas" });
+    const coming = await addRoute(a.id, busId, [areaId], { name: "Later", trip: 2 });
+    const [{ yearId }] = await db()
+      .select({ yearId: enrolment.academicYearId })
+      .from(enrolment)
+      .where(eq(enrolment.id, aisha));
+    const placeOn = (routeId: string, position: number, firstDay: string, lastDay?: string) =>
+      db().insert(busPlace).values({ enrolmentId: aisha, institutionId: a.id, academicYearId: yearId, routeId, areaId, position, firstDay, lastDay, addedBy: SUPER }); // prettier-ignore
+    await placeOn(coming, 1, later(30));
+    expect(await line()).toBe("Bus 1, Later route, second trip"); // the one to come, as on R3
+    await placeOn(now, 1, later(-10), later(29));
+    expect(await line()).toBe("Bus 1, Baniyas route"); // a coming change does not show early
+
+    await set({ transportUntil: later(-1) });
+    expect(await line()).toBeNull(); // stopped
+    await set({ transportOptIn: false, transportUntil: null });
+    await cleanRiders([a.id]);
   });
 
   it("refuses a child of another class", async () => {

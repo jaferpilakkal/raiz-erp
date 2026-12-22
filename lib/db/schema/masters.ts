@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   foreignKey,
   integer,
   pgEnum,
@@ -96,6 +97,9 @@ export const institution = pgTable(
     bankAccountName: text("bank_account_name"),
     bankAccountNo: text("bank_account_no"),
     iban: text("iban"),
+    /** Where the school is, for the live map's mark (Q38): both or neither. */
+    mapLat: doublePrecision("map_lat"),
+    mapLng: doublePrecision("map_lng"),
     receiptNoFormat: text("receipt_no_format").notNull(),
     creditNoteFormat: text("credit_note_format").notNull(),
   },
@@ -105,6 +109,10 @@ export const institution = pgTable(
       .where(sql`${t.isMain}`),
     check("institution_tone", sql`${t.tone} in ('green', 'purple')`),
     check("institution_admission_no_start_positive", sql`${t.admissionNoStart} >= 1`),
+    check(
+      "institution_map_location",
+      sql`(${t.mapLat} is null) = (${t.mapLng} is null) and ${t.mapLat} between -90 and 90 and ${t.mapLng} between -180 and 180`,
+    ),
   ],
 );
 

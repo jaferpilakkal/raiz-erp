@@ -62,7 +62,11 @@ Enrolled → Completed · Withdrawn; Withdrawn → Approved (back in the same ye
   holds only an area of their own. Both lists start with the same eight names. The area belongs to the child's school year
   (DR-07): next year's form never changes this year's area, letter or OT card.
 - Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address, phone number (§4.2), and, with
-  the live map (stage 3, PR 8), a map location for its "School" mark (the owner, 22 Dec 2026, Q38).
+  the live map (stage 3, PR 8), a map location for its "School" mark (the owner, 22 Dec 2026, Q38): a latitude and a longitude,
+  typed or clicked on a map, both or neither.
+- **Live tracking** (R6, R10): a phone in each bus runs Traccar Client; its code is made behind the switch of the bus's record,
+  shown once, and ends the one before. The coordinator sees every bus of the institution with its last position, the trip of
+  the hour and, after five minutes of silence, "No signal for n minutes". Positions are kept 30 days.
 - **Academic years are each institution's own** (ADR-048): name, first day, last day, and a tick that opens the year to the
   parent form. A year may be of any length (above 31 months it is refused as a slip), and two years of one institution
   never share a day. **The current year is worked out**: the one that contains today; between two years the next, after the
@@ -619,6 +623,10 @@ the union, institution by institution.
 - **The pick-up pin** (stage 3, C5): the parent places it on the map; the transport coordinator opens it and verifies it. Until then
   the child's page says so and the bus's list, on screen and on paper, marks "Pin not verified". Moving the pin, or a new area or
   pick-up point, takes the verification off; no fee or document moves. The parents' page for placing it comes with the Parents portal.
+- **What waits, and the Bus line** (stage 3, R1, T7, T12): the dashboard and the bell of Transportation list the waiting requests, the students
+  not assigned, a new address and next year's transport to check, for the transport coordinator, the institution admin and the super admin;
+  Students and Requests carry their numbers in the menu. A mark is listed only for a child who uses transport. The dashboard's Seats shows each
+  trip of each bus. The class teacher and the office read "Bus 1, Baniyas route" (of today) on the student's page, or "Not assigned".
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
   (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6

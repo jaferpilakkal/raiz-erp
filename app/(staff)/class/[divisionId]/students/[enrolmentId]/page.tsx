@@ -84,6 +84,7 @@ export default async function ClassStudentPage({
               { label: "Father", value: parent(s.father) },
               { label: "Mother", value: parent(s.mother) },
               { label: "Home", value: [s.areaName, s.villaDetails].filter(Boolean).join(", ") },
+              ...(s.bus ? [{ label: "Bus", value: s.bus }] : []),
             ]}
           />
         </Section>

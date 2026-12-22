@@ -2,6 +2,7 @@
 // fees, payments, documents, identity numbers or the office's notes is read. The page checks the reader.
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "@/lib/db/client";
+import { busLine } from "@/lib/db/transport/places";
 import { area, division, enrolment, grade, guardian, student, studentRemark, userProfile } from "@/lib/db/schema";
 
 /** A child of this division who is enrolled in it; null for every other enrolment. */
@@ -22,6 +23,7 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
       previousSchool: student.previousSchool,
       completedClass: student.completedClass,
       transport: enrolment.transportOptIn,
+      transportUntil: enrolment.transportUntil,
       areaName: area.name,
       villaDetails: student.villaDetails,
       conditions: student.healthConditions,
@@ -36,6 +38,7 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
     .leftJoin(area, eq(area.id, enrolment.areaId))
     .where(and(eq(enrolment.id, enrolmentId), eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")));
   if (!r) return null;
+  const { transportUntil, ...rest } = r;
   const parents = await q
     .select({ relation: guardian.relation, name: guardian.fullName, mobile: guardian.mobile })
     .from(guardian)
@@ -44,7 +47,8 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
     const g = parents.find((p) => p.relation === relation);
     return g ? { name: g.name, mobile: g.mobile } : null;
   };
-  return { ...r, father: parent("father"), mother: parent("mother") };
+  const rides = { id: enrolmentId, uses: r.transport, until: transportUntil, status: "enrolled" as const };
+  return { ...rest, bus: await busLine(rides, q), father: parent("father"), mother: parent("mother") };
 }
 
 /** The divisions a student is enrolled in now at an institution. */

@@ -66,6 +66,15 @@ Approve → server action → `authorize(user, 'application.approve', { institut
 the transaction in data-model §6 → returns `{ enrolmentId, warnings }` → `revalidatePath` → UI shows Approved and the
 Letter tab.
 
+**Bus positions** (ADR-058). `POST` or `GET /api/bus-position`, called by Traccar Client in a bus: a form (`id` = the
+bus's code, `lat`, `lon`, `timestamp`; 10.x), the same in the query string, or JSON (`device_id`, `location.timestamp`,
+`location.coords`; 9.x); one position in each request. No session, outside `proxy.ts`. Address limit → parse → hash of the
+code → bus → bus limit → one insert. A heartbeat without a fix, a time over 2 minutes ahead or over 30 days old is answered
+200 and not kept, since the app sends its queue in order and repeats whatever is refused. Positions are kept 30 days.
+On the phone: the app's own defaults (every 75 m, stop detection on) say little while the bus stands; for a position every
+10 to 30 seconds set Accuracy highest, Distance 0, Interval 15, Stop detection off. A position sent in the query string
+would stand, with its code, in the host's access log; the app posts it in the body.
+
 **Document download.** `GET /api/documents/[id]` → `requireUser` → `authorize(…, 'document.read', scope of the
 enrolment)` → load snapshot → render PDF (a letter, or one ID or OT card on its card-size page) → stream with
 `Content-Disposition`.

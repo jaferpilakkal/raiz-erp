@@ -8,7 +8,7 @@ import { may, type Action, type AuthUser } from "@/lib/authz";
 
 type Has = (action: Action) => boolean;
 /** A number a link shows: what waits behind it. `lib/db/menu.ts` counts them. */
-export type CountKey = "refunds" | "leaveRequests";
+export type CountKey = "refunds" | "leaveRequests" | "unassigned" | "transportRequests";
 export type Counts = Partial<Record<CountKey, number>>;
 
 /** Every icon a link or a tile names; the sidebar keeps one drawing for each (`components/StaffNav.tsx`). */
@@ -25,6 +25,7 @@ export type NavIcon =
   | "payments"
   | "refund-requests"
   | "requests"
+  | "live-map"
   | "accounts"
   | "accounts-add"
   | "accounts-entries"
@@ -254,10 +255,24 @@ const PORTALS: readonly PortalDef[] = [
     icon: "buses",
     open: (has) => has("transport.manage"),
     links: [
-      { href: "/transport/students", label: "Students", icon: "students", when: (has) => has("transport.manage") },
+      { href: "/transport", label: "Dashboard", icon: "dashboard", when: (has) => has("transport.manage") },
+      {
+        href: "/transport/students",
+        label: "Students",
+        icon: "students",
+        when: (has) => has("transport.manage"),
+        count: "unassigned",
+      },
       { href: "/transport/buses", label: "Buses", icon: "buses", when: (has) => has("transport.manage") },
       { href: "/transport/routes", label: "Routes", icon: "routes", when: (has) => has("transport.manage") },
-      { href: "/transport/requests", label: "Requests", icon: "requests", when: (has) => has("transport.manage") },
+      {
+        href: "/transport/requests",
+        label: "Requests",
+        icon: "requests",
+        when: (has) => has("transport.manage"),
+        count: "transportRequests",
+      },
+      { href: "/transport/map", label: "Live map", icon: "live-map", when: (has) => has("transport.manage") },
     ],
   },
   {

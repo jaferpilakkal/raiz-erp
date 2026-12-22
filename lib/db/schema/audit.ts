@@ -41,6 +41,7 @@ export const unlockRecord = pgEnum("unlock_record", [
   "books",
   "staff",
   "hr",
+  "circular",
 ]);
 
 /**
@@ -55,7 +56,7 @@ export const unlockEvent = pgTable(
     // no FK, as change_log: an audit row must not stop a staff account being deleted (ADR-021)
     actorUserId: uuid("actor_user_id").notNull(),
     record: unlockRecord("record").notNull(),
-    /** The application, enrolment, division or staff member; for books and hr the institution; for masters the institution, program or staff member, if any. */
+    /** The application, enrolment, division, staff member or circular; for books and hr the institution; for masters the institution, program or staff member, if any. */
     recordId: uuid("record_id"),
     /** Masters only: the year of a fee table, fee type or transport section. */
     academicYearId: uuid("academic_year_id").references(() => academicYear.id),

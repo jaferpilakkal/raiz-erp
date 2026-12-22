@@ -75,6 +75,7 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
           ["Students", "/students"],
           ["Teachers", "/teachers"],
           ["Teachers' leave", "/teachers/leave"],
+          ["Circulars", "/teachers/circulars"],
           ["Leave requests", "/leave-requests"], // stage 2: of a class with no teacher, or whose teacher is away
         ],
       },
@@ -202,6 +203,7 @@ test("the coordinator has one portal: no menu page, Academics straight away, and
     ["Students", "/students"],
     ["Teachers", "/teachers"],
     ["Teachers' leave", "/teachers/leave"],
+    ["Circulars", "/teachers/circulars"],
     ["Leave requests", "/leave-requests"], // stage 2: of a class with no teacher, or whose teacher is away
     ["Appraisals", "/hr/appraisals"], // the teachers' they fill in (M18): under From HR, since they have no HR tile
     ["My page", "/my"],

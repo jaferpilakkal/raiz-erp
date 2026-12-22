@@ -211,7 +211,7 @@ describe("schema guards", () => {
     expect(policies.length).toBe(0);
   });
 
-  // change_log is the log itself, rate_limit counts requests, bell_read is how far somebody has read: no records
+  // change_log is the log itself, rate_limit counts requests, bell_read and circular_read are what somebody has read: no records
   it("every other public table has the audit trigger", async () => {
     const rows = await db().execute<{ relname: string }>(
       sql`select c.relname from pg_class c
@@ -219,7 +219,7 @@ describe("schema guards", () => {
           and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname like 'audit_%')
           order by c.relname`,
     );
-    expect(rows.map((r) => r.relname)).toEqual(["bell_read", "change_log", "rate_limit"]);
+    expect(rows.map((r) => r.relname)).toEqual(["bell_read", "change_log", "circular_read", "rate_limit"]);
   });
 
   /** What the Data API's roles, or everybody, may do with a table, a view, a sequence or a function of ours. */

@@ -1,5 +1,6 @@
 import { APPRAISAL_COLUMNS } from "@/components/hr/appraisals";
 import { WARNING_COLUMNS } from "@/components/hr/warnings";
+import { MyCirculars } from "@/components/teachers/circulars";
 import { Badge } from "@/components/ui/badge";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
@@ -51,8 +52,9 @@ const SLIP_COLUMNS: Column<Slip>[] = [
 const At = ({ children }: { children: string }) => <span className="text-sm text-muted-foreground">{children}</span>;
 
 /** H12, My page: what a staff member with a login sees about themselves. Nothing here can be changed. */
-export default async function MyPage() {
-  const user = await requireUser();
+export default async function MyPage({ searchParams }: { searchParams: Promise<{ circular?: string | string[] }> }) {
+  const [user, sp] = await Promise.all([requireUser(), searchParams]);
+  const circulars = <MyCirculars user={user} open={sp.circular} />;
   const id = user.employmentId;
   const r = id ? await staffRecord(id) : null;
   if (!id || !r)
@@ -60,6 +62,7 @@ export default async function MyPage() {
       <Page template="record" className="grid gap-8">
         <PageHeader title="My page" />
         <EmptyState centered>HR has not added your staff record yet.</EmptyState>
+        {circulars}
       </Page>
     );
   const { institutionId, joinedOn } = r.member;
@@ -188,6 +191,7 @@ export default async function MyPage() {
           )}
         </Section>
       )}
+      {circulars}
       <Section title="My appraisals">
         <Table
           label="My appraisals"

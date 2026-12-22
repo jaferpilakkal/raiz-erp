@@ -11,8 +11,10 @@ import { appraisalsOf, pointsOf } from "@/lib/db/hr/appraisals";
 import { draftOf, personSlips, salaryMonths, seenIn, slipsOf } from "@/lib/db/hr/salaries";
 import { staffRecord } from "@/lib/db/hr/staff";
 import { leavesOf } from "@/lib/db/hr/leave";
+import { myCirculars } from "@/lib/db/teachers/circulars";
 import { myTeacherRemarks } from "@/lib/db/teachers/remarks";
 import {
+  circular,
   emailSend,
   staffAccess,
   staffEmployment,
@@ -35,12 +37,13 @@ import {
 } from "@/lib/validators/hr";
 import { readBellTo } from "@/lib/workflows/bell";
 import { sendEmail } from "@/lib/workflows/email";
+import { postCircular, readCircular } from "@/lib/workflows/teachers/circulars";
 import { fillAppraisal, sendBackAppraisal, startAppraisal } from "@/lib/workflows/hr/appraisals";
 import { mailEndingPapers } from "@/lib/workflows/hr/expiry";
 import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { endLeavers } from "@/lib/workflows/hr/leaving";
 import { addWarning } from "@/lib/workflows/hr/warnings";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance } from "./october";
 import { addFile, cleanStaff, employ, personOf, testStaff } from "./staff";
@@ -98,6 +101,13 @@ beforeEach(() => {
 afterAll(async () => {
   useTransport(null);
   await db().delete(staffAccess).where(eq(staffAccess.institutionId, a.id));
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // a circular is never deleted
+    await tx.execute(
+      sql`delete from circular_read where circular_id in (select id from circular where institution_id = ${a.id})`,
+    );
+    await tx.delete(circular).where(eq(circular.institutionId, a.id));
+  });
   await cleanStaff([a.id]);
   await db().execute(sql`delete from auth.users where email like ${`%-${RUN}@example.test`}`);
   await cleanBooks([a.id, b.id]);
@@ -215,6 +225,28 @@ describe("a teacher's own page (T11)", () => {
     expect(await leavesOf(omar, { from: day, to: day })).toMatchObject([
       { employmentId: omar, half: true, long: false },
     ]);
+  });
+  it("says New on a teachers' circular until that reader opens it, and lists no parents' one", async () => {
+    await yearAt(a.id);
+    const boss = as("coordinator", "academic_coordinator");
+    const fields = { institutionId: a.id, text: "Read this.", gradeIds: [], divisionIds: [], link: null };
+    await ok(postCircular(boss, { ...fields, readers: "teachers", title: "Staff meeting" }, null));
+    await ok(postCircular(boss, { ...fields, readers: "parents", scope: "all", title: "Sports day" }, null));
+    const rows = async (who: AuthUser) => (await myCirculars(who))!.rows;
+    const me = as("omar", "teacher");
+    const peer = authUserFor(login.hr, "teacher", a.id); // another teacher there, who has not opened it
+    expect((await rows(me)).map((c) => [c.title, c.fresh])).toEqual([["Staff meeting", true]]);
+    const [{ id }] = await rows(me);
+    await ok(readCircular(me, id));
+    await ok(readCircular(me, id)); // opening it again is no error
+    expect((await rows(me))[0]!.fresh).toBe(false);
+    expect((await rows(peer))[0]!.fresh).toBe(true);
+    const [parents] = await db()
+      .select({ id: circular.id })
+      .from(circular)
+      .where(and(eq(circular.institutionId, a.id), eq(circular.readers, "parents")));
+    expect(code(await readCircular(me, parents!.id))).toBe("not_found");
+    expect(await myCirculars(as("hr", "hr"))).toBeNull();
   });
 });
 

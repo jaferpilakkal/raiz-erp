@@ -167,6 +167,8 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
 20. **Leave for half a day does not cover a whole day away** (found in the build, 22 Dec 2026). A child with approved leave
     for half the day who is away all day counts as one day without leave, and the parent is emailed; leave for the
     whole day covers a half day away.
+21. **A circular posted while the year of the day has no children in Raiz belongs to the next year** (found in the build,
+    22 Dec 2026), as every page opens on that year until April 2027. In the year of the day no parent would ever get it.
 
 ## Decided here (technical, recorded)
 1. **The portal's own tables** are in `lib/db/schema/teachers.ts`, read through `lib/db/teachers/`, and written only by
@@ -204,7 +206,7 @@ Production holds fictional data only. **Nothing is cleared and nothing is delete
    never overwritten: Replace adds a row and marks the old one replaced. Every file is served by one route that checks the
    reader as its page does, then gives a short-lived signed link.
 9. **A circular** (`circular`) carries its institution and its **year** (DR-17: the year that contains the day it is
-   posted, by `lib/years.ts`), who reads it (parents or teachers), who it is from, a file or a link but not both, and
+   posted, by `lib/years.ts`; the next one while that has no children, gap 21), who reads it (parents or teachers), who it is from, a file or a link but not both, and
    `withdrawn_at`. `circular_audience` holds its grades or classes, tied to the same institution and year; none means the
    whole institution. A teachers' circular is for all teachers of the institution and never has an audience row (T13). `circular_read` (circular, login) is what "New" is worked out from.
 10. **Health** is four columns on `student`: `medical_info` is renamed `health_conditions`, with `health_allergies`,
@@ -455,23 +457,23 @@ Migration `s2_class_files` (`report_card`, `division_timetable`). **Test data:**
 ### PR 8 · Circulars (`claude/s2-circulars`)
 Migration `s2_circulars` (the three tables of decision 9). **Test data:** none. **Existing screens:** My page.
 
-- [ ] **8.1 The tables** (DR-17; T5). Decision 9. Files: `lib/db/schema/teachers.ts`. Test:
+- [x] **8.1 The tables** (DR-17; T5). Decision 9. Files: `lib/db/schema/teachers.ts`. Test:
   `tests/int/teachers-circulars.test.ts` (new): a grade or a class of the other institution, or of another year, is
   refused by the database; an audience on a teachers' circular is refused; a file and a link together are refused; a
   circular is never deleted.
-- [ ] **8.2 Post, change, withdraw** (DR-17; T5). `postCircular`, the save behind the switch, `withdrawCircular`; Academic or
+- [x] **8.2 Post, change, withdraw** (DR-17; T5). `postCircular`, the save behind the switch, `withdrawCircular`; Academic or
   Management by who posts (gap 9); the year of the day; `circularsOfEnrolment` (decision 14), cut off at the day a child
   leaves. Files: `lib/workflows/teachers/circulars.ts` (new), `lib/db/teachers/circulars.ts` (new), `lib/authz/index.ts`.
   Test: `tests/int/teachers-circulars.test.ts`: a Grade 4 circular of 2027–2028 is not shown to 2028–2029's Grade 4; a
   withdrawn one is given to no reader; a child who left sees none posted after; a file over 2 MB or of another kind is
   refused.
-- [ ] **8.3 Circulars** (T5). The count; For parents and For teachers; Title, From, For, Posted, Status; New circular with
+- [x] **8.3 Circulars** (T5). The count; For parents and For teachers; Title, From, For, Posted, Status; New circular with
   Parents or Teachers, Title, Text, For (the whole institution, grades or classes; not asked for Teachers, who all get it),
   File or a link; the record behind the
   switch with Withdraw (gap 9). No email goes out. Files: `app/(staff)/teachers/circulars/page.tsx` (new),
   `lib/actions/teachers.ts`, `lib/validators/teachers.ts`, `app/api/teacher-files/[kind]/[id]/route.ts`,
   `lib/portals/index.ts`. Test: `tests/e2e/teachers.spec.ts`; `tests/int/email.test.ts`, posting sends nothing.
-- [ ] **8.4 Circulars on My page** (T11). Teachers' circulars of the institutions where the reader teaches, newest first,
+- [x] **8.4 Circulars on My page** (T11). Teachers' circulars of the institutions where the reader teaches, newest first,
   "New" until opened. Files: `app/(staff)/my/page.tsx`, `lib/db/teachers/circulars.ts`,
   `lib/workflows/teachers/circulars.ts`. Test: `tests/int/hr-my.test.ts`: New goes once opened, for that reader only; a
   parents' circular is not listed.

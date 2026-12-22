@@ -8,6 +8,7 @@ import {
   index,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -15,9 +16,10 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { userProfile } from "./access";
 import { enrolment } from "./admission";
 import { staffLeave, staffMember } from "./hr";
-import { division, institution } from "./masters";
+import { division, grade, institution, ownYear } from "./masters";
 
 /**
  * Who acts as class teacher while the class teacher is on a long leave (decision 3, B9). It has no dates of its own:
@@ -296,4 +298,102 @@ export const divisionTimetable = pgTable(
     ),
     check("division_timetable_replaced", sql`(${t.replacedAt} is null) = (${t.replacedBy} is null)`),
   ],
+);
+
+export const circularReaders = pgEnum("circular_readers", ["parents", "teachers"]);
+/** Who a circular is from: the coordinator's is Academic, an admin's Management (gap 9). */
+export const circularSender = pgEnum("circular_sender", ["academic", "management"]);
+
+/**
+ * A notice for parents or teachers (T5, decision 9), of one institution and one of its years: the year of the day it is
+ * posted (DR-17). A teachers' circular is for every teacher there. Withdrawn, never deleted (trigger).
+ */
+export const circular = pgTable(
+  "circular",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    academicYearId: uuid("academic_year_id").notNull(),
+    readers: circularReaders("readers").notNull(),
+    sender: circularSender("sender").notNull(),
+    title: text("title").notNull(),
+    text: text("text").notNull(),
+    path: text("path"),
+    /** The file as it was called when chosen: what the screens show. */
+    fileName: text("file_name"),
+    link: text("link"),
+    postedBy: uuid("posted_by").notNull(),
+    postedAt: timestamp("posted_at", { withTimezone: true }).notNull().defaultNow(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    withdrawnBy: uuid("withdrawn_by"),
+  },
+  (t) => [
+    ownYear("circular", t),
+    unique("circular_audience_key").on(t.id, t.institutionId, t.academicYearId, t.readers),
+    index("circular_institution").on(t.institutionId, t.readers, t.postedAt),
+    check("circular_title", sql`trim(${t.title}) <> ''`),
+    check("circular_text", sql`trim(${t.text}) <> ''`),
+    check(
+      "circular_path",
+      sql`${t.path} like ${t.institutionId}::text || '/%' and ${t.path} ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg)$'`,
+    ),
+    check("circular_file", sql`(${t.path} is null) = (${t.fileName} is null)`),
+    check("circular_link", sql`${t.link} ~ '^https?://'`),
+    check("circular_file_or_link", sql`${t.path} is null or ${t.link} is null`),
+    check("circular_withdrawn", sql`(${t.withdrawnAt} is null) = (${t.withdrawnBy} is null)`),
+  ],
+);
+
+/**
+ * Whom a parents' circular is for: a grade, or one class of it. No row: the whole institution. The keys keep each to the
+ * circular's own institution and year, and off a teachers' circular.
+ */
+export const circularAudience = pgTable(
+  "circular_audience",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    circularId: uuid("circular_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    readers: circularReaders("readers").notNull().default("parents"),
+    gradeId: uuid("grade_id").notNull(),
+    /** Null: every class of the grade. */
+    divisionId: uuid("division_id"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.circularId, t.institutionId, t.academicYearId, t.readers],
+      foreignColumns: [circular.id, circular.institutionId, circular.academicYearId, circular.readers],
+      name: "circular_audience_circular_fk",
+    }),
+    foreignKey({
+      columns: [t.gradeId, t.institutionId],
+      foreignColumns: [grade.id, grade.institutionId],
+      name: "circular_audience_grade_fk",
+    }),
+    foreignKey({
+      columns: [t.divisionId, t.institutionId, t.academicYearId, t.gradeId],
+      foreignColumns: [division.id, division.institutionId, division.academicYearId, division.gradeId],
+      name: "circular_audience_division_fk",
+    }),
+    unique("circular_audience_once").on(t.circularId, t.gradeId, t.divisionId).nullsNotDistinct(),
+    check("circular_audience_parents", sql`${t.readers} = 'parents'`),
+  ],
+);
+
+/** Who has opened which circular: what "New" is worked out from (T11). Not audited, as `bell_read`: a page read is no record. */
+export const circularRead = pgTable(
+  "circular_read",
+  {
+    circularId: uuid("circular_id")
+      .notNull()
+      .references(() => circular.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => userProfile.userId, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.circularId, t.userId] })],
 );

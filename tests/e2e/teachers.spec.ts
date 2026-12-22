@@ -227,3 +227,128 @@ test.describe("teachers' leave", () => {
     await expect(page.getByRole("dialog").getByLabel("Teacher").first()).toHaveValue(/.+/);
   });
 });
+
+// T5 and T11: the coordinator posts circulars; a teacher sees New on My page until opening it.
+test.describe("circulars", () => {
+  const SPORTS = `Sports day ${RUN}`;
+  const MEETING = `Staff meeting ${RUN}`;
+  const READER = `Reader Example ${RUN}`;
+  const READER_EMAIL = `reader-${RUN}@example.test`;
+  const RLC = "22222222-2222-4222-8222-222222222222"; // the seeded coordinator's own
+  const run = async (fn: (tx: postgres.TransactionSql) => Promise<void>) => {
+    const sql = postgres(process.env.DATABASE_URL!);
+    try {
+      await sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`; // HR's start is not part of this test
+        await fn(tx);
+      });
+    } finally {
+      await sql.end();
+    }
+  };
+
+  test.beforeAll(() =>
+    run(async (tx) => {
+      const userId = crypto.randomUUID();
+      await tx`insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+          raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token,
+          email_change, email_change_token_new)
+        values ('00000000-0000-0000-0000-000000000000', ${userId}, 'authenticated', 'authenticated', ${READER_EMAIL},
+          extensions.crypt(${PASSWORD}, extensions.gen_salt('bf')), now(),
+          '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')`;
+      await tx`insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at)
+        values (gen_random_uuid(), ${userId}, ${userId}, 'email',
+          ${tx.json({ sub: userId, email: READER_EMAIL, email_verified: true })}, now(), now())`;
+      await tx`insert into user_profile (user_id, full_name) values (${userId}, ${READER})`;
+      const [{ id }] = await tx`insert into staff_member
+        (full_name, user_id, dob, gender, nationality, mobile, emergency_mobile, bank, iban)
+        values (${READER}, ${userId}, '1996-06-09', 'female', 'Indian', '+971500000006', '+971500000003',
+          'Example Bank', 'AE070331234567890123456') returning id`;
+      await tx`insert into staff_employment (staff_id, institution_id, joined_on) values (${id}, ${RLC}, '2025-01-15')`;
+      await tx`insert into staff_access (user_id, institution_id, role) values (${userId}, ${RLC}, 'teacher')`;
+    }),
+  );
+
+  test.afterAll(() =>
+    run(async (tx) => {
+      const circulars = tx`select id from circular where title in (${SPORTS}, ${MEETING})`;
+      await tx`delete from circular_read where circular_id in (${circulars})`;
+      await tx`delete from circular_audience where circular_id in (${circulars})`;
+      await tx`delete from circular where title in (${SPORTS}, ${MEETING})`;
+      const users = tx`select id from auth.users where email = ${READER_EMAIL}`;
+      await tx`delete from staff_access where user_id in (${users})`;
+      await tx`delete from user_profile where user_id in (${users})`;
+      await tx`delete from auth.users where email = ${READER_EMAIL}`;
+      await tx`delete from staff_employment where staff_id in (select id from staff_member where full_name = ${READER})`;
+      await tx`delete from staff_member where full_name = ${READER}`;
+    }),
+  );
+
+  test("a coordinator posts, changes and withdraws one, and a teacher opens another", async ({ page }) => {
+    await signIn(page, "coordinator@raiz.test");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Circulars" }).click();
+    await expect(page.getByRole("heading", { name: "Circulars", level: 1 })).toBeVisible();
+
+    await page.getByRole("link", { name: "New circular" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("radio", { name: "Parents" })).toBeChecked();
+    await dialog.getByLabel("Title").fill(SPORTS);
+    await dialog.getByLabel("Text").fill("On Thursday, on the ground.");
+    await dialog.getByRole("radio", { name: "Grades" }).check();
+    await dialog.getByRole("button", { name: "Post" }).click();
+    await expect(dialog).toContainText("Choose at least one grade");
+    await dialog.getByRole("checkbox", { name: "Grade 4" }).check();
+    await dialog.getByLabel("or a link").fill("https://example.test/sports");
+    await dialog.getByRole("button", { name: "Post" }).click();
+    await expect(dialog).toHaveCount(0);
+    const row = page.getByTestId("circulars").getByRole("row").filter({ hasText: SPORTS });
+    for (const text of ["Academic", "Grade 4", "Posted"]) await expect(row).toContainText(text);
+
+    await row.getByRole("link", { name: SPORTS }).click();
+    const record = page.getByTestId("circular-record");
+    await expect(record).toContainText("On Thursday, on the ground.");
+    await record.getByRole("switch", { name: `Unlock ${SPORTS}` }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Unlock" }).click();
+    await record.getByLabel("Text").fill("Moved to Friday.");
+    await record.getByRole("checkbox", { name: "Grade 5" }).check();
+    await record.getByRole("button", { name: "Save" }).click();
+    await expect(record).toContainText("Moved to Friday.");
+    await expect(row).toContainText("Grades 4 and 5");
+    await expect(record.getByRole("link", { name: "https://example.test/sports" })).toBeVisible();
+
+    await record.getByRole("button", { name: "Withdraw" }).click();
+    const asked = page.getByRole("alertdialog");
+    await expect(asked).toContainText(`Withdraw ${SPORTS}?`);
+    await asked.getByRole("button", { name: "Withdraw" }).click();
+    await expect(row).toContainText("Withdrawn");
+    await expect(record.getByRole("switch")).toHaveCount(0);
+    await expect(record.getByRole("button", { name: "Withdraw" })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "New circular" }).click();
+    await dialog.getByRole("radio", { name: "Teachers" }).check();
+    await expect(dialog.getByRole("radio", { name: "The whole institution" })).toBeHidden();
+    await dialog.getByLabel("Title").fill(MEETING);
+    await dialog.getByLabel("Text").fill("In the library at two.");
+    await dialog.getByRole("button", { name: "Post" }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole("link", { name: "For teachers" }).click();
+    await expect(page.getByTestId("circulars").getByRole("row").filter({ hasText: MEETING })).toContainText(
+      "All teachers",
+    );
+
+    await signOut(page);
+    await signIn(page, READER_EMAIL);
+    await page.goto("/my");
+    const mine = page.getByTestId("my-circulars").getByRole("listitem").filter({ hasText: MEETING });
+    await expect(mine).toContainText("New");
+    await expect(mine).toContainText(/Academic, \d{1,2} [A-Z][a-z]{2} \d{4}/);
+    await expect(page.getByTestId("my-circulars")).not.toContainText(SPORTS);
+    await mine.getByRole("link", { name: MEETING }).click();
+    await expect(page.getByRole("dialog")).toContainText("In the library at two.");
+    await expect(mine.getByText("New", { exact: true })).toHaveCount(0);
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    await page.reload();
+    await expect(mine).toBeVisible();
+    await expect(mine.getByText("New", { exact: true })).toHaveCount(0);
+  });
+});

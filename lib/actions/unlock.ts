@@ -9,6 +9,7 @@ import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
 import { inCollectionScope } from "@/lib/db/collection";
 import { enrolmentScope } from "@/lib/db/students";
+import { circularInstitution } from "@/lib/db/teachers/circulars";
 import { HEALTH_LEFT } from "@/lib/validators/students";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
@@ -93,6 +94,8 @@ const SECTIONS: Record<
   },
   // HR, Setup (H13); the record is the institution
   hr: { scope: async (id) => id, sections: { holidays: "hr.manage", lists: "hr.manage", bank_file: "hr.manage" } },
+  // T5 (saveCircularAction)
+  circular: { scope: circularInstitution, sections: { circular: "circular.post" } },
   // the masters pages (lib/actions/masters.ts)
   masters: {
     scope: null,

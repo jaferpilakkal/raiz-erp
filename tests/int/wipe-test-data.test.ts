@@ -11,6 +11,9 @@ import {
   bookParty,
   changeLog,
   division,
+  circular,
+  circularAudience,
+  circularRead,
   divisionTimetable,
   institution,
   leaveRequest,
@@ -273,6 +276,13 @@ beforeAll(async () => {
     });
     await tx.insert(reportCard).values({ ...day, term: 1, ...file(day.institutionId) });
     await tx.insert(divisionTimetable).values({ ...own, divisionId: classOf, ...file(own.institutionId) });
+    const at = { institutionId: day.institutionId, academicYearId: day.academicYearId };
+    const [notice] = await tx
+      .insert(circular)
+      .values({ ...at, readers: "parents", sender: "academic", title: "WIPE", text: "WIPE", postedBy: OFFICER })
+      .returning({ id: circular.id });
+    await tx.insert(circularAudience).values({ ...at, circularId: notice.id, gradeId: child!.gradeId });
+    await tx.insert(circularRead).values({ circularId: notice.id, userId: OFFICER });
   });
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
@@ -306,6 +316,11 @@ afterAll(async () => {
     await tx.execute(sql`delete from student_remark where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from student_absence where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from report_card where enrolment_id = ${enrolmentId}`);
+    for (const t of ["circular_read", "circular_audience"])
+      await tx.execute(
+        sql`delete from ${sql.identifier(t)} where circular_id in (select id from circular where title = 'WIPE')`,
+      );
+    await tx.execute(sql`delete from circular where title = 'WIPE'`);
     await tx.execute(sql`delete from leave_request where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from refund_request where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from refund where enrolment_id = ${enrolmentId}`);

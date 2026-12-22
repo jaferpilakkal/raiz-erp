@@ -139,6 +139,17 @@ change_log  ← trigger on every audited table
   `file_name`, `uploaded_by`, `uploaded_at`, `replaced_at`, `replaced_by` (both or neither). Partial UNIQUE INDEXES
   `report_card_newest` (enrolment_id, term) and `division_timetable_newest` (division_id) over the rows not replaced.
   Replace adds a row; the old one and its file stay, and are never served. Never deleted (triggers); audited, RLS.
+- **circular**, **circular_audience** and **circular_read** (stage 2, `s2_circulars`; `lib/db/schema/teachers.ts`, written
+  only by `lib/workflows/teachers/circulars.ts`): a notice for parents or teachers (T5). `circular`: `institution_id`,
+  `academic_year_id` (FK the two → academic_year: the year of the day it is posted, DR-17, or the next one while that has no children in Raiz), `readers` (`parents`,
+  `teachers`), `sender` (`academic`, `management`), `title`, `text` (not blank), `path` and `file_name` (both or neither) or
+  `link` (`http(s)://`), never a file and a link, `posted_by`, `posted_at`, `withdrawn_at`, `withdrawn_by` (both or
+  neither). Withdrawn, never deleted (`circular_no_delete`, `_no_truncate`). `circular_audience`: whom a parents' circular
+  is for, a `grade_id` and, for one class of it, `division_id`; **no row means the whole institution**. Its keys (circular,
+  institution, year, readers → circular; grade, institution → grade; division, institution, year, grade → division) refuse
+  another institution's or year's class, and a CHECK any row on a teachers' circular; UNIQUE NULLS NOT DISTINCT
+  (circular_id, grade_id, division_id). `circular_read` (PK circular_id, user_id; `read_at`) is what "New" is worked out
+  from; it goes with the login and is not audited, as `bell_read`. All three: RLS; the first two audited.
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
@@ -252,7 +263,7 @@ within a grade and year ("7-a" is "7-A").
 - **export_log** (M3): `id`, `at`, `actor_user_id` (no FK, as change_log: ADR-021), `what` (`submissions_csv`), `filters` jsonb,
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
 - **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` (no FK, as change_log: a staff account stays deletable), `record` enum (`application`, `enrolment`,
-  `division`, `masters`), `record_id` uuid (required unless masters; for masters the institution, program or staff
+  `division`, `masters`, and since then `books`, `staff`, `hr`, `circular`), `record_id` uuid (required unless masters; for masters the institution, program or staff
   member, null for the program list), `academic_year_id` → academic_year (masters fee table, fee types,
   transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
   RLS on, audited like export_log; index (record, record_id, at). No family data: retention and the wipe keep it.

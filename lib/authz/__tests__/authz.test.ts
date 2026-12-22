@@ -75,6 +75,7 @@ describe("roles and the permission table", () => {
   it("the coordinator holds no fee action, the permissions Phase 1 gave them, and teachers' list, leave and appraisals", () => {
     expect([...can.academic_coordinator].sort()).toEqual([
       "appraisal.fill",
+      "circular.post",
       "class.cover",
       "division.manage",
       "document.read",
@@ -260,6 +261,7 @@ describe("the Teachers portal's rights", () => {
     ["leave.enter", ["super_admin", "academic_coordinator", "institution_admin", "hr"]],
     ["class.teach", ["super_admin", "teacher"]], // and the class must be theirs that day (classAccess)
     ["class.cover", ["super_admin", "academic_coordinator", "institution_admin"]],
+    ["circular.post", ["super_admin", "academic_coordinator", "institution_admin"]],
     ["student.health", ["super_admin", "admission_officer", "institution_admin"]], // gap 2: not the coordinator
     ["appraisal.fill", ["super_admin", "academic_coordinator", "hr"]], // not the institution admin
     ["student.unlock.details", ["super_admin", "admission_officer", "academic_coordinator", "institution_admin"]],

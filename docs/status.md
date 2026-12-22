@@ -1,8 +1,8 @@
 _Last updated: 22 Dec 2026, 14:41 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/stage-3-plan`): **stage 3's plan (Transportation, M20)
-is being written and audited**: `docs/plans/stage-3.md`, eight PRs, 37 tasks. Two questions for the owner, Q37 (blocks PR 2's
+is written and audited**: `docs/plans/stage-3.md`, eight PRs, 37 tasks. Two questions for the owner, Q37 (blocks PR 2's
 merge) and Q38 (blocks one mark on the live map), under "Decisions pending". **Still owed, a PC run:** the live check of stage 2's PRs 8
-and 9, then the "done" message (the steps are in the entry below). **Next:** the plan's audit, its PR, then a fresh run builds PR 1
-(`claude/s3-buses`)._
+and 9, then the "done" message (the steps are in the entry below). **Next:** the plan's PR, then PR 1, buses and routes
+(`claude/s3-buses`, tasks 1.1 to 1.6), which waits for neither question._
 
 _Earlier: 22 Dec 2026, 14:15 UAE (cloud run `cloud-20261222T0835Z`, records only): **stage 2 (Teachers, M19) is built and in
 production, all nine PRs and 41 tasks; its live check is what is left.** PR 9 (the office, the dashboard and the bell):
@@ -1454,7 +1454,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## Decisions pending from the user
 **Q37: open** (22 Dec 2026, 14:41 UAE, cloud run `cloud-20261222T1035Z`): may the made-up data on the live site be rewritten once for stage 3's PR 2? A
 child's area moves to the child's school year: the new column is filled from the old one and the old one is removed, and a child whose fees bill transport is
-marked as using it. A) Yes. B) No, wait. Recommended: A, since no real data is there yet.
+marked as using it, until its last billed month. The owner's yes is needed in a Claude session: WhatsApp never authorizes rewriting data
+(workflow §11). A) Yes. B) No, wait. Recommended: A, since no real data is there yet.
 
 **Q38: open** (same time): the live map (R10) shows a "School" mark, but no screen asks where the school is. A) A "Map location" on each institution's record in
 Masters, set on the map. B) No School mark. Recommended: A.

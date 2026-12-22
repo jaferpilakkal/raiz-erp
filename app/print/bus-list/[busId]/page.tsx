@@ -1,8 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
+import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { signedUrl } from "@/lib/documents/read";
+import { printFit } from "@/lib/transport/print-fit";
 import { formatClass, formatDate, formatPhone } from "@/lib/format";
 import { printBusList } from "@/lib/workflows/transport/print";
 
@@ -20,13 +22,19 @@ export default async function BusListPage({ params }: { params: Promise<{ busId:
   const person = (title: string, turn: (typeof bus)["driver"]["now"]) =>
     turn && `${title} ${turn.crew.fullName}, ${formatPhone(turn.crew.mobile)}. `;
 
+  const shared = bus.institutions.length > 1;
+  /** The longest text of a row: what may wrap. */
+  const longest = (r: (typeof trips)[number]["rows"][number]) =>
+    Math.max(r.name.length + (shared ? r.institutionName.length + 2 : 0), r.pickupPoint?.length ?? 0, r.parent.name?.length ?? 0); // prettier-ignore
+
   return (
     <main className="mx-auto w-full max-w-4xl bg-card p-8 text-sm print:max-w-none print:p-0">
       <style>{"@page { size: A4; margin: 12mm; } @media print { body { background: var(--card); } }"}</style>
       {trips.map((t) => (
         <section
           key={t.trip}
-          className="mb-10 break-after-page last:mb-0 last:break-after-auto"
+          className="mb-10 break-after-page last:mb-0 last:break-after-auto print:[zoom:var(--fit)]"
+          style={{ "--fit": printFit(t.rows.map(longest)) } as CSSProperties}
           data-testid="trip-page"
         >
           <div className="flex items-end justify-between gap-4 border-b-2 border-primary pb-2">
@@ -49,7 +57,7 @@ export default async function BusListPage({ params }: { params: Promise<{ busId:
             {person("Supervisor", bus.supervisor.now)}
             Printed {formatDate(day)}. {t.rows.length === 1 ? "1 student" : `${t.rows.length} students`}.
           </p>
-          <table className="w-full border-collapse">
+          <table className="w-full border-collapse print:[--step-sm-lh:1.0625rem]">
             <thead>
               <tr className="border-b-2 border-primary text-left">
                 <th className="pr-3 text-right">Order</th>
@@ -63,17 +71,19 @@ export default async function BusListPage({ params }: { params: Promise<{ busId:
             <tbody>
               {t.rows.map((r) => (
                 <tr key={r.placeId} className="break-inside-avoid border-b align-top">
-                  <td className="py-1 pr-3 text-right tabular-nums">{r.number}</td>
-                  <td className="py-1 pr-3">
+                  <td className="py-1 print:py-0.5 pr-3 text-right tabular-nums">{r.number}</td>
+                  <td className="py-1 print:py-0.5 pr-3">
                     {r.name}
-                    {bus.institutions.length > 1 && (
-                      <span className="block text-xs text-muted-foreground">{r.institutionName}</span>
-                    )}
+                    {shared && <span className="text-xs text-muted-foreground">, {r.institutionName}</span>}
                   </td>
-                  <td className="py-1 pr-3 whitespace-nowrap">{formatClass(r.gradeName, r.divisionName)}</td>
-                  <td className="py-1 pr-3">{r.pickupPoint}</td>
-                  <td className="py-1 pr-3">{r.parent.name}</td>
-                  <td className="py-1 whitespace-nowrap">{r.parent.mobile && formatPhone(r.parent.mobile)}</td>
+                  <td className="py-1 print:py-0.5 pr-3 whitespace-nowrap">
+                    {formatClass(r.gradeName, r.divisionName)}
+                  </td>
+                  <td className="py-1 print:py-0.5 pr-3">{r.pickupPoint}</td>
+                  <td className="py-1 print:py-0.5 pr-3">{r.parent.name}</td>
+                  <td className="py-1 print:py-0.5 whitespace-nowrap">
+                    {r.parent.mobile && formatPhone(r.parent.mobile)}
+                  </td>
                 </tr>
               ))}
             </tbody>

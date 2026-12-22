@@ -68,6 +68,31 @@ export const teachesAt = (institutionId: string) =>
 /** Who can be given a division (decision 15): whoever has the Teacher role there and has not left. */
 export const classTeacherOf = (institutionId: string) => and(exists(teachesAt(institutionId)), notLeft(today()))!;
 
+/**
+ * No FK ties a class teacher to the division's centre, so this does: the Teacher role there, not left (decision 15).
+ * The role's row is locked to share, so a save of roles or a leaving that takes it away waits for this naming and then
+ * frees the class it made (`endClassesOf` reads afresh), or went first and this finds no role. The person's row comes
+ * first (the key share the class's FK takes anyway), as HR's `lockStaff` takes it before a leaving ends the role: one
+ * lock order, so naming and a leaving queue and never deadlock.
+ */
+export async function teacherOfCentre(tx: Tx, institutionId: string, teacherId: string) {
+  await tx.select({ id: staffMember.id }).from(staffMember).where(eq(staffMember.id, teacherId)).for("key share");
+  const [m] = await tx
+    .select({ name: staffMember.fullName })
+    .from(staffMember)
+    .innerJoin(
+      staffAccess,
+      and(
+        eq(staffAccess.userId, staffMember.userId),
+        eq(staffAccess.institutionId, institutionId),
+        eq(staffAccess.role, "teacher"),
+      ),
+    )
+    .where(and(eq(staffMember.id, teacherId), notLeft(today())))
+    .for("share", { of: staffAccess });
+  return m?.name ?? null;
+}
+
 /** An institution's short lists (H13), in their order. */
 export const hrLists = (institutionId: string, q: Db | Tx = db()) =>
   q

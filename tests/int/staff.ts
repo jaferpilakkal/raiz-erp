@@ -1,6 +1,7 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db, type Tx } from "@/lib/db/client";
 import {
+  actingClassTeacher,
   appraisal,
   emailSend,
   hrListItem,
@@ -190,6 +191,7 @@ export async function cleanStaff(institutionIds: string[]) {
     await tx.delete(salaryRun).where(inArray(salaryRun.institutionId, institutionIds));
     await tx.delete(salaryAdjustment).where(inArray(salaryAdjustment.employmentId, ids));
     await tx.delete(salaryAdvance).where(inArray(salaryAdvance.employmentId, ids));
+    await tx.delete(actingClassTeacher).where(inArray(actingClassTeacher.institutionId, institutionIds));
     await tx.delete(staffLeave).where(inArray(staffLeave.employmentId, ids));
     await tx.delete(appraisal).where(inArray(appraisal.employmentId, ids));
     await tx.delete(staffWarning).where(inArray(staffWarning.employmentId, ids));

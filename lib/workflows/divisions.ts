@@ -1,9 +1,9 @@
 import { and, asc, count, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
-import { notLeft } from "@/lib/db/hr/staff";
+import { teacherOfCentre } from "@/lib/db/hr/staff";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
-import { academicYear, division, enrolment, grade, staffAccess, staffMember, student } from "@/lib/db/schema";
+import { academicYear, division, enrolment, grade, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import {
   allocateInput,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/validators/divisions";
 import type { MoveDivisionInput } from "@/lib/validators/students";
 import { pgError } from "./form";
+import { endActing } from "./teachers/acting";
 import { ENROLMENT_MOVES, fromsOf } from "./transitions";
 
 type Failure = { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
@@ -27,31 +28,6 @@ const fail = (code: string, message: string, fields?: Record<string, string>): F
 });
 const TEACHER = "Pick a teacher of this institution who has not left.";
 const busy = (message: string) => fail("teacher_busy", message, { classTeacherId: message });
-
-/**
- * No FK ties a class teacher to the division's centre, so this does: the Teacher role there, not left (decision 15).
- * The role's row is locked to share, so a save of roles or a leaving that takes it away waits for this naming and then
- * frees the class it made (`endClassesOf` reads afresh), or went first and this finds no role. The person's row comes
- * first (the key share the class's FK takes anyway), as HR's `lockStaff` takes it before a leaving ends the role: one
- * lock order, so naming and a leaving queue and never deadlock.
- */
-async function teacherOfCentre(tx: Tx, institutionId: string, teacherId: string) {
-  await tx.select({ id: staffMember.id }).from(staffMember).where(eq(staffMember.id, teacherId)).for("key share");
-  const [m] = await tx
-    .select({ name: staffMember.fullName })
-    .from(staffMember)
-    .innerJoin(
-      staffAccess,
-      and(
-        eq(staffAccess.userId, staffMember.userId),
-        eq(staffAccess.institutionId, institutionId),
-        eq(staffAccess.role, "teacher"),
-      ),
-    )
-    .where(and(eq(staffMember.id, teacherId), notLeft(today())))
-    .for("share", { of: staffAccess });
-  return m?.name ?? null;
-}
 
 type Year = { institutionId: string; academicYearId: string };
 /**
@@ -100,7 +76,8 @@ const sameTeacher = (e: unknown) => {
 
 /**
  * A person's class places end (DR-03, DR-56): the class teacher goes from every class of this year and any after it,
- * at one institution or (null) at every one; the classes of a year that has ended stay as they were.
+ * at one institution or (null) at every one, and so do the places where they act or somebody acts for them; the classes
+ * of a year that has ended stay as they were.
  */
 export async function endClassesOf(tx: Tx, staffId: string, institutionId: string | null, day: string) {
   const years = tx
@@ -109,10 +86,13 @@ export async function endClassesOf(tx: Tx, staffId: string, institutionId: strin
     .where(
       and(gte(academicYear.endDate, day), institutionId ? eq(academicYear.institutionId, institutionId) : undefined),
     );
-  await tx
+  const freed = await tx
     .update(division)
     .set({ classTeacherId: null, classTeacherSince: null })
-    .where(and(eq(division.classTeacherId, staffId), inArray(division.academicYearId, years)));
+    .where(and(eq(division.classTeacherId, staffId), inArray(division.academicYearId, years)))
+    .returning({ id: division.id });
+  await endActing(tx, { divisionIds: freed.map((d) => d.id) });
+  await endActing(tx, { staffId, institutionId, day });
 }
 
 type Place = { institutionId: string; academicYearId: string; gradeId: string };
@@ -206,6 +186,7 @@ export async function saveDivision(actorId: string, input: DivisionInput): Promi
       .update(division)
       .set({ name, capacity, classTeacherId, classTeacherSince: since })
       .where(eq(division.id, id));
+    if (newTeacher) await endActing(tx, { divisionIds: [id] });
     if (renamed) await refreshDocumentsIn(tx, inScope.division(id), "change");
     return { ok: true };
   }).catch(sameTeacher);
@@ -236,6 +217,7 @@ export async function removeDivision(actorId: string, input: RemoveDivisionInput
       .update(division)
       .set({ removedAt: new Date(), removedBy: actorId, classTeacherId: null, classTeacherSince: null })
       .where(eq(division.id, id));
+    await endActing(tx, { divisionIds: [id] });
     return { ok: true, message: `Division ${d.name} removed.` };
   });
 }

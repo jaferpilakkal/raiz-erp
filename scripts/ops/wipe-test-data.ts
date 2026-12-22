@@ -9,6 +9,7 @@ import { inArray, isNotNull, sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
+  actingClassTeacher,
   application,
   appraisal,
   bankMatch,
@@ -162,6 +163,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["payment", "payment_guard"],
     ["issued_number", "issued_number_no_change"],
     ["appraisal", "appraisal_guard"],
+    ["acting_class_teacher", "acting_class_teacher_no_delete"],
     ["staff_leave", "staff_leave_no_delete"],
     ["staff_warning", "staff_warning_no_delete"],
     ["book_party", "book_party_guard"],
@@ -181,6 +183,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     salaryAdjustment,
     salaryAdvance,
     appraisal,
+    actingClassTeacher, // names its leave and its person
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,
     receiptFlag,

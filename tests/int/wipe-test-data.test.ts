@@ -346,6 +346,7 @@ describe("wiping the test data before go-live", () => {
           "book_item",
           "book_party",
           "vat_settled_month",
+          "acting_class_teacher",
           "staff_leave",
           "staff_warning",
         ])
@@ -372,9 +373,10 @@ describe("wiping the test data before go-live", () => {
         const guards = await tx.execute<{ on: string }>(
           sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
             'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard',
-            'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete')`,
+            'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
+            'acting_class_teacher_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(16).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(17).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

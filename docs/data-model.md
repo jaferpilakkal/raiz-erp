@@ -82,7 +82,8 @@ change_log  ← trigger on every audited table
   divisions not removed, so a removed division's name is free again; partial UNIQUE INDEX `division_teacher_year`
   (class_teacher_id, institution_id, academic_year_id) over those with a teacher and not removed: a teacher holds one
   class a year at an institution (B9); CHECK `division_teacher_since`: teacher and since are both null or both set;
-  UNIQUE (id, institution_id, academic_year_id, grade_id) for the enrolment FK; FK (grade_id, program_id,
+  UNIQUE (id, institution_id, academic_year_id, grade_id) for the enrolment FK; UNIQUE (id, institution_id) for the acting
+  place's FK; FK (grade_id, program_id,
   institution_id) → grade.
   **A division is removed, not deleted** (decision 5): `removeDivision` sets `removed_at` and `removed_by` and clears the
   teacher and the since; the triggers `division_no_delete` and `division_no_truncate` refuse every DELETE and TRUNCATE; every list and lookup leaves removed
@@ -93,6 +94,16 @@ change_log  ← trigger on every audited table
   class, PR 1 task 1.4). `s2_classes` stops, with a count and nothing changed, if a teacher holds two classes in one
   year at one institution; it fills `class_teacher_since` with the year's first day and frees the classes of a year that
   has not ended whose teacher holds no Teacher role there (it says how many).
+
+- **acting_class_teacher** (stage 2, `s2_acting`; `lib/db/schema/teachers.ts`, written only by
+  `lib/workflows/teachers/acting.ts`): `id`, `institution_id`, `division_id`, `staff_id` → staff_member (the person who
+  acts), `leave_id` → staff_leave (the class teacher's long leave; the place has no dates of its own), `named_by`,
+  `named_at`, `ended_at`, `ended_by` (null when the daily run ended it). FK (division_id, institution_id) → division
+  (UNIQUE (id, institution_id) there). Partial UNIQUE INDEX `acting_class_teacher_live` (division_id, leave_id) over the
+  places not ended. Ended, never deleted (triggers `acting_class_teacher_no_delete`, `_no_truncate`); audited, RLS. A
+  place ends when the leave is removed, the class changes its teacher or is removed, the acting teacher loses the Teacher
+  role or leaves, or somebody else is named for the same leave. It does not count against one class per teacher. Who has a
+  class on a day is read by `lib/db/teachers/classes.ts` and worked out by `lib/teachers/classes.ts`.
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",

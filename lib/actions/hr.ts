@@ -267,10 +267,11 @@ export async function linkLoginsAction(_prev: ActionResult | undefined, form: Fo
   return r;
 }
 
-/** Add leave (H6): HR for anyone, the coordinator and the institution admin for a teacher (the workflow tells them apart). */
+/** Add leave (H6): HR for anyone, the coordinator and the institution admin where a teacher teaches (the workflow tells them apart). */
 export async function addLeaveAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   const user = await requireUser();
-  return guarded("leave.enter", leaveInput, form, employerNamed, (_id, data) => addLeave(user, data));
+  const at = async (d: { at?: string; employmentId: string }) => d.at ?? employerNamed(d);
+  return guarded("leave.enter", leaveInput, form, at, (_id, data) => addLeave(user, data));
 }
 
 const employerOfLeave = (id: string) => async () => (isId(id) ? leaveInstitution(id) : null);

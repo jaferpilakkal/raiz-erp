@@ -1,8 +1,13 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { LinkPending } from "@/components/LinkPending";
+import { AddTeacherLeave } from "@/components/teachers/AddTeacherLeave";
 import { TakeOffList } from "@/components/teachers/TakeOffList";
+import { TeacherStatusCell } from "@/components/teachers/TeacherStatusCell";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,21 +16,16 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { hrScope } from "@/lib/db/hr/scope";
 import { teacherProfile } from "@/lib/db/teachers/list";
 import { formatDate, formatMonth } from "@/lib/format";
 import { periodText } from "@/lib/hr/appraisal";
 import { daysText } from "@/lib/hr/days";
-
-const KIND = {
-  open: { role: "warning", label: "To verify" },
-  paid: { role: "success", label: "Paid" },
-  unpaid: { role: "neutral", label: "Unpaid" },
-} as const;
+import { leaveState } from "@/lib/teachers/labels";
 
 /** T3, a teacher's profile: their class, leave and appraisals. Never a salary or a document. */
 export default async function TeacherPage({
@@ -33,9 +33,9 @@ export default async function TeacherPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ institution?: string | string[] }>;
+  searchParams: Promise<{ institution?: string | string[]; dialog?: string | string[] }>;
 }) {
-  const [{ id }, { institution }] = await Promise.all([params, searchParams]);
+  const [{ id }, { institution, dialog }] = await Promise.all([params, searchParams]);
   const user = await requireUser();
   const chosen = typeof institution === "string" ? institution : undefined;
   const scope = await hrScope(user, chosen, ["teachers.manage"]);
@@ -51,7 +51,8 @@ export default async function TeacherPage({
     }
   if (!t || (chosen && chosen !== at.id)) notFound();
   const list = `/teachers?institution=${at.id}`;
-  const active = <Badge role={STATUS_ROLE.active}>Active</Badge>;
+  const here = `/teachers/${t.id}?institution=${at.id}`;
+  const enters = authorize(user, "leave.enter", { institutionId: at.id }).ok;
   const { leave } = t;
 
   return (
@@ -73,7 +74,7 @@ export default async function TeacherPage({
           <DescriptionList
             inline
             items={[
-              { label: "Status", value: active },
+              { label: "Status", value: <TeacherStatusCell status={t.status} /> },
               { label: "Mobile", value: t.mobile },
               { label: "Email", value: t.email },
               {
@@ -84,7 +85,23 @@ export default async function TeacherPage({
           />
         </Section>
         {leave && (
-          <Section title={`Leave, ${formatMonth(leave.from.slice(0, 7))} to ${formatMonth(leave.to.slice(0, 7))}`}>
+          <Section
+            title={`Leave, ${formatMonth(leave.from.slice(0, 7))} to ${formatMonth(leave.to.slice(0, 7))}`}
+            actions={
+              enters && (
+                <Link
+                  href={`${here}&dialog=add`}
+                  scroll={false}
+                  prefetch={false}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
+                >
+                  <Plus aria-hidden="true" />
+                  Add leave
+                  <LinkPending />
+                </Link>
+              )
+            }
+          >
             <div className="grid gap-3">
               <DescriptionList
                 inline
@@ -110,7 +127,7 @@ export default async function TeacherPage({
                     header: "Kind",
                     type: "status",
                     cell: (l) => {
-                      const k = KIND[l.decision === null ? "open" : l.decision === "unpaid" ? "unpaid" : "paid"];
+                      const k = leaveState(l.decision);
                       return <Badge role={k.role}>{k.label}</Badge>;
                     },
                   },
@@ -150,6 +167,9 @@ export default async function TeacherPage({
           )}
         </Section>
       </div>
+      {dialog === "add" && enters && (
+        <AddTeacherLeave institutionId={at.id} day={today()} chosen={t.id} closeHref={here} />
+      )}
     </Page>
   );
 }

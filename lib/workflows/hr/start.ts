@@ -2,25 +2,31 @@
 // record, and from then on the database refuses a role for a login without one. A login still without one after that is
 // linked to its record whenever there is one.
 import { eq, sql } from "drizzle-orm";
+import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
 import { division, hrStart, staffAccess, staffEmployment, staffMember, userProfile } from "@/lib/db/schema";
 import type { JoinInput, LinkInput } from "@/lib/validators/hr";
 import { movePartyTo } from "@/lib/workflows/books/party";
 import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
+import { endActing, moveActing } from "@/lib/workflows/teachers/acting";
 
 const CHANGED = fail("stale", "The list has changed since you opened it. Reload the page and check it again.");
 
-const classesTo = (tx: Tx, from: string, to: string | null) =>
-  tx
+async function classesTo(tx: Tx, from: string, to: string | null) {
+  const moved = await tx
     .update(division)
     .set({ classTeacherId: to, ...(to === null && { classTeacherSince: null }) })
-    .where(eq(division.classTeacherId, from));
+    .where(eq(division.classTeacherId, from))
+    .returning({ id: division.id });
+  if (to === null) await endActing(tx, { divisionIds: moved.map((d) => d.id) });
+}
 
 /** A name turned out to be somebody's record: its classes and its book go there, and the name itself is gone (DR-76). */
 async function becomes(tx: Tx, name: string, to: string) {
   await classesTo(tx, name, to);
   await movePartyTo(tx, name, to);
+  await moveActing(tx, name, to);
   await tx.delete(staffEmployment).where(eq(staffEmployment.staffId, name));
   await tx.delete(staffMember).where(eq(staffMember.id, name));
 }
@@ -100,7 +106,10 @@ export function confirmJoin(actorId: string, input: JoinInput): Promise<BooksRes
         if (!to) return CHANGED;
         if (to === "none") {
           const bare = await release(tx, login.userId);
-          if (bare) await classesTo(tx, bare.id, null);
+          if (bare) {
+            await classesTo(tx, bare.id, null);
+            await endActing(tx, { staffId: bare.id, institutionId: null, day: today() });
+          }
           await tx.delete(staffAccess).where(eq(staffAccess.userId, login.userId)); // nobody's: the login ends
           continue;
         }

@@ -220,25 +220,34 @@ export const linkInput = z
   .refine((d) => Object.values(d.login).some((l) => l.to), "Choose a staff record first");
 export type LinkInput = z.output<typeof linkInput>;
 
+/** The dates of a leave, asked the same way on H6 and on the Teachers' leave (T4). */
+export const leaveDates = {
+  length: z.enum(["days", "half"], { error: "Choose whole days or half a day" }),
+  from: day,
+  to: optional(day),
+  long: ticked,
+};
+type TypedDates = { length: "days" | "half"; from: string; to: string | null; long?: "on" };
+export const wholeOrHalf = <T extends TypedDates>({ length, to, long, ...d }: T) => {
+  const half = length === "half";
+  return { ...d, half, to: half || !to ? d.from : to, long: !half && long === "on" };
+};
+export const leaveRange = (d: { from: string; to: string }, ctx: z.RefinementCtx) => {
+  if (d.to < d.from) ctx.addIssue({ code: "custom", path: ["to"], message: "The last day cannot be before the first" });
+  if (daysBetween(d.from, d.to) > 366)
+    ctx.addIssue({ code: "custom", path: ["to"], message: "A leave is at most a year long" });
+};
+
 /** A leave (H6): whole days, or half of one. */
 export const leaveInput = z
   .object({
     employmentId: z.uuid("Choose a person"),
-    length: z.enum(["days", "half"], { error: "Choose whole days or half a day" }),
-    from: day,
-    to: optional(day),
-    long: ticked,
+    /** The institution it is entered at, where the person teaches; not said on H6, which enters at the employer. */
+    at: z.uuid().optional(),
+    ...leaveDates,
   })
-  .transform(({ length, to, long, ...d }) => {
-    const half = length === "half";
-    return { ...d, half, to: half || !to ? d.from : to, long: !half && long === "on" };
-  })
-  .superRefine((d, ctx) => {
-    if (d.to < d.from)
-      ctx.addIssue({ code: "custom", path: ["to"], message: "The last day cannot be before the first" });
-    if (daysBetween(d.from, d.to) > 366)
-      ctx.addIssue({ code: "custom", path: ["to"], message: "A leave is at most a year long" });
-  });
+  .transform(wholeOrHalf)
+  .superRefine(leaveRange);
 export type LeaveInput = z.output<typeof leaveInput>;
 
 /** How a leave is paid, each choice with its proof; "none" takes the decision back. */

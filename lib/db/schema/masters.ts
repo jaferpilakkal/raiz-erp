@@ -305,6 +305,7 @@ export const division = pgTable(
       .on(t.classTeacherId, t.institutionId, t.academicYearId)
       .where(sql`${t.classTeacherId} is not null and ${t.removedAt} is null`),
     check("division_teacher_since", sql`(${t.classTeacherId} is null) = (${t.classTeacherSince} is null)`),
+    unique("division_id_institution").on(t.id, t.institutionId), // an acting place names (division, institution)
     unique("division_enrolment_key").on(t.id, t.institutionId, t.academicYearId, t.gradeId),
     ownGrade("division", t),
     check("division_capacity_positive", sql`${t.capacity} > 0`),

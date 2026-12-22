@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PickerForm } from "@/components/PickerForm";
 import { Field } from "@/components/ui/field";
 import { InstitutionName } from "@/components/ui/institution-name";
+import { MetaList } from "@/components/ui/meta-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { Select } from "@/components/ui/select";
@@ -19,6 +20,7 @@ export function BooksHeader({
   pick,
   keep = {},
   together,
+  note,
 }: {
   title: string;
   count?: number;
@@ -31,6 +33,8 @@ export function BooksHeader({
   keep?: Record<string, string>;
   /** Offers all institutions together, and whether they are chosen. */
   together?: boolean;
+  /** A fact about what is listed, before the institution ("From October 2027"). */
+  note?: string;
 }) {
   return (
     <div className="mb-5 flex flex-col gap-3">
@@ -39,10 +43,17 @@ export function BooksHeader({
         count={count}
         actions={actions}
         meta={
-          all.length === 1 && (
-            <p className="text-sm text-muted-foreground">
-              <InstitutionName name={one.name} />
-            </p>
+          note ? (
+            <MetaList>
+              {note}
+              {all.length === 1 && <InstitutionName name={one.name} />}
+            </MetaList>
+          ) : (
+            all.length === 1 && (
+              <p className="text-sm text-muted-foreground">
+                <InstitutionName name={one.name} />
+              </p>
+            )
           )
         }
       />

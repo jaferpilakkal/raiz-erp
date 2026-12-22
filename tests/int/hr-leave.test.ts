@@ -1,18 +1,37 @@
 import "./setup";
-import { and, eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { SessionUser } from "@/lib/auth";
+import type { AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
 import { db, type Tx } from "@/lib/db/client";
 import { holidaysOf, leaveList, leaveMonths, leavePeople, leaveStamp, leavesOf } from "@/lib/db/hr/leave";
-import { changeLog, holiday, staffAccess, staffEmployment, staffLeave } from "@/lib/db/schema";
+import {
+  changeLog,
+  holiday,
+  staffAccess,
+  staffEmployment,
+  staffLeave,
+  staffMember,
+  userProfile,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { leaveDays, leaveTotals, schoolYear } from "@/lib/hr/days";
 import { holidaysInput, leaveInput, verifyInput } from "@/lib/validators/hr";
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
 import { cleanBooks, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { broken, code, OFFICER } from "./forms";
-import { cleanStaff, testStaff } from "./staff";
+import { cleanStaff, dropLogins, personOf, testStaff } from "./staff";
 import { authUserFor } from "./users";
+
+// The real actions with only the session stubbed.
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+const { addLeaveAction, verifyLeaveAction } = await import("@/lib/actions/hr");
+const as = (user: AuthUser) => {
+  session.user = { ...user, fullName: "Test", email: null, employmentId: null } satisfies SessionUser;
+};
 
 // M18 task 4: holidays and leave (H6, H13; remaining-portals §1.4).
 let a: TestBooks;
@@ -31,8 +50,12 @@ beforeAll(async () => {
     tx.insert(staffAccess).values({ userId: OFFICER, institutionId: a.id, role: "teacher" }),
   );
 });
+const logins: string[] = [];
 afterAll(async () => {
-  await db().delete(staffAccess).where(eq(staffAccess.institutionId, a.id));
+  await db()
+    .delete(staffAccess)
+    .where(inArray(staffAccess.institutionId, [a.id, b.id]));
+  await dropLogins(logins);
   await cleanStaff([a.id, b.id]);
   await cleanBooks([a.id, b.id]);
 });
@@ -185,5 +208,96 @@ describe("the list and the year", () => {
     const ids = (await db().select({ id: staffLeave.id }).from(staffLeave).innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId)).where(eq(staffEmployment.institutionId, a.id))).map((l) => l.id); // prettier-ignore
     const logged = await db().select({ id: changeLog.rowId }).from(changeLog).where(inArray(changeLog.rowId, ids));
     expect(new Set(logged.map((l) => l.id)).size).toBe(ids.length);
+  });
+});
+
+// Stage 2 task 3.1: a leave is entered where the person teaches (B8, DR-04). `a` employs Noor, who teaches at `b` alone.
+describe("a teacher the other institution employs", () => {
+  let noor: string;
+  const coordinator = () => authUserFor(OFFICER, "academic_coordinator", b.id);
+  const there = () => ({ at: b.id });
+
+  beforeAll(async () => {
+    noor = await testStaff(a.id, { fullName: "Noor Example" });
+    const userId = crypto.randomUUID();
+    logins.push(userId);
+    await db().execute(
+      sql`insert into auth.users (id, email, aud, role) values (${userId}, ${`${userId}@example.test`}, 'authenticated', 'authenticated')`,
+    );
+    const person = await personOf(noor);
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.insert(userProfile).values({ userId, fullName: "Noor Example" });
+      await tx.update(staffMember).set({ userId }).where(eq(staffMember.id, person));
+      await tx.insert(staffAccess).values({ userId, institutionId: b.id, role: "teacher" });
+      await tx.insert(holiday).values([
+        { institutionId: a.id, fromDate: "2028-05-02", toDate: "2028-05-02", name: "Employer's day" },
+        { institutionId: b.id, fromDate: "2028-05-03", toDate: "2028-05-03", name: "Their own day" },
+      ]);
+    });
+  });
+
+  it("is entered by the coordinator there, counts the employer's holidays, and lands on the employer's H6", async () => {
+    expect(await add(noor, "2028-05-02", "2028-05-02", there(), coordinator())).toBe("no_working_day");
+    expect(await add(noor, "2028-05-01", "2028-05-03", there(), coordinator())).toBe("ok");
+    const [row] = await leaveList(a.id, { from: "2028-05-01", person: noor });
+    expect(leaveDays(row, await holidaysOf(a.id))).toBe(2); // 3 May is a holiday only where they teach
+    expect(await leaveList(b.id, { from: "2028-05-01" })).toEqual([]);
+    as(coordinator());
+    const form = new FormData();
+    for (const [k, v] of Object.entries({ employmentId: noor, at: b.id, length: "days", from: "2028-05-08" }))
+      form.set(k, v);
+    expect(code(await addLeaveAction(undefined, form))).toBe("ok");
+    expect(await add(noor, "2028-06-05", "2028-07-07", { ...there(), long: "on" }, coordinator())).toBe("ok");
+  });
+
+  it("is verified by the employer's HR only", async () => {
+    const l = await leaveOf(noor, "2028-05-01");
+    const form = new FormData();
+    for (const [k, v] of Object.entries({ decision: "paid_special", reason: "Family", seen: leaveStamp(l) }))
+      form.set(k, v);
+    for (const who of [authUserFor(SUPER, "hr", b.id), coordinator()]) {
+      as(who);
+      expect(code(await verifyLeaveAction(l.id, undefined, form))).toBe("not_found");
+    }
+    as(hr());
+    expect(code(await verifyLeaveAction(l.id, undefined, form))).toBe("ok");
+  });
+
+  it("is refused to the HR there, and to a coordinator for someone who does not teach there", async () => {
+    const theirHr = authUserFor(OFFICER, "hr", b.id);
+    expect(await add(noor, "2028-05-09", "2028-05-09", there(), theirHr)).toBe("not_found");
+    expect(await add(noor, "2028-05-09", "2028-05-09", {}, theirHr)).toBe("not_found");
+    expect(await add(omar, "2028-05-09", "2028-05-09", there(), coordinator())).toBe("not_found");
+    // nor at the employer, where the coordinator of the other institution has nothing
+    expect(await add(noor, "2028-05-09", "2028-05-09", {}, coordinator())).toBe("not_found");
+    for (const who of [theirHr, authUserFor(OFFICER, "accountant", b.id)]) {
+      as(who);
+      const form = new FormData();
+      for (const [k, v] of Object.entries({ employmentId: noor, at: b.id, length: "days", from: "2028-05-09" }))
+        form.set(k, v);
+      expect(code(await addLeaveAction(undefined, form))).toBe("not_found");
+    }
+  });
+
+  it("refuses the employer's HR asking at the other institution, where they have no right to enter", async () => {
+    as(authUserFor(SUPER, "hr", b.id));
+    const form = new FormData();
+    for (const [k, v] of Object.entries({ employmentId: omar, at: b.id, length: "days", from: "2028-05-15" }))
+      form.set(k, v);
+    expect(code(await addLeaveAction(undefined, form))).toBe("not_found");
+    // HR of the employer, naming the other institution: `leave.enter` is asked there and they lack it
+    as(hr());
+    expect(code(await addLeaveAction(undefined, form))).toBe("not_found");
+    expect(await leaveOf(omar, "2028-05-15")).toBeUndefined();
+  });
+
+  it("lands on the current employment, never on one that is over", async () => {
+    const [old] = (
+      await db()
+        .select({ id: staffEmployment.id })
+        .from(staffEmployment)
+        .where(and(eq(staffEmployment.staffId, await personOf(noor)), eq(staffEmployment.lastDay, "2020-06-30")))
+    ).map((e) => e.id);
+    expect(await add(old, "2020-03-02", "2020-03-02", there(), coordinator())).toBe("not_found");
   });
 });

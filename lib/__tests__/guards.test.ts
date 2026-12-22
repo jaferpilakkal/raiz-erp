@@ -211,6 +211,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "salary_paid",
     "staff_expiry_mail",
   ];
+  // the Teachers portal's own tables: lib/workflows/teachers/ writes these (stage 2, decision 1)
+  const TEACHERS = ["acting_class_teacher"];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member", "lib/workflows/masters.ts staff_employment"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
@@ -254,15 +256,17 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
               : [`${path}: writes email_send, which only lib/workflows/email.ts may`]
             : t !== "export_log" && path.startsWith("lib/workflows/books/") !== BOOKS.includes(t)
               ? [`${path}: writes ${t}; the books' tables and lib/workflows/books/ belong together`]
-              : HR.includes(t) && !path.startsWith("lib/workflows/hr/") && !HR_TOO.has(`${path} ${t}`)
-                ? [`${path}: writes ${t}, an HR table`]
-                : path.startsWith("lib/workflows/collection/")
-                  ? COLLECTION_MAY.has(t)
-                    ? []
-                    : [`${path}: fee collection writes ${t}, a table it does not own`]
-                  : MONEY.includes(t)
-                    ? [`${path}: writes ${t}, a fee collection table`]
-                    : [],
+              : TEACHERS.includes(t) && !path.startsWith("lib/workflows/teachers/")
+                ? [`${path}: writes ${t}, a Teachers table`]
+                : HR.includes(t) && !path.startsWith("lib/workflows/hr/") && !HR_TOO.has(`${path} ${t}`)
+                  ? [`${path}: writes ${t}, an HR table`]
+                  : path.startsWith("lib/workflows/collection/")
+                    ? COLLECTION_MAY.has(t)
+                      ? []
+                      : [`${path}: fee collection writes ${t}, a table it does not own`]
+                    : MONEY.includes(t)
+                      ? [`${path}: writes ${t}, a fee collection table`]
+                      : [],
     );
   const tree = sources("lib", "app");
 
@@ -274,6 +278,11 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     // the scanner sees both kinds of write elsewhere too: drizzle calls and raw SQL
     expect(writes(tree.find((t) => t.path === "lib/db/rate-limit.ts")!.src)).toContain("rate_limit");
     expect(writes(tree.find((t) => t.path === "lib/workflows/masters.ts")!.src)).toContain("institution");
+  });
+  it("lets only the Teachers workflows write an acting place", () => {
+    const raw = "await tx.execute(sql`delete from acting_class_teacher where id = 1`);";
+    expect(violations("lib/workflows/hr/leave.ts", raw)).toHaveLength(1);
+    expect(violations("lib/workflows/teachers/acting.ts", raw)).toEqual([]);
   });
   it.each(["staff_access", "division"])("lets only its owners write %s (DR-56)", (t) => {
     const raw = `await tx.execute(sql\`delete from ${t} where id = 1\`);`;

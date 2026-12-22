@@ -474,7 +474,19 @@ const ROLES = [
     ["/portals", "/dashboard/admission", "/dashboard/fees", "/submissions", "/students", "/fee-collection", "/my"],
   ],
   ["71-coordinator", "coordinator@raiz.test", ["/dashboard/academics", "/allocate", "/divisions", "/students", "/my"]],
-  ["73-transport", "transport.lc@raiz.test", ["/transport/buses", "/transport/routes", "/transport/routes?dialog=new"]],
+  [
+    "73-transport",
+    "transport.lc@raiz.test",
+    [
+      "/transport",
+      "/transport/map",
+      "/transport/students",
+      "/transport/requests",
+      "/transport/buses",
+      "/transport/routes",
+      "/transport/routes?dialog=new",
+    ],
+  ],
   [
     "72-accountant",
     E.ACCOUNTANT_EMAIL,
@@ -486,6 +498,12 @@ for (const [tag, email, urls] of ROLES) {
   try {
     const { ctx, page } = await session(email);
     for (const url of urls) await cap(page, `${tag}${url.replace(/\//g, "-")}`, url);
+    if (tag === "73-transport") {
+      // a bus's own page (R6, with its tracking phone), the first the e2e suite left
+      await page.goto(BASE + "/transport/buses", { waitUntil: "networkidle" });
+      const bus = await firstHref(page, /^\/transport\/buses\/[0-9a-f-]+$/);
+      if (bus) await cap(page, "73-transport-bus", bus);
+    }
     await ctx.close();
   } catch (e) {
     console.log("FAIL role", tag, String(e).slice(0, 200));

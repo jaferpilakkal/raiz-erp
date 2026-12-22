@@ -10,6 +10,8 @@ export type BusLine = {
   amount: Aed;
   monthMask: number;
   monthAmounts: (Aed | null)[] | null;
+  /** The months skipped from this line: put back, they are billed on it again. They follow a new area as the others do. */
+  skippedMask: number;
   /** Taken off before approval: it bills nothing, whatever its months say. */
   isRemoved: boolean;
 };
@@ -19,32 +21,12 @@ export type BusChange =
   | { kind: "area"; areaId: string; monthly: Aed; from: number }
   /** Nothing after the month `last`; null: never rode, so nothing at all (gap 15). */
   | { kind: "stop"; last: number | null }
-  /** The months from `from` on that are ridden. One put back is billed by its `home` area, else by `areaId` (`homes`). */
-  | { kind: "months"; areaId: string; monthly: Aed; from: number; ticks: number; home?: Record<number, string> }
+  /** The months from `from` on that are ridden. One put back goes to the line it was skipped from, else to the area's. */
+  | { kind: "months"; areaId: string; monthly: Aed; from: number; ticks: number }
   /** A child without the bus gets these months. */
   | { kind: "add"; areaId: string; monthly: Aed; ticks: number };
 
 const fromBit = (bit: number, billed: number) => bitsOf(billed).reduce((m, b) => (b >= bit ? m | (1 << b) : m), 0);
-
-/**
- * The area each month would be ridden from, were it put back: that of the child's place on its first day (`placed`), as a
- * new area may only begin later; else the area of the nearest billed month before it; else the present one.
- */
-export function homes(
-  year: FeeYear,
-  lines: readonly BusLine[],
-  present: string,
-  placed: (bit: number) => string | undefined,
-): Record<number, string> {
-  const on = (bit: number) => lines.find((l) => !l.isRemoved && l.monthMask & (1 << bit))?.areaId;
-  const months = bitsOf(billedMonths(year.termMonths));
-  const area = (bit: number) => {
-    const before = months.filter((b) => b < bit).findLast((b) => on(b));
-    const home = placed(bit) ?? (before === undefined ? present : on(before)!);
-    return lines.some((l) => l.areaId === home) ? home : present; // an area the plan never billed has no price here
-  };
-  return Object.fromEntries(months.map((b) => [b, area(b)]));
-}
 
 /**
  * The plan's transport lines after the change, a new area's line last, and the difference in dirhams for the year. A
@@ -64,24 +46,28 @@ export function transportChange(year: FeeYear, lines: readonly BusLine[], change
         : change.kind === "months"
           ? [fromBit(change.from, billed), change.ticks & fromBit(change.from, billed), true]
           : [change.ticks & billed, change.ticks & billed, false];
-  const stays = (l: BusLine) => (keeps ? own(l) & window & ticks : 0);
-  const placed = lines.reduce((mask, l) => mask | stays(l), 0);
-  const toArea = ticks & ~placed;
-  const areaOf = (b: number) =>
-    change.kind === "stop" ? null : (change.kind === "months" && change.home?.[b]) || change.areaId;
-  const given = (areaId: string) => bitsOf(toArea).reduce((m, b) => (areaOf(b) === areaId ? m | (1 << b) : m), 0);
+  const union = (of: (l: BusLine) => number) => lines.reduce((mask, l) => mask | of(l), 0);
+  const back = (l: BusLine) => (keeps ? l.skippedMask & window & ticks & ~ridden : 0);
+  const stays = (l: BusLine) => (keeps ? own(l) & window & ticks : 0) | back(l);
+  const toArea = ticks & ~union(stays);
+  // what is skipped in the window after the change: with a new area the months skipped before go to it
+  const skipped = (l: BusLine) => (l.skippedMask & ~window) | (keeps ? (own(l) | l.skippedMask) & window & ~ticks : 0);
+  const skippedToArea = change.kind === "area" ? union((l) => l.skippedMask) & window & ~ticks : 0;
+  const isTarget = (l: BusLine) => change.kind !== "stop" && l.areaId === change.areaId;
 
   const after = lines.map((l) => {
-    const monthMask = (own(l) & ~window) | stays(l) | given(l.areaId);
+    const monthMask = (own(l) & ~window) | stays(l) | (isTarget(l) ? toArea : 0);
+    const skippedMask = skipped(l) | (isTarget(l) ? skippedToArea : 0);
     // a removed line that bills nothing stays as it was
-    return l.isRemoved && !monthMask ? l : { ...l, monthMask, isRemoved: false };
+    return l.isRemoved && !monthMask ? { ...l, skippedMask } : { ...l, monthMask, skippedMask, isRemoved: false };
   });
-  if (change.kind !== "stop" && given(change.areaId) && !lines.some((l) => l.areaId === change.areaId))
+  if (change.kind !== "stop" && (toArea || skippedToArea) && !lines.some(isTarget))
     after.push({
       areaId: change.areaId,
       amount: change.monthly,
-      monthMask: given(change.areaId),
+      monthMask: toArea,
       monthAmounts: null,
+      skippedMask: skippedToArea,
       isRemoved: false,
     });
 

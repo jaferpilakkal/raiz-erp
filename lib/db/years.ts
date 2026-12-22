@@ -4,12 +4,12 @@ import { asc, inArray, sql } from "drizzle-orm";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { billedMonths, bitsOf, monthAt } from "@/lib/fees/terms";
 import { openingYear, yearOn } from "@/lib/years";
-import { db } from "./client";
+import { db, type Db, type Tx } from "./client";
 import { academicYear } from "./schema";
 
 /** Every year of these institutions (null: of all), oldest first. */
-export async function yearsOf(institutionIds: readonly string[] | null) {
-  return db()
+export async function yearsOf(institutionIds: readonly string[] | null, q: Db | Tx = db()) {
+  return q
     .select({
       id: academicYear.id,
       institutionId: academicYear.institutionId,
@@ -34,8 +34,8 @@ const each = (years: InstitutionYear[], pick: (own: InstitutionYear[]) => Instit
 const opening = (years: InstitutionYear[], day: string) => each(years, (own) => openingYear(own, day));
 
 /** The year each of these institutions' pages open on: one per institution that has any. */
-export const openingYears = async (institutionIds: readonly string[] | null, day: string) =>
-  opening(await yearsOf(institutionIds), day);
+export const openingYears = async (institutionIds: readonly string[] | null, day: string, q: Db | Tx = db()) =>
+  opening(await yearsOf(institutionIds, q), day);
 
 /** Each institution's opening year and the ones after it, by id. */
 export async function yearsFromOpening(institutionIds: readonly string[] | null, day: string) {

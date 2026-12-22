@@ -217,6 +217,11 @@ export async function saveOfficerDiscount(actorId: string, id: string, input: Di
  */
 export async function freezePlan(tx: Tx, a: Form, input: FeeInput) {
   const planId = await ensurePlan(tx, a);
+  // a correction freezes again: the months skipped in Transportation stay with their area
+  const kept = await tx
+    .select({ areaId: feePlanLine.areaId, skipped: feePlanLine.skippedMask })
+    .from(feePlanLine)
+    .where(and(eq(feePlanLine.feePlanId, planId), eq(feePlanLine.kind, "transport")));
   await tx.delete(feePlanLine).where(eq(feePlanLine.feePlanId, planId));
   const rows = freezeRows(withRemoved(input)).map((r) => ({
     ...r,
@@ -224,7 +229,9 @@ export async function freezePlan(tx: Tx, a: Form, input: FeeInput) {
     feePlanId: planId,
     areaId: r.kind === "transport" ? (r.areaId ?? a.areaId) : null, // the first area is the form's, later ones their own
   }));
-  if (rows.length) await tx.insert(feePlanLine).values(rows);
+  const skippedMask = (r: (typeof rows)[number]) =>
+    (r.kind === "transport" && kept.find((k) => k.areaId === r.areaId)?.skipped) || 0;
+  if (rows.length) await tx.insert(feePlanLine).values(rows.map((r) => ({ ...r, skippedMask: skippedMask(r) })));
   await tx
     .update(feePlan)
     .set({

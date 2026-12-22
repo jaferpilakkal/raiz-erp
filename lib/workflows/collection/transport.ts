@@ -64,14 +64,14 @@ const priced = async (tx: Tx, e: Of) => {
 
 /**
  * Writes the change; the caller holds the enrolment and the plan (`lockPlan`). It makes no version, note or letter: the
- * caller ends in one `recordPlanChange`, with `summary` in words. `moved` is empty when no month's line changes.
+ * caller ends in one `recordPlanChange`, with `summary` in words. `moved` is empty when no month is billed otherwise; a
+ * skipped month may still have gone to a new area's line.
  */
 export async function setTransport(tx: Tx, e: Of, year: FeeYear, change: BusChange) {
   const rows = await busLines(tx, e.feePlanId);
   const lines = rows.map((r) => ({ ...r, areaId: r.areaId! }));
   const { lines: after, moved, difference } = transportChange(year, lines, change);
-  if (!moved) return { moved, difference: 0, summary: "" };
-  const before = await priced(tx, e);
+  const before = moved ? await priced(tx, e) : null;
   for (const l of after) {
     const row = lines.find((r) => r.areaId === l.areaId);
     if (!row) {
@@ -88,13 +88,14 @@ export async function setTransport(tx: Tx, e: Of, year: FeeYear, change: BusChan
         amount: l.amount,
         standardAmount: l.amount,
         monthMask: l.monthMask,
+        skippedMask: l.skippedMask,
         sortOrder: last + 1,
       });
-    } else if (row.monthMask !== l.monthMask || row.isRemoved !== l.isRemoved)
+    } else if (row.monthMask !== l.monthMask || row.isRemoved !== l.isRemoved || row.skippedMask !== l.skippedMask)
       await tx
         .update(feePlanLine)
-        .set({ monthMask: l.monthMask, isRemoved: l.isRemoved })
+        .set({ monthMask: l.monthMask, isRemoved: l.isRemoved, skippedMask: l.skippedMask })
         .where(eq(feePlanLine.id, row.id));
   }
-  return { moved, difference, summary: changeSummary(before, await priced(tx, e)) };
+  return { moved, difference, summary: before ? changeSummary(before, await priced(tx, e)) : "" };
 }

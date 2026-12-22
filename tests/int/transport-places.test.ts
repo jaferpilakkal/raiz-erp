@@ -387,6 +387,19 @@ describe("Transport behind the switch (R3)", () => {
     expect(await save(id, { routeId: "off", seen })).toBe("stale");
   });
 
+  it("answers several saves on one bus at the same moment, each with its own connection only", async () => {
+    asCoordinator();
+    const { routeId } = await line();
+    const ids = await Promise.all(Array.from({ length: 5 }, () => rider(a.id, areaA)));
+    for (const id of ids) expect(await place(id, routeId)).toBe("ok");
+    const began = performance.now();
+    // more than the pool holds; whoever is first moves the others' numbers, so those are told to look again
+    const codes = await Promise.all(ids.map((id) => save(id, { number: "1" })));
+    expect(codes.filter((c) => c !== "ok" && c !== "stale")).toEqual([]);
+    expect(codes).toContain("ok");
+    expect(performance.now() - began).toBeLessThan(10_000); // a blocked pool gives up after 20 seconds
+  });
+
   it("takes a child off the bus from today, keeping the days ridden", async () => {
     const { ids } = await three();
     expect(await save(ids[0]!, { routeId: "off" })).toBe("ok");

@@ -317,7 +317,7 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     await withActor(OFFICER, "test", (tx) =>
       tx
         .update(feePlanLine)
-        .set({ monthMask: ALL & ~DEC })
+        .set({ monthMask: ALL & ~DEC, skippedMask: DEC })
         .where(eq(feePlanLine.id, t.id)),
     );
     return { id, e };
@@ -366,7 +366,8 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     const april = "2027-04-01";
     officer();
     expect(await correctAction(id, fd(await form(id, { admissionDate: april })))).toEqual({ ok: true });
-    expect((await transport(e.feePlanId)).monthMask).toBe(ALL & ~DEC); // April join: nothing moved
+    // April join: nothing moved, and December is still known as skipped from this area
+    expect(await transport(e.feePlanId)).toMatchObject({ monthMask: ALL & ~DEC, skippedMask: DEC });
     const before = (await fees(id)).totals.year;
     const { preview, second } = await correct(id, { admissionDate: "2027-09-01" });
     expect(second).toEqual({ ok: true });

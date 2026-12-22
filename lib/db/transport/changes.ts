@@ -17,6 +17,7 @@ export async function busLinesOf(feePlanId: string): Promise<BusLine[]> {
       amount: feePlanLine.amount,
       monthMask: feePlanLine.monthMask,
       monthAmounts: feePlanLine.monthAmounts,
+      skippedMask: feePlanLine.skippedMask,
       isRemoved: feePlanLine.isRemoved,
     })
     .from(feePlanLine)

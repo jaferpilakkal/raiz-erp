@@ -12,11 +12,11 @@ import { placesOf, routesFor, type BusPlace } from "@/lib/db/transport/places";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf, monthAt, monthOf } from "@/lib/fees/terms";
 import { formatMonthName } from "@/lib/format";
-import { homes, type BusChange } from "@/lib/transport/change";
+import type { BusChange } from "@/lib/transport/change";
 import type { AddInput, ChangeAreaInput, SkipInput, StopInput } from "@/lib/validators/transport-changes";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 import { recordPlanChange } from "@/lib/workflows/collection/fees";
-import { lockPlan, setTransport } from "@/lib/workflows/collection/transport";
+import { busLines, lockPlan, setTransport } from "@/lib/workflows/collection/transport";
 import { lockBusesOf, lockYears } from "./lock";
 import { followStart } from "./leaving";
 import { followNextYear, nextYearOf, type Followed } from "./next-year";
@@ -60,13 +60,6 @@ export function addMonths(c: TransportChild, now: string): number[] | null {
   if (!usesOn(c, now) || c.unbilled) return open;
   return c.until ? open.filter((b) => firstOf(c, b) > c.until!) : null;
 }
-
-/** The area each month would be ridden from, by the places the child has: the window and the save read the same. */
-export const homesOf = (c: TransportChild, places: BusPlace[]) =>
-  homes(c.year, c.lines, c.areaId!, (b) => {
-    const day = firstOf(c, b);
-    return places.find((p) => p.firstDay <= day && day <= p.lastDay)?.areaId;
-  });
 
 /** "None, never rode" stays open until the child's first billed month is over (gaps 2 and 15). */
 export const neverOpen = (c: Pick<TransportChild, "year" | "ticks">, now: string) =>
@@ -294,8 +287,10 @@ export async function skipMonths(actor: AuthUser, input: SkipInput): Promise<Boo
     const [off, on] = [c.ticks & mask & ~months, months & ~c.ticks];
     if (!off && !on) return fail("no_change", "No month was changed.");
     const monthly = await priceOf(tx, c, c.areaId);
-    if (on && monthly === null && !c.lines.some((l) => l.areaId === c.areaId)) return NO_PRICE;
-    const home = homesOf(c, await placesOf([c.id], tx));
+    const lines = await busLines(tx, c.feePlanId);
+    // a month put back goes to the line it was skipped from; one never billed needs the present area's price
+    const known = lines.reduce((mask, l) => mask | l.skippedMask, 0);
+    if (on & ~known && monthly === null && !lines.some((l) => l.areaId === c.areaId)) return NO_PRICE;
     // the months after a stop are not this window's: they keep what they have
     const ticks = months | (c.ticks & ~mask);
     const names = (bits: number) =>
@@ -306,7 +301,7 @@ export async function skipMonths(actor: AuthUser, input: SkipInput): Promise<Boo
       tx,
       actor,
       c,
-      { kind: "months", areaId: c.areaId, monthly: monthly ?? 0, from: open[0]!, ticks, home },
+      { kind: "months", areaId: c.areaId, monthly: monthly ?? 0, from: open[0]!, ticks },
       {
         shown,
         reason,

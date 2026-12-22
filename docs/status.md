@@ -1,4 +1,10 @@
-_Last updated: 22 Dec 2026, 14:15 UAE (cloud run `cloud-20261222T0835Z`, records only): **stage 2 (Teachers, M19) is built and in
+_Last updated: 22 Dec 2026, 14:41 UAE (cloud run `cloud-20261222T1035Z`, branch `claude/stage-3-plan`): **stage 3's plan (Transportation, M20)
+is written and audited**: `docs/plans/stage-3.md`, eight PRs, 37 tasks. Two questions for the owner, Q37 (blocks PR 2's
+merge) and Q38 (blocks one mark on the live map), under "Decisions pending". **Still owed, a PC run:** the live check of stage 2's PRs 8
+and 9, then the "done" message (the steps are in the entry below). **Next:** the plan's PR, then PR 1, buses and routes
+(`claude/s3-buses`, tasks 1.1 to 1.6), which waits for neither question._
+
+_Earlier: 22 Dec 2026, 14:15 UAE (cloud run `cloud-20261222T0835Z`, records only): **stage 2 (Teachers, M19) is built and in
 production, all nine PRs and 41 tasks; its live check is what is left.** PR 9 (the office, the dashboard and the bell):
 [#335](https://github.com/jaferpilakkal/raiz-erp/pull/335) as `e1f7348` (14:13 UAE), CI green, Codex's second round without a
 finding, smoke test green (run `51031491502`); no migration, no `db-push` owed. The audit of the finished stage is made
@@ -1446,6 +1452,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+**Q37: open** (22 Dec 2026, 14:41 UAE, cloud run `cloud-20261222T1035Z`): may the made-up data on the live site be rewritten once for stage 3's PR 2? A
+child's area moves to the child's school year: the new column is filled from the old one and the old one is removed, and a child whose fees bill transport is
+marked as using it, until its last billed month. The owner's yes is needed in a Claude session: WhatsApp never authorizes rewriting data
+(workflow §11). A) Yes. B) No, wait. Recommended: A, since no real data is there yet.
+
+**Q38: open** (same time): the live map (R10) shows a "School" mark, but no screen asks where the school is. A) A "Map location" on each institution's record in
+Masters, set on the map. B) No School mark. Recommended: A.
+
 **Q36: answered** (the owner, 20 Dec 2026 ~21:51 UAE, in the app, word for word: "Approve as drawn"): approved, each of the four
 questions the drawn way (ADR-052; the drawing is v1.0). The question was, asked ~21:20 UAE: the portal menu, `docs/wireframes/raiz-portal-menu-wireframe.html` v0.1, the
 owner's idea of the same day. Approve it? Its four questions (screen N8) are each drawn the recommended way:

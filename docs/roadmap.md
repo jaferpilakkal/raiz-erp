@@ -375,6 +375,10 @@ B5, C3, D1–D8, E1–E7.
 **Done means.** Every line and finding of the stage has its test passing and its screen compared with its drawing; the
 fee engine's goldens and October 2027's payroll unchanged; the migrations applied by `db-push` and the live check passed.
 
+## Stage 3 — Transportation (M20)  (plan: `docs/plans/stage-3.md`, audited 22 Dec 2026; spec `docs/remaining-portals.md` §5)
+Done means: the plan's 37 tasks ticked, lines A13, B7, C1 and C5 each with a green test, screens R0 to R11 compared with the drawing, the fee goldens unchanged,
+and all eight pull requests live.
+
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its

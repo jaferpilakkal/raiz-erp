@@ -8,6 +8,7 @@ import {
   index,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -225,5 +226,74 @@ export const studentAbsence = pgTable(
     check("student_absence_weekday", sql`extract(isodow from ${t.day}) < 6`),
     check("student_absence_reason", sql`trim(${t.reason}) <> ''`),
     check("student_absence_removed", sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+  ],
+);
+
+/**
+ * A child's report card for one term of the year (T10): a PDF made outside Raiz. Never written over: Replace adds a row
+ * and marks the old one, whose file stays in the bucket `teachers`. Never deleted (trigger).
+ */
+export const reportCard = pgTable(
+  "report_card",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    term: smallint("term").notNull(),
+    path: text("path").notNull(),
+    /** The file as it was called when chosen: what the screens show. */
+    fileName: text("file_name").notNull(),
+    uploadedBy: uuid("uploaded_by").notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    replacedAt: timestamp("replaced_at", { withTimezone: true }),
+    replacedBy: uuid("replaced_by"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+      name: "report_card_enrolment_fk",
+    }),
+    uniqueIndex("report_card_newest")
+      .on(t.enrolmentId, t.term)
+      .where(sql`${t.replacedAt} is null`),
+    check("report_card_term", sql`${t.term} between 1 and 3`),
+    check(
+      "report_card_path",
+      sql`${t.path} like ${t.institutionId}::text || '/%' and ${t.path} ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\\.pdf$'`,
+    ),
+    check("report_card_replaced", sql`(${t.replacedAt} is null) = (${t.replacedBy} is null)`),
+  ],
+);
+
+/** A class's timetable for its year, one file (T10); replaced and kept as a report card is. */
+export const divisionTimetable = pgTable(
+  "division_timetable",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    divisionId: uuid("division_id").notNull(),
+    path: text("path").notNull(),
+    fileName: text("file_name").notNull(),
+    uploadedBy: uuid("uploaded_by").notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    replacedAt: timestamp("replaced_at", { withTimezone: true }),
+    replacedBy: uuid("replaced_by"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.divisionId, t.institutionId],
+      foreignColumns: [division.id, division.institutionId],
+      name: "division_timetable_division_fk",
+    }),
+    uniqueIndex("division_timetable_newest")
+      .on(t.divisionId)
+      .where(sql`${t.replacedAt} is null`),
+    check(
+      "division_timetable_path",
+      sql`${t.path} like ${t.institutionId}::text || '/%' and ${t.path} ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg)$'`,
+    ),
+    check("division_timetable_replaced", sql`(${t.replacedAt} is null) = (${t.replacedBy} is null)`),
   ],
 );

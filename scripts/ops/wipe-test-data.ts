@@ -24,6 +24,7 @@ import {
   dayCloseBox,
   dayCloseCollector,
   division,
+  divisionTimetable,
   document,
   documentPrint,
   emailSend,
@@ -40,6 +41,7 @@ import {
   receiptFlag,
   refund,
   refundRequest,
+  reportCard,
   salaryAdjustment,
   salaryAdvance,
   salaryAdvancePart,
@@ -172,6 +174,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["student_remark", "student_remark_no_delete"],
     ["student_absence", "student_absence_no_delete"],
     ["leave_request", "leave_request_no_delete"],
+    ["report_card", "report_card_no_delete"],
+    ["division_timetable", "division_timetable_no_delete"],
     ["staff_leave", "staff_leave_no_delete"],
     ["staff_warning", "staff_warning_no_delete"],
     ["book_party", "book_party_guard"],
@@ -196,6 +200,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     studentRemark, // names its enrolment, deleted below
     studentAbsence, // names its enrolment and its request
     leaveRequest,
+    reportCard, // names its enrolment
+    divisionTimetable, // its file is of test data; the division stays
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,
     receiptFlag,

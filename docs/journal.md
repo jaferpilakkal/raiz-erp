@@ -30,6 +30,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   shows a transport month's figure instead of a blank.
 - **Tests changed with the rule**: on F2 transport can no longer move, so the tests that made an overpayment by unticking it now do it through Transportation's writer; the F2 tests of an area change went, and their cases are in
   `transport-changes`, `transport-fees` and `transport-next-year`. No golden figure changed.
+- **Checks** (cloud): types, lint, unit tests, build; the whole integration suite 1,236 of 1,236 before the review's corrections and 1,242 of 1,243 after them (`books-reports` reads the first row of a log no test cleans, so it fails on a
+  second run over one database; it passes on a fresh one, as CI's is); in the browser `transport`, `fee-changes`, `fee-collection`, `students`, `correct`, `fees`, `login` and `money-back`, 44 of 44 once `money-back` made its overpayment
+  through the coordinator. Change area, Stop transport, Months behind the switch, Add student and R3 were looked at beside the drawing, at 1440 and 375 px: +750, −1,320, −330 and +1,900 as drawn.
 
 ### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new

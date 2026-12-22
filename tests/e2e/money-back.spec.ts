@@ -15,8 +15,8 @@ import {
 } from "./helpers";
 
 // M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
-// public form and approved by the officer. Each is paid Terms 1 and 2 by the officer, who then unticks December
-// transport after the payment: Term 2 is overpaid by 330. Then the officer carries it, or an admin (the institution's,
+// public form and approved by the officer. Each is paid Terms 1 and 2 by the officer; then the transport coordinator
+// skips December: Term 2 is overpaid by 330. Then the officer carries it, or an admin (the institution's,
 // or the super admin) refunds it; a student with one payment has the receipt cancelled (roles change, 7 Dec 2026).
 // The owner's changes of 8 Dec 2026: the officer asks for a refund, and the accountant declines or approves it.
 test.describe.configure({ mode: "serial" });
@@ -122,18 +122,23 @@ async function payTerm(page: Page, enrolment: string, term: 1 | 2) {
   return no;
 }
 
-/** Terms 1 and 2 paid, then December transport unticked: Term 2 is overpaid by 330. */
+/** Terms 1 and 2 paid, then the transport coordinator skips December (stage 3, DR-68): Term 2 is overpaid by 330. */
 async function overpay(browser: Browser, viewport: { width: number; height: number }, enrolment: string) {
   const { ctx, page } = await officer(browser, viewport);
   await payTerm(page, enrolment, 1);
   await payTerm(page, enrolment, 2);
+  const bus = await browser.newContext();
+  const coordinator = await bus.newPage();
+  await signIn(coordinator, "transport.lc@raiz.test");
+  await coordinator.goto(`/transport/students/${enrolment}`);
+  await unlock(coordinator, "Months");
+  const months = coordinator.getByTestId("transport-months");
+  await months.getByRole("checkbox", { name: "Dec" }).uncheck();
+  await months.getByLabel("Reason").fill("family away in December");
+  await months.getByRole("button", { name: "Save" }).click();
+  await expect(months.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await bus.close();
   await page.goto(`/fee-collection/${enrolment}`);
-  await unlock(page, "Fee lines and months");
-  await page.getByLabel("Transportation fee Dec").uncheck();
-  await page.getByLabel(/^Reason/).fill("family away in December");
-  const lines = page.getByTestId("fee-lines");
-  await lines.getByRole("button", { name: "Save" }).click();
-  await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByTestId("overpaid-2")).toContainText("Overpaid AED 330 in Term 2");
   return { ctx, page };
 }

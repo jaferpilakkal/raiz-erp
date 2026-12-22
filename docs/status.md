@@ -1,6 +1,7 @@
-_Last updated: 22 Dec 2026, 17:30 UAE (cloud run `cloud-20261222T1235Z`, branch `claude/s3-fees`): **stage 3, PR 3 (students and their places) is merged and in production**:
-[#341](https://github.com/jaferpilakkal/raiz-erp/pull/341) as `ee7684b5` (17:24 UAE), smoke test green (run `51069152081`). `db-push` runs `51068808868` (would push exactly `s3_places`), `51068964314` (applied), `51069105233`
-("Remote database is up to date"). **No question is open.** **PR 4 (changes that move the fees) is being built** on `claude/s3-fees` (tasks 4.1 to 4.9, migration `s3_fees`). **Live checks pending, a PC run:** the three in the entry
+_Last updated: 22 Dec 2026, 18:05 UAE (cloud run `cloud-20261222T1235Z`, branch `claude/s3-fees`): **stage 3, PR 4 (changes that move the fees) is built: tasks 4.1 to 4.9 ticked**, reviewed and fixed (see the journal). Migration
+`s3_fees`: three columns and a type, no row changed. PR 3 (students and their places) is merged and in production: [#341](https://github.com/jaferpilakkal/raiz-erp/pull/341) as `ee7684b5` (17:24 UAE), smoke test green (run
+`51069152081`), `db-push` runs `51068808868`, `51068964314`, `51069105233`. **No question is open.** **Next:** PR 4's CI and Codex, merge, `db-push` at once after the merge (the student's page and Transportation read the new columns); then PR 5,
+the bus's list (`claude/s3-list`, tasks 5.1 and 5.2, no migration), cut from `main`. **Live checks pending, a PC run:** the three in the entry
 below, and (4) stage 3's PR 3: Transportation opens on Students; a child with transport stands under Not assigned; their page (R3) with Transport, Months and Activity; the Place window says that no route covers the area, and is
 closed; nothing written; at desktop width and 375 px; the short round._
 

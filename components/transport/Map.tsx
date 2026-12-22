@@ -1,3 +1,4 @@
+/// <reference types="next/image-types/global" />
 "use client";
 
 import "leaflet/dist/leaflet.css";

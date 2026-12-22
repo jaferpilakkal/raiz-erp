@@ -148,6 +148,21 @@ describe("sortedByNumbers (task 5.1)", () => {
     expect(sorted({ a: 3, b: 2, c: 3, d: 4 })).toEqual(["b", "c", "a", "d"]); // down: after
   });
 
+  it.each([
+    [{ d: 1, e: 2 }, "deabc"],
+    [{ e: 1, d: 2 }, "edabc"],
+    [{ a: 3, d: 1 }, "dbace"],
+    [{ a: 4, b: 5 }, "cdeab"],
+    [{ a: 5, b: 5, c: 4 }, "decab"], // two for the last number: both at the end, in the order they had
+  ])("gives each of several moved at once the number typed: %o", (typed, order) => {
+    const five = [...trip, place("e", 5)];
+    expect(sorted({ a: 1, b: 2, c: 3, d: 4, e: 5, ...typed }, five).join("")).toBe(order);
+  });
+
+  it("gives the next number when one who is not shown has it", () => {
+    expect(sorted({ a: 1, c: 3, d: 2 })).toEqual(["a", "b", "d", "c"]);
+  });
+
   it("leaves one who is not shown where they are", () => {
     expect(sorted({ a: 4, c: 3, d: 1 })).toEqual(["d", "b", "c", "a"]);
   });

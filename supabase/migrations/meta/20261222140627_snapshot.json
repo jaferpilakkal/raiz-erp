@@ -1,5 +1,5 @@
 {
-  "id": "fce88a92-9817-4bf4-a8a1-5ab352fe0b9a",
+  "id": "826fa5f7-f06e-4d88-b050-b1863d219b79",
   "prevId": "253fcc44-5761-4328-b17d-7d33d45e1131",
   "version": "7",
   "dialect": "postgresql",
@@ -2967,6 +2967,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "skipped_mask": {
+          "name": "skipped_mask",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "term": {
           "name": "term",
           "type": "smallint",
@@ -3096,6 +3103,10 @@
         "fee_plan_line_month_mask": {
           "name": "fee_plan_line_month_mask",
           "value": "\"fee_plan_line\".\"month_mask\" >= 0"
+        },
+        "fee_plan_line_skipped": {
+          "name": "fee_plan_line_skipped",
+          "value": "\"fee_plan_line\".\"skipped_mask\" >= 0 and (\"fee_plan_line\".\"skipped_mask\" = 0 or \"fee_plan_line\".\"kind\" = 'transport')"
         },
         "fee_plan_line_term": {
           "name": "fee_plan_line_term",

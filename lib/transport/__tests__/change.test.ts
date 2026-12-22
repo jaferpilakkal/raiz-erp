@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeeYear } from "@/lib/fees/terms";
-import { homes, transportChange, type BusLine } from "../change";
+import { transportChange, type BusLine } from "../change";
 
 // April 2027, billed April to June and September to March. Prices of R3 and R4: Baniyas 330, Shamkha 480, Al Wathba 380.
 const year: FeeYear = { startDate: "2027-04-01", termMonths: [7, 480, 3584] };
@@ -13,6 +13,7 @@ const line = (over: Partial<BusLine> = {}): BusLine => ({
   amount: 330,
   monthMask: ALL,
   monthAmounts: null,
+  skippedMask: 0,
   isRemoved: false,
   ...over,
 });
@@ -115,25 +116,44 @@ describe("what a change keeps", () => {
   });
 });
 
-describe("the area a month put back is ridden from", () => {
-  const two = [
-    line({ monthMask: 7 | bits(5, OCT) }),
-    line({ areaId: "shamkha", amount: 480, monthMask: bits(JAN, 10, MAR) }),
-  ]; // November and December skipped; Shamkha from January
-  it("is that of the place on its first day, else of the nearest month billed before it", () => {
-    expect(homes(year, two, "shamkha", (b) => (b === DEC ? "shamkha" : undefined))).toMatchObject({
-      [NOV]: "baniyas",
-      [DEC]: "shamkha",
-      [JAN]: "baniyas", // December is not billed, so October is the nearest
-    });
+describe("a skipped month remembers its line", () => {
+  const skip = (lines: BusLine[], off: number, areaId = "shamkha") =>
+    transportChange(year, lines, { kind: "months", areaId, monthly: 480, from: NOV, ticks: TO_MARCH & ~off });
+
+  it("goes back to it, at its own price, whatever begins later", () => {
+    // Shamkha from January; November and January skipped, then put back
+    const two = transportChange(year, [line()], { kind: "area", ...shamkha, from: JAN }).lines;
+    const off = skip(two, bits(NOV, JAN));
+    expect(off.difference).toBe(-330 - 480);
+    const on = skip(off.lines, 0);
+    expect(on.difference).toBe(330 + 480);
+    expect(on.lines).toEqual(two);
   });
-  it("is the present area before the first billed month, and for an area the plan never billed", () => {
-    expect(homes(year, [line({ monthMask: bits(OCT) })], "baniyas", () => undefined)[APR]).toBe("baniyas");
-    expect(homes(year, two, "shamkha", () => "elsewhere")[NOV]).toBe("shamkha");
+
+  it("goes to a new area with the months around it, also when all of them are skipped", () => {
+    const off = skip([line()], TO_MARCH, "baniyas").lines;
+    const moved = transportChange(year, off, { kind: "area", ...shamkha, from: JAN });
+    expect(moved).toMatchObject({ moved: 0, difference: 0 });
+    expect(moved.lines.map((l) => [l.areaId, l.skippedMask])).toEqual([
+      ["baniyas", bits(NOV, DEC)],
+      ["shamkha", bits(JAN, 10, MAR)],
+    ]);
+    expect(skip(moved.lines, 0).difference).toBe(2 * 330 + 3 * 480);
   });
-  it("prices the month by it", () => {
-    const home = homes(year, two, "shamkha", () => undefined);
-    const change = { kind: "months", ...shamkha, home, from: NOV, ticks: TO_MARCH } as const;
-    expect(transportChange(year, two, change)).toMatchObject({ difference: 660, moved: bits(NOV, DEC) });
+
+  it("follows two changes to come, each to its own month", () => {
+    const three = [
+      { kind: "area", ...shamkha, from: NOV } as const,
+      { kind: "area", areaId: "wathba", monthly: 380, from: JAN } as const,
+    ].reduce((lines, c) => transportChange(year, lines, c).lines, [line()]);
+    const off = skip(three, bits(NOV, DEC, JAN), "wathba").lines;
+    expect(skip(off, 0, "wathba").difference).toBe(2 * 480 + 380);
+  });
+
+  it("is forgotten by a stop and by adding the child again", () => {
+    const off = skip([line()], bits(NOV, JAN), "baniyas").lines;
+    expect(transportChange(year, off, { kind: "stop", last: NOV }).lines[0]!.skippedMask).toBe(bits(NOV));
+    const again = { kind: "add", areaId: "baniyas", monthly: 330, ticks: TO_MARCH } as const;
+    expect(transportChange(year, off, again).lines[0]).toMatchObject({ monthMask: ALL, skippedMask: 0 });
   });
 });

@@ -62,15 +62,20 @@ export const placeOn = <P extends Place>(own: readonly P[], day: string): P | nu
   own.find((p) => p.lastDay >= day) ?? null;
 
 /** The day each institution's lists show now (gap 4), by institution. */
-export async function listDays(institutionIds: string[] | null, day = today()): Promise<(at: string) => string> {
-  const days = new Map((await openingYears(institutionIds, day)).map((y) => [y.institutionId, listDay(y, day)]));
+export async function listDays(
+  institutionIds: string[] | null,
+  day = today(),
+  // inside a save its own transaction: one that holds a bus and asks the pool for a second connection can wait for ever
+  q: Db | Tx = db(),
+): Promise<(at: string) => string> {
+  const days = new Map((await openingYears(institutionIds, day, q)).map((y) => [y.institutionId, listDay(y, day)]));
   return (at) => days.get(at) ?? day;
 }
 
 /** The order a place stands in: its trip's places, those seated on its day (`at`) and its number among them. */
 export async function tripOrder(p: BusPlace, day = today(), q: Db | Tx = db()) {
   const trip = onTrip(await placesOnBuses([p.busId], q), p);
-  const dayOf = await listDays([...new Set(trip.map((o) => o.institutionId))], day);
+  const dayOf = await listDays([...new Set(trip.map((o) => o.institutionId))], day, q);
   const list = dayOf(p.institutionId);
   const own = numberDay(p, list);
   // a place read on a day of its own, one still to come, is read beside the other institution's of that day too

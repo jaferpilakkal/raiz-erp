@@ -255,6 +255,8 @@ within a grade and year ("7-a" is "7-A").
   (the form posts the amount it showed), so an untouched line keeps following the structure; a line set back to its
   standard amount loses its row before the freeze. A `selected` fee type is in the plan only while it has a row. ✕ on
   a one-off line deletes its row.
+  `skipped_mask` (stage 3, transport only): the months skipped from this area's line, billed on it again when they are put back; they follow a
+  new area, and a stop forgets them.
 - **discount**: `id`, `fee_plan_id`, `kind` enum (`sibling`, `officer`), `name` (`Sibling`, or the typed reason),
   `percent` int 0–100, `flat_amount` int ≥ 0, `created_by`. Partial UNIQUE (fee_plan_id) WHERE kind = `sibling`.
   Phase 1 UI offers one officer discount; the table allows more without a migration. Built in M5: CHECKs as above,

@@ -20,7 +20,7 @@ export async function busTrips(busId: string, day = today(), q: Db | Tx = db()) 
     .from(busRoute)
     .where(and(eq(busRoute.busId, busId), isNull(busRoute.removedAt)))
     .orderBy(asc(busRoute.name));
-  const dayOf = await listDays([...new Set(all.map((p) => p.institutionId))], day);
+  const dayOf = await listDays([...new Set(all.map((p) => p.institutionId))], day, q);
   const seatedNow = seatedOn(all, (p) => dayOf(p.institutionId));
   const ids = seatedNow.map((p) => p.enrolmentId);
   const children = ids.length ? await transportChildren(inArray(enrolment.id, ids), q) : [];

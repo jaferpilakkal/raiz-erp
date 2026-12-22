@@ -335,6 +335,19 @@ describe("Skip months (R3)", () => {
     ]);
   });
 
+  it("puts a month back at its own area's price for a child without a bus too (Codex on #342)", async () => {
+    clock("2027-10-10");
+    const id = await rider(a.id, baniyas); // Not assigned
+    expect(code(await change(id, { from: JAN, shown: 3 * 80 }))).toBe("ok");
+    expect(code(await skip(id, from(NOV) & ~bits(JAN), -380))).toBe("ok");
+    expect(code(await skip(id, from(NOV), 300))).toBe("fees_moved");
+    expect(code(await skip(id, from(NOV), 380))).toBe("ok");
+    expect(await busLinesOf(id)).toEqual([
+      { areaId: baniyas, monthMask: to(DEC), amount: 300 },
+      { areaId: wathba, monthMask: from(JAN), amount: 380 },
+    ]);
+  });
+
   it("refuses months opened before somebody else's, though the figures agree (Codex on #342)", async () => {
     const { id } = await riding();
     expect(code(await skip(id, from(NOV) & ~bits(JAN), -300))).toBe("ok");

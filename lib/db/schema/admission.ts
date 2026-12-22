@@ -112,6 +112,8 @@ export const feePlanLine = pgTable(
     monthMask: integer("month_mask").notNull().default(EVERY_MONTH),
     /** The months the child's withdrawal took off this line, charged again from the month they come back (C3); else null. */
     untickedMask: integer("unticked_mask"),
+    /** Transport only: the months skipped from this area's line, billed on it again when they are put back (stage 3). */
+    skippedMask: integer("skipped_mask").notNull().default(0),
     /** The term a one-time line falls in; null for every other basis. */
     term: smallint("term"),
     /**
@@ -131,6 +133,7 @@ export const feePlanLine = pgTable(
       .on(t.feePlanId, t.areaId)
       .where(sql`${t.kind} = 'transport'`),
     check("fee_plan_line_month_mask", sql`${t.monthMask} >= 0`),
+    check("fee_plan_line_skipped", sql`${t.skippedMask} >= 0 and (${t.skippedMask} = 0 or ${t.kind} = 'transport')`),
     check("fee_plan_line_term", sql`${t.term} between 1 and 3`),
     check(
       "fee_plan_line_month_amounts",

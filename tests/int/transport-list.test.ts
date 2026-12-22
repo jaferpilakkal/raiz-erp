@@ -125,6 +125,15 @@ describe("the list on a bus's page (R6)", () => {
     expect((await notesOf(riders[1]!)).length).toBe(1); // the placing alone: Bilal kept the second place
   });
 
+  it("answers several saves at the same moment, each on its own connection only", async () => {
+    const { busId } = await shared();
+    asCoordinator();
+    const began = performance.now();
+    const codes = await Promise.all(Array.from({ length: 5 }, () => save(busId, [3, 1, 2]))); // more than the pool holds
+    expect(codes.sort()).toEqual(["ok", "stale", "stale", "stale", "stale"]);
+    expect(performance.now() - began).toBeLessThan(10_000); // a blocked pool gives up after 20 seconds
+  });
+
   it("is nothing to a coordinator who does not use the bus, or to an officer of one that does", async () => {
     const { busId } = await shared();
     const busOnly = await addBus([a.id]);

@@ -323,7 +323,6 @@ export function SkipFields({
   fees,
   areaId,
   monthly,
-  home,
   ticks: was,
   months,
 }: {
@@ -331,15 +330,13 @@ export function SkipFields({
   fees: Fees;
   areaId: string;
   monthly: number;
-  /** The area each month is ridden from (`homes`). */
-  home: Record<number, string>;
   ticks: number;
   months: MonthChip[];
 }) {
   const coming = open(months);
   const [ticks, setTicks] = useState(was);
   const from = bitsOf(coming)[0]!;
-  const fee = effect(fees, { kind: "months", areaId, monthly, home, from, ticks: (ticks & coming) | (was & ~coming) });
+  const fee = effect(fees, { kind: "months", areaId, monthly, from, ticks: (ticks & coming) | (was & ~coming) });
   return (
     <>
       <input type="hidden" name="months" value={ticks & coming} />

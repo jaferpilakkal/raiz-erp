@@ -46,7 +46,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR** [#342](https://github.com/jaferpilakkal/raiz-erp/pull/342), opened 17:53 UAE. **Codex round 1** (17:57 UAE), one P2, fair: two coordinators with Months open could undo each other when the difference happened to agree. Each of the four changes now
   carries a stamp of what its form was opened with (the plan's version and the year's facts), checked under the lock. **Round 2** (18:05 UAE), one P2, fair: for a child without a place, a month skipped after a coming area change
   went back to the old area's price. Guessing the area from the places and the months around it was the fault; each area's line now remembers the months skipped from it (`skipped_mask`), also through a new area and a correction. **Found by PR 5's review and fixed here, since PR 3 brought it to production**: a save that renumbers asked the pool for a
-  second connection while it held the bus, so three saves on one bus at once waited 20 seconds and failed; it now reads on its own connection, with a test of five at once. The whole integration suite after all of it: 1,246 of 1,246.
+  second connection while it held the bus, so three saves on one bus at once waited 20 seconds and failed; it now reads on its own connection, with a test of five at once. The whole integration suite after all of it: 1,246 of 1,246. **Round 3** (18:17 UAE), one P2, fair: before the first billed month every month could be
+  skipped, and then none could be put back. The window now leaves at least one month on (for none, there is Stop transport), with its test. Three rounds are the limit (workflow §10), so the PR waits for the owner's yes to a fourth, Q39.
 
 ### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new

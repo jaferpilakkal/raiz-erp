@@ -1,4 +1,20 @@
-_Last updated: 22 Dec 2026, 13:48 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-office`): **stage 2, PR 9 (the office,
+_Last updated: 22 Dec 2026, 14:15 UAE (cloud run `cloud-20261222T0835Z`, records only): **stage 2 (Teachers, M19) is built and in
+production, all nine PRs and 41 tasks; its live check is what is left.** PR 9 (the office, the dashboard and the bell):
+[#335](https://github.com/jaferpilakkal/raiz-erp/pull/335) as `e1f7348` (14:13 UAE), CI green, Codex's second round without a
+finding, smoke test green (run `51031491502`); no migration, no `db-push` owed. The audit of the finished stage is made
+(`docs/audits/agreed-2026-12.md` → Stage 2, line by line): 3 of 3 lines, 9 of 9 items, and the misses on two of the 14 screens corrected.
+**Next, a PC run:** the live check of PRs 8 and 9, nothing written: Academics' menu has Circulars, its two tabs each saying
+that there is none, the New circular window opened and cancelled; Academics' dashboard with Needs action, Teachers away
+today and Coming up, each saying that there is nothing; Zara Example Nair's student page with Transport, Absences, Remarks
+and appreciations and Report cards after Health; Divisions; the short round; at desktop width and 375 px. **The plan's fictional set
+is not entered now** (decided by the run; the owner may overrule it): a teacher needs a staff record, whose form asks for an IBAN, and
+the agent types no bank account numbers on the live site (21 Dec); and the children there are all in 2027–2028, so no class opens
+before 1 April 2027 whoever its teacher is. The browser tests and the pictures in the PRs stand for those pages. The "done"
+message says so, and that the owner can add a made-up teacher in HR to try the Teachers pages. After the live check: record, and
+send the owner the "done" message. **Then, a fresh run of either runner:** stage 3's plan (Transportation), written and audited
+(`docs/workflow.md` §11 step 6)._
+
+_Earlier: 22 Dec 2026, 13:48 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-office`): **stage 2, PR 9 (the office,
 the dashboard and the bell) is built: tasks 9.1 to 9.5 ticked, so all 41 of the stage**, reviewed; the audit of the finished
 stage is made and its misses corrected (see the journal). No migration. **Next:** its PR, CI and Codex, merge, then the live check of PRs 8
 and 9 on the PC, with the fictional set entered through the screens (`docs/plans/stage-2.md`, "The test data in
@@ -877,7 +893,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## In progress
 - **Cloud run `cloud-20261222T0835Z`** (22 Dec 12:35 UAE): took the lease (`pc-20261222T0814Z` had released it at 12:27 UAE).
   No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed, no live check pending.
-  Built PR 8, merged and in production, then PR 9 (top of this file).
+  Built PR 8, merged and in production, then PR 9, merged (top of this file). No question asked.
 - **PC run `pc-20261222T0814Z`** (22 Dec 12:14 UAE): took the lease (`cloud-20261222T0635Z` had released it at 11:54 UAE).
   No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed, no open PR. Live check
   of PRs 6 and 7 passed (top of this file). 3.2 GB free; PR 8 left to the cloud runner (top of this file). The two runs

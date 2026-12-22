@@ -46,6 +46,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   class of a year Divisions is not open on (this year's, while it has no children) opened another class's record. Fair, and
   the review had named it as an edge: Divisions now opens a class it cannot list (another year's, or of a grade switched
   off) by its link, with its grade and year in the title; its lists, the queue and New division stay on the page's year.
+  **Round 2** on `80a376e`: no finding (14:03 UAE). `check` and `e2e` green.
+- **Merged**: `approved` by the run; Auto-merge merged #335 as `e1f7348` at 14:13 UAE. Smoke test green (run `51031491502`).
+  No migration.
 
 ### Stage 2, PR 8: circulars, branch `claude/s2-circulars` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 8, tasks 8.1 to 8.4 (DR-17; T5, T11; gaps 9, 11; decisions 8, 9, 14). Migration

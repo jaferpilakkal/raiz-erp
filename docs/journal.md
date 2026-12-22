@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 4: remarks about a teacher, and My page, branch `claude/s2-remarks` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 4, tasks 4.1 to 4.3 (T3, T11; gaps 10 and 11; decision 8). Migration
+  `s2_teacher_remarks` (`teacher_remark`, the private bucket `teachers`).
+- **Branch**: from `main` at `9ac9a75` (PR 3 merged, in production and checked live), by PC run `pc-20261222T0214Z`
+  (22 Dec 06:14 UAE), the architect handing each task to a worker (Sonnet): 4.1 first, then 4.2 and 4.3 side by side
+  (they share no file). Docker cannot start in a scheduled PC run, so the integration tests run in CI
+  (`gh workflow run ci.yml --ref claude/s2-remarks`).
+
 ### Stage 2, PR 3: teachers' leave and the acting class teacher, branch `claude/s2-leave` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 3, tasks 3.1 to 3.5 (B8, B9; DR-04, DR-39; T2, T3, T4). Migration `s2_acting`.
 - **Branch**: from `main` at `a9c4692` (PR 2 merged and checked live), by cloud run `cloud-20261222T0035Z` (22 Dec 04:35 UAE), the architect handing each task to a worker (Sonnet); 3.1 and 3.3's pure rule side by side.
@@ -28,7 +36,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks** (cloud): types, lint, unit tests, the integration suite, `teachers.spec.ts`, `login.spec.ts` and the HR browser tests against the local build (Chromium at `/opt/pw-browsers`); T4 and its window looked at in pictures at 1440 and 375 px beside the drawing.
 - **PR** [#322](https://github.com/jaferpilakkal/raiz-erp/pull/322), opened 05:17 UAE: `check` and `e2e` green on `c81faad` at the first run; **Codex round 1**: no finding.
 - **Merged**: `approved` by the run; Auto-merge merged #322 as `8f62318` at 05:29 UAE. Smoke test green (run `50945347426`).
-- **Production**: `db-push` dry run `50945504315` (would push exactly `s2_acting`), apply `50945622648`, dry run `50945724620` ("Remote database is up to date"), 05:34 UAE. **Live check**: waits for a PC run.
+- **Production**: `db-push` dry run `50945504315` (would push exactly `s2_acting`), apply `50945622648`, dry run `50945724620` ("Remote database is up to date"), 05:34 UAE. **Live check, 06:16 UAE: passed** (PC run `pc-20261222T0214Z`, signed in as super admin, nothing written):
+  T4 at both institutions, empty ("No leave from December 2026 on."), at desktop width and 375 px; its Add leave window
+  (Teacher, Full days or Half day, From and To on today, Long leave; no acting field without a class teacher chosen;
+  production has no teachers, so the list is empty and nothing was saved; closed by Cancel); T2 "Teachers 0", "No teachers
+  yet." at both widths (T3 cannot open without a teacher); HR's Leave (H6) as before; the short round (Academics' and
+  Admission's dashboards, submissions, one form's page, students, fee accounts, one student's fee page) with the expected
+  figures. No console error on any page.
 
 ### Stage 2, PR 2: the teachers list, branch `claude/s2-teachers` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 2, tasks 2.1 to 2.4 (T0, T2, T3; DR-03, DR-04, DR-27, DR-71). No migration, no test data.

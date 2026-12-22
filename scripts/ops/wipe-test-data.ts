@@ -54,6 +54,7 @@ import {
   staffSalary,
   staffWarning,
   student,
+  teacherRemark,
   termEntry,
   vatSettledMonth,
 } from "@/lib/db/schema";
@@ -105,7 +106,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from email_send)::int as emails,
     (select count(*) from book_entry)::int as "bookEntries",
     (select count(*) from staff_employment where joined_on is not null)::int as "staffRecords",
-    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files'))::int as files,
+    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files', 'teachers'))::int as files,
     (select count(*) from number_counter)::int as counters`);
   return c;
 }
@@ -164,6 +165,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["issued_number", "issued_number_no_change"],
     ["appraisal", "appraisal_guard"],
     ["acting_class_teacher", "acting_class_teacher_no_delete"],
+    ["teacher_remark", "teacher_remark_no_delete"],
     ["staff_leave", "staff_leave_no_delete"],
     ["staff_warning", "staff_warning_no_delete"],
     ["book_party", "book_party_guard"],
@@ -184,6 +186,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     salaryAdvance,
     appraisal,
     actingClassTeacher, // names its leave and its person
+    teacherRemark, // names its person
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,
     receiptFlag,
@@ -240,7 +243,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
 }
 
 /** The buckets that hold only what forms, students and staff records have: photos, documents and staged files. */
-export const FORM_BUCKETS = ["photos", "documents", "uploads", "staff-files"] as const;
+export const FORM_BUCKETS = ["photos", "documents", "uploads", "staff-files", "teachers"] as const;
 
 /**
  * Every object in the form's buckets (every photo version a document printed, every document, every staged file).

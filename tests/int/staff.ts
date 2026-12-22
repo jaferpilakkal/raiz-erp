@@ -21,6 +21,7 @@ import {
   staffSalary,
   staffSalaryAllowance,
   staffWarning,
+  teacherRemark,
   userProfile,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -192,6 +193,7 @@ export async function cleanStaff(institutionIds: string[]) {
     await tx.delete(salaryAdjustment).where(inArray(salaryAdjustment.employmentId, ids));
     await tx.delete(salaryAdvance).where(inArray(salaryAdvance.employmentId, ids));
     await tx.delete(actingClassTeacher).where(inArray(actingClassTeacher.institutionId, institutionIds));
+    await tx.delete(teacherRemark).where(inArray(teacherRemark.staffId, persons));
     await tx.delete(staffLeave).where(inArray(staffLeave.employmentId, ids));
     await tx.delete(appraisal).where(inArray(appraisal.employmentId, ids));
     await tx.delete(staffWarning).where(inArray(staffWarning.employmentId, ids));

@@ -338,7 +338,7 @@ different; a leave entered at the other institution now appears there to verify.
 ### PR 4 · Remarks about a teacher, and My page (`claude/s2-remarks`)
 Migration `s2_teacher_remarks` (`teacher_remark`, the bucket of decision 8). **Test data:** none. **Existing screens:** My page (H12).
 
-- [ ] **4.1 The record** (T3). Appreciation or Remark, the text, an optional file (PDF, JPG or PNG under 2 MB), who and when,
+- [x] **4.1 The record** (T3). Appreciation or Remark, the text, an optional file (PDF, JPG or PNG under 2 MB), who and when,
   at one institution; corrected or removed behind the switch (gap 10), never deleted. Files: `lib/db/schema/teachers.ts`,
   `lib/workflows/teachers/remarks.ts` (new), `lib/db/teachers/remarks.ts` (new),
   `app/api/teacher-files/[kind]/[id]/route.ts` (new). Test: `tests/int/teachers-remarks.test.ts` (new): the other

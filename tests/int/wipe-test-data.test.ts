@@ -18,6 +18,7 @@ import {
   staffLeave,
   staffMember,
   staffWarning,
+  teacherRemark,
   vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -234,6 +235,7 @@ beforeAll(async () => {
       .limit(1);
     await tx.insert(staffLeave).values({ employmentId: job!.id, fromDate: "2027-05-03", toDate: "2027-05-03" });
     await tx.insert(staffWarning).values({ employmentId: job!.id, givenOn: "2027-05-04", reason: "Late" });
+    await tx.insert(teacherRemark).values({ ...own, staffId: teacher, kind: "remark", text: "WIPE", addedBy: OFFICER });
   });
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
@@ -349,6 +351,7 @@ describe("wiping the test data before go-live", () => {
           "acting_class_teacher",
           "staff_leave",
           "staff_warning",
+          "teacher_remark",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
@@ -374,9 +377,9 @@ describe("wiping the test data before go-live", () => {
           sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
             'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard',
             'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
-            'acting_class_teacher_no_delete')`,
+            'acting_class_teacher_no_delete', 'teacher_remark_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(17).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(18).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);
@@ -397,7 +400,7 @@ describe("wiping the test data before go-live", () => {
         );
         const listed = (
           await tx.execute<{ name: string }>(
-            sql`select name from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files')`,
+            sql`select name from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files', 'teachers')`,
           )
         ).map((r) => r.name);
         expect(await removeFiles(tx)).toBe(listed.length);

@@ -105,6 +105,13 @@ change_log  ← trigger on every audited table
   role or leaves, or somebody else is named for the same leave. It does not count against one class per teacher. Who has a
   class on a day is read by `lib/db/teachers/classes.ts` and worked out by `lib/teachers/classes.ts`.
 
+- **teacher_remark** (stage 2, `s2_teacher_remarks`; `lib/db/schema/teachers.ts`, written only by
+  `lib/workflows/teachers/remarks.ts`): `id`, `institution_id` (where it was written), `staff_id` → staff_member (whom it
+  is about), `kind` (`appreciation` | `remark`), `text`, `path` and `file_name` (both or neither), `added_by`, `added_at`,
+  `removed_at`, `removed_by`. Corrected behind the switch, removed but never deleted (triggers
+  `teacher_remark_no_delete`, `_no_truncate`); audited, RLS. The file is in the private bucket `teachers` (2 MB; PDF, JPEG,
+  PNG; no storage policies) at `<institution_id>/<uuid>.<pdf|jpg>`, a PNG kept as a JPEG; a replaced file's object stays.
+
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
 "Lab fee" stays). Tables without an `id` (`fee_type_amount`, `hr_setting`) are audited with

@@ -24,3 +24,6 @@ CREATE TRIGGER acting_class_teacher_no_truncate BEFORE TRUNCATE ON public.acting
 CREATE TRIGGER audit_acting_class_teacher AFTER INSERT OR UPDATE OR DELETE ON public.acting_class_teacher FOR EACH ROW EXECUTE FUNCTION public.audit_row();
 --> statement-breakpoint
 ALTER TABLE public.acting_class_teacher ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+-- The Data API exposes nothing (as every table since M1).
+REVOKE ALL ON public.acting_class_teacher FROM anon, authenticated;

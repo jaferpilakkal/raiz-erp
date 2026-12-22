@@ -15,6 +15,8 @@ const FIRST = `Ride first ${RUN}`;
 const SECOND = `Ride second ${RUN}`;
 // the list test's own bus and routes
 const LIST_PLATE = `E2L ${RUN}`;
+// and the requests test's
+const ASK_PLATE = `E2Q ${RUN}`;
 const RLC = "22222222-2222-4222-8222-222222222222"; // the seed's Raiz Learning Centre
 const COORDINATOR = "88888888-8888-4888-8888-888888888888";
 
@@ -22,10 +24,11 @@ test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`; // never deleted
-    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE})`;
+    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE})`;
     const riders = tx`select e.id from enrolment e join student s on s.id = e.student_id
       where s.full_name like ${`E2E ${RUN} Ride %`}`;
     await tx`delete from transport_note where enrolment_id in (${riders})`;
+    await tx`delete from transport_request where enrolment_id in (${riders})`;
     await tx`delete from bus_place where enrolment_id in (${riders})`;
     // the changes' own notes and the letter versions they made
     await tx`delete from fee_change_note where enrolment_id in (${riders})`;
@@ -41,7 +44,7 @@ test.afterAll(async () => {
     await tx`delete from bus_crew_turn where bus_id in (${bus})`;
     await tx`delete from bus_crew where full_name in (${DRIVER}, ${SUPERVISOR})`;
     await tx`delete from bus_institution where bus_id in (${bus})`;
-    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE})`;
+    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE})`;
   });
   await sql.end();
 });
@@ -282,4 +285,68 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
   await expect(pages.first().locator("tbody tr")).toContainText([names[1]!, names[0]!]);
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
   expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
+});
+
+// Task 6.2 (R8): a parent's request is accepted, with its route and its fee; another is declined with a reason. No parent
+// can send one yet (stage 4), so the two are put in here.
+test("a coordinator accepts one transport request and declines another", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const starts = await submitForm(browser, "Ride", "E");
+  const stops = await submitForm(browser, "Ride", "F", false, true);
+  await signIn(page, "officer.lc@raiz.test");
+  for (const name of [starts, stops]) {
+    await confirmFromList(page, name);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  }
+  await signOut(page);
+
+  const sql = postgres(process.env.DATABASE_URL!);
+  await sql.begin(async (tx) => {
+    const [{ id: bus }] = await tx`insert into bus (number, plate, seats, added_by)
+      values (${`Ask ${RUN}`}, ${ASK_PLATE}, 22, ${COORDINATOR}) returning id`;
+    await tx`insert into bus_institution (bus_id, institution_id) values (${bus}, ${RLC})`;
+    const [{ id: route }] = await tx`insert into bus_route (institution_id, bus_id, name, added_by)
+      values (${RLC}, ${bus}, ${`Ask ${RUN}`}, ${COORDINATOR}) returning id`;
+    await tx`insert into bus_route_area (route_id, institution_id, area_id)
+      select ${route}, ${RLC}, id from area where institution_id = ${RLC} and name = 'Baniyas'`;
+    // every month the year bills, from April: April to June and September to March
+    const months = 4071;
+    const enrolment = (name: string) => tx`select e.id, e.institution_id, e.academic_year_id from enrolment e
+      join student s on s.id = e.student_id where s.full_name = ${name}`;
+    await tx`insert into transport_request (enrolment_id, institution_id, academic_year_id, kind, area_id, pickup_point,
+        months, asked_by)
+      select e.*, 'start', a.id, 'Villa 8, behind the clinic', ${months}, ${COORDINATOR}
+      from (${enrolment(starts)}) e join area a on a.institution_id = e.institution_id and a.name = 'Baniyas'`;
+    await tx`insert into transport_request (enrolment_id, institution_id, academic_year_id, kind, months, note, asked_by)
+      select e.*, 'stop', ${months}, 'We drive from April', ${COORDINATOR} from (${enrolment(stops)}) e`;
+  });
+  await sql.end();
+
+  await signIn(page, "transport.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Requests" }).click();
+  const list = page.getByTestId("transport-requests");
+  const row = list.getByRole("row").filter({ hasText: starts });
+  await expect(row).toContainText("Baniyas, Villa 8, behind the clinic, from April");
+  await row.getByRole("link", { name: `Accept the request of ${starts}` }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Baniyas, AED 330 a month");
+  await dialog.getByLabel("Route").selectOption({ label: `Ask ${RUN}, Ask ${RUN}, 0 of 22 seats` });
+  await expect(dialog.getByTestId("fee-effect")).toContainText("Transport fees: +AED 3,300");
+  await dialog.getByRole("button", { name: "Accept" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+
+  const other = list.getByRole("row").filter({ hasText: stops });
+  await expect(other).toContainText("From April");
+  await other.getByRole("link", { name: `Decline the request of ${stops}` }).click();
+  await dialog.getByLabel("Reason for the parent").fill("Please call me first.");
+  await dialog.getByRole("button", { name: "Decline" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(other).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Answered", exact: true }).click();
+  await expect(row).toContainText("Accepted");
+  await expect(other).toContainText("Declined");
+  await expect(other).toContainText("Please call me first.");
 });

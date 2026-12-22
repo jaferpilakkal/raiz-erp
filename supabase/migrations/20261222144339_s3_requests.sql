@@ -1,0 +1,53 @@
+CREATE TYPE "public"."transport_request_kind" AS ENUM('start', 'stop', 'skip');--> statement-breakpoint
+CREATE TYPE "public"."transport_request_outcome" AS ENUM('accepted', 'declined', 'closed', 'taken_back');--> statement-breakpoint
+CREATE TABLE "transport_request" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"enrolment_id" uuid NOT NULL,
+	"institution_id" uuid NOT NULL,
+	"academic_year_id" uuid NOT NULL,
+	"kind" "transport_request_kind" NOT NULL,
+	"area_id" uuid,
+	"pickup_point" text,
+	"months" integer NOT NULL,
+	"note" text,
+	"asked_by" uuid NOT NULL,
+	"asked_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"outcome" "transport_request_outcome",
+	"answer_reason" text,
+	"answered_by" uuid,
+	"answered_at" timestamp with time zone,
+	CONSTRAINT "transport_request_start" CHECK (("transport_request"."kind" = 'start') = ("transport_request"."area_id" is not null) and ("transport_request"."area_id" is null) = ("transport_request"."pickup_point" is null) and trim("transport_request"."pickup_point") <> ''),
+	CONSTRAINT "transport_request_months" CHECK ("transport_request"."months" > 0),
+	CONSTRAINT "transport_request_note" CHECK (trim("transport_request"."note") <> ''),
+	CONSTRAINT "transport_request_answered" CHECK (num_nonnulls("transport_request"."outcome", "transport_request"."answered_by", "transport_request"."answered_at") in (0, 3)),
+	CONSTRAINT "transport_request_answer_reason" CHECK (("transport_request"."outcome" is not distinct from 'declined') = (coalesce(trim("transport_request"."answer_reason"), '') <> ''))
+);
+--> statement-breakpoint
+ALTER TABLE "email_send" DROP CONSTRAINT "email_send_subject";--> statement-breakpoint
+ALTER TABLE "transport_request" ADD CONSTRAINT "transport_request_enrolment_fk" FOREIGN KEY ("enrolment_id","institution_id","academic_year_id") REFERENCES "public"."enrolment"("id","institution_id","academic_year_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "transport_request" ADD CONSTRAINT "transport_request_area_fk" FOREIGN KEY ("area_id","institution_id") REFERENCES "public"."area"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "transport_request_waiting" ON "transport_request" USING btree ("enrolment_id") WHERE "transport_request"."outcome" is null;--> statement-breakpoint
+ALTER TABLE "email_send" ADD CONSTRAINT "email_send_subject" CHECK (("email_send"."document_id" is not null) = ("email_send"."kind" in ('approved', 'receipt', 'refund', 'cancelled'))
+        and ("email_send"."application_id" is not null) = ("email_send"."kind" in ('form_received', 'needs_info', 'rejected', 'approved'))
+        and ("email_send"."enrolment_id" is not null) = ("email_send"."kind"::text in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'refund_requested', 'absence', 'leave_answered', 'transport_answered'))
+        and ("email_send"."salary_line_id" is not null) = ("email_send"."kind" = 'salary_slip')
+        and ("email_send"."institution_id" is not null) = ("email_send"."kind" = 'staff_expiry'));--> statement-breakpoint
+-- A request ends once: whoever answers second is refused whatever the code does (decision 10).
+CREATE FUNCTION public.transport_request_ended() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN RAISE EXCEPTION 'This transport request has already ended'; END $$;
+--> statement-breakpoint
+CREATE TRIGGER transport_request_answered_once BEFORE UPDATE ON public.transport_request FOR EACH ROW WHEN (OLD.outcome IS NOT NULL) EXECUTE FUNCTION public.transport_request_ended();
+--> statement-breakpoint
+-- It is never deleted: a request ends.
+CREATE TRIGGER transport_request_no_delete BEFORE DELETE ON public.transport_request FOR EACH ROW EXECUTE FUNCTION public.money_row_immutable();
+--> statement-breakpoint
+CREATE TRIGGER transport_request_no_truncate BEFORE TRUNCATE ON public.transport_request FOR EACH STATEMENT EXECUTE FUNCTION public.money_no_truncate();
+--> statement-breakpoint
+CREATE TRIGGER audit_transport_request AFTER INSERT OR UPDATE OR DELETE ON public.transport_request FOR EACH ROW EXECUTE FUNCTION public.audit_row();
+--> statement-breakpoint
+ALTER TABLE public.transport_request ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+-- The Data API exposes nothing (as every table since M1), and nobody calls the function but its trigger.
+REVOKE ALL ON public.transport_request FROM anon, authenticated;
+--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION public.transport_request_ended() FROM PUBLIC, anon, authenticated;

@@ -74,6 +74,7 @@ export const NAV_ICONS = {
   "report-cards": FileText,
   buses: Bus,
   routes: Route,
+  requests: Inbox,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<NavIcon, LucideIcon>;

@@ -734,8 +734,8 @@ Three additive changes, each with a default that leaves every existing row's fig
   checks are `refund_request_term`, `_amount`, `_reason`, `_decision`, the index `refund_request_one_pending`.
 - **email_send** (PR 5, replaces M15's design of §10): `id`, `kind` enum `email_kind` (`form_received`,
   `needs_info`, `rejected`, `approved`, `allocated`, `receipt`, `refund`, `cancelled`, `fee_reminder`,
-  `refund_requested`; since M18 `salary_slip`, `staff_expiry`; since `s2_absences` `absence` and `leave_answered`, both
-  about an enrolment), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
+  `refund_requested`; since M18 `salary_slip`, `staff_expiry`; since `s2_absences` `absence` and `leave_answered`, since
+  `s3_email_kind` `transport_answered`, all three about an enrolment), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
   each kind names, and nothing else, since `s1_guards`), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
   `sent_at`; insert-only trigger as the money rows; index on (`document_id`, `sent_at`) and (`enrolment_id`,
   `sent_at`).
@@ -876,12 +876,19 @@ Every table is audited and has RLS on with no policy. Only `lib/workflows/transp
   passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41).
 - **transport_note**: what happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only. `follows`: a new area, a
   new point or a stop, which next year takes over, or has to look at when its form is approved later.
+- **transport_request** (`s3_requests`): a parent's request. `enrolment_id`, `institution_id`, `academic_year_id` (the enrolment's),
+  `kind` (`start`, `stop`, `skip`), `area_id` (of that institution) and `pickup_point` for a start and only then, `months` (a mask > 0 in
+  the months of the plan's year: to ride, to skip, or that come off from the first one on), `note` (the parent's words, or null),
+  `asked_by`, `asked_at`, `outcome` (`accepted`, `declined`, `closed`, `taken_back`), `answer_reason` (declined only),
+  `answered_by`, `answered_at`. One waiting for each enrolment (partial unique index). It ends once and is never deleted (triggers).
+  Accepting runs the coordinator's own change in the same transaction, on the months that have not passed; a withdrawal or a
+  completed year closes what waits.
 
 **What the database refuses**: two places of one enrolment on a day, a route on a bus its institution never used, an area of the other institution, two drivers on a
 bus on one day, a file under another record's id, a bus, a route or a crew member deleted.
 **What the workflow refuses**, under the bus's lock: an institution taken off while it has a route on the bus, a route on a bus its
 institution uses no longer, a bus removed while the other institution has a route on it; a place for a child whose bus is not
-billed, or on a route that does not cover the area; a full trip without a reason; a route or a bus removed, or an area taken off a
+billed, or on a route that does not cover the area; a second waiting request for a student, of any year; a full trip without a reason; a route or a bus removed, or an area taken off a
 route, while a child has a place there, today or later. The pick-up order typed on a bus's list (R6) is sorted as typed (a child moved to a number takes it) into the places of those shown: one who skips the month keeps the number, a child's place still to come goes
 along; a list that changed meanwhile is refused. A place moves no fee: the plan's transport lines stay the only record of the
 months a child rides.

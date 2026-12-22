@@ -19,7 +19,7 @@ export type Filters = {
 };
 
 /** Calendar date in the display timezone (Asia/Dubai), YYYY-MM-DD. */
-export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: env().APP_TIMEZONE });
+export const today = (at = new Date()) => at.toLocaleDateString("en-CA", { timeZone: env().APP_TIMEZONE });
 
 /** The dashboard counts what the user reviews and what they allocate: each institution counts if either grant is there. */
 export const DASHBOARD_ACTIONS: readonly Action[] = ["application.review", "enrolment.allocate"];

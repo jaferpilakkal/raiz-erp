@@ -72,6 +72,7 @@ import {
   teacherRemark,
   termEntry,
   transportNote,
+  transportRequest,
   vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -193,6 +194,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["circular", "circular_no_delete"],
     ["bus_place", "bus_place_no_delete"],
     ["transport_note", "transport_note_no_change"],
+    ["transport_request", "transport_request_no_delete"],
     ["bus_route", "bus_route_no_delete"],
     ["bus_crew_turn", "bus_crew_turn_no_delete"],
     ["bus_crew", "bus_crew_no_delete"],
@@ -229,6 +231,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     circular, // named by the two before it
     busPlace, // names its enrolment, deleted below, and its route
     transportNote,
+    transportRequest, // names its enrolment and area
     busRouteArea,
     busRoute, // names its bus and who uses it
     busCrewTurn,

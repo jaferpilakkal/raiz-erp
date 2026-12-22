@@ -21,6 +21,7 @@ import {
   guardian,
   institution,
   leaveRequest,
+  transportRequest,
   payment,
   refundRequest,
   staffEmployment,
@@ -189,6 +190,7 @@ afterAll(async () => {
     await tx.delete(emailSend).where(inArray(emailSend.enrolmentId, all));
     await tx.delete(refundRequest).where(inArray(refundRequest.enrolmentId, all));
     await tx.delete(leaveRequest).where(inArray(leaveRequest.enrolmentId, all));
+    await tx.delete(transportRequest).where(inArray(transportRequest.enrolmentId, all));
     if (!made.length) return;
     const ids = sql.join(
       made.map((m) => sql`${m}::uuid`),
@@ -367,6 +369,46 @@ describe("after approval: the student's Email ID and the mother's on file (Q33)"
     for (const outcome of ["closed", "taken_back"] as const)
       expect(await sendEmail(await request(outcome), { id: OFFICER })).toEqual({ state: "gone" });
     expect(taken).toHaveLength(4);
+  });
+
+  it("an answered transport request: what was accepted, or why not; a closed or taken-back one is not mailed", async () => {
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, enrolmentId));
+    const request = async (outcome: "accepted" | "declined" | "closed" | "taken_back", answerReason?: string) => {
+      const [r] = await withActor(OFFICER, "test", (tx) =>
+        tx
+          .insert(transportRequest)
+          .values({
+            enrolmentId,
+            institutionId: RLC,
+            academicYearId: e!.academicYearId,
+            kind: "stop",
+            // December to March of a year from April
+            months: 0b1111 << 8,
+            askedBy: OFFICER,
+            outcome,
+            answerReason,
+            answeredBy: OFFICER,
+            answeredAt: new Date(),
+          })
+          .returning({ id: transportRequest.id }),
+      );
+      return { kind: "transport_answered" as const, requestId: r!.id };
+    };
+
+    expect(await sendEmail(await request("accepted"), { id: OFFICER })).toMatchObject({ sent: [PARENT, MOTHER] });
+    expect(taken[0]!.subject).toContain("Transport request accepted");
+    expect(taken[0]!.text).toContain("No transport in: December to March.");
+    // the months really changed, where one passed while it waited
+    await sendEmail({ ...(await request("accepted")), months: 0b111 << 9 }, { id: OFFICER });
+    expect(taken[2]!.text).toContain("No transport in: January to March.");
+    await sendEmail(await request("declined", "The bus is already planned."), { id: OFFICER });
+    expect(taken[4]!.subject).toContain("Transport request declined");
+    expect(taken[4]!.text).toContain("Reason: The bus is already planned.");
+    for (const outcome of ["closed", "taken_back"] as const)
+      expect(await sendEmail(await request(outcome), { id: OFFICER })).toEqual({ state: "gone" });
+    expect(taken).toHaveLength(6);
+    const rows = (await rowsOf("enrolmentId", enrolmentId)).filter((r) => r.kind === "transport_answered");
+    expect(rows).toHaveLength(6);
   });
 
   it("an absence: to the addresses on file, and each attempt is a row", async () => {

@@ -31,7 +31,7 @@ import { routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
 import { formatClass, formatDateTime, formatMoney, formatPhone } from "@/lib/format";
-import { openMonths } from "@/lib/workflows/transport/changes";
+import { openMonths } from "@/lib/transport/months";
 import { placeStamp } from "@/lib/workflows/transport/places";
 
 /** R3, a student's transport. Fee and admission officers read it, without buttons or switches (R0). */

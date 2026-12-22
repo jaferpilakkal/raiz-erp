@@ -17,6 +17,7 @@ import {
   feePlanLine,
   transportNote,
   transportRate,
+  transportRequest,
   tuitionRate,
 } from "@/lib/db/schema";
 import { childStamp, transportChild } from "@/lib/db/transport/child";
@@ -124,6 +125,7 @@ export async function cleanPlaces(institutionIds: string[]) {
     await tx.execute(sql`set local session_replication_role = replica`);
     const pupils = tx.select({ id: enrolment.id }).from(enrolment).where(inArray(enrolment.institutionId, institutionIds)); // prettier-ignore
     await tx.delete(transportNote).where(inArray(transportNote.enrolmentId, pupils));
+    await tx.delete(transportRequest).where(inArray(transportRequest.institutionId, institutionIds));
     await tx.delete(busPlace).where(inArray(busPlace.institutionId, institutionIds));
     await tx.execute(sql`delete from unlock_event where ${inArray(sql`record_id`, pupils)}`);
   });

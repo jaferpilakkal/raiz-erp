@@ -36,7 +36,12 @@ export type MailFacts = {
   from?: string;
   until?: string;
   half?: boolean;
+  /** leave_answered, transport_answered: said yes. */
   approved?: boolean;
+  /** transport_answered: what was asked, and its months in words; a start names its area. */
+  asks?: "start" | "stop" | "skip";
+  months?: string;
+  area?: string;
 };
 
 /** "28 Oct 2027 to 29 Oct 2027", "half of 25 Oct 2027". */
@@ -126,6 +131,21 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
       `The leave request for ${f.student}, ${daysOf(f)}, was ${f.approved ? "approved" : "rejected"}.`,
       f.note ? `Reason: ${f.note}` : "",
     ],
+  }),
+  transport_answered: (f) => ({
+    subject: `Transport request ${f.approved ? "accepted" : "declined"} · ${f.student}`,
+    lines: f.approved
+      ? [
+          `The request to ${f.asks === "skip" ? "skip months of" : f.asks} transport for ${f.student} was accepted.`,
+          f.asks === "start" ? `Area: ${f.area}. Months: ${f.months}.` : "",
+          f.asks === "stop" ? `No transport in: ${f.months}.` : "",
+          f.asks === "stop" ? "If a place for next year is already approved, its transport stops too." : "",
+          f.asks === "skip" ? `Months skipped: ${f.months}.` : "",
+        ]
+      : [
+          `The request to ${f.asks === "skip" ? "skip months of" : f.asks} transport for ${f.student} was declined.`,
+          `Reason: ${f.note}`,
+        ],
   }),
 };
 

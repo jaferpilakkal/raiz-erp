@@ -24,6 +24,7 @@ export type NavIcon =
   | "fee-accounts"
   | "payments"
   | "refund-requests"
+  | "requests"
   | "accounts"
   | "accounts-add"
   | "accounts-entries"
@@ -256,6 +257,7 @@ const PORTALS: readonly PortalDef[] = [
       { href: "/transport/students", label: "Students", icon: "students", when: (has) => has("transport.manage") },
       { href: "/transport/buses", label: "Buses", icon: "buses", when: (has) => has("transport.manage") },
       { href: "/transport/routes", label: "Routes", icon: "routes", when: (has) => has("transport.manage") },
+      { href: "/transport/requests", label: "Requests", icon: "requests", when: (has) => has("transport.manage") },
     ],
   },
   {

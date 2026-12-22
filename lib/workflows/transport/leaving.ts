@@ -12,6 +12,7 @@ import { startDay } from "@/lib/transport/places";
 import { lockPlan, moveForLeaving } from "@/lib/workflows/collection/transport";
 import { lockBuses } from "./lock";
 import { endPlaces, note } from "./places";
+import { closeTransportRequestsOf } from "./requests";
 
 type Leaver = { id: string; feePlanId: string };
 
@@ -49,10 +50,12 @@ async function freeSeat(tx: Tx, enrolmentId: string, from: string, on = from) {
 }
 
 /**
- * A withdrawal or a completed year on `date`: the place's last day is that day. A withdrawal also takes the transport
- * months after it off, when a billed month is after it; the version, the fees' note and the letter are the caller's.
+ * A withdrawal or a completed year on `date`: a waiting request is closed and the place's last day is that day. A
+ * withdrawal also takes the transport months after it off, when a billed month is after it; the version, the fees' note
+ * and the letter are the caller's.
  */
 export async function leaveSchool(tx: Tx, actorId: string, e: Leaver, date: string, status: "withdrawn" | "completed") {
+  await closeTransportRequestsOf(tx, actorId, e.id);
   const year = await lockPlan(tx, e.feePlanId);
   if (year && status === "withdrawn") {
     const keep = monthsTo(date, year.startDate);

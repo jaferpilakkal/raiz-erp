@@ -277,12 +277,12 @@ No migration.
 ### PR 6 · Parents' requests (`claude/s3-requests`)
 Migrations `s3_email_kind`, `s3_requests`.
 
-- [ ] **6.1 A request** (R8; DR-41). Decision 10, gap 16; it closes by itself when the child leaves. Files: `lib/db/schema/transport.ts`,
+- [x] **6.1 A request** (R8; DR-41). Decision 10, gap 16; it closes by itself when the child leaves. Files: `lib/db/schema/transport.ts`,
   `lib/workflows/transport/requests.ts` (new), `lib/workflows/transport/leaving.ts`. Test: `tests/int/transport-requests.test.ts` (new).
-- [ ] **6.2 Requests, Accept and Decline** (R8). To answer and Answered; Accept shows the months, the route (gap 20) and the fee, and runs PR 4's own change; Decline asks for
+- [x] **6.2 Requests, Accept and Decline** (R8). To answer and Answered; Accept shows the months, the route (gap 20) and the fee, and runs PR 4's own change; Decline asks for
   the reason. Files: `app/(staff)/transport/requests/page.tsx` (new), `lib/db/transport/requests.ts` (new). Test: `tests/int/transport-requests.test.ts`: the three kinds; two answers at the same
   moment; a price that moved; no route, several, and a full one; `tests/e2e/transport.spec.ts`.
-- [ ] **6.3 The email** (R0, R8). `transport_answered`, accepted or declined with the reason, to the family's addresses. Files: `lib/db/schema/email.ts`, `lib/workflows/email.ts`,
+- [x] **6.3 The email** (R0, R8). `transport_answered`, accepted or declined with the reason, to the family's addresses. Files: `lib/db/schema/email.ts`, `lib/workflows/email.ts`,
   `lib/email/messages.ts`. Test: `tests/int/email.test.ts`.
 
 ### PR 7 · The pick-up pin (`claude/s3-pin`)

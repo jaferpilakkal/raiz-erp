@@ -271,3 +271,64 @@ export const transportNote = pgTable(
   },
   (t) => [index("transport_note_enrolment_created").on(t.enrolmentId, t.createdAt)],
 );
+
+export const transportRequestKind = pgEnum("transport_request_kind", ["start", "stop", "skip"]);
+export const transportRequestOutcome = pgEnum("transport_request_outcome", [
+  "accepted",
+  "declined",
+  "closed",
+  "taken_back",
+]);
+
+/** A parent's request (R8; stage 3, decision 10): ended once, never deleted (triggers), as a leave request is. */
+export const transportRequest = pgTable(
+  "transport_request",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    kind: transportRequestKind("kind").notNull(),
+    /** Where a start is asked from, and only a start. */
+    areaId: uuid("area_id"),
+    pickupPoint: text("pickup_point"),
+    /** Months of the plan's year: to ride (start), to skip (skip), or that come off, the first one on (stop). */
+    months: integer("months").notNull(),
+    /** The parent's own words. */
+    note: text("note"),
+    askedBy: uuid("asked_by").notNull(),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Null while it waits. */
+    outcome: transportRequestOutcome("outcome"),
+    answerReason: text("answer_reason"),
+    answeredBy: uuid("answered_by"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+      name: "transport_request_enrolment_fk",
+    }),
+    foreignKey({
+      columns: [t.areaId, t.institutionId],
+      foreignColumns: [area.id, area.institutionId],
+      name: "transport_request_area_fk",
+    }),
+    // one waiting for each child (gap 16); the workflow refuses one of another year of theirs too
+    uniqueIndex("transport_request_waiting")
+      .on(t.enrolmentId)
+      .where(sql`${t.outcome} is null`),
+    check(
+      "transport_request_start",
+      sql`(${t.kind} = 'start') = (${t.areaId} is not null) and (${t.areaId} is null) = (${t.pickupPoint} is null) and trim(${t.pickupPoint}) <> ''`,
+    ),
+    check("transport_request_months", sql`${t.months} > 0`),
+    check("transport_request_note", sql`trim(${t.note}) <> ''`),
+    check("transport_request_answered", sql`num_nonnulls(${t.outcome}, ${t.answeredBy}, ${t.answeredAt}) in (0, 3)`),
+    check(
+      "transport_request_answer_reason",
+      sql`(${t.outcome} is not distinct from 'declined') = (coalesce(trim(${t.answerReason}), '') <> '')`,
+    ),
+  ],
+);

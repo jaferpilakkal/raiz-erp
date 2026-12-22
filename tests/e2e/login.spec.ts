@@ -130,6 +130,7 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
           ["Students", "/transport/students"],
           ["Buses", "/transport/buses"],
           ["Routes", "/transport/routes"],
+          ["Requests", "/transport/requests"],
         ],
       },
       {

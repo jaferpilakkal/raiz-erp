@@ -5,22 +5,22 @@ import { reason } from "./transport-places";
 const why = reason.pipe(z.string({ error: "Give a reason" }));
 /** A month by its place in the plan's year (`FeeYear`). */
 const month = z.coerce.number({ error: "Choose a month" }).int().min(0).max(30);
-const mask = z.coerce
+export const mask = z.coerce
   .number()
   .int()
   .min(0)
   .max(2 ** 31 - 1);
-const pickupPoint = z
+export const pickupPoint = z
   .string({ error: "Give the pick-up and drop point" })
   .trim()
   .min(1, "Give the pick-up and drop point")
   .max(300, "The pick-up and drop point is too long");
-const routeId = z.preprocess(blank, z.uuid("Choose a route").optional()).transform((id) => id ?? null);
+export const routeId = z.preprocess(blank, z.uuid("Choose a route").optional()).transform((id) => id ?? null);
 /** The difference in dirhams the window showed; the save refuses another one. */
-const shown = z.coerce.number().int();
+export const shown = z.coerce.number().int();
 const enrolmentId = z.uuid();
 /** `childStamp` of what the form was opened with. */
-const seen = z.string().max(64);
+export const seen = z.string().max(64);
 const areaId = z.uuid("Choose an area");
 
 export const changeAreaInput = z.object({

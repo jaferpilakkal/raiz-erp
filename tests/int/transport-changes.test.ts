@@ -275,6 +275,15 @@ describe("Stop transport (R3)", () => {
     expect(await everything(late)).toEqual(before);
   });
 
+  it("refuses a last month before the first one ridden: that child never rode", async () => {
+    clock("2027-07-20");
+    const id = await rider(a.id, baniyas, { ticks: from(SEP) });
+    const before = await everything(id);
+    expect(code(await stop(id, 2, 0))).toBe("no_month"); // June
+    expect(await everything(id)).toEqual(before);
+    clock("2027-10-10");
+  });
+
   it("counts the first billed month of a child who joins later", async () => {
     clock("2027-09-20");
     const id = await rider(a.id, baniyas, { ticks: from(SEP) });

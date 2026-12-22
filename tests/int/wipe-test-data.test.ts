@@ -37,6 +37,7 @@ import {
   studentRemark,
   teacherRemark,
   transportNote,
+  transportRequest,
   vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -329,6 +330,14 @@ beforeAll(async () => {
       addedBy: OFFICER,
     });
     await tx.insert(transportNote).values({ enrolmentId: child, summary: "WIPE", createdBy: OFFICER });
+    await tx.insert(transportRequest).values({
+      ...own,
+      enrolmentId: child,
+      academicYearId: e!.academicYearId,
+      kind: "stop",
+      months: 1,
+      askedBy: OFFICER,
+    });
   });
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
@@ -425,6 +434,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.buses).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "bus_place")).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "transport_note")).toBeGreaterThanOrEqual(1);
+    expect(await rows(db(), "transport_request")).toBeGreaterThanOrEqual(1);
     const names = await db().$count(staffMember, isNull(staffMember.iban)); // nobody is employed without one
     const [{ n: audit }] = await earlierAudit(db());
 
@@ -479,6 +489,7 @@ describe("wiping the test data before go-live", () => {
           "division_timetable",
           "bus_place",
           "transport_note",
+          "transport_request",
           "bus_route_area",
           "bus_route",
           "bus_crew_turn",
@@ -513,9 +524,9 @@ describe("wiping the test data before go-live", () => {
             'student_absence_no_delete', 'leave_request_no_delete',
             'report_card_no_delete', 'division_timetable_no_delete', 'bus_no_delete', 'bus_institution_no_delete',
             'bus_crew_no_delete', 'bus_crew_turn_no_delete', 'bus_route_no_delete', 'bus_place_no_delete',
-            'transport_note_no_change')`,
+            'transport_note_no_change', 'transport_request_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(30).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(31).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

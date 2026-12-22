@@ -6,7 +6,16 @@ import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { collectionList, type CollectionFilters } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
-import { answerMail, enrolmentMail, formMail, hrMail, parentAddresses, requestMail, slipMail } from "@/lib/db/email";
+import {
+  answerMail,
+  enrolmentMail,
+  formMail,
+  hrMail,
+  parentAddresses,
+  requestMail,
+  slipMail,
+  transportMail,
+} from "@/lib/db/email";
 import { document, emailSend } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
@@ -16,6 +25,7 @@ import { emailOn, withMailbox } from "@/lib/email/mailer";
 import { message, uniqueAddresses, type MailFacts } from "@/lib/email/messages";
 import { monthName } from "@/lib/fees/terms";
 import { formatClass, formatMoney, formatMonth } from "@/lib/format";
+import { monthWords } from "@/lib/transport/months";
 import { recordPrints } from "./collection/print";
 
 // loaded when a mail is built: a static import pulls react-pdf into scripts/ops (tsx runs them as CommonJS, and
@@ -32,6 +42,8 @@ export type EmailJob =
   | { kind: "refund_requested"; requestId: string }
   | { kind: "absence"; enrolmentId: string; day: string; half: boolean }
   | { kind: "leave_answered"; requestId: string }
+  /** `months`: those an accepted one really changed, where a month passed while it waited. */
+  | { kind: "transport_answered"; requestId: string; months?: number }
   | { kind: "salary_slip"; lineId: string }
   | { kind: "staff_expiry"; institutionId: string; lines: string[] };
 
@@ -154,6 +166,25 @@ async function plan(job: EmailJob): Promise<Plan | null> {
     case "leave_answered": {
       const r = await answerMail(job.requestId);
       return r && { ...r, documents: [] };
+    }
+    case "transport_answered": {
+      const r = await transportMail(job.requestId);
+      if (!r) return null;
+      return {
+        to: r.to,
+        enrolmentId: r.enrolmentId,
+        documents: [],
+        facts: {
+          student: r.student,
+          institution: r.institution,
+          phone: r.phone,
+          approved: r.outcome === "accepted",
+          asks: r.kind,
+          months: monthWords(job.months ?? r.months, r.year),
+          area: r.area ?? undefined,
+          note: r.answerReason ?? undefined,
+        },
+      };
     }
     case "salary_slip": {
       const s = await slipMail(job.lineId);

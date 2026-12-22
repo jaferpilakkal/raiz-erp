@@ -13,17 +13,21 @@ export function DialogForm({
   submit,
   closeHref,
   children,
+  danger = false,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
   closeHref: string;
   children: ReactNode;
+  /** The button refuses something: drawn in red. */
+  danger?: boolean;
 }) {
   const router = useRouter();
   return (
     <ActionForm
       submit={submit}
-      primary
+      primary={!danger}
+      danger={danger}
       keeps
       action={async (prev, form) => {
         const r = await action(prev, form);

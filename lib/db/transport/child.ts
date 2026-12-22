@@ -15,6 +15,7 @@ import {
   student,
 } from "@/lib/db/schema";
 import { billedMonths, type FeeYear } from "@/lib/fees/terms";
+import { usesOn } from "@/lib/transport/months";
 import type { RideYear } from "@/lib/transport/places";
 
 /** The children `where` names who use transport or not, each with the lines their bus is billed by. */
@@ -131,9 +132,7 @@ export function whatsappHref({ mobile, whatsapp }: Phones) {
 export const childStamp = (c: TransportChild) =>
   stamp([c.planVersion, c.uses, c.until, c.areaId, c.pickupPoint, c.status]);
 
-/** On the bus list from approval until they leave or stop: whether on `day` this child still uses transport. */
-export const usesOn = (c: Pick<TransportChild, "uses" | "until" | "status">, day: string) =>
-  c.uses && (c.status === "approved" || c.status === "enrolled") && (c.until === null || c.until >= day);
+export { usesOn };
 
 export const transportChild = async (enrolmentId: string, q: Db | Tx = db()) =>
   (await transportChildren(eq(enrolment.id, enrolmentId), q))[0] ?? null;

@@ -4,9 +4,9 @@ import { today } from "@/lib/db/applications";
 import { areaChoices, busLinesOf } from "@/lib/db/transport/changes";
 import { childStamp, type TransportChild } from "@/lib/db/transport/child";
 import { placesOf } from "@/lib/db/transport/places";
-import { monthAt } from "@/lib/fees/terms";
+import { bitsOf, monthAt } from "@/lib/fees/terms";
 import { formatMonthName } from "@/lib/format";
-import { lastOf, neverOpen, openMonths } from "@/lib/workflows/transport/changes";
+import { lastOf, neverOpen, openMonths } from "@/lib/transport/months";
 
 const firstName = (c: TransportChild) => c.name.split(" ")[0]!;
 const label = (c: TransportChild, bit: number) => formatMonthName(`${monthAt(bit, c.year.startDate)}-01`);
@@ -61,7 +61,8 @@ export async function StopWindow({
   const now = today();
   const months = openMonths(child, now)
     .slice(0, -1)
-    .filter((b) => !child.until || lastOf(child, b) < child.until)
+    // before the first month ridden it is "None, never rode"
+    .filter((b) => b >= bitsOf(child.ticks)[0]! && (!child.until || lastOf(child, b) < child.until))
     .map((bit) => ({ bit, label: label(child, bit), day: lastOf(child, bit) }));
   const never = neverOpen(child, now);
   return (

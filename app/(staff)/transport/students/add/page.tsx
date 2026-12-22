@@ -18,7 +18,7 @@ import { childStamp } from "@/lib/db/transport/child";
 import { addable, areaChoices, busLinesOf, found } from "@/lib/db/transport/changes";
 import { monthColumns } from "@/lib/fees/terms";
 import { formatClass } from "@/lib/format";
-import { addMonths } from "@/lib/workflows/transport/changes";
+import { addMonths } from "@/lib/transport/months";
 
 const SHOWN = 20;
 

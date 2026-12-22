@@ -105,6 +105,9 @@ describe("message (ADR-029: the mail says little)", () => {
     month: "Oct 2027",
     from: "2027-10-28",
     until: "2027-10-29",
+    asks: "start",
+    months: "November to March",
+    area: "Al Wathba",
   };
   /** What the subject names where it is not the student. */
   const ABOUT: Partial<Record<(typeof emailKind.enumValues)[number], string>> = {
@@ -152,6 +155,11 @@ describe("message (ADR-029: the mail says little)", () => {
     const approved = message("leave_answered", { ...facts, note: undefined, until: facts.from, half: true, approved: true }); // prettier-ignore
     expect(approved.subject).toBe("Leave request approved · Aisha Example");
     expect(approved.text).toContain("half of 28 Oct 2027, was approved.\n\nRaiz");
+    expect(text("transport_answered")).toContain("declined.\nReason: Please bring the passport copy");
+    const yes = (asks: "start" | "stop" | "skip") => message("transport_answered", { ...facts, approved: true, asks }).text; // prettier-ignore
+    expect(yes("start")).toContain("to start transport for Aisha Example was accepted.\nArea: Al Wathba. Months: November to March."); // prettier-ignore
+    expect(yes("stop")).toContain("No transport in: November to March.");
+    expect(yes("skip")).toContain("to skip months of transport for Aisha Example was accepted.\nMonths skipped");
     for (const kind of ["form_received", "approved", "allocated", "receipt", "absence"] as const)
       expect(text(kind)).not.toContain("passport");
   });

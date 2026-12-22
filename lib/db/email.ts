@@ -5,14 +5,17 @@ import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
 import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { db } from "./client";
+import { keptYear, keptYearColumns } from "./fee-plan";
 import { slipsOf } from "./hr/salaries";
 import { today } from "./applications";
 import { itsPerson, notLeft } from "./hr/staff";
 import {
   application,
+  area,
   division,
   emailSend,
   enrolment,
+  feePlan,
   grade,
   guardian,
   institution,
@@ -24,6 +27,7 @@ import {
   staffEmployment,
   staffMember,
   student,
+  transportRequest,
   userProfile,
 } from "./schema";
 
@@ -162,6 +166,28 @@ export async function answerMail(requestId: string) {
       note: r.answerReason ?? undefined,
     },
   };
+}
+
+/** An answered transport request, to the parents: null while it waits, and for one that was closed or taken back. */
+export async function transportMail(requestId: string) {
+  const [r] = await db()
+    .select({
+      enrolmentId: transportRequest.enrolmentId,
+      kind: transportRequest.kind,
+      months: transportRequest.months,
+      outcome: transportRequest.outcome,
+      answerReason: transportRequest.answerReason,
+      area: area.name,
+      ...keptYearColumns,
+    })
+    .from(transportRequest)
+    .innerJoin(enrolment, eq(enrolment.id, transportRequest.enrolmentId))
+    .innerJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
+    .leftJoin(area, eq(area.id, transportRequest.areaId))
+    .where(eq(transportRequest.id, requestId));
+  if (r?.outcome !== "accepted" && r?.outcome !== "declined") return null;
+  const e = await enrolmentMail({ enrolmentId: r.enrolmentId });
+  return e && { ...r, ...e, year: keptYear(r) };
 }
 
 /** An institution and its HR, for the daily mail about staff documents. */

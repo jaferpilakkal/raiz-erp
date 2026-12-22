@@ -7,12 +7,13 @@ import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { area, busPlace, enrolment } from "@/lib/db/schema";
-import { childStamp, transportChild, usesOn, type TransportChild } from "@/lib/db/transport/child";
+import { childStamp, transportChild, type TransportChild } from "@/lib/db/transport/child";
 import { placesOf, routesFor, type BusPlace } from "@/lib/db/transport/places";
 import { refreshDocuments } from "@/lib/documents/refresh";
-import { billedMonths, bitsOf, monthAt, monthOf } from "@/lib/fees/terms";
+import { billedMonths, bitsOf, monthOf } from "@/lib/fees/terms";
 import { formatMonthName } from "@/lib/format";
 import type { BusChange } from "@/lib/transport/change";
+import { addMonths, firstOf, lastOf, neverOpen, openMonths, usesOn } from "@/lib/transport/months";
 import type { AddInput, ChangeAreaInput, SkipInput, StopInput } from "@/lib/validators/transport-changes";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 import { recordPlanChange } from "@/lib/workflows/collection/fees";
@@ -35,39 +36,12 @@ const ONE_A_DAY = {
   bus_place_one: "Someone else saved this since you opened it. Reload the page to see their changes.",
 };
 
-type Child = TransportChild & { now: string };
+export type Child = TransportChild & { now: string };
 
-/** The first day of a billed month, or the year's own first day in its first month. */
-const firstOf = (c: TransportChild, bit: number) => {
-  const day = `${monthAt(bit, c.year.startDate)}-01`;
-  return day > c.startDate ? day : c.startDate;
-};
-export const lastOf = (c: Pick<TransportChild, "year">, bit: number) => {
-  const month = monthAt(bit, c.year.startDate);
-  return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-};
 const inWords = (c: TransportChild, bit: number) => formatMonthName(firstOf(c, bit));
 
-/** The billed months a change may touch: this month and the coming ones, or only the coming ones (gap 2). */
-export const openMonths = (c: Pick<TransportChild, "year">, now: string, coming = false) =>
-  bitsOf(billedMonths(c.year.termMonths)).filter((b) => b >= monthOf(now, c.year.startDate) + (coming ? 1 : 0));
-
-/**
- * The months Add student may give; null for a child who rides on. One whose stop is still to come may ride again after it,
- * so a family that thinks again need not wait for the last day.
- */
-export function addMonths(c: TransportChild, now: string): number[] | null {
-  const open = openMonths(c, now);
-  if (!usesOn(c, now) || c.unbilled) return open;
-  return c.until ? open.filter((b) => firstOf(c, b) > c.until!) : null;
-}
-
-/** "None, never rode" stays open until the child's first billed month is over (gaps 2 and 15). */
-export const neverOpen = (c: Pick<TransportChild, "year" | "ticks">, now: string) =>
-  !!c.ticks && monthOf(now, c.year.startDate) <= bitsOf(c.ticks)[0]!;
-
 /** The child with this year and the coming ones locked, then their plans; null when it is not the actor's to change. */
-async function openChild(tx: Tx, actor: AuthUser, enrolmentId: string): Promise<Child | null> {
+export async function openChild(tx: Tx, actor: AuthUser, enrolmentId: string): Promise<Child | null> {
   const may = (institutionId: string) => authorize(actor, "transport.manage", { institutionId }).ok;
   const plans = await lockYears(tx, enrolmentId, may);
   if (!plans) return null;
@@ -83,7 +57,8 @@ type Move = {
   pickupPoint: string | null;
   from: string;
   routeId: string | null;
-  reason: string | null;
+  /** Why a full trip takes one more (gap 19). */
+  full: string | null;
   /** The buses the save holds. */
   locked: string[];
 };
@@ -102,7 +77,7 @@ async function movePlace(tx: Tx, actor: AuthUser, c: Child, m: Move) {
   ).find((r) => r.id === routeId && m.locked.includes(r.busId));
   if (!route && m.routeId) return NO_ROUTE;
   const sameTrip = !!route && was?.busId === route.busId && was.trip === route.trip;
-  if (route && !sameTrip && route.taken >= route.seats && !m.reason) return full(route, route.taken);
+  if (route && !sameTrip && route.taken >= route.seats && !m.full) return full(route, route.taken);
   await endPlaces(tx, c.id, m.from);
   if (!route) return null; // the old route does not cover the new area, and no other was chosen
   await tx.insert(busPlace).values({
@@ -120,7 +95,7 @@ async function movePlace(tx: Tx, actor: AuthUser, c: Child, m: Move) {
 }
 
 /** The price of an area this year; a line the plan has already bills at its own (`transportChange`). */
-async function priceOf(tx: Tx, c: Child, areaId: string) {
+export async function priceOf(tx: Tx, c: Child, areaId: string) {
   const [own] = await tx
     .select({ isActive: area.isActive })
     .from(area)
@@ -196,7 +171,7 @@ export async function changeArea(actor: AuthUser, input: ChangeAreaInput): Promi
           reason,
           facts: { areaId, pickupPoint, transportCheck: null, transportCheckOn: null },
           routeId,
-          then: (locked) => movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, reason, locked }),
+          then: (locked) => movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, full: reason, locked }),
           next: {
             kind: "area",
             areaId,
@@ -219,154 +194,181 @@ export async function changeArea(actor: AuthUser, input: ChangeAreaInput): Promi
 
 /** Stop transport (R3): the last month ridden, or none at all when the child never rode (gap 15). */
 export async function stopTransport(actor: AuthUser, input: StopInput): Promise<BooksResult> {
-  const { enrolmentId, last, reason, shown } = input;
   return run(actor.id, "transport", async (tx) => {
-    const c = await openChild(tx, actor, enrolmentId);
-    if (!c) return NOT_THERE;
-    if (input.seen !== childStamp(c)) return STALE;
-    if (!live(c) || !usesOn(c, c.now) || c.unbilled) return NOT_RIDING;
-    if (last === null) {
-      if (!neverOpen(c, c.now)) return NO_MONTH;
-      return finish(
-        tx,
-        actor,
-        c,
-        { kind: "stop", last: null },
-        {
-          shown,
-          reason,
-          facts: { transportOptIn: false, transportUntil: null, transportCheck: null, transportCheckOn: null },
-          then: async () => {
-            await tx
-              .update(busPlace)
-              .set({ cancelledAt: new Date() })
-              .where(and(eq(busPlace.enrolmentId, c.id), isNull(busPlace.cancelledAt)));
-            return null;
-          },
-          next: { kind: "stop" },
-          summary: "Transport stopped: never rode",
-        },
-      );
-    }
-    const until = lastOf(c, last);
-    // before the end the child has now, and with a billed month still to come after it
-    const stops = openMonths(c, c.now)
-      .slice(0, -1)
-      .filter((b) => !c.until || lastOf(c, b) < c.until);
-    if (!stops.includes(last)) return NO_MONTH;
+    const c = await openChild(tx, actor, input.enrolmentId);
+    return c ? stopChild(tx, actor, c, input) : NOT_THERE;
+  });
+}
+
+/** `stopTransport` on a child `openChild` has locked: a parent's request is accepted through it too (R8). */
+export async function stopChild(tx: Tx, actor: AuthUser, c: Child, input: StopInput): Promise<BooksResult> {
+  const { last, reason, shown } = input;
+  if (input.seen !== childStamp(c)) return STALE;
+  if (!live(c) || !usesOn(c, c.now) || c.unbilled) return NOT_RIDING;
+  if (last === null) {
+    if (!neverOpen(c, c.now)) return NO_MONTH;
     return finish(
       tx,
       actor,
       c,
-      { kind: "stop", last },
+      { kind: "stop", last: null },
       {
         shown,
         reason,
-        facts: { transportUntil: until },
+        facts: { transportOptIn: false, transportUntil: null, transportCheck: null, transportCheckOn: null },
         then: async () => {
-          await endPlaces(tx, c.id, new Date(Date.parse(until) + 86_400_000).toISOString().slice(0, 10));
+          await tx
+            .update(busPlace)
+            .set({ cancelledAt: new Date() })
+            .where(and(eq(busPlace.enrolmentId, c.id), isNull(busPlace.cancelledAt)));
           return null;
         },
         next: { kind: "stop" },
-        summary: `Transport stopped after ${inWords(c, last)}`,
+        summary: "Transport stopped: never rode",
       },
     );
-  });
+  }
+  const until = lastOf(c, last);
+  // before the end the child has now, and with a billed month still to come after it
+  const open = openMonths(c, c.now);
+  // between two terms the last one ridden has passed: a request to stop the coming ones ends there
+  const before = bitsOf(billedMonths(c.year.termMonths))
+    .filter((b) => b < monthOf(c.now, c.year.startDate))
+    .at(-1);
+  if (!open.includes(monthOf(c.now, c.year.startDate)) && before !== undefined) open.unshift(before);
+  // a stop before the first month ridden would leave none: that is "never rode"
+  const stops = open.slice(0, -1).filter((b) => b >= bitsOf(c.ticks)[0]! && (!c.until || lastOf(c, b) < c.until));
+  if (!stops.includes(last)) return NO_MONTH;
+  return finish(
+    tx,
+    actor,
+    c,
+    { kind: "stop", last },
+    {
+      shown,
+      reason,
+      facts: { transportUntil: until },
+      then: async () => {
+        await endPlaces(tx, c.id, new Date(Date.parse(until) + 86_400_000).toISOString().slice(0, 10));
+        return null;
+      },
+      next: { kind: "stop" },
+      summary: `Transport stopped after ${inWords(c, last)}`,
+    },
+  );
 }
 
 /** Skip months (R3): only coming ones, off or back on; the child keeps the seat and the number. */
 export async function skipMonths(actor: AuthUser, input: SkipInput): Promise<BooksResult> {
-  const { enrolmentId, months, reason, shown } = input;
   return run(actor.id, "transport", async (tx) => {
-    const c = await openChild(tx, actor, enrolmentId);
-    if (!c) return NOT_THERE;
-    if (input.seen !== childStamp(c)) return STALE;
-    if (!live(c) || !usesOn(c, c.now) || c.unbilled || !c.areaId) return NOT_RIDING;
-    const open = openMonths(c, c.now, true).filter((b) => !c.until || lastOf(c, b) <= c.until);
-    const mask = open.reduce((m, b) => m | (1 << b), 0);
-    if (!open.length || months & ~mask) return NO_MONTH;
-    const [off, on] = [c.ticks & mask & ~months, months & ~c.ticks];
-    if (!off && !on) return fail("no_change", "No month was changed.");
-    const monthly = await priceOf(tx, c, c.areaId);
-    const lines = await busLines(tx, c.feePlanId);
-    // a month put back goes to the line it was skipped from; one never billed needs the present area's price
-    const known = lines.reduce((mask, l) => mask | l.skippedMask, 0);
-    if (on & ~known && monthly === null && !lines.some((l) => l.areaId === c.areaId)) return NO_PRICE;
-    // the months after a stop are not this window's: they keep what they have
-    const ticks = months | (c.ticks & ~mask);
-    // billed in no month they would count as never billed, and no month could be put back
-    if (!ticks) return NONE_LEFT;
-    const names = (bits: number) =>
-      bitsOf(bits)
-        .map((b) => inWords(c, b))
-        .join(", ");
-    return finish(
-      tx,
-      actor,
-      c,
-      { kind: "months", areaId: c.areaId, monthly: monthly ?? 0, from: open[0]!, ticks },
-      {
-        shown,
-        reason,
-        facts: {},
-        then: async () => {
-          // a month before the first one is ridden again: a place not begun starts with it. One taken off keeps the seat
-          if (on && bitsOf(on)[0]! < bitsOf(c.ticks)[0]!) await followStart(tx, c.id, c.ticks, c.now);
-          return null;
-        },
-        summary: [off && `Skips ${names(off)}`, on && `Rides again in ${names(on)}`].filter(Boolean).join(". "),
-      },
-    );
+    const c = await openChild(tx, actor, input.enrolmentId);
+    return c ? skipChild(tx, actor, c, input) : NOT_THERE;
   });
+}
+
+/** `skipMonths` on a child `openChild` has locked. */
+export async function skipChild(tx: Tx, actor: AuthUser, c: Child, input: SkipInput): Promise<BooksResult> {
+  const { months, reason, shown } = input;
+  if (input.seen !== childStamp(c)) return STALE;
+  if (!live(c) || !usesOn(c, c.now) || c.unbilled || !c.areaId) return NOT_RIDING;
+  const open = openMonths(c, c.now, true).filter((b) => !c.until || lastOf(c, b) <= c.until);
+  const mask = open.reduce((m, b) => m | (1 << b), 0);
+  if (!open.length || months & ~mask) return NO_MONTH;
+  const [off, on] = [c.ticks & mask & ~months, months & ~c.ticks];
+  if (!off && !on) return fail("no_change", "No month was changed.");
+  const monthly = await priceOf(tx, c, c.areaId);
+  const lines = await busLines(tx, c.feePlanId);
+  // a month put back goes to the line it was skipped from; one never billed needs the present area's price
+  const known = lines.reduce((mask, l) => mask | l.skippedMask, 0);
+  if (on & ~known && monthly === null && !lines.some((l) => l.areaId === c.areaId)) return NO_PRICE;
+  // the months after a stop are not this window's: they keep what they have
+  const ticks = months | (c.ticks & ~mask);
+  // billed in no month they would count as never billed, and no month could be put back
+  if (!ticks) return NONE_LEFT;
+  const names = (bits: number) =>
+    bitsOf(bits)
+      .map((b) => inWords(c, b))
+      .join(", ");
+  return finish(
+    tx,
+    actor,
+    c,
+    { kind: "months", areaId: c.areaId, monthly: monthly ?? 0, from: open[0]!, ticks },
+    {
+      shown,
+      reason,
+      facts: {},
+      then: async () => {
+        // a month before the first one is ridden again: a place not begun starts with it. One taken off keeps the seat
+        if (on && bitsOf(on)[0]! < bitsOf(c.ticks)[0]!) await followStart(tx, c.id, c.ticks, c.now);
+        return null;
+      },
+      summary: [off && `Skips ${names(off)}`, on && `Rides again in ${names(on)}`].filter(Boolean).join(". "),
+    },
+  );
 }
 
 /** Add student (R4): a child of the year who does not ride, or is not billed for it, from this month on at the earliest. */
 export async function addToTransport(actor: AuthUser, input: AddInput): Promise<BooksResult> {
-  const { enrolmentId, areaId, pickupPoint, months, routeId, reason, shown } = input;
   return run(
     actor.id,
     "transport",
     async (tx) => {
-      const c = await openChild(tx, actor, enrolmentId);
-      if (!c) return NOT_THERE;
-      if (input.seen !== childStamp(c)) return STALE;
-      if (!live(c)) return fail("not_here", "This student is not at the school this year.");
-      const open = addMonths(c, c.now);
-      if (!open) return fail("rides", "This student uses transport already. Open their page to change it.");
-      const mask = open.reduce((m, b) => m | (1 << b), 0);
-      if (!months) return fail("no_month", "Choose at least one month.");
-      if (months & ~mask) return NO_MONTH;
-      const monthly = await priceOf(tx, c, areaId);
-      if (monthly === null) return NO_PRICE;
-      const ridden = bitsOf(months);
-      const until = ridden.at(-1)! < bitsOf(billedMonths(c.year.termMonths)).at(-1)! ? lastOf(c, ridden.at(-1)!) : null;
-      const day = [firstOf(c, ridden[0]!), c.now].sort().at(-1)!;
-      return finish(
-        tx,
-        actor,
-        c,
-        { kind: "add", areaId, monthly, ticks: months },
-        {
-          shown,
-          reason,
-          facts: {
-            transportOptIn: true,
-            areaId,
-            pickupPoint,
-            transportUntil: until,
-            transportCheck: null,
-            transportCheckOn: null,
-          },
-          routeId,
-          then: async (locked) => {
-            if (routeId) return movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, reason, locked });
-            await endPlaces(tx, c.id, day);
-            return null;
-          },
-          summary: `Added to transport from ${inWords(c, ridden[0]!)}`,
-        },
-      );
+      const c = await openChild(tx, actor, input.enrolmentId);
+      return c ? addChild(tx, actor, c, input) : NOT_THERE;
     },
     ONE_A_DAY,
+  );
+}
+
+/**
+ * `addToTransport` on a child `openChild` has locked. A full trip takes `tripReason`, which on Accept is not the
+ * change's own reason: the parent's words never open a full trip (gap 19).
+ */
+export async function addChild(
+  tx: Tx,
+  actor: AuthUser,
+  c: Child,
+  input: AddInput,
+  tripReason: string | null = input.reason,
+): Promise<BooksResult> {
+  const { areaId, pickupPoint, months, routeId, reason, shown } = input;
+  if (input.seen !== childStamp(c)) return STALE;
+  if (!live(c)) return fail("not_here", "This student is not at the school this year.");
+  const open = addMonths(c, c.now);
+  if (!open) return fail("rides", "This student uses transport already. Open their page to change it.");
+  const mask = open.reduce((m, b) => m | (1 << b), 0);
+  if (!months) return fail("no_month", "Choose at least one month.");
+  if (months & ~mask) return NO_MONTH;
+  const monthly = await priceOf(tx, c, areaId);
+  if (monthly === null) return NO_PRICE;
+  const ridden = bitsOf(months);
+  const until = ridden.at(-1)! < bitsOf(billedMonths(c.year.termMonths)).at(-1)! ? lastOf(c, ridden.at(-1)!) : null;
+  const day = [firstOf(c, ridden[0]!), c.now].sort().at(-1)!;
+  return finish(
+    tx,
+    actor,
+    c,
+    { kind: "add", areaId, monthly, ticks: months },
+    {
+      shown,
+      reason,
+      facts: {
+        transportOptIn: true,
+        areaId,
+        pickupPoint,
+        transportUntil: until,
+        transportCheck: null,
+        transportCheckOn: null,
+      },
+      routeId,
+      then: async (locked) => {
+        if (routeId)
+          return movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, full: tripReason, locked });
+        await endPlaces(tx, c.id, day);
+        return null;
+      },
+      summary: `Added to transport from ${inWords(c, ridden[0]!)}`,
+    },
   );
 }

@@ -12,27 +12,14 @@ import { Select } from "@/components/ui/select";
 import { addToTransportAction, changeAreaAction, stopTransportAction } from "@/lib/actions/transport-changes";
 import type { AreaChoice } from "@/lib/db/transport/changes";
 import type { RouteChoice } from "@/lib/db/transport/places";
-import { billedMonths, bitsOf, monthName, type FeeYear } from "@/lib/fees/terms";
+import { bitsOf, type FeeYear } from "@/lib/fees/terms";
 import { formatMoney, MONTH_NAMES } from "@/lib/format";
 import { transportChange, type BusChange, type BusLine } from "@/lib/transport/change";
+import { monthWords } from "@/lib/transport/months";
 
 type Fees = { year: FeeYear; lines: BusLine[] };
 /** A month a window offers: its place in the plan's year, "November 2027" and the day a change in it begins. */
 export type OpenMonth = { bit: number; label: string; day: string };
-
-/** "November to March, May": runs of billed months in full. */
-function monthWords(mask: number, year: FeeYear) {
-  const runs: number[][] = [];
-  let open = false;
-  for (const b of bitsOf(billedMonths(year.termMonths))) {
-    const ticked = !!(mask & (1 << b));
-    if (ticked && open) runs.at(-1)!.push(b);
-    else if (ticked) runs.push([b]);
-    open = ticked;
-  }
-  const name = (b: number) => monthName(b, year.startDate);
-  return runs.map((r) => (r.length > 1 ? `${name(r[0]!)} to ${name(r.at(-1)!)}` : name(r[0]!))).join(", ");
-}
 
 const billed = (lines: BusLine[], bit: number) => {
   const l = lines.find((x) => !x.isRemoved && x.monthMask & (1 << bit));
@@ -76,7 +63,7 @@ function effect({ year, lines }: Fees, change: BusChange | null) {
   return { difference, moved, detail };
 }
 
-function FeeLine({ difference, detail }: { difference: number; detail: string }) {
+export function FeeLine({ difference, detail }: { difference: number; detail: string }) {
   return (
     <div role="status">
       <Alert tone="info" testId="fee-effect">
@@ -91,7 +78,7 @@ function FeeLine({ difference, detail }: { difference: number; detail: string })
   );
 }
 
-const Full = ({ bus }: { bus: string }) => <Alert tone="warning">{bus} is full. Give a reason to go on.</Alert>;
+export const Full = ({ bus }: { bus: string }) => <Alert tone="warning">{bus} is full. Give a reason to go on.</Alert>;
 
 const Reason = ({ required }: { required: boolean }) => (
   <Field label="Reason" required={required}>
@@ -99,10 +86,10 @@ const Reason = ({ required }: { required: boolean }) => (
   </Field>
 );
 
-const seats = (r: RouteChoice) => `${routeText(r)}, ${r.taken} of ${r.seats} seats`;
+export const seats = (r: RouteChoice) => `${routeText(r)}, ${r.taken} of ${r.seats} seats`;
 
 /** An area the plan billed before is billed at its old price again. */
-const priceText = (a: AreaChoice, lines: BusLine[]) =>
+export const priceText = (a: AreaChoice, lines: BusLine[]) =>
   `${a.name}, ${formatMoney(lines.find((l) => l.areaId === a.id)?.amount ?? a.monthly!)} a month`;
 
 const Point = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (

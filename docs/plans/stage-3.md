@@ -206,13 +206,13 @@ Migrations `s3_role`, `s3_buses`. New tables only.
 ### PR 2 · The area belongs to the year (`claude/s3-area`)
 Migration `s3_area`. **Waits for Q37.** Existing screens: the student's page (screen 12), T7, the letter, the OT card.
 
-- [ ] **2.1 The area moves to the enrolment** (DR-07). Decision 3. Files: `lib/db/schema/admission.ts`, `lib/applications/to-student.ts`,
+- [x] **2.1 The area moves to the enrolment** (DR-07). Decision 3. Files: `lib/db/schema/admission.ts`, `lib/applications/to-student.ts`,
   `lib/workflows/approve.ts`. Test: `tests/int/approve.test.ts`, next year's form approved in February leaves this year's area and
   OT card as they are; `tests/int/transport-schema.test.ts`, the other institution's area refused.
-- [ ] **2.2 Everything that reads it** (DR-07; T7, T12). Files: `lib/db/documents.ts`, `lib/documents/refresh.ts`, `lib/db/students.ts`,
+- [x] **2.2 Everything that reads it** (DR-07; T7, T12). Files: `lib/db/documents.ts`, `lib/documents/refresh.ts`, `lib/db/students.ts`,
   `lib/db/teachers/student.ts`, `lib/workflows/students.ts`. Test: `tests/int/documents.test.ts`, `tests/int/students.test.ts`,
   `tests/int/teachers-class.test.ts`: the same print and pages as before; a renamed area re-versions only the enrolments that have it.
-- [ ] **2.3 The test data** (DR-07). The filling, and its stop, as "The test data in production" says. F2's save keeps the year's facts in step until PR 4 (decision 3). Files: the migration `s3_area`, `lib/workflows/collection/fees.ts`. Test:
+- [x] **2.3 The test data** (DR-07). The filling, and its stop, as "The test data in production" says. F2's save keeps the year's facts in step until PR 4 (decision 3). Files: the migration `s3_area`, `lib/workflows/collection/fees.ts`. Test:
   `tests/int/transport-area-fill.test.ts` (new), the migration's own statements on rows of each kind; a line added and one stopped on F2 after it; a withdrawn child who then comes back rides and is billed to the year's end.
 
 ### PR 3 · Students and their places (`claude/s3-places`)

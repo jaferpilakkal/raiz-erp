@@ -18,6 +18,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 4's plan: the Parents portal, branch `claude/stage-4-plan` (23 Dec)
+- **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 3 is built and live. Docs only.
+- **Branch**: from `main` at `cc2a33ec`, by PC run `pc-20261222T2057Z` (23 Dec 00:58 UAE; the lease of `pc-20261222T1914Z` had been released at 00:55 UAE).
+- **Plan**: `docs/plans/stage-4.md`, eight PRs, 32 tasks, 17 small gaps decided for the owner to overrule. Q40 (PR 1 rewrites the test data once: a family record for each set of siblings) sent on WhatsApp; its yes is asked for in a Claude session, since it rewrites data.
+- **The count by script** (`docs/audits/agreed-2026-12.md` → The audit): 4 of 4 lines, 5 of 5 items, 14 of 14 screens, no miss; the script found each of nine mistakes planted in copies first (an item of a later stage, a line, an item and a screen without a task, a task naming nothing, a missing file, a task without a test, a file wrongly marked new, a wrong count).
+
 ### Stage 3, PR 8: the live map, the dashboard and the bell, branch `claude/s3-map` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 8, tasks 8.1 to 8.6 (A13; R1, R6, R10, T7, T12; decisions 11 to 14; Q38 A). Migration `s3_positions`: one new table and four empty columns; no row changed. ADR-058.
 - **Branch**: from PR 7's, by the same cloud run, `cloud-20261222T1235Z`; two workers (Sonnet) built its halves side by side, each in a folder of its own, to the architect's design.

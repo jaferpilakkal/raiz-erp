@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 8: the live map, the dashboard and the bell, branch `claude/s3-map` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 8, tasks 8.1 to 8.6 (A13; R1, R6, R10, T7, T12; decisions 11 to 14; Q38 A). Migration `s3_positions`: one new table and four empty columns; no row changed. ADR-058.
+- **Branch**: from PR 7's, by the same cloud run, `cloud-20261222T1235Z`; two workers (Sonnet) built its halves side by side, each in a folder of its own, to the architect's design.
+- **Decided in the build**: a bus's phone has a random code, shown once and kept as a hash; whatever is not a bus's phone gets one same empty 404, while a message of a known phone that holds nothing to keep is answered as taken, since the app repeats a refused one for ever; the figures of the dashboard, the bell and the menu come from
+  the pages' own readers; the window of the new code also says which settings the app needs, since its defaults send nothing while a bus stands.
+- **Read for the app's format**: Traccar Client's own source (10.3.1 posts a form, one position a request; 9.7 posts JSON). **Not tried with a real phone:** the school's first phone is that test.
+
 ### Stage 3, PR 7: the pick-up pin, branch `claude/s3-pin` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 7, tasks 7.1 and 7.2 (C5, Q15; DR-57; R3, R6, R9; decisions 3, 4, 12). Migration `s3_pin`: columns, checks and one trigger; no row changed. New dependency `leaflet` (ADR-057).
 - **Branch**: from PR 6's, by the same cloud run, `cloud-20261222T1235Z`; a worker (Sonnet) built it to the architect's design while PR 6 was in review.
@@ -29,6 +36,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   beside the drawing at 1440 and 375 px.
 - **Seen, not changed**: while a new point waits for its first month, the old bus's list says "Pin not verified" beside the old point too. For stage 4: a parent who places a pin or sends a request needs a `user_profile` row, since `transport_note` names its writer.
 - **PR** [#345](https://github.com/jaferpilakkal/raiz-erp/pull/345), opened 19:46 UAE. **Codex round 1** (19:48 UAE): no finding. CI's `check` was red: the types of an imported picture come from `next-env.d.ts`, which only a build writes, and a fresh clone has none when types are checked. `Map.tsx` now names those types itself; seen failing and passing without that file.
+- **Codex round 2** (19:50 UAE): no finding. **Merged** 20:04 UAE as `5faf29d4`, CI green; smoke test green (run `51104749877`). `db-push`: `51104141416` (dry run, exactly `20261222151536_s3_pin`), `51104332464` (applied), `51104470532` ("Remote database is up to date").
 
 ### Stage 3, PR 6: parents' requests, branch `claude/s3-requests` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 6, tasks 6.1 to 6.3 (R8, R0; DR-41; gaps 14 to 16, 19, 20; decision 10). Migrations `s3_email_kind` and `s3_requests`: one kind of mail, one new table; no row changed.

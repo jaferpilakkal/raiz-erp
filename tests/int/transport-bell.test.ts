@@ -170,6 +170,7 @@ describe("the bell and the menu's numbers (§1.6)", () => {
       ["Buses", undefined],
       ["Routes", undefined],
       ["Requests", 2],
+      ["Live map", undefined],
     ]);
     expect(tile.count).toBe(4);
   });

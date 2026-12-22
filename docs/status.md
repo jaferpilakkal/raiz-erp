@@ -1,4 +1,12 @@
-_Last updated: 22 Dec 2026, 13:02 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-circulars`): **stage 2, PR 8 (circulars)
+_Last updated: 22 Dec 2026, 13:30 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-office`): **stage 2, PR 8 (circulars) is
+merged and in production**: [#334](https://github.com/jaferpilakkal/raiz-erp/pull/334) as `eb5a57c` (13:18 UAE), CI and
+Codex green at the first round, smoke test green (run `51020763187`). `db-push` runs `51020399545` (would push exactly
+`s2_circulars`), `51020893456` (applied), `51021037931` ("Remote database is up to date"), 13:22 UAE. **Live check of PR 8
+pending** (a PC run: Academics' menu has Circulars, its two tabs each saying that there is none, the New circular window
+opened and cancelled, nothing posted; at desktop width and 375 px; the short round). **Building PR 9**, the last of the
+stage (tasks 9.1 to 9.5, no migration), on `claude/s2-office`, cut from `main`._
+
+_Earlier: 22 Dec 2026, 13:02 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-circulars`): **stage 2, PR 8 (circulars)
 is built: tasks 8.1 to 8.4 ticked**, reviewed and fixed (see the journal). Migration `s2_circulars`: three new tables and one
 more record for the lock switch's log, no row changed. **Next:** its PR, CI and Codex, merge, `db-push` at once after the
 merge, the live check on the PC (Academics' menu has Circulars, its two tabs and the New circular window; nothing is

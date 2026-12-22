@@ -18,6 +18,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 9: the office, the dashboard and the bell, branch `claude/s2-office` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 9, tasks 9.1 to 9.5 (A10, B8, B9; DR-39, DR-56; T0, T1, T6, T11, T12, T13; gaps 3,
+  4, 6). No migration. The last PR of the stage.
+- **Branch**: from `main` at `eb5a57c` (PR 8 merged and in production), by cloud run `cloud-20261222T0835Z` (22 Dec 13:25 UAE),
+  the same run that built PR 8. Two workers (Sonnet) side by side, each on its own files.
+
 ### Stage 2, PR 8: circulars, branch `claude/s2-circulars` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 8, tasks 8.1 to 8.4 (DR-17; T5, T11; gaps 9, 11; decisions 8, 9, 14). Migration
   `s2_circulars` (`circular`, `circular_audience`, `circular_read`, and the lock switch's record `circular`).
@@ -42,6 +48,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   were looked at beside the drawing.
 - **Between the merge and `db-push`** the Circulars page, and My page of a teacher, ask for tables the database does not
   have yet; production has no teachers, and `db-push` follows the merge at once.
+- **PR** [#334](https://github.com/jaferpilakkal/raiz-erp/pull/334), opened 13:03 UAE: `check` and `e2e` green on `5be340d`
+  at the first run; **Codex round 1**: no finding (13:05 UAE).
+- **Merged**: `approved` by the run; Auto-merge merged #334 as `eb5a57c` at 13:18 UAE. Smoke test green (run `51020763187`).
+- **Production**: `db-push` dry run `51020399545` (would push exactly `s2_circulars`), apply `51020893456`, dry run
+  `51021037931` ("Remote database is up to date"), 13:22 UAE.
 
 ### Stage 2, PR 7: report cards and the timetable, branch `claude/s2-class-files` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 7, tasks 7.1 and 7.2 (T10, T6, T7; gap 19; decision 8). Migration `s2_class_files`

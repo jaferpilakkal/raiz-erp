@@ -18,6 +18,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3's plan: the Transportation portal, branch `claude/stage-3-plan` (22 Dec)
+- **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 2 is built. Docs only.
+- **Branch**: from `main` at `5908b60`, by cloud run `cloud-20261222T1035Z` (22 Dec 14:36 UAE). Stage 2's last live check (PRs 8 and 9) stays with the PC.
+- **Plan**: `docs/plans/stage-3.md`, eight PRs, 37 tasks, 18 small gaps decided for the owner to overrule. Q37 and Q38 asked.
+
 ### Stage 2, PR 9: the office, the dashboard and the bell, branch `claude/s2-office` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 9, tasks 9.1 to 9.5 (A10, B8, B9; DR-39, DR-56; T0, T1, T6, T11, T12, T13; gaps 3,
   4, 6). No migration. The last PR of the stage.

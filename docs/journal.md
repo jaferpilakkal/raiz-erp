@@ -27,6 +27,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Conveyance information now stays as it was, as gap 5 says; (2) before it, a letter with two areas printed the new area with the first one's fee; (3) unticking a month on F2 undid
   an area the office had set; (4) the migration's stop has its test. Left: a student's page opened before a save on F2 can write the old area back; PR 4 ends it, when F2 no longer changes transport.
 - **Checks** (cloud): types, lint, unit tests 1,493; the whole integration suite 1,145 of 1,145 after the corrections; every fee golden test unchanged.
+- **PR** [#339](https://github.com/jaferpilakkal/raiz-erp/pull/339), opened 15:37 UAE. Codex round 1 on `474f41d`: no finding. **CI's `e2e` was red** (`fee-changes`, "letter unchanged"): the review's first correction had a
+  fault of its own. The kept Conveyance rows come back from the database with their keys in another order, so the letter's hash moved and a paid child got a second letter with the same words. The
+  rows are now built as the builder builds them, and the integration test reads the version too (red before, green after); the five browser files about letters and fees, 18 of 18.
 
 ### Stage 3, PR 1: buses and routes, branch `claude/s3-buses` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 1, tasks 1.1 to 1.6 (A13, B7; DR-16, DR-38; R0, R1, R5, R6, R7; gaps 8, 11, 12, 13). New tables only; it waits for

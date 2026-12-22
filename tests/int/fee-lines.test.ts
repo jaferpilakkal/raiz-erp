@@ -825,6 +825,7 @@ describe("F2: the activity and the switches (M13 task 8)", () => {
     expect(await pay(paid, 500, TODAY)).toMatchObject({ ok: true });
     expect(await moved(paid)).toMatchObject({ ok: true });
     expect(await conveyance(paid)).toEqual(["YES", "BANIYAS", "330"]);
+    expect((await latestDocument(db(), paid, "admission_letter"))!.version).toBe(1); // nothing printed changed
   });
 
   it("leaves an area the office has set since, while the area ridden last is the same", async () => {

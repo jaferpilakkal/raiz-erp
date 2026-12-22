@@ -37,7 +37,12 @@ async function letterSnapshot(tx: Tx, enrolmentId: string, last: Last, reason: R
   const prev = last.snapshot as LetterSnapshot;
   const conveyance = (x: LetterSnapshot) => x.sections.find((s) => s.title === CONVEYANCE);
   const rides = (x: LetterSnapshot) => conveyance(x)?.rows.some((r) => r.label === REQUIRED && r.value === "YES");
-  const kept = conveyance(prev);
+  const old = conveyance(prev);
+  // the hash reads keys in the builder's order, and jsonb gives them back in its own
+  const kept = old && {
+    title: old.title,
+    rows: old.rows.map(({ label, value, wide }) => ({ label, value, ...(wide && { wide }) })),
+  };
   // for a child with transport the area, the point and the fee stand together; one without it follows a changed area
   const sections =
     kept && (rides(prev) || rides(snap))

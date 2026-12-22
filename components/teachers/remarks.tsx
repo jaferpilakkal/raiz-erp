@@ -8,6 +8,7 @@ import { FileInput } from "@/components/ui/file-input";
 import { Textarea } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { ROW_LINK } from "@/components/ui/table";
+import type { ActionResult } from "@/lib/actions/auth";
 import { addRemarkAction } from "@/lib/actions/teachers";
 import type { RemarkRow } from "@/lib/db/teachers/remarks";
 import { formatDate } from "@/lib/format";
@@ -20,10 +21,10 @@ const ACCEPT = ".pdf,.jpg,.jpeg,.png";
 const FILE_HINT = "PDF, JPG or PNG, under 2 MB.";
 const addedOn = (at: Date) => formatDate(at.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" }));
 
-/** A teacher's remarks as T3 lists them, the newest first. */
-export const RemarkList = ({ remarks }: { remarks: RemarkRow[] }) =>
+/** Remarks as T3 and T7 list them, the newest first; `of` says whose, for the file's address. */
+export const RemarkList = ({ remarks, of = "teacher" }: { remarks: RemarkRow[]; of?: "teacher" | "student" }) =>
   remarks.length ? (
-    <ul className="grid gap-3 text-sm" data-testid="teacher-remarks">
+    <ul className="grid gap-3 text-sm" data-testid={`${of}-remarks`}>
       {remarks.map((r) => {
         const kind = KINDS.find((k) => k.value === r.kind)!;
         return (
@@ -36,7 +37,12 @@ export const RemarkList = ({ remarks }: { remarks: RemarkRow[] }) =>
               </span>
             </span>
             {r.fileName && (
-              <a href={`/api/teacher-files/remark/${r.id}`} target="_blank" rel="noreferrer" className={ROW_LINK}>
+              <a
+                href={`/api/teacher-files/${of === "teacher" ? "remark" : "student-remark"}/${r.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className={ROW_LINK}
+              >
                 {r.fileName}
               </a>
             )}
@@ -76,8 +82,34 @@ export const RemarkFields = ({ remarks, seen }: { remarks: RemarkRow[]; seen: st
   </>
 );
 
-/** The "Add remark" window of T3. */
-export function AddRemark({
+/** The "Add remark" window (T3, T7): `notice` says who sees what is saved. */
+export function AddRemarkWindow({
+  action,
+  notice,
+  closeHref,
+}: {
+  action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
+  notice: string;
+  closeHref: string;
+}) {
+  return (
+    <Dialog title="Add remark" closeHref={closeHref} closeButton={false}>
+      <DialogForm action={action} submit="Save" closeHref={closeHref}>
+        <Kinds name="kind" chosen="appreciation" of="Kind" />
+        <Field label="Text" required>
+          <Textarea name="text" maxLength={2000} rows={3} required />
+        </Field>
+        <Field label="File" hint={FILE_HINT}>
+          <FileInput name="file" accept={ACCEPT} />
+        </Field>
+        <p className="text-sm text-muted-foreground">{notice}</p>
+      </DialogForm>
+    </Dialog>
+  );
+}
+
+/** The window on a teacher's profile. */
+export const AddRemark = ({
   institutionId,
   staffId,
   name,
@@ -87,19 +119,10 @@ export function AddRemark({
   staffId: string;
   name: string;
   closeHref: string;
-}) {
-  return (
-    <Dialog title="Add remark" closeHref={closeHref} closeButton={false}>
-      <DialogForm action={addRemarkAction.bind(null, institutionId, staffId)} submit="Save" closeHref={closeHref}>
-        <Kinds name="kind" chosen="appreciation" of="Kind" />
-        <Field label="Text" required>
-          <Textarea name="text" maxLength={2000} rows={3} required />
-        </Field>
-        <Field label="File" hint={FILE_HINT}>
-          <FileInput name="file" accept={ACCEPT} />
-        </Field>
-        <p className="text-sm text-muted-foreground">{name.split(" ")[0]} gets a bell and sees it on their page.</p>
-      </DialogForm>
-    </Dialog>
-  );
-}
+}) => (
+  <AddRemarkWindow
+    action={addRemarkAction.bind(null, institutionId, staffId)}
+    notice={`${name.split(" ")[0]} gets a bell and sees it on their page.`}
+    closeHref={closeHref}
+  />
+);

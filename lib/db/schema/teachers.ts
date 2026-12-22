@@ -1,6 +1,7 @@
 // The Teachers portal's own tables (stage 2, decision 1): written only by lib/workflows/teachers/.
 import { sql } from "drizzle-orm";
 import { check, foreignKey, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { enrolment } from "./admission";
 import { staffLeave, staffMember } from "./hr";
 import { division, institution } from "./masters";
 
@@ -75,5 +76,43 @@ export const teacherRemark = pgTable(
     ),
     check("teacher_remark_file", sql`(${t.path} is null) = (${t.fileName} is null)`),
     check("teacher_remark_removed", sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+  ],
+);
+
+/**
+ * An appreciation or a remark about a student, on the year's enrolment (T7). Only the class teacher of the day writes,
+ * corrects or removes one (gap 10); never deleted (trigger), and a corrected file's old object stays in the bucket.
+ */
+export const studentRemark = pgTable(
+  "student_remark",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    kind: teacherRemarkKind("kind").notNull(),
+    text: text("text").notNull(),
+    path: text("path"),
+    /** The file as it was called when chosen: what the screens show. */
+    fileName: text("file_name"),
+    addedBy: uuid("added_by").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+      name: "student_remark_enrolment_fk",
+    }),
+    index("student_remark_enrolment").on(t.enrolmentId, t.addedAt),
+    check("student_remark_text", sql`trim(${t.text}) <> ''`),
+    check(
+      "student_remark_path",
+      sql`${t.path} like ${t.institutionId}::text || '/%' and ${t.path} ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg)$'`,
+    ),
+    check("student_remark_file", sql`(${t.path} is null) = (${t.fileName} is null)`),
+    check("student_remark_removed", sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
   ],
 );

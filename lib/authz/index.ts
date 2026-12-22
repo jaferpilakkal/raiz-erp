@@ -68,6 +68,9 @@ export const ACTIONS = [
   "appraisal.fill", // whose is decided by the person's roles
   // the Teachers portal (stage 2, decision 11)
   "teachers.manage", // the teachers list: who holds the Teacher role there
+  "class.teach", // never enough alone: the class must be theirs that day (lib/db/teachers/classes.ts, `classAccess`)
+  "class.cover", // a class with no teacher, or whose teacher is away that day: never enough alone either
+  "student.health",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -84,6 +87,7 @@ const officer: Action[] = [
   "enrolment.changeStatus", // assumption: officers own status changes (requirements §5)
   "sibling.search",
   "student.unlock.details",
+  "student.health",
   "document.read",
   "fee.read",
   "fee.collect",
@@ -100,12 +104,19 @@ const coordinator: Action[] = [
   "leave.enter",
   "appraisal.fill",
   "teachers.manage",
+  "class.cover",
 ];
 // refunds, never cancels a receipt (owner, 8 Dec 2026; before that read-only)
 const accountant: Action[] = ["fee.read", "fee.refund", "payment.log", "accounts.use", "hr.sheet"];
 const hr: Action[] = ["hr.read", "hr.manage", "hr.sheet", "leave.enter", "appraisal.fill"];
 // in HR the institution admin reads, and enters teachers' leave (the HR drawing, H0 and H14)
-const notTheInstitutionAdmins: readonly Action[] = ["masters.manage", "accounts.manage", "hr.manage", "appraisal.fill"];
+const notTheInstitutionAdmins: readonly Action[] = [
+  "masters.manage",
+  "accounts.manage",
+  "hr.manage",
+  "appraisal.fill",
+  "class.teach",
+];
 const institutionAdmin: Action[] = ACTIONS.filter((a) => !notTheInstitutionAdmins.includes(a));
 
 /** What each role may do; read through `authorize`, `may` and `institutionsFor`, never by a page. */
@@ -116,7 +127,7 @@ export const can: Record<Role, ReadonlySet<Action>> = {
   accountant: new Set(accountant),
   institution_admin: new Set(institutionAdmin),
   hr: new Set(hr),
-  teacher: new Set(), // My page only, until the Teachers portal
+  teacher: new Set(["class.teach"]),
 };
 
 /** A grant's role has the action. A `super_admin` grant row gives nothing: Super Admin is `user_profile.role` alone. */

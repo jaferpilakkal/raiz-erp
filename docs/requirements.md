@@ -303,7 +303,10 @@ Added by engineering (12 Nov 2026):
   student Active, and Alumni comes with promotion (owner decision, 18 Nov 2026). Completed is final for
   that year; a Withdrawn one may come back (§4.10).
 - Student record (M9a): opening a student on screen 12 shows screen 5's sections (student with photo, father,
-  mother, previous school · medical · residence) behind the switch, for officers, coordinators and the super admin.
+  mother, previous school · residence) behind the switch, for officers, coordinators and the super admin. Health (stage 2:
+  Conditions, Allergies, Medication, Notes; Conditions starts as the form's medical answer) is a section of its own:
+  everyone who opens the student reads it; officers, institution admins and the super admin change it, not coordinators,
+  and nobody once the child has left Raiz. The letter prints the four under Medical information.
   A change there gives the letter and cards a new version where they print it. Transport and its fee stay as approved
   there: the officer changes the transport line on the Fees tab. A parent can be removed while the other is on record.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record

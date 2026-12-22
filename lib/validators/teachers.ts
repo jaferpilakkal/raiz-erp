@@ -42,3 +42,16 @@ export const remarksInput = z.object({
   gone: z.record(z.uuid(), z.literal("on")).default({}),
 });
 export type RemarksInput = z.output<typeof remarksInput>;
+
+const inClass = { divisionId: z.uuid(), enrolmentId: z.uuid() };
+
+/** A child as the class teacher's page names them (T7). */
+export const studentInClassInput = z.object(inClass);
+
+/** "Add remark" about a student (T7). */
+export const addStudentRemarkInput = z.object({ ...inClass, kind: remarkKind, text: remarkText });
+export type AddStudentRemarkInput = z.output<typeof addStudentRemarkInput>;
+
+/** A student's remarks behind the switch, as `remarksInput`. */
+export const studentRemarksInput = remarksInput.omit({ institutionId: true, staffId: true }).extend(inClass);
+export type StudentRemarksInput = z.output<typeof studentRemarksInput>;

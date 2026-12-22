@@ -15,12 +15,13 @@ export async function signIn(page: Page, email: string) {
 
 /**
  * Where a sign-in arrives (ADR-052): the portal menu for a login with more than one portal; with one, its first page
- * (Academics' dashboard, HR's); with none, My page.
+ * (Academics' dashboard, HR's, a class teacher's class); with none, My page.
  */
 export const landed = (page: Page) =>
   page
     .getByTestId("portal-menu")
     .or(page.getByTestId("dashboard-shell"))
+    .or(page.getByTestId("class-students"))
     .or(page.getByRole("heading", { name: /^(HR dashboard|My page)$/, level: 1 }));
 
 /** Presses a portal's tile on the menu page, and waits for that portal's sidebar. */

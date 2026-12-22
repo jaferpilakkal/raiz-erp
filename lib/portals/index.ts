@@ -41,6 +41,7 @@ export type NavIcon =
   | "hr-appraisals"
   | "hr-warnings"
   | "hr-setup"
+  | "class"
   | "masters"
   | "fee-structure";
 
@@ -248,6 +249,9 @@ const PORTALS: readonly PortalDef[] = [
   },
 ];
 
+/** My class (N4): its links are the login's own classes, so it is not in the table above; it comes after Settings (N8). */
+const CLASS = { key: "class", name: "My class", line: "Your class and its students", icon: "class" } as const;
+
 /** My page: a tile for everyone on the staff list, and the line under "Me" in every portal's menu (N0). */
 const MY = {
   key: "my",
@@ -276,10 +280,15 @@ export const ME_LINK: NavLink = { href: MY.href, label: MY.name, icon: MY.icon, 
 export const MY_KEY = MY.key;
 
 /**
- * The portals a login may use, in tile order, each with only its own links; My page last, for whoever is on the staff
- * list (a super admin without a staff record is not). Who may open a page is still decided by that page.
+ * The portals a login may use, in tile order, each with only its own links; My class for whoever has one today
+ * (`myClasses`), then My page for whoever is on the staff list (a super admin without a staff record is not). Who may
+ * open a page is still decided by that page.
  */
-export function portalsOf(user: AuthUser & { employmentId: string | null }, counts: Counts = {}): Portal[] {
+export function portalsOf(
+  user: AuthUser & { employmentId: string | null },
+  counts: Counts = {},
+  classes: readonly { id: string; label: string }[] = [],
+): Portal[] {
   const has: Has = (action) => may(user, action);
   const portals: Portal[] = PORTALS.filter((p) => p.open(has)).map((p) => {
     const links = p.links
@@ -301,6 +310,10 @@ export function portalsOf(user: AuthUser & { employmentId: string | null }, coun
       count: links.reduce((sum, l) => sum + (l.count ?? 0), 0),
     };
   });
+  if (classes.length) {
+    const links = classes.map((c): NavLink => ({ href: `/class/${c.id}`, label: c.label, icon: CLASS.icon }));
+    portals.push({ ...CLASS, href: links[0]!.href, links, count: 0 });
+  }
   const onStaffList = !user.superAdmin || user.employmentId !== null;
   return onStaffList ? [...portals, { ...MY, links: [], count: 0 }] : portals;
 }
@@ -318,9 +331,13 @@ const under = (path: string, href: string) => path === href || path.startsWith(`
 // a form is opened from Submissions, so its pages are part of it
 const placed = (path: string) => path.replace(/^\/applications(?=\/)/, "/submissions");
 
+// a class opened by whoever covers it, not by its teacher, is looked at from Divisions
+const covered = (at: string, links: readonly NavLink[]) =>
+  under(at, "/class") && !links.some((l) => under(at, l.href)) ? "/divisions" : at;
+
 /** The link of `links` that a page belongs to: the longest one its address starts with, so /masters/fees is Fee structure. */
 export function currentLink(path: string, links: readonly NavLink[]): string | undefined {
-  const at = placed(path);
+  const at = covered(placed(path), links);
   return links.filter((l) => under(at, l.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
@@ -330,8 +347,11 @@ export function currentLink(path: string, links: readonly NavLink[]): string | u
  * last, and opened from outside it stands alone. `last` is a portal's key.
  */
 export function portalOf(path: string, portals: readonly Portal[], last?: string): Portal | undefined {
-  const at = placed(path);
   const real = realPortals(portals);
+  const at = covered(
+    placed(path),
+    real.flatMap((p) => p.links),
+  );
   const before = portals.find((p) => p.key === last);
   const hits = real
     .map((p) => ({ p, length: Math.max(0, ...p.links.filter((l) => under(at, l.href)).map((l) => l.href.length)) }))

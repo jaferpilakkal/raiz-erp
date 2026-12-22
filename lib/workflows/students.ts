@@ -16,7 +16,7 @@ import { billedMonths, bitsOf, joinTicks, monthName, monthsTo } from "@/lib/fees
 import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
 import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
-import type { ChangeStatusInput, RecordSave, RecordSection } from "@/lib/validators/students";
+import { HEALTH_LEFT, type ChangeStatusInput, type RecordSave, type RecordSection } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
 import { pgError } from "./form";
@@ -303,6 +303,7 @@ export async function saveStudentSection<S extends RecordSection>(
     const person = section === "student" ? studentColumns(d as RecordSave["student"]) : {};
     const school = section === "school" ? (d as RecordSave["school"]) : null;
     const { pickupPoint, ...schoolColumns } = school ?? { pickupPoint: undefined };
+    const health = section === "health" ? (d as Omit<RecordSave["health"], "version">) : null;
     // an area of this institution's own list (ADR-048), or the one the child already has
     if (school?.areaId && school.areaId !== e.areaId) {
       const [own] = await tx
@@ -316,8 +317,15 @@ export async function saveStudentSection<S extends RecordSection>(
       [saved] = await tx.transaction((sp) =>
         sp
           .update(student)
-          .set({ ...person, ...schoolColumns, version: sql`${student.version} + 1` })
-          .where(and(eq(student.id, e.studentId), eq(student.version, version)))
+          .set({ ...person, ...schoolColumns, ...health, version: sql`${student.version} + 1` })
+          .where(
+            and(
+              eq(student.id, e.studentId),
+              eq(student.version, version),
+              // in the UPDATE itself: a withdrawal at the same moment does not move the version
+              health ? eq(student.status, "active") : undefined,
+            ),
+          )
           .returning({ id: student.id }),
       );
     } catch (err) {
@@ -325,7 +333,11 @@ export async function saveStudentSection<S extends RecordSection>(
       if (code !== "23503" || !constraint.includes("area")) throw err;
       return fail("invalid", NO_AREA, { areaId: NO_AREA });
     }
-    if (!saved) return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
+    if (!saved) {
+      const [now] = await tx.select({ status: student.status }).from(student).where(eq(student.id, e.studentId));
+      if (health && now.status !== "active") return fail("not_allowed", HEALTH_LEFT);
+      return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
+    }
     if (school)
       await tx
         .update(enrolment)

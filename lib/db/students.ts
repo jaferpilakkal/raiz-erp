@@ -27,8 +27,9 @@ import {
 export const enrolmentScope = async (id: string) =>
   (
     await db()
-      .select({ institutionId: enrolment.institutionId, studentId: enrolment.studentId })
+      .select({ institutionId: enrolment.institutionId, studentId: enrolment.studentId, studentStatus: student.status })
       .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
       .where(eq(enrolment.id, id))
   )[0] ?? null;
 
@@ -201,7 +202,6 @@ export type RecordData = {
   villaDetails: string | null;
   transportOptIn: boolean;
   pickupPoint: string | null;
-  medicalInfo: string | null;
 } & { [K in `${"father" | "mother"}${Parent}`]: string | null };
 
 /**
@@ -265,12 +265,18 @@ export async function studentRecord(enrolmentId: string) {
     villaDetails: s.villaDetails,
     transportOptIn: e.transportOptIn,
     pickupPoint: e.pickupPoint,
-    medicalInfo: s.medicalInfo,
     ...parent("father"),
     ...parent("mother"),
   } as RecordData;
   return {
     record,
+    /** Health (T12): the student's own, apart from the sections screen 5 shares. */
+    health: {
+      conditions: s.healthConditions,
+      allergies: s.healthAllergies,
+      medication: s.healthMedication,
+      notes: s.healthNotes,
+    },
     /** Withdrawn: what is still owed (above 0) or due back (below 0). */
     balance,
     enrolment: {

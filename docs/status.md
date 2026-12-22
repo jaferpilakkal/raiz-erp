@@ -1,4 +1,11 @@
-_Last updated: 22 Dec 2026, 07:40 UAE (PC run `pc-20261222T0314Z`, branch `claude/autopilot-supervisor-wait`, docs
+_Last updated: 22 Dec 2026, 08:55 UAE (cloud run `cloud-20261222T0435Z`, branch `claude/s2-my-class`): **stage 2, PR 5 (My
+class and a student) is built: tasks 5.1 to 5.5 ticked**, reviewed and fixed (see the journal). Migration `s2_class`: the
+student's "Medical information" becomes Conditions with three empty fields beside it (the rename the owner's yes to the plan
+covers; no text changes), and the new table `student_remark`. **Next:** its PR, CI and Codex, merge, `db-push` **at once
+after the merge** (until it has run, pages that read a student fail on the live site), the live check on the PC; then PR 6,
+absences and leave requests (`claude/s2-absences`, tasks 6.x, migration `s2_absences`)._
+
+_Earlier: 22 Dec 2026, 07:40 UAE (PC run `pc-20261222T0314Z`, branch `claude/autopilot-supervisor-wait`, docs
 only): **§11's Supervisor no longer takes over a live run that waits between turns**: `isRunning` false counts as dead
 only with the run `failed` or `stopped`, or the lease's last write over 45 minutes old (ADR-033 amended; the journal
 says why). Nothing else changed: **Next** is still PR 5 (`claude/s2-my-class`), for the cloud runner or a PC run with 3 GB

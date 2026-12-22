@@ -75,7 +75,8 @@ Roles are given per institution, and a person with several roles gets all their 
 | Teacher / class teacher | — | — | own login (§4.6, §4.7) | — | leave requests (class teacher) |
 | Parent | — | — | — | — | own family only (§6) |
 
-Everyone keeps their Release 1 rights.
+Everyone keeps their Release 1 rights, with one exception (stage 2): a child's medical details (Health) are changed by the
+admission officer and the institution admin, no longer by the academic coordinator, who reads them.
 
 **"The office"** in this file means the admission officer and the institution admin of the child's institution (after a
 move, the first institution's too: the owner, 18 Dec 2026, Q18), and the super admin.

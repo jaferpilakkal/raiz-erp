@@ -21,6 +21,7 @@ import {
   Receipt,
   Rows3,
   Scale,
+  School,
   Settings,
   SlidersHorizontal,
   Table2,
@@ -62,6 +63,7 @@ export const NAV_ICONS = {
   "hr-appraisals": ClipboardCheck,
   "hr-warnings": TriangleAlert,
   "hr-setup": ListPlus,
+  class: School,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<NavIcon, LucideIcon>;

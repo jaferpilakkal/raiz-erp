@@ -5,15 +5,18 @@ import { SignOut, StaffBell } from "@/components/StaffBell";
 import { StaffNav } from "@/components/StaffNav";
 import { requireUser } from "@/lib/auth";
 import { roleText } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
 import { institutionTones } from "@/lib/db/institutions";
 import { menuCounts } from "@/lib/db/menu";
+import { myClasses } from "@/lib/db/teachers/classes";
 import { landing, portalsOf } from "@/lib/portals";
 
 /** The frame of every staff page: the sidebar of the portal one is in (ADR-052), and the page beside it. */
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   // which portals and links a login has is read from the permission table, in one place: lib/portals
-  const portals = portalsOf(user, await menuCounts(user));
+  const [counts, classes] = await Promise.all([menuCounts(user), myClasses(user, today())]);
+  const portals = portalsOf(user, counts, classes);
 
   return (
     <div data-density="dense" className="min-h-screen lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">

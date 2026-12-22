@@ -31,7 +31,10 @@ export type LetterFacts = {
     completedClass: Text;
     schoolCountry: Text;
     curriculum: Text;
-    medicalInfo: Text;
+    healthConditions: Text;
+    healthAllergies: Text;
+    healthMedication: Text;
+    healthNotes: Text;
     villaDetails: Text;
   };
   guardians: {
@@ -59,6 +62,20 @@ const up = (s: Text) => (s ?? "").trim().toUpperCase();
 const plain = (s: Text) => (s ?? "").trim();
 /** "2014-05-14" → "14-05-2014", as the template prints dates. */
 const dmy = (iso: Text) => (iso ? iso.split("-").reverse().join("-") : "");
+/** Health's four fields in the one row; Conditions alone prints exactly as before, so no letter's hash moves. */
+const medical = (s: LetterFacts["student"]) =>
+  [
+    up(s.healthConditions),
+    ...(
+      [
+        ["ALLERGIES", s.healthAllergies],
+        ["MEDICATION", s.healthMedication],
+        ["NOTES", s.healthNotes],
+      ] as const
+    ).map(([label, v]) => up(v) && `${label}: ${up(v)}`),
+  ]
+    .filter(Boolean)
+    .join("; ");
 const row = (label: string, value: string): LetterRow => ({ label, value });
 const wide = (label: string, value: string): LetterRow => ({ label, value, wide: true });
 
@@ -122,7 +139,7 @@ export function buildLetterSnapshot(f: LetterFacts): LetterSnapshot {
           row("Completed class", up(s.completedClass)),
           row("Country", up(s.schoolCountry)),
           row("Curriculum", up(s.curriculum)),
-          wide("Medical information", up(s.medicalInfo)),
+          wide("Medical information", medical(s)),
         ],
       },
       {

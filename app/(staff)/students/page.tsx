@@ -14,7 +14,8 @@ import { z } from "zod";
 import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
-import { RecordSections, recordGrid, Val, type Section as RecordSection } from "@/components/RecordSections";
+import { HealthSection, RecordSections, recordGrid, Val } from "@/components/RecordSections";
+import type { RecordSection } from "@/lib/validators/students";
 import {
   changeStatusAction,
   moveDivisionAction,
@@ -296,6 +297,7 @@ export default async function StudentsPage({
           key={opened.enrolment.id}
           o={opened}
           canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok}
+          canHealth={authorize(user, "student.health", opened.enrolment).ok}
           canMove={authorize(user, "enrolment.allocate", opened.enrolment).ok && opened.enrolment.status === "enrolled"}
         />
       )}
@@ -307,11 +309,14 @@ async function Opened({
   o,
   canChange,
   canMove,
+  canHealth,
 }: {
   o: NonNullable<Awaited<ReturnType<typeof studentRecord>>>;
   canChange: boolean;
   /** An Enrolled student, and a user who places students (ADR-022): the Division section shows. */
   canMove: boolean;
+  /** Who keeps Health (T12); everyone who opens the record reads it. */
+  canHealth: boolean;
 }) {
   const id = o.enrolment.id;
   const [areas, photo, divisions] = await Promise.all([
@@ -476,6 +481,13 @@ async function Opened({
         />
       )}
       <RecordSections r={o.record} areas={areas} save={save} unlock={unlock} transport="shown" />
+      <HealthSection
+        health={o.health}
+        version={o.record.version}
+        closed={!canHealth || o.student.status !== "active"}
+        save={save("health")}
+        unlock={unlock("health")}
+      />
     </div>
   );
 }

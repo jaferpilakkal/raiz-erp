@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 5: My class and a student, branch `claude/s2-my-class` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 5, tasks 5.1 to 5.5 (T6, T7, T12; B9; gaps 1, 2, 10, 13; decisions 2 and 10).
+  Migration `s2_class` (Health's four columns on `student`, `student_remark`).
+- **Branch**: from `main` at `5940320` (PR 4 merged, in production and checked live), by cloud run `cloud-20261222T0435Z`
+  (22 Dec 08:35 UAE). The architect wrote the schema, the three rights and `classAccess` / `myClasses`; three workers
+  (Sonnet) built 5.1, 5.2 with 5.3, and 5.4 with 5.5 side by side, each on its own files.
+- **Review** (`superpowers:code-reviewer` on the whole change): no way found to read or write a class, child, remark, file
+  or Health out of scope. Fixed: (1) four health fields of 2,000 characters made the letter's one medical row taller than a
+  page and the PDF lost text, so Allergies, Medication and Notes take 500 each (a letter with all four full was rendered:
+  every text's end is printed, two pages); (2) a re-registration's "NIL" wiped the Conditions the office keeps: it counts as
+  a blank now, a real answer still replaces Conditions, and the other three are never touched; (3) T12's line "Starts from
+  the medical answers on the admission form."; (4) a test that a file stored for a refused save is removed again.
+  Left: `myClasses` costs a login with the Teacher role four short queries a page, everybody else none.
+- **Decided in the build**: a class teacher reads every remark written about the child at that institution, also in
+  earlier years, and may correct any of them ("the new teacher sees everything written before"); a covering coordinator
+  reads and never writes; a class opened by whoever covers it shows in Academics under Divisions, and gets its link with
+  task 9.2; NIL, None, No and N/A are no Note; T6's Away today, Days away, Leave requests, Record absence, Report cards and
+  Timetable come with PRs 6 and 7 (named in tasks 6.4, 6.7 and 7.2), Bus with stage 3.
+- **Between the merge and `db-push`** the live site asks for columns the database does not have yet, so every page that
+  reads a student fails for those minutes (test data only): `db-push` follows the merge at once.
+- **Checks** (cloud): types, lint, unit tests, build; the integration suite, 1,017 of 1,019 with the two failures caused by
+  a file changed while it ran, both green when run again with the files the review's fixes touch (92 tests); in the browser
+  `class-teacher`, `class-student`, `students`, `teachers` and `login` (18 tests). The pictures of T6, T7 with its window,
+  and T12's Health were looked at beside the drawing, T6 and T7 at 375 px too.
+
 ### The supervisor's dead test, branch `claude/autopilot-supervisor-wait` (22 Dec)
 - **Asked**: PC run `pc-20261222T0214Z`, by message after it was taken over, offered the lesson: a run waiting between
   turns on a background command looked dead to §11's Supervisor (`isRunning` false), though its lease was renewed 15

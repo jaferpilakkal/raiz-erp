@@ -5,6 +5,23 @@ import { sectionInputs } from "./review";
 
 const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
 
+const healthText = (max: number) =>
+  z
+    .preprocess(
+      blank,
+      z
+        .string()
+        .trim()
+        .max(max, `Keep it under ${max.toLocaleString("en")} characters`)
+        .optional(),
+    )
+    .transform((v) => v ?? null);
+/** Conditions takes any answer the form does; the rest are short, so the letter's one medical row stays on a page. */
+export const HEALTH_MAX = { healthConditions: 2000, healthAllergies: 500, healthMedication: 500, healthNotes: 500 };
+
+/** Why Health is read only once the child has left (T12): said by the save and by the unlock. */
+export const HEALTH_LEFT = "This child has left Raiz, so their health details are read only.";
+
 /**
  * Change status (screen 12): the new status, effective date and reason (required for Withdrawn, requirements §4.10).
  * Approved is a withdrawn child coming back in the same year (C3), its date the day of return.
@@ -39,13 +56,19 @@ export const recordInputs = {
       completedClass: true,
       schoolCountry: true,
       curriculum: true,
-      medicalInfo: true,
       areaId: true,
       villaDetails: true,
       pickupPoint: true,
     })
     .extend({ version })
     .strict(),
+  health: z.strictObject({
+    version,
+    healthConditions: healthText(HEALTH_MAX.healthConditions),
+    healthAllergies: healthText(HEALTH_MAX.healthAllergies),
+    healthMedication: healthText(HEALTH_MAX.healthMedication),
+    healthNotes: healthText(HEALTH_MAX.healthNotes),
+  }),
 };
 export type RecordSection = keyof typeof recordInputs;
 export type RecordSave = { [K in RecordSection]: z.output<(typeof recordInputs)[K]> };

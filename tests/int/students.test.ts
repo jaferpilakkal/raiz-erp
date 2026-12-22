@@ -329,7 +329,10 @@ describe("the parts of the student's page the office reads (T12)", () => {
       const { studentId, institutionId } = o.enrolment;
       return {
         year: o.year,
-        absences: (await absencesOf(e.id, institutionId, "2027-10-25")).rows.map((r) => r.reason),
+        // as the page reads them: up to the day the child left
+        absences: (await absencesOf(e.id, institutionId, o.enrolment.endedOn ?? "2028-03-31")).rows.map(
+          (r) => r.reason,
+        ),
         remarks: (await studentRemarksOf(studentId, institutionId)).map((r) => r.text),
         cards: (await reportCardsOf(e.id)).map((r) => r.fileName),
       };
@@ -340,9 +343,24 @@ describe("the parts of the student's page the office reads (T12)", () => {
       remarks: ["Ours"],
       cards: ["Ours.pdf"],
     };
+    // a day of approved leave that runs past the day the child then leaves
+    const [mine] = await db().select().from(enrolment).where(eq(enrolment.id, e.id));
+    await withActor(
+      SUPER,
+      "test",
+      (tx) =>
+      tx.insert(studentAbsence).values({ enrolmentId: e.id, institutionId: mine.institutionId, academicYearId: mine.academicYearId, day: "2027-10-04", reason: "After", recordedBy: SUPER }), // prettier-ignore
+    );
+    expect(await read()).toEqual({ ...own, absences: ["After", "Ours"] });
+    const leaving = { id: e.id, version: e.version, status: "withdrawn", effectiveDate: "2027-09-30", reason: "Moved" } as const; // prettier-ignore
+    expect(await changeStatus(OFFICER, leaving)).toEqual({ ok: true });
     expect(await read()).toEqual(own);
-    expect(await withdraw(e)).toEqual({ ok: true });
-    expect(await read()).toEqual(own);
+
+    // the child is at the other institution now: the first one's office still corrects its record (T13, Q18)
+    as(OFFICER, "admission_officer");
+    const row = await studentRow(e.studentId);
+    const father = posted({ version: row.version, fatherName: "Fictional Father Corrected" });
+    expect(await saveRecordAction(e.id, "father", father)).toEqual({ ok: true });
   });
 });
 

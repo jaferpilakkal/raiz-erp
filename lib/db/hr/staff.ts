@@ -52,15 +52,15 @@ export const beforeRaiz = and(isNotNull(staffEmployment.lastDay), isNull(staffEm
 export const notLeft = (day: string) =>
   sql`(select bool_or(${employedOn(day)}) from ${staffEmployment} where ${itsPerson} and ${staffEmployment.joinedOn} is not null) is not false`;
 
-/** The Teacher role of a person's login at an institution: whoever has it is on that institution's teachers list. */
-export const teachesAt = (institutionId: string) =>
+/** The Teacher role of a person's login at an institution: whoever has it is on that institution's teachers list. At any, without one. */
+export const teachesAt = (institutionId?: string) =>
   db()
     .select({ one: sql`1` })
     .from(staffAccess)
     .where(
       and(
         eq(staffAccess.userId, staffMember.userId),
-        eq(staffAccess.institutionId, institutionId),
+        institutionId ? eq(staffAccess.institutionId, institutionId) : undefined,
         eq(staffAccess.role, "teacher"),
       ),
     );

@@ -1,6 +1,6 @@
 // What an institution's records say waits for the coordinator (T1), and the dashboard's other two parts. The lines
 // themselves are `lib/teachers/needs`. A fixed number of queries, whatever the number of classes and teachers.
-import { and, asc, eq, gt, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { classTeacherOf, itsPerson } from "@/lib/db/hr/staff";
 import {
@@ -18,13 +18,16 @@ import {
 } from "@/lib/db/schema";
 import { formatClass, formatDate } from "@/lib/format";
 import { actingClass } from "@/lib/teachers/classes";
-import { later, startOfDay, type ClassNeed } from "@/lib/teachers/needs";
+import { later, startOfDay, type ClassNeed, type ToName } from "@/lib/teachers/needs";
 import { classesOn } from "./classes";
 import { classesOf } from "./list";
 import { waiting } from "./requests";
 
-/** The requests waiting for an answer in these classes, with whose they are and the class. */
-export const waitingRequests = async (divisionIds: string[]) =>
+/**
+ * The requests waiting for an answer in these classes, with whose they are and the class. `since`: when whoever has the
+ * class today got it, as its teacher or as the one acting for them.
+ */
+export const waitingRequests = async (divisionIds: string[], day: string) =>
   divisionIds.length
     ? await db()
         .select({
@@ -32,15 +35,22 @@ export const waitingRequests = async (divisionIds: string[]) =>
           divisionId: sql<string>`${enrolment.divisionId}`,
           name: student.fullName,
           askedAt: leaveRequest.askedAt,
+          since: sql`greatest(${division.classTeacherSince}::timestamp at time zone 'Asia/Dubai',
+            (select max(greatest(a.named_at, l.from_date::timestamp at time zone 'Asia/Dubai')) from acting_class_teacher a
+              join staff_leave l on l.id = a.leave_id where a.division_id = ${division.id} and a.ended_at is null
+              and l.removed_at is null and l.from_date <= ${day} and l.to_date >= ${day}))`.mapWith((v) =>
+            v === null ? null : new Date(v),
+          ),
         })
         .from(leaveRequest)
         .innerJoin(enrolment, eq(enrolment.id, leaveRequest.enrolmentId))
+        .innerJoin(division, eq(division.id, enrolment.divisionId))
         .innerJoin(student, eq(student.id, enrolment.studentId))
         .where(and(waiting, inArray(enrolment.divisionId, divisionIds)))
     : [];
 
-/** An institution's open classes of a day, as `teacherNeeds` reads them. */
-export async function officeClasses(institutionId: string, day: string) {
+/** An institution's open classes of a day, but for when a class without its acting teacher came up (`officeNeeds`). */
+async function openClasses(institutionId: string, day: string) {
   const [on, rows] = await Promise.all([
     classesOn(institutionId, day),
     db()
@@ -51,7 +61,6 @@ export async function officeClasses(institutionId: string, day: string) {
         name: division.name,
         from: academicYear.startDate,
         classTeacherId: division.classTeacherId,
-        teacher: staffMember.fullName,
         // when the class last got or lost its teacher, or was made
         changed: sql<string | null>`(select max(c.at) from change_log c where c.table_name = 'division'
           and c.row_id = ${division.id} and (c.action = 'insert' or 'class_teacher_id' = any(c.changed_columns)))`,
@@ -59,7 +68,6 @@ export async function officeClasses(institutionId: string, day: string) {
       .from(division)
       .innerJoin(grade, eq(grade.id, division.gradeId))
       .innerJoin(academicYear, eq(academicYear.id, division.academicYearId))
-      .leftJoin(staffMember, eq(staffMember.id, division.classTeacherId))
       .where(
         and(
           eq(division.institutionId, institutionId),
@@ -70,24 +78,25 @@ export async function officeClasses(institutionId: string, day: string) {
       )
       .orderBy(asc(grade.sequence), asc(division.name)),
   ]);
-  const people = [...new Set(rows.flatMap((r) => [r.classTeacherId, on.get(r.divisionId)?.teacher].filter(Boolean)))];
+  const people = [...new Set(rows.flatMap((r) => on.get(r.divisionId)?.teacher ?? []))];
   const [asking, leaves] = await Promise.all([
-    waitingRequests(rows.map((r) => r.divisionId)),
+    waitingRequests(
+      rows.map((r) => r.divisionId),
+      day,
+    ),
     people.length
       ? db()
           .select({
-            id: staffLeave.id,
             staffId: staffEmployment.staffId,
             from: staffLeave.fromDate,
             half: staffLeave.halfDay,
-            long: staffLeave.longLeave,
             enteredAt: staffLeave.enteredAt,
           })
           .from(staffLeave)
           .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
           .where(
             and(
-              inArray(staffEmployment.staffId, people as string[]),
+              inArray(staffEmployment.staffId, people),
               isNull(staffLeave.removedAt),
               lte(staffLeave.fromDate, day),
               gte(staffLeave.toDate, day),
@@ -99,9 +108,8 @@ export async function officeClasses(institutionId: string, day: string) {
   return rows.map((r) => {
     const c = on.get(r.divisionId);
     const asks = asking.filter((w) => w.divisionId === r.divisionId);
-    const long = leaves.find((l) => l.staffId === r.classTeacherId && l.long);
-    // what gave the class away: the long leave nobody covers, or the full day of whoever has it
-    const gone = c?.needsActing ? long : leaves.find((l) => l.staffId === c?.teacher && !l.half);
+    // what gave the class to the coordinator: the full day of whoever has it
+    const gone = leaves.find((l) => l.staffId === c?.teacher && !l.half);
     const yearStart = startOfDay(r.from);
     const changed = r.changed ? later(yearStart, new Date(r.changed)) : yearStart;
     return {
@@ -110,18 +118,100 @@ export async function officeClasses(institutionId: string, day: string) {
       label: formatClass(r.grade, r.name),
       on: c,
       since: !c?.teacher && !c?.needsActing ? changed : gone ? later(startOfDay(gone.from), gone.enteredAt) : yearStart,
-      teacher: r.teacher,
       teacherId: r.classTeacherId,
-      /** The long leave an acting teacher is named for, where one is asked. */
-      leaveId: c?.needsActing ? long!.id : null,
       waiting: asks.length,
       askedAt: asks.length ? later(...asks.map((w) => w.askedAt)) : null,
     } satisfies ClassNeed & Record<string, unknown>;
   });
 }
 
-/** An acting teacher to name: what the window of gap 6 sends. */
-export type ToName = { divisionId: string; institutionId: string; leaveId: string; staffId: string; label: string };
+/** The long leaves of the teachers list, under way or to come, each with who acts and the class nobody acts for yet. */
+async function longLeaves(institutionId: string, day: string) {
+  const leaves = await db()
+    .select({
+      id: staffLeave.id,
+      staffId: staffMember.id,
+      name: staffMember.fullName,
+      from: staffLeave.fromDate,
+      to: staffLeave.toDate,
+      enteredAt: staffLeave.enteredAt,
+    })
+    .from(staffLeave)
+    .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .where(
+      and(
+        classTeacherOf(institutionId),
+        isNull(staffLeave.removedAt),
+        eq(staffLeave.longLeave, true),
+        gte(staffLeave.toDate, day),
+      ),
+    )
+    .orderBy(asc(staffLeave.fromDate), asc(sql`lower(${staffMember.fullName})`), asc(staffLeave.id));
+  if (!leaves.length) return [];
+  const [held, places] = await Promise.all([
+    classesOf(
+      institutionId,
+      leaves.map((l) => l.staffId),
+      day,
+    ),
+    db()
+      .select({
+        leaveId: actingClassTeacher.leaveId,
+        divisionId: actingClassTeacher.divisionId,
+        endedAt: actingClassTeacher.endedAt,
+        name: staffMember.fullName,
+        grade: grade.name,
+        division: division.name,
+      })
+      .from(actingClassTeacher)
+      .innerJoin(staffMember, eq(staffMember.id, actingClassTeacher.staffId))
+      .innerJoin(division, eq(division.id, actingClassTeacher.divisionId))
+      .innerJoin(grade, eq(grade.id, division.gradeId))
+      .where(
+        and(
+          eq(actingClassTeacher.institutionId, institutionId),
+          inArray(
+            actingClassTeacher.leaveId,
+            leaves.map((l) => l.id),
+          ),
+        ),
+      ),
+  ]);
+  return leaves.map((l) => {
+    const own = places.filter((p) => p.leaveId === l.id);
+    const acts = own.filter((p) => !p.endedAt);
+    const mine = held.filter((h) => h.staffId === l.staffId);
+    const room = acts.length ? undefined : actingClass(mine, l, day);
+    const ended = own.flatMap((p) => (p.divisionId === room?.divisionId && p.endedAt ? [p.endedAt] : []));
+    const toName: ToName | null = room
+      ? {
+          divisionId: room.divisionId,
+          institutionId,
+          leaveId: l.id,
+          staffId: l.staffId,
+          name: l.name,
+          label: room.label,
+          from: l.from,
+          to: l.to,
+          since: later(l.enteredAt, ...ended),
+        }
+      : null;
+    return { ...l, acts, toName };
+  });
+}
+
+/** What `teacherNeeds` reads for one institution: the dashboard's lines and the bell's items. */
+export async function officeNeeds(institutionId: string, day: string) {
+  const [open, long] = await Promise.all([openClasses(institutionId, day), longLeaves(institutionId, day)]);
+  const toName = long.flatMap((l) => l.toName ?? []);
+  const classes = open.map((c) => {
+    // nobody acts: the coordinator has it from the first day of the leave, or since the acting place ended
+    const t = c.on?.needsActing && toName.find((n) => n.divisionId === c.divisionId && n.from <= day);
+    return t ? { ...c, since: later(startOfDay(t.from), t.since) } : c;
+  });
+  return { classes, toName, long };
+}
 
 /** "7:40", UAE time. */
 const timeOf = (at: Date) =>
@@ -130,7 +220,8 @@ const dayOf = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "Asia/Dub
 
 /** T1 for one institution: its classes, who of the teachers is away today, and the long leaves to come. */
 export async function academicsToday(institutionId: string, day: string) {
-  const leaveOf = () =>
+  const [{ classes, toName, long }, away] = await Promise.all([
+    officeNeeds(institutionId, day),
     db()
       .select({
         id: staffLeave.id,
@@ -147,84 +238,30 @@ export async function academicsToday(institutionId: string, day: string) {
       .from(staffLeave)
       .innerJoin(staffEmployment, eq(staffEmployment.id, staffLeave.employmentId))
       .innerJoin(staffMember, itsPerson)
-      .leftJoin(hrListItem, eq(hrListItem.id, staffEmployment.jobTitleId));
-  const mine = and(classTeacherOf(institutionId), isNull(staffLeave.removedAt));
-  const order = [asc(staffLeave.fromDate), asc(sql`lower(${staffMember.fullName})`), asc(staffLeave.id)];
-  const [classes, away, ahead] = await Promise.all([
-    officeClasses(institutionId, day),
-    leaveOf()
-      .where(and(mine, lte(staffLeave.fromDate, day), gte(staffLeave.toDate, day)))
-      .orderBy(...order),
-    leaveOf()
-      .where(and(mine, eq(staffLeave.longLeave, true), gt(staffLeave.fromDate, day)))
-      .orderBy(...order),
-  ]);
-  const [held, places] = ahead.length
-    ? await Promise.all([
-        classesOf(
-          institutionId,
-          ahead.map((l) => l.staffId),
-          day,
+      .leftJoin(hrListItem, eq(hrListItem.id, staffEmployment.jobTitleId))
+      .where(
+        and(
+          classTeacherOf(institutionId),
+          isNull(staffLeave.removedAt),
+          lte(staffLeave.fromDate, day),
+          gte(staffLeave.toDate, day),
         ),
-        db()
-          .select({
-            leaveId: actingClassTeacher.leaveId,
-            name: staffMember.fullName,
-            grade: grade.name,
-            division: division.name,
-          })
-          .from(actingClassTeacher)
-          .innerJoin(staffMember, eq(staffMember.id, actingClassTeacher.staffId))
-          .innerJoin(division, eq(division.id, actingClassTeacher.divisionId))
-          .innerJoin(grade, eq(grade.id, division.gradeId))
-          .where(
-            and(
-              eq(actingClassTeacher.institutionId, institutionId),
-              isNull(actingClassTeacher.endedAt),
-              inArray(
-                actingClassTeacher.leaveId,
-                ahead.map((l) => l.id),
-              ),
-            ),
-          ),
-      ])
-    : [[], []];
-
-  const toName: ToName[] = classes.flatMap((c) =>
-    c.leaveId
-      ? [{ divisionId: c.divisionId, institutionId, leaveId: c.leaveId, staffId: c.teacherId!, label: c.label }]
-      : [],
-  );
-  const coming = ahead.map((l) => {
-    const named = places.filter((p) => p.leaveId === l.id);
-    const room = named.length
-      ? undefined
-      : actingClass(
-          held.filter((h) => h.staffId === l.staffId),
-          l,
-          day,
-        );
-    if (room)
-      toName.push({
-        divisionId: room.divisionId,
-        institutionId,
-        leaveId: l.id,
-        staffId: l.staffId,
-        label: room.label,
-      });
-    const acts = named.map((p) => ` ${p.name} acts for ${formatClass(p.grade, p.division)}`).join(".");
-    return {
-      id: l.id,
-      name: l.name,
-      text: `On long leave ${formatDate(l.from)} to ${formatDate(l.to)}.${room ? ` Nobody acts for ${room.label} yet` : acts}`,
-      /** The class to name an acting teacher for. */
-      nameFor: room?.divisionId ?? null,
-    };
-  });
+      )
+      .orderBy(asc(staffLeave.fromDate), asc(sql`lower(${staffMember.fullName})`), asc(staffLeave.id)),
+  ]);
   return {
     classes,
     toName,
-    coming,
+    coming: long
+      .filter((l) => l.from > day)
+      .map((l) => {
+        const acts = l.acts.map((p) => ` ${p.name} acts for ${formatClass(p.grade, p.division)}`).join(".");
+        return {
+          id: l.id,
+          name: l.name,
+          text: `On long leave ${formatDate(l.from)} to ${formatDate(l.to)}.${l.toName ? ` Nobody acts for ${l.toName.label} yet` : acts}`,
+        };
+      }),
     away: away.map((l) => ({
       ...l,
       classTeacherOf: classes.find((c) => c.teacherId === l.staffId)?.label ?? null,

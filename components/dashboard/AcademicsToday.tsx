@@ -16,9 +16,10 @@ import { authorize, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { appraisalsToFill } from "@/lib/db/hr/appraisals";
 import { onList } from "@/lib/db/teachers/list";
-import { academicsToday, type ToName } from "@/lib/db/teachers/needs";
+import { academicsToday } from "@/lib/db/teachers/needs";
+import { formatDate } from "@/lib/format";
 import { leaveKind, leaveState } from "@/lib/teachers/labels";
-import { appraisalNeeds, NEED_TAGS, nameHref, teacherNeeds } from "@/lib/teachers/needs";
+import { appraisalNeeds, NEED_TAGS, teacherNeeds, type ToName } from "@/lib/teachers/needs";
 
 /** The window of gap 6: the one field of Add leave. */
 async function NameActing({ room, closeHref }: { room: ToName; closeHref: string }) {
@@ -44,6 +45,9 @@ async function NameActing({ room, closeHref }: { room: ToName; closeHref: string
               ))}
           </Select>
         </Field>
+        <p className="text-sm text-muted-foreground">
+          {room.name} is on long leave {formatDate(room.from)} to {formatDate(room.to)}.
+        </p>
       </DialogForm>
     </Dialog>
   );
@@ -57,12 +61,14 @@ export async function AcademicsToday({
   institutions,
   institutionId,
   acting,
+  leave,
 }: {
   user: AuthUser;
   institutions: { id: string; name: string }[];
   institutionId?: string;
-  /** The class the "Name an acting teacher" window is open for. */
+  /** The class and the leave the "Name an acting teacher" window is open for. */
   acting?: string | string[];
+  leave?: string | string[];
 }) {
   const shown = institutions.filter(
     (i) => (!institutionId || i.id === institutionId) && authorize(user, "teachers.manage", { institutionId: i.id }).ok,
@@ -75,15 +81,22 @@ export async function AcademicsToday({
     appraisalsToFill(),
   ]);
   const needs = [
-    ...of.flatMap((i) => teacherNeeds(i.id, i.classes).map((n) => ({ ...n, of: several ? i.name : null }))),
+    ...of.flatMap((i) =>
+      teacherNeeds(i.id, i.classes, i.toName).map((n) => ({
+        ...n,
+        // the window opens over the institution on show
+        href: n.tag === "To name" && institutionId ? `${n.href}&institution=${institutionId}` : n.href,
+        of: several ? i.name : null,
+      })),
+    ),
     ...appraisalNeeds(user, appraisals, institutionId).map((n) => ({ ...n, of: null })),
   ].sort((a, b) => NEED_TAGS.indexOf(a.tag) - NEED_TAGS.indexOf(b.tag));
   const named = <T extends object>(rows: (i: (typeof of)[number]) => T[]) =>
-    of.flatMap((i) => rows(i).map((r) => ({ ...r, of: several ? i.name : null })));
+    of.flatMap((i) => rows(i).map((r) => ({ ...r, at: i.id, of: several ? i.name : null })));
   const away = named((i) => i.away);
   const covered = named((i) => i.classes.filter((c) => c.on?.coordinator));
   const coming = named((i) => i.coming);
-  const room = of.flatMap((i) => i.toName).find((r) => r.divisionId === acting);
+  const room = of.flatMap((i) => i.toName).find((r) => r.divisionId === acting && r.leaveId === leave);
   const here = `/dashboard/academics${institutionId ? `?institution=${institutionId}` : ""}`;
 
   return (
@@ -139,7 +152,7 @@ export async function AcademicsToday({
             label="Teachers away today"
             testId="away-today"
             rows={away}
-            rowId={(l) => l.id}
+            rowId={(l) => `${l.at}:${l.id}`} // who teaches at both is in both lists
             empty={<EmptyState>Nobody is away.</EmptyState>}
             columns={[
               {
@@ -200,7 +213,7 @@ export async function AcademicsToday({
             label="Coming up"
             testId="coming-up"
             rows={coming}
-            rowId={(l) => l.id}
+            rowId={(l) => `${l.at}:${l.id}`}
             empty={<EmptyState>No long leave is planned.</EmptyState>}
             columns={[
               {
@@ -213,17 +226,6 @@ export async function AcademicsToday({
                       {l.text}
                       {l.of}
                     </MetaList>
-                    {l.nameFor && (
-                      <Link
-                        href={nameHref(l.nameFor)}
-                        scroll={false}
-                        prefetch={false}
-                        className={rowLink}
-                        aria-label={`Name an acting teacher for ${l.name}`}
-                      >
-                        Name
-                      </Link>
-                    )}
                   </>
                 ),
               },

@@ -1,5 +1,5 @@
 import "./setup";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bell } from "@/lib/db/bell";
 import { today } from "@/lib/db/applications";
@@ -11,6 +11,9 @@ import {
   feeChangeNote,
   leaveRequest,
   staffAccess,
+  staffEmployment,
+  staffLeave,
+  staffMember,
   studentAbsence,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -71,9 +74,17 @@ async function makeRoom(at: string, name: string, teacher: string | null) {
 
 const coordinator = (at: string, id = crypto.randomUUID()) => authUserFor(id, "academic_coordinator", at);
 const teacher = (t: { userId: string }, at: string) => authUserFor(t.userId, "teacher", at);
+const jobOf = async (userId: string) =>
+  (
+    await db()
+      .select({ id: staffEmployment.id })
+      .from(staffEmployment)
+      .innerJoin(staffMember, eq(staffMember.id, staffEmployment.staffId))
+      .where(eq(staffMember.userId, userId))
+  )[0]?.id ?? null;
 /** The reader's items about these two institutions' things, as their words; other files' rows are in the database too. */
 const rings = async (user: ReturnType<typeof coordinator>, inDays = 0) =>
-  (await bell({ ...user, employmentId: null }, new Date(Date.now() + inDays * 864e5)))
+  (await bell({ ...user, employmentId: await jobOf(user.id) }, new Date(Date.now() + inDays * 864e5)))
     .filter((i) => !i.key.startsWith("fill:"))
     .map((i) => i.text)
     .sort();
@@ -142,5 +153,29 @@ describe("the teachers' items of the bell", () => {
     );
     expect(await rings(teacher(noor, a.id))).toEqual(["An appreciation about you"]);
     expect((await rings(coordinator(b.id))).join()).not.toContain("BL-A");
+  });
+
+  it("a request asked before somebody got the class is new to them, and once for who teaches it and covers it", async () => {
+    const asked = new Date(Date.now() - 5 * 864e5);
+    await withActor(SUPER, "test", async (tx) => {
+      await tx
+        .update(leaveRequest)
+        .set({ askedAt: asked })
+        .where(and(eq(leaveRequest.institutionId, a.id), isNull(leaveRequest.outcome)));
+      await tx.update(division).set({ classTeacherId: noor.person, classTeacherSince: today() }).where(eq(division.id, room)); // prettier-ignore
+    });
+    const items = await bell({ ...teacher(noor, a.id), employmentId: null });
+    const request = items.find((i) => i.key.startsWith("request:"))!;
+    expect(request.at).toEqual(new Date(`${today()}T00:00:00+04:00`));
+
+    // away the whole day, she still has the class; the coordinator, who is she here, is not asked a second time
+    const job = (await jobOf(noor.userId))!;
+    await withActor(SUPER, "test", (tx) =>
+      tx.insert(staffLeave).values({ employmentId: job, fromDate: today(), toDate: today() }),
+    );
+    const grants = [...teacher(noor, a.id).grants, ...coordinator(a.id).grants];
+    const both = await rings({ ...teacher(noor, a.id), grants });
+    expect(both.filter((t) => t.includes("eave request")).length).toBe(1);
+    expect(await rings(coordinator(a.id))).toContainEqual(expect.stringMatching(/BL-A, whose teacher is away today$/));
   });
 });

@@ -1,4 +1,10 @@
-_Last updated: 22 Dec 2026, 13:30 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-office`): **stage 2, PR 8 (circulars) is
+_Last updated: 22 Dec 2026, 13:48 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-office`): **stage 2, PR 9 (the office,
+the dashboard and the bell) is built: tasks 9.1 to 9.5 ticked, so all 41 of the stage**, reviewed; the audit of the finished
+stage is made and its misses corrected (see the journal). No migration. **Next:** its PR, CI and Codex, merge, then the live check of PRs 8
+and 9 on the PC, with the fictional set entered through the screens (`docs/plans/stage-2.md`, "The test data in
+production"); then stage 2 is done, and stage 3's plan (Transportation) is written and audited._
+
+_Earlier: 22 Dec 2026, 13:30 UAE (cloud run `cloud-20261222T0835Z`, branch `claude/s2-office`): **stage 2, PR 8 (circulars) is
 merged and in production**: [#334](https://github.com/jaferpilakkal/raiz-erp/pull/334) as `eb5a57c` (13:18 UAE), CI and
 Codex green at the first round, smoke test green (run `51020763187`). `db-push` runs `51020399545` (would push exactly
 `s2_circulars`), `51020893456` (applied), `51021037931` ("Remote database is up to date"), 13:22 UAE. **Live check of PR 8
@@ -871,7 +877,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## In progress
 - **Cloud run `cloud-20261222T0835Z`** (22 Dec 12:35 UAE): took the lease (`pc-20261222T0814Z` had released it at 12:27 UAE).
   No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed, no live check pending.
-  Built PR 8 (top of this file).
+  Built PR 8, merged and in production, then PR 9 (top of this file).
 - **PC run `pc-20261222T0814Z`** (22 Dec 12:14 UAE): took the lease (`cloud-20261222T0635Z` had released it at 11:54 UAE).
   No reply from the owner since "start" (21 Dec, 22:15 UAE), no open question, no `db-push` owed, no open PR. Live check
   of PRs 6 and 7 passed (top of this file). 3.2 GB free; PR 8 left to the cloud runner (top of this file). The two runs

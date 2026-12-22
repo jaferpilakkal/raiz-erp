@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { actingClassTeacher, division, staffAccess, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
-import { academicsToday, officeClasses } from "@/lib/db/teachers/needs";
+import { academicsToday, officeNeeds } from "@/lib/db/teachers/needs";
 import { withActor } from "@/lib/db/with-actor";
 import { teacherNeeds } from "@/lib/teachers/needs";
 import { leavingInput } from "@/lib/validators/hr";
@@ -463,8 +463,11 @@ describe("the coordinator's list (T1)", () => {
   }
   const longLeave = (employmentId: string, fromDate: string, toDate: string) =>
     withActor(SUPER, "test", (tx) => tx.insert(staffLeave).values({ employmentId, fromDate, toDate, longLeave: true }));
-  const lines = async (institutionId: string) =>
-    teacherNeeds(institutionId, await officeClasses(institutionId, today())).map((n) => [n.tag, n.text]);
+  const needs = async (institutionId: string) => {
+    const { classes, toName } = await officeNeeds(institutionId, today());
+    return teacherNeeds(institutionId, classes, toName);
+  };
+  const lines = async (institutionId: string) => (await needs(institutionId)).map((n) => [n.tag, n.text]);
   const coordinator = (at: string) => authUserFor(OFFICER, "academic_coordinator", at);
 
   it("a teacher who leaves puts No teacher on it at once; reading the bell takes nothing off; naming one does", async () => {
@@ -497,14 +500,19 @@ describe("the coordinator's list (T1)", () => {
     const then = await room("T1-C", soon.person);
     await longLeave(away.employment, today(), later(10));
     await longLeave(soon.employment, later(30), later(60));
+    await longLeave(soon.employment, later(90), later(120)); // a second one, with an acting teacher of its own
 
     let t1 = await academicsToday(a.id, today());
-    expect(await lines(a.id)).toEqual([["To name", expect.stringContaining("Away Example is on long leave")]]);
+    // also for the leaves to come, from the day each is entered (T4)
+    expect(await lines(a.id)).toEqual(
+      ["Away", "Soon", "Soon"].map((n) => ["To name", expect.stringMatching(`T1-[BC]: ${n} Example is on long leave`)]),
+    );
     expect(t1.away.map((l) => [l.name, l.long, l.decision])).toEqual([["Away Example", true, null]]);
     expect(t1.away[0]!.classTeacherOf).toContain("T1-B");
-    expect(t1.coming).toMatchObject([{ name: "Soon Example", nameFor: then }]);
+    expect(t1.coming.map((l) => l.name)).toEqual(["Soon Example", "Soon Example"]);
     expect(t1.coming[0]!.text).toMatch(/^On long leave .+ to .+\. Nobody acts for .+T1-C yet$/);
-    expect(t1.toName.map((r) => r.divisionId)).toEqual([now, then]);
+    expect(t1.toName.map((r) => r.divisionId)).toEqual([now, then, then]);
+    expect(new Set(t1.toName.map((r) => r.leaveId)).size).toBe(3);
     const other = await academicsToday(b.id, today());
     expect([other.classes, other.away, other.coming, other.toName]).toEqual([[], [], [], []]);
 
@@ -515,14 +523,21 @@ describe("the coordinator's list (T1)", () => {
     session.user = coordinator(b.id);
     expect(code(await name(t1.toName[0]!))).toBe("not_found");
     session.user = coordinator(a.id);
-    for (const r of t1.toName) expect(code(await name(r))).toBe("ok");
+    // the last one alone: the first of the same class still waits
+    expect(code(await name(t1.toName[2]!))).toBe("ok");
+    expect((await academicsToday(a.id, today())).toName.map((r) => r.leaveId)).toEqual(t1.toName.slice(0, 2).map((r) => r.leaveId)); // prettier-ignore
+    for (const r of t1.toName.slice(0, 2)) expect(code(await name(r))).toBe("ok");
 
     expect(await lines(a.id)).toEqual([]);
     t1 = await academicsToday(a.id, today());
     expect(t1.toName).toEqual([]);
-    expect(t1.coming[0]).toMatchObject({
-      nameFor: null,
-      text: expect.stringMatching(/Stand Example acts for .+T1-C$/),
-    });
+    expect(t1.coming[0]!.text).toMatch(/Stand Example acts for .+T1-C$/);
+
+    // the acting teacher leaves: each line is back, and new to who read the bell before (DR-56)
+    const read = new Date();
+    const leaving = leavingInput.parse({ lastDay: later(-1), reason: "resigned" });
+    expect(code(await removeStaff(SUPER, stand.employment, leaving))).toBe("ok");
+    const back = await needs(a.id);
+    expect(back.map((n) => [n.tag, n.at > read])).toEqual(Array(3).fill(["To name", true]));
   });
 });

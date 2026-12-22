@@ -326,12 +326,13 @@ async function Opened({
   canHealth: boolean;
 }) {
   const id = o.enrolment.id;
-  const { studentId, institutionId } = o.enrolment;
+  const { studentId, institutionId, endedOn } = o.enrolment;
+  const day = today();
   const [areas, photo, divisions, absences, remarks, reportCards] = await Promise.all([
     activeAreas(institutionId),
     signedUrl("photos", o.student.photoPath),
     canMove ? gradeDivisions(o.enrolment) : [],
-    absencesOf(id, institutionId, today()),
+    absencesOf(id, institutionId, endedOn && endedOn < day ? endedOn : day), // an approved leave may run past the leaving
     studentRemarksOf(studentId, institutionId), // this institution's only, never the other's (ADR-048)
     reportCardsOf(id),
   ]);

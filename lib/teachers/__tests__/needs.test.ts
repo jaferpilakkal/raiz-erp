@@ -18,12 +18,11 @@ const room = (input: Partial<ClassInput> = {}, over: Partial<ClassNeed> = {}, da
   label: "Grade 4 A",
   on: classOn({ year: YEAR, classTeacher: teacher("p"), acting: [], ...input }, day),
   since,
-  teacher: "Sara Example",
   waiting: 0,
   askedAt: null,
   ...over,
 });
-const lines = (c: ClassNeed) => teacherNeeds("i", [c]).map((n) => [n.tag, n.text]);
+const lines = (c: ClassNeed) => teacherNeeds("i", [c], []).map((n) => [n.tag, n.text]);
 const asks = (waiting: number) => ({ waiting, askedAt: startOfDay("2027-10-20") });
 
 describe("the coordinator's lines", () => {
@@ -37,23 +36,32 @@ describe("the coordinator's lines", () => {
       ["To answer", "Leave request for Grade 4 A, which has no class teacher"],
       ["No teacher", "Grade 4 A has no class teacher"],
     ]);
-    const [, line] = teacherNeeds("i", [room({ classTeacher: null }, asks(1))]);
+    const [, line] = teacherNeeds("i", [room({ classTeacher: null }, asks(1))], []);
     expect(line).toMatchObject({ link: "Choose", href: "/divisions?institution=i&grade=g&division=d#division" });
   });
 
   it("a teacher away today: their requests, new on the day they are away", () => {
     const away = room({ classTeacher: teacher("p", { long: false }) }, { ...asks(2), since: startOfDay(DAY) });
     expect(lines(away)).toEqual([["To answer", "2 leave requests for Grade 4 A, whose teacher is away today"]]);
-    expect(teacherNeeds("i", [away])[0]!.at).toEqual(startOfDay(DAY));
+    expect(teacherNeeds("i", [away], [])[0]!.at).toEqual(startOfDay(DAY));
   });
 
-  it("a long leave with nobody acting: name one", () => {
+  it("a long leave with nobody acting: name one, for that leave of that class", () => {
     const long = room({ classTeacher: teacher("p", { long: true }) }, asks(1));
-    expect(lines(long)).toEqual([
-      ["To answer", "Leave request for Grade 4 A, whose teacher is away today"],
-      ["To name", "Sara Example is on long leave and nobody acts for Grade 4 A"],
-    ]);
-    expect(teacherNeeds("i", [long])[1]!.href).toBe("/dashboard/academics?acting=d");
+    const t = { divisionId: "d", institutionId: "i", leaveId: "l", staffId: "p", name: "Sara Example", label: "Grade 4 A", from: DAY, to: "2027-12-10", since }; // prettier-ignore
+    const [answer, name, next] = teacherNeeds(
+      "i",
+      [long],
+      [t, { ...t, leaveId: "m", from: "2028-01-10", to: "2028-02-10" }],
+    );
+    expect(answer!.text).toBe("Leave request for Grade 4 A, whose teacher is away today");
+    expect(name).toMatchObject({
+      tag: "To name",
+      text: "Name an acting teacher for Grade 4 A: Sara Example is on long leave 25 Oct 2027 to 10 Dec 2027",
+      href: "/dashboard/academics?leave=l&acting=d",
+      at: since,
+    });
+    expect([next!.href, next!.key === name!.key]).toEqual(["/dashboard/academics?leave=m&acting=d", false]);
   });
 
   it("nothing outside the school year, and nothing for a removed class", () => {

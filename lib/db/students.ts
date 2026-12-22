@@ -283,6 +283,8 @@ export async function studentRecord(enrolmentId: string) {
     enrolment: {
       id: e.id,
       studentId: s.id,
+      /** The day it ended, for a withdrawn or completed one. */
+      endedOn: ["withdrawn", "completed"].includes(e.status) ? e.statusEffectiveDate : null,
       version: e.version,
       status: e.status,
       institutionId: e.institutionId,

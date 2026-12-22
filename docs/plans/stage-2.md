@@ -482,13 +482,13 @@ Migration `s2_circulars` (the three tables of decision 9). **Test data:** none. 
 No migration. **Test data:** the fictional set for the live check. **Existing screens:** the dashboard, the student's page
 (screen 12), the bell.
 
-- [ ] **9.1 The student's page, for the office** (T12). Health (task 5.1) and four more parts: Transport (Area, Pick-up and
+- [x] **9.1 The student's page, for the office** (T12). Health (task 5.1) and four more parts: Transport (Area, Pick-up and
   drop point; gap 4), Absences, Remarks and appreciations, Report cards with Open, all read only here, on the page's
   layout of today (gap 3). Shown to
   the coordinator, the admission officer and the admins; for a child who has left all five stay, read only. Files:
   `app/(staff)/students/page.tsx`, `lib/db/students.ts`, `lib/db/teachers/absences.ts`, `lib/db/teachers/student.ts`,
-  `lib/db/teachers/files.ts`. Test: `tests/int/students.test.ts`; `tests/e2e/students.spec.ts`.
-- [ ] **9.2 The coordinator's dashboard** (T1; DR-56, DR-39). Needs action: a request to answer, an appraisal to fill in, a
+  `lib/db/teachers/class-files.ts`. Test: `tests/int/students.test.ts`; `tests/e2e/students.spec.ts`.
+- [x] **9.2 The coordinator's dashboard** (T1; DR-56, DR-39). Needs action: a request to answer, an appraisal to fill in, a
   class with no teacher (Choose opens it on Divisions), an acting teacher to name (gap 6). Teachers away today, with Add
   leave, and the class the coordinator has today with Record absence. Coming up: planned long leaves and who acts. Files:
   `lib/teachers/needs.ts` (new), `lib/db/teachers/needs.ts` (new), `components/dashboard/Dashboard.tsx` (Academics' part,
@@ -496,14 +496,14 @@ No migration. **Test data:** the fictional set for the live check. **Existing sc
   `lib/teachers/__tests__/needs.test.ts` (new); `tests/int/dashboard.test.ts`: a teacher who leaves puts "No teacher" on
   the coordinator's list the same moment, and a line goes when its work is done, not when it is read;
   `tests/e2e/dashboard.spec.ts`.
-- [ ] **9.3 The bell** (T1, T6, T11). The items of "The bell and the daily run" above, per institution. Files:
+- [x] **9.3 The bell** (T1, T6, T11). The items of "The bell and the daily run" above, per institution. Files:
   `lib/db/bell.ts`, `lib/db/teachers/needs.ts`. Test: `tests/int/teachers-bell.test.ts` (new): each reader gets their
   own and not the other institution's; a remark about a teacher rings only for that teacher.
-- [ ] **9.4 The daily run ends a leaver's class the owners' way** (DR-56). No new job; the `leavers` job, run twice, ends
+- [x] **9.4 The daily run ends a leaver's class the owners' way** (DR-56). No new job; the `leavers` job, run twice, ends
   the roles, the class, the acting places and the place on the teachers list once, and the coordinator's line appears.
   Files: `lib/jobs/index.ts`, `lib/workflows/hr/leaving.ts`. Test: `lib/jobs/__tests__/jobs.test.ts`,
   `tests/int/hr-staff.test.ts`.
-- [ ] **9.5 The comparison** (T0, T13; A10, B8, B9). Every row of T0's table but Parents (stage 4) has its row in
+- [x] **9.5 The comparison** (T0, T13; A10, B8, B9). Every row of T0's table but Parents (stage 4) has its row in
   `teachers-rights.test.ts`; every
   row of T13 is named beside the task and test that keep it; the three lines get their table "Stage 2, line by line" in the
   list, with the screens photographed. Files: `docs/audits/agreed-2026-12.md`, `tests/int/teachers-rights.test.ts`.

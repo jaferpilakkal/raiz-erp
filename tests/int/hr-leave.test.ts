@@ -250,6 +250,11 @@ describe("a teacher the other institution employs", () => {
     expect(await add(noor, "2028-06-05", "2028-07-07", { ...there(), long: "on" }, coordinator())).toBe("ok");
   });
 
+  it("the employer's HR enters a long leave too, for whoever teaches at either institution", async () => {
+    expect((await leavePeople(a.id, "2028-01-01")).find((p) => p.id === noor)).toMatchObject({ teacher: false, teaches: true }); // prettier-ignore
+    expect(await add(noor, "2028-08-07", "2028-09-08", { long: "on" }, authUserFor(SUPER, "hr", a.id))).toBe("ok");
+  });
+
   it("is verified by the employer's HR only", async () => {
     const l = await leaveOf(noor, "2028-05-01");
     const form = new FormData();

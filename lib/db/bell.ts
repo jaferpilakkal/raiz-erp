@@ -11,7 +11,7 @@ import { advancesToPay } from "@/lib/db/hr/salaries";
 import { itsPerson } from "@/lib/db/hr/staff";
 import { myCirculars } from "@/lib/db/teachers/circulars";
 import { myClasses } from "@/lib/db/teachers/classes";
-import { officeClasses, waitingRequests } from "@/lib/db/teachers/needs";
+import { officeNeeds, waitingRequests } from "@/lib/db/teachers/needs";
 import {
   bellRead,
   salaryAdvance,
@@ -25,7 +25,7 @@ import {
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import { asked, periodText } from "@/lib/hr/appraisal";
 import type { Need } from "@/lib/hr/needs";
-import { teacherNeeds } from "@/lib/teachers/needs";
+import { later, teacherNeeds } from "@/lib/teachers/needs";
 
 /** `at` is when it came up; `fresh` until its reader has opened it or something newer. */
 export type BellItem = { key: string; at: Date; text: string; href: string; fresh: boolean };
@@ -62,43 +62,52 @@ async function own(employmentId: string, since: Date): Promise<Item[]> {
 
 const asItem = ({ key, at, tag, text, href }: Need): Item => ({ key, at, text: `${tag}: ${text}`, href });
 
-/** The coordinator's: the lines of their dashboard about classes. Appraisals come through `toFillIn`. */
-const ofAcademics = async (institutionId: string, day: string) =>
-  teacherNeeds(institutionId, await officeClasses(institutionId, day)).map(asItem);
+/**
+ * The coordinator's: the lines of their dashboard about classes. Appraisals come through `toFillIn`, and the requests of
+ * a class they teach themselves through `ofTeacher`.
+ */
+async function ofAcademics(user: AuthUser, institutionId: string, day: string) {
+  const [{ classes, toName }, own] = await Promise.all([officeNeeds(institutionId, day), myClasses(user, day)]);
+  const mine = new Set(own.map((c) => `answer:${c.id}`));
+  return teacherNeeds(institutionId, classes, toName)
+    .filter((n) => !mine.has(n.key))
+    .map(asItem);
+}
 
 /**
  * A teacher's: the requests waiting in the classes they have today, the teachers' circulars where they teach and the
  * remarks about them. A login without the Teacher role costs no query.
  */
-async function ofTeacher(user: AuthUser, since: Date, day: string): Promise<Item[]> {
+async function ofTeacher(user: AuthUser & { employmentId: string | null }, since: Date, day: string): Promise<Item[]> {
   if (!user.grants.some((g) => g.role === "teacher")) return [];
   const [classes, circulars, remarks] = await Promise.all([
     myClasses(user, day),
-    myCirculars(user),
+    myCirculars(user, since),
     db()
       .select({ id: teacherRemark.id, kind: teacherRemark.kind, at: teacherRemark.addedAt })
       .from(teacherRemark)
       .innerJoin(staffMember, eq(staffMember.id, teacherRemark.staffId))
       .where(and(eq(staffMember.userId, user.id), isNull(teacherRemark.removedAt), gt(teacherRemark.addedAt, since))),
   ]);
-  const requests = await waitingRequests(classes.map((c) => c.id));
+  const requests = await waitingRequests(
+    classes.map((c) => c.id),
+    day,
+  );
   return [
     ...requests.map((r) => ({
       key: `request:${r.id}`,
-      at: r.askedAt,
+      at: r.since ? later(r.askedAt, r.since) : r.askedAt, // new to whoever has just got the class
       text: `Leave request of ${r.name}, ${classes.find((c) => c.id === r.divisionId)!.label}`,
       href: "/leave-requests",
     })),
-    ...(circulars?.rows ?? [])
-      .filter((c) => c.postedAt > since)
-      .map((c) => ({
-        key: `circular:${c.id}`,
-        at: c.postedAt,
-        text: `Circular: ${c.title}`,
-        href: `/my?circular=${c.id}`,
-      })),
-    // never who wrote it, or what
-    ...remarks.map((r) => ({
+    ...(circulars?.rows ?? []).map((c) => ({
+      key: `circular:${c.id}`,
+      at: c.postedAt,
+      text: `Circular: ${c.title}`,
+      href: `/my?circular=${c.id}`,
+    })),
+    // never who wrote it, or what; My page shows them once HR has the staff record
+    ...(user.employmentId ? remarks : []).map((r) => ({
       key: `remark:${r.id}`,
       at: r.at,
       text: r.kind === "appreciation" ? "An appreciation about you" : "A remark about you",
@@ -171,7 +180,7 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
     ofTeacher(user, since, day),
     ...hr.map((id) => ofHr(id, since, day)),
     ...books.map(toPayOut),
-    ...academics.map((id) => ofAcademics(id, day)),
+    ...academics.map((id) => ofAcademics(user, id, day)),
   ]);
   return items
     .flat()

@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 6: absences and leave requests, branch `claude/s2-absences` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 6, tasks 6.1 to 6.7 (A10; DR-44; T6 to T9; gaps 5 to 7, 15, 17, 18; decisions 6, 7,
+  12, 14). Migration `s2_absences` (`leave_request`, `student_absence`, the mails `absence` and `leave_answered`).
+- **Branch**: from `main` at `97d62a0` (PR 5 merged, in production and checked live), by cloud run `cloud-20261222T0635Z`
+  (22 Dec 10:35 UAE). The architect wrote the schema, the counting rule, the reads and the mails; two workers (Sonnet)
+  build absences (6.3 to 6.5) and leave requests (6.6, 6.7) side by side, each on its own files.
+
 ### Stage 2, PR 5: My class and a student, branch `claude/s2-my-class` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 5, tasks 5.1 to 5.5 (T6, T7, T12; B9; gaps 1, 2, 10, 13; decisions 2 and 10).
   Migration `s2_class` (Health's four columns on `student`, `student_remark`).

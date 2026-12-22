@@ -1,7 +1,7 @@
 // What each mail says (ADR-029, widened 8 Dec 2026): the student's name, the step, and the one figure or note that
 // step needs. Nothing else about the family goes into a mail; documents are attached, never linked.
 import type { emailKind } from "@/lib/db/schema";
-import { formatMoney, formatPhone } from "@/lib/format";
+import { formatDate, formatMoney, formatPhone } from "@/lib/format";
 
 export type EmailKind = (typeof emailKind.enumValues)[number];
 
@@ -32,7 +32,16 @@ export type MailFacts = {
   requestedBy?: string;
   /** salary_slip: "October 2027". */
   month?: string;
+  /** absence, leave_answered: the day or days ("2027-10-25"). leave_answered carries the reason of a rejection in `note`. */
+  from?: string;
+  until?: string;
+  half?: boolean;
+  approved?: boolean;
 };
+
+/** "28 Oct 2027 to 29 Oct 2027", "half of 25 Oct 2027". */
+const daysOf = ({ from = "", until = from, half }: MailFacts) =>
+  from === until ? `${half ? "half of " : ""}${formatDate(from)}` : `${formatDate(from)} to ${formatDate(until)}`;
 
 const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string[] }> = {
   // the one mail a stranger can set off (the public form), to an address they typed: it carries the reference the
@@ -103,6 +112,20 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
   staff_expiry: (f) => ({
     subject: "Staff documents that end soon",
     lines: [...(f.lines ?? []), "Each stays on the HR dashboard until its new date is added."],
+  }),
+  absence: (f) => ({
+    subject: `Absent today · ${f.student}`,
+    lines: [
+      `${f.student} was recorded as absent for ${f.half ? "half of today" : "today"}, ${formatDate(f.from ?? "")}.`,
+      "No leave was asked for. Please contact the school office.",
+    ],
+  }),
+  leave_answered: (f) => ({
+    subject: `Leave request ${f.approved ? "approved" : "rejected"} · ${f.student}`,
+    lines: [
+      `The leave request for ${f.student}, ${daysOf(f)}, was ${f.approved ? "approved" : "rejected"}.`,
+      f.note ? `Reason: ${f.note}` : "",
+    ],
   }),
 };
 

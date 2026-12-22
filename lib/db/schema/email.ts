@@ -5,7 +5,10 @@ import { document } from "./documents";
 import { salaryLine } from "./hr";
 import { institution } from "./masters";
 
-/** What a mail is about (the owner, 8 Dec 2026; ADR-041): every step that writes to the parents, one to staff, and HR's two (M18). */
+/**
+ * What a mail is about (the owner, 8 Dec 2026; ADR-041): every step that writes to the parents, one to staff, HR's two (M18), and a
+ * child's absence and answered leave request (stage 2).
+ */
 export const emailKind = pgEnum("email_kind", [
   "form_received",
   "needs_info",
@@ -19,6 +22,8 @@ export const emailKind = pgEnum("email_kind", [
   "refund_requested",
   "salary_slip",
   "staff_expiry",
+  "absence",
+  "leave_answered",
 ]);
 export const emailStatus = pgEnum("email_status", ["sent", "failed"]);
 
@@ -46,12 +51,13 @@ export const emailSend = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    // each kind names what it is about and nothing else (DR-72)
+    // each kind names what it is about and nothing else (DR-72); as text where a kind was added, since Postgres refuses
+    // a new enum value in the transaction that adds it
     check(
       "email_send_subject",
       sql`(${t.documentId} is not null) = (${t.kind} in ('approved', 'receipt', 'refund', 'cancelled'))
         and (${t.applicationId} is not null) = (${t.kind} in ('form_received', 'needs_info', 'rejected', 'approved'))
-        and (${t.enrolmentId} is not null) = (${t.kind} in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'refund_requested'))
+        and (${t.enrolmentId} is not null) = (${t.kind}::text in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'refund_requested', 'absence', 'leave_answered'))
         and (${t.salaryLineId} is not null) = (${t.kind} = 'salary_slip')
         and (${t.institutionId} is not null) = (${t.kind} = 'staff_expiry')`,
     ),

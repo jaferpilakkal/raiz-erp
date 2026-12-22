@@ -6,7 +6,7 @@ import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { collectionList, type CollectionFilters } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
-import { enrolmentMail, formMail, hrMail, parentAddresses, requestMail, slipMail } from "@/lib/db/email";
+import { answerMail, enrolmentMail, formMail, hrMail, parentAddresses, requestMail, slipMail } from "@/lib/db/email";
 import { document, emailSend } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
@@ -30,6 +30,8 @@ export type EmailJob =
   | { kind: "fee_reminder"; enrolmentId: string; amount: number; lines: string[] }
   | { kind: "receipt" | "refund" | "cancelled"; documentIds: string[] }
   | { kind: "refund_requested"; requestId: string }
+  | { kind: "absence"; enrolmentId: string; day: string; half: boolean }
+  | { kind: "leave_answered"; requestId: string }
   | { kind: "salary_slip"; lineId: string }
   | { kind: "staff_expiry"; institutionId: string; lines: string[] };
 
@@ -137,6 +139,21 @@ async function plan(job: EmailJob): Promise<Plan | null> {
           },
         }
       );
+    }
+    case "absence": {
+      const e = await enrolmentMail({ enrolmentId: job.enrolmentId });
+      if (!e) return null;
+      const facts = { student: e.student, institution: e.institution, phone: e.phone };
+      return {
+        to: e.to,
+        enrolmentId: e.enrolmentId,
+        documents: [],
+        facts: { ...facts, from: job.day, half: job.half },
+      };
+    }
+    case "leave_answered": {
+      const r = await answerMail(job.requestId);
+      return r && { ...r, documents: [] };
     }
     case "salary_slip": {
       const s = await slipMail(job.lineId);

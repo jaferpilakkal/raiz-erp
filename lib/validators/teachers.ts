@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { email } from "./application";
+import { day, email } from "./application";
 import { leaveDates, leaveRange, wholeOrHalf } from "./hr";
 import { teacherRemarkKind } from "@/lib/db/schema";
 
@@ -55,3 +55,47 @@ export type AddStudentRemarkInput = z.output<typeof addStudentRemarkInput>;
 /** A student's remarks behind the switch, as `remarksInput`. */
 export const studentRemarksInput = remarksInput.omit({ institutionId: true, staffId: true }).extend(inClass);
 export type StudentRemarksInput = z.output<typeof studentRemarksInput>;
+
+const tellReason = z.string().trim().max(300, "Keep the reason under 300 characters");
+
+/** "Record absence" (T9): one day, one or more children of the class. No reason is "Not told". */
+export const recordAbsenceInput = z.object({
+  divisionId: z.uuid(),
+  day,
+  enrolmentIds: z.array(z.uuid()).min(1, "Choose at least one student").max(100),
+  length: z.enum(["full", "half"], { error: "Choose full day or half day" }),
+  reason: tellReason.transform((r) => r || null).nullish(),
+});
+export type RecordAbsenceInput = z.output<typeof recordAbsenceInput>;
+
+/** A child's absences behind the switch (gap 15): the wrong ones removed; `seen` is `absencesStamp` of the form's. */
+export const removeAbsencesInput = z.object({
+  ...inClass,
+  seen: z.string().max(64),
+  gone: z.record(z.uuid(), z.literal("on")).default({}),
+});
+export type RemoveAbsencesInput = z.output<typeof removeAbsencesInput>;
+
+/** Approve or Reject (T8). */
+export const answerRequestInput = z.discriminatedUnion("answer", [
+  z.object({ requestId: z.uuid(), answer: z.literal("approve") }),
+  z.object({
+    requestId: z.uuid(),
+    answer: z.literal("reject"),
+    reason: z.string({ error: "Reason for the parent is required" }).pipe(tellReason.min(1, "Reason for the parent is required")), // prettier-ignore
+  }),
+]);
+export type AnswerRequestInput = z.output<typeof answerRequestInput>;
+
+/** "Ask for leave": the parent's window (Parents P6) sends it in stage 4; the file goes beside it. */
+export const askLeaveInput = z
+  .object({
+    enrolmentId: z.uuid(),
+    length: leaveDates.length,
+    from: leaveDates.from,
+    to: leaveDates.to,
+    reason: z.string({ error: "Reason is required" }).pipe(tellReason.min(1, "Reason is required")),
+  })
+  .transform(({ length, to, ...d }) => ({ ...d, half: length === "half", to: length === "half" || !to ? d.from : to }))
+  .superRefine(leaveRange);
+export type AskLeaveInput = z.output<typeof askLeaveInput>;

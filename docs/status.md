@@ -1,4 +1,9 @@
-_Last updated: 22 Dec 2026, 10:25 UAE (PC run `pc-20261222T0614Z`, records only): **stage 2, PR 5's live check passed at
+_Last updated: 22 Dec 2026, 10:41 UAE (cloud run `cloud-20261222T0635Z`, branch `claude/s2-absences`): **building stage 2, PR 6, absences
+and leave requests** (tasks 6.1 to 6.7, migration `s2_absences`). The two tables, the counting rule (6.2), the reads and
+the two mails' wording are in; the workflows and screens follow. **Next:** the first unticked task of PR 6 in
+`docs/plans/stage-2.md`, its review, its PR, CI and Codex, merge, `db-push` at once after it, the live check on the PC._
+
+_Earlier: 22 Dec 2026, 10:25 UAE (PC run `pc-20261222T0614Z`, records only): **stage 2, PR 5's live check passed at
 10:18 UAE** (Zara Example Nair's student page with Health as a part of its own and no medical line under "Previous school and
 residence", at 1211 px and 375 px; her form's page keeps "Medical information"; her letter still v1; the short round with
 her fee page; no console error, nothing written; the journal has the steps). Seen, not from PR 5: at 1211 px a long email

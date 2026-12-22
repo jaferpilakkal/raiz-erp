@@ -568,6 +568,13 @@
       "when": 1797914354206,
       "tag": "20261222043914_s2_class",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797921474517,
+      "tag": "20261222063754_s2_absences",
+      "breakpoints": true
     }
   ]
 }

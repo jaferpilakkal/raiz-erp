@@ -1,6 +1,19 @@
 // The Teachers portal's own tables (stage 2, decision 1): written only by lib/workflows/teachers/.
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { enrolment } from "./admission";
 import { staffLeave, staffMember } from "./hr";
 import { division, institution } from "./masters";
@@ -114,5 +127,103 @@ export const studentRemark = pgTable(
     ),
     check("student_remark_file", sql`(${t.path} is null) = (${t.fileName} is null)`),
     check("student_remark_removed", sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
+  ],
+);
+
+/** How a leave request ended; null while it waits. Closed: the child left (gap 17). */
+export const leaveRequestOutcome = pgEnum("leave_request_outcome", ["approved", "rejected", "closed", "taken_back"]);
+
+/**
+ * A parent's request for leave (decision 7, T8). It ends once (trigger) and is never deleted (trigger). Who may answer
+ * it is worked out from the child's class today, so a new class teacher gets the waiting ones with no row moved.
+ */
+export const leaveRequest = pgTable(
+  "leave_request",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    fromDate: date("from_date").notNull(),
+    toDate: date("to_date").notNull(),
+    halfDay: boolean("half_day").notNull().default(false),
+    reason: text("reason").notNull(),
+    path: text("path"),
+    /** The file as it was called when chosen: what the screens show. */
+    fileName: text("file_name"),
+    askedBy: uuid("asked_by").notNull(),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+    outcome: leaveRequestOutcome("outcome"),
+    /** The reason the parent is given; only a rejected request has one. */
+    answerReason: text("answer_reason"),
+    answeredBy: uuid("answered_by"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+      name: "leave_request_enrolment_fk",
+    }),
+    unique("leave_request_id_enrolment").on(t.id, t.enrolmentId),
+    index("leave_request_enrolment").on(t.enrolmentId, t.fromDate),
+    index("leave_request_waiting")
+      .on(t.institutionId)
+      .where(sql`${t.outcome} is null`),
+    check("leave_request_dates", sql`${t.fromDate} <= ${t.toDate}`),
+    check("leave_request_half", sql`not ${t.halfDay} or ${t.fromDate} = ${t.toDate}`),
+    check("leave_request_reason", sql`trim(${t.reason}) <> ''`),
+    check(
+      "leave_request_path",
+      sql`${t.path} like ${t.institutionId}::text || '/%' and ${t.path} ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg)$'`,
+    ),
+    check("leave_request_file", sql`(${t.path} is null) = (${t.fileName} is null)`),
+    check("leave_request_answered", sql`num_nonnulls(${t.outcome}, ${t.answeredBy}, ${t.answeredAt}) in (0, 3)`),
+    check(
+      "leave_request_answer_reason",
+      sql`(${t.outcome} is not distinct from 'rejected') = (coalesce(trim(${t.answerReason}), '') <> '')`,
+    ),
+  ],
+);
+
+/**
+ * One child away on one day (decision 6, T9); one live row for each child and day. Whether the day counts is decided
+ * when it is read, against the institution's holidays as they stand then (ADR-055). Removed, never deleted (trigger).
+ */
+export const studentAbsence = pgTable(
+  "student_absence",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    day: date("day").notNull(),
+    halfDay: boolean("half_day").notNull().default(false),
+    /** Null: "Not told". */
+    reason: text("reason"),
+    /** The approved request the day belongs to; null for an absence without leave. */
+    requestId: uuid("request_id"),
+    recordedBy: uuid("recorded_by").notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+      name: "student_absence_enrolment_fk",
+    }),
+    foreignKey({
+      columns: [t.requestId, t.enrolmentId],
+      foreignColumns: [leaveRequest.id, leaveRequest.enrolmentId],
+      name: "student_absence_request_fk",
+    }),
+    uniqueIndex("student_absence_live")
+      .on(t.enrolmentId, t.day)
+      .where(sql`${t.removedAt} is null`),
+    check("student_absence_weekday", sql`extract(isodow from ${t.day}) < 6`),
+    check("student_absence_reason", sql`trim(${t.reason}) <> ''`),
+    check("student_absence_removed", sql`(${t.removedAt} is null) = (${t.removedBy} is null)`),
   ],
 );

@@ -8,9 +8,11 @@ import {
   type RepriceChanges,
 } from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
+import { today } from "@/lib/db/applications";
 import { engineDiscount, loadPlan } from "@/lib/db/fee-plan";
 import { loadFeeStructure, NoTuitionRate } from "@/lib/db/fee-structure";
 import { application, division, enrolment } from "@/lib/db/schema";
+import { transportChild } from "@/lib/db/transport/child";
 import { withActor } from "@/lib/db/with-actor";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { computeFeePlan, type FeeInput } from "@/lib/fees";
@@ -20,6 +22,7 @@ import { needsReason, noteFeeChange } from "./collection/fees";
 import { freezePlan } from "./fees";
 import { lockForm } from "./form";
 import { gradeRun } from "./review";
+import { followStart } from "./transport/leaving";
 
 /**
  * What the officer is shown before a re-price saves: the moving lines, the yearly totals, the division given up, and
@@ -53,7 +56,8 @@ export async function correctApplication(actorId: string, id: string, input: Cor
     if (a.status !== "approved") return fail("closed", "Only an approved form is corrected here.");
     if (a.version !== input.version)
       return fail("stale", "Someone else saved this form since you opened it. Reload the page to see their changes.");
-    const [e] = await tx.select().from(enrolment).where(eq(enrolment.applicationId, id)).for("update");
+    // not "for update": `followStart` locks a bus after it, and a transport note's foreign key holds its enrolment
+    const [e] = await tx.select().from(enrolment).where(eq(enrolment.applicationId, id)).for("no key update");
     if (!e || (e.status !== "approved" && e.status !== "enrolled"))
       return fail("closed", `This student is ${STATUS_LABEL[e?.status ?? "withdrawn"]}, so the record stays closed.`);
 
@@ -148,6 +152,7 @@ export async function correctApplication(actorId: string, id: string, input: Cor
         version: sql`${application.version} + 1`,
       })
       .where(eq(application.id, id));
+    const rode = plan && dateMoved ? (await transportChild(e.id, tx))?.ticks : undefined;
     if (plan) await freezePlan(tx, { ...a, gradeId: input.gradeId, admissionType: input.admissionType }, plan);
     // its division belongs to the old grade (enrolment_division_fk): back to Approved, no division yet (screen 8)
     const unallocate = regrade && e.status === "enrolled";
@@ -165,6 +170,7 @@ export async function correctApplication(actorId: string, id: string, input: Cor
       .returning({ id: enrolment.id });
     if (!moved.length) throw new Error("correctApplication: the locked enrolment changed status");
     if (note) await noteFeeChange(tx, actorId, { enrolmentId: e.id, reason: input.reason ?? null, ...note });
+    if (rode !== undefined) await followStart(tx, e.id, rode, today());
     await refreshDocuments(tx, e.id, "correction"); // the letter's next version, re-priced; the old cards stay as printed
     return unallocate
       ? {

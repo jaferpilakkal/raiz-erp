@@ -29,15 +29,14 @@ import {
 import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
 import { computeFeePlan } from "@/lib/fees";
-import { cancelInput, collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
+import { cancelInput, collectInput, refundInput } from "@/lib/validators/collection";
 import { approveApplication } from "@/lib/workflows/approve";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
 import { postCircular } from "@/lib/workflows/teachers/circulars";
 import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms";
-import { clearNumbers } from "./money";
+import { busMonths, clearNumbers } from "./money";
 import { insertStaff, personOf, staffValues } from "./staff";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec tasks 19 and 20): every mail, with a stub transport.
@@ -534,19 +533,7 @@ describe("money documents go through the print record", () => {
     await pay(id, 3840, "2027-04-10");
     await pay(id, 3920, "2027-09-05");
     // Nov + Dec transport unticked: Term 2 is overpaid 760
-    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
-    const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e!.feePlanId));
-    const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
-    const saved = await saveFeeLines(
-      COLLECTOR,
-      feeLinesInput.parse({
-        enrolmentId: id,
-        version: fp!.version,
-        rows: [{ id: lines.find((l) => l.kind === "transport")!.id, mask: ten(1023 & ~(3 << 5)) }],
-        reason: "away in November",
-      }),
-      TODAY,
-    );
+    const saved = await busMonths(COLLECTOR.id, id, ten(1023 & ~(3 << 5)), "away in November");
     expect(saved).toMatchObject({ ok: true });
     const r = await refundOverpaid(
       SUPER,

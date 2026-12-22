@@ -1,12 +1,12 @@
 // The changes that move a family's transport fees (R3, R4; stage 3, tasks 4.3 to 4.5). One transaction: the fee lines
 // (`setTransport`, their one writer), the enrolment's facts of the year, the place, the documents and the note.
 // Lock order (decision 8): the child's enrolments by year, their plans in that order, then the buses in id order.
-import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { loadTransport } from "@/lib/db/fee-structure";
-import { academicYear, area, busPlace, busRoute, enrolment } from "@/lib/db/schema";
+import { area, busPlace, enrolment } from "@/lib/db/schema";
 import { transportChild, usesOn, type TransportChild } from "@/lib/db/transport/child";
 import { placesOf, routesFor, type BusPlace } from "@/lib/db/transport/places";
 import { refreshDocuments } from "@/lib/documents/refresh";
@@ -17,7 +17,9 @@ import type { AddInput, ChangeAreaInput, SkipInput, StopInput } from "@/lib/vali
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 import { recordPlanChange } from "@/lib/workflows/collection/fees";
 import { lockPlan, setTransport } from "@/lib/workflows/collection/transport";
-import { lockBuses } from "./lock";
+import { lockBusesOf, lockYears } from "./lock";
+import { followStart } from "./leaving";
+import { followNextYear, nextYearOf, type Followed } from "./next-year";
 import { endPlaces, full, nextPosition, note } from "./places";
 
 const NOT_THERE = fail("not_found", "This student is not available to you.");
@@ -54,50 +56,38 @@ export const neverOpen = (c: Pick<TransportChild, "year" | "ticks">, now: string
 
 /** The child with this year and the coming ones locked, then their plans; null when it is not the actor's to change. */
 async function openChild(tx: Tx, actor: AuthUser, enrolmentId: string): Promise<Child | null> {
-  const own = tx
-    .select({ studentId: enrolment.studentId, startDate: academicYear.startDate })
-    .from(enrolment)
-    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-    .where(eq(enrolment.id, enrolmentId));
-  const [at] = await own;
-  if (!at) return null;
-  const rows = await tx
-    .select({ id: enrolment.id, institutionId: enrolment.institutionId, feePlanId: enrolment.feePlanId })
-    .from(enrolment)
-    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-    .where(and(eq(enrolment.studentId, at.studentId), gte(academicYear.startDate, at.startDate)))
-    .orderBy(asc(academicYear.startDate), asc(enrolment.id))
-    .for("no key update", { of: enrolment });
-  const mine = rows.find((r) => r.id === enrolmentId);
-  if (!mine || !authorize(actor, "transport.manage", { institutionId: mine.institutionId }).ok) return null;
-  for (const r of rows) await lockPlan(tx, r.feePlanId);
+  const may = (institutionId: string) => authorize(actor, "transport.manage", { institutionId }).ok;
+  const plans = await lockYears(tx, enrolmentId, may);
+  if (!plans) return null;
+  for (const id of plans) await lockPlan(tx, id);
   const c = await transportChild(enrolmentId, tx);
   return c && { ...c, now: today() };
 }
 
 const live = (c: Child) => (c.status === "approved" || c.status === "enrolled") && c.now <= c.endDate;
 
-type Move = { areaId: string; pickupPoint: string | null; from: string; routeId: string | null; reason: string | null };
+type Move = {
+  areaId: string;
+  pickupPoint: string | null;
+  from: string;
+  routeId: string | null;
+  reason: string | null;
+  /** The buses the save holds. */
+  locked: string[];
+};
 
 /**
  * The child's place from a day on: on `routeId`, or while that is null on the route they have, as long as it covers the
  * area; else "Not assigned". The days before keep the old bus, area and point (gap 3). The last day of a stop stays.
  */
 async function movePlace(tx: Tx, actor: AuthUser, c: Child, m: Move) {
-  const places = await placesOf([c.id], tx);
-  const was: BusPlace | undefined = places.find((p) => p.lastDay >= m.from);
+  const was: BusPlace | undefined = (await placesOf([c.id], tx)).find((p) => p.lastDay >= m.from);
   const routeId = m.routeId ?? was?.routeId;
   if (!routeId) return null;
-  const routes = await tx
-    .select({ id: busRoute.busId })
-    .from(busRoute)
-    .where(inArray(busRoute.id, [...new Set([routeId, ...places.map((p) => p.routeId)])]));
-  const locked = [...new Set(routes.map((r) => r.id))];
-  await lockBuses(tx, locked);
   const to = (await transportChild(c.id, tx))!.until ?? c.endDate;
   const route = (
     await routesFor({ institutionId: c.institutionId, areaId: m.areaId, from: m.from, to, except: c.id }, tx)
-  ).find((r) => r.id === routeId && locked.includes(r.busId));
+  ).find((r) => r.id === routeId && m.locked.includes(r.busId));
   if (!route && m.routeId) return NO_ROUTE;
   const sameTrip = !!route && was?.busId === route.busId && was.trip === route.trip;
   if (route && !sameTrip && route.taken >= route.seats && !m.reason) return full(route, route.taken);
@@ -138,21 +128,28 @@ async function finish(
     shown: number;
     reason: string | null;
     facts: Partial<typeof enrolment.$inferInsert>;
-    /** After the facts, before the documents. */
-    then?: () => Promise<ReturnType<typeof fail> | null>;
+    /** The route chosen in the same save. */
+    routeId?: string | null;
+    /** The place, after the facts and before the documents; it gets the buses the save holds. */
+    then?: (locked: string[]) => Promise<ReturnType<typeof fail> | null>;
     summary: string;
+    /** What next year takes over (gap 9). */
+    next?: Followed;
   },
 ): Promise<BooksResult> {
   const fees = change ? await setTransport(tx, c, c.year, change) : { moved: 0, difference: 0, summary: "" };
   if (fees.difference !== o.shown) return MOVED;
   if (fees.moved && !o.reason) return NO_REASON;
-  await tx.update(enrolment).set(o.facts).where(eq(enrolment.id, c.id));
-  const refused = await o.then?.();
+  // a skip moves none of the year's facts
+  if (Object.keys(o.facts).length) await tx.update(enrolment).set(o.facts).where(eq(enrolment.id, c.id));
+  const n = o.next && (await nextYearOf(tx, c));
+  const refused = await o.then?.(await lockBusesOf(tx, [c.id, ...(n ? [n.id] : [])], o.routeId ? [o.routeId] : []));
   if (refused) return refused;
   if (fees.moved)
     await recordPlanChange(tx, actor.id, c, [o.summary, fees.summary].filter(Boolean).join(" · "), o.reason);
   else await refreshDocuments(tx, c.id);
-  await note(tx, actor, [c.id], o.summary, o.reason);
+  await note(tx, actor, [c.id], o.summary, o.reason, !!o.next);
+  if (o.next) await followNextYear(tx, actor, c, o.next, o);
   return done;
 }
 
@@ -177,7 +174,9 @@ export async function changeArea(actor: AuthUser, input: ChangeAreaInput): Promi
         shown,
         reason,
         facts: { areaId, pickupPoint, transportCheck: null, transportCheckOn: null },
-        then: () => movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, reason }),
+        routeId,
+        then: (locked) => movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, reason, locked }),
+        next: { kind: "area", areaId, areaName: to!.name, pickupPoint, routeId },
         summary: same
           ? `New pick-up and drop point from ${inWords(c, from)}`
           : `Area changed from ${c.areaName} to ${to!.name} from ${inWords(c, from)}`,
@@ -212,6 +211,7 @@ export async function stopTransport(actor: AuthUser, input: StopInput): Promise<
               .where(and(eq(busPlace.enrolmentId, c.id), isNull(busPlace.cancelledAt)));
             return null;
           },
+          next: { kind: "stop" },
           summary: "Transport stopped: never rode",
         },
       );
@@ -235,6 +235,7 @@ export async function stopTransport(actor: AuthUser, input: StopInput): Promise<
           await endPlaces(tx, c.id, new Date(Date.parse(until) + 86_400_000).toISOString().slice(0, 10));
           return null;
         },
+        next: { kind: "stop" },
         summary: `Transport stopped after ${inWords(c, last)}`,
       },
     );
@@ -270,6 +271,11 @@ export async function skipMonths(actor: AuthUser, input: SkipInput): Promise<Boo
         shown,
         reason,
         facts: {},
+        then: async () => {
+          // a month before the first one is ridden again: a place not begun starts with it. One taken off keeps the seat
+          if (on && bitsOf(on)[0]! < bitsOf(c.ticks)[0]!) await followStart(tx, c.id, c.ticks, c.now);
+          return null;
+        },
         summary: [off && `Skips ${names(off)}`, on && `Rides again in ${names(on)}`].filter(Boolean).join(". "),
       },
     );
@@ -290,7 +296,8 @@ export async function addToTransport(actor: AuthUser, input: AddInput): Promise<
         return fail("rides", "This student uses transport already. Open their page to change it.");
       const open = openMonths(c, c.now);
       const mask = open.reduce((m, b) => m | (1 << b), 0);
-      if (!months || months & ~mask) return NO_MONTH;
+      if (!months) return fail("no_month", "Choose at least one month.");
+      if (months & ~mask) return NO_MONTH;
       const monthly = await priceOf(tx, c, areaId);
       if (monthly === null) return NO_PRICE;
       const ridden = bitsOf(months);
@@ -312,10 +319,12 @@ export async function addToTransport(actor: AuthUser, input: AddInput): Promise<
             transportCheck: null,
             transportCheckOn: null,
           },
-          then: () =>
-            routeId
-              ? movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, reason })
-              : endPlaces(tx, c.id, day).then(() => null),
+          routeId,
+          then: async (locked) => {
+            if (routeId) return movePlace(tx, actor, c, { areaId, pickupPoint, from: day, routeId, reason, locked });
+            await endPlaces(tx, c.id, day);
+            return null;
+          },
           summary: `Added to transport from ${inWords(c, ridden[0]!)}`,
         },
       );

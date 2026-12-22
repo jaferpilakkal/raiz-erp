@@ -85,7 +85,7 @@ describe("feeLinesInput and discountInput", () => {
     ])
       expect(feeLinesInput.safeParse({ ...base, ...bad }).success, JSON.stringify(bad)).toBe(false);
   });
-  it("one add: a particular or a transport area, nothing else", () => {
+  it("one add: a particular, nothing else (transport is Transportation's)", () => {
     expect(
       feeLinesInput.safeParse({ ...base, add: { type: "particular", label: " Trip ", basis: "monthly", amount: 50 } })
         .data?.add,
@@ -95,12 +95,11 @@ describe("feeLinesInput and discountInput", () => {
       basis: "monthly",
       amount: 50,
     });
-    expect(feeLinesInput.safeParse({ ...base, add: { type: "transport", areaId: ID } }).success).toBe(true);
     for (const add of [
       { type: "particular", label: "", basis: "one_time", amount: 5 },
       { type: "particular", label: "Trip", basis: "weekly", amount: 5 },
       { type: "particular", label: "Trip", basis: "one_time", amount: 0 },
-      { type: "transport", areaId: "x" },
+      { type: "transport", areaId: ID },
       { type: "fee_type", id: ID },
     ])
       expect(feeLinesInput.safeParse({ ...base, add }).success, JSON.stringify(add)).toBe(false);

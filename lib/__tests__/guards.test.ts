@@ -373,6 +373,41 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
   });
 });
 
+describe("a frozen plan's transport lines are Transportation's (stage 3, DR-68)", () => {
+  // the module that writes them; only Transportation decides when
+  const WRITER =
+    /(?:from\s+|import\(\s*)["'](?:@\/lib\/workflows\/collection\/transport|[./]*collection\/transport)["']/;
+  const SIBLING = /(?:from\s+|import\(\s*)["']\.\/transport["']/;
+  it("only lib/workflows/transport/ imports collection's transport writer", () => {
+    const importers = sources("lib", "app", "components", "scripts")
+      .filter(
+        ({ path, src }) => WRITER.test(src) || (path.startsWith("lib/workflows/collection/") && SIBLING.test(src)),
+      )
+      .map(({ path }) => path);
+    expect(importers.length).toBeGreaterThan(0);
+    expect(importers.filter((path) => !path.startsWith("lib/workflows/transport/"))).toEqual([]);
+    expect(WRITER.test('import { setTransport } from "@/lib/workflows/collection/transport";')).toBe(true);
+    expect(WRITER.test('import { setTransport } from "../collection/transport";')).toBe(true);
+  });
+
+  // a line's kind is past what the scan above can see, so each other writer of the table has a test of its own
+  it("no other file writes fee_plan_line than those whose test holds them off a frozen transport line", () => {
+    const WRITES =
+      /\.\s*(?:insert|update|delete)\(\s*(?:[A-Za-z_$][\w$]*\.)*feePlanLine\s*\)|\b(?:insert\s+into|delete\s+from|update)\s+fee_plan_line\b/;
+    const held = [
+      "lib/workflows/collection/transport.ts", // the writer itself
+      "lib/workflows/collection/fees.ts", // tests/int/fee-lines: a posted transport row is refused
+      "lib/workflows/fees.ts", // tests/int/fees: refused after approval; tests/int/correct: a correction's freeze
+      "lib/workflows/masters.ts", // tests/int/masters: unfrozen plans only
+      "lib/workflows/students.ts", // tests/int/withdrawal: with Transportation's half left out, nothing moves
+    ];
+    const writers = sources("lib", "app", "scripts")
+      .filter(({ src }) => WRITES.test(src))
+      .map(({ path }) => path);
+    expect(writers.sort()).toEqual(held.sort());
+  });
+});
+
 describe("a division is removed, never deleted (stage 2, decision 5)", () => {
   const DELETES = /\.\s*delete\(\s*(?:[A-Za-z_$][\w$]*\.)*division\s*\)|\bdelete\s+from\s+(?:public\.)?"?division\b/i;
   it("nothing in the source deletes from division", () => {

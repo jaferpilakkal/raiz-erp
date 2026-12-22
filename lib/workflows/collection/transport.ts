@@ -1,6 +1,6 @@
 // The one writer of a frozen plan's transport lines (stage 3, decision 2; DR-68): Transportation decides the months and
 // the area, Fee collection writes them here. Before approval screen 6 writes them, and `freezePlan` writes every line.
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { changeSummary } from "@/lib/applications/fee-plan";
 import type { Tx } from "@/lib/db/client";
 import { keptYear, keptYearColumns, loadPlan } from "@/lib/db/fee-plan";
@@ -33,6 +33,29 @@ export const busLines = (tx: Tx, feePlanId: string) =>
     .from(feePlanLine)
     .where(and(eq(feePlanLine.feePlanId, feePlanId), eq(feePlanLine.kind, "transport")))
     .orderBy(asc(feePlanLine.sortOrder));
+
+/**
+ * The transport lines' half of a withdrawal (`keep`: the months still charged; the rest are remembered) and of a return
+ * (`back`: of the remembered ones, those charged again). The other lines and the one version are Change status's.
+ */
+export async function moveForLeaving(tx: Tx, feePlanId: string, move: { keep: number } | { back: number }) {
+  const bus = and(eq(feePlanLine.feePlanId, feePlanId), eq(feePlanLine.kind, "transport"));
+  await ("keep" in move
+    ? tx
+        .update(feePlanLine)
+        .set({
+          monthMask: sql`${feePlanLine.monthMask} & ${move.keep}`,
+          untickedMask: sql`${feePlanLine.monthMask} & ${~move.keep}`,
+        })
+        .where(bus)
+    : tx
+        .update(feePlanLine)
+        .set({
+          monthMask: sql`${feePlanLine.monthMask} | (${feePlanLine.untickedMask} & ${move.back})`,
+          untickedMask: null,
+        })
+        .where(and(bus, isNotNull(feePlanLine.untickedMask))));
+}
 
 const priced = async (tx: Tx, e: Of) => {
   const facts = { ...e, admissionType: "new", transportOptIn: false, areaId: "" } as const; // a frozen plan reads none of them

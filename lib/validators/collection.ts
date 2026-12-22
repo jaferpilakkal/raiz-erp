@@ -113,18 +113,16 @@ export const feeLinesInput = z.strictObject({
     )
     .max(100)
     .default([]),
+  // no transport: its months and area are Transportation's alone (stage 3, DR-68)
   add: z
-    .discriminatedUnion("type", [
-      z.strictObject({
-        type: z.literal("particular"),
-        label: z.string().trim().min(1, "Name the fee, like Field trip").max(60, "Keep the name under 60 characters"),
-        basis: z.enum(["one_time", "monthly"], { error: "Choose one-time or monthly" }),
-        amount: dirhams.min(1, "Enter its amount"),
-        months: addMonths,
-        term: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
-      }),
-      z.strictObject({ type: z.literal("transport"), areaId: z.uuid(), months: addMonths }),
-    ])
+    .strictObject({
+      type: z.literal("particular"),
+      label: z.string().trim().min(1, "Name the fee, like Field trip").max(60, "Keep the name under 60 characters"),
+      basis: z.enum(["one_time", "monthly"], { error: "Choose one-time or monthly" }),
+      amount: dirhams.min(1, "Enter its amount"),
+      months: addMonths,
+      term: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    })
     .optional(),
   reason,
 });

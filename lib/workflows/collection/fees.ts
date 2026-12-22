@@ -6,18 +6,15 @@ import { authorize, type AuthUser } from "@/lib/authz";
 import type { Tx } from "@/lib/db/client";
 import { collectionScope } from "@/lib/db/collection";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { loadTransport } from "@/lib/db/fee-structure";
 import { discount, enrolment, feeChangeNote, feePlan, feePlanLine, payment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { keepTransportFacts } from "@/lib/workflows/transport/facts";
 import { refreshDocuments, type RefreshReason } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
 import { billedMonths, joinTicks } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
 import type { DiscountInput, FeeLinesInput } from "@/lib/validators/collection";
 
-export type FeeSaveCode =
-  "out_of_scope" | "completed" | "not_frozen" | "stale" | "invalid" | "reason_needed" | "area_in_plan";
+export type FeeSaveCode = "out_of_scope" | "completed" | "not_frozen" | "stale" | "invalid" | "reason_needed";
 /** `changed: false` is a save that changed nothing: no version, no note. */
 type Refusal = { ok: false; code: FeeSaveCode };
 export type FeeSaveResult = { ok: true; version: number; changed: boolean } | Refusal;
@@ -119,7 +116,8 @@ type Plan = Awaited<ReturnType<Opened["read"]>>;
 
 /**
  * F2's fee lines behind the switch: per row the months ticked, the amount (not tuition's), each month's own figure
- * (any monthly line, tuition too: ADR-038) and the ✕ (one-time rows), and at most one added line. `today` (UAE date) decides the term or the months an added line starts in.
+ * (any monthly line, tuition too: ADR-038) and the ✕ (one-time rows), and at most one added line. A posted transport row is
+ * refused: transport is Transportation's (DR-68). `today` (UAE date) decides the term or months an added line starts in.
  */
 export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today: string): Promise<FeeSaveResult> {
   return withActor(actor.id, "fee_lines", async (tx) => {
@@ -133,7 +131,7 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
     const seen = new Set<string>();
     for (const r of input.rows) {
       const row = byId.get(r.id);
-      if (!row || seen.has(r.id)) return refuse("invalid");
+      if (!row || row.kind === "transport" || seen.has(r.id)) return refuse("invalid");
       seen.add(r.id);
       const oneTime = row.chargeBasis === "one_time";
       const set: Partial<Line> = {};
@@ -163,11 +161,10 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
     }
 
     let add: Line | null = null;
-    const sortOrder = Math.max(-1, ...before.rows.map((r) => r.sortOrder)) + 1;
-    const join = joinTicks(today, before.year);
-    if (input.add && "months" in input.add && (input.add.months ?? 0) & unbilled) return refuse("invalid");
-    if (input.add?.type === "particular") {
+    if (input.add) {
+      const join = joinTicks(today, before.year);
       const { label, basis, amount, months, term } = input.add;
+      if ((months ?? 0) & unbilled) return refuse("invalid");
       add = {
         feePlanId: o.e.feePlanId,
         kind: "adhoc",
@@ -175,25 +172,9 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
         chargeBasis: basis,
         amount,
         standardAmount: null,
-        sortOrder,
+        sortOrder: Math.max(-1, ...before.rows.map((r) => r.sortOrder)) + 1,
         // the officer's months or term (ADR-038), else this month to the year's last or this term
         ...(basis === "one_time" ? { term: term ?? join.term } : { monthMask: months ?? join.mask }),
-      };
-    } else if (input.add) {
-      const { areaId } = input.add;
-      if (before.rows.some((r) => r.kind === "transport" && r.areaId === areaId)) return refuse("area_in_plan");
-      const rate = await loadTransport(o.e.institutionId, o.e.academicYearId, areaId, tx);
-      if (!rate) return refuse("invalid"); // not a zone of this institution
-      add = {
-        feePlanId: o.e.feePlanId,
-        kind: "transport",
-        areaId,
-        label: "Transportation fee",
-        chargeBasis: "monthly",
-        amount: rate.monthly,
-        standardAmount: rate.monthly,
-        monthMask: input.add.months ?? join.mask,
-        sortOrder,
       };
     }
     if (!updates.length && !add) return { ok: true, version: o.version, changed: false } as const;
@@ -201,10 +182,6 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
 
     for (const u of updates) await tx.update(feePlanLine).set(u.set).where(eq(feePlanLine.id, u.id));
     if (add) await tx.insert(feePlanLine).values(add);
-    // before the documents are made: the letter and the OT card print the enrolment's area
-    const moved = (u: (typeof updates)[number]) => "monthMask" in u.set || "isRemoved" in u.set; // an amount moves no month
-    if (add?.kind === "transport" || updates.some((u) => byId.get(u.id)!.kind === "transport" && moved(u)))
-      await keepTransportFacts(tx, o.e, before.year, before.rows);
     return finish(tx, actor, o, before.result, [], input.reason);
   });
 }

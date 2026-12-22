@@ -79,7 +79,6 @@ const FEE_MESSAGE: Record<FeeSaveCode, string> = {
   stale: "Someone changed these fees since you opened them. Reload the page to see their changes.",
   invalid: "Please check the highlighted fields.",
   reason_needed: "Give a reason: payments have started.",
-  area_in_plan: "This area is already in the plan. Tick its months instead.",
 };
 
 /** The two F2 saves share their shape: validate → authorize against the enrolment's institution → one workflow → typed result. */

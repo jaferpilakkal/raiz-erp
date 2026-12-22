@@ -137,7 +137,7 @@ export async function refreshDocumentsIn(tx: Tx, scope: SQL, reason: RefreshReas
     .from(enrolment)
     .innerJoin(academicYear, and(eq(academicYear.id, enrolment.academicYearId), gte(academicYear.endDate, today())))
     .where(and(scope, exists(hasDocument)))
-    .orderBy(asc(enrolment.id));
+    .orderBy(asc(academicYear.startDate), asc(enrolment.id)); // the order Transportation locks a child's years in
   for (const r of rows) await refreshDocuments(tx, r.id, reason);
 }
 

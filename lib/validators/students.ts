@@ -61,6 +61,7 @@ export const recordInputs = {
       pickupPoint: true,
     })
     .extend({ version })
+    .partial({ areaId: true }) // not shown for a child with the bus; the save asks for it from one without
     .strict(),
   health: z.strictObject({
     version,

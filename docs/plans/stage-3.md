@@ -238,27 +238,27 @@ Migration `s3_fees`. Existing screens: F2, screen 12, "Officer confirms" after a
 
 - [x] **4.1 What a change does to the fees** (DR-68; R3, R4). Decision 7. Files: `lib/transport/change.ts` (new). Test:
   `lib/transport/__tests__/change.test.ts` (new), golden: +750, −1,320, −330 and +1,900 as drawn; a month's own figure; back to an earlier area, also one whose line was removed; a year from September.
-- [ ] **4.2 One writer of transport lines** (DR-68). Decisions 2 and 8. Files: `lib/workflows/collection/transport.ts` (new),
+- [x] **4.2 One writer of transport lines** (DR-68). Decisions 2 and 8. Files: `lib/workflows/collection/transport.ts` (new),
   `lib/__tests__/guards.test.ts`. Test: `tests/int/transport-fees.test.ts` (new): before and after a payment, the note, the version, a payment at the same
   moment; overpaid shows as such; a completed year refused; two coordinators and a payment at once never deadlock. (From PR 3's review: enrolments are
   locked `for no key update` wherever a bus is locked after them, since a note's foreign key holds its enrolment; and `saveAreas` locks the enrolments it will refresh before it renames the area.)
-- [ ] **4.3 Change area** (R3; DR-07). The new route in the same save when the old one does not cover it. A new OT card; a new letter before the first payment
+- [x] **4.3 Change area** (R3; DR-07). The new route in the same save when the old one does not cover it. A new OT card; a new letter before the first payment
   only (gap 5). Gaps 3 and 7. Files: `lib/workflows/transport/changes.ts` (new), `lib/documents/refresh.ts`. Test:
   `tests/int/transport-changes.test.ts` (new), the documents before and after the first payment, and that a later save by the office does not bring the area into the letter; on 28 October the list still has the old point.
-- [ ] **4.4 Stop transport and Skip months** (R3). Gaps 2 and 15. Files: `lib/workflows/transport/changes.ts`. Test: `tests/int/transport-changes.test.ts`: a stop on 10
+- [x] **4.4 Stop transport and Skip months** (R3). Gaps 2 and 15. Files: `lib/workflows/transport/changes.ts`. Test: `tests/int/transport-changes.test.ts`: a stop on 10
   November bills November; the seat until the 30th; a skip keeps it; this month cannot be skipped; a skipped month put back; the year's last month skipped, and the seat kept; "None, never rode" in February for a year from April.
-- [ ] **4.5 Add a student during the year** (R4). Search by name or admission number among children who do not use transport or are not billed for it. Gaps 2 and 6. Files:
+- [x] **4.5 Add a student during the year** (R4). Search by name or admission number among children who do not use transport or are not billed for it. Gaps 2 and 6. Files:
   `app/(staff)/transport/students/add/page.tsx` (new), `lib/workflows/transport/changes.ts`. Test: `tests/int/transport-changes.test.ts`: added on 25
   October pays from October; again after a stop; `tests/e2e/transport.spec.ts`: added, area changed, stopped.
-- [ ] **4.6 Fee accounts and corrections read transport only** (DR-68; R0, R11). F2's rows without boxes, no transport under Add fee, a link to R3;
+- [x] **4.6 Fee accounts and corrections read transport only** (DR-68; R0, R11). F2's rows without boxes, no transport under Add fee, a link to R3;
   gaps 1 and 14. Files: `components/FeeLinesForm.tsx`, `lib/workflows/collection/fees.ts`, `lib/validators/collection.ts`, `lib/workflows/correct.ts`,
   `lib/applications/fee-plan.ts`. Test: `tests/int/fee-lines.test.ts`, `tests/int/correct.test.ts`, `tests/e2e/fee-changes.spec.ts`: a posted transport row is refused, not ignored; a corrected date moves the transport months; an earlier one bills no bus month to a child added in November, to two areas at once or to one who never rode. (From PR 3's review: a place that has not begun takes `startDay` again when the ticks move, under the bus's lock; the same in 4.4 when a skipped first month is put back.)
-- [ ] **4.7 The student's page** (T12; R11). Area there only for a child without the bus; an address change of one with it leaves the mark of gap 7 on each year it is for. Files:
+- [x] **4.7 The student's page** (T12; R11). Area there only for a child without the bus; an address change of one with it leaves the mark of gap 7 on each year it is for. Files:
   `lib/workflows/students.ts`, `components/RecordSections.tsx`, `lib/validators/students.ts`. Test: `tests/int/students.test.ts`, `tests/int/student-actions.test.ts`.
-- [ ] **4.8 Leaving and coming back** (DR-68; R0). A withdrawal ends the place that day and takes the transport months off through
+- [x] **4.8 Leaving and coming back** (DR-68; R0). A withdrawal ends the place that day and takes the transport months off through
   Transportation; a return ticks them again and the child is "Not assigned". One version, one note and one letter for the whole status change; the place ends even when no month moves. Files: `lib/workflows/transport/leaving.ts` (new), `lib/workflows/students.ts`. Test:
   `tests/int/withdrawal.test.ts`, every figure and the count of notes as today, and the seat free, also in the year's last month.
-- [ ] **4.9 Next year follows** (C1; DR-18; R3). Gaps 9 and 10; the note names this year's change, and an overpayment is one like any other. Files:
+- [x] **4.9 Next year follows** (C1; DR-18; R3). Gaps 9 and 10; the note names this year's change, and an overpayment is one like any other. Files:
   `lib/workflows/transport/next-year.ts` (new), `lib/workflows/approve.ts`. Test: `tests/int/transport-next-year.test.ts` (new): a new area and a stop, before and after next year's first
   payment, at the same and at the other institution, without transport next year, another route alone (also when next year's area is another one), and a form approved after the change; a skip does not follow; if next year cannot be saved, neither is this year.
 

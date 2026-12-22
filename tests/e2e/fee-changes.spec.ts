@@ -4,7 +4,8 @@ import postgres from "postgres";
 import { clearNumbers, fillForm, landed, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
 
 // M13 task 9: F2's fee lines behind the switch (the officer, after a payment too: roles change 7 Dec 2026) and screen 6
-// closed after approval. Fictional students submitted through the public form with transport (Baniyas, 330 a month).
+// closed after approval. Fictional students submitted through the public form with transport (Baniyas, 330 a month),
+// which F2 shows read only and refuses when posted (stage 3, DR-68).
 test.describe.configure({ mode: "serial" });
 
 const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
@@ -107,7 +108,7 @@ for (const [size, viewport, acc, off] of [
   ["desktop", { width: 1440, height: 900 }, names.accD, names.offD],
   ["375 px", { width: 375, height: 812 }, names.accM, names.offM],
 ] as const) {
-  test(`the officer unticks December transport after a payment: reason, Activity, letter unchanged (${size})`, async ({
+  test(`after a payment: transport read only and refused; a month's figure with a reason, letter unchanged (${size})`, async ({
     browser,
   }) => {
     test.setTimeout(180_000);
@@ -135,42 +136,56 @@ for (const [size, viewport, acc, off] of [
 
     const term2 = num(await page.getByTestId("term-2").locator("p").nth(1).textContent());
     await unlock(page, "Fee lines and months");
-    await page.getByLabel("Transportation fee Dec").uncheck();
     const lines = page.getByTestId("fee-lines");
-    // on a phone the months scroll sideways and the fee's name stays in place
+    // transport is Transportation's: no box, no amount, no month figure, nothing under Add fee, and a link there
     const fee = lines.getByTestId("fee-line-open").filter({ hasText: "Transportation fee" });
+    await expect(fee.locator("input")).toHaveCount(0);
+    // on a phone the months scroll sideways and the fee's name stays in place
     await expect(fee.locator("td").first()).toBeInViewport({ ratio: 0.5 });
-    await expect(page.getByTestId("open-term-2")).toContainText(aed(term2 - 330)); // Term 2 falls by a month's transport
+    await expect(page.getByRole("link", { name: "See transport" })).toHaveAttribute(
+      "href",
+      `/transport/students/${enrolment}`,
+    );
+    await page.getByRole("button", { name: "Add fee" }).click();
+    await expect(lines.locator("option", { hasText: "Transportation fee" })).toHaveCount(0);
+    await lines.getByRole("button", { name: "Do not add" }).click();
+
+    // December's tuition 100 less
+    const dec = page.getByLabel("Amount for Dec, Tuition fee");
+    const usual = num(await dec.getAttribute("placeholder"));
+    await dec.fill(String(usual - 100));
+    await expect(page.getByTestId("open-term-2")).toContainText(aed(term2 - 100));
     await expect(page.getByTestId("open-term-2")).toContainText(`was ${aed(term2)}`);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     // payments have started: a reason is asked for
     await lines.getByRole("button", { name: "Save" }).click();
     await expect(lines.getByRole("alert")).toBeVisible();
-    await page.getByLabel(/^Reason/).fill("family away in December");
+    await page.getByLabel(/^Reason/).fill("December discount agreed");
+
+    // a transport row slipped into the post is refused with everything beside it
+    const [bus] = await sql<{ id: string; mask: number }[]>`select l.id, l.month_mask as mask from fee_plan_line l
+      join enrolment e on e.fee_plan_id = l.fee_plan_id where e.id = ${enrolment} and l.kind = 'transport'`;
+    await page.route(`**/fee-collection/${enrolment}`, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const body = JSON.parse(route.request().postData()!);
+      body[0].rows.push({ id: bus!.id, mask: 0 });
+      await route.continue({ postData: JSON.stringify(body) });
+    });
+    await lines.getByRole("button", { name: "Save" }).click();
+    await expect(lines.getByRole("alert")).toContainText("Please check the highlighted fields.");
+    const [after] = await sql<{ mask: number }[]>`select month_mask as mask from fee_plan_line where id = ${bus!.id}`;
+    expect(after!.mask).toBe(bus!.mask);
+    await page.unroute(`**/fee-collection/${enrolment}`);
+
     await lines.getByRole("button", { name: "Save" }).click();
     await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 }); // relocked: saved
-    await expect(page.getByTestId("term-2").locator("p").nth(1)).toHaveText(money(term2 - 330));
+    await expect(page.getByTestId("term-2").locator("p").nth(1)).toHaveText(money(term2 - 100));
     const change = page.getByRole("listitem").filter({ has: page.getByTestId("fee-note") });
     await expect(change).toContainText(/unlocked fee lines/i); // what was done, then its notes on lines of their own
-    await expect(page.getByTestId("fee-note")).toContainText("unticked December transport (330)");
-    await expect(page.getByTestId("fee-note")).toContainText("reason: family away in December");
-    await expect(page.getByTestId("fee-note")).toContainText(`Term 2 ${aed(term2)} → ${aed(term2 - 330)}`);
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
-
-    // one month's own figure (owner, 7 Dec 2026): January transport at 200, its box empty until then
-    const term3 = num(await page.getByTestId("term-3").locator("p").nth(1).textContent());
-    await unlock(page, "Fee lines and months");
-    const jan = page.getByLabel("Amount for Jan, Transportation fee");
-    await expect(jan).toHaveValue("");
-    await expect(jan).toHaveAttribute("placeholder", "330");
-    await jan.fill("200");
-    await expect(page.getByTestId("open-term-3")).toContainText(aed(term3 - 130));
-    await page.getByLabel(/^Reason/).fill("January discount agreed");
-    await lines.getByRole("button", { name: "Save" }).click();
-    await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.getByTestId("term-3").locator("p").nth(1)).toHaveText(money(term3 - 130));
-    await expect(page.getByTestId("fee-note").first()).toContainText("transport January set to 200");
+    await expect(page.getByTestId("fee-note")).toContainText(`tuition fee December set to ${aed(usual - 100)}`);
+    await expect(page.getByTestId("fee-note")).toContainText("reason: December discount agreed");
+    await expect(page.getByTestId("fee-note")).toContainText(`Term 2 ${aed(term2)} → ${aed(term2 - 100)}`);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     // the letter keeps its fees after the first payment: still version 1 (the officer's Letter tab)

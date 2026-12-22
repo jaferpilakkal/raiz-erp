@@ -18,6 +18,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 4: changes that move the fees, branch `claude/s3-fees` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 4, tasks 4.1 to 4.9 (C1; DR-07, DR-18, DR-68; R0, R3, R4, R11, T12; gaps 1 to 3, 5 to 7, 9, 10, 14, 15, 17, 19). Migration `s3_fees`: columns only, no row changed.
+- **Branch**: from PR 3's last commit (in `main` as `ee7684b5`), by the same cloud run, `cloud-20261222T1235Z`. The architect wrote the fee rule, the one writer of transport lines, the four changes and next year's; three workers (Sonnet)
+  the windows, the read-only side with leaving, and the tests.
+
 ### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new
   tables (`bus_place`, `transport_note`), no row changed.
@@ -34,6 +39,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR** [#341](https://github.com/jaferpilakkal/raiz-erp/pull/341), opened 16:59 UAE. **Codex round 1** (17:02 UAE), one P2, fair: when somebody else filled the trip while a route's record was open,
   the save asked for a reason but its field stayed hidden; the field now follows the seats as they are read again. **Round 2** on `236a2cb`: no finding. **CI's `check` was red** on it: `approve.test.ts` took "the" tuition rate of a grade without its year, and since
   PR 2 the same file adds the next year's rate for that grade, so the order of the rows decided which one it changed. Reproduced here with CI's own figures (8050 for 7950); the test now names the year.
+- **Merged**: round 3 on `3d5c6af` without a finding, `check` and `e2e` green; `approved` by the run; merged as `ee7684b5` at 17:24 UAE.
+- **After the merge**: smoke test green (run `51069152081`). `db-push` runs `51068808868` (would push exactly `s3_places`), `51068964314` (applied), `51069105233` ("Remote database is up to date"), 17:26 UAE. The live check
+  waits for a PC run.
 
 ### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.** Given at 15:55 UAE, in the session, word for word: "Record q37 answer as A". Q38 at 15:56 UAE: "Q38 also A" (the plan's task 8.3).

@@ -411,7 +411,6 @@ export default async function StudentFeesPage({
             admissionType={plan.admissionType}
             rows={plan.rows.map(forClient)}
             discounts={plan.discounts}
-            zones={plan.zones}
             addFrom={plan.addFrom}
             paymentsStarted={paymentsStarted}
             view={linesView}
@@ -422,6 +421,14 @@ export default async function StudentFeesPage({
           <Section title="Fee lines and months">{linesView}</Section>
         </div>
       )}
+      {/* transport's months and area are changed in Transportation alone (stage 3, DR-68) */}
+      <p className="text-sm">
+        <Link href={`/transport/students/${enrolmentId}`} className="font-semibold underline">
+          {authorize(user, "transport.manage", { institutionId: h.institutionId }).ok
+            ? "Change it in Transportation"
+            : "See transport"}
+        </Link>
+      </p>
 
       {canAdjust ? (
         <div data-testid="discounts">

@@ -10,12 +10,11 @@ import { studentFees } from "@/lib/db/collection";
 import { enrolment, feePlan, feePlanLine, institution, payment, refund, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
-import { cancelInput, collectInput, type CarryInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
+import { cancelInput, collectInput, type CarryInput, refundInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { cancelReceipt, carryOverpaid, refundOverpaid } from "@/lib/workflows/collection/money";
 import { areaId, BUDS, gradeId, RZG, YEAR_RZG } from "./forms";
-import { assertMoneyHeld, cancelPayment, clearNumbers, insertPayment } from "./money";
+import { assertMoneyHeld, busMonths, cancelPayment, clearNumbers, insertPayment } from "./money";
 
 // M14 task 7: the money invariant over a seeded random sequence, on three Daniels (KG-1 new, Al Wathba; Al Wathba terms 3,840 · 3,920 · 2,940).
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -206,16 +205,8 @@ describe("the money invariant (plan M14 decision 11)", () => {
           if (over) expect(r, fail(step, step_)).toEqual({ ok: false, code: "over_balance" });
           expectCode(step, "collect", r, ["over_balance"]);
         } else if (kind === "untick") {
-          const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
-          const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e!.feePlanId));
-          const t = lines.find((l) => l.kind === "transport")!;
-          const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
           const mask = ten(rnd() < 0.25 ? 1023 : 1023 & ~(int(1, 15) << int(0, 6)));
-          const r = await saveFeeLines(
-            COLLECTOR,
-            feeLinesInput.parse({ enrolmentId: id, version: fp!.version, rows: [{ id: t.id, mask }], reason: "away" }),
-            TODAY,
-          );
+          const r = await busMonths(COLLECTOR.id, id, mask, "away");
           expectCode(step, "untick", r, ["invalid", "reason_needed"]);
         } else if (kind === "carry") {
           const over = [1, 2].filter((t) => f.terms[t - 1]!.overpaid > 0); // mostly a term that has something to move

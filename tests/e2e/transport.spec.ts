@@ -25,8 +25,14 @@ test.afterAll(async () => {
       where s.full_name like ${`E2E ${RUN} Ride %`}`;
     await tx`delete from transport_note where enrolment_id in (${riders})`;
     await tx`delete from bus_place where enrolment_id in (${riders})`;
+    // the changes' own notes and the letter versions they made
+    await tx`delete from fee_change_note where enrolment_id in (${riders})`;
+    const later = tx`select id from document where enrolment_id in (${riders}) and version > 1`;
+    await tx`delete from document_print where document_id in (${later})`;
+    await tx`delete from email_send where document_id in (${later})`;
+    await tx`delete from document where enrolment_id in (${riders}) and version > 1`;
     // the approved child stays, as other specs' do, but off the transport lists
-    await tx`update enrolment set transport_opt_in = false where id in (${riders})`;
+    await tx`update enrolment set transport_opt_in = false, transport_until = null where id in (${riders})`;
     const routes = tx`select id from bus_route where bus_id in (${bus})`;
     await tx`delete from bus_route_area where route_id in (${routes})`;
     await tx`delete from bus_route where bus_id in (${bus})`;
@@ -146,4 +152,68 @@ test("a coordinator places a student, moves them and takes them off the bus", as
   const activity = page.getByTestId("transport-activity");
   await expect(activity).toContainText(`Placed on the ${FIRST} route`);
   await expect(activity).toContainText(`Taken off the ${SECOND} route`);
+});
+
+// Tasks 4.3 to 4.5 (R3, R4): each change shows what it does to the fees before it is saved.
+test("a coordinator adds a student, changes the area, skips a month and stops transport", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const name = await submitForm(browser, "Ride", "B");
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  await signOut(page);
+  await signIn(page, "transport.lc@raiz.test");
+
+  await page.getByRole("link", { name: "Add student" }).click();
+  await page.getByRole("searchbox", { name: "Student" }).fill(name);
+  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByTestId("found").getByRole("link", { name }).click();
+  const fee = page.getByTestId("fee-effect");
+  await page.getByLabel("Area").selectOption({ label: "Baniyas, AED 330 a month" });
+  await page.getByLabel("Pick-up and drop point").fill("Villa 8, behind the clinic");
+  await expect(fee).toContainText("Transport fees: +AED 3,300");
+  await expect(fee).toContainText("April to March, 10 months at AED 330.");
+  await page.getByLabel("Reason").fill("Her mother asked by phone");
+  await page.getByRole("button", { name: "Add to transport" }).click();
+
+  const transport = page.getByTestId("transport");
+  const months = page.getByTestId("transport-months");
+  const dialog = page.getByRole("dialog");
+  await expect(transport).toContainText("Villa 8, behind the clinic");
+  await expect(months).toContainText("AED 330 a month.");
+
+  await page.getByRole("link", { name: "Change area" }).click();
+  await dialog.getByLabel("New area").selectOption({ label: "Shamkha, AED 480 a month" });
+  await dialog.getByLabel("Pick-up and drop point").fill("Villa 40, near the mosque");
+  await dialog.getByLabel("From").selectOption({ label: "October 2027" });
+  await expect(fee).toContainText("Transport fees: +AED 900");
+  await expect(fee).toContainText("October to March, 6 months, AED 150 more each.");
+  await dialog.getByLabel("Reason").fill("The family moved");
+  await dialog.getByRole("button", { name: "Save change" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(months).toContainText("Shamkha, Oct–Mar: AED 480 a month.");
+  await expect(transport).toContainText("Shamkha");
+
+  await unlock(page, "Months");
+  await months.getByRole("checkbox", { name: "Jan" }).uncheck();
+  await expect(fee).toContainText("Transport fees: −AED 480");
+  await expect(fee).toContainText("January is not billed.");
+  await months.getByLabel("Reason").fill("Travelling in January");
+  await months.getByRole("button", { name: "Save" }).click();
+  await expect(months.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(months).toContainText("Shamkha, Oct–Dec, Feb–Mar: AED 480 a month.");
+
+  await page.getByRole("link", { name: "Stop transport" }).click();
+  await dialog.getByLabel("Last month").selectOption({ label: "November 2027" });
+  await expect(fee).toContainText("Transport fees: −AED 1,440");
+  await dialog.getByLabel("Reason").fill("The father drives from December");
+  await dialog.getByRole("button", { name: "Stop transport" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(months).toContainText("Shamkha, Oct–Nov: AED 480 a month.");
+  const activity = page.getByTestId("transport-activity");
+  await expect(activity).toContainText("Added to transport from April 2027");
+  await expect(activity).toContainText("Area changed from Baniyas to Shamkha from October 2027");
+  await expect(activity).toContainText("Skips January 2028");
+  await expect(activity).toContainText("Transport stopped after November 2027");
 });

@@ -306,7 +306,7 @@ No migration. **Test data:** none. **Existing screens:** Academics' menu (a Teac
 Migration `s2_acting` (the table of decision 3). **Test data:** none. **Existing screens:** HR's Leave (H6): nothing looks
 different; a leave entered at the other institution now appears there to verify.
 
-- [ ] **3.1 Leave is entered where the person teaches** (B8; DR-04; T4). `leave.enter` is asked at any institution where the
+- [x] **3.1 Leave is entered where the person teaches** (B8; DR-04; T4). `leave.enter` is asked at any institution where the
   person holds Teacher, for its coordinator and its institution admin, or at the employer for HR; the HR of an institution
   where the person only teaches enters nothing. The leave lands on the current employment, counts the employer's holidays
   and is verified by the employer's HR only. `addLeave` takes the caller's transaction. Files: `lib/workflows/hr/leave.ts`,

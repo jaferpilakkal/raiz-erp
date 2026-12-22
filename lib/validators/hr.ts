@@ -224,6 +224,8 @@ export type LinkInput = z.output<typeof linkInput>;
 export const leaveInput = z
   .object({
     employmentId: z.uuid("Choose a person"),
+    /** The institution it is entered at, where the person teaches; not said on H6, which enters at the employer. */
+    at: z.uuid().optional(),
     length: z.enum(["days", "half"], { error: "Choose whole days or half a day" }),
     from: day,
     to: optional(day),

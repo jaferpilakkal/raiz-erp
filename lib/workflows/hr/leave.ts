@@ -7,60 +7,77 @@ import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { holidaysOf, leaveStamp } from "@/lib/db/hr/leave";
-import { itsPerson, teachesAt } from "@/lib/db/hr/staff";
+import { employmentsOf, itsPerson, teachesAt } from "@/lib/db/hr/staff";
 import { hrYears } from "@/lib/db/hr/years";
 import { holiday, staffLeave, staffEmployment, staffMember } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
-import { workingDays } from "@/lib/hr/days";
+import { employmentOn, workingDays } from "@/lib/hr/days";
 import type { HolidaysInput, LeaveInput, VerifyInput } from "@/lib/validators/hr";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 import { lockStaff, NOT_THERE, STALE } from "./staff";
 
-/** HR enters anyone's leave, the coordinator and the institution admin a teacher's. Locking the person keeps two leaves from overlapping. */
 export function addLeave(actor: AuthUser, input: LeaveInput): Promise<BooksResult> {
+  return run(actor.id, "leave", (tx) => addLeaveIn(tx, actor, input));
+}
+
+/**
+ * A leave in the caller's transaction, entered at `input.at` (else the employer): HR of the employer enters anyone's, the
+ * coordinator and the institution admin where the person teaches a teacher's. Locking the person keeps two leaves from
+ * overlapping.
+ */
+export async function addLeaveIn(tx: Tx, actor: AuthUser, input: LeaveInput): Promise<BooksResult> {
   const { employmentId, from, to, half, long } = input;
-  return run(actor.id, "leave", async (tx) => {
-    const m = await lockStaff(tx, employmentId);
-    if (!m) return NOT_THERE;
-    const teacher = await tx
-      .select({ id: staffEmployment.id })
-      .from(staffEmployment)
-      .innerJoin(staffMember, itsPerson)
-      .where(and(eq(staffEmployment.id, employmentId), exists(teachesAt(m.institutionId))));
-    if (!teacher.length && !authorize(actor, "hr.manage", m).ok)
+  const m = await lockStaff(tx, employmentId);
+  if (!m) return NOT_THERE;
+  const at = { institutionId: input.at ?? m.institutionId };
+  const isHr = authorize(actor, "hr.manage", m).ok;
+  // HR has `leave.enter` too: `teachers.manage` leaves the coordinator and the institution admin
+  if (!isHr && !(authorize(actor, "leave.enter", at).ok && authorize(actor, "teachers.manage", at).ok))
+    return NOT_THERE;
+  const teacher = await tx
+    .select({ id: staffEmployment.id })
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .where(and(eq(staffEmployment.id, employmentId), exists(teachesAt(at.institutionId))));
+  if (!isHr) {
+    // another institution's person who does not teach here is nobody to them
+    if (!teacher.length && at.institutionId !== m.institutionId) return NOT_THERE;
+    if (employmentOn(await employmentsOf(m.staffId, tx), today())?.id !== employmentId) return NOT_THERE;
+    if (!teacher.length)
       return fail("not_a_teacher", "You can enter leave for teachers. HR enters it for other staff.");
-    if (!teacher.length && long) return fail("not_a_teacher", "Long leave is for teachers.");
-    if (from < m.joinedOn || (m.lastDay && to > m.lastDay))
-      return fail(
-        "not_employed",
-        m.lastDay && to > m.lastDay
-          ? `Their last working day is ${formatDate(m.lastDay)}.`
-          : `They joined on ${formatDate(m.joinedOn)}.`,
-      );
-    if (!workingDays(from, to, await holidaysOf(m.institutionId, { from, to }, tx)))
-      return fail("no_working_day", "There is no working day in it. Weekends and holidays are never leave.");
-    const [clash] = await tx
-      .select({ from: staffLeave.fromDate, to: staffLeave.toDate })
-      .from(staffLeave)
-      .where(
-        and(
-          eq(staffLeave.employmentId, employmentId),
-          isNull(staffLeave.removedAt),
-          lte(staffLeave.fromDate, to),
-          gte(staffLeave.toDate, from),
-        ),
-      )
-      .limit(1);
-    if (clash)
-      return fail(
-        "overlap",
-        `They have leave already ${clash.from === clash.to ? `on ${formatDate(clash.from)}` : `from ${formatDate(clash.from)} to ${formatDate(clash.to)}`}.`,
-      );
-    await tx
-      .insert(staffLeave)
-      .values({ employmentId, fromDate: from, toDate: to, halfDay: half, longLeave: long, enteredBy: actor.id });
-    return done;
-  });
+  }
+  if (!teacher.length && long) return fail("not_a_teacher", "Long leave is for teachers.");
+  if (from < m.joinedOn || (m.lastDay && to > m.lastDay))
+    return fail(
+      "not_employed",
+      m.lastDay && to > m.lastDay
+        ? `Their last working day is ${formatDate(m.lastDay)}.`
+        : `They joined on ${formatDate(m.joinedOn)}.`,
+    );
+  // the employer's holidays, wherever it is entered
+  if (!workingDays(from, to, await holidaysOf(m.institutionId, { from, to }, tx)))
+    return fail("no_working_day", "There is no working day in it. Weekends and holidays are never leave.");
+  const [clash] = await tx
+    .select({ from: staffLeave.fromDate, to: staffLeave.toDate })
+    .from(staffLeave)
+    .where(
+      and(
+        eq(staffLeave.employmentId, employmentId),
+        isNull(staffLeave.removedAt),
+        lte(staffLeave.fromDate, to),
+        gte(staffLeave.toDate, from),
+      ),
+    )
+    .limit(1);
+  if (clash)
+    return fail(
+      "overlap",
+      `They have leave already ${clash.from === clash.to ? `on ${formatDate(clash.from)}` : `from ${formatDate(clash.from)} to ${formatDate(clash.to)}`}.`,
+    );
+  await tx
+    .insert(staffLeave)
+    .values({ employmentId, fromDate: from, toDate: to, halfDay: half, longLeave: long, enteredBy: actor.id });
+  return done;
 }
 
 /** A leave with its person locked first, as Finalize locks them; null when it is not there or was removed. */

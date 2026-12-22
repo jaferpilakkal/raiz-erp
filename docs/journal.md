@@ -42,6 +42,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   a file changed while it ran, both green when run again with the files the review's fixes touch (92 tests); in the browser
   `class-teacher`, `class-student`, `students`, `teachers` and `login` (18 tests). The pictures of T6, T7 with its window,
   and T12's Health were looked at beside the drawing, T6 and T7 at 375 px too.
+- **PR** [#327](https://github.com/jaferpilakkal/raiz-erp/pull/327), opened 08:55 UAE: `check` and `e2e` green on `43622ef`
+  at the first run; **Codex round 1**: no finding (08:57 UAE).
+- **Merged**: `approved` by the run; Auto-merge merged #327 as `7222f9c` at 09:09 UAE. Smoke test green (run `50978561816`).
+- **Production**: `db-push` dry run `50978362254` (would push exactly `s2_class`), apply `50978648863`, dry run
+  `50978768422` ("Remote database is up to date"), 09:12 UAE: about two and a half minutes after the merge.
+  **Live check pending** (a PC run).
 
 ### The supervisor's dead test, branch `claude/autopilot-supervisor-wait` (22 Dec)
 - **Asked**: PC run `pc-20261222T0214Z`, by message after it was taken over, offered the lesson: a run waiting between

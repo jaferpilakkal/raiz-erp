@@ -7,7 +7,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
 import { personToStart, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
-import { bookParty, changeLog, division, hrStart, staffAccess, staffEmployment, staffLeave, staffMember, userProfile } from "@/lib/db/schema"; // prettier-ignore
+import { bookParty, changeLog, division, hrStart, staffAccess, staffEmployment, staffLeave, staffMember, teacherRemark, userProfile } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
 import { joinInput, linkInput, staffFilters, startEmploymentInput } from "@/lib/validators/hr";
 import type { StaffAccessInput } from "@/lib/validators/masters";
@@ -433,6 +433,8 @@ describe("the one join", () => {
         .update(division)
         .set({ classTeacherId: awayName.id, classTeacherSince: "2027-04-01" })
         .where(eq(division.id, room2));
+      // a remark written about the name before HR started goes to the record with it
+      await tx.insert(teacherRemark).values({ institutionId: a.id, staffId: noorName.id, kind: "remark", text: "Hand in the plan.", addedBy: SUPER }); // prettier-ignore
       return [await partyOfStaff(tx, a.id, noorName.id), await partyOfStaff(tx, b.id, lina), await partyNamed(tx, a.id, "ms noor")]; // prettier-ignore
     });
     const linaRecord = await testStaff(a.id, { fullName: "Lina Example", email: address("typed") });
@@ -479,6 +481,8 @@ describe("the one join", () => {
       expect(parties.every((p) => p.kind === "staff" && p.name === null && p.isActive)).toBe(true);
       const [outsider] = await db().select().from(bookParty).where(eq(bookParty.id, supplier));
       expect(outsider).toMatchObject({ kind: "outside", name: "ms noor", staffId: null });
+      const remarks = await db().select().from(teacherRemark).where(eq(teacherRemark.text, "Hand in the plan."));
+      expect(remarks.map((r) => r.staffId)).toEqual([noorPerson]);
       expect(await db().select().from(staffMember).where(eq(staffMember.id, noorName.id))).toEqual([]);
       expect(code(await confirmJoin(SUPER, input()))).toBe("started");
 

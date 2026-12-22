@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { RUN, signIn } from "./helpers";
+import sharp from "sharp";
+import { PASSWORD, RUN, signIn, signOut } from "./helpers";
 
 // Stage 2 (T2, T3): the coordinator adds a teacher, opens the profile and takes them off the list.
 const NAME = `Tariq Example ${RUN}`;
@@ -11,6 +12,7 @@ test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`;
+    await tx`delete from teacher_remark where staff_id in (select id from staff_member where full_name = ${NAME})`;
     await tx`delete from staff_employment where staff_id in (select id from staff_member where full_name = ${NAME})`;
     await tx`delete from staff_member where full_name = ${NAME}`;
     const users = tx`select id from auth.users where email = ${EMAIL}`;
@@ -55,6 +57,61 @@ test("a coordinator adds a teacher the other institution employs, then takes the
   await expect(page.getByRole("heading", { name: /^Leave, / })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Appraisals" })).toBeVisible();
 
+  // T3: an appreciation with a photo, put right behind the switch, then removed
+  await page.getByRole("link", { name: "Add remark" }).click();
+  const remark = page.getByRole("dialog");
+  await expect(remark).toContainText("Tariq gets a bell and sees it on their page.");
+  await expect(remark.getByLabel("Appreciation")).toBeChecked();
+  await remark.getByLabel("Text").fill("Ran the science fair.");
+  const jpg = await sharp({ create: { width: 8, height: 8, channels: 3, background: "white" } })
+    .jpeg()
+    .toBuffer();
+  await remark.getByLabel("File").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: jpg });
+  await remark.getByRole("button", { name: "Save" }).click();
+  await expect(remark).toHaveCount(0);
+  const remarks = page.getByTestId("teacher-remarks");
+  await expect(remarks).toContainText("Ran the science fair.");
+  await expect(remarks).toContainText("Appreciation");
+  await expect(remarks).toContainText(/, \d{1,2} [A-Z][a-z]{2} \d{4}/); // the writer's name, then the date
+  await expect(remarks.getByRole("link", { name: "photo.jpg" })).toHaveAttribute(
+    "href",
+    /\/api\/teacher-files\/remark\//,
+  );
+
+  // T11: the teacher's own page lists it without the writer, under the leave list (the invitation's password is set here)
+  const profile = page.url();
+  await signOut(page);
+  const db = postgres(process.env.DATABASE_URL!);
+  await db`update auth.users set encrypted_password = extensions.crypt(${PASSWORD}, extensions.gen_salt('bf')),
+    email_confirmed_at = now() where email = ${EMAIL}`;
+  await db.end();
+  await signIn(page, EMAIL);
+  await page.goto("/my");
+  const mine = page.getByTestId("my-remarks");
+  await expect(mine).toContainText("Appreciation");
+  await expect(mine).toContainText("Ran the science fair.");
+  await expect(mine).toContainText(/\d{1,2} [A-Z][a-z]{2} \d{4}/);
+  await expect(mine).not.toContainText("Coordinator");
+  await expect(mine.getByRole("link", { name: "photo.jpg" })).toBeVisible();
+  await expect(page.getByText("No leave this year.")).toBeVisible();
+  await signOut(page);
+  await signIn(page, "coordinator@raiz.test");
+  await page.goto(profile);
+
+  const unlock = async () => {
+    await page.getByRole("switch", { name: "Unlock Remarks and appreciations" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Unlock" }).click();
+  };
+  await unlock();
+  await page.getByLabel("Text").fill("Ran the science fair well.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(remarks).toContainText("Ran the science fair well.");
+  await expect(remarks.getByRole("link", { name: "photo.jpg" })).toBeVisible();
+  await unlock();
+  await page.getByRole("checkbox", { name: /^Remove the remark of / }).check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("No remark yet.")).toBeVisible();
+
   await page.getByRole("button", { name: "Take off the list" }).click();
   const asked = page.getByRole("alertdialog");
   await expect(asked).toContainText(`Take ${NAME} off the teachers list?`);
@@ -62,6 +119,14 @@ test("a coordinator adds a teacher the other institution employs, then takes the
   await expect(page).toHaveURL(/\/teachers\?institution=/);
   await expect(page.getByRole("heading", { name: "Teachers", level: 1 })).toBeVisible();
   await expect(page.getByTestId("teachers").getByText(NAME)).toHaveCount(0);
+
+  // without the Teacher role My page is as it was: no leave list, no remarks
+  await signOut(page);
+  await signIn(page, EMAIL);
+  await page.goto("/my");
+  await expect(page.getByRole("heading", { name: /^My leave, / })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Remarks about me" })).toHaveCount(0);
+  await expect(page.getByText("No leave this year.")).toHaveCount(0);
 });
 
 // T4: the coordinator enters leave; a long leave of a class teacher asks for the acting teacher, both saved at once.

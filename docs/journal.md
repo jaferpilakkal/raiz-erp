@@ -18,6 +18,40 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 2, PR 4: remarks about a teacher, and My page, branch `claude/s2-remarks` (22 Dec)
+- **Asked**: `docs/plans/stage-2.md`, PR 4, tasks 4.1 to 4.3 (T3, T11; gaps 10 and 11; decision 8). Migration
+  `s2_teacher_remarks` (`teacher_remark`, the private bucket `teachers`).
+- **Branch**: from `main` at `9ac9a75` (PR 3 merged, in production and checked live), by PC run `pc-20261222T0214Z`
+  (22 Dec 06:14 UAE), the architect handing each task to a worker (Sonnet): 4.1 first, then 4.2 and 4.3 side by side
+  (they share no file). Docker cannot start in a scheduled PC run, so the integration tests run in CI
+  (`gh workflow run ci.yml --ref claude/s2-remarks`).
+- **Commits**: `e1f12be` task 4.1 (`teacher_remark`, the bucket `teachers`, `addRemark`, `saveRemarks`, `remarksOf`,
+  `myRemarks`, the file route; `processNamed` refuses a file whose bytes are not what its name says) with PR 3's live
+  check; then tasks 4.2 and 4.3 with the review's fixes.
+- **Review** (`superpowers:code-reviewer` on `e1f12be`): one real bug, fixed: HR's start (`becomes`) moves a Masters
+  name's classes, book and acting places to the person's record and then deletes the name, but not its remarks, so a
+  remark written about a name before HR started would have made the join fail on the new foreign key every time.
+  `moveRemarks` now goes with them, and `hr-login.test.ts` writes such a remark before the join and finds it on the
+  record after it. Also fixed: a replacement file sent with "Remove" on the same remark is not stored (no row would name
+  it). Checked sound: the other institution neither reads nor writes, a remark id of another person or institution
+  changes nothing, the migration (RLS, grants revoked, no-delete and audit triggers), files never overwritten.
+- **Decided in the build**: PNG is accepted and kept as JPEG, as every photo upload is (a transparent part may turn
+  black); a removed remark's file is no longer served; the switch on remarks is its own unlock (record `staff`, the
+  person's id, section `teacher_remarks`), since a teacher is a person at one institution, not an employment; several
+  replacement files in one save share the 5 MB request limit (a `shortcut:` comment says so); dates in the house format
+  ("14 Oct 2027"), not the drawing's long month, as every page; My page's leave list is this year's leave of the current
+  employment, as its totals above it (leave lands on the employer, ADR-049), and a row's Days is its share of the year;
+  Kind reads Half day or Long leave where it is one, with the paid state's colour, else Paid, Unpaid or To verify.
+- **Checks** (PC): types, lint and unit tests by the pre-commit hook; the integration tests in CI on `e1f12be` (run
+  `50954787936`). **Pictures**: a throwaway commit on `shots/s2-remarks` (Captures run `50956687765`, the whole e2e suite
+  green there) photographed T3 with a remark and the Add remark window at 1440 and 375 px, compared with the drawing in
+  the PR; My page's teacher parts have no picture (no seeded login is a teacher), so its browser test covers them.
+- **PR** [#324](https://github.com/jaferpilakkal/raiz-erp/pull/324), opened 06:44 UAE: `check` and `e2e` green on
+  `3593802` at the first run. **Codex round 1**, two findings, both fixed: a file named `photo.constructor` found
+  Object's own property in the list of kinds and slipped past the name check (`Object.hasOwn` now; unit test for
+  `.constructor` and `.__proto__`); My page's new parts had no test that would fail without them (`teachers.spec.ts` now
+  signs in as the teacher: the remark without its writer, the leave list; and again once taken off the list: neither).
+
 ### Stage 2, PR 3: teachers' leave and the acting class teacher, branch `claude/s2-leave` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 3, tasks 3.1 to 3.5 (B8, B9; DR-04, DR-39; T2, T3, T4). Migration `s2_acting`.
 - **Branch**: from `main` at `a9c4692` (PR 2 merged and checked live), by cloud run `cloud-20261222T0035Z` (22 Dec 04:35 UAE), the architect handing each task to a worker (Sonnet); 3.1 and 3.3's pure rule side by side.
@@ -28,7 +62,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks** (cloud): types, lint, unit tests, the integration suite, `teachers.spec.ts`, `login.spec.ts` and the HR browser tests against the local build (Chromium at `/opt/pw-browsers`); T4 and its window looked at in pictures at 1440 and 375 px beside the drawing.
 - **PR** [#322](https://github.com/jaferpilakkal/raiz-erp/pull/322), opened 05:17 UAE: `check` and `e2e` green on `c81faad` at the first run; **Codex round 1**: no finding.
 - **Merged**: `approved` by the run; Auto-merge merged #322 as `8f62318` at 05:29 UAE. Smoke test green (run `50945347426`).
-- **Production**: `db-push` dry run `50945504315` (would push exactly `s2_acting`), apply `50945622648`, dry run `50945724620` ("Remote database is up to date"), 05:34 UAE. **Live check**: waits for a PC run.
+- **Production**: `db-push` dry run `50945504315` (would push exactly `s2_acting`), apply `50945622648`, dry run `50945724620` ("Remote database is up to date"), 05:34 UAE. **Live check, 06:16 UAE: passed** (PC run `pc-20261222T0214Z`, signed in as super admin, nothing written):
+  T4 at both institutions, empty ("No leave from December 2026 on."), at desktop width and 375 px; its Add leave window
+  (Teacher, Full days or Half day, From and To on today, Long leave; no acting field without a class teacher chosen;
+  production has no teachers, so the list is empty and nothing was saved; closed by Cancel); T2 "Teachers 0", "No teachers
+  yet." at both widths (T3 cannot open without a teacher); HR's Leave (H6) as before; the short round (Academics' and
+  Admission's dashboards, submissions, one form's page, students, fee accounts, one student's fee page) with the expected
+  figures. No console error on any page.
 
 ### Stage 2, PR 2: the teachers list, branch `claude/s2-teachers` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 2, tasks 2.1 to 2.4 (T0, T2, T3; DR-03, DR-04, DR-27, DR-71). No migration, no test data.

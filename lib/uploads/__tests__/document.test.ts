@@ -1,7 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { joinParts, processPart } from "../document";
+import { joinParts, processNamed, processPart } from "../document";
 
 const photo = (w: number, h: number) =>
   sharp({ create: { width: w, height: h, channels: 3, background: { r: 200, g: 120, b: 40 } } });
@@ -57,5 +57,31 @@ describe("joinParts: one PDF per document", () => {
     const joined = await PDFDocument.load(await joinParts([front.part, back.part]));
     expect(joined.getPageCount()).toBe(3);
     expect(joined.getPage(2).getSize()).toEqual({ width: 595, height: 297.5 });
+  });
+});
+
+describe("processNamed: a file that is what its name says", () => {
+  it("takes a PDF, a JPG and a PNG by their own names, and refuses any other pairing", async () => {
+    const png = await photo(20, 10).png().toBuffer();
+    const jpg = await photo(20, 10).jpeg().toBuffer();
+    const doc = await pdf(1);
+    for (const [name, bytes, kind] of [
+      ["a.pdf", doc, "pdf"],
+      ["a.JPEG", jpg, "jpg"],
+      ["a.png", png, "jpg"],
+    ] as const)
+      expect(await processNamed(name, bytes)).toMatchObject({ ok: true, part: { kind } });
+    const webp = await photo(20, 10).webp().toBuffer();
+    for (const [name, bytes] of [
+      ["a.pdf", Buffer.from("plain text")],
+      ["a.jpg", png],
+      ["a.pdf", jpg],
+      ["a.webp", webp],
+      ["a.constructor", webp], // an object's own names are no file kinds
+      ["a.__proto__", webp],
+      ["a", doc],
+    ] as const)
+      // prettier-ignore
+      expect(await processNamed(name, bytes)).toEqual({ ok: false, reason: "not_a_document" });
   });
 });

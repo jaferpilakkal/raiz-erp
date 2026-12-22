@@ -52,6 +52,20 @@ export async function processPart(input: Buffer): Promise<PartResult> {
   }
 }
 
+const NAMED: Record<string, (b: Buffer) => boolean> = {
+  pdf: isPdf,
+  jpg: (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])),
+  png: (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
+};
+/** A file sent with its name (a remark's): PDF, JPG or PNG, its bytes what the name says, then hardened as a part. */
+export async function processNamed(name: string, bytes: Buffer): Promise<PartResult> {
+  const lower = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+  const ext = lower === "jpeg" ? "jpg" : lower;
+  // only the list's own names: "photo.constructor" must not find Object's
+  const is = Object.hasOwn(NAMED, ext) ? NAMED[ext] : undefined;
+  return is?.(bytes) ? processPart(bytes) : { ok: false, reason: "not_a_document" };
+}
+
 const A4_WIDTH = 595; // points
 /** A document's parts, in order, as one PDF: a PDF's pages copied, a photo on a page of its own, A4 wide. */
 export async function joinParts(parts: Part[]): Promise<Buffer> {

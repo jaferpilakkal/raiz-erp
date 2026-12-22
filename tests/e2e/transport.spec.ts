@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { RUN, signIn, unlock } from "./helpers";
+import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Stage 3 task 1.6 (R5, R7): the coordinator adds a bus and its route, opens the route's record and removes it.
 const BUS = `Bus ${RUN}`;
@@ -8,26 +8,40 @@ const PLATE = `E2E ${RUN}`;
 const ROUTE = `Baniyas ${RUN}`;
 const DRIVER = `Salim Example ${RUN}`;
 const SUPERVISOR = `Nadia Example ${RUN}`;
+// the second test's own bus and two routes, made here: adding them is the first test's subject
+const RIDE_BUS = `Ride ${RUN}`;
+const RIDE_PLATE = `E2R ${RUN}`;
+const FIRST = `Ride first ${RUN}`;
+const SECOND = `Ride second ${RUN}`;
+const RLC = "22222222-2222-4222-8222-222222222222"; // the seed's Raiz Learning Centre
+const COORDINATOR = "88888888-8888-4888-8888-888888888888";
 
 test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`; // never deleted
-    const bus = tx`select id from bus where plate = ${PLATE}`;
+    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE})`;
+    const riders = tx`select e.id from enrolment e join student s on s.id = e.student_id
+      where s.full_name like ${`E2E ${RUN} Ride %`}`;
+    await tx`delete from transport_note where enrolment_id in (${riders})`;
+    await tx`delete from bus_place where enrolment_id in (${riders})`;
+    // the approved child stays, as other specs' do, but off the transport lists
+    await tx`update enrolment set transport_opt_in = false where id in (${riders})`;
     const routes = tx`select id from bus_route where bus_id in (${bus})`;
     await tx`delete from bus_route_area where route_id in (${routes})`;
     await tx`delete from bus_route where bus_id in (${bus})`;
     await tx`delete from bus_crew_turn where bus_id in (${bus})`;
     await tx`delete from bus_crew where full_name in (${DRIVER}, ${SUPERVISOR})`;
     await tx`delete from bus_institution where bus_id in (${bus})`;
-    await tx`delete from bus where plate = ${PLATE}`;
+    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE})`;
   });
   await sql.end();
 });
 
 test("a transport coordinator adds a bus and a route on it, then removes the route", async ({ page }) => {
   await signIn(page, "transport.lc@raiz.test");
-  await expect(page).toHaveURL(/\/transport\/buses$/); // one portal: straight into it
+  await expect(page).toHaveURL(/\/transport\/students$/); // one portal: straight into it
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Buses" }).click();
   await page.getByRole("link", { name: "Add bus" }).click();
   const bus = page.getByRole("dialog");
   await bus.getByLabel("Number", { exact: true }).fill(BUS);
@@ -69,4 +83,65 @@ test("a transport coordinator adds a bus and a route on it, then removes the rou
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(record).toHaveCount(0);
   await expect(page.getByTestId("routes").getByText(ROUTE)).toHaveCount(0);
+});
+
+// Tasks 3.3 and 3.4 (R2, R3): a child with transport is placed, moved to another route behind the switch, taken off.
+test("a coordinator places a student, moves them and takes them off the bus", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const sql = postgres(process.env.DATABASE_URL!);
+  await sql.begin(async (tx) => {
+    const [{ id: bus }] = await tx`insert into bus (number, plate, seats, added_by)
+      values (${RIDE_BUS}, ${RIDE_PLATE}, 30, ${COORDINATOR})
+      returning id`;
+    await tx`insert into bus_institution (bus_id, institution_id) values (${bus}, ${RLC})`;
+    for (const [name, trip] of [
+      [FIRST, 1],
+      [SECOND, 2],
+    ] as const) {
+      const [{ id: route }] = await tx`insert into bus_route (institution_id, bus_id, name, trip, added_by)
+        values (${RLC}, ${bus}, ${name}, ${trip}, ${COORDINATOR}) returning id`;
+      await tx`insert into bus_route_area (route_id, institution_id, area_id)
+        select ${route}, ${RLC}, id from area where institution_id = ${RLC} and name = 'Baniyas'`;
+    }
+  });
+  await sql.end();
+
+  const name = await submitForm(browser, "Ride", "A", false, true);
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  await signOut(page);
+  await signIn(page, "transport.lc@raiz.test");
+  const list = page.getByTestId("transport-students");
+  const row = list.getByRole("row").filter({ hasText: name });
+  await expect(row).toContainText("Approved, no division yet");
+  await page.getByRole("link", { name: "Not assigned" }).click();
+  await row.getByRole("link", { name: `Place ${name}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Route").selectOption({ label: `${FIRST}, ${RIDE_BUS}, 0 of 30 seats` });
+  await dialog.getByRole("button", { name: "Place" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toHaveCount(0); // no longer "Not assigned"
+  await page.getByRole("link", { name: "All", exact: true }).click();
+  await expect(row).toContainText(`${FIRST}, ${RIDE_BUS}`);
+
+  await row.getByRole("link", { name }).click();
+  const transport = page.getByTestId("transport");
+  await expect(transport).toContainText(`${FIRST}, ${RIDE_BUS}`);
+  await expect(transport.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/971500000000");
+  await expect(page.getByTestId("transport-months")).toContainText("a month");
+  await unlock(page, "Transport");
+  await transport.getByLabel("Route").selectOption({ label: `${SECOND}, ${RIDE_BUS}, second trip, 0 of 30 seats` });
+  await transport.getByRole("button", { name: "Save" }).click();
+  await expect(transport.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(transport).toContainText(`${SECOND}, ${RIDE_BUS}, second trip`);
+
+  await unlock(page, "Transport");
+  await transport.getByLabel("Route").selectOption("off");
+  await transport.getByRole("button", { name: "Save" }).click();
+  await expect(transport).toContainText("Not assigned");
+  const activity = page.getByTestId("transport-activity");
+  await expect(activity).toContainText(`Placed on the ${FIRST} route`);
+  await expect(activity).toContainText(`Taken off the ${SECOND} route`);
 });

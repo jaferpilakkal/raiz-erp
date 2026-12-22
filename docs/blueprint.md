@@ -54,7 +54,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Re-registration answers | The parent, or the office for them | Admission, Transportation | New |
 | Fee plan: lines, discounts, month ticks | Admission until the first payment, then Fee collection | Parents, Accounts | Built |
 | Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Area on the student, pick-up point on the enrolment, months on the fee plan; D4 |
-| Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | Buses and routes built (stage 3, PR 1); positions with its PR 8 |
+| Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | Buses and routes built (stage 3, PR 1), children's places on them (PR 3); positions with its PR 8 |
 | Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments are new |
 | Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents | New |
 | Circulars | Whoever posts them | Parents, teachers | New |

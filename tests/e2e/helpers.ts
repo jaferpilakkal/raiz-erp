@@ -22,7 +22,7 @@ export const landed = (page: Page) =>
     .getByTestId("portal-menu")
     .or(page.getByTestId("dashboard-shell"))
     .or(page.getByTestId("class-students"))
-    .or(page.getByRole("heading", { name: /^(HR dashboard|My page|Buses)( \d+)?$/, level: 1 }));
+    .or(page.getByRole("heading", { name: /^(HR dashboard|My page|Students)( \d+)?$/, level: 1 }));
 
 /** Presses a portal's tile on the menu page, and waits for that portal's sidebar. */
 export async function openPortal(page: Page, name: string) {
@@ -69,13 +69,14 @@ export async function sendForm(page: Page, confirm = "Confirm and submit") {
 export const RUN = Date.now().toString(36);
 let nth = 0;
 
-/** A parent submits a Raiz Learning Centre Grade 3 form (own rate-limit window), with a photo if asked. */
-export async function submitForm(browser: Browser, spec: string, label: string, photo = false) {
+/** A parent submits a Raiz Learning Centre Grade 3 form (own rate-limit window), with a photo and the bus if asked. */
+export async function submitForm(browser: Browser, spec: string, label: string, photo = false, bus = false) {
   const name = `E2E ${RUN} ${spec} ${label} ${++nth}`;
   const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-${spec}-${RUN}-${nth}` } });
   const page = await ctx.newPage();
   await page.goto("/apply");
   await fillForm(page, name, "Raiz Learning Centre");
+  if (bus) await page.locator('input[name="transportOptIn"][value="yes"]').check();
   if (photo) {
     const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#456" } })
       .png()

@@ -867,8 +867,17 @@ Every table is audited and has RLS on with no policy. Only `lib/workflows/transp
 - **bus_crew_turn**: who drove or supervised which bus, from and until; one of each on a bus a day (exclusion constraint).
 - **bus_route**, **bus_route_area**: a route of one institution on trip 1 or 2 of a bus it uses, and the areas of that institution
   it covers. An area can be on several routes.
+- **bus_place**: a child's place on a route from a first to a last day (empty: the year's end), with its own area and pick-up point,
+  so October's list keeps October's point. One for each enrolment and day (exclusion constraint). `position` orders the trip of the
+  route's bus over both institutions; the number shown is the rank by it among those seated that day. Replaced or given up it ends,
+  or is cancelled when it had not begun; never deleted. It counts while the child is Approved or Enrolled, uses transport and has not
+  passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41).
+- **transport_note**: what happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only.
 
-**What the database refuses**: a route on a bus its institution never used, an area of the other institution, two drivers on a
+**What the database refuses**: two places of one enrolment on a day, a route on a bus its institution never used, an area of the other institution, two drivers on a
 bus on one day, a file under another record's id, a bus, a route or a crew member deleted.
 **What the workflow refuses**, under the bus's lock: an institution taken off while it has a route on the bus, a route on a bus its
-institution uses no longer, a bus removed while the other institution has a route on it.
+institution uses no longer, a bus removed while the other institution has a route on it; a place for a child whose bus is not
+billed, or on a route that does not cover the area; a full trip without a reason; a route or a bus removed, or an area taken off a
+route, while a child has a place there, today or later. A place moves no fee: the plan's transport lines stay the only record of the
+months a child rides.

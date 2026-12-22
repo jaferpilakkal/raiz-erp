@@ -7,10 +7,10 @@ import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RouteFields, TRIP } from "@/components/transport/RouteFields";
+import { RouteReason } from "@/components/transport/RouteReason";
 import { RouteRemove } from "@/components/transport/RouteRemove";
 import { buttonVariants } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/description-list";
-import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
 import { ROW_LINK, Table } from "@/components/ui/table";
@@ -18,7 +18,7 @@ import { addRouteAction, saveRouteAction } from "@/lib/actions/bus-routes";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { hrScope } from "@/lib/db/hr/scope";
-import { routeChoices, routeList } from "@/lib/db/transport/routes";
+import { fullTripsFor, routeChoices, routeList } from "@/lib/db/transport/routes";
 import { routeStamp } from "@/lib/workflows/transport/routes";
 
 /** R7, Routes: an institution's routes, the record of one under the list. */
@@ -42,6 +42,13 @@ export default async function RoutesPage({
     route ? routeChoices(one.id, areaIds) : null,
     adding ? routeChoices(one.id) : null,
   ]);
+  const full =
+    route && choices
+      ? await fullTripsFor(
+          route,
+          choices.buses.map((b) => b.id),
+        )
+      : [];
 
   return (
     <Page template="list" className="grid gap-5">
@@ -79,8 +86,7 @@ export default async function RoutesPage({
             },
             { key: "bus", header: "Bus", cell: (r) => <span className="whitespace-nowrap">{r.busNumber}</span> },
             { key: "areas", header: "Areas", cell: (r) => r.areas.map((a) => a.name).join(", ") },
-            // shortcut: no child has a place until PR 3, so there is no count to give
-            { key: "students", header: "Students", type: "numeric", cell: () => <Empty /> },
+            { key: "students", header: "Students", type: "numeric", cell: (r) => r.students },
           ]}
         />
       </div>
@@ -107,6 +113,7 @@ export default async function RoutesPage({
               <>
                 <input type="hidden" name="seen" value={routeStamp(route, areaIds)} />
                 <RouteFields choices={choices} route={route} />
+                <RouteReason full={full} />
               </>
             }
           />

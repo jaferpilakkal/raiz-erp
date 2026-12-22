@@ -24,6 +24,7 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
       studentId: student.id,
       name: student.fullName,
       admissionNo: student.admissionNo,
+      family: { mobile: student.mobile, whatsapp: student.whatsapp },
       institutionId: enrolment.institutionId,
       institutionName: institution.name,
       academicYearId: enrolment.academicYearId,

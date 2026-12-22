@@ -41,7 +41,10 @@ export async function studentTransport(enrolmentId: string, now = today()) {
   ]);
   const place = placeOn(places, now);
   const order = place && (await tripOrder(place, now));
-  const parent = ["father", "mother"].flatMap((r) => parents.find((p) => p.relation === r) ?? [])[0];
+  // the parent who can be called; the form asks for the family's own number, a parent's is optional
+  const named = ["father", "mother"].flatMap((r) => parents.find((p) => p.relation === r) ?? []);
+  const parent = named.find((p) => p.mobile || p.whatsapp) ?? named[0];
+  const phones = parent?.mobile || parent?.whatsapp ? parent : child.family;
   return {
     child,
     day,
@@ -53,7 +56,7 @@ export async function studentTransport(enrolmentId: string, now = today()) {
         number: order.number,
         of: order.seated.length,
       },
-    parent: parent ? { name: parent.fullName, mobile: parent.mobile, whatsapp: parent.whatsapp } : null,
+    parent: { name: parent?.fullName ?? null, mobile: phones.mobile, whatsapp: phones.whatsapp },
     activity,
   };
 }

@@ -29,7 +29,8 @@ async function keeper(enrolmentId: string) {
 }
 
 function refresh(result: ActionResult) {
-  if (result.ok) revalidatePath("/transport", "layout");
+  // a trip filled meanwhile: the page reads its seats again and asks for the reason
+  if (result.ok || result.error.code === "full") revalidatePath("/transport", "layout");
   return result;
 }
 

@@ -13,6 +13,7 @@ import {
   busCrew,
   busCrewTurn,
   busInstitution,
+  busPlace,
   busRoute,
   busRouteArea,
   area,
@@ -35,6 +36,7 @@ import {
   studentAbsence,
   studentRemark,
   teacherRemark,
+  transportNote,
   vatSettledMonth,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -53,6 +55,7 @@ import { cleanBooks, closeMonthOf, testBooks, yearAt, type TestBooks } from "./b
 import { code, fixtures, gradeId, OFFICER, RLC, dropDivisions } from "./forms";
 import { cleanStaff, insertStaff, personOf, testStaff } from "./staff";
 import { clearNumbers } from "./money";
+import { cleanPlaces, rider } from "./riders";
 import { ten } from "@/tests/factories";
 
 // The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
@@ -292,7 +295,9 @@ beforeAll(async () => {
     await tx.insert(circularAudience).values({ ...at, circularId: notice.id, gradeId: child!.gradeId });
     await tx.insert(circularRead).values({ circularId: notice.id, userId: OFFICER });
   });
-  // a bus with its crew and a route, of that other institution
+  // a bus with its crew and a route, of that other institution, and a child with a place on it and a note
+  const [own] = await db().select({ id: area.id }).from(area).where(eq(area.institutionId, accounts.id));
+  const child = await rider(accounts.id, own!.id);
   await withActor(OFFICER, "test", async (tx) => {
     const own = { institutionId: accounts.id };
     const [made] = await tx
@@ -312,6 +317,18 @@ beforeAll(async () => {
       .returning({ id: busRoute.id });
     const [where] = await tx.select({ id: area.id }).from(area).where(eq(area.institutionId, accounts.id));
     await tx.insert(busRouteArea).values({ ...own, routeId: route!.id, areaId: where!.id });
+    const [e] = await tx.select().from(enrolment).where(eq(enrolment.id, child));
+    await tx.insert(busPlace).values({
+      ...own,
+      enrolmentId: child,
+      academicYearId: e!.academicYearId,
+      routeId: route!.id,
+      areaId: where!.id,
+      position: 1,
+      firstDay: "2027-05-01",
+      addedBy: OFFICER,
+    });
+    await tx.insert(transportNote).values({ enrolmentId: child, summary: "WIPE", createdBy: OFFICER });
   });
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
@@ -334,6 +351,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from division_timetable where division_id = ${classOf}`);
   });
   await dropDivisions([classOf]);
+  await cleanPlaces([accounts.id]);
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // never deleted
     for (const t of ["bus_route_area", "bus_route"])
@@ -405,6 +423,8 @@ describe("wiping the test data before go-live", () => {
     expect(before.bookEntries).toBeGreaterThanOrEqual(1);
     expect(before.staffRecords).toBeGreaterThanOrEqual(1);
     expect(before.buses).toBeGreaterThanOrEqual(1);
+    expect(await rows(db(), "bus_place")).toBeGreaterThanOrEqual(1);
+    expect(await rows(db(), "transport_note")).toBeGreaterThanOrEqual(1);
     const names = await db().$count(staffMember, isNull(staffMember.iban)); // nobody is employed without one
     const [{ n: audit }] = await earlierAudit(db());
 
@@ -457,6 +477,8 @@ describe("wiping the test data before go-live", () => {
           "leave_request",
           "report_card",
           "division_timetable",
+          "bus_place",
+          "transport_note",
           "bus_route_area",
           "bus_route",
           "bus_crew_turn",
@@ -490,9 +512,10 @@ describe("wiping the test data before go-live", () => {
             'acting_class_teacher_no_delete', 'teacher_remark_no_delete', 'student_remark_no_delete',
             'student_absence_no_delete', 'leave_request_no_delete',
             'report_card_no_delete', 'division_timetable_no_delete', 'bus_no_delete', 'bus_institution_no_delete',
-            'bus_crew_no_delete', 'bus_crew_turn_no_delete', 'bus_route_no_delete')`,
+            'bus_crew_no_delete', 'bus_crew_turn_no_delete', 'bus_route_no_delete', 'bus_place_no_delete',
+            'transport_note_no_change')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(28).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(30).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

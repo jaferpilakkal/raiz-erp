@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new
+  tables (`bus_place`, `transport_note`), no row changed.
+- **Branch**: from `main` at `32948d1`, by cloud run `cloud-20261222T1235Z` (22 Dec 16:36 UAE). The architect wrote the tables, the rules, the reads and the saves; two workers
+  (Sonnet) side by side the pages and the tests.
+- **Decided in the build**: a place begins today, or with the year or the first month the bus is billed when that is later; the number is read among those seated on the list's day, for a child who
+  starts later on that later day; another route on the same trip keeps the number; an unbilled child shows the reason in place of Place; the switch's log uses the record it has (`enrolment`, section
+  `transport`); R3's phone is the father's or the mother's, whoever has one, else the number of the form; R2 lists the opening year (the year picker is stage 5's, Y8).
+- **Review** (`superpowers:code-reviewer`): no way across the institutions, and no fee, letter or card moves. Fixed: (1) on a shared bus two children who both start in September were each number 1,
+  since the other institution's were read on today; (2) a route moved while an area is renamed could deadlock; (3) a number typed on a page opened before the route went to another bus was still
+  taken. Two points went into PR 4's tasks 4.2 and 4.6: the lock on enrolments, and a place that follows a corrected admission date.
+- **Checks** (cloud): types, lint and unit tests; the transport integration files, 40 of 40 (the whole suite and the browser tests: below, once run).
+
 ### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.** Given at 15:55 UAE, in the session, word for word: "Record q37 answer as A". Q38 at 15:56 UAE: "Q38 also A" (the plan's task 8.3).
 - **Branch**: from PR 1's commit (`b9fe97a`, in `main` as `cc309e4`), by the same cloud run. The architect wrote the schema and the migration; a worker (Sonnet) the rest.

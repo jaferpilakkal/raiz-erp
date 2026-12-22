@@ -71,8 +71,10 @@ export async function listDays(institutionIds: string[] | null, day = today()): 
 export async function tripOrder(p: BusPlace, day = today(), q: Db | Tx = db()) {
   const trip = onTrip(await placesOnBuses([p.busId], q), p);
   const dayOf = await listDays([...new Set(trip.map((o) => o.institutionId))], day);
-  const own = numberDay(p, dayOf(p.institutionId));
-  const at = (o: BusPlace) => (o.institutionId === p.institutionId ? own : dayOf(o.institutionId));
+  const list = dayOf(p.institutionId);
+  const own = numberDay(p, list);
+  // a place read on a day of its own, one still to come, is read beside the other institution's of that day too
+  const at = (o: BusPlace) => (own !== list || o.institutionId === p.institutionId ? own : dayOf(o.institutionId));
   const seated = seatedOn(trip, at);
   return { trip, seated, at, number: seated.findIndex((o) => o.id === p.id) + 1 };
 }

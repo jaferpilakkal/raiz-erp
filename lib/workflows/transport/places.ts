@@ -18,17 +18,19 @@ const STALE = fail("stale", "Someone else saved this since you opened it. Reload
 const NO_ROUTE = fail("no_route", "That route does not cover the area. Choose another.");
 const ONE_A_DAY = { bus_place_one: STALE.error.message };
 
-/** What the record showed behind the switch: the place and its number on the trip. */
-export const placeStamp = (p: Pick<BusPlace, "id" | "routeId">, number: number) => stamp([p.id, p.routeId, number]);
+/** What the record showed behind the switch: the place, the trip its route is on, and its number there. */
+export const placeStamp = (p: Pick<BusPlace, "id" | "routeId" | "busId" | "trip">, number: number) =>
+  stamp([p.id, p.routeId, p.busId, p.trip, number]);
 
 /** The refusal of a full trip, answered with a reason (gap 19). */
 export const full = (r: { busNumber: string; seats: number }, taken: number) =>
   fail("full", `${r.busNumber} is full: ${taken} of ${r.seats} seats are taken. Give a reason to go on.`);
 
+/** In id order, as a document refresh locks enrolments: each row holds its enrolment through the foreign key. */
 export const note = (tx: Tx, actor: AuthUser, enrolmentIds: string[], summary: string, reason: string | null = null) =>
   tx
     .insert(transportNote)
-    .values(enrolmentIds.map((enrolmentId) => ({ enrolmentId, summary, reason, createdBy: actor.id })));
+    .values([...enrolmentIds].sort().map((enrolmentId) => ({ enrolmentId, summary, reason, createdBy: actor.id })));
 
 /** The number after the last one given on a trip; the bus is locked by the caller. */
 export async function nextPosition(tx: Tx, busId: string, trip: number): Promise<number> {

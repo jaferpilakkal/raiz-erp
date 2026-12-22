@@ -77,6 +77,8 @@ describe("processNamed: a file that is what its name says", () => {
       ["a.jpg", png],
       ["a.pdf", jpg],
       ["a.webp", webp],
+      ["a.constructor", webp], // an object's own names are no file kinds
+      ["a.__proto__", webp],
       ["a", doc],
     ] as const)
       // prettier-ignore

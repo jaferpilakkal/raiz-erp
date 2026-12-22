@@ -42,6 +42,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   ("14 Oct 2027"), not the drawing's long month, as every page; My page's leave list is this year's leave of the current
   employment, as its totals above it (leave lands on the employer, ADR-049), and a row's Days is its share of the year;
   Kind reads Half day or Long leave where it is one, with the paid state's colour, else Paid, Unpaid or To verify.
+- **Checks** (PC): types, lint and unit tests by the pre-commit hook; the integration tests in CI on `e1f12be` (run
+  `50954787936`). **Pictures**: a throwaway commit on `shots/s2-remarks` (Captures run `50956687765`, the whole e2e suite
+  green there) photographed T3 with a remark and the Add remark window at 1440 and 375 px, compared with the drawing in
+  the PR; My page's teacher parts have no picture (no seeded login is a teacher), so its browser test covers them.
+- **PR** [#324](https://github.com/jaferpilakkal/raiz-erp/pull/324), opened 06:44 UAE: `check` and `e2e` green on
+  `3593802` at the first run. **Codex round 1**, two findings, both fixed: a file named `photo.constructor` found
+  Object's own property in the list of kinds and slipped past the name check (`Object.hasOwn` now; unit test for
+  `.constructor` and `.__proto__`); My page's new parts had no test that would fail without them (`teachers.spec.ts` now
+  signs in as the teacher: the remark without its writer, the leave list; and again once taken off the list: neither).
 
 ### Stage 2, PR 3: teachers' leave and the acting class teacher, branch `claude/s2-leave` (22 Dec)
 - **Asked**: `docs/plans/stage-2.md`, PR 3, tasks 3.1 to 3.5 (B8, B9; DR-04, DR-39; T2, T3, T4). Migration `s2_acting`.

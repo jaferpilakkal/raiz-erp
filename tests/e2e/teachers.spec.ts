@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import sharp from "sharp";
-import { RUN, signIn } from "./helpers";
+import { PASSWORD, RUN, signIn, signOut } from "./helpers";
 
 // Stage 2 (T2, T3): the coordinator adds a teacher, opens the profile and takes them off the list.
 const NAME = `Tariq Example ${RUN}`;
@@ -78,6 +78,26 @@ test("a coordinator adds a teacher the other institution employs, then takes the
     /\/api\/teacher-files\/remark\//,
   );
 
+  // T11: the teacher's own page lists it without the writer, under the leave list (the invitation's password is set here)
+  const profile = page.url();
+  await signOut(page);
+  const db = postgres(process.env.DATABASE_URL!);
+  await db`update auth.users set encrypted_password = extensions.crypt(${PASSWORD}, extensions.gen_salt('bf')),
+    email_confirmed_at = now() where email = ${EMAIL}`;
+  await db.end();
+  await signIn(page, EMAIL);
+  await page.goto("/my");
+  const mine = page.getByTestId("my-remarks");
+  await expect(mine).toContainText("Appreciation");
+  await expect(mine).toContainText("Ran the science fair.");
+  await expect(mine).toContainText(/\d{1,2} [A-Z][a-z]{2} \d{4}/);
+  await expect(mine).not.toContainText("Coordinator");
+  await expect(mine.getByRole("link", { name: "photo.jpg" })).toBeVisible();
+  await expect(page.getByText("No leave this year.")).toBeVisible();
+  await signOut(page);
+  await signIn(page, "coordinator@raiz.test");
+  await page.goto(profile);
+
   const unlock = async () => {
     await page.getByRole("switch", { name: "Unlock Remarks and appreciations" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Unlock" }).click();
@@ -99,6 +119,14 @@ test("a coordinator adds a teacher the other institution employs, then takes the
   await expect(page).toHaveURL(/\/teachers\?institution=/);
   await expect(page.getByRole("heading", { name: "Teachers", level: 1 })).toBeVisible();
   await expect(page.getByTestId("teachers").getByText(NAME)).toHaveCount(0);
+
+  // without the Teacher role My page is as it was: no leave list, no remarks
+  await signOut(page);
+  await signIn(page, EMAIL);
+  await page.goto("/my");
+  await expect(page.getByRole("heading", { name: /^My leave, / })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Remarks about me" })).toHaveCount(0);
+  await expect(page.getByText("No leave this year.")).toHaveCount(0);
 });
 
 // T4: the coordinator enters leave; a long leave of a class teacher asks for the acting teacher, both saved at once.

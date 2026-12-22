@@ -59,8 +59,10 @@ const NAMED: Record<string, (b: Buffer) => boolean> = {
 };
 /** A file sent with its name (a remark's): PDF, JPG or PNG, its bytes what the name says, then hardened as a part. */
 export async function processNamed(name: string, bytes: Buffer): Promise<PartResult> {
-  const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-  const is = NAMED[ext === "jpeg" ? "jpg" : ext];
+  const lower = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+  const ext = lower === "jpeg" ? "jpg" : lower;
+  // only the list's own names: "photo.constructor" must not find Object's
+  const is = Object.hasOwn(NAMED, ext) ? NAMED[ext] : undefined;
   return is?.(bytes) ? processPart(bytes) : { ok: false, reason: "not_a_document" };
 }
 

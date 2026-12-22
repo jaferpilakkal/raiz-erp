@@ -497,7 +497,7 @@ for (const [tag, email, urls] of ROLES) {
   if (!email) continue;
   try {
     const { ctx, page } = await session(email);
-    for (const url of urls) await cap(page, `${tag}${url.replace(/\//g, "-")}`, url);
+    for (const url of urls) await cap(page, `${tag}${url.replace(/[/?=&]/g, "-")}`, url); // a name the upload accepts
     if (tag === "73-transport") {
       // a bus's own page (R6, with its tracking phone), the first the e2e suite left
       await page.goto(BASE + "/transport/buses", { waitUntil: "networkidle" });

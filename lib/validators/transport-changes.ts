@@ -19,9 +19,20 @@ const routeId = z.preprocess(blank, z.uuid("Choose a route").optional()).transfo
 /** The difference in dirhams the window showed; the save refuses another one. */
 const shown = z.coerce.number().int();
 const enrolmentId = z.uuid();
+/** `childStamp` of what the form was opened with. */
+const seen = z.string().max(64);
 const areaId = z.uuid("Choose an area");
 
-export const changeAreaInput = z.object({ enrolmentId, areaId, pickupPoint, from: month, routeId, reason, shown });
+export const changeAreaInput = z.object({
+  enrolmentId,
+  areaId,
+  pickupPoint,
+  from: month,
+  routeId,
+  reason,
+  shown,
+  seen,
+});
 export type ChangeAreaInput = z.output<typeof changeAreaInput>;
 
 export const stopInput = z.object({
@@ -30,11 +41,12 @@ export const stopInput = z.object({
   last: z.preprocess((v) => (v === "never" ? null : v), month.nullable()),
   reason: why,
   shown,
+  seen,
 });
 export type StopInput = z.output<typeof stopInput>;
 
-export const skipInput = z.object({ enrolmentId, months: mask, reason: why, shown });
+export const skipInput = z.object({ enrolmentId, months: mask, reason: why, shown, seen });
 export type SkipInput = z.output<typeof skipInput>;
 
-export const addInput = z.object({ enrolmentId, areaId, pickupPoint, months: mask, routeId, reason: why, shown });
+export const addInput = z.object({ enrolmentId, areaId, pickupPoint, months: mask, routeId, reason: why, shown, seen });
 export type AddInput = z.output<typeof addInput>;

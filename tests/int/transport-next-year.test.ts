@@ -6,7 +6,6 @@ import { enrolment, feeChangeNote, student } from "@/lib/db/schema";
 import { studentTransport } from "@/lib/db/transport/student";
 import { approveApplication } from "@/lib/workflows/approve";
 import { confirmApplication } from "@/lib/workflows/review";
-import { addToTransport, changeArea, skipMonths, stopTransport } from "@/lib/workflows/transport/changes";
 import { placeStamp, placeStudent, savePlace } from "@/lib/workflows/transport/places";
 import { pupil, SUPER } from "./books";
 import { code, fixtures, row } from "./forms";
@@ -26,6 +25,10 @@ import {
   school,
   type School,
   untouched,
+  addToTransport,
+  changeArea,
+  skipMonths,
+  stopTransport,
 } from "./riders";
 
 // Stage 3 task 4.9 (C1, DR-18; gaps 9 and 10): next year follows this year's change of area, point, route and stop, in

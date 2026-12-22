@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 3, PR 5: the bus's list, branch `claude/s3-list` (22 Dec)
+- **Asked**: `docs/plans/stage-3.md`, PR 5, tasks 5.1 and 5.2 (A13; DR-41; R6, R9; gaps 4, 11, 18). No migration.
+- **Branch**: from PR 4's branch, by the same cloud run, `cloud-20261222T1235Z`; a worker (Sonnet) built it in a folder of its own while PR 4 was in review.
+- **Decided in the build**: a child whose number is typed takes it, the one who had it moves along; a child who skips the month is left out and keeps the number, and the list says so; on a shared bus the other institution's children are
+  read by name, class, point, parent and phone, without a link; every printing is in `export_log`, counted when the page is served.
+- **Corrected on the way**: another number on a child's own page (PR 3) left a place still to come behind, so the old number came back with it.
+- **Seen, not changed**: the printed class list (`app/print/divisions`) writes no line in `export_log`, though it prints parents' mobiles (standards §1.6).
+
 ### Stage 3, PR 4: changes that move the fees, branch `claude/s3-fees` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 4, tasks 4.1 to 4.9 (C1; DR-07, DR-18, DR-68; R0, R3, R4, R11, T12; gaps 1 to 3, 5 to 7, 9, 10, 14, 15, 17, 19). Migration `s3_fees`: columns only, no row changed.
 - **Branch**: from PR 3's last commit (in `main` as `ee7684b5`), by the same cloud run, `cloud-20261222T1235Z`. The architect wrote the fee rule, the one writer of transport lines, the four changes and next year's; three workers (Sonnet)
@@ -33,6 +41,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks** (cloud): types, lint, unit tests, build; the whole integration suite 1,236 of 1,236 before the review's corrections and 1,242 of 1,243 after them (`books-reports` reads the first row of a log no test cleans, so it fails on a
   second run over one database; it passes on a fresh one, as CI's is); in the browser `transport`, `fee-changes`, `fee-collection`, `students`, `correct`, `fees`, `login` and `money-back`, 44 of 44 once `money-back` made its overpayment
   through the coordinator. Change area, Stop transport, Months behind the switch, Add student and R3 were looked at beside the drawing, at 1440 and 375 px: +750, −1,320, −330 and +1,900 as drawn.
+- **PR** [#342](https://github.com/jaferpilakkal/raiz-erp/pull/342), opened 17:53 UAE. **Codex round 1** (17:57 UAE), one P2, fair: two coordinators with Months open could undo each other when the difference happened to agree. Each of the four changes now
+  carries a stamp of what its form was opened with (the plan's version and the year's facts), checked under the lock.
 
 ### Stage 3, PR 3: students and their places, branch `claude/s3-places` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 3, tasks 3.1 to 3.5 (A13; DR-16, DR-41; R0, R2, R3, R5, R6, R7; gaps 3, 4, 6, 10, 11, 13, 19). Migration `s3_places`: two new

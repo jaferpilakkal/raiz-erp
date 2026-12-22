@@ -7,7 +7,6 @@ import { routesFor } from "@/lib/db/transport/places";
 import { studentTransport } from "@/lib/db/transport/student";
 import { withActor } from "@/lib/db/with-actor";
 import { refreshDocuments } from "@/lib/documents/refresh";
-import { addToTransport, changeArea, skipMonths, stopTransport } from "@/lib/workflows/transport/changes";
 import { placeStudent } from "@/lib/workflows/transport/places";
 import { pupil, SUPER } from "./books";
 import { code, gradeId, OFFICER } from "./forms";
@@ -25,6 +24,11 @@ import {
   school,
   type School,
   untouched,
+  addToTransport,
+  changeArea,
+  skipMonths,
+  stopTransport,
+  seenNow,
 } from "./riders";
 import { authUserFor } from "./users";
 
@@ -329,6 +333,18 @@ describe("Skip months (R3)", () => {
       { areaId: baniyas, monthMask: to(DEC), amount: 300 },
       { areaId: wathba, monthMask: from(JAN), amount: 380 },
     ]);
+  });
+
+  it("refuses months opened before somebody else's, though the figures agree (Codex on #342)", async () => {
+    const { id } = await riding();
+    expect(code(await skip(id, from(NOV) & ~bits(JAN), -300))).toBe("ok");
+    const seen = await seenNow(id); // two windows open now
+    expect(code(await skip(id, from(NOV) & ~bits(FEB), 0))).toBe("ok"); // the first moves the skip to February
+    const before = await everything(id);
+    // the second skips March too, from the months it was opened with: January still off, February on
+    const old = { enrolmentId: id, months: from(NOV) & ~bits(JAN, MAR), reason: "Away", shown: -300, seen };
+    expect(code(await skipMonths(coordinator(a.id), old))).toBe("stale");
+    expect(await everything(id)).toEqual(before);
   });
 
   it("does not end the seat with the year's last month", async () => {

@@ -11,7 +11,6 @@ import type { LetterSnapshot } from "@/lib/documents/letter";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
 import { confirmApplication } from "@/lib/workflows/review";
-import { addToTransport, changeArea, skipMonths, stopTransport } from "@/lib/workflows/transport/changes";
 import { placeStudent } from "@/lib/workflows/transport/places";
 import { ADMIN, SUPER } from "./books";
 import { code, fixtures, gradeId, row } from "./forms";
@@ -32,6 +31,11 @@ import {
   type School,
   untouched,
   withdrawn,
+  addToTransport,
+  changeArea,
+  skipMonths,
+  stopTransport,
+  seenNow,
 } from "./riders";
 
 // Stage 3 tasks 4.2 and 4.3: a change of transport writes the fee lines through `setTransport`, its one writer, with one
@@ -57,7 +61,7 @@ afterAll(async () => {
   if (a) await cleanSchools([a.id]);
 }, 60_000);
 
-const move = (id: string, areaId: string, bit: number, shown: number, why = "Moved house") =>
+const move = (id: string, areaId: string, bit: number, shown: number, why = "Moved house", seen?: string) =>
   changeArea(coordinator(a.id), {
     enrolmentId: id,
     areaId,
@@ -66,6 +70,7 @@ const move = (id: string, areaId: string, bit: number, shown: number, why = "Mov
     routeId: null,
     reason: why || undefined,
     shown,
+    seen,
   });
 const stop = (id: string, last: number | null, shown: number) =>
   stopTransport(coordinator(a.id), { enrolmentId: id, last, reason: "Parents drive", shown });
@@ -308,20 +313,21 @@ describe("two coordinators and a payment at the same moment on one child", () =>
       const skipped = ridden & september ? -PRICE[now.areaId!]! : PRICE[now.areaId!]!;
       const version = await versionOf(id);
       const notes = (await feeNotes(id)).length;
+      const seen = await seenNow(id); // both windows are open before either is saved
       const results = await Promise.all([
-        move(id, to, JUNE, moved),
+        move(id, to, JUNE, moved, undefined, seen),
         skipMonths(coordinator(a.id), {
           enrolmentId: id,
           months: (ridden ^ september) & coming,
           reason: "Away",
           shown: skipped,
+          seen,
         }),
         payOn(id, 100, "2027-05-10"),
       ]);
       const codes = results.slice(0, 2).map((r) => code(r as Awaited<ReturnType<typeof move>>));
-      // one of the two is through; the other is through too, or its figure has moved. Never a deadlock ("busy")
-      expect(codes).toContain("ok");
-      for (const c of codes) expect(["ok", "fees_moved"]).toContain(c);
+      // one of the two is through; the other was opened before it, so it is told to look again. Never a deadlock ("busy")
+      expect([...codes].sort()).toEqual(["ok", "stale"]);
       const ok = codes.filter((c) => c === "ok").length;
       saved += ok;
       expect(await versionOf(id)).toBe(version + ok);
@@ -333,7 +339,7 @@ describe("two coordinators and a payment at the same moment on one child", () =>
       expect(after.find((l) => l.monthMask & (1 << 11))!.areaId).toBe((await enrolmentOf(id)).areaId);
       await assertMoneyHeld(id);
     }
-    expect(saved).toBeGreaterThanOrEqual(8);
+    expect(saved).toBe(8);
     expect((await placeRows(id)).filter((p) => !p.cancelledAt && !p.lastDay)).toHaveLength(1);
   }, 60_000);
 });

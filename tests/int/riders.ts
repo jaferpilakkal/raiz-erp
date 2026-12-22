@@ -1,6 +1,7 @@
 // Fictional children who ride a bus, and the buses and routes they ride (stage 3).
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { vi } from "vitest";
+import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import {
   academicYear,
@@ -18,7 +19,10 @@ import {
   transportRate,
   tuitionRate,
 } from "@/lib/db/schema";
+import { childStamp, transportChild } from "@/lib/db/transport/child";
 import { withActor } from "@/lib/db/with-actor";
+import type { BooksResult } from "@/lib/workflows/books/run";
+import * as changes from "@/lib/workflows/transport/changes";
 import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { frozenPlan } from "@/tests/factories";
@@ -272,3 +276,18 @@ export async function cleanSchools(ids: string[]) {
   });
   await cleanBooks(ids);
 }
+
+/** What a window of this child's transport page would be opened with now. */
+export const seenNow = async (id: string) => {
+  const c = await transportChild(id);
+  return c ? childStamp(c) : "";
+};
+/** A change as its window posts it: opened just before the save, unless the test gives what it was opened with. */
+const opened =
+  <I extends { enrolmentId: string; seen: string }>(save: (who: AuthUser, input: I) => Promise<BooksResult>) =>
+  async (who: AuthUser, input: Omit<I, "seen"> & { seen?: string }) =>
+    save(who, { ...input, seen: input.seen ?? (await seenNow(input.enrolmentId)) } as I);
+export const changeArea = opened(changes.changeArea);
+export const stopTransport = opened(changes.stopTransport);
+export const skipMonths = opened(changes.skipMonths);
+export const addToTransport = opened(changes.addToTransport);

@@ -2,7 +2,7 @@ import { Dialog } from "@/components/Dialog";
 import { ChangeAreaForm, StopForm } from "@/components/transport/change-forms";
 import { today } from "@/lib/db/applications";
 import { areaChoices, busLinesOf } from "@/lib/db/transport/changes";
-import type { TransportChild } from "@/lib/db/transport/child";
+import { childStamp, type TransportChild } from "@/lib/db/transport/child";
 import { placesOf } from "@/lib/db/transport/places";
 import { monthAt } from "@/lib/fees/terms";
 import { formatMonthName } from "@/lib/format";
@@ -31,6 +31,7 @@ export async function AreaWindow({ child, closeHref }: { child: TransportChild; 
       {months.length ? (
         <ChangeAreaForm
           enrolmentId={child.id}
+          seen={childStamp(child)}
           closeHref={closeHref}
           firstName={firstName(child)}
           fees={{ year: child.year, lines }}
@@ -68,6 +69,7 @@ export async function StopWindow({
       {months.length || never ? (
         <StopForm
           enrolmentId={child.id}
+          seen={childStamp(child)}
           closeHref={closeHref}
           firstName={firstName(child)}
           busNumber={busNumber}

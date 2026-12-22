@@ -117,6 +117,7 @@ test("a coordinator places a student, moves them and takes them off the bus", as
   const row = list.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Approved, no division yet");
   await page.getByRole("link", { name: "Not assigned" }).click();
+  await expect(page).toHaveURL(/tab=unassigned/); // the row is on All too, whose window closes back to All
   await row.getByRole("link", { name: `Place ${name}` }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Route").selectOption({ label: `${FIRST}, ${RIDE_BUS}, 0 of 30 seats` });
@@ -124,6 +125,7 @@ test("a coordinator places a student, moves them and takes them off the bus", as
   await expect(dialog).toHaveCount(0);
   await expect(row).toHaveCount(0); // no longer "Not assigned"
   await page.getByRole("link", { name: "All", exact: true }).click();
+  await expect(page).not.toHaveURL(/tab=/);
   await expect(row).toContainText(`${FIRST}, ${RIDE_BUS}`);
 
   await row.getByRole("link", { name }).click();

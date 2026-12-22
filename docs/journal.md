@@ -29,7 +29,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review** (`superpowers:code-reviewer`): no way across the institutions, and no fee, letter or card moves. Fixed: (1) on a shared bus two children who both start in September were each number 1,
   since the other institution's were read on today; (2) a route moved while an area is renamed could deadlock; (3) a number typed on a page opened before the route went to another bus was still
   taken. Two points went into PR 4's tasks 4.2 and 4.6: the lock on enrolments, and a place that follows a corrected admission date.
-- **Checks** (cloud): types, lint and unit tests; the transport integration files, 40 of 40 (the whole suite and the browser tests: below, once run).
+- **Checks** (cloud): types, lint, unit tests, build; the whole integration suite 1,177 of 1,177; in the browser `transport`, `login` and `students`, 16 of 16 (one step of `transport` pressed Place before its tab
+  had opened, and now waits for it). R2, the window on a full bus, R3, the counts of a bus that drives twice and a route moved onto a bus without the seats were looked at beside the drawing; R2, R3 and the window at 375 px too.
 
 ### Stage 3, PR 2: the area belongs to the year, branch `claude/s3-area` (22 Dec)
 - **Asked**: `docs/plans/stage-3.md`, PR 2, tasks 2.1 to 2.3 (DR-07). Migration `s3_area` rewrites rows and drops a column: **it is not merged before the owner's yes to Q37.** Given at 15:55 UAE, in the session, word for word: "Record q37 answer as A". Q38 at 15:56 UAE: "Q38 also A" (the plan's task 8.3).

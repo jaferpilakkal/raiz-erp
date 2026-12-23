@@ -5,6 +5,7 @@ import { nextDay } from "@/lib/books/dates";
 import { boxRows, collectorRows, type BoxMove, type Mode } from "@/lib/books/day";
 import type { EntryKind } from "@/lib/books/kinds";
 import { db, type Db, type Tx } from "@/lib/db/client";
+import { ONLINE_TAKER } from "@/lib/documents/receipt";
 import {
   bookAccount,
   bookEntry,
@@ -87,7 +88,8 @@ export async function dayDocuments(q: Db | Tx, institutionId: string, day: strin
   const rows = await q.execute<
     Omit<DayDocument, "flag" | "fils"> & { aed: number; flag: string | null; note: string; settledNote: string | null }
   >(sql`
-    select e.id, e.kind, e.what as no, s.full_name as student, u.user_id as "collectorId", u.full_name as collector,
+    select e.id, e.kind, e.what as no, s.full_name as student,
+      coalesce(u.user_id::text, 'link') as "collectorId", coalesce(u.full_name, ${ONLINE_TAKER}) as collector,
       coalesce(p.mode, r.mode) as mode, coalesce(p.amount, r.amount) * (case e.kind when 'fee' then 1 else -1 end) as aed,
       coalesce(m.places, '{}') as places, c.id as unplaced,
       e.kind = 'fee' and exists (
@@ -96,7 +98,7 @@ export async function dayDocuments(q: Db | Tx, institutionId: string, day: strin
     from book_entry e
       left join payment p on p.id = e.payment_id left join refund r on r.id = e.refund_id
       join enrolment en on en.id = coalesce(p.enrolment_id, r.enrolment_id) join student s on s.id = en.student_id
-      join user_profile u on u.user_id = e.created_by
+      left join user_profile u on u.user_id = e.created_by -- none for a fee paid online
       left join receipt_flag f on f.entry_id = e.id
       left join lateral (
         select array_agg(t.name order by t.sort) as places from (
@@ -174,10 +176,14 @@ export async function dayPage(institutionId: string, goLive: string, today: stri
 }
 export type DayPage = Awaited<ReturnType<typeof dayPage>>;
 
-/** The flags still open that concern the user: all of the books they may use, and where they see Payments their own. */
+/**
+ * The flags still open that concern the user: all of the books they may use, and where they see Payments their own. A
+ * fee paid online was taken by nobody: whoever may collect there sees it.
+ */
 export async function openFlags(user: AuthUser) {
   const books = institutionsFor(user, "accounts.use");
   const log = institutionsFor(user, "payment.log");
+  const collect = institutionsFor(user, "fee.collect");
   return db()
     .select({
       id: receiptFlag.id,
@@ -185,22 +191,23 @@ export async function openFlags(user: AuthUser) {
       kind: bookEntry.kind,
       no: bookEntry.what,
       day: bookEntry.entryDate,
-      collector: userProfile.fullName,
+      collector: sql<string>`coalesce(${userProfile.fullName}, ${ONLINE_TAKER})`,
       institution: institution.name,
       institutionId: institution.id,
     })
     .from(receiptFlag)
     .innerJoin(bookEntry, eq(bookEntry.id, receiptFlag.entryId))
     .innerJoin(institution, eq(institution.id, receiptFlag.institutionId))
-    .innerJoin(userProfile, eq(userProfile.userId, bookEntry.createdBy))
+    .leftJoin(userProfile, eq(userProfile.userId, bookEntry.createdBy))
     .where(
       and(
         isNull(receiptFlag.settledAt),
-        books === null || log === null
+        books === null || log === null || collect === null
           ? undefined
           : or(
               inArray(receiptFlag.institutionId, [...books]),
               and(eq(bookEntry.createdBy, user.id), inArray(receiptFlag.institutionId, [...log])),
+              and(isNull(bookEntry.createdBy), inArray(receiptFlag.institutionId, [...collect])),
             ),
       ),
     )

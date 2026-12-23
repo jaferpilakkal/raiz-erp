@@ -5,7 +5,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
-import { MODE } from "@/lib/documents/receipt";
+import { MODE, ONLINE_TAKER } from "@/lib/documents/receipt";
 import { formatAed } from "@/lib/format";
 import {
   isDue,
@@ -154,10 +154,10 @@ const mother = alias(guardian, "mother");
 /**
  * Enrolments as Fee accounts counts them: each one's three terms from its frozen plan and what is paid, and `pending`:
  * what is due and unpaid on `today`, or with `month` what is owed up to it. No scope of its own: `where` is the scope
- * (F1's, or a family's own years).
+ * (F1's, or a family's own years). `q` is a transaction when the figures must be those under its locks.
  */
-export async function feeRows(where: (SQL | undefined)[], today: string, month?: string) {
-  const enrolments = await db()
+export async function feeRows(where: (SQL | undefined)[], today: string, month?: string, q: Db | Tx = db()) {
+  const enrolments = await q
     .select({
       id: enrolment.id,
       studentId: student.id,
@@ -193,18 +193,27 @@ export async function feeRows(where: (SQL | undefined)[], today: string, month?:
     .orderBy(asc(student.fullName), asc(student.admissionNo));
 
   const planIds = enrolments.map((e) => e.feePlanId);
-  const [lines, discounts, paidOf] = planIds.length
-    ? await Promise.all([
-        db()
-          .select(planLineColumns)
-          .from(feePlanLine)
-          .leftJoin(area, eq(area.id, feePlanLine.areaId))
-          .where(inArray(feePlanLine.feePlanId, planIds))
-          .orderBy(asc(feePlanLine.sortOrder)),
-        db().select().from(discount).where(inArray(discount.feePlanId, planIds)),
-        paidByTerm(enrolments.map((e) => e.id)),
-      ])
-    : [[], [], new Map<string, [number, number, number]>()];
+  const reads = [
+    () =>
+      q
+        .select(planLineColumns)
+        .from(feePlanLine)
+        .leftJoin(area, eq(area.id, feePlanLine.areaId))
+        .where(inArray(feePlanLine.feePlanId, planIds))
+        .orderBy(asc(feePlanLine.sortOrder)),
+    () => q.select().from(discount).where(inArray(discount.feePlanId, planIds)),
+    () =>
+      paidByTerm(
+        enrolments.map((e) => e.id),
+        q,
+      ),
+  ] as const;
+  // one at a time inside a transaction: it has one connection
+  const [lines, discounts, paidOf] = !planIds.length
+    ? [[], [], new Map<string, [number, number, number]>()]
+    : q === db()
+      ? await Promise.all([reads[0](), reads[1](), reads[2]()])
+      : [await reads[0](), await reads[1](), await reads[2]()];
   const linesOf = new Map<string, PlanRow[]>();
   for (const l of lines) linesOf.set(l.feePlanId, [...(linesOf.get(l.feePlanId) ?? []), l]);
   const discountsOf = new Map<string, ReturnType<typeof engineDiscount>[]>();
@@ -528,7 +537,7 @@ export async function studentPayments(enrolmentId: string) {
       amount: payment.amount,
       imported: payment.imported,
       documentId: document.id,
-      takenBy: userProfile.fullName,
+      takenBy: sql<string>`coalesce(${userProfile.fullName}, ${ONLINE_TAKER})`,
       cancelledAt: payment.cancelledAt,
       cancelReason: payment.cancelReason,
       creditNoteNo: payment.creditNoteNo,

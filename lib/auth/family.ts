@@ -43,3 +43,20 @@ export async function requireFamily(): Promise<FamilyUser> {
   if (!user) redirect("/family/sign-in");
   return user;
 }
+
+/**
+ * Whom the page Nomod sends a payer back to is for (P5): the signed-in family whose payment it is. A family that has
+ * just paid its last child's last debt has its login closed by that very payment: the sign-in that asked for it still
+ * hears what became of it (`closed`), and nothing else opens to it. `other` for anybody else's, `signed_out` for no
+ * sign-in at all.
+ */
+export async function payerOf(
+  payment: { familyId: string | null; askedBy: string | null } | null,
+): Promise<FamilyUser | "closed" | "other" | "signed_out"> {
+  const family = await getFamily();
+  if (family) return payment?.familyId === family.familyId ? family : "other";
+  const { data } = await (await supabaseServer()).auth.getUser();
+  if (!data.user) return "signed_out";
+  // only a family's payment names who asked: a link's payment has none
+  return payment?.familyId && payment.askedBy === data.user.id ? "closed" : "other";
+}

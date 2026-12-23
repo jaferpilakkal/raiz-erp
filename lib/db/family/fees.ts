@@ -2,6 +2,7 @@
 // year, `leftBalance` once it is over, F2's terms and payments for the parent's Fees (P4). Nothing of the office is read out.
 import { inArray } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
+import { db, type Db, type Tx } from "@/lib/db/client";
 import { feeRows, pendingOf, studentMovements, studentPayments, yearFees } from "@/lib/db/collection";
 import { enrolment } from "@/lib/db/schema";
 import { splitFees } from "@/lib/documents/letter";
@@ -17,9 +18,14 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 /**
  * For each of these years: `pending` is what is due today, `toMonth` what is owed up to this month (F1's monthly view),
  * both 0 or more; a year that is over owes its whole balance (one withdrawn from a day to come is not over yet). `terms`
- * are the ones not fully paid; `total` and `paid` the year's.
+ * are the ones not fully paid and `byTerm` what each has left; `total` and `paid` the year's. `q` is the transaction
+ * that collects, so the figures are those under its locks.
  */
-export async function familyOwed(years: FamilyYear[], day: string) {
+export async function familyOwed(
+  years: Pick<FamilyYear, "enrolmentId" | "live" | "balance">[],
+  day: string,
+  q: Db | Tx = db(),
+) {
   const rows = years.length
     ? await feeRows(
         [
@@ -30,6 +36,7 @@ export async function familyOwed(years: FamilyYear[], day: string) {
         ],
         day,
         day.slice(0, 7),
+        q,
       )
     : [];
   return new Map(
@@ -37,11 +44,14 @@ export async function familyOwed(years: FamilyYear[], day: string) {
       const row = rows.find((r) => r.id === y.enrolmentId)!;
       const terms = row.terms.flatMap((t, i) => (t.total > t.paid ? [(i + 1) as Term] : []));
       const balance = Math.max(y.balance, 0);
-      const owed = y.live
-        ? { pending: pendingOf(row.terms), toMonth: row.pending }
-        : { pending: balance, toMonth: balance };
       const figures = { total: sum(row.terms.map((t) => t.total)), paid: sum(row.terms.map((t) => t.paid)) };
-      return [y.enrolmentId, { ...owed, ...figures, terms }];
+      // a term paid above its total counts against the others, as at the counter: never more than the year still owes
+      const left = Math.max(figures.total - figures.paid, 0);
+      const owed = y.live
+        ? { pending: Math.min(pendingOf(row.terms), left), toMonth: Math.min(row.pending, left) }
+        : { pending: balance, toMonth: balance };
+      const byTerm = row.terms.map((t) => Math.max(t.total - t.paid, 0));
+      return [y.enrolmentId, { ...owed, ...figures, terms, byTerm }];
     }),
   );
 }

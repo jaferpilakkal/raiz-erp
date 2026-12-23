@@ -1,6 +1,6 @@
 {
-  "id": "0750357a-161b-46eb-9ed0-f9a4c2cf5708",
-  "prevId": "8aae4185-4c14-427d-ad97-088a16c54514",
+  "id": "4a3eef86-9f7a-4b98-8fde-fedb0437f2b5",
+  "prevId": "87803e3b-7f07-4e00-95b0-3d6649f06aa2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4466,6 +4466,72 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.nomod_event": {
+      "name": "nomod_event",
+      "schema": "",
+      "columns": {
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "charge_id": {
+          "name": "charge_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "received_at": {
+          "name": "received_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "nomod_event_institution_id_institution_id_fk": {
+          "name": "nomod_event_institution_id_institution_id_fk",
+          "tableFrom": "nomod_event",
+          "tableTo": "institution",
+          "columnsFrom": [
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "nomod_event_pk": {
+          "name": "nomod_event_pk",
+          "columns": [
+            "institution_id",
+            "event_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.number_counter": {
       "name": "number_counter",
       "schema": "",
@@ -4545,6 +4611,457 @@
           "value": "\"number_counter\".\"last\" >= 1"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.online_payment": {
+      "name": "online_payment",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "what": {
+          "name": "what",
+          "type": "pay_what",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amount_fils": {
+          "name": "amount_fils",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_fils": {
+          "name": "paid_fils",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'AED'"
+        },
+        "source": {
+          "name": "source",
+          "type": "online_payment_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "online_payment_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'waiting'"
+        },
+        "why": {
+          "name": "why",
+          "type": "online_payment_why",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checkout_id": {
+          "name": "checkout_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "charge_id": {
+          "name": "charge_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fee_fils": {
+          "name": "fee_fils",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_by": {
+          "name": "asked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "online_payment_charge_once": {
+          "name": "online_payment_charge_once",
+          "columns": [
+            {
+              "expression": "institution_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "(replace(regexp_replace(lower(\"charge_id\"), '^ch_', ''), '-', ''))",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "online_payment_institution_status": {
+          "name": "online_payment_institution_status",
+          "columns": [
+            {
+              "expression": "institution_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "online_payment_institution_id_institution_id_fk": {
+          "name": "online_payment_institution_id_institution_id_fk",
+          "tableFrom": "online_payment",
+          "tableTo": "institution",
+          "columnsFrom": [
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "online_payment_family_id_family_id_fk": {
+          "name": "online_payment_family_id_family_id_fk",
+          "tableFrom": "online_payment",
+          "tableTo": "family",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "online_payment_decided_by_user_profile_user_id_fk": {
+          "name": "online_payment_decided_by_user_profile_user_id_fk",
+          "tableFrom": "online_payment",
+          "tableTo": "user_profile",
+          "columnsFrom": [
+            "decided_by"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "online_payment_checkout_id_unique": {
+          "name": "online_payment_checkout_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "checkout_id"
+          ]
+        },
+        "online_payment_id_institution": {
+          "name": "online_payment_id_institution",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "institution_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "online_payment_amount": {
+          "name": "online_payment_amount",
+          "value": "\"online_payment\".\"amount_fils\" > 0 and (\"online_payment\".\"paid_fils\" is null or \"online_payment\".\"paid_fils\" > 0)"
+        },
+        "online_payment_fee": {
+          "name": "online_payment_fee",
+          "value": "\"online_payment\".\"fee_fils\" >= 0"
+        },
+        "online_payment_paid": {
+          "name": "online_payment_paid",
+          "value": "(\"online_payment\".\"status\" = 'waiting') = (\"online_payment\".\"paid_at\" is null) and (\"online_payment\".\"paid_at\" is null) = (\"online_payment\".\"paid_fils\" is null)"
+        },
+        "online_payment_why_kept": {
+          "name": "online_payment_why_kept",
+          "value": "(\"online_payment\".\"why\" is not null) = (\"online_payment\".\"status\" in ('to_match', 'matched', 'paid_back'))"
+        },
+        "online_payment_decided": {
+          "name": "online_payment_decided",
+          "value": "(\"online_payment\".\"status\" in ('matched', 'paid_back')) = (\"online_payment\".\"decided_by\" is not null)\n        and (\"online_payment\".\"decided_by\" is null) = (\"online_payment\".\"decided_at\" is null)"
+        },
+        "online_payment_asked": {
+          "name": "online_payment_asked",
+          "value": "case \"online_payment\".\"source\"\n        when 'login' then \"online_payment\".\"family_id\" is not null and \"online_payment\".\"what\" is not null\n        when 'link' then \"online_payment\".\"family_id\" is null and \"online_payment\".\"what\" is not null\n        else \"online_payment\".\"family_id\" is null and \"online_payment\".\"what\" is null\n      end"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.online_payment_part": {
+      "name": "online_payment_part",
+      "schema": "",
+      "columns": {
+        "online_payment_id": {
+          "name": "online_payment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enrolment_id": {
+          "name": "enrolment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "academic_year_id": {
+          "name": "academic_year_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "online_payment_part_payment_fk": {
+          "name": "online_payment_part_payment_fk",
+          "tableFrom": "online_payment_part",
+          "tableTo": "online_payment",
+          "columnsFrom": [
+            "online_payment_id",
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "online_payment_part_enrolment_fk": {
+          "name": "online_payment_part_enrolment_fk",
+          "tableFrom": "online_payment_part",
+          "tableTo": "enrolment",
+          "columnsFrom": [
+            "enrolment_id",
+            "institution_id",
+            "academic_year_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id",
+            "academic_year_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "online_payment_part_pk": {
+          "name": "online_payment_part_pk",
+          "columns": [
+            "online_payment_id",
+            "enrolment_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "online_payment_part_amount": {
+          "name": "online_payment_part_amount",
+          "value": "\"online_payment_part\".\"amount\" > 0 and \"online_payment_part\".\"amount\" <= 9999999"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pay_link": {
+      "name": "pay_link",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enrolment_id": {
+          "name": "enrolment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "institution_id": {
+          "name": "institution_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "academic_year_id": {
+          "name": "academic_year_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "what": {
+          "name": "what",
+          "type": "pay_what",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "until": {
+          "name": "until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pay_link_created_by_user_profile_user_id_fk": {
+          "name": "pay_link_created_by_user_profile_user_id_fk",
+          "tableFrom": "pay_link",
+          "tableTo": "user_profile",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pay_link_enrolment_fk": {
+          "name": "pay_link_enrolment_fk",
+          "tableFrom": "pay_link",
+          "tableTo": "enrolment",
+          "columnsFrom": [
+            "enrolment_id",
+            "institution_id",
+            "academic_year_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id",
+            "academic_year_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pay_link_token_hash_unique": {
+          "name": "pay_link_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.payment": {
@@ -4636,7 +5153,13 @@
           "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "online_payment_id": {
+          "name": "online_payment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -4737,10 +5260,33 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "payment_online_payment_fk": {
+          "name": "payment_online_payment_fk",
+          "tableFrom": "payment",
+          "tableTo": "online_payment",
+          "columnsFrom": [
+            "online_payment_id",
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
+        "payment_online_once": {
+          "name": "payment_online_once",
+          "nullsNotDistinct": false,
+          "columns": [
+            "online_payment_id",
+            "enrolment_id"
+          ]
+        },
         "payment_id_enrolment": {
           "name": "payment_id_enrolment",
           "nullsNotDistinct": false,
@@ -4760,6 +5306,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "payment_taken_by": {
+          "name": "payment_taken_by",
+          "value": "(\"payment\".\"created_by\" is null) = (\"payment\".\"online_payment_id\" is not null)"
+        },
         "payment_amount": {
           "name": "payment_amount",
           "value": "\"payment\".\"amount\" > 0 and \"payment\".\"amount\" <= 9999999"
@@ -5241,7 +5791,7 @@
           "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -5381,6 +5931,10 @@
         "term_entry_amount": {
           "name": "term_entry_amount",
           "value": "\"term_entry\".\"amount\" <> 0"
+        },
+        "term_entry_taken_by": {
+          "name": "term_entry_taken_by",
+          "value": "\"term_entry\".\"created_by\" is not null or \"term_entry\".\"kind\" = 'payment'"
         },
         "term_entry_key": {
           "name": "term_entry_key",
@@ -6163,7 +6717,7 @@
           "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -6369,6 +6923,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "book_entry_taken_by": {
+          "name": "book_entry_taken_by",
+          "value": "\"book_entry\".\"created_by\" is not null or \"book_entry\".\"kind\" = 'fee'"
+        },
         "book_entry_what": {
           "name": "book_entry_what",
           "value": "nullif(trim(\"book_entry\".\"what\"), '') is not null"
@@ -13047,6 +13605,45 @@
       "values": [
         "receipt",
         "credit_note"
+      ]
+    },
+    "public.online_payment_source": {
+      "name": "online_payment_source",
+      "schema": "public",
+      "values": [
+        "login",
+        "link",
+        "elsewhere"
+      ]
+    },
+    "public.online_payment_status": {
+      "name": "online_payment_status",
+      "schema": "public",
+      "values": [
+        "waiting",
+        "paid",
+        "to_match",
+        "matched",
+        "paid_back"
+      ]
+    },
+    "public.online_payment_why": {
+      "name": "online_payment_why",
+      "schema": "public",
+      "values": [
+        "amount",
+        "above_pending",
+        "not_ours",
+        "not_ready",
+        "twice"
+      ]
+    },
+    "public.pay_what": {
+      "name": "pay_what",
+      "schema": "public",
+      "values": [
+        "month",
+        "all"
       ]
     },
     "public.payment_mode": {

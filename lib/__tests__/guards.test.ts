@@ -26,6 +26,7 @@ describe("no unguarded action (ADR-003)", () => {
   // / the bell opens and marks read only what it lists for the signed-in user themselves (requireUser; M18)
   // / a family's sign-in, password and forgot password come before any session (zod, rate limit; choosing needs the
   // mailed link's token, forgot answers the same for any email) and its sign-out needs none (ADR-059)
+  // / a payment link needs no login: its token is checked, and all it opens is paying that one child's fees
   const PUBLIC = new Set([
     "loginAction",
     "logoutAction",
@@ -38,6 +39,7 @@ describe("no unguarded action (ADR-003)", () => {
     "familySignOutAction",
     "choosePasswordAction",
     "familyForgotPasswordAction",
+    "payByLinkAction",
   ]);
   /** A top-level function's own body: from its declaration to the next top-level declaration. */
   const body = (src: string, name: string) => {
@@ -47,7 +49,7 @@ describe("no unguarded action (ADR-003)", () => {
   };
   for (const { f, src } of read("lib/actions")) {
     // a family has no grants: its actions ask who is signed in, and the family's scope (stage 4)
-    const check = f === "family.ts" ? "requireFamily" : "authorize";
+    const check = f === "family.ts" || f === "family-pay.ts" ? "requireFamily" : "authorize";
     // local helpers count only if their own body makes that check, so removing it there fails every caller
     const helpers = [...src.matchAll(/^async function (\w+)/gm)]
       .map((m) => m[1])
@@ -178,6 +180,10 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "issued_number",
     "fee_change_note",
     "document_print",
+    "online_payment",
+    "online_payment_part",
+    "nomod_event",
+    "pay_link",
   ];
   // the Accounts portal's own tables: lib/workflows/books/ writes these and nothing else (plan M17, decision 3)
   const BOOKS = [
@@ -262,7 +268,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
 
   /** The tables a source file writes; a target it cannot resolve to a table is returned as `?name`. */
   const writes = (src: string) => {
-    const code = src.replace(/createHash\([^)]*\)\s*\.update\(/g, "createHash().hash("); // a hash, not a write
+    const code = src.replace(/create(?:Hash|Hmac)\([^)]*\)\s*\.update\(/g, "createHash().hash("); // a hash, not a write
     const out = [...code.matchAll(DRIZZLE)].map((m) => TABLES.get(m[1]) ?? `?${m[1]}`);
     for (const [, body] of code.matchAll(/\bsql`([^`]*)`/g))
       for (const m of body.matchAll(RAW)) {

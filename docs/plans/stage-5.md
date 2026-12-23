@@ -28,7 +28,7 @@ certificate, and old debts stay in sight of the office and the parent.
    day"), true with A; with B it is made true: "about 40 emails a day".
 
 Everything else is settled by the drawing, the list and the owner's answers. The small gaps are decided below; the owner may overrule
-any of them. The five most worth a look: gaps 3, 4, 9, 14 and 17.
+any of them. The five most worth a look: gaps 4, 7, 13, 14 and 17.
 
 ## From the client, before the first certificate (not a question; nothing waits for it to be built)
 1. **A sample of the leaving certificate used today** (Y10 "The words wait for the certificate the school uses today";
@@ -99,8 +99,9 @@ Production holds fictional data only.
 4. **"Not coming back"** (Y3, Y5). The answer and its reason are recorded; nothing else changes until the year end, which completes
    the year and makes the child Alumni with the certificate (Y9). Until then the office can change it (an answer is changed until
    approved, Y3). A parent who answers Not coming back for a child with a place for next year already approved is told to call the
-   office (Y6: the office withdraws next year's place). Withdrawing next year's place only records the answer as Not coming back, with
-   the withdrawal's reason, so the year end counts the child there (Y9) and makes the certificate.
+   office (Y6: the office withdraws next year's place). Withdrawing next year's place while this year's stands (Y6) records the answer as Not coming back, with
+   the withdrawal's reason, so the year end counts the child there (Y9) and makes the certificate. A later place withdrawn together
+   with this year (the child leaves, 2.1) records no answer: the child is Withdrawn, with the certificate of that day (gap 14).
 5. **A sent answer is changed until approved** (Y3). The parent's re-registration updates the form still waiting; "Not coming back"
    withdraws the waiting form (it is rejected with the reason "Not coming back", which the office's list shows). After approval the
    parent's card shows "Re-registered" and the new letter, and a change of mind goes through the office (Y6).
@@ -113,8 +114,9 @@ Production holds fictional data only.
    The home is the family's, one for every child (stage 4), so a held home reaches it only when its form was approved and its place
    for that year still stands, and only when the family's home has not been changed since the form was sent (a later change, through
    Ask for a change or on the family's record, is newer and wins; the year end's own update does not count). Of two brothers' or
-   sisters' forms holding different homes, the one approved last is the family's newest word, as for a new form (stage 4, gap 1): one
-   home per family is picked, once, across both institutions. **The pin** of a new pick-up point waits with the held home and is
+   sisters' forms holding different homes, the one approved last is the family's newest word, as for a new form (stage 4, gap 1): of a
+   family's held homes, at either institution, only that one is applied, on the first day of its own year; the others are dropped,
+   also when the two years start on different days. **The pin** of a new pick-up point waits with the held home and is
    placed on next year's place when the form is approved (stage 3's `placePin`); this year's pin and bus do not move (Y4).
 8. **The Emirates ID line** (Y4): "Ends <date>. Please add the new one" shows when the ID's valid-to date is before the last day of the
    year re-registered for. Adding one is part of the form, as on the parent form today.
@@ -131,7 +133,7 @@ Production holds fictional data only.
 14. **A child withdrawn during the year** gets the certificate when the office records the leaving (Y10) and stays Withdrawn, as the
     decision log's states allow (screen 13: Active → Withdrawn or Alumni, Withdrawn → Active); the year end does not change them, and
     such a child may come back later as Y10 says. Alumni are the children whose year is completed and who do not go on (DR-63). Giving
-    up next year's place only is not leaving and makes none (Y6).
+    up next year's place only is not leaving and makes none then (Y6); the year end makes it (gap 4).
 15. **A child nobody answered for** (Y9): the year end completes the year and the child waits on the Year end page, Active, with no
     class, bus or new fees, until the institution admin chooses "Re-register for the parent" (the re-registration page, as the office
     sees it) or "Not coming back" (Alumni from the year's last day, with the certificate). The parent still sees the old year (Y9).
@@ -346,7 +348,7 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   `lib/documents/pdf/certificate.tsx` (new), `lib/documents/refresh.ts`, `lib/documents/response.ts`, `lib/db/family/child.ts`,
   `lib/workflows/students.ts`, `lib/workflows/email.ts`, `lib/db/schema/email.ts` (the check that ties a mail to its document),
   `lib/email/messages.ts`, `scripts/ops/wipe-test-data.ts`. Test: `tests/int/certificate.test.ts` (new):
-  one on withdrawal, none on giving up next year only, none on moving up, the number gap-free per institution, a new version keeps it.
+  one on withdrawal, none on giving up next year only (the year end's, 7.2), none on moving up, the number gap-free per institution, a new version keeps it.
 - [ ] **7.2 The night of the last day** (DR-43, DR-63, DR-71, DR-49; Y0, Y9). Decisions 5 and 12; gaps 14 to 16. Per institution, once:
   every place of the year Approved or Enrolled is completed; children not coming back, and those finishing, with no later place
   become Alumni from the last day, with the certificate; a child withdrawn during the year stays Withdrawn; a child nobody answered for
@@ -354,7 +356,8 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   homes of the year that starts reach their families (gap 7). Files: `lib/workflows/year-end.ts` (new), `lib/jobs/index.ts`,
   `lib/workflows/transitions.ts`, `lib/db/family/children.ts`, `lib/__tests__/guards.test.ts`. Test: `tests/int/year-end.test.ts` (new): the four rows of Y9, twice run equals once, the other
   institution untouched, a child withdrawn in the year still Withdrawn, a child whose next year's place was withdrawn counted as Not coming back, the parent of a waiting child still seeing the old year,
-  a held home older than the family's last change not applied, of two brothers' homes the one approved last,
+  a held home older than the family's last change not applied, of two brothers' homes the one approved last, also at the two institutions with different first days, no second certificate for a
+  child withdrawn during the year,
   staff leave from zero and the new year current on the first day.
 - [ ] **7.3 The Year end page** (Y9). Gaps 13 and 15. Still open (not answered, approved with no class yet, a division without a class
   teacher), each with Open; the year and "Ends <day>"; the night's table with today's counts; "Also on 1 April, by itself"; for a
@@ -406,4 +409,60 @@ reads, so I expect about a day and a half: **live by 25 December**. Then the cli
 | The re-registration mails | A thousand mails through the school's mailbox, besides the invitations | One queue of 40 a run for all of them, stopping at the first refusal (decision 8, Q41) |
 
 ## The count
-To be made by script, then the closed check line by line by two readers who did not write the plan.
+Made by script on 23 December 2026, from the list's table ("stage 5" in its last column), the audit's §11, the drawing's own list of
+screens and the checkboxes above. **No misses.** The script was tried first on twelve copies with one mistake planted in each (an item of a
+later stage, a line, an item and a screen left without a task, a task naming nothing, a file that is not there, a task without a test, a
+file wrongly marked new, a wrong number of tasks, a file marked new twice, a line of another stage, a task without files) and found all
+twelve.
+
+**The closed check, line by line**, by two readers who did not write the plan. One read the lines, the items and the drawing, screen by
+screen and field by field, with screen 10's Next grade box; the other the requirements, the blueprint, the four other drawings the plan
+touches (Admission, Parents, Transportation, Fee collection, Teachers) and the code. First reading: **2 of 2 lines, 9 of 10 items and 6 of
+13 screens said it**; DR-31, Y0, Y1, Y2, Y4, Y5, Y9 and Y12 were short, with 24 points in all (13 and 11). The heaviest: Year end stood
+under Re-registration, where the drawing has it under Students; a child of a grade that leaves could never be marked to stay; the
+re-registration mails and the letters of "Approve n chosen" would have gone beside the invitations' 40, above the mailbox's limit; a home
+held for next year had no rule against the family's one address; withdrawing a later year left its months ticked and its requests open.
+All were corrected and the count run again (no misses). A third reader read the corrections: 18 of 19 closed, and four new points and one
+case (where the parent's pin waits, gap 7 against itself, a program's link that no longer exists, gap 3 against question 2, a child whose
+next year's place alone is withdrawn). A fourth reader read those: all nine closed, and two small tensions (gap 4 against gap 14 on the
+certificate's day; which held home wins when the two institutions' years start on different days). Both are corrected and the count run
+again; these last two corrections have not been read by another reader.
+
+<!-- count:start -->
+- **Lines:** 2 (A4, C2). **Items:** 10. **Screens:** 13 (Y0 to Y12).
+- **Tasks:** 21 in 8 pull requests.
+
+| Line | Tasks |
+|---|---|
+| A4 | 1.1, 3.2 |
+| C2 | 5.2, 5.3 |
+
+| Item | Tasks |
+|---|---|
+| DR-06 | 2.1, 2.2, 5.2, 5.3 |
+| DR-18 | 5.2, 5.3 |
+| DR-09 | 1.2 |
+| DR-10 | 8.1, 8.2 |
+| DR-11 | 1.1, 3.2 |
+| DR-43 | 7.2 |
+| DR-49 | 3.1, 3.2, 3.3, 4.2, 5.1, 7.2 |
+| DR-31 | 1.3 |
+| DR-63 | 2.1, 7.1, 7.2, 7.4 |
+| DR-71 | 2.1, 3.1, 4.2, 7.2 |
+
+| Screen | Tasks |
+|---|---|
+| Y0 | 3.1, 3.3, 7.2 |
+| Y1 | 1.2, 3.3 |
+| Y2 | 1.1, 3.2 |
+| Y3 | 4.1 |
+| Y4 | 4.2 |
+| Y5 | 5.1 |
+| Y6 | 2.1, 5.2, 5.3 |
+| Y7 | 6.1 |
+| Y8 | 6.2 |
+| Y9 | 7.2, 7.3 |
+| Y10 | 2.1, 7.1, 7.4 |
+| Y11 | 8.1, 8.2 |
+| Y12 | 4.1, 4.2, 5.2, 5.3, 7.1 |
+<!-- count:end -->

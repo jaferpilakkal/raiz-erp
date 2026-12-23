@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5's plan: re-registration and year end, branch `claude/stage-5-plan` (23 Dec)
+- **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 4 is built and live. Docs only.
+- **Branch**: from `main` at `a4a8beb5`, by PC run `pc-20261223T1014Z` (23 Dec 14:14 UAE; the lease of `pc-20261223T0814Z` had lapsed at 13:18 UAE).
+- **Read first**: the drawing Y0 to Y12 and screen 10's Next grade box, the two lines and ten items with their Fix and Decided text, remaining-portals §10.4 and §10.6, blueprint §5 and §5.1, what stages 3 and 4 left for this stage, and a map of today's code by a reader (Explore): years per institution, `copyFees`, the statuses and their shortcut, approval's path for an existing child, the sibling check, stage 3's `followNextYear`, the family's reads over every year, the daily run, the document kinds.
+- **Plan**: `docs/plans/stage-5.md`, eight PRs, 21 tasks, 22 small gaps and 12 technical decisions. Q42 (the leaving certificate while fees are owed, drawn as yes) written in status and sent on WhatsApp; it blocks nothing.
+- **The count by script** (`docs/audits/agreed-2026-12.md` → The audit; the script is the run's own, not kept in the repository): 2 of 2 lines, 10 of 10 items, 13 of 13 screens, no miss; it found each of twelve mistakes planted in copies first (the nine of stage 4's, a file marked new twice, a line of another stage, a task without files).
+- **The closed check** (two readers who did not write it): first reading 2 of 2 lines, 9 of 10 items, 6 of 13 screens, 24 points; the heaviest: Year end placed under Re-registration where the drawing marks Students; a Grade 9 repeater who could never be marked; the mails of re-registration and of "Approve n chosen" beside the invitations' 40 a run; a held home with no rule against the family's one address; a withdrawn later year left with its months ticked. All corrected. A third reader closed 18 of 19 and found five more (the pin while the form waits, gap 7 against itself, a program's link that no longer exists since stage 1, gap 3 against question 2, a child whose next year's place alone is withdrawn); a fourth closed all five and found two small tensions (the certificate's day, two held homes on different first days). Corrected; the count again without a miss; the last two corrections were not read again.
+
 ### Stage 4's live check, and a long value that wraps, branch `claude/s4-live-check` (23 Dec)
 - **Asked**: stage 4's live check (`docs/workflow.md` §2), a PC run's; a problem it finds is a follow-up PR (§11 step 5).
 - **Branch**: from `main` at `f005f1bb`, by PC run `pc-20261223T0814Z`.

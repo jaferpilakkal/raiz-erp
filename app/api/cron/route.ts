@@ -7,8 +7,8 @@ import { INVITATIONS, runJobs } from "@/lib/jobs";
 const digest = (text: string) => createHash("sha256").update(text).digest();
 
 /**
- * GET the daily run (ADR-047), called by Vercel with `CRON_SECRET`; `?job=invitations` runs that job alone (GitHub,
- * hourly, the same secret). Without the secret the answer is 401 and nothing runs.
+ * GET the daily run (ADR-047), called by Vercel with `CRON_SECRET`; `?job=invitations` runs that job alone, for a
+ * caller that comes more often. Without the secret the answer is 401 and nothing runs.
  */
 export async function GET(req: NextRequest) {
   const secret = env().CRON_SECRET;

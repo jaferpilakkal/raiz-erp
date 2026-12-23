@@ -282,4 +282,14 @@ describe("Add a child", () => {
     expect(await familyOf(other.studentId)).toBe(other.familyId);
     expect(await familyRow(other.familyId)).toMatchObject({ loginEmail: address("other") });
   });
+
+  it("is refused for a child of the other institution, though a brother of theirs is this one's", async () => {
+    const ours = await admitted("mixed");
+    const theirs = await admitted("mixed", { institutionId: RZG, gradeId: await gradeId("KG-1"), dob: "2022-05-01" });
+    expect(theirs.familyId).toBe(ours.familyId);
+    officer(RLC);
+    expect(await add(a.familyId, theirs.admissionNo)).toMatchObject({ error: { code: "not_allowed" } });
+    expect(await familyOf(theirs.studentId)).toBe(ours.familyId);
+    expect(await add(a.familyId, ours.admissionNo)).toMatchObject({ ok: true }); // their own they may
+  });
 });

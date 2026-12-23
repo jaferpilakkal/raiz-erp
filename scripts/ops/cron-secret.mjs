@@ -17,7 +17,4 @@ In the page that opened now:
 4. Environment: Production only. Switch "Sensitive" on.
 5. Press Save.
 
-It works from the next time the site is put live.
-
-The same value goes to GitHub, as the repository secret CRON_SECRET (Settings, Secrets and variables, Actions), so the
-hourly invitations run too. Paste it there before you copy anything else.`);
+It works from the next time the site is put live.`);

@@ -92,11 +92,10 @@ export async function addChild(
     const to = locked.get(familyId);
     const from = locked.get(child.familyId)!;
     if (!to || !(await holdersOf(actor, await childrenOf(to.id, tx), tx)).length) return NO_FAMILY;
-    const theirs = await holdersOf(actor, await childrenOf(from.id, tx), tx);
-    if (!theirs.length)
-      return fail("not_allowed", "That child’s family is another institution’s. Its office can add the child.");
-    // taken before the move: whose documents of this child the office renews
-    const acting = await holdersOf(actor, [child.id], tx);
+    // both the child and the family they leave: a brother there does not make the child this office's
+    const acting = await holdersOf(actor, [child.id], tx); // before the move: whose documents of the child are renewed
+    if (!acting.length || !(await holdersOf(actor, await childrenOf(from.id, tx), tx)).length)
+      return fail("not_allowed", "That child is another institution’s. Its office can add the child.");
 
     await tx
       .update(student)

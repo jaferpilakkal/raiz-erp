@@ -99,10 +99,14 @@ change log.
 | A student leaves (Withdrawn) | Admission | untick later months, refund what is overpaid (built); free the seat and the place in the order; close waiting requests; make and email the certificate; close the child in the login once nothing is owed | Fee collection, Transportation, Teachers, Parents |
 
 **Which office may act on a family** (DR-42; the owner, 18 Dec 2026, Q18; built in stage 4 PR 1, `officeHolds`). The family is shared, so the
-institution of the opened year is not enough. An office may change a child's own details (name, health, photo, documents) while the child has a
-year there that has not ended, or an ended one with a balance either way; and the family's (parents, home, login email) while that is so
-for any child of it. When no other institution has a year of theirs that has not ended, the last office keeps them, so a leaver's
-record can still be corrected. Nobody changes the other institution's facts of a year: area, transport, pick-up point.
+institution of the opened year is not enough. An office **holds a child** while the child has a year there that has not ended (Approved or
+Enrolled), or an ended one with a balance either way. Once no institution has a year of theirs that has not ended, the one where they last
+were holds them, so a leaver's record can still be corrected. An office **holds the family** while it holds a child of it in the first two
+ways, or, when no child of the family has such a year anywhere, where one of them last was.
+- The child's own details (name, health, photo, documents, previous school) need the child; the parents, the home and the email need the family.
+- On the student's page the home and the email stand among the child's own details, so they are changed from the page of a child the office holds;
+  an office that holds the family always has one. Father and Mother can be changed from the page of any child of the family.
+- Nobody changes the other institution's facts of a year: area, transport, pick-up point.
 
 **Money**
 

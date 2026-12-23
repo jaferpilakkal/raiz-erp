@@ -515,6 +515,39 @@ describe("the student record behind the switch (screen 12)", () => {
     expect(await studentRow(e.studentId)).toEqual(s);
   });
 
+  it("refuses a brother's page opened before the family changed; one that leaves the family as it is still saves", async () => {
+    const e = await enrolledEnrolment();
+    const mine = await studentRow(e.studentId);
+    const brother = await f.submit({ email: mine.email! });
+    await f.confirm(brother);
+    expect((await approveApplication(OFFICER, brother)).ok).toBe(true);
+    const [b] = await db().select().from(enrolment).where(eq(enrolment.applicationId, brother));
+    const [opened, his] = [await studentRow(e.studentId), await studentRow(b!.studentId)]; // both pages open
+    expect(his.familyId).toBe(opened.familyId);
+    expect(await saveStudentSection(OFFICER, b!.id, "father", parent(his, "father", "Father Corrected"))).toEqual({
+      ok: true,
+    });
+    const now = async () => ({
+      student: await studentRow(e.studentId),
+      parents: await db().select().from(guardian).where(eq(guardian.familyId, opened.familyId)).orderBy(guardian.relation), // prettier-ignore
+    });
+    const before = await now();
+    expect(before.student.version).toBe(opened.version); // a parent's save is not the child's
+    expect(code(await saveStudentSection(OFFICER, e.id, "father", parent(opened, "father", "Older words")))).toBe(
+      "stale",
+    );
+    const email = studentSection(opened, { email: `${TAG}-older@example.com` });
+    expect(code(await saveStudentSection(OFFICER, e.id, "student", email))).toBe("stale");
+    expect(await now()).toEqual(before);
+
+    const own = studentSection(opened, { studentName: `${TAG} Own words` });
+    expect(await saveStudentSection(OFFICER, e.id, "student", own)).toEqual({ ok: true });
+    const reloaded = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "father", parent(reloaded, "father", "Newer words"))).toEqual({
+      ok: true,
+    });
+  });
+
   it("refuses a stale version and removing the only parent, writing nothing; the other parent may go", async () => {
     const e = await enrolledEnrolment();
     const s = await studentRow(e.studentId);

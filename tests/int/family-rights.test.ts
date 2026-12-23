@@ -21,7 +21,7 @@ import {
 } from "@/lib/db/schema";
 import { studentRecord } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
-import { HELD_ELSEWHERE } from "@/lib/validators/students";
+import { FAMILY_ELSEWHERE, HELD_ELSEWHERE } from "@/lib/validators/students";
 import { approveApplication } from "@/lib/workflows/approve";
 import { frozenPlan } from "@/tests/factories";
 import { familyOf } from "./family";
@@ -65,7 +65,7 @@ const fd = (o: Record<string, string>) => {
 };
 
 const f = fixtures(TAG);
-const made: string[] = []; // the old year's enrolments, made directly
+const made: string[] = []; // the enrolments with money rows
 const plans: string[] = [];
 afterAll(async () => {
   // money rows are insert-only (a trigger), so these fictional ones go with the triggers off
@@ -179,6 +179,7 @@ const photo = async () => {
   return form;
 };
 const elsewhere = { ok: false, error: { code: "not_allowed", message: HELD_ELSEWHERE } };
+const familyElsewhere = { ok: false, error: { code: "not_allowed", message: FAMILY_ELSEWHERE } };
 const notFound = { ok: false, error: { code: "not_found" } };
 
 describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
@@ -245,12 +246,16 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
       ["school", await school(child, area, "Villa 3")],
       ["health", await health(child)],
     ] as const)
-      expect(await actions.saveRecordAction(old.id, section, form)).toEqual(elsewhere);
+      expect(await actions.saveRecordAction(old.id, section, form)).toEqual(
+        section === "father" ? familyElsewhere : elsewhere,
+      );
     expect(await actions.savePhotoAction(old.id, await photo())).toEqual(elsewhere);
     const doc = fd({ "doc.passport": "00000000-0000-4000-8000-000000000000.pdf" });
     expect(await actions.saveDocumentsAction(old.id, doc)).toEqual(elsewhere);
     for (const section of ["photo", "documents", "student", "father", "mother", "school", "health"])
-      expect(await unlockAction("enrolment", section, old.id)).toEqual(elsewhere);
+      expect(await unlockAction("enrolment", section, old.id)).toEqual(
+        section === "father" || section === "mother" ? familyElsewhere : elsewhere,
+      );
     expect(await written(child)).toEqual(before);
 
     officer(RLC);
@@ -274,15 +279,36 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
     expect(await actions.saveRecordAction(old.id, "health", await health(child))).toEqual(elsewhere);
   });
 
-  it("a child who has left everywhere and owes nothing is still corrected where they were", async () => {
+  it("a child who has left everywhere is corrected where they last were; the family by who has a child now", async () => {
     await withActor(OFFICER, "test", (tx) =>
       tx
         .update(enrolment)
         .set({ status: "completed", statusEffectiveDate: "2027-03-31" })
         .where(eq(enrolment.id, now.id)),
     );
-    officer(RZG);
-    expect((await studentRecord(old.id))!.holds.child).toBe(true);
-    expect(await actions.saveRecordAction(old.id, "health", await health(child))).toEqual({ ok: true });
+    made.push(now.id); // its payment goes with the triggers off too
+    await insertPayment({ ...money(now, await leftBalance(now.id)), receivedOn: "2026-12-01", receiptNo: `${TAG}-R2` });
+    officer(RZG); // the first of the two offices, where nothing is owed
+    expect((await studentRecord(old.id))!.holds).toEqual({ child: false, family: true });
+    expect(await actions.saveRecordAction(old.id, "health", await health(child))).toEqual(elsewhere);
+
+    officer(RLC); // the last one; the younger sibling is at Raiz Global
+    expect((await studentRecord(now.id))!.holds).toEqual({ child: true, family: false });
+    expect(await actions.saveRecordAction(now.id, "health", await health(child))).toEqual({ ok: true });
+    expect(await unlockAction("enrolment", "father", now.id)).toEqual(familyElsewhere);
+    const before = await written(child);
+    const { villaDetails } = await familyRow(child);
+    await withActor(OFFICER, "test", (tx) =>
+      tx.update(enrolment).set({ transportOptIn: false, pickupPoint: null }).where(eq(enrolment.id, now.id)),
+    );
+    const moved = await school(child, now.areaId!, "Villa 99");
+    expect(await actions.saveRecordAction(now.id, "school", moved)).toMatchObject({
+      ok: false,
+      error: { code: "not_allowed", fields: { villaDetails: FAMILY_ELSEWHERE } },
+    });
+    expect(await written(child)).toEqual(before);
+    // the same section with the home as it is changes only the child's own
+    const same = await school(child, now.areaId!, villaDetails!);
+    expect(await actions.saveRecordAction(now.id, "school", same)).toEqual({ ok: true });
   });
 });

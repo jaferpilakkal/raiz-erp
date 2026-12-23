@@ -130,9 +130,12 @@ Production holds fictional data only.
 17. **The leaving certificate** on P10 and re-registration (P0, P9) are stage 5's: the row and the mail come with it.
 18. **A re-registration form with another email** (decided while building PR 1): the form's email decides, as for a new child (C4). A child alone
     in the family keeps it, and the family's login email becomes the new one; a child with a brother or sister goes to the family that has
-    that email, or to a new one, and the office can bring them together again with "Add a child" (P11).
+    that email, or to a new one, and the office can bring them together again with "Add a child" (P11). A child who reaches a family that is
+    already there brings no parent along: the form's parents are added to it, never one from the family left, who may be a stranger to its
+    children and would get their mail.
 19. **A child who has left everywhere** (decided while building PR 1): when no institution has a year of theirs that has not ended and nothing is owed, the office
-    where they last were may still correct the record, as today; the rule of A14 only decides between two offices.
+    where they last were may still correct the record, as today; the rule of A14 only decides between two offices. A year counts as ended by its status
+    (Completed, Withdrawn), which stage 5's year end sets for every child.
 
 ## Decided here (technical, recorded)
 1. **Tables** in `lib/db/schema/family.ts`, read through `lib/db/family/` (the parent's side) and `lib/db/families.ts` (the office's),

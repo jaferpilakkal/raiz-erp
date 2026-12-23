@@ -29,6 +29,7 @@ import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
 import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
 import {
+  FAMILY_ELSEWHERE,
   HEALTH_LEFT,
   HELD_ELSEWHERE,
   type ChangeStatusInput,
@@ -348,7 +349,7 @@ export async function saveStudentSection<S extends RecordSection>(
     const relation = section === "father" || section === "mother" ? (section as "father" | "mother") : null;
     const holdsFamily = async () => officeHolds(await familyChildren(e.studentId, tx), e.institutionId, tx);
     if (!(relation ? await holdsFamily() : await officeHolds([e.studentId], e.institutionId, tx)))
-      return fail("not_allowed", HELD_ELSEWHERE);
+      return fail("not_allowed", relation ? FAMILY_ELSEWHERE : HELD_ELSEWHERE);
     const parent = relation ? (d as Record<string, string | null>) : null;
     if (relation && parent && !parent[`${relation}Name`]) {
       // details without a name cannot be kept (a guardian is a named person): say so rather than drop them
@@ -418,21 +419,25 @@ export async function saveStudentSection<S extends RecordSection>(
     };
     // asked before anything is written: the family's part is its own version's, and its own holder's
     if (await familyWouldChange(tx, home, change)) {
-      if (!relation && !(await holdsFamily())) return fail("not_allowed", HELD_ELSEWHERE);
+      if (!relation && !(await holdsFamily()))
+        return fail("not_allowed", FAMILY_ELSEWHERE, { [email ? "email" : "villaDetails"]: FAMILY_ELSEWHERE });
       if (familyVersion !== home.version) return fail("stale", STALE);
     }
-    const [saved] = await tx
-      .update(student)
-      .set({ ...person, ...schoolColumns, ...health, version: sql`${student.version} + 1` })
-      .where(
-        and(
-          eq(student.id, e.studentId),
-          eq(student.version, version),
-          // in the UPDATE itself: a withdrawal at the same moment does not move the version
-          health ? eq(student.status, "active") : undefined,
-        ),
-      )
-      .returning({ id: student.id });
+    // a parent is the family's alone: the child's version neither guards the save nor moves with it
+    const [saved] = relation
+      ? [home]
+      : await tx
+          .update(student)
+          .set({ ...person, ...schoolColumns, ...health, version: sql`${student.version} + 1` })
+          .where(
+            and(
+              eq(student.id, e.studentId),
+              eq(student.version, version),
+              // in the UPDATE itself: a withdrawal at the same moment does not move the version
+              health ? eq(student.status, "active") : undefined,
+            ),
+          )
+          .returning({ id: student.id });
     if (!saved) {
       const [now] = await tx.select({ status: student.status }).from(student).where(eq(student.id, e.studentId));
       if (health && now.status !== "active") return fail("not_allowed", HEALTH_LEFT);

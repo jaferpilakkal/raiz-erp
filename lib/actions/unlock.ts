@@ -11,7 +11,7 @@ import { inCollectionScope } from "@/lib/db/collection";
 import { enrolmentScope, familyChildren, officeHolds } from "@/lib/db/students";
 import { circularInstitution } from "@/lib/db/teachers/circulars";
 import { busInstitutionFor, routeInstitution } from "@/lib/db/transport/scope";
-import { HEALTH_LEFT, HELD_ELSEWHERE } from "@/lib/validators/students";
+import { FAMILY_ELSEWHERE, HEALTH_LEFT, HELD_ELSEWHERE } from "@/lib/validators/students";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
 
@@ -192,7 +192,7 @@ export async function unlockAction(
     const { studentId, institutionId: at } = (await enrolmentScope(u.recordId!))!;
     const children = ofFamily ? await familyChildren(studentId) : [studentId];
     if (!(await officeHolds(children, at)))
-      return { ok: false, error: { code: "not_allowed", message: HELD_ELSEWHERE } };
+      return { ok: false, error: { code: "not_allowed", message: ofFamily ? FAMILY_ELSEWHERE : HELD_ELSEWHERE } };
   }
   if (u.record === "enrolment" && FEE_SECTIONS.has(u.section)) {
     // F2's switches follow the saves' own scope (decision 12): the fee read scope, every enrolment from approval on (ADR-040)

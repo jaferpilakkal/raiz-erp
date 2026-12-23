@@ -25,6 +25,9 @@ export const HEALTH_LEFT = "This child has left Raiz, so their health details ar
 /** Said by every save and unlock of an office that no longer holds the child (`officeHolds`). */
 export const HELD_ELSEWHERE =
   "This child is at another institution now and nothing is owed here, so that office changes these details.";
+/** The same for what is the family's: the parents, the home and the email. */
+export const FAMILY_ELSEWHERE =
+  "The parents, the home and the email are the family's, and the office where a child of theirs is now changes them.";
 
 /**
  * Change status (screen 12): the new status, effective date and reason (required for Withdrawn, requirements §4.10).

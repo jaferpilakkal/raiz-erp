@@ -420,8 +420,8 @@ transaction (one enrolment per year, so nothing else can keep the student active
   the student is Active again, and the letter is re-priced whatever was paid (reason `return`). The database refuses it
   (`enrolment_no_overlap`) when the child is placed for the same time in another year.
 - `saveStudentSection` (M9a): the student record behind the switch (screen 5's sections on `student`, `family` and `guardian`;
-  the pickup point on the opened enrolment, kept only with transport). The student's `version` guards every section and the family's
-  `version` what is the family's (father, mother, home, email), since a brother's page saves the same record. The audit reason is
+  the pickup point on the opened enrolment, kept only with transport). The student's `version` guards the child's own and the family's
+  `version` what is the family's (father, mother, home, email), since a brother's page saves the same record; a parent's save moves only the family's. The audit reason is
   `unlock`, then the documents at that institution are refreshed: the child's, or every child's of the family when something of the
   family changed. Rows are locked in one order: the student, the email, the family, the enrolments. **Who may** (DR-42, blueprint §5):
   the office that `officeHolds` the child, or for the parents any child of the family. A parent may be removed

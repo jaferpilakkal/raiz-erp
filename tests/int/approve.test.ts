@@ -783,31 +783,15 @@ describe("approval joins or makes the family", () => {
     expect((await reRegistered(await pupil("Lone", lone), { email: mail("shared") })).id).toBe(shared);
     expect((await familyRow(lone)).loginEmail).toBeNull();
 
-    // the family reached takes a parent nobody else names from the one left, and keeps its own
-    const withMother = async (name: string, mother: string) => {
-      const id = await newFamily({ loginEmail: mail(name).toLowerCase() });
-      if (mother) await db().insert(guardian).values({ familyId: id, relation: "mother", fullName: mother });
-      return id;
-    };
-    for (const [name, there, expected] of [
-      ["no-mother", "", "Carried Mother"],
-      ["own-mother", "Their Mother", "Their Mother"],
-    ] as const) {
-      const from = await withMother(`from-${name}`, "Carried Mother");
-      const phone = { relation: "father" as const, fullName: "Old Father", mobile: "+971501234567" };
-      await db()
-        .insert(guardian)
-        .values({ familyId: from, ...phone });
-      const to = await withMother(name, there);
-      await pupil(`Already ${name}`, to);
-      const moved = await reRegistered(await pupil(`Coming ${name}`, from), { email: mail(name), motherName: "" });
-      expect(moved.id).toBe(to);
-      // the form names the father without a phone: the one he had is not cleared
-      expect((await parentsOf(to)).map((p) => p.slice(1))).toEqual([
-        ["Fictional Father", "+971501234567"],
-        [expected, null],
-      ]);
-    }
+    // another household keeps its own parents: the one the child had is no parent of its children
+    const left = await newFamily({ loginEmail: mail("left").toLowerCase() });
+    await db().insert(guardian).values({ familyId: left, relation: "mother", fullName: "Their Mother", email: "m@example.com" }); // prettier-ignore
+    const reached = await newFamily({ loginEmail: mail("reached").toLowerCase() });
+    await pupil("Already there", reached);
+    const joined = await reRegistered(await pupil("Coming", left), { email: mail("reached"), motherName: "" });
+    expect(joined.id).toBe(reached);
+    expect((await parentsOf(reached)).map((p) => p[1])).toEqual(["Fictional Father"]);
+    expect((await parentsOf(left)).map((p) => p[1])).toEqual(["Their Mother"]);
   });
 
   it("two approvals at once with one new email make one family", async () => {

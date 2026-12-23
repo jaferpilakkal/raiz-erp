@@ -1,5 +1,5 @@
 // Screen 12 reads: the students list and the opened student's record (M9a).
-import { and, asc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
@@ -49,18 +49,26 @@ export const familyChildren = async (studentId: string, q: Db | Tx = db()) =>
 /**
  * Whether this institution's office may change these children's details (DR-42, A14): one child for their own, the
  * family's children for what is the family's. It does while one has a year there that has not ended or a balance there
- * either way, and keeps them when no other institution has a year of theirs that has not ended.
+ * either way; and once no institution has a year of theirs that has not ended, where one of them last was.
  */
 export async function officeHolds(studentIds: string[], institutionId: string, q: Db | Tx = db()) {
   const years = await q
-    .select({ id: enrolment.id, institutionId: enrolment.institutionId, status: enrolment.status })
+    .select({
+      id: enrolment.id,
+      studentId: enrolment.studentId,
+      institutionId: enrolment.institutionId,
+      status: enrolment.status,
+    })
     .from(enrolment)
-    .where(inArray(enrolment.studentId, studentIds));
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(inArray(enrolment.studentId, studentIds))
+    .orderBy(desc(academicYear.startDate));
   const open = years.filter((y) => y.status === "approved" || y.status === "enrolled");
-  if (open.some((y) => y.institutionId === institutionId) || !open.some((y) => y.institutionId !== institutionId))
-    return true;
+  const here = (y?: (typeof years)[number]) => y?.institutionId === institutionId;
+  if (open.some(here)) return true;
+  if (!open.length && studentIds.some((id) => here(years.find((y) => y.studentId === id)))) return true;
   // one at a time: `q` may be a transaction, and the first balance settles it
-  for (const y of years) if (y.institutionId === institutionId && (await leftBalance(y.id, q))) return true;
+  for (const y of years) if (here(y) && (await leftBalance(y.id, q))) return true;
   return false;
 }
 

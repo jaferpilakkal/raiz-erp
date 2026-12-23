@@ -124,14 +124,10 @@ export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, own
   // a child who changes family takes no brother along: only their own years have a new home
   if (owner && target?.id !== owner.familyId && newHome(found.find((f) => f.id === owner.familyId)))
     await markNewHome(tx, eq(student.id, owner.id));
-  // the family a child leaves keeps what it has; the one they reach takes its parent that nobody else names
-  const had =
-    owner && target?.id !== owner.familyId
-      ? await tx.select().from(guardian).where(eq(guardian.familyId, owner.familyId))
-      : [];
   if (!target) {
     const [{ id: familyId }] = await tx.insert(family).values(fresh).returning({ id: family.id });
     // a re-registered child leaving brothers and sisters keeps a parent the form does not name, as a blank clears none
+    const had = owner ? await tx.select().from(guardian).where(eq(guardian.familyId, owner.familyId)) : [];
     const rows = (["father", "mother"] as const).flatMap((relation) => {
       const now = named.find((g) => g.relation === relation);
       const row = { ...had.find((g) => g.relation === relation), ...(now && present(now)) };
@@ -146,12 +142,11 @@ export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, own
       .update(family)
       .set({ loginEmail: null, version: sql`${family.version} + 1` })
       .where(and(eq(family.id, owner.familyId), sql`${family.loginEmail} is not null`));
-  const there = had.length ? await tx.select().from(guardian).where(eq(guardian.familyId, target.id)) : [];
-  const parents: Change["parents"] = {};
-  for (const g of had)
-    if (!there.some((t) => t.relation === g.relation)) parents[g.relation] = { ...g, id: undefined } as Parent; // a row of its own in this family
-  for (const { relation, ...g } of named) parents[relation] = { ...parents[relation], ...present(g) } as Parent;
-  const changed = await saveFamily(tx, target.id, { ...fresh, parents });
+  // its own parents and those the form names: one the child had in another family may be a stranger to these children
+  const changed = await saveFamily(tx, target.id, {
+    ...fresh,
+    parents: Object.fromEntries(named.map(({ relation, ...g }) => [relation, present(g) as Parent])),
+  });
   if (newHome(target)) await markNewHome(tx, eq(student.familyId, target.id));
   return { familyId: target.id, changed };
 }

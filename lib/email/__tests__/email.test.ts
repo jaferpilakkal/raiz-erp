@@ -120,6 +120,7 @@ describe("message (ADR-029: the mail says little)", () => {
     family_invite: "Raiz login",
     family_password: "new password",
     family_answered: "change request",
+    month_reminder: "Oct 2027 fees", // one mail for all the children, who are named in its lines
   };
   const text = (kind: (typeof emailKind.enumValues)[number]) => {
     const m = message(kind, facts);

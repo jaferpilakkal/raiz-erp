@@ -41,6 +41,7 @@ import {
   emailSend,
   enrolment,
   family,
+  familyBellRead,
   familyCircularRead,
   familyLink,
   familyLogin,
@@ -299,6 +300,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
   await tx.delete(enrolment).where(sql`true`);
   await tx.delete(guardian).where(sql`true`);
+  await tx.delete(familyBellRead).where(sql`true`);
   await tx.delete(familyLink).where(sql`true`);
   await tx.delete(familyLogin).where(sql`true`);
   // the families' sign-ins, by the address only they have (`signInAddress`): one no login holds goes too, never a staff one

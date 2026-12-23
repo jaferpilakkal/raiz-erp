@@ -49,7 +49,9 @@ export async function familyOwed(
         : { pending: balance, toMonth: balance };
       const figures = { total: sum(row.terms.map((t) => t.total)), paid: sum(row.terms.map((t) => t.paid)) };
       const byTerm = row.terms.map((t) => Math.max(t.total - t.paid, 0));
-      return [y.enrolmentId, { ...owed, ...figures, terms, byTerm }];
+      /** The last term that has begun; 0 before the first. */
+      const term = row.terms.findLastIndex((t) => t.due) + 1;
+      return [y.enrolmentId, { ...owed, ...figures, terms, byTerm, term }];
     }),
   );
 }

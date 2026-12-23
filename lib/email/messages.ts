@@ -33,14 +33,16 @@ export type MailFacts = {
   amount?: number;
   /**
    * fee_reminder: what the amount is made of ("Term 1: AED 1,000"), or what it runs to ("Due to Oct"); staff_expiry:
-   * each document that ends.
+   * each document that ends; month_reminder: what is to pay by the end of the month, then all that is pending.
    */
   lines?: string[];
   /** refund_requested: the term and who asked. */
   term?: number;
   requestedBy?: string;
-  /** salary_slip: "October 2027". */
+  /** salary_slip: "October 2027"; month_reminder: "October". */
   month?: string;
+  /** month_reminder: paying online is open at one of the institutions it asks for (gap 15). */
+  online?: boolean;
   /** absence, leave_answered: the day or days ("2027-10-25"). leave_answered carries the reason of a rejection in `note`. */
   from?: string;
   until?: string;
@@ -162,6 +164,18 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
       f.note ? `Reason: ${f.note}` : "",
     ],
   }),
+  // the 28th's, one for a family's children at both institutions (P9, gap 16); `amount` is what the month still asks
+  month_reminder: (f) => ({
+    subject: `${f.month} fees: ${formatMoney(f.amount ?? 0)}`,
+    lines: [
+      dear(f),
+      ...(f.lines ?? []),
+      // a family that never chose a password is not sent to a page it cannot open
+      ...(f.link
+        ? [`${f.online ? "Pay now" : "See the fees"}, after signing in:`, f.link]
+        : ["To pay, please contact the school office."]),
+    ],
+  }),
   family_answered: (f) => {
     const what = f.about === "health" ? `the health details of ${f.student}` : "your contact details";
     return {
@@ -210,6 +224,7 @@ export function mailWords(
     family_invite: "Invitation to sign in",
     family_password: "Link to choose a new password",
     family_answered: "Change request answered",
+    month_reminder: "Reminder of the fees to pay",
   };
   return words[kind] ?? kind;
 }

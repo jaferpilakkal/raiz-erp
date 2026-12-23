@@ -1,23 +1,40 @@
 import "./setup";
 import { rolesFor } from "./users";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { inspect } from "node:util";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { leftBalance } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
+import { familyYears } from "@/lib/db/family/children";
 import { feeYear } from "@/lib/db/fee-plan";
 import {
   academicYear,
+  circular,
+  circularAudience,
+  divisionTimetable,
+  document,
   enrolment,
   family,
+  familyBellRead,
+  familyCircularRead,
+  familyRequest,
   feePlan,
   feePlanLine,
   guardian,
+  leaveRequest,
+  onlinePayment,
   payment,
   refund,
+  reportCard,
   student,
+  studentRemark,
   termEntry,
+  transportRequest,
 } from "@/lib/db/schema";
 import { studentRecord } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
@@ -25,20 +42,34 @@ import { FAMILY_ELSEWHERE, HELD_ELSEWHERE } from "@/lib/validators/students";
 import { approveApplication } from "@/lib/workflows/approve";
 import { frozenPlan } from "@/tests/factories";
 import { familyOf } from "./family";
-import { areaId, BUDS, fixtures, gradeId, OFFICER, RLC, RZG } from "./forms";
+import { portal } from "./family-portal";
+import { areaId, BUDS, fixtures, gradeId, OFFICER, RLC, RZG, YEAR } from "./forms";
 import { insertPayment, insertRefund } from "./money";
 
-// DR-42, A14, Q18: which office may change a child's details and the family's, through the real actions.
-const session = vi.hoisted(() => ({ user: null as unknown }));
+// DR-42, A14, Q18: which office may change a child's details and the family's, through the real actions. And task 8.4:
+// every parent page, action and route, asked by whoever it is not for.
+const session = vi.hoisted(() => ({ user: null as unknown, signedIn: null as string | null }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`);
+  },
+  notFound: () => {
+    throw new Error("not found");
+  },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
 vi.mock("@/lib/auth/supabase", async (real) => ({
   ...(await real<typeof import("@/lib/auth/supabase")>()),
+  supabaseServer: async () => ({
+    auth: { getUser: async () => ({ data: { user: session.signedIn ? { id: session.signedIn } : null } }) },
+  }),
   supabaseAdmin: () => ({
     storage: {
       from: (bucket: string) => ({
         upload: async (path: string, body: Buffer) => (storage.set(`${bucket}/${path}`, body), { error: null }),
+        createSignedUrl: async (path: string) => ({ data: { signedUrl: `https://files.test/${path}` }, error: null }),
       }),
     },
   }),
@@ -311,5 +342,256 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
     // the same section with the home as it is changes only the child's own
     const same = await school(child, now.areaId!, villaDetails!);
     expect(await actions.saveRecordAction(now.id, "school", same)).toEqual({ ok: true });
+  });
+});
+
+// ---- task 8.4 ----
+
+/** Every page and route under a folder, by its address: a route group is no part of it. */
+const found = (root: string, file: string) =>
+  (readdirSync(root, { recursive: true }) as string[])
+    .filter((path) => path === file || path.endsWith(`/${file}`))
+    .map((path) => join(path, "..").replace(/\(\w+\)\/?/g, "").replace(/^\.$|\/$/g, "")); // prettier-ignore
+const actionsOf = () =>
+  readdirSync("lib/actions")
+    .filter((name) => /^family(-[\w-]+)?\.ts$/.test(name))
+    .flatMap((name) =>
+      [...readFileSync(`lib/actions/${name}`, "utf8").matchAll(/export async function (\w+)/g)].map((m) => m[1]!),
+    );
+
+/** Pages and actions anybody may ask, each with why. */
+const PUBLIC: Record<string, string> = {
+  "page sign-in": "the door itself",
+  "page forgot-password": "asks for an email and answers the same for every one",
+  "page choose-password": "opens nothing without a mailed link's token",
+  familySignInAction: "email and password",
+  familySignOutAction: "ends this browser's session",
+  choosePasswordAction: "a mailed link's token is all it takes (family-login)",
+  familyForgotPasswordAction: "answers the same for every email (family-login)",
+  payByLinkAction: "a payment link's token is all it takes (online-pay)",
+};
+
+/** What a family has: one of everything a parent can name by its id. */
+async function things(label: string) {
+  const email = `${label}.${TAG}@example.com`.toLowerCase();
+  const child = await p.admit(email, { studentName: `${label} ${TAG}` });
+  const { divisionId } = await p.allocate(child, `Teacher ${label}`);
+  const own = { enrolmentId: child.enrolmentId, institutionId: RLC, academicYearId: YEAR };
+  const path = () => `${RLC}/${crypto.randomUUID()}.pdf`;
+  const ids = await withActor(OFFICER, "test", async (tx) => {
+    await tx
+      .update(student)
+      .set({ photoPath: `${RLC}/photo.jpg` })
+      .where(eq(student.id, child.studentId));
+    const [remark] = await tx.insert(studentRemark).values({ ...own, kind: "remark", text: "Fictional", path: path(), fileName: "r.pdf", addedBy: OFFICER }).returning(); // prettier-ignore
+    const [card] = await tx.insert(reportCard).values({ ...own, term: 1, path: path(), fileName: "c.pdf", uploadedBy: OFFICER }).returning(); // prettier-ignore
+    const [table] = await tx.insert(divisionTimetable).values({ institutionId: RLC, divisionId, path: path(), fileName: "t.pdf", uploadedBy: OFFICER }).returning(); // prettier-ignore
+    const [news] = await tx.insert(circular).values({ institutionId: RLC, academicYearId: YEAR, readers: "parents", sender: "academic", title: `${TAG} ${label}`, text: "Fictional", postedBy: OFFICER, path: path(), fileName: "n.pdf" }).returning(); // prettier-ignore
+    await tx.insert(circularAudience).values({ circularId: news!.id, institutionId: RLC, academicYearId: YEAR, gradeId: await gradeId("GRADE-7"), divisionId }); // prettier-ignore
+    const [leave] = await tx.insert(leaveRequest).values({ ...own, fromDate: "2027-10-28", toDate: "2027-10-28", reason: "Fictional", askedBy: OFFICER }).returning(); // prettier-ignore
+    const [ride] = await tx.insert(transportRequest).values({ ...own, kind: "stop", months: 1 << 8, askedBy: OFFICER }).returning(); // prettier-ignore
+    const [change] = await tx.insert(familyRequest).values({ familyId: child.familyId, about: "contacts", ask: "Fictional", askedBy: OFFICER }).returning(); // prettier-ignore
+    const [paid] = await tx.insert(onlinePayment).values({ institutionId: RLC, familyId: child.familyId, what: "month", amountFils: 1000, source: "login" }).returning(); // prettier-ignore
+    const [letter] = await tx.select().from(document).where(eq(document.enrolmentId, child.enrolmentId));
+    return { remark: remark!.id, card: card!.id, table: table!.id, news: news!.id, leave: leave!.id, ride: ride!.id, change: change!.id, paid: paid!.id, letter: letter!.id }; // prettier-ignore
+  });
+  return { ...child, ...ids, name: `${label} ${TAG}`, login: await p.signIn(child.familyId) };
+}
+type Things = Awaited<ReturnType<typeof things>>;
+
+const p = portal(`s4doors-${Date.now()}`);
+let mine: Things;
+let theirs: Things; // another family's login
+let shut: Things; // its only child has left and owes nothing: the login is closed
+
+beforeAll(async () => {
+  mine = await things("Mine");
+  theirs = await things("Theirs");
+  shut = await things("Shut");
+  await p.withdraw(shut, "2026-12-01");
+  const owes = await leftBalance(shut.enrolmentId);
+  if (owes > 0) await p.pay(shut, owes);
+  expect(await familyYears(shut.familyId)).toEqual([]);
+}, 60_000);
+afterAll(async () => {
+  const all = [mine, theirs, shut].filter(Boolean);
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // none of these is ever deleted
+    await tx.delete(onlinePayment).where(inArray(onlinePayment.id, all.map((t) => t.paid))); // prettier-ignore
+    await tx.delete(transportRequest).where(inArray(transportRequest.id, all.map((t) => t.ride))); // prettier-ignore
+  });
+  await p.cleanup();
+});
+
+type Page = (props: { params: Promise<object>; searchParams: Promise<object> }) => Promise<unknown>;
+const open = async (file: () => Promise<{ default: unknown }>, params: object = {}, searchParams: object = {}) => {
+  const page = (await file()).default as Page;
+  const tree = await page({ params: Promise.resolve(params), searchParams: Promise.resolve(searchParams) });
+  // the tree as the page returned it: every value it would hand to what it draws
+  return inspect(tree, { depth: 20, maxArrayLength: null, maxStringLength: null });
+};
+const get = async (file: Promise<{ GET: unknown }>, params: object) => {
+  const GET = (await file).GET as (r: NextRequest, c: { params: Promise<object> }) => Promise<Response>;
+  return (await GET(new NextRequest("http://localhost/x"), { params: Promise.resolve(params) })).status;
+};
+const form = (o: Record<string, string>) => fd(o);
+
+/**
+ * Every door, asked for `t`'s things. `not`: what another family's login gets (a page without an id shows its own, and
+ * none of `t`'s). `route`: answers a status; the others send whoever is no family to the sign-in.
+ */
+type Door = { ask: (t: Things) => Promise<unknown>; not?: "not found" | "refused" | "own only"; route?: true };
+const parent = () => import("@/lib/actions/family");
+const file = (kind: string, id: (t: Things) => string): Door => ({
+  route: true,
+  ask: (t) => get(import("@/app/api/family/files/[kind]/[id]/route"), { kind, id: id(t) }),
+});
+const DOORS: Record<string, Door> = {
+  "page ": { not: "own only", ask: () => open(() => import("@/app/(family)/family/(home)/page")) },
+  "page children/[enrolmentId]": {
+    not: "not found",
+    ask: (t) => open(() => import("@/app/(family)/family/(home)/children/[enrolmentId]/page"), { enrolmentId: t.enrolmentId }), // prettier-ignore
+  },
+  "page fees": { not: "own only", ask: () => open(() => import("@/app/(family)/family/(home)/fees/page")) },
+  "page circulars": { not: "own only", ask: () => open(() => import("@/app/(family)/family/(home)/circulars/page")) },
+  "page circulars/[id]": {
+    not: "not found",
+    ask: (t) => open(() => import("@/app/(family)/family/(home)/circulars/[id]/page"), { id: t.news }),
+  },
+  "page leave": {
+    not: "not found",
+    ask: (t) => open(() => import("@/app/(family)/family/(home)/leave/page"), {}, { child: t.enrolmentId }),
+  },
+  "page transport": {
+    not: "not found",
+    ask: (t) => open(() => import("@/app/(family)/family/(home)/transport/page"), {}, { child: t.enrolmentId }),
+  },
+  // with no Nomod key in the tests it sends the family back to Fees, which is no refusal of theirs
+  "page pay": {
+    not: "own only",
+    ask: () =>
+      open(() => import("@/app/(family)/family/(home)/pay/page"), {}, { institution: RLC }).catch((e: Error) => {
+        if (e.message !== "redirect:/family/fees") throw e;
+        return e.message;
+      }),
+  },
+  "page pay/[id]": {
+    not: "not found",
+    ask: (t) => open(() => import("@/app/(family)/family/(home)/pay/[id]/page"), { id: t.paid }),
+  },
+  "api documents/[id]": {
+    route: true,
+    ask: (t) => get(import("@/app/api/family/documents/[id]/route"), { id: t.letter }),
+  },
+  "file photo": file("photo", (t) => t.enrolmentId),
+  "file report-card": file("report-card", (t) => t.card),
+  "file timetable": file("timetable", (t) => t.table),
+  "file remark": file("remark", (t) => t.remark),
+  "file circular": file("circular", (t) => t.news),
+  askChangeAction: {
+    not: "refused",
+    ask: async (t) => (await parent()).askChangeAction(t.enrolmentId, undefined, form({ about: "health", ask: "No" })),
+  },
+  takeBackChangeAction: { not: "refused", ask: async (t) => (await parent()).takeBackChangeAction(t.change) },
+  askLeaveAction: {
+    not: "refused",
+    ask: async (t) =>
+      (await parent()).askLeaveAction(undefined, form({ enrolmentId: t.enrolmentId, length: "full", from: "2027-11-08", to: "2027-11-08", reason: "No" })), // prettier-ignore
+  },
+  takeBackLeaveAction: {
+    not: "refused",
+    ask: async (t) => (await parent()).takeBackLeaveAction(t.enrolmentId, t.leave),
+  },
+  askTransportAction: {
+    not: "refused",
+    ask: async (t) => (await parent()).askTransportAction(t.enrolmentId, undefined, form({ kind: "stop" })),
+  },
+  takeBackTransportAction: {
+    not: "refused",
+    ask: async (t) => (await parent()).takeBackTransportAction(t.enrolmentId, t.ride),
+  },
+  placePinAction: {
+    not: "refused",
+    ask: async (t) => (await parent()).placePinAction(t.enrolmentId, undefined, form({ lat: "24.4", lng: "54.4" })),
+  },
+  readFamilyCircularAction: { not: "refused", ask: async (t) => (await parent()).readFamilyCircularAction(t.news) },
+  // it names no child: another family pays its own, and nothing is made for this one
+  payAction: {
+    not: "own only",
+    ask: async () =>
+      (await import("@/lib/actions/family-pay")).payAction(undefined, form({ institutionId: RLC, what: "month", amount: "1" })), // prettier-ignore
+  },
+  openFamilyBellItemAction: {
+    not: "own only",
+    ask: async (t) => (await import("@/lib/actions/family-bell")).openFamilyBellItemAction(`remark:${t.remark}`),
+  },
+};
+
+/** What could be written about a family by any of the doors. */
+const trace = async (t: Things) => ({
+  asked: await db().select().from(familyRequest).where(eq(familyRequest.familyId, t.familyId)),
+  leave: await db().select().from(leaveRequest).where(eq(leaveRequest.enrolmentId, t.enrolmentId)),
+  ride: await db().select().from(transportRequest).where(eq(transportRequest.enrolmentId, t.enrolmentId)),
+  circulars: await db().select().from(familyCircularRead).where(eq(familyCircularRead.familyId, t.familyId)),
+  bell: await db().select().from(familyBellRead).where(eq(familyBellRead.familyId, t.familyId)),
+  paid: await db().select().from(onlinePayment).where(eq(onlinePayment.familyId, t.familyId)),
+});
+
+describe("the parent's doors (8.4)", () => {
+  it("are all in the table: a new page, route, file kind or action needs a row", () => {
+    const kinds = [
+      ...readFileSync("app/api/family/files/[kind]/[id]/route.ts", "utf8").matchAll(/\["([\w-]+)", \w+\]/g),
+    ];
+    const doors = [
+      ...found("app/(family)/family", "page.tsx").map((path) => `page ${path}`),
+      ...found("app/api/family", "route.ts")
+        .filter((path) => path !== "files/[kind]/[id]")
+        .map((path) => `api ${path}`),
+      ...kinds.map((m) => `file ${m[1]}`),
+      ...actionsOf(),
+    ];
+    expect(kinds).not.toHaveLength(0);
+    expect([...Object.keys(DOORS), ...Object.keys(PUBLIC)].sort()).toEqual(doors.sort());
+  });
+
+  it("open to the family itself, so a refusal below is one", async () => {
+    session.signedIn = mine.login;
+    for (const [name, door] of Object.entries(DOORS)) {
+      if (door.route)
+        expect([name, await door.ask(mine)], name).toEqual([name, name.startsWith("api") ? expect.any(Number) : 307]); // prettier-ignore
+      else if (name.startsWith("page ")) await expect(door.ask(mine), name).resolves.toEqual(expect.any(String));
+    }
+    expect(await DOORS["page "]!.ask(mine)).toContain(mine.name);
+  });
+
+  it("refuse another family", async () => {
+    session.signedIn = theirs.login;
+    const before = await trace(mine);
+    for (const [name, door] of Object.entries(DOORS)) {
+      if (door.route) expect(await door.ask(mine), name).toBe(404);
+      else if (door.not === "not found") await expect(door.ask(mine), name).rejects.toThrow("not found");
+      else if (door.not === "refused") expect(await door.ask(mine), name).toMatchObject({ ok: false });
+      else {
+        const got = await door.ask(mine);
+        for (const word of [mine.name, mine.enrolmentId, mine.news])
+          expect(JSON.stringify(got ?? null), name).not.toContain(word);
+      }
+    }
+    expect(await trace(mine)).toEqual(before);
+  });
+
+  it.each([
+    ["a member of staff", () => OFFICER, () => mine],
+    ["a closed login, for what was its own", () => shut.login, () => shut],
+    ["nobody signed in", () => null, () => mine],
+  ])("refuse %s", async (_who, as, whose) => {
+    session.signedIn = as();
+    const before = await trace(whose());
+    for (const [name, door] of Object.entries(DOORS))
+      if (door.route) expect(await door.ask(whose()), name).toBe(401);
+      // Nomod sends a payer back to the payment's page, which may answer "not found" instead of asking to sign in
+      else if (name === "page pay/[id]") await expect(door.ask(whose()), name).rejects.toThrow(/sign-in|not found/);
+      else await expect(door.ask(whose()), name).rejects.toThrow("redirect:/family/sign-in");
+    expect(await trace(whose())).toEqual(before);
   });
 });

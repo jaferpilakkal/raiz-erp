@@ -39,6 +39,7 @@ export async function familyCirculars(family: { familyId: string }, day = today(
       sender: c.sender,
       fileName: c.fileName,
       link: c.link,
+      postedAt: c.postedAt,
       postedOn: today(c.postedAt),
       studentIds: [...children.keys()],
       for: andList([...children.values()].sort((a, b) => a.localeCompare(b))),

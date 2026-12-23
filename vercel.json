@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "regions": ["bom1"],
-  "crons": [{ "path": "/api/cron", "schedule": "0 3 * * *" }]
+  "crons": [
+    { "path": "/api/cron", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/reminders", "schedule": "0 5 28-31 * *" },
+    { "path": "/api/cron/reminders", "schedule": "0 6 28-31 * *" },
+    { "path": "/api/cron/reminders", "schedule": "0 7 28-31 * *" },
+    { "path": "/api/cron/reminders", "schedule": "0 8 28-31 * *" }
+  ]
 }

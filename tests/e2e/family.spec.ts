@@ -101,6 +101,7 @@ test.afterAll(async () => {
       const pays = tx`select id from payment where enrolment_id in ${tx(ids)}`;
       await tx`delete from document_print where document_id in (select id from document where payment_id in (${pays}))`;
       await tx`delete from document where payment_id in (${pays})`;
+      await tx`delete from student_remark where enrolment_id in ${tx(ids)}`;
       await tx`delete from leave_request where enrolment_id in ${tx(ids)}`;
       await tx`delete from transport_request where enrolment_id in ${tx(ids)}`;
       await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
@@ -407,4 +408,34 @@ test("asks for leave and takes it back, asks for transport, opens a circular", a
   await expect.poll(async () => (await sql`select 1 from family_circular_read r join circular c on c.id = r.circular_id where c.title = ${CIRCULAR}`).length).toBe(1); // prettier-ignore
   await menu.getByRole("link", { name: "Circulars" }).click();
   await expect(row).not.toContainText("New");
+});
+
+// Stage 4, task 8.1: the bell of the same family.
+test("the bell tells what is new; opening the newest reads it all", async ({ browser }) => {
+  test.setTimeout(60_000);
+  await sql`insert into student_remark (enrolment_id, institution_id, academic_year_id, kind, text, added_by)
+    select e.id, e.institution_id, e.academic_year_id, 'appreciation', 'Fictional', ${staffId}
+    from enrolment e join application a on a.id = e.application_id where a.student_name = ${STUDENT}`;
+  const parent = await phone(browser, "bell");
+  // the reminder's "Pay now": signed out, it opens Fees after signing in
+  await parent.goto("/family/sign-in?to=fees");
+  await parent.getByLabel("Email").fill(EMAIL);
+  await parent.getByLabel("Password").fill(SECOND);
+  await parent.getByRole("button", { name: "Sign in" }).click();
+  await expect(parent).toHaveURL(/\/family\/fees$/);
+  await parent.goto("/family");
+
+  const bell = parent.getByTestId("bell");
+  await expect(bell).toHaveAccessibleName(/^Notifications, \d+ new$/);
+  await bell.click();
+  await expect(parent.getByRole("heading", { name: "New for you" })).toBeVisible();
+  expect(await violations(parent)).toEqual([]);
+  expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  const item = parent.locator("#bell-items").getByRole("button", { name: /New appreciation for / });
+  await expect(item).toContainText("Open");
+  await item.click();
+  await expect(parent).toHaveURL(/\/family\/children\//);
+  await expect(bell).toHaveAccessibleName("Notifications");
+  await bell.click();
+  await expect(item).toContainText(", read");
 });

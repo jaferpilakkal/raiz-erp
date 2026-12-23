@@ -49,7 +49,7 @@ describe("no unguarded action (ADR-003)", () => {
   };
   for (const { f, src } of read("lib/actions")) {
     // a family has no grants: its actions ask who is signed in, and the family's scope (stage 4)
-    const check = f === "family.ts" || f === "family-pay.ts" ? "requireFamily" : "authorize";
+    const check = ["family.ts", "family-pay.ts", "family-bell.ts"].includes(f) ? "requireFamily" : "authorize";
     // local helpers count only if their own body makes that check, so removing it there fails every caller
     const helpers = [...src.matchAll(/^async function (\w+)/gm)]
       .map((m) => m[1])
@@ -253,7 +253,15 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "bus_position",
   ];
   // one family above the children: only its own workflows write it (stage 4, task 1.3)
-  const FAMILY = ["family", "guardian", "family_login", "family_link", "family_request", "family_circular_read"];
+  const FAMILY = [
+    "family",
+    "guardian",
+    "family_login",
+    "family_link",
+    "family_request",
+    "family_circular_read",
+    "family_bell_read",
+  ];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member", "lib/workflows/masters.ts staff_employment"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);

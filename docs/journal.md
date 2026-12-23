@@ -37,6 +37,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **From the photographs** (375 and 1440 px, beside P6 to P8): the pin window's button ran over its edge and its text showed map figures; the three figures of Days away stood under each other; "To" stood there for half a day.
 - **Checks** (cloud): lint, types, unit 1,612; the browser specs `family`, `families`, `transport`, `class-student`, `class-teacher`, `leave-requests`, `teachers`, `login`, 28 of 28; the whole integration suite once, 1,463 of 1,464: the one asserted that a seat is free as soon as a withdrawal dated ahead is saved, the behaviour this PR changes (gap 20); it now asserts both sides of the day. This PR's CI runs all of it with PR 6's code.
 - **A slip of this run**: PR 3's first commit was made with `--no-verify`, which our rules leave to the owner; the commits after it ran every hook on the same code before anything was merged.
+- **PR** [#359](https://github.com/jaferpilakkal/raiz-erp/pull/359), opened 10:46 UAE. **Codex round 1** (10:48 UAE, `23fa80b5`): no finding. CI green, `e2e` included. **Approved** by the run, **merged** 11:04 UAE as `c06af01a`. `db-push` runs `51272159999` (would push exactly `s4_reads`), `51272349354` (applied, 11:06 UAE), `51272461943` ("Remote database is up to date"). Live check: a PC run's.
 
 ### Stage 4, PR 6: paying online, branch `claude/s4-nomod` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 6, tasks 6.1 to 6.6 (A9; DR-67; P5, P12). Migration `s4_online`. ADR-060.

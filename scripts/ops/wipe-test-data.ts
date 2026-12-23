@@ -41,6 +41,8 @@ import {
   emailSend,
   enrolment,
   family,
+  familyLink,
+  familyLogin,
   feeChangeNote,
   feePlan,
   guardian,
@@ -87,6 +89,7 @@ export type Counts = {
   students: number;
   families: number;
   guardians: number;
+  familyLogins: number;
   enrolments: number;
   feePlans: number;
   documents: number;
@@ -118,6 +121,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from student)::int as students,
     (select count(*) from family)::int as families,
     (select count(*) from guardian)::int as guardians,
+    (select count(*) from family_login)::int as "familyLogins",
     (select count(*) from enrolment)::int as enrolments,
     (select count(*) from fee_plan)::int as "feePlans",
     (select count(*) from document)::int as documents,
@@ -274,6 +278,10 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
   await tx.delete(enrolment).where(sql`true`);
   await tx.delete(guardian).where(sql`true`);
+  await tx.delete(familyLink).where(sql`true`);
+  await tx.delete(familyLogin).where(sql`true`);
+  // the families' sign-ins, by the address only they have (`signInAddress`): one no login holds goes too, never a staff one
+  await tx.execute(sql`delete from auth.users where email like 'family-%@parents.raiz.invalid'`);
   // One statement: a student names the form that made it and a form its sibling student, and these foreign keys
   // (NO ACTION) are checked at the statement's end, when both are gone.
   await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
@@ -325,7 +333,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 }
 
 const show = (c: Counts) =>
-  `${c.applications} applications, ${c.students} students, ${c.families} families, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
+  `${c.applications} applications, ${c.students} students, ${c.families} families, ${c.guardians} guardians, ${c.familyLogins} family logins, ${c.enrolments} enrolments, ` +
   `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.buses} buses, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */

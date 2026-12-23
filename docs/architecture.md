@@ -94,6 +94,11 @@ with `verifyOtp`), which leads to `/set-password`; `/forgot-password` sends the 
 `supabase/templates/`, pasted into production's Auth settings). Mail goes through custom SMTP: Zoho Mail on the
 client's domain, `office@raizlearning.ae` (M9b, ADR-029; Supabase's own sender reaches only the project's team, about 2 mails an hour).
 
+**A family's login** (stage 4 PR 2, ADR-059) is a sign-in of its own, under an address of ours made from the family's id, so a parent who is also staff has two. The
+parent types their own email at `/family/sign-in`; the server finds the family by it. `requireFamily` guards the parent's pages as `requireUser` guards the staff's, and
+neither accepts the other's session. An invitation goes with the admission letter's mail, to the login email alone; its link, and a new password's, is our own token, kept as
+a hash and used once at `/family/choose-password`. The links point to `VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets, never to the request's own address.
+
 ## 5. Authorization
 ADR-003. Three roles, institution scope from `staff_access`, super admin everywhere. Checks happen in server actions
 and route handlers; list queries are filtered by the same institution set. Parent routes are public by design and
@@ -198,7 +203,7 @@ of 8 Dec 2026: `nodemailer` (runtime: email to parents and staff through the sch
 (`lib/email/after.ts`), so a mail never holds or undoes a save. `lib/workflows/email.ts` works out who is written to,
 renders the attachment, sends one message per address through `lib/email/mailer.ts` (SMTP settings from the hosting
 environment: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`; unset means off) and records each
-attempt in `email_send`. The wording is `lib/email/messages.ts`: plain text, no links. Locally the mails go to the
+attempt in `email_send`. The wording is `lib/email/messages.ts`: plain text, no links but the family's own to choose a password (ADR-059). Locally the mails go to the
 Supabase CLI's mail catcher.
 
 ## 14. How later portals fit

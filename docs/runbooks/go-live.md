@@ -77,6 +77,8 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
 - [ ] Authentication → URL configuration: Site URL = the production address (B5); redirect URLs = that address.
 - [ ] Authentication → sign-ups off (invites still work); minimum password length 12; secure password change on
       (a change needs a recent sign-in); leaked-password protection on if the plan offers it.
+- [ ] Before the families are invited (stage 4): Authentication → Rate limits → sign-ups and sign-ins raised, for example to 300 in 5 minutes. Supabase counts them
+      by address, and every parent and member of staff reaches it from the app's own server (ADR-059); the app has its own limits for each email and connection.
 - [ ] Authentication → Email templates: "Invite user" and "Reset password" from `supabase/templates/invite.html` and
       `recovery.html` (subjects as in `supabase/config.toml`). Without them the links do not reach `/auth/confirm`.
 - [ ] Authentication → SMTP: Zoho Mail (ADR-029): host `smtppro.zoho.com` (or `.in`, `.eu`, … — the ending of

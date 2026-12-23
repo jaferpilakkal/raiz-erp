@@ -115,7 +115,7 @@ test("the form is acknowledged, approval sends the letter, and the Letter tab se
   await page.setViewportSize(DESKTOP);
   await signIn(page, "officer.lc@raiz.test");
   await approve(page, names.noor);
-  const [letter] = await mails(`Admission letter · ${names.noor}`);
+  const [letter] = await mails(`${names.noor} is admitted to Raiz Learning Centre`);
   expect(letter!.Attachments).toBe(1);
 
   await page.getByRole("link", { name: "Letter", exact: true }).click();
@@ -128,7 +128,7 @@ test("the form is acknowledged, approval sends the letter, and the Letter tab se
   }).toPass({ timeout: 30_000 });
   await box.getByRole("button", { name: "Send to parents" }).click();
   await expect(page.getByText(`Emailed to ${PARENT}.`)).toBeVisible();
-  await mails(`Admission letter · ${names.noor}`, 2);
+  await mails(`${names.noor} is admitted to Raiz Learning Centre`, 2);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize(PHONE);
   await expect(box.getByTestId("email-state")).toBeVisible();

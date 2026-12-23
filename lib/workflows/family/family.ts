@@ -1,9 +1,10 @@
-// The only writer of `family` and `guardian`. Lock order everywhere: student row, email, family row, enrolments.
+// The only writer of `family` and `guardian` (the login beside them is ./login.ts). Lock order everywhere: student row, email, family row, enrolments.
 import { and, asc, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { familyFromForm, guardiansFromForm, present } from "@/lib/applications/to-student";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { academicYear, application, enrolment, family, guardian, student } from "@/lib/db/schema";
+import { closeLogin, endLinks } from "./login";
 
 type Parent = Omit<typeof guardian.$inferInsert, "id" | "familyId" | "relation">;
 type Change = {
@@ -47,7 +48,10 @@ export async function familyWouldChange(tx: Tx, f: typeof family.$inferSelect, c
 
 /** Writes what differs from the family's record, under its lock, and moves its version once; true when anything did. */
 export async function saveFamily(tx: Tx, familyId: string, change: Change) {
-  const { columns, own, writes } = await differences(tx, await lockFamily(tx, familyId), change);
+  const f = await lockFamily(tx, familyId);
+  const { columns, own, writes } = await differences(tx, f, change);
+  // a link mailed to the old address opens nothing once the login email is another
+  if (columns.loginEmail !== undefined && columns.loginEmail !== f.loginEmail) await endLinks(tx, familyId);
   for (const { relation, row, old } of writes) {
     if (!row) await tx.delete(guardian).where(eq(guardian.id, old!.id));
     else if (old) await tx.update(guardian).set(row).where(eq(guardian.id, old.id));
@@ -136,12 +140,14 @@ export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, own
     if (rows.length) await tx.insert(guardian).values(rows);
     return { familyId, changed: false };
   }
-  // the family a child leaves empty frees its address; nothing is deleted
-  if (alone && target.id !== owner.familyId)
+  // the family a child leaves empty frees its address and closes its login; nothing is deleted
+  if (alone && target.id !== owner.familyId) {
     await tx
       .update(family)
       .set({ loginEmail: null, version: sql`${family.version} + 1` })
       .where(and(eq(family.id, owner.familyId), sql`${family.loginEmail} is not null`));
+    await closeLogin(tx, owner.familyId);
+  }
   // its own parents and those the form names: one the child had in another family may be a stranger to these children
   const changed = await saveFamily(tx, target.id, {
     ...fresh,

@@ -16,6 +16,7 @@ import {
   documentPrint,
   emailSend,
   enrolment,
+  familyLogin,
   feePlan,
   feePlanLine,
   guardian,
@@ -36,6 +37,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
 import { postCircular } from "@/lib/workflows/teachers/circulars";
+import { familyOf } from "./family";
 import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms";
 import { busMonths, clearNumbers } from "./money";
 import { insertStaff, personOf, staffValues } from "./staff";
@@ -505,6 +507,94 @@ describe("after approval: the student's Email ID and the mother's on file (Q33)"
       else expect(to).not.toContain("admin.lc@raiz.test");
     }
   });
+});
+
+describe("the invitation with the admission letter (stage 4, task 2.3)", () => {
+  const to = (who: string) => `${who}.invite.${TAG}@example.com`;
+  const INVITE = /\/family\/choose-password\?token=([\w-]{43})\n/;
+  const families: string[] = [];
+  async function admitted(email: string, motherEmail?: string) {
+    const id = await f.submit({ email, motherEmail });
+    await f.confirm(id);
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+    const familyId = await familyOf(e!.studentId);
+    families.push(familyId);
+    return { id, familyId };
+  }
+  const login = async (familyId: string) =>
+    (await db().select().from(familyLogin).where(eq(familyLogin.familyId, familyId)))[0];
+  const send = (applicationId: string) => sendEmail({ kind: "approved", applicationId }, { id: OFFICER });
+  const invitations = () => taken.filter((m) => INVITE.test(m.text));
+
+  afterAll(() =>
+    db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.delete(emailSend).where(inArray(emailSend.familyId, families));
+    }),
+  );
+
+  it("first approval: the login email gets the letter and the link, the mother the letter only; a sibling none", async () => {
+    const first = await admitted(to("first"), to("first-mother"));
+    expect(await send(first.id)).toMatchObject({ state: "sent", sent: [to("first"), to("first-mother")] });
+    expect(taken[0]!.subject).toContain("is admitted to Raiz Learning Centre");
+    expect(taken[0]!.text).toContain("Dear Fictional Father,");
+    expect(taken[0]!.text).toContain("is admitted to Grade 7 for 2027 to 2028. The admission letter is attached.");
+    expect(invitations().map((m) => m.to)).toEqual([to("first")]);
+    expect(taken[0]!.text).toContain("http://localhost:3000/family/choose-password?token=");
+    expect(taken.every((m) => m.attachments!.length === 1)).toBe(true);
+    expect(await login(first.familyId)).toMatchObject({ invitedAt: expect.any(Date), userId: null });
+    // the mail's log holds neither the link nor the token
+    const token = INVITE.exec(taken[0]!.text)![1]!;
+    expect(JSON.stringify(await rowsOf("applicationId", first.id))).not.toContain(token);
+
+    taken.length = 0;
+    await send(first.id); // "Send again": the letter only
+    const sibling = await admitted(to("first"));
+    expect(sibling.familyId).toBe(first.familyId);
+    await send(sibling.id);
+    expect(taken).toHaveLength(4); // the mother's address stays on file, so both mails have both
+    expect(invitations()).toEqual([]);
+  }, 60_000);
+
+  it("a mail the login email did not take leaves no invitation: Send again invites", async () => {
+    const a = await admitted(to("refused"), to("refused-mother"));
+    refuse = (address) => address === to("refused");
+    expect(await send(a.id)).toMatchObject({ state: "sent", failed: [to("refused")] });
+    expect((await login(a.familyId))!.invitedAt).toBeNull();
+    refuse = () => false;
+    taken.length = 0;
+    await send(a.id);
+    expect(invitations().map((m) => m.to)).toEqual([to("refused")]);
+    expect((await login(a.familyId))!.invitedAt).not.toBeNull();
+  }, 60_000);
+
+  it("two sends at once invite once", async () => {
+    const a = await admitted(to("twins"));
+    const b = await admitted(to("twins"));
+    await Promise.all([send(a.id), send(b.id)]);
+    expect(taken).toHaveLength(2);
+    expect(invitations()).toHaveLength(1);
+  }, 60_000);
+
+  it("the invitation and the new password on their own name the family, and no staff member sends them", async () => {
+    const a = await admitted(to("own"));
+    for (const kind of ["family_invite", "family_password"] as const) {
+      taken.length = 0;
+      const token = "A".repeat(43);
+      expect(await sendEmail({ kind, familyId: a.familyId, token }, null)).toMatchObject({ sent: [to("own")] });
+      expect(taken[0]!.text).toContain(`token=${token}`);
+      expect(taken[0]!.text).toContain("Raiz Learning Centre");
+      expect(taken[0]!.attachments).toBeUndefined();
+    }
+    const rows = await db().select().from(emailSend).where(eq(emailSend.familyId, a.familyId));
+    expect(rows.map((r) => [r.kind, r.sentBy, r.applicationId, r.enrolmentId]).sort()).toEqual([
+      ["family_invite", null, null, null],
+      ["family_password", null, null, null],
+    ]);
+    const bare = { kind: "family_password" as const, toAddress: to("own"), status: "sent" as const };
+    expect(await broken(db().insert(emailSend).values(bare))).toBe("email_send_subject");
+  }, 60_000);
 });
 
 describe("money documents go through the print record", () => {

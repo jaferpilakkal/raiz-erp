@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 4, PR 2: the parent's login, branch `claude/s4-login` (23 Dec)
+- **Asked**: `docs/plans/stage-4.md` → PR 2, tasks 2.1 to 2.3 (B6, C4; DR-29; P1, P9). Migration `s4_login`: two tables, two kinds of mail and a column; no row changed. ADR-059.
+- **Branch**: from PR 1's, by the same cloud run, `cloud-20261223T0035Z`, while PR 1 waits for the owner's yes; a worker (Sonnet) built it in a folder of its own, to the architect's design. Its pull request is opened once PR 1 is merged and in production.
+- **Decided in the build**: the invitation goes to the login email alone, and the mother's copy carries the letter only; a mail that does not reach the login email takes the invitation back, so "Send again" invites; signing out ends this device only, since both parents share the login; the admission mail has P1's words.
+- **Corrected on reading it**: the limits per connection were 10 tries (the brief's mistake), too few for families behind one mobile network: 50, as the parent form's; a missing address setting would have mailed links to `localhost`; the wipe takes every family sign-in by its address, also one no login holds.
+- **Checks** (cloud): lint, types, unit tests 1,591, the whole integration suite (108 files, 1,367 tests), in the browser `family`, `email`, `login` 17 of 17 and three changed specs 5 of 5. The local Supabase ends every session when a password is chosen (tried in the browser); a hosted project was not tried.
+- **For the go-live runbook**: Supabase counts sign-ins by address, and all of them come from the app's server: raise its limit before the families are invited (B2).
+
 ### Stage 4, PR 1: one family, branch `claude/s4-family` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 1, tasks 1.1 to 1.4, migration `s4_family`. Q40 must be yes, in a Claude session, before its `db-push` and so its merge.
 - **Branch**: from `main` at `f659e47a`, by PC run `pc-20261223T0014Z` (23 Dec 04:14 UAE), with the records only. The cloud run `cloud-20261222T2235Z` had held the lease for it from 02:35 to 04:13 UAE and sent the "Stage 4 started" message at 02:39 UAE, but pushed nothing.

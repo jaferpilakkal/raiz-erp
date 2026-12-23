@@ -2,20 +2,32 @@
 
 type Scrubbable = {
   exception?: { values?: { value?: string }[] };
-  request?: { url?: string; query_string?: unknown; data?: unknown };
+  request?: { url?: string; query_string?: unknown; data?: unknown; headers?: unknown; cookies?: unknown };
   contexts?: Record<string, Record<string, unknown> | undefined>;
+  breadcrumbs?: unknown[];
 };
 
-/** A bus's phone sends its secret code in its query string or body, so neither goes with an error of that address. */
-const PHONE = "/api/bus-position";
+/**
+ * A bus's phone sends its secret code in its query string or body; a family's link carries its token in the address and
+ * its pages post passwords. So nothing of those requests but the bare address goes with their errors.
+ */
+const SECRET = ["/api/bus-position", "/family/"];
 const bare = (url: string) => url.split("?")[0]!;
 
-function scrubPhone({ request, contexts }: Scrubbable) {
+function scrubSecrets(event: Scrubbable) {
+  // a link's token can also sit in an earlier step of the trail, whatever address failed
+  if (event.breadcrumbs)
+    event.breadcrumbs = JSON.parse(
+      JSON.stringify(event.breadcrumbs).replace(/token=[^&"\\\s]+/g, "token=[removed]"),
+    ) as unknown[];
+  const { request, contexts } = event;
   const path = contexts?.nextjs?.request_path;
-  if (![request?.url, path].some((u) => typeof u === "string" && u.includes(PHONE))) return;
+  if (![request?.url, path].some((u) => typeof u === "string" && SECRET.some((s) => u.includes(s)))) return;
   if (request) {
     delete request.data;
     delete request.query_string;
+    delete request.headers;
+    delete request.cookies;
     if (request.url) request.url = bare(request.url);
   }
   if (typeof path === "string") contexts!.nextjs!.request_path = bare(path);
@@ -28,6 +40,6 @@ function scrubPhone({ request, contexts }: Scrubbable) {
 export function scrubEvent<E extends Scrubbable>(event: E): E {
   for (const v of event.exception?.values ?? [])
     if (v.value) v.value = v.value.replace(/\nparams: [\s\S]*$/, "\nparams: [removed]");
-  scrubPhone(event);
+  scrubSecrets(event);
   return event;
 }

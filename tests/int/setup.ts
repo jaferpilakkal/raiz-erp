@@ -10,5 +10,8 @@ afterAll(async () => {
   const { sql } = await import("drizzle-orm");
   const { db } = await import("@/lib/db/client");
   await db().execute(sql`delete from guardian where family_id not in (select family_id from student)`);
+  // and their logins, which the invitation with an admission letter makes
+  await db().execute(sql`delete from family_link where family_id not in (select family_id from student)`);
+  await db().execute(sql`delete from family_login where family_id not in (select family_id from student)`);
   await db().execute(sql`delete from family where id not in (select family_id from student)`);
 });

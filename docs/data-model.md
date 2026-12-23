@@ -210,6 +210,11 @@ within a grade and year ("7-a" is "7-A").
   email the children's records gave, compared small and trimmed, and one of its own for a child with none; the home and each parent are the
   newest-approved child's that has one. It took `email` and `villa_details` off the student, and stops, changing nothing, if a child
   would be left without a family. Audited, RLS.
+- **family_login** (stage 4 PR 2, `s4_login`; ADR-059; written only by `lib/workflows/family/login.ts`): `family_id` PK → family, `user_id` UNIQUE → `auth.users` (null
+  until a password is chosen, emptied if the sign-in is deleted), `invited_at`, `password_set_at`, `last_signed_in_at`, `closed_at`. The sign-in in Supabase is under
+  `family-<id>@parents.raiz.invalid`. A family a child leaves empty has its login closed.
+- **family_link** (same migration): `family_id` → family_login, `kind` (`invite` 7 days, `password` 1 hour), `token_hash` UNIQUE (sha-256; the token itself is only in the
+  mail), `until`, `used_at`. A new link, a chosen password and a changed login email end the ones before. Both tables audited, RLS.
 - **guardian**: `id`, `family_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
   `whatsapp`, `email`. UNIQUE (family_id, relation). Built in M5 on the student, one row per parent the form names; the
   family's since `s4_family`.
@@ -758,7 +763,7 @@ Three additive changes, each with a default that leaves every existing row's fig
 - **email_send** (PR 5, replaces M15's design of §10): `id`, `kind` enum `email_kind` (`form_received`,
   `needs_info`, `rejected`, `approved`, `allocated`, `receipt`, `refund`, `cancelled`, `fee_reminder`,
   `refund_requested`; since M18 `salary_slip`, `staff_expiry`; since `s2_absences` `absence` and `leave_answered`, since
-  `s3_email_kind` `transport_answered`, all three about an enrolment), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
+  `s3_email_kind` `transport_answered`, all three about an enrolment; since `s4_login` `family_invite` and `family_password`, about a family), `family_id` → family (those two name it; the others may), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
   each kind names, and nothing else, since `s1_guards`), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
   `sent_at`; insert-only trigger as the money rows; index on (`document_id`, `sent_at`) and (`enrolment_id`,
   `sent_at`).

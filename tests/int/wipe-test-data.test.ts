@@ -24,6 +24,7 @@ import {
   circularAudience,
   circularRead,
   divisionTimetable,
+  familyLogin,
   institution,
   leaveRequest,
   refund,
@@ -48,6 +49,7 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { recordPrint } from "@/lib/workflows/collection/print";
 import { approveApplication } from "@/lib/workflows/approve";
 import { useTransport } from "@/lib/email/mailer";
+import { claimInvitation } from "@/lib/workflows/family/login";
 import { sendEmail } from "@/lib/workflows/email";
 import { refundOverpaid } from "@/lib/workflows/collection/money";
 import { takeNumber } from "@/lib/workflows/collection/numbers";
@@ -96,7 +98,14 @@ const KEPT = [
   "book_account",
 ];
 const rows = async (exec: Db | Tx, table: string) =>
-  (await exec.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(table)}`))[0].n;
+  (
+    await exec.execute<{ n: number }>(
+      sql`select count(*)::int as n from ${sql.join(
+        table.split(".").map((t) => sql.identifier(t)),
+        sql`.`,
+      )}`,
+    )
+  )[0].n;
 const keptCounts = async (exec: Db | Tx) =>
   Object.fromEntries(await Promise.all(KEPT.map(async (t) => [t, await rows(exec, t)])));
 const earlierAudit = (exec: Db | Tx) =>
@@ -105,6 +114,7 @@ const earlierAudit = (exec: Db | Tx) =>
 class Rollback extends Error {}
 const f = fixtures("Wipe");
 let approved: string;
+let signIn: string; // the family's own sign-in in auth.users
 const receipt = (tx: Tx) => takeNumber(tx, { institutionId: RLC, kind: "receipt", on: "2027-05-01" });
 
 const SUPER: AuthUser = { id: OFFICER, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
@@ -129,6 +139,15 @@ beforeAll(async () => {
   useTransport(null);
   await f.confirm(approved);
   expect(code(await approveApplication(OFFICER, approved))).toBe("ok"); // a student, an enrolment, a plan, a letter
+  // and the family's login, with its link and the sign-in a chosen password makes
+  const [{ familyId }] = await db().execute<{ familyId: string }>(
+    sql`select family_id as "familyId" from student where created_from_application_id = ${approved}`,
+  );
+  await claimInvitation(familyId);
+  [{ id: signIn }] = await db().execute<{ id: string }>(
+    sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${`family-${familyId}@parents.raiz.invalid`}, 'authenticated', 'authenticated') returning id`,
+  );
+  await db().update(familyLogin).set({ userId: signIn }).where(eq(familyLogin.familyId, familyId));
   // and a payment with its entries, its receipt and a print of it
   [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
   await setTrn("100000000000003"); // fictional
@@ -403,6 +422,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from document where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from payment where enrolment_id = ${enrolmentId}`);
   });
+  await db().execute(sql`delete from auth.users where id = ${signIn}`);
   await f.cleanup();
   await setTrn(trn);
   await clearNumbers(RLC);
@@ -432,6 +452,11 @@ describe("wiping the test data before go-live", () => {
     const kept = await keptCounts(db());
     expect(before.applications).toBeGreaterThanOrEqual(2);
     expect(before.families).toBeGreaterThanOrEqual(1);
+    expect(before.familyLogins).toBeGreaterThanOrEqual(1);
+    const users = await rows(db(), "auth.users");
+    const [{ n: familySignIns }] = await db().execute<{ n: number }>(
+      sql`select count(*)::int as n from auth.users where email like 'family-%@parents.raiz.invalid'`,
+    );
     expect(before.counters).toBeGreaterThanOrEqual(1);
     expect(before.documents).toBeGreaterThanOrEqual(1);
     expect(before.payments).toBeGreaterThanOrEqual(1);
@@ -459,6 +484,7 @@ describe("wiping the test data before go-live", () => {
           students: 0,
           families: 0,
           guardians: 0,
+          familyLogins: 0,
           enrolments: 0,
           feePlans: 0,
           documents: 0,
@@ -475,6 +501,11 @@ describe("wiping the test data before go-live", () => {
         });
         expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the year's first number
         expect(await keptCounts(tx)).toEqual(kept);
+        // the families' sign-ins go, and no staff one with them
+        expect(await rows(tx, "family_link")).toBe(0);
+        expect(await rows(tx, "auth.users")).toBe(users - familySignIns);
+        expect(await tx.execute(sql`select 1 from auth.users where id = ${signIn}`)).toHaveLength(0);
+        expect(await tx.execute(sql`select 1 from auth.users where id = ${OFFICER}`)).toHaveLength(1);
         expect(await tx.$count(staffMember)).toBe(names); // the bare names alone; their division stays without one
         expect(await tx.$count(staffEmployment, isNotNull(staffEmployment.joinedOn))).toBe(0);
         expect((await tx.select().from(division).where(eq(division.id, classOf)))[0].classTeacherId).toBeNull();

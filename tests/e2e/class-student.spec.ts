@@ -72,6 +72,8 @@ test.afterAll(() =>
     for (const p of plans) await tx`delete from fee_plan where id = ${p.fee_plan_id}`;
     await tx`delete from student where admission_no = ${NO}`;
     await tx`delete from guardian where family_id not in (select family_id from student)`;
+    await tx`delete from family_link where family_id not in (select family_id from student)`;
+    await tx`delete from family_login where family_id not in (select family_id from student)`;
     await tx`delete from family where id not in (select family_id from student)`;
     await tx`delete from division where name = ${DIVISION}`;
     const users = tx`select id from auth.users where email = ${EMAIL}`;

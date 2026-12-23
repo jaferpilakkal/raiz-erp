@@ -1,0 +1,162 @@
+// The only writer of `family_login` and `family_link` (guard test). A family signs in to Supabase under an address of
+// ours (ADR-059); its links are ours too: a random token kept as its hash, used once, 7 days or an hour (gap 6).
+// Lock order: the family row (when held), then the login, then its links.
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { signInAddress } from "@/lib/auth/family";
+import { supabaseAdmin } from "@/lib/auth/supabase";
+import { db, type Tx } from "@/lib/db/client";
+import { family, familyLink, familyLogin } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+
+type Kind = (typeof familyLink.$inferSelect)["kind"];
+const LIFE: Record<Kind, number> = { invite: 7 * 24 * 3600, password: 3600 };
+const REASON = "family_login";
+const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
+const live = and(isNull(familyLink.usedAt), gt(familyLink.until, sql`now()`));
+
+/** Every link of the family that still works stops working. */
+export async function endLinks(tx: Tx, familyId: string) {
+  await tx
+    .update(familyLink)
+    .set({ until: sql`now()` })
+    .where(and(eq(familyLink.familyId, familyId), live));
+}
+
+const lockLogin = (tx: Tx, familyId: string) =>
+  tx.select().from(familyLogin).where(eq(familyLogin.familyId, familyId)).for("update");
+
+/** A new link; the ones before it stop working. Only the hash is stored: the token goes into the mail and nowhere else. */
+export async function makeLink(tx: Tx, familyId: string, kind: Kind) {
+  await lockLogin(tx, familyId); // two at once leave one working link
+  await endLinks(tx, familyId);
+  const token = randomBytes(32).toString("base64url");
+  await tx
+    .insert(familyLink)
+    .values({ familyId, kind, tokenHash: hashOf(token), until: sql`now() + make_interval(secs => ${LIFE[kind]})` });
+  return token;
+}
+
+/** A family left with no child has no login (gap 5). */
+export async function closeLogin(tx: Tx, familyId: string) {
+  await tx
+    .update(familyLogin)
+    .set({ closedAt: sql`now()` })
+    .where(and(eq(familyLogin.familyId, familyId), isNull(familyLogin.closedAt)));
+  await endLinks(tx, familyId);
+}
+
+const linkOf = (tx: Tx | ReturnType<typeof db>, token: string) =>
+  tx
+    .select({ id: familyLink.id, familyId: familyLink.familyId, userId: familyLogin.userId, email: family.loginEmail })
+    .from(familyLink)
+    .innerJoin(familyLogin, eq(familyLogin.familyId, familyLink.familyId))
+    .innerJoin(family, eq(family.id, familyLink.familyId))
+    .where(and(eq(familyLink.tokenHash, hashOf(token)), live, isNull(familyLogin.closedAt)));
+
+/** Read only, so a mail scanner that opens the link uses nothing up. Null: unknown, used, old or closed. */
+export async function openLink(token: string) {
+  const [l] = await linkOf(db(), token);
+  return l?.email ? { email: l.email } : null;
+}
+
+export type Chosen = { ok: true; familyId: string } | { ok: false; code: string };
+
+/**
+ * Sets the family's password through a link, making its Supabase user on first use. Supabase ends every session of a
+ * user whose password the admin API sets (tests/e2e/family.spec.ts). A refusal leaves the link usable.
+ */
+export async function choosePassword(token: string, password: string): Promise<Chosen> {
+  const [seen] = await linkOf(db(), token);
+  if (!seen) return { ok: false, code: "expired" };
+  return withActor(seen.userId, REASON, async (tx) => {
+    await lockLogin(tx, seen.familyId);
+    // of two posts of one link, the second waits here and then finds it used
+    const [link] = await linkOf(tx, token).for("update", { of: familyLink });
+    if (!link?.email) return { ok: false as const, code: "expired" };
+    const address = signInAddress(link.familyId);
+    // by address, not by our row: a user made before a transaction that then failed is taken up again
+    const [had] = await tx.execute<{ id: string }>(sql`select id from auth.users where email = ${address}`);
+    const admin = supabaseAdmin().auth.admin;
+    const { data, error } = had
+      ? await admin.updateUserById(had.id, { password })
+      : await admin.createUser({ email: address, password, email_confirm: true });
+    if (error) return { ok: false as const, code: error.code ?? "failed" };
+    await tx
+      .update(familyLink)
+      .set({ usedAt: sql`now()` })
+      .where(eq(familyLink.id, link.id));
+    await tx
+      .update(familyLogin)
+      .set({ userId: data.user.id, passwordSetAt: sql`now()` })
+      .where(eq(familyLogin.familyId, link.familyId));
+    await endLinks(tx, link.familyId);
+    return { ok: true as const, familyId: link.familyId };
+  });
+}
+
+/** The family that may sign in with this (small, trimmed) email, or null. */
+export async function familyOfEmail(email: string) {
+  const [f] = await db()
+    .select({ familyId: familyLogin.familyId, userId: familyLogin.userId, invitedAt: familyLogin.invitedAt })
+    .from(family)
+    .innerJoin(familyLogin, eq(familyLogin.familyId, family.id))
+    .where(
+      and(
+        eq(family.loginEmail, email),
+        isNull(familyLogin.closedAt),
+        or(isNotNull(familyLogin.invitedAt), isNotNull(familyLogin.userId)),
+      ),
+    );
+  return f ?? null;
+}
+
+export async function recordSignIn(userId: string) {
+  await withActor(userId, REASON, (tx) =>
+    tx
+      .update(familyLogin)
+      .set({ lastSignedInAt: sql`now()` })
+      .where(eq(familyLogin.userId, userId)),
+  );
+}
+
+/** Forgot password: the mail to send, or null when no family with that email has a login. */
+export async function askNewPassword(email: string) {
+  const f = await familyOfEmail(email);
+  if (!f) return null;
+  const token = await withActor(f.userId, REASON, (tx) => makeLink(tx, f.familyId, "password"));
+  return { kind: "family_password" as const, familyId: f.familyId, token };
+}
+
+/**
+ * The invitation that goes with a mail, claimed before it is sent, so two approvals at once invite once: the link's
+ * token, or null when the family has been invited already.
+ */
+export async function claimInvitation(familyId: string) {
+  return withActor(null, REASON, async (tx) => {
+    const [claimed] = await tx
+      .insert(familyLogin)
+      .values({ familyId, invitedAt: sql`now()` })
+      .onConflictDoUpdate({
+        target: familyLogin.familyId,
+        set: { invitedAt: sql`now()`, closedAt: null },
+        setWhere: or(isNull(familyLogin.invitedAt), isNotNull(familyLogin.closedAt)),
+      })
+      .returning({ familyId: familyLogin.familyId });
+    return claimed ? makeLink(tx, familyId, "invite") : null;
+  });
+}
+
+/** The invitation did not reach the login email: the claim and its link are taken back, so "Send again" invites. */
+export async function undoInvitation(familyId: string, token: string) {
+  await withActor(null, REASON, async (tx) => {
+    await tx
+      .update(familyLogin)
+      .set({ invitedAt: null })
+      .where(and(eq(familyLogin.familyId, familyId), isNull(familyLogin.passwordSetAt)));
+    await tx
+      .update(familyLink)
+      .set({ until: sql`now()` })
+      .where(and(eq(familyLink.tokenHash, hashOf(token)), live));
+  });
+}

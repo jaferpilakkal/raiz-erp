@@ -237,15 +237,25 @@ describe("who", () => {
 
   it("opens a report card for the office after the child has left, and no longer for the teacher", async () => {
     const c = await newestCard();
-    const as = (status: "withdrawn" | "enrolled") =>
+    const as = (status: "withdrawn" | "completed" | "enrolled", day = today()) =>
       withActor(SUPER, "test", (tx) =>
         tx
           .update(enrolment)
-          .set({ status, statusReason: "Moved abroad", statusEffectiveDate: today() })
+          .set({ status, statusReason: "Moved abroad", statusEffectiveDate: day })
           .where(eq(enrolment.id, aisha)),
       );
-    await as("withdrawn");
     try {
+      // until the day itself, the teacher's still (stage 4, gap 20)
+      for (const ended of ["withdrawn", "completed"] as const) {
+        await as(ended);
+        asNoor();
+        expect(await status("report-card", c)).toBe(307);
+        expect([...(await classReportCards(one, 1)).keys()]).toEqual([aisha]);
+      }
+      expect(await card(form(pdf, "leaving.pdf"), { term: 2 })).toBe("ok");
+      await as("withdrawn", later(-1));
+      expect((await classReportCards(one, 1)).size).toBe(0);
+      expect(await card(form(pdf), { term: 2 })).toBe("not_found");
       signIn(OFFICER, "admission_officer");
       expect(await status("report-card", c)).toBe(307);
       asNoor();

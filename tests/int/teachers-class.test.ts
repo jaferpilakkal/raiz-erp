@@ -337,13 +337,21 @@ describe("remarks about a student (T7)", () => {
       who();
       expect(await status(r.id), JSON.stringify(session.user)).toBe(expected);
     }
+    // withdrawn with the day still to come, today included: still their teacher's (stage 4, gap 20)
+    const leaves = (day: string) =>
+      withActor(SUPER, "test", (tx) =>
+        tx
+          .update(enrolment)
+          .set({ status: "withdrawn", statusReason: "Moved abroad", statusEffectiveDate: day })
+          .where(eq(enrolment.id, aisha)),
+      );
+    await leaves(today());
+    asNoor();
+    expect(await status(r.id)).toBe(307);
+    expect(await classStudent(one, aisha)).not.toBeNull();
     // the child has left: the office still opens it, their last teacher does not
-    await withActor(SUPER, "test", (tx) =>
-      tx
-        .update(enrolment)
-        .set({ status: "withdrawn", statusReason: "Moved abroad", statusEffectiveDate: today() })
-        .where(eq(enrolment.id, aisha)),
-    );
+    await leaves(later(-1));
+    expect(await classStudent(one, aisha)).toBeNull();
     signIn(OFFICER, "admission_officer");
     expect(await status(r.id)).toBe(307);
     asNoor();

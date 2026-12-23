@@ -317,7 +317,7 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
     await withActor(OFFICER, "test", (tx) =>
       tx
         .update(enrolment)
-        .set({ status: "completed", statusEffectiveDate: "2027-03-31" })
+        .set({ status: "completed", statusEffectiveDate: "2028-03-31" })
         .where(eq(enrolment.id, now.id)),
     );
     made.push(now.id); // its payment goes with the triggers off too

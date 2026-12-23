@@ -198,10 +198,20 @@ export async function numberConflict(
 }
 
 /**
- * Sibling search across all institutions (requirements §2): name, admission number, grade, institution (with its colour) and active,
- * nothing else (data-model §8). Grade and institution come from the student's latest enrolment.
+ * Selected from `student`: whether they have a place in a school year of the same name as `yearId`, at either institution
+ * (DR-06; Q22). The table is named, since Drizzle prints a bare "id" in a query without joins.
  */
-export async function searchSiblings(q: string) {
+export const placedIn = (yearId: string) => sql<boolean>`exists (
+  select 1 from enrolment e join academic_year y on y.id = e.academic_year_id
+  where e.student_id = ${student}.id and e.status in ('approved', 'enrolled')
+    and y.label = (select label from academic_year where id = ${yearId}))`;
+
+/**
+ * Sibling search across all institutions (requirements §2): name, admission number, grade, institution (with its colour) and active,
+ * nothing else (data-model §8). Grade and institution come from the student's latest enrolment. With `yearId`, a form's,
+ * "active" means a place in that school year; without it, the person's status.
+ */
+export async function searchSiblings(q: string, yearId?: string) {
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return [];
   const pattern = `%${escapeLike(term)}%`;
@@ -213,7 +223,12 @@ export async function searchSiblings(q: string) {
     })
     .from(enrolment)
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-    .orderBy(enrolment.studentId, desc(academicYear.startDate))
+    // a place still held before one given up or ended
+    .orderBy(
+      enrolment.studentId,
+      desc(inArray(enrolment.status, ["approved", "enrolled"])),
+      desc(academicYear.startDate),
+    )
     .as("latest");
   return db()
     .select({
@@ -222,7 +237,7 @@ export async function searchSiblings(q: string) {
       gradeName: grade.name,
       institutionName: institution.name,
       institutionTone: institution.tone,
-      active: sql<boolean>`${student.status} = 'active'`,
+      active: yearId ? placedIn(yearId) : sql<boolean>`${student.status} = 'active'`,
     })
     .from(student)
     .leftJoin(latest, eq(latest.studentId, student.id))

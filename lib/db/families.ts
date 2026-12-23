@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm"
 import { firstContact } from "@/lib/auth/family";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { mailWords, type EmailKind } from "@/lib/email/messages";
+import { lastLeft } from "@/lib/years";
 import { leftBalances } from "./collection";
 import { keeps } from "./family/children";
 import { today } from "./applications";
@@ -37,6 +38,7 @@ const yearsOf = (where: SQL | undefined) =>
       institutionId: enrolment.institutionId,
       institutionName: institution.name,
       tone: institution.tone,
+      startDate: academicYear.startDate,
       status: enrolment.status,
       // of an ended year only: an open one keeps the date of a return
       endedOn: sql<
@@ -77,7 +79,7 @@ async function held(user: AuthUser, groups: Map<string, Year[]>) {
   const out = new Set<string>();
   const owing: [string, Year[]][] = [];
   for (const [key, years] of groups) {
-    const lastOf = () => [...groupBy(years, (y) => y.studentId).values()].map((own) => own[0]!); // newest first
+    const lastOf = () => [...groupBy(years, (y) => y.studentId).values()].map(lastLeft);
     if (years.some((y) => open(y) && mine(y)) || (!years.some(open) && lastOf().some(mine))) out.add(key);
     else owing.push([key, years.filter((y) => !open(y) && mine(y))]);
   }
@@ -149,7 +151,7 @@ export async function familiesOf(user: AuthUser, only?: string[]): Promise<Offic
   const out = rows.map(({ f, login }): OfficeFamily => {
     const own = parentsOf.get(f.id) ?? [];
     const children = [...groupBy(byFamily.get(f.id)!, (y) => y.studentId).values()].map((of): FamilyChild => {
-      const y = of.find(open) ?? of[0]!;
+      const y = of.find(open) ?? lastLeft(of);
       const { studentId, name, enrolmentId, institutionId, institutionName, tone, grade, division } = y;
       return { studentId, name, enrolmentId, institutionId, institutionName, tone, grade, division };
     });

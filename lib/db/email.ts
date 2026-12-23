@@ -103,7 +103,7 @@ const parentsOf = (familyId: string) =>
     .from(guardian)
     .where(eq(guardian.familyId, familyId));
 
-/** A mail about the login alone: to the login email, from the institution of the family's newest year. */
+/** A mail about the login alone: to the login email, from the institution of the family's newest year, an open one first. */
 export async function familyMail(familyId: string) {
   const [f] = await db()
     .select({ email: family.loginEmail, institution: institution.name, phone: institution.phone })
@@ -113,7 +113,11 @@ export async function familyMail(familyId: string) {
     .innerJoin(institution, eq(institution.id, enrolment.institutionId))
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .where(eq(student.familyId, familyId))
-    .orderBy(desc(academicYear.startDate), desc(enrolment.admissionDate))
+    .orderBy(
+      desc(inArray(enrolment.status, ["approved", "enrolled"])),
+      desc(academicYear.startDate),
+      desc(enrolment.admissionDate),
+    )
     .limit(1);
   return f && { ...f, contact: firstContact(await parentsOf(familyId)) };
 }

@@ -8,7 +8,7 @@ import { enrolmentFromForm, keepWhereBlank, studentFromForm } from "@/lib/applic
 import { duplicate, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { numberConflict, type NumberConflict } from "@/lib/db/review";
+import { numberConflict, placedIn, type NumberConflict } from "@/lib/db/review";
 import { academicYear, application, enrolment, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
@@ -19,7 +19,8 @@ import { freezePlan, syncSiblingDiscount } from "./fees";
 import { checkNextYear } from "./transport/next-year";
 import { lockForm } from "./form";
 import { lockAdmissionNo } from "./review";
-import { APPLICATION_MOVES, canMove, fromsOf, OPEN_STATUSES, STUDENT_MOVES } from "./transitions";
+import { settleStudent } from "./students";
+import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES } from "./transitions";
 
 type ApproveError = {
   code:
@@ -30,7 +31,6 @@ type ApproveError = {
     | NumberConflict["code"]
     | "sibling_changed"
     | "confirm_link"
-    | "student_left"
     | "no_fee_structure"
     | "stale";
   message: string;
@@ -84,13 +84,17 @@ export async function approveApplication(
     });
     if (conflict) return fail(conflict.code, conflict.message);
 
-    // a sibling chosen from the search must still be active; one verified by hand has none (owner, 23 Nov 2026)
+    // a sibling chosen from the search needs a place in the form's school year; one verified by hand has none (owner,
+    // 23 Nov 2026)
     if (a.siblingVerdict === "verified" && a.siblingStudentId) {
-      const [sib] = await tx.select({ status: student.status }).from(student).where(eq(student.id, a.siblingStudentId));
-      if (sib?.status !== "active")
+      const [sib] = await tx
+        .select({ placed: placedIn(a.academicYearId) })
+        .from(student)
+        .where(eq(student.id, a.siblingStudentId));
+      if (!sib?.placed)
         return fail(
           "sibling_changed",
-          "The verified sibling is no longer an active student. Record the sibling verdict again.",
+          "The verified sibling has no place at Raiz in this form's school year. Record the sibling verdict again.",
         );
     }
 
@@ -103,8 +107,6 @@ export async function approveApplication(
         `${no} belongs to ${owner.fullName}, whose name or date of birth differs from this form. ` +
           (opts.bulk ? "Open the form to approve it." : 'Tick "Same child" to link this form to that student.'),
       );
-    if (owner && owner.status !== "active" && !canMove(STUDENT_MOVES, owner.status, "active"))
-      return fail("student_left", `${owner.fullName} has left Raiz, so ${no} cannot be re-registered.`);
     const p = await loadPlan(tx, a);
     if (!p.input)
       return fail("no_fee_structure", "There are no fees for this grade and year yet. Set them up in Masters → Fees.");
@@ -120,7 +122,7 @@ export async function approveApplication(
     const [{ id: studentId }] = owner
       ? await tx
           .update(student)
-          .set({ ...person, familyId, status: "active", version: sql`${student.version} + 1` })
+          .set({ ...person, familyId, version: sql`${student.version} + 1` })
           .where(eq(student.id, owner.id))
           .returning({ id: student.id })
       : await tx
@@ -141,6 +143,7 @@ export async function approveApplication(
         approvedAt: new Date(),
       })
       .returning({ id: enrolment.id });
+    await settleStudent(tx, studentId, today()); // a child who had left is Active again, under the same number
     await refreshDocuments(tx, enrolmentId, "approval"); // letter v1 (requirements §4.7): from approval, never a button
     // a re-registration may have changed the shared person, and a form the family: earlier years' and the brothers' and
     // sisters' documents print them too

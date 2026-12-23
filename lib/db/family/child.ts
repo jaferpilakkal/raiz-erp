@@ -11,6 +11,7 @@ import { reportCardsOf, timetableOf } from "@/lib/db/teachers/class-files";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
 import { busLine } from "@/lib/db/transport/places";
 import { formatYear } from "@/lib/format";
+import { lastLeft } from "@/lib/years";
 import { familyScope, isOpen } from "./children";
 import { familyOwed } from "./fees";
 import { leftOwed } from "./home";
@@ -93,7 +94,7 @@ export async function childPage({ familyId }: { familyId: string }, enrolmentId:
   return {
     year: y,
     /** The child has no year at school here any more: the head says when they left. */
-    leftOn: left ? own[0]!.endedOn : null,
+    leftOn: left ? lastLeft(own).endedOn : null,
     owed: owed && leftOwed(own, owed),
     canAsk: isOpen(y),
     school,

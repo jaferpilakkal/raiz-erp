@@ -37,7 +37,7 @@ import { saveAcademicYears, saveInstitution, savePrograms } from "@/lib/workflow
 import { setSiblingVerdict } from "@/lib/workflows/review";
 import { activityLog } from "@/lib/db/review";
 import { monthAt } from "@/lib/fees/terms";
-import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OLD_YEAR, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OLD_YEAR, RLC, row, RZG, view, YEAR } from "./forms";
 import { cancelPayment, insertPayment } from "./money";
 import { frozenPlan } from "@/tests/factories";
 import { newFamily } from "./family";
@@ -208,7 +208,9 @@ describe("approval writes letter v1 in the same transaction (roadmap M6)", () =>
   it("v1 exists the instant approval commits, and its figures are the Fees tab's to the dirham", async () => {
     const id = await f.submit({ transportOptIn: "yes", siblingClaimed: "yes" });
     await f.confirm(id);
-    expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(
+      code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+    ).toBe("ok");
     const version = (await view(id)).plan?.version ?? 0;
     expect(code(await saveOfficerDiscount(OFFICER, id, { version, name: "Staff child", percent: 5, flat: 100 }))).toBe(
       "ok",

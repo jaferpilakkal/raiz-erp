@@ -12,16 +12,7 @@ import { cardsOf, familyScope, type FamilyYear } from "./children";
  * card) the year they left, which holds what was posted up to that day (P10). A closed login has neither.
  */
 function circularYears(years: FamilyYear[], day: string) {
-  const left = cardsOf(years, day).flatMap((card) => {
-    if (card.live) return [];
-    const own = years.filter((y) => y.studentId === card.studentId && y.institutionId === card.institutionId);
-    const leftOn = own
-      .map((y) => y.endedOn!)
-      .sort()
-      .at(-1);
-    return own.filter((y) => y.endedOn === leftOn);
-  });
-  return [...years.filter((y) => y.live), ...left];
+  return [...years.filter((y) => y.live), ...cardsOf(years, day).filter((card) => !card.live)];
 }
 
 /**

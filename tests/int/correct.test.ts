@@ -39,7 +39,7 @@ import { feeLinesInput } from "@/lib/validators/collection";
 import { saveFees } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
-import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR, dropDivisions } from "./forms";
+import { code, fixtures, gradeId, OFFICER, RLC, row, RZG, view, waiterFor, YEAR, dropDivisions } from "./forms";
 import { clearNumbers } from "./money";
 import { ten } from "@/tests/factories";
 
@@ -186,7 +186,9 @@ async function state(id: string) {
 describe("a grade corrected after approval (Option A)", () => {
   it("re-prices to the sheet's figures for the new grade, keeps the discounts and one-off lines; letter v2", async () => {
     const id = await approved(async (id) => {
-      expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+      expect(
+        code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+      ).toBe("ok");
       const v = await view(id);
       const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
       const version = String(v.plan?.version ?? 0);
@@ -233,7 +235,9 @@ describe("a grade corrected after approval (Option A)", () => {
 
   it("new admission → re-registration waives registration: G7 re-reg + sibling + Staff child 5% + AED 100 is 5,255", async () => {
     const id = await approved(async (id) => {
-      expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+      expect(
+        code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+      ).toBe("ok");
       const version = (await view(id)).plan?.version ?? 0;
       const staff = { version, name: "Staff child", percent: 5, flat: 100 };
       expect(code(await saveOfficerDiscount(OFFICER, id, staff))).toBe("ok");

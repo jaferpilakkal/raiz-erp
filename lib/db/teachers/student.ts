@@ -14,8 +14,9 @@ import {
   studentRemark,
   userProfile,
 } from "@/lib/db/schema";
+import { inClassOn } from "./class";
 
-/** A child of this division who is enrolled in it; null for every other enrolment. */
+/** A child in this division today (`inClassOn`); null for every other enrolment. */
 export async function classStudent(divisionId: string, enrolmentId: string, q: Db | Tx = db()) {
   const [r] = await q
     .select({
@@ -47,7 +48,7 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .innerJoin(division, eq(division.id, enrolment.divisionId))
     .leftJoin(area, eq(area.id, enrolment.areaId))
-    .where(and(eq(enrolment.id, enrolmentId), eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")));
+    .where(and(eq(enrolment.id, enrolmentId), eq(enrolment.divisionId, divisionId), inClassOn()));
   if (!r) return null;
   const { transportUntil, ...rest } = r;
   const parents = await q
@@ -63,7 +64,7 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
   return { ...rest, bus: await busLine(rides, q), father: parent("father"), mother: parent("mother") };
 }
 
-/** The divisions a student is enrolled in now at an institution. */
+/** The divisions a student is in today at an institution (`inClassOn`). */
 export const presentClasses = async (studentId: string, institutionId: string) =>
   (
     await db()
@@ -73,7 +74,7 @@ export const presentClasses = async (studentId: string, institutionId: string) =
         and(
           eq(enrolment.studentId, studentId),
           eq(enrolment.institutionId, institutionId),
-          eq(enrolment.status, "enrolled"),
+          inClassOn(),
           isNotNull(enrolment.divisionId),
         ),
       )

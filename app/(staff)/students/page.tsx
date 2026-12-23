@@ -380,12 +380,13 @@ async function Opened({
                     rows={[
                       ["Active", ["Withdrawn", "Alumni"]],
                       ["Withdrawn", ["Active (rejoins)"]],
+                      ["Alumni", ["Active (comes back)"]],
                     ]}
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  <b>Active</b> is what the sibling check looks for: a sibling who joined Raiz earlier must be an active
-                  student for the 10% to apply (age is not checked).
+                  <b>The sibling check</b> looks for a brother or sister who joined Raiz earlier, at either institution,
+                  with a place in the same school year as the form. That gives the 10%, at any age.
                 </p>
               </div>
             </Help>

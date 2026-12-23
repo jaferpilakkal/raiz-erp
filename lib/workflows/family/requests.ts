@@ -23,7 +23,7 @@ const ended = (actorId: string, outcome: "answered" | "declined" | "closed" | "t
 });
 
 /** Whether any of these students has a year that has not ended. */
-const atSchool = async (tx: Tx, studentIds: string[]) =>
+export const atSchool = async (tx: Tx, studentIds: string[]) =>
   studentIds.length > 0 &&
   (
     await tx

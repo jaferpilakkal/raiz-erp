@@ -4,11 +4,13 @@ import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
-import { escapeLike, LIST_CAP } from "./applications";
+import { lastLeft } from "@/lib/years";
+import { escapeLike, LIST_CAP, today } from "./applications";
 import { leftBalance } from "./collection";
 import { engineDiscount, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { db, type Db, type Tx } from "./client";
 import { latestDocument } from "./documents";
+import { isLive } from "./family/children";
 import { busLine } from "./transport/places";
 import {
   academicYear,
@@ -58,15 +60,18 @@ export async function officeHolds(studentIds: string[], institutionId: string, q
       studentId: enrolment.studentId,
       institutionId: enrolment.institutionId,
       status: enrolment.status,
+      startDate: academicYear.startDate,
+      endedOn: enrolment.statusEffectiveDate,
     })
     .from(enrolment)
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .where(inArray(enrolment.studentId, studentIds))
     .orderBy(desc(academicYear.startDate));
   const open = years.filter((y) => y.status === "approved" || y.status === "enrolled");
-  const here = (y?: (typeof years)[number]) => y?.institutionId === institutionId;
+  const here = (y: (typeof years)[number]) => y.institutionId === institutionId;
   if (open.some(here)) return true;
-  if (!open.length && studentIds.some((id) => here(years.find((y) => y.studentId === id)))) return true;
+  if (!open.length && [...Map.groupBy(years, (y) => y.studentId).values()].some((own) => here(lastLeft(own))))
+    return true;
   // one at a time: `q` may be a transaction, and the first balance settles it
   for (const y of years) if (here(y) && (await leftBalance(y.id, q))) return true;
   return false;
@@ -282,7 +287,13 @@ export async function studentRecord(enrolmentId: string) {
     latestDocument(db(), e.id, "id_card"),
     latestDocument(db(), e.id, "ot_card"),
     e.status === "withdrawn" ? leftBalance(e.id) : null,
-    busLine({ id: e.id, uses: e.transportOptIn, until: e.transportUntil, status: e.status }),
+    // a withdrawal dated ahead keeps the line until the day (gap 20)
+    busLine({
+      id: e.id,
+      uses: e.transportOptIn,
+      until: e.transportUntil,
+      status: isLive({ status: e.status, endedOn: e.statusEffectiveDate }, today()) ? "enrolled" : e.status,
+    }),
     officeHolds([s.id], e.institutionId),
     officeHolds(children, e.institutionId),
   ]);

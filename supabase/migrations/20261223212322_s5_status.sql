@@ -1,0 +1,1 @@
+ALTER TABLE "student" ADD COLUMN "status_on" date;

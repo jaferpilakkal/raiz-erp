@@ -3,7 +3,7 @@ import { sameChild } from "@/lib/applications/admission-no";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { Tx } from "@/lib/db/client";
-import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
+import { numberConflict, placedIn, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
 import { application, area, feePlan, grade, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
@@ -368,15 +368,20 @@ export async function setSiblingVerdict(
     const no = input.siblingAdmissionNo;
     const [sib] = no
       ? await tx
-          .select({ id: student.id, status: student.status, fullName: student.fullName, dob: student.dob })
+          .select({
+            id: student.id,
+            placed: placedIn(a.academicYearId),
+            fullName: student.fullName,
+            dob: student.dob,
+          })
           .from(student)
           .where(eq(student.admissionNo, no))
       : [];
     if (no && !sib) return fail("sibling_not_found", `No student has the admission number ${no}.`);
     if (sib && (no === a.admissionNo || sameChild(sib, { fullName: a.studentName, dob: a.dob })))
       return fail("sibling_is_self", `${no} is this child. Choose the brother or sister.`);
-    if (input.verdict === "verified" && sib && sib.status !== "active")
-      return fail("sibling_inactive", "The sibling must be an active student.");
+    if (input.verdict === "verified" && sib && !sib.placed)
+      return fail("sibling_inactive", "The sibling must have a place at Raiz in the same school year.");
     await tx
       .update(application)
       .set({

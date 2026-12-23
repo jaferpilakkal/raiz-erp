@@ -6,6 +6,7 @@ import { db, type Db, type Tx } from "@/lib/db/client";
 import { holidaysOf } from "@/lib/db/hr/leave";
 import { emailSend, enrolment, leaveRequest, student, studentAbsence } from "@/lib/db/schema";
 import { absenceFigures, counted } from "@/lib/teachers/absences";
+import { inClassOn } from "./class";
 
 const live = isNull(studentAbsence.removedAt);
 const columns = {
@@ -31,7 +32,7 @@ export type AbsenceRow = Awaited<ReturnType<typeof absencesOf>>["rows"][number];
 /** What the page behind the switch was made from, so a save over a changed list is refused. */
 export const absencesStamp = (rows: readonly AbsenceRow[]) => stamp(rows.map((r) => [r.id, r.approved]));
 
-const inClass = (divisionId: string) => and(eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled"));
+const inClass = (divisionId: string, day?: string) => and(eq(enrolment.divisionId, divisionId), inClassOn(day));
 
 /** Days away of every child of a class this year, and who is away today, by enrolment (T6); nobody away is not in it. */
 export async function classAbsences(divisionId: string, institutionId: string, today: string) {
@@ -40,7 +41,7 @@ export async function classAbsences(divisionId: string, institutionId: string, t
       .select({ enrolmentId: studentAbsence.enrolmentId, ...columns })
       .from(studentAbsence)
       .innerJoin(enrolment, eq(enrolment.id, studentAbsence.enrolmentId))
-      .where(and(inClass(divisionId), live)),
+      .where(and(inClass(divisionId, today), live)),
     holidaysOf(institutionId),
   ]);
   return new Map(

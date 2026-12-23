@@ -153,13 +153,16 @@ export async function siblingVerdictAction(id: string, _prev: ActionResult | und
 /** Sibling search across every institution; returns only the five fields (data-model §8). */
 export async function searchSiblingsAction(
   q: string,
+  yearId?: string,
 ): Promise<{ ok: true; hits: SiblingHit[] } | { ok: false; error: { code: string; message: string } }> {
   const parsed = siblingQuery.safeParse(q);
   if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+  const year = z.uuid().optional().safeParse(yearId); // the form's school year
+  if (!year.success) return { ok: false, error: { code: "invalid", message: "Reload the page and search again." } };
   const user = await requireUser();
   const auth = authorize(user, "sibling.search");
   if (!auth.ok) return { ok: false, error: { code: auth.error.code, message: "You cannot search students." } };
-  return { ok: true, hits: await searchSiblings(parsed.data) };
+  return { ok: true, hits: await searchSiblings(parsed.data, year.data) };
 }
 
 /** The fee list behind its lock switch (screen 6). Coordinators cannot change fees (requirements §5). */

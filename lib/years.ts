@@ -30,6 +30,13 @@ export function spanOf(years: readonly YearDates[], y: YearDates): { from: strin
   return { from: before ? nextDay(before.endDate) : y.startDate, to: y.endDate };
 }
 
+/**
+ * Of a child's ended years, given newest first, the one they were last at school in: a place given up before its year
+ * began was never theirs, whenever that was (DR-06). With no year begun, the newest.
+ */
+export const lastLeft = <Y extends { startDate: string; endedOn: string | null }>(ended: readonly Y[]): Y =>
+  ended.find((y) => y.startDate <= y.endedOn!) ?? ended[0]!;
+
 /** The year after it, if the institution has one. */
 export const yearAfter = <Y extends YearDates>(years: readonly Y[], y: YearDates): Y | null =>
   inOrder(years).find((n) => n.startDate > y.endDate) ?? null;

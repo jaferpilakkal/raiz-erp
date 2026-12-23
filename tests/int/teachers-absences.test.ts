@@ -14,7 +14,9 @@ import {
   studentAbsence,
   unlockEvent,
 } from "@/lib/db/schema";
-import { absencesOf, absencesOn, absencesStamp } from "@/lib/db/teachers/absences";
+import { absencesOf, absencesOn, absencesStamp, classAbsences } from "@/lib/db/teachers/absences";
+import { classPage } from "@/lib/db/teachers/class";
+import { classStudent } from "@/lib/db/teachers/student";
 import { withActor } from "@/lib/db/with-actor";
 import { recordAbsenceInput } from "@/lib/validators/teachers";
 import { recordAbsence } from "@/lib/workflows/teachers/absences";
@@ -174,6 +176,35 @@ describe("record absence (T9)", () => {
       [true, "Fever", noor.userId],
       [true, "Fever", noor.userId],
     ]);
+  });
+
+  it("keeps a child withdrawn ahead in the class until the day, and not after it (gap 20)", async () => {
+    const leaves = (statusEffectiveDate: string) =>
+      withActor(SUPER, "test", (tx) =>
+        tx
+          .update(enrolment)
+          .set({ status: "withdrawn", statusReason: "Moved abroad", statusEffectiveDate })
+          .where(eq(enrolment.id, aisha)),
+      );
+    const listed = async () => (await classPage(one))!.students.some((s) => s.enrolmentId === aisha);
+    try {
+      await leaves(DAY); // the leaving day itself
+      expect(await listed()).toBe(true);
+      expect(await classStudent(one, aisha)).not.toBeNull();
+      asNoor();
+      expect(await record()).toBe("ok");
+      expect((await classAbsences(one, a.id, DAY)).get(aisha)).toEqual({ days: 1, today: true });
+      await leaves("2027-10-24");
+      expect(await listed()).toBe(false);
+      expect(await classStudent(one, aisha)).toBeNull();
+      expect((await classAbsences(one, a.id, DAY)).has(aisha)).toBe(false);
+      expect(await record({ day: "2027-10-22" })).toBe("not_found");
+      // back in school, the old date ends nothing
+      await place(aisha, one);
+      expect(await listed()).toBe(true);
+    } finally {
+      await place(aisha, one);
+    }
   });
 
   it("refuses a child already recorded that day, by name, and records none of the others", async () => {

@@ -1,18 +1,36 @@
 import "./setup";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { division, document, enrolment, family, student } from "@/lib/db/schema";
+import { division, document, enrolment, family, feeChangeNote, student, transportRequest } from "@/lib/db/schema";
+import { studentFees } from "@/lib/db/collection";
 import { studentRecord } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { approveApplication } from "@/lib/workflows/approve";
-import { dropDivisions, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { changeStatus } from "@/lib/workflows/students";
+import { placeStudent } from "@/lib/workflows/transport/places";
+import { ADMIN, SUPER } from "./books";
+import { dropDivisions, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, waiterFor, YEAR } from "./forms";
 import { familyOf } from "./family";
+import {
+  addBus,
+  addRoute,
+  ALL_MONTHS,
+  cleanSchools,
+  coordinator,
+  nextYear,
+  payOn,
+  placeRows,
+  rider,
+  school,
+  type School,
+  untouched,
+} from "./riders";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -279,5 +297,145 @@ describe("what is the family's, saved from one child's page (DR-05, DR-42)", () 
     // the section itself saves, and leaves the family's record alone
     expect(await actions.saveRecordAction(mine.id, "student", await studentForm(mine.studentId))).toEqual({ ok: true });
     expect(await familyRow(mine.studentId)).toEqual(before[1]);
+  });
+});
+
+describe("a child's years apart (DR-06, DR-63, DR-71)", () => {
+  const DAY = "2027-10-15";
+  let a: School;
+  let b: School; // the other institution
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-10-10T08:00:00Z") });
+    a = await school("YRA");
+    b = await school("YRB");
+  }, 60_000);
+  afterAll(async () => {
+    vi.useRealTimers();
+    await cleanSchools([a?.id, b?.id].filter((id) => id !== undefined));
+  }, 60_000);
+
+  /** A rider of this year, and the same child approved for next year, both with a place on a bus. */
+  async function twoYears() {
+    const area = a.areas.Baniyas!;
+    const now = await rider(a.id, area);
+    const later = await nextYear(now, a, { areaId: area });
+    const routeId = await addRoute(a.id, await addBus([a.id]), [area]);
+    for (const enrolmentId of [now, later]) {
+      const placed = await placeStudent(coordinator(a.id), { enrolmentId, routeId, reason: undefined });
+      expect(placed).toMatchObject({ ok: true });
+    }
+    return { now, later };
+  }
+  const change = async (id: string, status: "withdrawn" | "completed" | "approved", effectiveDate = DAY) =>
+    changeStatus(SUPER, {
+      id,
+      version: (await enrolmentRow(id)).version,
+      status,
+      effectiveDate,
+      reason: status === "withdrawn" ? "Family moved abroad" : null,
+    });
+  const personOf = async (enrolmentId: string) => {
+    const { status, statusOn } = await studentRow((await enrolmentRow(enrolmentId)).studentId);
+    return { status, statusOn };
+  };
+  const notes = (id: string) => db().select().from(feeChangeNote).where(eq(feeChangeNote.enrolmentId, id));
+  const year = async (id: string) => ({ ...(await untouched([id])), places: await placeRows(id) });
+
+  it("next year's place withdrawn alone leaves this year and the person as they are", async () => {
+    const { now, later } = await twoYears();
+    const [was, person] = [await year(now), await personOf(now)];
+    expect(await change(later, "withdrawn")).toEqual({ ok: true });
+    expect((await enrolmentRow(later)).status).toBe("withdrawn");
+    expect(await year(now)).toEqual(was);
+    expect(await personOf(now)).toEqual(person);
+  });
+
+  it("this year withdrawn takes next year's with it; a return brings back this year alone", async () => {
+    const { now, later } = await twoYears();
+    await payOn(later, 500, "2027-10-10");
+    const monthsOf = async (id: string) => (await year(id)).lines.map((l) => [l.id, l.monthMask]);
+    const charged = await monthsOf(now);
+    await db().insert(transportRequest).values({
+      enrolmentId: later,
+      institutionId: a.id,
+      academicYearId: a.next,
+      kind: "stop",
+      months: ALL_MONTHS,
+      askedBy: SUPER,
+    });
+
+    expect(await change(now, "withdrawn")).toEqual({ ok: true, alsoWithdrawn: ["2028-2029"] });
+    expect(await enrolmentRow(later)).toMatchObject({
+      status: "withdrawn",
+      statusReason: "Family moved abroad",
+      statusEffectiveDate: DAY,
+    });
+    const { lines, places } = await year(later);
+    expect(lines.map((l) => l.monthMask)).toEqual([0, 0]); // tuition and transport
+    expect(places[0]!.cancelledAt).not.toBeNull(); // it had not begun
+    const [asked] = await db().select().from(transportRequest).where(eq(transportRequest.enrolmentId, later));
+    expect(asked!.outcome).toBe("closed");
+    expect((await studentFees(ADMIN, later, "2027-10-20"))!.terms[0]!.state).toBe("Overpaid");
+    expect([(await notes(now)).length, (await notes(later)).length]).toEqual([1, 1]);
+    expect(await personOf(now)).toEqual({ status: "withdrawn", statusOn: DAY });
+
+    const theirs = await year(later);
+    expect(await change(now, "approved", "2027-10-20")).toEqual({ ok: true });
+    expect((await enrolmentRow(now)).status).toBe("approved");
+    expect(await monthsOf(now)).toEqual(charged);
+    expect(await year(later)).toEqual(theirs);
+    expect(await personOf(now)).toEqual({ status: "active", statusOn: "2027-10-20" });
+  });
+
+  it("a withdrawal refused as stale leaves the later year and the person as they are", async () => {
+    const { now, later } = await twoYears();
+    const [was, theirs, person] = [await year(now), await year(later), await personOf(now)];
+    const input = { id: now, version: 0, status: "withdrawn" as const, effectiveDate: DAY, reason: "Moved" };
+    expect(await changeStatus(SUPER, input)).toMatchObject({ ok: false, error: { code: "stale" } });
+    expect([await year(now), await year(later), await personOf(now)]).toEqual([was, theirs, person]);
+  });
+
+  it("waits for an approval of next year that is under way, and withdraws that place too", async () => {
+    const now = await rider(a.id, a.areas.Baniyas!);
+    const later = await nextYear(now, a, { areaId: a.areas.Baniyas! });
+    const [place] = await db().delete(enrolment).where(eq(enrolment.id, later)).returning();
+    let leaving: ReturnType<typeof change> | undefined;
+    await withActor(SUPER, "test", async (tx) => {
+      // an approval holds the child's row, and only then adds next year's
+      await tx.execute(sql`select id from student where id = ${place!.studentId} for update`);
+      leaving = change(now, "withdrawn");
+      expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull();
+      await tx.insert(enrolment).values(place!);
+    });
+    expect(await leaving).toEqual({ ok: true, alsoWithdrawn: ["2028-2029"] });
+    expect((await enrolmentRow(later)).status).toBe("withdrawn");
+  });
+
+  it("a later place at the other institution is withdrawn too, and the action's answer names its year", async () => {
+    const now = await rider(a.id, a.areas.Baniyas!);
+    const later = await nextYear(now, b, { areaId: b.areas.Baniyas! });
+    session.user = as("super_admin");
+    const form = fd({
+      id: now,
+      version: String((await enrolmentRow(now)).version),
+      status: "withdrawn",
+      effectiveDate: DAY,
+      reason: "Moved",
+    });
+    expect(await actions.changeStatusAction(undefined, form)).toEqual({
+      ok: true,
+      message: "Status updated. The place for 2028\u20132029 was withdrawn too.",
+    });
+    expect((await enrolmentRow(later)).status).toBe("withdrawn");
+  });
+
+  it("a completed year leaves the person's status and its day", async () => {
+    const now = await rider(a.id, a.areas.Baniyas!);
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(enrolment).set({ status: "enrolled" }).where(eq(enrolment.id, now)),
+    );
+    const person = await personOf(now);
+    expect(await change(now, "completed")).toEqual({ ok: true });
+    expect(await personOf(now)).toEqual(person);
   });
 });

@@ -1,6 +1,6 @@
 // Day close (A4): the cash counted against the books, each document of the day ticked or flagged, then the day is
 // closed and no cash can be dated in it again. Until then, the account of a payment is chosen here too.
-import { and, eq, getTableColumns, inArray, isNull, sql, sum } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNull, sql, sum, or } from "drizzle-orm";
 import { countsOn, nextDay } from "@/lib/books/dates";
 import { cashDifference, entry } from "@/lib/books/rules";
 import { boxesOf, dayDocuments, firstBusyDay, firstOpenDay, receiptsOf, type Box } from "@/lib/db/books/day";
@@ -206,14 +206,21 @@ export function flagReceipt(actorId: string, { institutionId, entryId, note }: F
   );
 }
 
-/** The note that settles a flag: from whoever took the money, or from anyone who keeps these books (`anyone`). */
+/**
+ * The note that settles a flag: from whoever took the money, or from anyone who keeps these books (`anyone`). Money
+ * paid online was taken by nobody: whoever may collect at the institution (`collects`) settles it.
+ */
 export function settleFlag(
   actorId: string,
   { institutionId, flagId, note }: SettleFlagInput,
   anyone: boolean,
+  collects = false,
 ): Promise<BooksResult> {
   return run(actorId, "books", async (tx) => {
-    const theirs = tx.select({ id: bookEntry.id }).from(bookEntry).where(eq(bookEntry.createdBy, actorId));
+    const theirs = tx
+      .select({ id: bookEntry.id })
+      .from(bookEntry)
+      .where(or(eq(bookEntry.createdBy, actorId), collects ? isNull(bookEntry.createdBy) : undefined));
     const settled = await tx
       .update(receiptFlag)
       .set({ settledNote: note, settledBy: actorId, settledAt: new Date() })

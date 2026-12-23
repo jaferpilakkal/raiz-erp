@@ -1,4 +1,5 @@
 // The list of everything in an institution's books (A3), and what its filters offer.
+import { ONLINE_TAKER } from "@/lib/documents/receipt";
 import {
   and,
   asc,
@@ -168,7 +169,7 @@ export async function entriesList(
       cancelledAt: payment.cancelledAt,
     })
     .from(bookEntry)
-    .innerJoin(userProfile, eq(userProfile.userId, bookEntry.createdBy))
+    .leftJoin(userProfile, eq(userProfile.userId, bookEntry.createdBy))
     .leftJoin(original, eq(original.id, bookEntry.reversesId))
     .leftJoin(undo, eq(undo.reversesId, bookEntry.id))
     .leftJoin(payment, eq(payment.id, bookEntry.paymentId))
@@ -250,7 +251,7 @@ export async function entriesList(
       extraReason: e.extraReason,
       note: e.note,
       hasPhoto: !!e.billPath,
-      savedBy: r.savedBy,
+      savedBy: r.savedBy ?? ONLINE_TAKER, // a fee paid online was saved by nobody
       savedAt: e.createdAt,
       reverses: reverses || null,
       reversedOn: r.reversedOn,

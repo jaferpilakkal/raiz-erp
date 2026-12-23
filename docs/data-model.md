@@ -576,6 +576,13 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `before_vat_fils`, `vat_fils` (CHECK sum = amount × 100), `created_by`, `created_at`; `cancelled_at`,
   `cancelled_by`, `cancel_reason`, `credit_note_no`, all null or all set. A trigger refuses deletes and any
   update except setting the cancellation columns once.
+- **online_payment** (stage 4 PR 6, `s4_online`; ADR-060; written only by `lib/workflows/collection/online.ts`): one asking of a family, or of a payment link, at one institution, or a payment Nomod reports that Raiz did not ask for. `id` (the reference Nomod gets),
+  `institution_id`, `family_id` (a login's only), `what` (`month`, `all`), `amount_fils` asked, `paid_fils`, `currency`, `source` (`login`, `link`, `elsewhere`), `status` (`waiting` → `paid` or `to_match`; `to_match` → `matched` or `paid_back`: a trigger lets it only move forward), `why` it
+  waits to be matched (`amount`, `above_pending`, `not_ours`, `not_ready`, `twice`, `no_charge`), `checkout_id`, `charge_id` (once for an institution, however Nomod writes it), `paid_at`, `fee_fils`, `asked_by`, `decided_by`, `decided_at`. What was asked never changes, what was reported is written once (the currency with it), no row is deleted.
+- **online_payment_part**: what was asked for each child's year: `online_payment_id`, `enrolment_id`, `amount`; composite keys through `institution_id`, so one payment never holds two institutions. Insert-only.
+- **nomod_event**: each event Nomod reported, once by its id for an institution; no payload and nothing of the payer is kept. Also a checkout of ours that Nomod calls expired or cancelled (`closed:<checkout id>`), which the daily run then stops asking about. Insert-only.
+- **pay_link**: the officer's payment link for one child's year: `token_hash` (sha-256; the token is only in the link), `what`, `until` (30 days), `created_by`.
+  `payment.online_payment_id`: set exactly when `created_by` is empty (CHECK), once for each child's year. `term_entry.created_by` may be empty for a payment and `book_entry.created_by` for a fee, no other.
 - **term_entry**: the money held against each term. `id`, `enrolment_id`, `term` 1–3, `amount` int ≠ 0 (signed),
   `kind` enum (`payment`, `cancellation`, `carry_out`, `carry_in`, `refund`), `payment_id` / `refund_id` /
   `carry_id` (the one matching the kind), `created_by`, `created_at`. Insert-only (trigger). **Paid for a term = the

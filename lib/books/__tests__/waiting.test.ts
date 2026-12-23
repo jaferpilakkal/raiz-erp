@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDay, oldest, payoutLines, suggested, type Waiting } from "../waiting";
+import { byDay, oldest, payoutLines, suggested, type Waiting, netOf, shareFee } from "../waiting";
 
 const TODAY = "2027-10-14";
 const wait = (item: string, key: Waiting["key"], day: string, aed: number, reference: string | null = null): Waiting => ({ item, key, day, no: `RLC-${item}`, reference, fils: aed * 100 }); // prettier-ignore
@@ -84,5 +84,38 @@ describe("settling", () => {
       { at: BANK, fils: 315_00 },
       { at: { opens: { key: "to_check", what: "Nomod payout", note: "Asked Nomod support" } }, fils: -315_00 },
     ]);
+  });
+});
+
+describe("Nomod's fee", () => {
+  it("is shared over an online payment's children in proportion, the remainder to the last, and always adds up", () => {
+    expect(shareFee(858, [1800])).toEqual([858]);
+    expect(shareFee(858, [930, 870])).toEqual([443, 415]);
+    expect(shareFee(100, [1, 1, 1])).toEqual([33, 33, 34]);
+    for (const fee of [0, 1, 99, 100, 857, 12345])
+      for (const amounts of [
+        [1, 2],
+        [930, 870, 540],
+        [9999999, 1],
+        [3, 3, 3, 3, 3, 3, 3],
+      ]) {
+        const shares = shareFee(fee, amounts);
+        expect(shares.reduce((a, b) => a + b, 0)).toBe(fee);
+        expect(shares.every((x) => x >= 0)).toBe(true);
+      }
+  });
+  it("offers the ticked payments less the fees known, counting the others whole", () => {
+    const w = (fils: number, feeFils: number | null) => ({
+      item: "i",
+      key: "nomod_waiting" as const,
+      day: "2027-10-01",
+      no: "n",
+      reference: null,
+      fils,
+      feeFils,
+    });
+    expect(netOf([w(93000, 443), w(87000, 415), w(5000, null)])).toEqual({ fils: 185000 - 858, unknown: 1 });
+    expect(netOf([w(5000, null)])).toEqual({ fils: null, unknown: 1 });
+    expect(netOf([])).toEqual({ fils: null, unknown: 0 });
   });
 });

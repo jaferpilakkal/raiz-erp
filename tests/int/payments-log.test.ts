@@ -181,11 +181,11 @@ describe("paymentsLog", () => {
 
   it("takes five queries however many rows", async () => {
     const select = vi.spyOn(db(), "select");
-    const distinct = vi.spyOn(db(), "selectDistinct");
+    const raw = vi.spyOn(db(), "execute"); // the takers, with "Payment link"
     await paymentsLog(COLLECTOR, { from: D1, to: D2 });
-    expect(select.mock.calls.length + distinct.mock.calls.length).toBe(5);
+    expect(select.mock.calls.length + raw.mock.calls.length).toBe(5);
     select.mockRestore();
-    distinct.mockRestore();
+    raw.mockRestore();
   });
 });
 

@@ -195,3 +195,8 @@ export type DeclineRequestInput = z.output<typeof declineRequestInput>;
 
 export const cancelInput = z.strictObject({ paymentId: z.uuid(), reason: moneyReason });
 export type CancelInput = z.output<typeof cancelInput>;
+
+/** "For a student" in Payments to match (P12). */
+export const matchInput = z.object({ id: z.uuid(), enrolmentId: z.uuid({ error: "Choose the student" }) });
+/** The fee account's "Payment link": This month, or Everything pending. */
+export const payLinkInput = z.object({ enrolmentId: z.uuid(), what: z.enum(["month", "all"]) });

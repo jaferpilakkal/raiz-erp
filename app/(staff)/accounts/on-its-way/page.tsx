@@ -24,6 +24,7 @@ import { today } from "@/lib/db/applications";
 import { booksScope } from "@/lib/db/books/scope";
 import { onItsWay, type ToCheck } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
+import { matchWaiting } from "@/lib/db/online";
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
@@ -47,6 +48,7 @@ export default async function OnItsWayPage({
     );
   const { waiting, toCheck, into, places, names } = await onItsWay(db(), one.id);
   const rows = byDay(waiting, today());
+  const unplaced = (await matchWaiting(one.id)).length > 0;
   const sorting = toCheck.find((t) => t.item === q.sort);
   const choosing = toCheck.find((t) => t.receipt && t.item === q.choose);
   const href = (more: Record<string, string> = {}) =>
@@ -139,6 +141,12 @@ export default async function OnItsWayPage({
           rowId={(r) => r.id}
           empty={<EmptyState centered>Nothing is on its way: every payment has reached the bank.</EmptyState>}
         />
+        {unplaced && (
+          <p className="text-sm text-muted-foreground">
+            A payment to match waits in Fee collection: its money may be in Nomod’s payout, though it is not listed
+            here.
+          </p>
+        )}
         <div id="settle" className="scroll-mt-20">
           <Section title="Settle a payout">
             <SettleForm

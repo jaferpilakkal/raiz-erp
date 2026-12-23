@@ -17,7 +17,32 @@ export type Waiting = {
   no: string;
   reference: string | null;
   fils: number;
+  /** Nomod's fee on this payment, where Nomod said it (paid online); none on any other. */
+  feeFils?: number | null;
 };
+
+/**
+ * One online payment's fee over its children's payments, in proportion to their amounts, in fils: the remainder goes to
+ * the last, so the shares always add up to the fee.
+ */
+export function shareFee(feeFils: number, amounts: number[]): number[] {
+  const whole = amounts.reduce((sum, a) => sum + a, 0);
+  const shares = amounts.map((a) => Math.floor((feeFils * a) / whole));
+  if (shares.length) shares[shares.length - 1]! += feeFils - shares.reduce((sum, s) => sum + s, 0);
+  return shares;
+}
+
+/**
+ * What a Nomod payout most likely brought (A5): the ticked payments less the fees Nomod told of them. A payment whose fee
+ * is not known counts whole, and `unknown` says how many. Null when no fee is known: nothing to offer.
+ */
+export function netOf(covered: Waiting[]): { fils: number | null; unknown: number } {
+  const known = covered.filter((w) => w.feeFils != null);
+  return {
+    fils: known.length ? total(covered) - known.reduce((sum, w) => sum + w.feeFils!, 0) : null,
+    unknown: covered.filter((w) => w.fils > 0 && w.feeFils == null).length,
+  };
+}
 
 /** Card and Nomod money is late after this many days (§2.6); a cheque clears when it clears. */
 const LATE_AFTER = 5;

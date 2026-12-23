@@ -1,7 +1,8 @@
 // The Payments log (F6, plan M12 decision 15): payments in the user's institutions, newest first, totals by mode.
-import { and, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
+import { ONLINE_TAKER } from "@/lib/documents/receipt";
 import { db } from "./client";
 import { logTotals } from "./payments-totals";
 import { division, enrolment, grade, payment, refund, student, termEntry, userProfile } from "./schema";
@@ -93,8 +94,11 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
     amount: payment.amount,
     beforeVatFils: payment.beforeVatFils,
     vatFils: payment.vatFils,
-    takenBy: userProfile.fullName,
+    takenBy: sql<string>`coalesce(${userProfile.fullName}, ${ONLINE_TAKER})`,
   };
+  // "Taken by" is a member of staff, or the online payments (`link`), which have none and no refunds
+  const tookIt = (col: PgColumn) => (!f.takenBy ? undefined : f.takenBy === "link" ? isNull(col) : eq(col, f.takenBy));
+  const staffDid = (col: PgColumn) => (!f.takenBy ? undefined : f.takenBy === "link" ? sql`false` : eq(col, f.takenBy));
   const canceller = alias(userProfile, "canceller");
   const paymentRows = () =>
     db()
@@ -104,7 +108,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       .innerJoin(student, eq(student.id, enrolment.studentId))
       .innerJoin(grade, eq(grade.id, enrolment.gradeId))
       .leftJoin(division, eq(division.id, enrolment.divisionId))
-      .innerJoin(userProfile, eq(userProfile.userId, payment.createdBy))
+      .leftJoin(userProfile, eq(userProfile.userId, payment.createdBy))
       .leftJoin(canceller, eq(canceller.userId, payment.cancelledBy));
   const [received, cancelledRows, refunds, takers] = await Promise.all([
     paymentRows().where(
@@ -114,7 +118,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
         gte(payment.receivedOn, f.from),
         lte(payment.receivedOn, f.to),
         f.mode ? eq(payment.mode, f.mode) : undefined,
-        f.takenBy ? eq(payment.createdBy, f.takenBy) : undefined,
+        tookIt(payment.createdBy),
       ),
     ),
     paymentRows().where(
@@ -124,7 +128,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
         sql`${payment.cancelledAt} is not null`,
         sql`${cancelledOn} between ${f.from} and ${f.to}`,
         f.mode ? eq(payment.mode, f.mode) : undefined,
-        f.takenBy ? eq(payment.cancelledBy, f.takenBy) : undefined,
+        staffDid(payment.cancelledBy),
       ),
     ),
     db()
@@ -159,19 +163,18 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
           gte(refund.refundedOn, f.from),
           lte(refund.refundedOn, f.to),
           f.mode ? eq(refund.mode, f.mode) : undefined,
-          f.takenBy ? eq(refund.createdBy, f.takenBy) : undefined,
+          staffDid(refund.createdBy),
         ),
       ),
-    db()
-      .selectDistinct({ id: userProfile.userId, name: userProfile.fullName })
-      .from(userProfile)
-      .where(
-        sql`${userProfile.userId} in (
-          select created_by from payment where ${instSql}
-          union select cancelled_by from payment where cancelled_by is not null and ${instSql}
-          union select created_by from refund where ${instSql})`,
-      )
-      .orderBy(userProfile.fullName),
+    // the members of staff who took, cancelled or refunded, and "Payment link" last when anything was paid online
+    db().execute<{ id: string; name: string }>(sql`
+      select user_id::text as id, full_name as name, 0 as last from user_profile where user_id in (
+        select created_by from payment where ${instSql}
+        union select cancelled_by from payment where cancelled_by is not null and ${instSql}
+        union select created_by from refund where ${instSql})
+      union all select 'link', ${ONLINE_TAKER}, 1 where exists (
+        select 1 from payment where online_payment_id is not null and ${instSql})
+      order by last, name`),
   ]);
 
   const paymentIds = [...new Set([...received, ...cancelledRows].map((r) => r.id))];
@@ -254,5 +257,9 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
 
   const totals = logTotals(list, PAYMENT_MODES);
   // `at` only ordered the rows
-  return { rows: list.map(({ at, ...r }): LogRow => (void at, r)), totals, takers };
+  return {
+    rows: list.map(({ at, ...r }): LogRow => (void at, r)),
+    totals,
+    takers: [...takers].map(({ id, name }) => ({ id, name })),
+  };
 }

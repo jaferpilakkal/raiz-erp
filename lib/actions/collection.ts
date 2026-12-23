@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { z } from "zod";
+import { z } from "zod";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { paymentEnrolmentId } from "@/lib/db/collection";
+import { onlineOf } from "@/lib/db/online";
 import { refundRequestScope } from "@/lib/db/refund-requests";
 import { enrolmentScope } from "@/lib/db/students";
 import { today } from "@/lib/db/applications";
@@ -20,6 +21,8 @@ import {
   refundRequestInput,
   discountInput,
   feeLinesInput,
+  matchInput,
+  payLinkInput,
 } from "@/lib/validators/collection";
 import { formToObject } from "@/lib/validators/masters";
 import { collectPayment, type CollectCode } from "@/lib/workflows/collection/collect";
@@ -37,6 +40,13 @@ import {
   type RefundCode,
   type RequestCode,
 } from "@/lib/workflows/collection/money";
+import {
+  createPayLink,
+  markPaidBack,
+  matchAsked,
+  matchPayment,
+  type MatchCode,
+} from "@/lib/workflows/collection/online";
 import type { ActionResult } from "./auth";
 
 const MESSAGE: Record<CollectCode, string> = {
@@ -298,4 +308,87 @@ export async function cancelReceiptAction(input: unknown): Promise<ActionResult>
   revalidatePath("/fee-collection");
   revalidatePath("/fee-collection/payments");
   return { ok: true };
+}
+
+const MATCH_MESSAGE: Record<MatchCode | CollectCode, string> = {
+  ...MESSAGE,
+  out_of_scope: "This payment or student is not available to you.",
+  decided: "Somebody has decided this payment meanwhile.",
+  not_dirhams: "Only whole dirhams can be given to a student. It can be paid back in Nomod.",
+  not_asked: "What was paid is not what was asked. Give it to a student, or pay it back.",
+  over_balance: "The payment is more than this student owes. Choose another, or pay it back.",
+};
+const matchRefused = (code: MatchCode | CollectCode): ActionResult => ({
+  ok: false,
+  error: { code, message: MATCH_MESSAGE[code] },
+});
+
+/** "For a student": the whole payment becomes a receipt of theirs, mailed as every receipt. */
+export async function matchAction(
+  paymentId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const parsed = matchInput.safeParse({ id: paymentId, enrolmentId: form.get("enrolmentId") ?? "" });
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: "Choose the student." } };
+  const user = await requireUser();
+  const p = await onlineOf(parsed.data.id);
+  if (!p || !authorize(user, "fee.collect", { institutionId: p.institutionId }).ok) return matchRefused("out_of_scope");
+  const r = await matchPayment(user, parsed.data);
+  if (!r.ok) return matchRefused(r.code);
+  emailAfter(
+    r.receipts.map((id) => ({ kind: "receipt" as const, documentIds: [id] })),
+    user,
+  );
+  revalidatePath("/fee-collection", "layout");
+  return { ok: true, message: "Receipt made." };
+}
+
+/** "For the children it was paid for": each their part, a receipt each. */
+export async function matchAskedAction(paymentId: string): Promise<ActionResult> {
+  const id = z.uuid().safeParse(paymentId);
+  const user = await requireUser();
+  const p = id.success ? await onlineOf(id.data) : null;
+  if (!p || !authorize(user, "fee.collect", { institutionId: p.institutionId }).ok) return matchRefused("out_of_scope");
+  const r = await matchAsked(user, p.id);
+  if (!r.ok)
+    return r.code === "over_balance"
+      ? {
+          ok: false,
+          error: { code: r.code, message: "One of these children owes less than their part now. Nothing was placed." },
+        }
+      : matchRefused(r.code);
+  emailAfter(
+    r.receipts.map((documentId) => ({ kind: "receipt" as const, documentIds: [documentId] })),
+    user,
+  );
+  revalidatePath("/fee-collection", "layout");
+  return { ok: true, message: "Receipts made." };
+}
+
+/** "Pay it back": done in Nomod, then marked here. */
+export async function paidBackAction(paymentId: string): Promise<ActionResult> {
+  const id = z.uuid().safeParse(paymentId);
+  const user = await requireUser();
+  const p = id.success ? await onlineOf(id.data) : null;
+  if (!p || !authorize(user, "fee.refund", { institutionId: p.institutionId }).ok) return matchRefused("out_of_scope");
+  const r = await markPaidBack(user, p.id);
+  if (!r.ok) return matchRefused(r.code);
+  revalidatePath("/fee-collection", "layout");
+  return { ok: true, message: "Marked as paid back." };
+}
+
+/** "Copy the link" on a fee account: a new link each time, since only a link's hash is kept. */
+export async function payLinkAction(
+  input: unknown,
+): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const parsed = payLinkInput.safeParse(input);
+  const user = await requireUser();
+  const scope = parsed.success ? await enrolmentScope(parsed.data.enrolmentId) : null;
+  if (!parsed.success || !scope || !authorize(user, "fee.collect", { institutionId: scope.institutionId }).ok)
+    return { ok: false, message: MESSAGE.out_of_scope };
+  const r = await createPayLink(user, parsed.data);
+  if (r.ok) return r;
+  const why = { out_of_scope: MESSAGE.out_of_scope, off: "Paying online is not open.", nothing: "Nothing is to pay now." }; // prettier-ignore
+  return { ok: false, message: why[r.code] };
 }

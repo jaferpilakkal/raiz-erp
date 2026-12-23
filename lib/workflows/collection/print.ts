@@ -23,12 +23,17 @@ export const recordPrint = <T>(
 
 /** The same for documents that go out together (a mail's refund letter and credit note): `copies` in the order given. */
 export async function recordPrints<T>(
-  who: Printer,
+  /** Null: the system mailing the receipt of a payment made online (`sendEmail` allows no other). */
+  who: Printer | null,
   documentIds: string[],
   via: PrintVia,
   render: (copies: boolean[], tx: Tx) => Promise<T>,
 ): Promise<T> {
-  const [actorId, by] = "familyId" in who ? [who.userId, { familyId: who.familyId }] : [who.id, { printedBy: who.id }];
+  const [actorId, by] = !who
+    ? [null, {}]
+    : "familyId" in who
+      ? [who.userId, { familyId: who.familyId }]
+      : [who.id, { printedBy: who.id }];
   return withActor(actorId, "print", async (tx) => {
     // one order for the locks, so two mails naming the same documents cannot wait on each other
     for (const id of [...documentIds].sort()) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`);

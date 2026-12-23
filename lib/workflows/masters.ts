@@ -341,15 +341,17 @@ export async function saveTransport(actorId: string, input: TransportInput): Pro
     }
     if (newArea.name) {
       const mine = { institutionId, name: newArea.name };
-      // adding the name of one switched off switches it on again
-      await tx
-        .insert(area)
-        .values(mine)
-        .onConflictDoUpdate({ target: [area.institutionId, area.name], set: { isActive: true } });
+      await tx.insert(area).values(mine).onConflictDoNothing();
       const [a] = await tx
-        .select({ id: area.id })
+        .select({ id: area.id, isActive: area.isActive })
         .from(area)
         .where(and(eq(area.institutionId, institutionId), eq(area.name, mine.name)));
+      // switching an area on again is the super admin's, in its section of screen 10 (stage 5, decision 9)
+      if (!a.isActive)
+        return fail(
+          "area_off",
+          `${mine.name} is switched off. It is switched on again in Masters, under Transport areas.`,
+        );
       rates.push([a.id, newArea.monthly]);
     }
     for (const [areaId, fee] of rates) {

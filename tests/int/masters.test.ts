@@ -998,10 +998,13 @@ describe("switching off (DR-31; gap 17)", () => {
     expect((await offered(at.id)).grades).toEqual([]);
     expect(await saveAreas(ADMIN, { institutionId: at.id, on: { [at.zone]: false } })).toEqual({ ok: true });
     expect((await offered(at.id)).areas).toEqual([]);
-    // adding its name again switches it back on
-    expect(await saveTransport(ADMIN, { ...at.fees, newArea: { name: "Baniyas", monthly: 300 } })).toEqual({
-      ok: true,
+    // adding its name again on the fees page does not switch it on: that is the super admin's, on screen 10
+    expect(await saveTransport(ADMIN, { ...at.fees, newArea: { name: "Baniyas", monthly: 300 } })).toMatchObject({
+      ok: false,
+      error: { code: "area_off" },
     });
+    expect((await offered(at.id)).areas).toEqual([]);
+    expect(await saveAreas(ADMIN, { institutionId: at.id, on: { [at.zone]: true } })).toEqual({ ok: true });
     expect((await offered(at.id)).areas).toEqual(["Baniyas"]);
   });
 

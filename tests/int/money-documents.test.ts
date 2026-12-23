@@ -2,12 +2,24 @@ import "./setup";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { daniel, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
-import { document, documentPrint, enrolment, feePlan, feePlanLine, institution, payment } from "@/lib/db/schema";
+import {
+  document,
+  documentPrint,
+  enrolment,
+  family,
+  familyLogin,
+  feePlan,
+  feePlanLine,
+  institution,
+  payment,
+  student,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import { collectInput, refundInput } from "@/lib/validators/collection";
@@ -20,6 +32,20 @@ import { contentHash } from "@/lib/documents/letter";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
 import { areaId, BUDS, gradeId, RLC, RZG, YEAR_RZG } from "./forms";
 import { assertMoneyHeld, busMonths, clearNumbers } from "./money";
+
+// who is signed in on the two document routes is a stand-in; there are no logos in storage
+const auth = vi.hoisted(() => ({ userId: null as string | null, staff: null as unknown }));
+vi.mock("@/lib/auth/supabase", () => ({
+  supabaseServer: async () => ({
+    auth: { getUser: async () => ({ data: { user: auth.userId ? { id: auth.userId } : null } }) },
+  }),
+  supabaseAdmin: () => ({
+    storage: { from: () => ({ download: async () => ({ data: null, error: new Error("none") }) }) },
+  }),
+}));
+vi.mock("@/lib/auth", () => ({ getUser: async () => auth.staff }));
+const familyRoute = await import("@/app/api/family/documents/[id]/route");
+const staffRoute = await import("@/app/api/documents/[id]/route");
 
 // M14 task 6: serving the refund letter, credit notes and a cancelled receipt; a receipt after a carry. Daniel (KG-1, Al Wathba).
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -36,6 +62,7 @@ const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
 
 const made: string[] = [];
+const logins: string[] = [];
 const trn = new Map<string, string | null>();
 
 async function daniel1(label: string) {
@@ -146,6 +173,13 @@ afterAll(async () => {
     const plans = await list("fee_plan_id");
     const students = await list("student_id");
     await tx.execute(sql`delete from term_entry where enrolment_id in (${ids})`);
+    await tx.execute(
+      sql`delete from document_print where document_id in (select id from document where enrolment_id in (${ids}))`,
+    );
+    for (const user of logins) {
+      await tx.execute(sql`delete from family_login where user_id = ${user}`);
+      await tx.execute(sql`delete from auth.users where id = ${user}`);
+    }
     await tx.execute(sql`delete from document where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from refund where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from payment where enrolment_id in (${ids})`);
@@ -249,5 +283,96 @@ describe("a receipt issued after a carry (decision 7)", () => {
     const [still] = await db().select().from(document).where(eq(document.id, earlierReceipt!.id));
     expect(still).toMatchObject({ snapshot: earlierReceipt!.snapshot, contentHash: earlierReceipt!.contentHash });
     await assertMoneyHeld(id);
+  }, 60_000);
+});
+
+/** A login for the family of this year's pupil. */
+async function parentOf(enrolmentId: string) {
+  const [s] = await db()
+    .select({ familyId: student.familyId })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .where(eq(enrolment.id, enrolmentId));
+  const [u] = await db().execute<{ id: string }>(
+    sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${`${TAG}-${logins.length}@parents.example.test`}, 'authenticated', 'authenticated') returning id`,
+  );
+  logins.push(u!.id);
+  await db()
+    .update(family)
+    .set({ loginEmail: `${TAG}-${logins.length}@parents.example.test`.toLowerCase() })
+    .where(eq(family.id, s!.familyId));
+  await db().insert(familyLogin).values({ familyId: s!.familyId, userId: u!.id });
+  return { userId: u!.id, familyId: s!.familyId };
+}
+
+describe("a parent's serve (stage 4, task 5.2)", () => {
+  const serve = async (route: typeof familyRoute, id: string, query = "") =>
+    route.GET(new NextRequest(`http://localhost/api/documents/${id}${query}`), { params: Promise.resolve({ id }) });
+  const printsOf = (id: string) =>
+    db().select().from(documentPrint).where(eq(documentPrint.documentId, id)).orderBy(documentPrint.printedAt);
+
+  it("records it under the family, the second a copy, and refuses everybody else", async () => {
+    const id = await daniel1("P1");
+    const theirs = await daniel1("P2");
+    const gone = await daniel1("P3");
+    for (const [e, amount] of [
+      [id, 1000],
+      [theirs, 1000],
+      [gone, computeFeePlan(daniel).totals.year],
+    ] as const)
+      expect(await pay(e, amount, "2027-04-10")).toMatchObject({ ok: true });
+    const [mine, other, past] = [
+      (await docsOf(id, "receipt"))[0]!,
+      (await docsOf(theirs, "receipt"))[0]!,
+      (await docsOf(gone, "receipt"))[0]!,
+    ];
+    const parent = await parentOf(id);
+    // a brother who left paid up: in the family, no longer shown
+    await db().execute(sql`update student set family_id = ${parent.familyId} where id = (select student_id from enrolment where id = ${gone})`); // prettier-ignore
+    await db()
+      .update(enrolment)
+      .set({ status: "withdrawn", statusEffectiveDate: "2026-12-01", statusReason: "Fictional" })
+      .where(eq(enrolment.id, gone));
+
+    auth.userId = parent.userId;
+    auth.staff = null;
+    expect((await familyRoute.HEAD()).status).toBe(405);
+    expect((await serve(familyRoute, mine.id, "?via=nonsense")).status).toBe(400);
+    expect(await printsOf(mine.id)).toEqual([]);
+    const first = await serve(familyRoute, mine.id, "?via=download");
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-disposition")).toMatch(/^attachment; filename="receipt-/);
+    const second = await serve(familyRoute, mine.id, "?via=print");
+    expect(second.headers.get("content-disposition")).toMatch(/^inline/);
+    expect((await second.arrayBuffer()).byteLength).toBeGreaterThan(0);
+    expect(await printsOf(mine.id)).toMatchObject([
+      { via: "download", familyId: parent.familyId, printedBy: null },
+      { via: "print", familyId: parent.familyId, printedBy: null },
+    ]);
+    // the office's next one is a copy too: the parent had the original
+    const copies: boolean[] = [];
+    await recordPrint(COLLECTOR, mine.id, "print", async (copy) => void copies.push(copy));
+    expect(copies).toEqual([true]);
+
+    for (const d of [other, past]) expect((await serve(familyRoute, d.id)).status).toBe(404);
+    expect(await printsOf(past.id)).toEqual([]);
+    expect((await serve(staffRoute, mine.id)).status).toBe(401); // a family's session on the staff's route
+    auth.userId = null;
+    auth.staff = SUPER;
+    expect((await serve(familyRoute, mine.id)).status).toBe(401); // and a staff one on the family's
+    expect(await printsOf(mine.id)).toHaveLength(3);
+  }, 60_000);
+
+  it("serves a refund's letter and credit note the same way", async () => {
+    const id = await overpaidDaniel("P4");
+    expect(await doRefund(id)).toMatchObject({ ok: true });
+    const parent = await parentOf(id);
+    auth.userId = parent.userId;
+    auth.staff = null;
+    for (const kind of ["refund_letter", "credit_note"]) {
+      const [doc] = await docsOf(id, kind);
+      expect((await serve(familyRoute, doc!.id)).status).toBe(200);
+      expect(await printsOf(doc!.id)).toMatchObject([{ via: "download", familyId: parent.familyId }]);
+    }
   }, 60_000);
 });

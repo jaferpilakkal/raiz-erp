@@ -164,6 +164,19 @@ beforeAll(async () => {
   );
   if (!paid.ok) throw new Error(paid.code);
   await recordPrint(COLLECTOR, paid.documentId, "print", async () => null);
+  // and an online payment with its part, the event that reported it and a payment link
+  const [{ online }] = await db().execute<{ online: string }>(sql`
+    insert into online_payment (institution_id, family_id, what, amount_fils, source)
+    values (${RLC}, ${familyId}, 'all', 10000, 'login') returning id as online`);
+  await db().execute(sql`
+    insert into online_payment_part (online_payment_id, institution_id, enrolment_id, academic_year_id, amount)
+    select ${online}, institution_id, id, academic_year_id, 100 from enrolment where id = ${enrolmentId}`);
+  await db().execute(
+    sql`insert into nomod_event (institution_id, event_id, type) values (${RLC}, 'WIPE', 'charge.completed')`,
+  );
+  await db().execute(sql`
+    insert into pay_link (token_hash, enrolment_id, institution_id, academic_year_id, what, until, created_by)
+    select 'WIPE', id, institution_id, academic_year_id, 'all', now(), ${OFFICER} from enrolment where id = ${enrolmentId}`);
   await f.submit();
   // a note from a real F2 save (a one-time fee after a payment, so with its reason)
   const [{ version }] = await db().execute<{ version: number }>(
@@ -423,6 +436,10 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_change_note where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from document where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from payment where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from online_payment_part where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from online_payment where status = 'waiting' and amount_fils = 10000`);
+    await tx.execute(sql`delete from nomod_event where event_id = 'WIPE'`);
+    await tx.execute(sql`delete from pay_link where token_hash = 'WIPE'`);
   });
   await db().execute(sql`delete from auth.users where id = ${signIn}`);
   await f.cleanup();
@@ -493,6 +510,7 @@ describe("wiping the test data before go-live", () => {
           feePlans: 0,
           documents: 0,
           payments: 0,
+          onlinePayments: 0,
           refunds: 0,
           termEntries: 0,
           feeNotes: 0,
@@ -520,6 +538,9 @@ describe("wiping the test data before go-live", () => {
           "staff_file",
           "discount",
           "refund_request",
+          "online_payment_part",
+          "nomod_event",
+          "pay_link",
           "issued_number",
           "books",
           "book_line",

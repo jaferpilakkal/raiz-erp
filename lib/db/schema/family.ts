@@ -16,6 +16,8 @@ import { student } from "./admission";
 
 const authUsers = pgSchema("auth").table("users", { id: uuid("id").primaryKey() });
 
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
 export const guardianRelation = pgEnum("guardian_relation", ["father", "mother"]);
 
 /** One record above the children of a family, at both institutions (ADR-048's one shared record of stage 4). */
@@ -55,7 +57,16 @@ export const guardian = pgTable(
   (t) => [unique("guardian_family_relation").on(t.familyId, t.relation)],
 );
 
-const at = (name: string) => timestamp(name, { withTimezone: true });
+/**
+ * How far a family has read its bell (P9), as `bell_read` for staff: the items are worked out from the records. Not
+ * audited: reading is not a change to a record.
+ */
+export const familyBellRead = pgTable("family_bell_read", {
+  familyId: uuid("family_id")
+    .primaryKey()
+    .references(() => family.id, { onDelete: "cascade" }),
+  readTo: at("read_to").notNull(),
+});
 
 /** A family's login (ADR-059): its Supabase sign-in, under an address of ours, and what became of it. */
 export const familyLogin = pgTable("family_login", {

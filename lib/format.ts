@@ -83,6 +83,16 @@ export const formatDateTime = (d: Date) =>
 export const formatClock = (d: Date) =>
   d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: env().APP_TIMEZONE });
 
+/**
+ * Payments to match (P12): when a member of staff took the money at the counter, with the day where it was another one
+ * than the online payment's.
+ */
+export function paidAtCounter(at: Date, paidAt: Date) {
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: env().APP_TIMEZONE });
+  const on = day(at) === day(paidAt) ? "" : ` on ${formatDate(day(at))}`;
+  return `Already paid at the counter${on} at ${formatClock(at)}`;
+}
+
 // ---- The display-format layer (docs/plans/ui-redesign.md §5): no screen prints a raw value. ----
 
 /** The one mark for "nothing" (an en dash); `<Empty />` draws it. */
@@ -130,6 +140,10 @@ export const isFull = (allocated: number, capacity: number) => allocated >= capa
 
 /** Whole dirhams with the currency: 2700 → "AED 2,700"; −500 → "−AED 500" (a real minus sign, U+2212). */
 export const formatMoney = (n: number) => (n < 0 ? `−AED ${formatAed(-n)}` : `AED ${formatAed(n)}`);
+
+/** What Nomod says was paid: "AED 1,800", or "AED 1,800.50" where it is not whole dirhams (or not in dirhams). */
+export const formatPaid = (fils: number, currency: string) =>
+  `${currency} ${fils % 100 ? formatFils(fils) : formatAed(fils / 100)}`;
 
 /** Phones are stored as "+971" + number. UAE mobile "+971500000000" → "+971 50 000 0000"; landline with a one-digit
  *  area code "+97125551234" → "+971 2 555 1234"; anything else as stored. */

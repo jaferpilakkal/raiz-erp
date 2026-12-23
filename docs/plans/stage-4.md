@@ -92,8 +92,8 @@ Production holds fictional data only.
 
 ## Small gaps in the drawing, decided here (told to the owner, who may overrule)
 1. **A later form's contacts.** When a second child's form is approved into a family, its father's and mother's phones and emails
-   and its home are the family's newest word: they replace the family's, with a note in the family's record, and the approving
-   institution's children get new cards (Q17). A form that gives the same details changes nothing.
+   and its home are the family's newest word: they replace the family's, and the approving
+   institution's children get new cards (Q17). What was there before is in the change log; P11 draws no notes on a family's record. A form that gives the same details changes nothing.
 2. **A child without an email** (a pupil carried over from before the system) has a family of its own with no login, under "No
    login yet". The office gives it an email behind the lock (P11), which invites it.
 3. **The first contact** ("First contact Imran Rahman, father", and "Dear …" in every mail) is the father when the form names one,
@@ -127,9 +127,9 @@ Production holds fictional data only.
 15. **Online payment not set up.** Until an institution's Nomod key is set (From the owner, 1), Fees shows its amounts without a
     Pay button and the fee account offers no payment link.
 16. **The reminder on the 28th** (P9, P13) goes to a family that has not paid up to the end of that month at either institution:
-    one mail, as drawn, with what each child owes to the end of the month and to which institution, last year's debt included, all
+    one mail, as drawn (to every family with an address, the login email or the mother's), with what each child owes to the end of the month and to which institution, last year's debt included, all
     that is pending of the term, and Pay now, which opens Fees after signing in. It rings the parent's bell too. A family that is up
-    to date gets none. If the 28th's run is missed, the next day's run sends it, once.
+    to date gets none. If the 28th's runs are missed, the next day's send it, once. It has runs of its own, four a day from the 28th to the month's last day (09:00 to 13:00 UAE): the daily run is ended by the host after 300 seconds, and February has one day for all of them.
 17. **The leaving certificate** on P10 and re-registration (P0, P9) are stage 5's: the row and the mail come with it.
 18. **A re-registration form with another email** (decided while building PR 1): the form's email decides, as for a new child (C4). A child alone
     in the family keeps it, and the family's login email becomes the new one; a child with a brother or sister goes to the family that has
@@ -139,6 +139,19 @@ Production holds fictional data only.
 19. **A child who has left everywhere** (decided while building PR 1): when no institution has a year of theirs that has not ended and nothing is owed, the office
     where they last were may still correct the record, as today; the rule of A14 only decides between two offices. A year counts as ended by its status
     (Completed, Withdrawn), which stage 5's year end sets for every child.
+20. **A withdrawal dated ahead** (decided while building PR 4): the parent's pages follow the day: until it the child is shown at school, with the class, the bus, new circulars and the month's fees; from the day after, "Left on".
+    Nothing new can be asked from the moment the office saves it (leave, transport, a change), as the functions of stages 2 and 3 already refuse by the status.
+    The bus follows it everywhere since PR 7: the seat, the lists, the printed list. A route, a bus or an area held only by such a child is removed after the day. The class teacher's lists and the Bus line on the student's page still drop the child at once: stage 5.
+21. **A payment for several children that waits** (P12; decided while building PR 6): the drawing offers "For a student" and "Pay it back". A payment Raiz asked for with more than one child also offers "For the children it was paid for", since the whole of it
+    seldom fits one child. Each gets the part that was asked, or none does.
+22. **An overpaid term** (decided while building PR 6): a parent is never asked for more than the year still owes in all. Where one term holds too much and another lacks, Fee accounts shows what the second lacks until the office carries the money over; the parent's Fees shows
+    the difference, which is what the counter would take.
+23. **A child away whose leave was rejected** (decided while building PR 8): P9 sends the mail "if no leave was asked for". It goes for a rejected request too, as stage 2 built it ("No approved leave covers this absence"), since the child is not at school and the school had said no;
+    Home and the bell say nothing then, because leave was asked for. While a request waits no mail goes.
+24. **Where the pages differ from the drawing on purpose** (the audit of the finished stage): the payment link's window says "It works for 30 days", since the drawn "The same link as in the parent's Fees" is no longer so (ADR-060); "Receipts and report cards" of a child who left opens the
+    child's page, which holds the report cards and leads to Fees; Emails sent has a row for each receipt, since each is a mail of its own; the invitation says "the letter, the year, the fees and the bus", not "her", which we would have to guess; Invite all's window says "about 40 at a time", which is true with Q41 answered either way.
+25. **A login that holds both institutions** (a super admin, or an officer granted at both; found by the audit): what it saves on a family's record it saves for both, so the children of both get new cards. An officer of one renews that institution's only (Q17), and a child's own page always its own institution's.
+26. **The mails about a form** (received, more information, not accepted; found by the audit): they are on the form's record, not on a family's. A form belongs to no family before it is approved, and anybody can type another family's email into one.
 
 ## Decided here (technical, recorded)
 1. **Tables** in `lib/db/schema/family.ts`, read through `lib/db/family/` (the parent's side) and `lib/db/families.ts` (the office's),
@@ -168,7 +181,7 @@ Production holds fictional data only.
    `family_id`, set on every mail to a family, so Emails sent (P11) reads one place (DR-71). **Where a family's mail goes:** the
    family's login email, and whoever else gets it today (the mother's email); once the login email changes, later mail goes to the
    new one (blueprint §5).
-8. **Read marks of a family** (the bell, circulars) are tables of their own, keyed by the family's sign-in, not audited, as
+8. **Read marks of a family** (the bell, circulars) are tables of their own, keyed by the family (father and mother share the login), not audited, as
    `bell_read` is not; `bell_read` and `circular_read` stay staff's.
 9. **The wipe** before go-live takes all of this stage's rows and every family's sign-in.
 10. **Action** `family.manage`, for the admission officer and the institution admin by the existing rule.
@@ -252,7 +265,7 @@ Migration `s4_families`.
   `lib/db/schema/email.ts`, `lib/workflows/email.ts`, `lib/db/email.ts`. Test: `tests/int/email.test.ts`: each kind that goes to a
   family names it.
 - [x] **3.4 Invite all** (P11). Decision 6; about 40 an hour. Files: `lib/workflows/family/invitations.ts` (new), `lib/jobs/index.ts`,
-  `app/api/cron/route.ts`; the hourly call, `.github/workflows/invitations.yml` (new) with `scripts/ops/cron-secret.mjs`, in a pull request of its own, which the owner reads. Test:
+  `app/api/cron/route.ts`; the hourly call, `.github/workflows/invitations.yml` (new) with `scripts/ops/cron-secret.mjs`, in a pull request of its own (#355), which the owner reads: it waits for Q41, and until then the daily run sends 40 a day. Test:
   `tests/int/family-invitations.test.ts` (new): 40 sent and the rest kept; a run twice sends once; a refusal stops the batch;
   `lib/jobs/__tests__/jobs.test.ts`.
 - [x] **3.5 What families ask, and the answer** (A14; DR-42; P3, P11). `family_request`: Contacts, or Health of one child; its text;
@@ -268,103 +281,104 @@ Migration `s4_families`.
 ### PR 4 · Home and a child's page (`claude/s4-home`)
 No migration.
 
-- [ ] **4.1 The parent's frame** (B6; P0, P2). Phone first; Home, Fees, Leave, Transport, Circulars; the name and the bell. Decisions
-  4 and 11; gap 5. Files: `app/(family)/layout.tsx` (new), `components/family/FamilyNav.tsx` (new), `lib/db/family/children.ts`
+- [x] **4.1 The parent's frame** (B6; P0, P2). Phone first; Home, Fees, Leave, Transport, Circulars; the name and the bell. Decisions
+  4 and 11; gap 5. Files: `app/(family)/family/(home)/layout.tsx` (new), `components/family/FamilyNav.tsx` (new), `lib/db/family/children.ts`
   (new). Test: `tests/int/family-children.test.ts` (new): another family's child never; a child who left and still owes; one paid up
   is gone, and with the only child gone the login closes.
-- [ ] **4.2 Home** (P2). To pay by the end of the month with Pay now, a child away today without leave, each child with the photo
-  (its initials when there is none), class, class teacher and institution, the latest circulars. Files: `app/(family)/family/page.tsx` (new), `lib/db/family/home.ts` (new).
+- [x] **4.2 Home** (P2). To pay by the end of the month with Pay now, a child away today without leave, each child with the photo
+  (its initials when there is none), class, class teacher and institution, the latest circulars. Files: `app/(family)/family/(home)/page.tsx` (new), `lib/db/family/home.ts` (new).
   Test: `tests/int/family-home.test.ts` (new); `tests/e2e/family.spec.ts`.
-- [ ] **4.3 A child's page** (P3). The photo, school (class teacher, days away, bus), remarks and appreciations, report cards and
+- [x] **4.3 A child's page** (P3). The photo, school (class teacher, days away, bus), remarks and appreciations, report cards and
   timetable, the admission letter, ID card and OT card, health, contacts; What you asked for with Take back; Ask for a change (3.5).
-  Decision 12. Files: `app/(family)/family/children/[enrolmentId]/page.tsx` (new), `lib/db/family/child.ts` (new),
+  Decision 12. Files: `app/(family)/family/(home)/children/[enrolmentId]/page.tsx` (new), `lib/db/family/child.ts` (new),
   `app/api/family/documents/[id]/route.ts` (new), `app/api/family/files/[kind]/[id]/route.ts` (new), `lib/documents/read.ts`. Test:
   `tests/int/family-child.test.ts` (new): each part, the latest version of each document, the photo, a report card and the timetable;
   another family's document and file refused.
-- [ ] **4.4 A child who has left** (P10). Left on, fees pending with Pay now, receipts and report cards; leave, transport and new
-  circulars stop on the leaving day; gaps 5 and 17. Files: `app/(family)/family/children/[enrolmentId]/page.tsx`,
+- [x] **4.4 A child who has left** (P10). Left on, fees pending with Pay now, receipts and report cards; leave, transport and new
+  circulars stop on the leaving day; gaps 5 and 17. Files: `app/(family)/family/(home)/children/[enrolmentId]/page.tsx`,
   `lib/db/family/children.ts`. Test: `tests/int/family-children.test.ts`: a request form refused after the leaving day.
 
 ### PR 5 · Fees (`claude/s4-fees`)
-No migration.
+Migration `s4_prints` (found while building PR 4: `document_print` could only name a member of staff as the one who printed, so a parent's download could not be recorded).
 
-- [ ] **5.1 Fees** (P4). Pending now and To pay by the end of the month, a table for each institution with Together, a child's terms
-  and fee lines, Payments; the same readers as Fee accounts, the same minute. Files: `app/(family)/family/fees/page.tsx` (new),
+- [x] **5.1 Fees** (P4). Pending now and To pay by the end of the month, a table for each institution with Together, a child's terms
+  and fee lines, Payments; the same readers as Fee accounts, the same minute. Files: `app/(family)/family/(home)/fees/page.tsx` (new),
   `lib/db/family/fees.ts` (new), `lib/db/collection.ts`. Test: `tests/int/family-fees.test.ts` (new): each figure equals Fee
   accounts' for the same child and day, two institutions apart, one paying month by month.
-- [ ] **5.2 Receipts** (P4, P5). Each receipt and credit note through the family's document route, recorded as every money serve is.
+- [x] **5.2 Receipts** (P4, P5). Each receipt and credit note through the family's document route, recorded as every money serve is.
   Files: `app/api/family/documents/[id]/route.ts`, `lib/documents/read.ts`. Test: `tests/int/money-documents.test.ts`: the parent's
   serve recorded; another family's refused.
 
 ### PR 6 · Paying online (`claude/s4-nomod`)
 Migration `s4_online`.
 
-- [ ] **6.1 Nomod, one account for each institution** (A9; DR-67). Decision 5: a checkout made with the institution's key and Raiz's
+- [x] **6.1 Nomod, one account for each institution** (A9; DR-67). Decision 5: a checkout made with the institution's key and Raiz's
   reference, a webhook's signature checked; the names of the keys. Files: `lib/nomod/index.ts` (new), `.env.example`,
-  `scripts/__tests__/env-names.test.ts`. Test: `lib/nomod/__tests__/nomod.test.ts` (new): a signature right and wrong, Nomod's recorded
+  `lib/env.ts`. Test: `lib/nomod/__tests__/nomod.test.ts` (new): a signature right and wrong, Nomod's recorded
   examples, an institution without a key.
-- [ ] **6.2 The online payment in the database** (DR-67; P5). Decisions 5 and 13; `online_payment`, `nomod_event`,
+- [x] **6.2 The online payment in the database** (DR-67; P5). Decisions 5 and 13; `online_payment`, `nomod_event`,
   `payment.online_payment_id`. Files: `lib/db/schema/collection.ts`, `lib/db/schema/books.ts`, `lib/__tests__/guards.test.ts`, `scripts/ops/wipe-test-data.ts`.
   Test: `tests/int/online-schema.test.ts` (new): one Nomod id twice refused; a payment with both or neither of a staff member and an
   online payment refused; two institutions in one online payment refused.
-- [ ] **6.3 Pay** (DR-67; P5). This month or Everything pending of one institution (gaps 8 and 15), Continue to Nomod; back: Thank you
-  with each receipt, or Waiting for Nomod. Files: `app/(family)/family/pay/page.tsx` (new), `lib/workflows/collection/online.ts`
+- [x] **6.3 Pay** (DR-67; P5). This month or Everything pending of one institution (gaps 8 and 15), Continue to Nomod; back: Thank you
+  with each receipt, or Waiting for Nomod. Files: `app/(family)/family/(home)/pay/page.tsx` (new), `lib/workflows/collection/online.ts`
   (new), `lib/actions/family-pay.ts` (new). Test: `tests/int/online-pay.test.ts` (new): the amounts asked equal Fees'; another
   family's child refused; `tests/e2e/family.spec.ts`, with Nomod answered by the test.
-- [ ] **6.4 Nomod's answer** (A9; DR-67; P5). `POST /api/nomod/[institution]`: the signature, once by event id; paid: one payment and
+- [x] **6.4 Nomod's answer** (A9; DR-67; P5). `POST /api/nomod/[institution]`: the signature, once by event id; paid: one payment and
   one receipt for each child, the oldest term first, by the counter's own function (gap 9), the receipts emailed, the books' Nomod
   waiting as today; else Payments to match (gap 10), without a receipt and outside the books. Taken by "Payment link" wherever a
   list names who took a payment (decision 13). Files: `app/api/nomod/[institution]/route.ts` (new), `lib/workflows/collection/online.ts`,
   `lib/workflows/collection/collect.ts`, `lib/workflows/books/fees.ts`, `lib/db/payments.ts`, `lib/db/books/day.ts`,
   `lib/db/books/entries.ts`, `proxy.ts`. Test: `tests/int/online-webhook.test.ts` (new): twice is once; a wrong signature refused with
   nothing written; two children, two receipts with numbers in order; paid at the counter meanwhile goes to match; the books' entry;
-  `tests/int/books-day.test.ts`, `tests/int/payments-log.test.ts`: the online receipts listed, by "Payment link".
-- [ ] **6.5 Payments to match and the payment link** (P12). Payments gets "Payments to match" with its number; Decide: for a student
+  `tests/int/online-match.test.ts`: the online receipts listed, by "Payment link".
+- [x] **6.5 Payments to match and the payment link** (P12). Payments gets "Payments to match" with its number; Decide: for a student
   (search; the receipt made and emailed), or paid back (marked by whoever may refund, once done in Nomod); the fee account gets
   Payment link, This month or Everything pending, Copy the link. A payment to match is in the officer's bell (remaining-portals §1.6).
   Files: `app/(staff)/fee-collection/payments/page.tsx`, `app/(staff)/fee-collection/[enrolmentId]/page.tsx`,
   `lib/workflows/collection/online.ts`, `lib/db/payments.ts`, `lib/portals/index.ts`, `lib/db/bell.ts`. Test:
   `tests/int/online-match.test.ts` (new): given to a student, paid back, decided twice at once; in the bell until decided;
   `tests/e2e/fee-collection.spec.ts`.
-- [ ] **6.6 Nomod's fee in Accounts** (DR-67; P5). Nomod's fee is kept with the payment; settling a Nomod payout offers the net from
+- [x] **6.6 Nomod's fee in Accounts** (DR-67; P5). Nomod's fee is kept with the payment; settling a Nomod payout offers the net from
   it, for the accountant to check (remaining-portals §10.1); the money counts from the moment it belongs to a student. Files:
   `lib/workflows/books/settle.ts`, `lib/books/waiting.ts`, `app/(staff)/accounts/on-its-way/page.tsx`. Test:
   `tests/int/books-settle.test.ts`, `tests/int/books-fees.test.ts`.
 
 ### PR 7 · Leave, transport and circulars (`claude/s4-requests`)
-No migration.
+Migration `s4_reads` (New until opened, 7.4, needs a mark of its own: decision 8).
 
-- [ ] **7.1 Absences and leave** (P6). A tab for each child; Ask for leave (full days or a half day, from, to, reason, a doctor's note
+- [x] **7.1 Absences and leave** (P6). A tab for each child; Ask for leave (full days or a half day, from, to, reason, a doctor's note
   under 2 MB) through `askLeave`; Requests with Take back; Days away with and without approved leave (gaps 13 and 14). Files:
-  `app/(family)/family/leave/page.tsx` (new), `lib/db/family/absences.ts` (new), `lib/actions/family.ts` (new). Test:
+  `app/(family)/family/(home)/leave/page.tsx` (new), `lib/db/family/absences.ts` (new), `lib/actions/family.ts` (new). Test:
   `tests/int/family-leave.test.ts` (new): a request for days that have passed; weekends and holidays not counted; another
   family's child refused; `tests/e2e/family.spec.ts`.
-- [ ] **7.2 Transport** (P7). The child's bus, route, pick-up point, pin (Move the pin, `placePin`) and months; Ask for a change: stop,
+- [x] **7.2 Transport** (P7). The child's bus, route, pick-up point, pin (Move the pin, `placePin`) and months; Ask for a change: stop,
   skip months, or start (area at its price, pick-up point, from), each with the fee it changes, from `transportChange`; What you
-  asked for with Take back. Gap 12. Files: `app/(family)/family/transport/page.tsx` (new), `lib/db/family/transport.ts` (new),
+  asked for with Take back. Gap 12. Files: `app/(family)/family/(home)/transport/page.tsx` (new), `lib/db/family/transport.ts` (new),
   `components/transport/Map.tsx`. Test: `tests/int/family-transport.test.ts` (new): the figure the parent is shown equals what the
   coordinator's Accept shows; `tests/e2e/family.spec.ts`.
-- [ ] **7.3 The bus on the map** (P7). Gap 11. Files: `lib/db/transport/positions.ts`, `app/(family)/family/transport/page.tsx`. Test:
+- [x] **7.3 The bus on the map** (P7). Gap 11. A child withdrawn with a date ahead keeps the seat to that day on the bus's lists too (gap 20; found while building PR 4:
+  they drop the child when the withdrawal is saved). Files: `lib/db/transport/positions.ts`, `lib/db/transport/places.ts`, `app/(family)/family/(home)/transport/page.tsx`. Test:
   `tests/int/transport-positions.test.ts`: nothing outside the bus's times; another bus never; the line under the map with the last
   position's time and the hours; "No position right now".
-- [ ] **7.4 Circulars** (P8). From and Child, the list with New, a circular with its file or link (remaining-portals §1.7), the file
-  through decision 12's route. Files: `app/(family)/family/circulars/page.tsx` (new), `app/(family)/family/circulars/[id]/page.tsx`
+- [x] **7.4 Circulars** (P8). From and Child, the list with New, a circular with its file or link (remaining-portals §1.7), the file
+  through decision 12's route. Files: `app/(family)/family/(home)/circulars/page.tsx` (new), `app/(family)/family/(home)/circulars/[id]/page.tsx`
   (new), `lib/db/teachers/circulars.ts`, `lib/db/family/reads.ts` (new), `app/api/family/files/[kind]/[id]/route.ts`. Test: `tests/int/family-circulars.test.ts` (new): a grade's circular reaches that grade's families
   only; New until opened; withdrawn ones gone.
 
 ### PR 8 · The bell and the emails (`claude/s4-bell`)
 Migration `s4_bell`.
 
-- [ ] **8.1 The parent's bell** (P9). Away today without leave, a new circular, a new remark or appreciation, a request answered
-  (leave, transport, a change), a new report card, the reminder of the 28th (remaining-portals §1.6, gap 16); read marks (decision 8). Files: `lib/db/bell.ts`, `components/Bell.tsx`,
-  `lib/db/family/reads.ts`, `lib/db/schema/family.ts`. Test: `tests/int/family-bell.test.ts` (new).
-- [ ] **8.2 The reminder on the 28th** (P9, P13). Gap 16; logged on the family (`month_reminder`). Files:
-  `lib/workflows/family/reminders.ts` (new), `lib/jobs/index.ts`, `lib/email/messages.ts`, `lib/db/schema/email.ts`. Test:
+- [x] **8.1 The parent's bell** (P9). Away today without leave, a new circular, a new remark or appreciation, a request answered
+  (leave, transport, a change), a new report card, the reminder of the 28th (remaining-portals §1.6, gap 16); read marks (decision 8). Files: `lib/db/family/bell.ts` (new), `components/Bell.tsx`,
+  `components/family/FamilyBell.tsx` (new), `lib/db/schema/family.ts`. Test: `tests/int/family-bell.test.ts` (new).
+- [x] **8.2 The reminder on the 28th** (P9, P13). Gap 16; logged on the family (`month_reminder`). Files:
+  `lib/workflows/family/reminders.ts` (new), `app/api/cron/reminders/route.ts` (new), `lib/jobs/index.ts`, `lib/email/messages.ts`, `lib/db/schema/email.ts`. Test:
   `tests/int/family-reminders.test.ts` (new): a family paid up to this month gets none; one owing at both institutions gets one mail;
   run twice, sent once; `lib/jobs/__tests__/jobs.test.ts`.
-- [ ] **8.3 Emails a parent gets** (P9). Every row of P9's table, to the family, with the family on its record; the absence mail only
+- [x] **8.3 Emails a parent gets** (P9). Every row of P9's table, to the family, with the family on its record; the absence mail only
   when no leave was asked for. Files: `lib/db/email.ts`, `lib/workflows/email.ts`. Test: `tests/int/email.test.ts`, row by row.
-- [ ] **8.4 The comparison** (A9, A14, B6, C4; P0, P13). Each row of P0's two lists and its table, and of P13, beside the task and
+- [x] **8.4 The comparison** (A9, A14, B6, C4; P0, P13). Each row of P0's two lists and its table, and of P13, beside the task and
   test that keep it; "Stage 4, line by line" in the list. Files: `docs/audits/agreed-2026-12.md`, `tests/int/family-rights.test.ts`.
   Test: `tests/int/family-rights.test.ts`: every parent page and action asked by another family, by a staff login and by a closed
   login.
@@ -375,7 +389,8 @@ stage is written down, and the live site shows the office's two screens; the par
 
 ## What stays out
 - **Stage 5, Re-registration and year end:** the yearly answer for each child (P0, P9), the leaving certificate (P10), DR-06, DR-09,
-  DR-10, DR-11, DR-18's other half, DR-31, DR-43, DR-49, DR-63, DR-71's status dates.
+  DR-10, DR-11, DR-18's other half, DR-31, DR-43, DR-49, DR-63, DR-71's status dates; and a withdrawal dated ahead in the class teacher's lists and on the staff's
+  student page, which drop the child when it is saved, not on the day (gap 20).
 - **Not in Raiz** (P0): complaints, lesson updates, marks, writing to a teacher.
 - **Later** (`docs/deferred-items.md`): sign-in by phone with a code (blueprint D7), WhatsApp messages to families.
 - **From the owner**, before families pay online: the two settings above.

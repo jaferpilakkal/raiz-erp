@@ -1,19 +1,25 @@
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+vi.mock("@/lib/workflows/collection/online", () => ({ askWaiting: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/hr/leaving", () => ({ endLeavers: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/hr/expiry", () => ({ mailEndingPapers: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/transport/positions", () => ({ deleteOldPositions: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/family/invitations", () => ({ sendQueued: vi.fn(async () => 0) }));
+vi.mock("@/lib/workflows/family/reminders", () => ({ sendMonthReminders: vi.fn(async () => 0) }));
 const settings = vi.hoisted(() => ({ CRON_SECRET: undefined as string | undefined }));
 vi.mock("@/lib/env", () => ({ env: () => ({ ...settings, APP_TIMEZONE: "Asia/Dubai" }) }));
 const { runJobs } = await import("..");
+const { today } = await import("@/lib/db/applications");
 const { GET } = await import("@/app/api/cron/route");
+const reminders = await import("@/app/api/cron/reminders/route");
 const { endLeavers } = await import("@/lib/workflows/hr/leaving");
 const { mailEndingPapers } = await import("@/lib/workflows/hr/expiry");
 const { deleteOldPositions } = await import("@/lib/workflows/transport/positions");
 const { sendQueued } = await import("@/lib/workflows/family/invitations");
+const { sendMonthReminders } = await import("@/lib/workflows/family/reminders");
 
 afterEach(() => vi.clearAllMocks());
 
@@ -48,6 +54,7 @@ describe("GET /api/cron", () => {
     const r = await call("Bearer a-fictional-secret");
     expect([r.status, await r.json()]).toEqual([500, { failed: ["leavers"] }]);
     expect(mailEndingPapers).toHaveBeenCalledTimes(2);
+    expect(sendMonthReminders).not.toHaveBeenCalled(); // they have runs of their own
   });
   it("runs the invitations alone when asked, with the same secret, and nothing for another name", async () => {
     settings.CRON_SECRET = "a-fictional-secret";
@@ -60,5 +67,38 @@ describe("GET /api/cron", () => {
     expect(endLeavers).not.toHaveBeenCalled();
     expect((await call("Bearer a-fictional-secret")).status).toBe(200);
     expect(sendQueued).toHaveBeenCalledTimes(2); // the daily run sends a batch too
+  });
+});
+
+describe("GET /api/cron/reminders", () => {
+  const call = (authorization?: string, search = "") =>
+    reminders.GET(
+      new NextRequest(`http://localhost/api/cron/reminders${search}`, {
+        headers: authorization ? { authorization } : {},
+      }),
+    );
+
+  it("runs the reminders alone, told the day in Dubai, with the secret and nothing else", async () => {
+    settings.CRON_SECRET = undefined;
+    expect((await call("Bearer undefined")).status).toBe(401);
+    settings.CRON_SECRET = "a-fictional-secret";
+    expect((await call()).status).toBe(401);
+    expect((await call("Bearer wrong")).status).toBe(401);
+    expect((await call("Bearer a-fictional-secret", "?job=leavers")).status).toBe(400);
+    expect(sendMonthReminders).not.toHaveBeenCalled();
+    expect((await call("Bearer a-fictional-secret")).status).toBe(200);
+    expect(sendMonthReminders).toHaveBeenCalledExactlyOnceWith(today());
+    expect(endLeavers).not.toHaveBeenCalled();
+    expect(sendQueued).not.toHaveBeenCalled();
+    vi.mocked(sendMonthReminders).mockRejectedValueOnce(new Error("no"));
+    const r = await call("Bearer a-fictional-secret");
+    expect([r.status, await r.json()]).toEqual([500, { failed: ["month reminders"] }]);
+    expect(reminders.maxDuration).toBe(300);
+  });
+
+  it("every path the clock calls is a route that exists", () => {
+    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: { path: string }[] };
+    expect(crons.map((c) => c.path)).toContain("/api/cron/reminders");
+    for (const { path } of crons) expect(existsSync(`app${path}/route.ts`), path).toBe(true);
   });
 });

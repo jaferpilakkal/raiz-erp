@@ -5,7 +5,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
-import { MODE } from "@/lib/documents/receipt";
+import { MODE, ONLINE_TAKER } from "@/lib/documents/receipt";
 import { formatAed } from "@/lib/format";
 import {
   isDue,
@@ -152,20 +152,12 @@ const father = alias(guardian, "father");
 const mother = alias(guardian, "mother");
 
 /**
- * The Students list (F1): one query for the enrolments in scope, one each for all their plan lines and discounts (three
- * for the whole list, never one per student), then the pure fee engine per plan. Paid per term is Σ term_entry, one more grouped query (M12).
- * `today` is an ISO date. Rows by name; `all` and `counts` (per payment filter) are under every other filter, for the
- * find box, which looks in every tab. `pending` is what is due and unpaid today, or with `f.month` what is owed up to
- * that month and unpaid (ADR-041).
+ * Enrolments as Fee accounts counts them: each one's three terms from its frozen plan and what is paid, and `pending`:
+ * what is due and unpaid on `today`, or with `month` what is owed up to it. No scope of its own: `where` is the scope
+ * (F1's, or a family's own years). `q` is a transaction when the figures must be those under its locks.
  */
-export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
-  const scope = collectionScope(user);
-  if (!scope) throw new Error("Fee collection is not open to this user");
-  const c: (SQL | undefined)[] = [scope, inArray(enrolment.academicYearId, f.yearIds)];
-  if (f.institutionId) c.push(eq(enrolment.institutionId, f.institutionId));
-  if (f.gradeId) c.push(eq(enrolment.gradeId, f.gradeId));
-  if (f.divisionId) c.push(eq(enrolment.divisionId, f.divisionId));
-  const enrolments = await db()
+export async function feeRows(where: (SQL | undefined)[], today: string, month?: string, q: Db | Tx = db()) {
+  const enrolments = await q
     .select({
       id: enrolment.id,
       studentId: student.id,
@@ -197,22 +189,31 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     .leftJoin(division, eq(division.id, enrolment.divisionId))
     .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .leftJoin(mother, and(eq(mother.familyId, student.familyId), eq(mother.relation, "mother")))
-    .where(and(...c))
+    .where(and(...where))
     .orderBy(asc(student.fullName), asc(student.admissionNo));
 
   const planIds = enrolments.map((e) => e.feePlanId);
-  const [lines, discounts, paidOf] = planIds.length
-    ? await Promise.all([
-        db()
-          .select(planLineColumns)
-          .from(feePlanLine)
-          .leftJoin(area, eq(area.id, feePlanLine.areaId))
-          .where(inArray(feePlanLine.feePlanId, planIds))
-          .orderBy(asc(feePlanLine.sortOrder)),
-        db().select().from(discount).where(inArray(discount.feePlanId, planIds)),
-        paidByTerm(enrolments.map((e) => e.id)),
-      ])
-    : [[], [], new Map<string, [number, number, number]>()];
+  const reads = [
+    () =>
+      q
+        .select(planLineColumns)
+        .from(feePlanLine)
+        .leftJoin(area, eq(area.id, feePlanLine.areaId))
+        .where(inArray(feePlanLine.feePlanId, planIds))
+        .orderBy(asc(feePlanLine.sortOrder)),
+    () => q.select().from(discount).where(inArray(discount.feePlanId, planIds)),
+    () =>
+      paidByTerm(
+        enrolments.map((e) => e.id),
+        q,
+      ),
+  ] as const;
+  // one at a time inside a transaction: it has one connection
+  const [lines, discounts, paidOf] = !planIds.length
+    ? [[], [], new Map<string, [number, number, number]>()]
+    : q === db()
+      ? await Promise.all([reads[0](), reads[1](), reads[2]()])
+      : [await reads[0](), await reads[1](), await reads[2]()];
   const linesOf = new Map<string, PlanRow[]>();
   for (const l of lines) linesOf.set(l.feePlanId, [...(linesOf.get(l.feePlanId) ?? []), l]);
   const discountsOf = new Map<string, ReturnType<typeof engineDiscount>[]>();
@@ -236,14 +237,32 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     });
     // the monthly view: what each term owes up to the month less what it has been paid, never below 0 per term
     const toMonth =
-      f.month && fees
-        ? owedThroughMonth(fees, monthOf(f.month, fees.year.startDate)).reduce(
+      month && fees
+        ? owedThroughMonth(fees, monthOf(month, fees.year.startDate)).reduce(
             (sum, owed, i) => sum + Math.max(owed - terms[i]!.paid, 0),
             0,
           )
         : 0;
-    return { ...e, terms, pending: f.month ? toMonth : pendingOf(terms) };
+    return { ...e, terms, pending: month ? toMonth : pendingOf(terms) };
   });
+  return rows;
+}
+
+/**
+ * The Students list (F1): one query for the enrolments in scope, one each for all their plan lines and discounts (three
+ * for the whole list, never one per student), then the pure fee engine per plan. Paid per term is Σ term_entry, one more grouped query (M12).
+ * `today` is an ISO date. Rows by name; `all` and `counts` (per payment filter) are under every other filter, for the
+ * find box, which looks in every tab. `pending` is what is due and unpaid today, or with `f.month` what is owed up to
+ * that month and unpaid (ADR-041).
+ */
+export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
+  const scope = collectionScope(user);
+  if (!scope) throw new Error("Fee collection is not open to this user");
+  const c: (SQL | undefined)[] = [scope, inArray(enrolment.academicYearId, f.yearIds)];
+  if (f.institutionId) c.push(eq(enrolment.institutionId, f.institutionId));
+  if (f.gradeId) c.push(eq(enrolment.gradeId, f.gradeId));
+  if (f.divisionId) c.push(eq(enrolment.divisionId, f.divisionId));
+  const rows = await feeRows(c, today, f.month);
   const view = (r: (typeof rows)[number]) => (f.term && !f.month ? [r.terms[f.term - 1]!] : r.terms);
   const matches = {
     pending: (r: (typeof rows)[number]) => (f.month ? r.pending : pendingOf(view(r))) > 0,
@@ -294,16 +313,15 @@ export async function feeFigures(
 }
 
 /** What is due and unpaid: Σ (total − paid, not below 0) over the due terms. */
-const pendingOf = (terms: TermCell[]) => terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);
+export const pendingOf = (terms: TermCell[]) =>
+  terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);
 
 /**
- * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its
- * months (the engine's own figures), discounts, and the plan's audited changes plus the approval, newest first. Null
- * outside `collectionScope`. Paid per term is Σ term_entry (M12).
+ * One year's money from its frozen plan: the facts, the three terms and what is paid, the engine's plan. F2 reads it
+ * behind `collectionScope`, a parent's Fees behind `familyYear`. No scope of its own: `scope` narrows, or the caller has
+ * checked the year.
  */
-export async function studentFees(user: AuthUser, enrolmentId: string, today: string) {
-  const scope = collectionScope(user);
-  if (!scope) return null;
+export async function yearFees(enrolmentId: string, today: string, scope?: SQL) {
   const [e] = await db()
     .select({
       id: enrolment.id,
@@ -336,7 +354,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
-  const [rows, discounts, log, paidOf, payments, movements, notes] = await Promise.all([
+  const [rows, discounts, paidOf] = await Promise.all([
     db()
       .select(planLineColumns)
       .from(feePlanLine)
@@ -344,11 +362,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       .where(eq(feePlanLine.feePlanId, e.feePlanId))
       .orderBy(asc(feePlanLine.sortOrder)),
     db().select().from(discount).where(eq(discount.feePlanId, e.feePlanId)),
-    e.applicationId ? activityLog(e.applicationId) : [],
     paidByTerm([e.id]),
-    studentPayments(e.id),
-    studentMovements(e.id),
-    feeNotes(e.id),
   ]);
   const plan =
     e.frozen && rows.some((r) => r.kind === "tuition")
@@ -382,6 +396,26 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       state: termState(total, paid, due),
     };
   });
+  return { e, rows, discounts, plan, feeYear, terms };
+}
+
+/**
+ * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its
+ * months (the engine's own figures), discounts, and the plan's audited changes plus the approval, newest first. Null
+ * outside `collectionScope`. Paid per term is Σ term_entry (M12).
+ */
+export async function studentFees(user: AuthUser, enrolmentId: string, today: string) {
+  const scope = collectionScope(user);
+  if (!scope) return null;
+  const read = await yearFees(enrolmentId, today, scope);
+  if (!read) return null;
+  const { e, rows, discounts, plan, feeYear, terms } = read;
+  const [log, payments, movements, notes] = await Promise.all([
+    e.applicationId ? activityLog(e.applicationId) : [],
+    studentPayments(e.id),
+    studentMovements(e.id),
+    feeNotes(e.id),
+  ]);
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const { overpaid, overpaidTerms } = yearBalance(terms);
   return {
@@ -503,7 +537,7 @@ export async function studentPayments(enrolmentId: string) {
       amount: payment.amount,
       imported: payment.imported,
       documentId: document.id,
-      takenBy: userProfile.fullName,
+      takenBy: sql<string>`coalesce(${userProfile.fullName}, ${ONLINE_TAKER})`,
       cancelledAt: payment.cancelledAt,
       cancelReason: payment.cancelReason,
       creditNoteNo: payment.creditNoteNo,

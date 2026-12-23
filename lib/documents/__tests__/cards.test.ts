@@ -1,7 +1,7 @@
 import jsQR from "jsqr";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { buildIdCard, buildOtCard, CARD_TEMPLATE, qrPng, qrText, type CardFacts } from "../cards";
+import { buildIdCard, buildOtCard, CARD_TEMPLATE, cardNumber, qrPng, qrText, type CardFacts } from "../cards";
 import { renderCardsPdf } from "../pdf/cards";
 
 // Wireframe screen 9 (fictional): Aisha, GRADE-7 · 7-A at Raiz Learning Centre.
@@ -96,6 +96,12 @@ describe("QR (requirements §4.9: name, admission number, class, both parents an
       ],
     }),
   );
+
+  it("gives the file its number alone, also on a card from before the QR had lines", () => {
+    expect(cardNumber(buildIdCard(facts()))).toBe("RZ-2024-118");
+    expect(cardNumber(buildOtCard(facts()))).toBe("RZ-2024-118");
+    expect(cardNumber({ qr: "RZ-2024-118" })).toBe("RZ-2024-118");
+  });
 
   it("leaves out a parent not on record, and a mobile not on record", () => {
     const lines = (g: CardFacts["guardians"]) =>

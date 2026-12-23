@@ -29,9 +29,9 @@ export async function busLinesOf(feePlanId: string): Promise<BusLine[]> {
 /** `monthly` null: the area the child has now, which has no price any more and can only stay. */
 export type AreaChoice = { id: string; name: string; monthly: number | null; routes: RouteChoice[] };
 
-/** The areas with a price this school year, and the child's own, each with its routes and their seats until `to`. */
-export async function areaChoices(c: TransportChild, to: string, now = today()): Promise<AreaChoice[]> {
-  const rows = await db()
+/** The institution's areas with this school year's price, and the child's own; `monthly` null as `AreaChoice`'s. */
+export const pricedAreas = (c: TransportChild) =>
+  db()
     .select({ id: area.id, name: area.name, monthly: transportRate.monthlyFee })
     .from(area)
     .leftJoin(transportRate, and(eq(transportRate.areaId, area.id), eq(transportRate.academicYearId, c.academicYearId)))
@@ -42,6 +42,10 @@ export async function areaChoices(c: TransportChild, to: string, now = today()):
       ),
     )
     .orderBy(asc(sql`lower(${area.name})`));
+
+/** The areas with a price this school year, and the child's own, each with its routes and their seats until `to`. */
+export async function areaChoices(c: TransportChild, to: string, now = today()): Promise<AreaChoice[]> {
+  const rows = await pricedAreas(c);
   const from = now > c.startDate ? now : c.startDate;
   return Promise.all(
     rows

@@ -1,6 +1,7 @@
 // What each mail says (ADR-029, widened 8 Dec 2026): the student's name, the step, and the one figure or note that
 // step needs. Nothing else about the family goes into a mail; documents are attached, never linked.
 import type { emailKind } from "@/lib/db/schema";
+import { firstName } from "@/lib/families/labels";
 import { formatClass, formatDate, formatMoney, formatPhone } from "@/lib/format";
 
 export type EmailKind = (typeof emailKind.enumValues)[number];
@@ -33,14 +34,16 @@ export type MailFacts = {
   amount?: number;
   /**
    * fee_reminder: what the amount is made of ("Term 1: AED 1,000"), or what it runs to ("Due to Oct"); staff_expiry:
-   * each document that ends.
+   * each document that ends; month_reminder: what is to pay by the end of the month, then all that is pending.
    */
   lines?: string[];
   /** refund_requested: the term and who asked. */
   term?: number;
   requestedBy?: string;
-  /** salary_slip: "October 2027". */
+  /** salary_slip: "October 2027"; month_reminder: "October". */
   month?: string;
+  /** month_reminder: paying online is open at one of the institutions it asks for (gap 15). */
+  online?: boolean;
   /** absence, leave_answered: the day or days ("2027-10-25"). leave_answered carries the reason of a rejection in `note`. */
   from?: string;
   until?: string;
@@ -93,7 +96,8 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
     subject: `${f.student} is admitted to ${f.institution}`,
     lines: [
       dear(f),
-      `${f.student} is admitted to ${formatClass(f.grade ?? "")} for ${f.years}. The admission letter is attached.`,
+      // the subject has named the child in full
+      `${firstName(f.student ?? "")} is admitted to ${formatClass(f.grade ?? "")} for ${f.years}. The admission letter is attached.`,
       ...(f.link ? invitation(f.link) : []),
     ],
   }),
@@ -162,6 +166,18 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
       f.note ? `Reason: ${f.note}` : "",
     ],
   }),
+  // the 28th's, one for a family's children at both institutions (P9, gap 16); `amount` is what the month still asks
+  month_reminder: (f) => ({
+    subject: `${f.month} fees: ${formatMoney(f.amount ?? 0)}`,
+    lines: [
+      dear(f),
+      ...(f.lines ?? []),
+      // a family that never chose a password is not sent to a page it cannot open
+      ...(f.link
+        ? [`${f.online ? "Pay now" : "See the fees"}, after signing in:`, f.link]
+        : ["To pay, please contact the school office."]),
+    ],
+  }),
   family_answered: (f) => {
     const what = f.about === "health" ? `the health details of ${f.student}` : "your contact details";
     return {
@@ -195,7 +211,12 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
 /** A family's mail in a few words, for "Emails sent" on its record (P11). */
 export function mailWords(
   kind: EmailKind,
-  { student, receiptNo, creditNoteNo }: { student?: string | null; receiptNo?: string; creditNoteNo?: string },
+  {
+    student,
+    receiptNo,
+    creditNoteNo,
+    outcome = "answered",
+  }: { student?: string | null; receiptNo?: string; creditNoteNo?: string; outcome?: string },
 ) {
   const words: Partial<Record<EmailKind, string>> = {
     approved: `Admission letter for ${student}`,
@@ -205,11 +226,12 @@ export function mailWords(
     cancelled: `Receipt cancelled for ${student}`,
     fee_reminder: `Fee reminder for ${student}`,
     absence: `${student} was recorded as absent`,
-    leave_answered: `Leave request for ${student} answered`,
-    transport_answered: `Transport request for ${student} answered`,
+    leave_answered: `Leave request for ${student} ${outcome}`,
+    transport_answered: `Transport request for ${student} ${outcome}`,
     family_invite: "Invitation to sign in",
     family_password: "Link to choose a new password",
-    family_answered: "Change request answered",
+    family_answered: `Change request ${outcome}`,
+    month_reminder: "Reminder of the fees to pay",
   };
   return words[kind] ?? kind;
 }

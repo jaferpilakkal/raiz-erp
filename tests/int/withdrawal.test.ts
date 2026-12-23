@@ -548,7 +548,11 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
       ["2027-04-01", "2027-11-15", false],
       ["2028-01-01", null, true],
     ]);
-    expect(await placesOf([id])).toEqual([]); // the seat is free in every count
+    // the day is still to come, so the seat is taken until it has passed (stage 4, gap 20), and free in every count then
+    expect((await placesOf([id])).map((p) => p.lastDay)).toEqual(["2027-11-15"]);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-11-16T08:00:00Z") });
+    expect(await placesOf([id])).toEqual([]);
+    vi.useRealTimers();
     expect((await bus_(id)).monthMask & DEC_TO_MAR).toBe(0);
     expect((await bus_(id)).untickedMask! & DEC_TO_MAR).toBe(DEC_TO_MAR);
     expect(await planVersion(id)).toBe(v + 1);

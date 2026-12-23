@@ -154,6 +154,8 @@ change_log  ← trigger on every audited table
   another institution's or year's class, and a CHECK any row on a teachers' circular; UNIQUE NULLS NOT DISTINCT
   (circular_id, grade_id, division_id). `circular_read` (PK circular_id, user_id; `read_at`) is what "New" is worked out
   from; it goes with the login and is not audited, as `bell_read`. All three: RLS; the first two audited.
+- **family_circular_read** (stage 4 PR 7, `s4_reads`; written only by `lib/workflows/family/reads.ts`): what a family has opened, for its "New": PK (circular_id, family_id), `read_at`. It goes with the family; RLS; not audited.
+- **family_bell_read** (stage 4 PR 8, `s4_bell`; written only by `lib/workflows/family/bell.ts`): the moment each family has read its bell to: PK `family_id`, `read_to`, which only moves forward. The items are worked out. It goes with the family; RLS; not audited.
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
@@ -350,8 +352,8 @@ transaction (one enrolment per year, so nothing else can keep the student active
    the plan's institution, and a fee type's amount is for a grade of the fee type's institution (DR-20).
 4. A student's division belongs to the student's institution, year and grade (composite FK).
 5. Money columns are integers ≥ 0; percent 0–100; capacity > 0. (Phase 2: `term_entry.amount` is signed and ≠ 0, §10.)
-6. Every public table has the `change_log` trigger, except `change_log` itself, `rate_limit` and `bell_read` (reading is
-   not a change). `change_log` is append-only by trigger: no UPDATE, no DELETE, no TRUNCATE, for any role. One exception
+6. Every public table has the `change_log` trigger, except `change_log` itself, `rate_limit`, `bus_position` and the read marks (`bell_read`, `circular_read`, `family_bell_read`, `family_circular_read`) (reading is
+   not a change, and a bus's position is kept 30 days only). `change_log` is append-only by trigger: no UPDATE, no DELETE, no TRUNCATE, for any role. One exception
    (M9b): the retention job's own transaction (`app.retention_purge` set) may delete the copies of `application`,
    `fee_plan`, `fee_plan_line`, `discount` and `email_send` rows, to purge a rejected form's audit copies 12 months after
    rejection (requirements §6 Q10, Q20), and only once that form or plan is gone (`s1_guards`): under the same switch the
@@ -576,6 +578,13 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `before_vat_fils`, `vat_fils` (CHECK sum = amount × 100), `created_by`, `created_at`; `cancelled_at`,
   `cancelled_by`, `cancel_reason`, `credit_note_no`, all null or all set. A trigger refuses deletes and any
   update except setting the cancellation columns once.
+- **online_payment** (stage 4 PR 6, `s4_online`; ADR-060; written only by `lib/workflows/collection/online.ts`): one asking of a family, or of a payment link, at one institution, or a payment Nomod reports that Raiz did not ask for. `id` (the reference Nomod gets),
+  `institution_id`, `family_id` (a login's only), `what` (`month`, `all`), `amount_fils` asked, `paid_fils`, `currency`, `source` (`login`, `link`, `elsewhere`), `status` (`waiting` → `paid` or `to_match`; `to_match` → `matched` or `paid_back`: a trigger lets it only move forward), `why` it
+  waits to be matched (`amount`, `above_pending`, `not_ours`, `not_ready`, `twice`, `no_charge`), `checkout_id`, `charge_id` (once for an institution, however Nomod writes it), `paid_at`, `fee_fils`, `asked_by`, `decided_by`, `decided_at`. What was asked never changes, what was reported is written once (the currency with it), no row is deleted.
+- **online_payment_part**: what was asked for each child's year: `online_payment_id`, `enrolment_id`, `amount`; composite keys through `institution_id`, so one payment never holds two institutions. Insert-only.
+- **nomod_event**: each event Nomod reported, once by its id for an institution; no payload and nothing of the payer is kept. Also a checkout of ours that Nomod calls expired or cancelled (`closed:<checkout id>`), which the daily run then stops asking about. Insert-only.
+- **pay_link**: the officer's payment link for one child's year: `token_hash` (sha-256; the token is only in the link), `what`, `until` (30 days), `created_by`.
+  `payment.online_payment_id`: set exactly when `created_by` is empty (CHECK), once for each child's year. `term_entry.created_by` may be empty for a payment and `book_entry.created_by` for a fee, no other.
 - **term_entry**: the money held against each term. `id`, `enrolment_id`, `term` 1–3, `amount` int ≠ 0 (signed),
   `kind` enum (`payment`, `cancellation`, `carry_out`, `carry_in`, `refund`), `payment_id` / `refund_id` /
   `carry_id` (the one matching the kind), `created_by`, `created_at`. Insert-only (trigger). **Paid for a term = the
@@ -618,6 +627,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   another term, is refused (`saveAcademicYears`).
 - **document_print** (new, insert-only): `document_id`, `via` (`print`, `download`, `email`), `by`, `at`. The
   first row is the original; a later render says COPY. `document` itself stays unchangeable (M6's trigger).
+  `s4_prints` (stage 4 PR 5): `printed_by` may be empty and `family_id` → family stands beside it, never both (CHECK
+  `document_print_by_one`): a member of staff, a family through its own login, or, with neither, a mail the system sent by itself.
 - **payment.imported** boolean: a carried-over payment keeps its original number in `receipt_no`, has no receipt
   document and no VAT columns of its own (the sheet's invoice was the tax invoice). The institution's first receipt
   number continues after the sheet's last. The rows come from `scripts/ops/import-payments.ts` (M16:
@@ -781,6 +792,7 @@ Three additive changes, each with a default that leaves every existing row's fig
   remove the audit copies too, once the form is gone. Audited; RLS on, no policy, nothing granted to `anon` or `authenticated`.
   `family_id` (`s4_login`; `s4_families`): every mail to a family names it, read by Emails sent on the family's record. The check `email_send_family` asks it of new rows only (`NOT VALID`): mails
   from before stage 4 name none. The kinds `family_invite`, `family_password` and `family_answered` came with them.
+  `month` (`s4_bell`; a CHECK: exactly for the kind `month_reminder`): the first day of the month the reminder of the 28th is about. One `sent` row for a family, month and address (`email_send_month_once`): the row is written before the mail goes and taken back when the mailbox refuses it.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan
 lines and term totals), Remove division (a delete, refused by the workflow while an enrolment names the division; the
@@ -915,7 +927,7 @@ Every table but `bus_position` is audited; all have RLS on with no policy. Only 
   or is cancelled when it had not begun; never deleted. It counts while the child is Approved or Enrolled, uses transport and has not
   passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41).
 - **transport_note**: what happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only. `follows`: a new area, a
-  new point or a stop, which next year takes over, or has to look at when its form is approved later.
+  new point or a stop, which next year takes over, or has to look at when its form is approved later. `created_by` is a staff member's or a parent's sign-in, without a foreign key (stage 4, `s4_reads`): a parent has no `user_profile`.
 - **transport_request** (`s3_requests`): a parent's request. `enrolment_id`, `institution_id`, `academic_year_id` (the enrolment's),
   `kind` (`start`, `stop`, `skip`), `area_id` (of that institution) and `pickup_point` for a start and only then, `months` (a mask > 0 in
   the months of the plan's year: to ride, to skip, or that come off from the first one on), `note` (the parent's words, or null),

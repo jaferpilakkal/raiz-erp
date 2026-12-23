@@ -211,7 +211,7 @@ describe("schema guards", () => {
     expect(policies.length).toBe(0);
   });
 
-  // change_log is the log itself, rate_limit counts requests, bell_read and circular_read are what somebody has read: no records
+  // change_log is the log itself, rate_limit counts requests, bell_read, circular_read and the family's two are what somebody has read: no records
   it("every other public table has the audit trigger", async () => {
     const rows = await db().execute<{ relname: string }>(
       sql`select c.relname from pg_class c
@@ -224,6 +224,8 @@ describe("schema guards", () => {
       "bus_position",
       "change_log",
       "circular_read",
+      "family_bell_read",
+      "family_circular_read",
       "rate_limit",
     ]);
   });

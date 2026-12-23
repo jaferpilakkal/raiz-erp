@@ -7,7 +7,7 @@ const schema = z.object({
   from: field(z.iso.date()),
   to: field(z.iso.date()),
   mode: field(z.enum(["pos", "cash", "nomod", "account_transfer", "other", "cheque"])),
-  by: field(z.uuid()),
+  by: field(z.union([z.uuid(), z.literal("link")])), // "link": paid online, by no member of staff
   institution: field(z.uuid()), // the dashboard's institution tab; F6 has no picker for it
 });
 

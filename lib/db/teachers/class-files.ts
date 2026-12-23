@@ -58,6 +58,7 @@ export async function reportCardFile(id: string) {
       institutionId: reportCard.institutionId,
       divisionId: enrolment.divisionId,
       status: enrolment.status,
+      enrolmentId: reportCard.enrolmentId,
     })
     .from(reportCard)
     .innerJoin(enrolment, eq(enrolment.id, reportCard.enrolmentId))

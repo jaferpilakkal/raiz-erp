@@ -142,7 +142,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
   errors from workflows and shown as messages; never thrown as 500s.
 - Unexpected errors are thrown, caught by Next.js error boundaries with a generic message, and reported to **Sentry**
   (free tier; the Sentry connector is already wired into this environment). Sentry's `sendDefaultPii` stays off; PII is
-  scrubbed from breadcrumbs.
+  scrubbed from breadcrumbs, and no request's body or cookies go with an error (`lib/sentry.ts`).
 - Server logs are structured JSON (`pino`), one line per action with `requestId`, `userId`, action name, duration and
   outcome. **No PII and no secrets in logs**: never log form payloads or names; log ids.
 - Supabase advisors (security, performance) are checked after every schema change (MCP `get_advisors`).
@@ -155,7 +155,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
 | `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
 | `SENTRY_DSN` | server + client | |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
-| `CRON_SECRET` | server only, and the repository secret of the same name for the hourly invitations (`.github/workflows/invitations.yml`) | the daily run (ADR-047) and `/api/cron?job=invitations`; without it `/api/cron` answers 401 and the hourly run does nothing |
+| `CRON_SECRET` | server only, and the repository secret of the same name for the hourly invitations (`.github/workflows/invitations.yml`) | the daily run (ADR-047), `/api/cron?job=invitations` and `/api/cron/reminders`; without it they answer 401 and the hourly run does nothing |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
 secret fails fast. A production build on Vercel validates them at build time (`next.config.ts`), so a missing
 variable fails the build and the previous deployment keeps serving; `vercel.json` pins the Next.js framework preset
@@ -231,4 +231,5 @@ every portal: each adds what its people should hear to that one read. **The dail
 `GET /api/cron` at 07:00 UAE time with `CRON_SECRET`; `lib/jobs` runs each portal's jobs one after the other, one that
 fails is reported to Sentry and stops none of the others, and each is safe to run twice or after a missed day. The
 invitations "Invite all" queued can also be sent by themselves (`?job=invitations`), 40 mails at most each time, so the
-school's mailbox is not refused.
+school's mailbox is not refused. The reminders of the 28th have a route of their own, `GET /api/cron/reminders`, called four
+times a day from the 28th to the month's last day: the host ends every request after 300 seconds.

@@ -12,6 +12,7 @@ import { advancesToPay } from "@/lib/db/hr/salaries";
 import { itsPerson } from "@/lib/db/hr/staff";
 import { ABOUT } from "@/lib/families/labels";
 import { myCirculars } from "@/lib/db/teachers/circulars";
+import { matchWaiting } from "@/lib/db/online";
 import { myClasses } from "@/lib/db/teachers/classes";
 import { officeNeeds, waitingRequests } from "@/lib/db/teachers/needs";
 import { transportOpen } from "@/lib/db/transport/needs";
@@ -25,7 +26,7 @@ import {
   staffWarning,
   teacherRemark,
 } from "@/lib/db/schema";
-import { formatDate, formatFils, formatMonth } from "@/lib/format";
+import { formatDate, formatFils, formatMonth, formatPaid } from "@/lib/format";
 import { asked, periodText } from "@/lib/hr/appraisal";
 import type { Need } from "@/lib/hr/needs";
 import { later, teacherNeeds } from "@/lib/teachers/needs";
@@ -119,6 +120,16 @@ async function ofTeacher(user: AuthUser & { employmentId: string | null }, since
   ];
 }
 
+/** Online payments nobody could place, until somebody has decided each (P12). */
+async function toMatch(institutionId: string): Promise<Item[]> {
+  return (await matchWaiting(institutionId)).map((p) => ({
+    key: `match:${p.id}`,
+    at: p.paidAt!,
+    text: `Online payment of ${formatPaid(p.paidFils!, p.currency)} to match`,
+    href: `/fee-collection/payments?tab=match&decide=${p.id}`,
+  }));
+}
+
 /** HR's: the same lines as its dashboard, and each advance the accountant has paid out. */
 async function ofHr(institutionId: string, since: Date, day: string): Promise<Item[]> {
   const [needs, paidOut] = await Promise.all([
@@ -189,18 +200,21 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
   const day = today();
   const at = async (action: Action) =>
     may(user, action) ? (await visibleInstitutions(user, action)).map((i) => i.id) : [];
-  const [hr, books, academics, transport, [read]] = await Promise.all([
+  const [hr, books, academics, transport, [read], collects, refunds] = await Promise.all([
     at("hr.manage"),
     at("accounts.use"),
     at("teachers.manage"),
     at("transport.manage"),
     db().select({ to: bellRead.readTo }).from(bellRead).where(eq(bellRead.userId, user.id)),
+    at("fee.collect"),
+    at("fee.refund"),
   ]);
   const items = await Promise.all([
     user.employmentId ? own(user.employmentId, since) : [],
     may(user, "appraisal.fill") ? toFillIn(user) : [],
     ofTeacher(user, since, day),
     ofFamilies(user),
+    ...[...new Set([...collects, ...refunds])].map(toMatch),
     ...hr.map((id) => ofHr(id, since, day)),
     ...books.map(toPayOut),
     ...academics.map((id) => ofAcademics(user, id, day)),

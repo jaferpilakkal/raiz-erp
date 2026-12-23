@@ -7,7 +7,7 @@ import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { area, busPlace, enrolment } from "@/lib/db/schema";
-import { childStamp, transportChild, type TransportChild } from "@/lib/db/transport/child";
+import { childStamp, nextYearOf, transportChild, type TransportChild } from "@/lib/db/transport/child";
 import { placesOf, routesFor, type BusPlace } from "@/lib/db/transport/places";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf, monthOf } from "@/lib/fees/terms";
@@ -20,7 +20,7 @@ import { recordPlanChange } from "@/lib/workflows/collection/fees";
 import { busLines, lockPlan, setTransport } from "@/lib/workflows/collection/transport";
 import { lockBusesOf, lockYears } from "./lock";
 import { followStart } from "./leaving";
-import { followNextYear, nextYearOf, type Followed } from "./next-year";
+import { followNextYear, type Followed } from "./next-year";
 import { endPlaces, full, nextPosition, note } from "./places";
 
 const NOT_THERE = fail("not_found", "This student is not available to you.");

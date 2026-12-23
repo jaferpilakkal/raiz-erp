@@ -41,6 +41,8 @@ import {
   emailSend,
   enrolment,
   family,
+  familyBellRead,
+  familyCircularRead,
   familyLink,
   familyLogin,
   familyRequest,
@@ -51,7 +53,11 @@ import {
   issuedNumber,
   leaveRequest,
   monthClose,
+  nomodEvent,
   numberCounter,
+  onlinePayment,
+  onlinePaymentPart,
+  payLink,
   payment,
   receiptFlag,
   refund,
@@ -96,6 +102,8 @@ export type Counts = {
   feePlans: number;
   documents: number;
   payments: number;
+  /** Attempts and reports of paying online. */
+  onlinePayments: number;
   refunds: number;
   termEntries: number;
   feeNotes: number;
@@ -129,6 +137,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from fee_plan)::int as "feePlans",
     (select count(*) from document)::int as documents,
     (select count(*) from payment)::int as payments,
+    (select count(*) from online_payment)::int as "onlinePayments",
     (select count(*) from refund)::int as refunds,
     (select count(*) from term_entry)::int as "termEntries",
     (select count(*) from fee_change_note)::int as "feeNotes",
@@ -193,6 +202,9 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["fee_change_note", "fee_change_note_no_change"],
     ["refund", "refund_no_change"],
     ["payment", "payment_guard"],
+    ["online_payment_part", "online_payment_part_no_change"],
+    ["online_payment", "online_payment_guard"],
+    ["nomod_event", "nomod_event_no_change"],
     ["issued_number", "issued_number_no_change"],
     ["appraisal", "appraisal_guard"],
     ["acting_class_teacher", "acting_class_teacher_no_delete"],
@@ -239,6 +251,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     reportCard, // names its enrolment
     divisionTimetable, // its file is of test data; the division stays
     circularRead,
+    familyCircularRead,
     circularAudience,
     circular, // named by the two before it
     familyRequest, // names its family and a student
@@ -277,12 +290,17 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(refundRequest).where(sql`true`); // names its refund and its enrolment
   await tx.delete(refund).where(sql`true`); // after the entries, documents and requests that name it
   await tx.delete(payment).where(sql`true`);
+  await tx.delete(onlinePaymentPart).where(sql`true`);
+  await tx.delete(onlinePayment).where(sql`true`); // after the payments that name it
+  await tx.delete(nomodEvent).where(sql`true`);
+  await tx.delete(payLink).where(sql`true`);
   await tx.delete(issuedNumber).where(sql`true`); // the numbers those had
   await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each year's first number, which stays
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
   await tx.delete(enrolment).where(sql`true`);
   await tx.delete(guardian).where(sql`true`);
+  await tx.delete(familyBellRead).where(sql`true`);
   await tx.delete(familyLink).where(sql`true`);
   await tx.delete(familyLogin).where(sql`true`);
   // the families' sign-ins, by the address only they have (`signInAddress`): one no login holds goes too, never a staff one
@@ -339,7 +357,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.families} families, ${c.guardians} guardians, ${c.familyLogins} family logins, ${c.familyRequests} family requests, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.buses} buses, ${c.files} files (photos and documents), ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.onlinePayments} online payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.buses} buses, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

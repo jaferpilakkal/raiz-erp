@@ -1,20 +1,26 @@
 "use client";
 
 import { Bell as BellIcon } from "lucide-react";
-import { openBellItemAction } from "@/lib/actions/bell";
 import { useFold } from "@/components/use-fold";
 
 /**
- * The bell of the staff frame (remaining-portals §1.6): how many items are new, and the list, the newest first. An item
- * opens the page it is about; that reads it and everything older. `below`: on the menu page's top bar the list opens
- * under the bar's right end; in the sidebar it opens beside it.
+ * The bell (remaining-portals §1.6), the staff's and a family's: how many items are new, and the list, the newest first.
+ * An item opens the page it is about (`openItem`); that reads it and everything older. `below`: on a top bar the list
+ * opens under the bar's right end; in the sidebar it opens beside it. `title`: the list is headed and each item says
+ * Open, as P9 draws the parent's.
  */
 export function Bell({
   items,
+  openItem,
   below = false,
+  title,
+  empty = "Nothing waits for you.",
 }: {
   items: { key: string; text: string; when: string; fresh: boolean }[];
+  openItem: (key: string) => Promise<void>;
   below?: boolean;
+  title?: string;
+  empty?: string;
 }) {
   const { open, setOpen, box, trigger, onBlur } = useFold();
   const fresh = items.filter((i) => i.fresh).length;
@@ -45,24 +51,28 @@ export function Bell({
         hidden={!open}
         className={`absolute inset-x-4 top-full z-20 max-h-[70vh] overflow-y-auto rounded-lg border bg-card text-card-foreground shadow-[var(--shadow-menu)] ${below ? "sm:left-auto sm:w-96" : "lg:fixed lg:inset-x-auto lg:top-4 lg:left-56 lg:w-96"}`} // design-scale: allow the bell's list floats
       >
+        {title && <h2 className="border-b px-4 py-3 text-sm font-semibold">{title}</h2>}
         {items.length ? (
           <ul className="divide-y">
             {items.map((i) => (
               <li key={i.key}>
-                <form action={openBellItemAction.bind(null, i.key)} onSubmit={() => setOpen(false)}>
-                  <button className="block w-full px-4 py-3 text-left text-sm hover:bg-accent">
-                    <span className={i.fresh ? "font-semibold" : undefined}>
-                      {i.fresh && <span className="sr-only">New: </span>}
-                      {i.text}
+                <form action={openItem.bind(null, i.key)} onSubmit={() => setOpen(false)}>
+                  <button className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left text-sm hover:bg-accent">
+                    <span className="min-w-0">
+                      <span className={i.fresh ? "font-semibold" : undefined}>
+                        {i.fresh && <span className="sr-only">New: </span>}
+                        {i.text}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">{i.when}</span>
                     </span>
-                    <span className="block text-xs text-muted-foreground">{i.when}</span>
+                    {title && <span className="font-semibold text-brand-deep">Open</span>}
                   </button>
                 </form>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="px-4 py-3 text-sm">Nothing waits for you.</p>
+          <p className="px-4 py-3 text-sm">{empty}</p>
         )}
       </div>
     </div>

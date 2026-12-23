@@ -1,7 +1,7 @@
 // Every mail the system writes (ADR-029; widened by the owner on 8 Dec 2026, plan changes-8dec PR 5). A mail goes out
 // after its step is saved, never inside that step's transaction; one message per address; every attempt is a row in
 // `email_send`. This file is the only writer of that table (guard test).
-import { inArray } from "drizzle-orm";
+import { and, inArray, isNotNull, TransactionRollbackError } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { collectionList, type CollectionFilters } from "@/lib/db/collection";
@@ -18,12 +18,12 @@ import {
   slipMail,
   transportMail,
 } from "@/lib/db/email";
-import { document, emailSend } from "@/lib/db/schema";
+import { document, emailSend, payment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
 import { slipFileName } from "@/lib/documents/slip";
-import { emailOn, withMailbox } from "@/lib/email/mailer";
+import { emailOn, withMailbox, type Mail } from "@/lib/email/mailer";
 import { siteUrl } from "@/lib/env";
 import { message, uniqueAddresses, type MailFacts } from "@/lib/email/messages";
 import { monthName } from "@/lib/fees/terms";
@@ -252,6 +252,24 @@ async function plan(job: EmailJob): Promise<Plan | null> {
   }
 }
 
+/** Each a receipt whose payment was made online, so no member of staff took it. */
+async function areOnlineReceipts(documents: Doc[]) {
+  if (documents.some((d) => d.kind !== "receipt")) return false;
+  const online = await db()
+    .select({ id: payment.id })
+    .from(payment)
+    .where(
+      and(
+        inArray(
+          payment.id,
+          documents.map((d) => d.paymentId!),
+        ),
+        isNotNull(payment.onlinePaymentId),
+      ),
+    );
+  return online.length === documents.length;
+}
+
 const linkTo = (token: string) => `${siteUrl()}/family/choose-password?token=${token}`;
 
 type Attempt = { to: string; error: string | null };
@@ -308,9 +326,10 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
     const { letterFileName, letterPdf, MONEY_KINDS, moneyPdf } = await pdfs();
     const money = p.documents.filter((d) => MONEY_KINDS.includes(d.kind));
     if (money.length) {
-      if (!by) throw new Error("A money document is mailed by a member of staff");
+      // the system sends one money document of its own accord: the receipt of a payment made online
+      if (!by && !(await areOnlineReceipts(money))) throw new Error("A money document is mailed by a member of staff");
       attempts = await recordPrints(
-        by.id,
+        by,
         money.map((d) => d.id),
         "email",
         async (copies, tx: Tx) => {
@@ -363,6 +382,42 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
   const sent = attempts.filter((a) => !a.error).map((a) => a.to);
   const failed = attempts.filter((a) => a.error).map((a) => a.to);
   return { state: sent.length ? "sent" : "failed", sent, failed };
+}
+
+/**
+ * One family's reminder of the 28th (P9): each address's `sent` row is written before its mail goes, and taken back
+ * (a savepoint) when the mailbox refuses it, which leaves a `failed` row. A run beside this one waits on that row and
+ * then passes it, so an address gets one mail a month. Returns false when the mailbox refused one.
+ */
+export async function sendMonthReminder(
+  send: (mail: Mail) => Promise<string | null>,
+  { familyId, month, to, ...mail }: Omit<Mail, "to"> & { familyId: string; month: string; to: string[] },
+) {
+  return withActor(null, "email", async (tx) => {
+    let taken = true;
+    for (const toAddress of to) {
+      const row = { kind: "month_reminder" as const, familyId, month, toAddress };
+      let refused: string | null = null;
+      await tx
+        .transaction(async (claim) => {
+          const made = await claim
+            .insert(emailSend)
+            .values({ ...row, status: "sent" })
+            .onConflictDoNothing()
+            .returning({ id: emailSend.id });
+          if (!made.length) return;
+          refused = await send({ to: toAddress, ...mail });
+          if (refused) claim.rollback();
+        })
+        .catch((e: unknown) => {
+          if (!(e instanceof TransactionRollbackError)) throw e;
+        });
+      if (!refused) continue;
+      await tx.insert(emailSend).values({ ...row, status: "failed", error: refused });
+      taken = false;
+    }
+    return taken;
+  });
 }
 
 /**

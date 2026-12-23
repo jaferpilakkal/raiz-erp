@@ -1496,6 +1496,13 @@ place for the mailbox's password). A queue service (a dependency and a cost noth
 **Consequences.** Work that needs more than one run a day, such as the invitations sent 40 an hour when the Parents portal
 starts, needs another trigger then. The owner sets the secret once in Vercel.
 
+**Added** (23 Dec 2026, stage 4 PR 8). The reminders of the 28th do not fit the daily run, which the host ends after 300
+seconds, and in February they have one day. They have a route of their own, `/api/cron/reminders`, and four entries in
+`vercel.json`, 05:00 to 08:00 UTC on days 28 to 31: each entry runs once a day at most, which is what the Hobby plan asks,
+and a project may have a hundred. The job stops sending after 240 seconds and the next run carries on. A mail is claimed
+before it is sent, in a transaction that ends with the sending, so two runs at once send once; a run that dies in the middle
+of one sends that one again.
+
 ---
 
 ## ADR-048 — The two institutions are separate in everything
@@ -1842,3 +1849,26 @@ invited (go-live runbook), and Raiz's own limits stand in front of it: 10 tries 
 
 **Alternatives.** One Supabase user with two roles: a leaver's staff login could not end without the parent's (DR-29). A second Supabase project for parents: two of
 everything, for one table. Supabase's own invitations: a day at most, and one per email.
+
+## ADR-060 — Paying online: Nomod's hosted checkout, settled once, and nothing guessed
+Date: 23 Dec 2026 · Status: accepted · Decided by the run that built stage 4's PR 6, on the owner's Q14 and the approved drawing (P5, P12)
+
+**Context.** A family pays each institution separately (Q14), "This month" or "Everything pending", for several children at once. Each institution has its own Nomod account. Nomod reports a payment by a
+webhook that may come late, twice or not at all, and its documentation (read 23 Dec 2026) names no test account, no expiry of a checkout and no order of events. Between asking and paying, the same money may be paid at the counter.
+
+**Decision.**
+1. **Nomod's hosted checkout**, made by the server with the institution's own key. Nomod gets the amount, the words "School fees" and a reference that is the id of our own record, and nobody's name, email or phone. Card details never reach Raiz.
+2. **Our record first.** `online_payment`, with a part for each child and year, is saved before Nomod is asked, with amounts worked out in the same transaction by Fee accounts' own code. The browser's figure is only compared with it.
+3. **One function settles**, whoever brings the news: the webhook (its signature checked by hand, HMAC-SHA256 as Nomod's guide says, five minutes either way), or the page the parent comes back to, which asks Nomod itself for the checkout.
+   The record is locked first and leaves `waiting` once, so twice is once and a lost webhook costs nothing. The daily run asks for whatever still waits. Where the checkout is paid but names no single charge, no receipt is made: the webhook names it, and after three days it goes to "Payments to match", since a later report without our reference would look like more money. Each part goes through the counter's own code: its receipt number, the oldest term first, VAT, the receipt, the books.
+4. **All or nothing, never a guess.** An amount that is not the one asked, a child who by now owes less than the part, a payment Raiz did not ask for, or an institution that cannot give a receipt number: the whole payment waits in "Payments to match", without a
+   receipt and outside the books, until the officer gives it to a student or it is marked as paid back in Nomod.
+5. **No member of staff took it.** `payment`, `term_entry` and `book_entry` may have no `created_by` for an online payment alone, by checks; lists name "Payment link". The receipt goes out by email, set off by nobody.
+6. **The payment link** the officer copies is Raiz's own (`/pay/<token>`, 30 days, only its hash kept): it shows one child's amount of the day it is opened and makes the checkout only when somebody presses Continue. A checkout of Nomod's sent by WhatsApp could be out of date, or expired, by the time it is paid. Nomod sends the payer back to an address with the payment's id, never the token.
+7. **Nomod's fee** is kept with the payment and offered when its payout is settled; the accountant checks it (`docs/remaining-portals.md` §10.1).
+
+**Consequences.** Until an institution has both its key and its webhook's secret in the hosting settings, it shows no Pay button and offers no link. The webhook made in Nomod must be of the type "Nomod Hosted Checkout": another type would also
+report payments the officer has typed in at the counter, and each would wait in "Payments to match". Paying back is done by hand in Nomod; Raiz never moves money out. The first real payment is tried by the owner with a small amount, since Nomod documents no test account.
+
+**Alternatives.** Nomod's payment links (`/v1/links`): they take no reference of ours and may be paid more than once. Settling by the webhook alone: a lost one would leave a parent who has paid without a receipt. Placing what fits and leaving the rest: two halves of one card payment, one of
+them nowhere on a receipt.

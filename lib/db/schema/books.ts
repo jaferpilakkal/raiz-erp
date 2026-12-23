@@ -266,13 +266,13 @@ export const bookEntry = pgTable(
     pairId: uuid("pair_id").references((): AnyPgColumn => bookEntry.id),
     /** Written here by the other institution, which this one's dashboard asks to look at (`bookEntryCheck`). */
     byOther: boolean("by_other").notNull().default(false),
-    createdBy: uuid("created_by")
-      .notNull()
-      .references(() => userProfile.userId),
+    /** Empty only for a fee that was paid online: nobody on the staff took it. */
+    createdBy: uuid("created_by").references(() => userProfile.userId),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique("book_entry_id_institution").on(t.id, t.institutionId),
+    check("book_entry_taken_by", sql`${t.createdBy} is not null or ${t.kind} = 'fee'`),
     foreignKey({
       name: "book_entry_party_fk",
       columns: [t.partyId, t.institutionId],

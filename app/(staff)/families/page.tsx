@@ -15,7 +15,7 @@ import { Table, type Column } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { inviteAllAction } from "@/lib/actions/families";
 import { requireUser } from "@/lib/auth";
-import { may } from "@/lib/authz";
+import { institutionsFor, may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import {
   familiesOf,
@@ -195,7 +195,12 @@ export default async function FamiliesPage({
         />
       )}
       {answering && (
-        <AnswerWindow request={answering} closeHref="/families" declineHref={`/families?decline=${answering.id}`} />
+        <AnswerWindow
+          request={answering}
+          closeHref="/families"
+          declineHref={`/families?decline=${answering.id}`}
+          both={institutionsFor(user, "family.manage")?.length !== 1}
+        />
       )}
       {declining && <DeclineWindow request={declining} closeHref="/families" />}
       {param("invite") && invite > 0 && (
@@ -207,8 +212,8 @@ export default async function FamiliesPage({
             className="flex flex-col items-start gap-3 text-sm"
           >
             <p>
-              {invite === 1 ? "1 family gets" : `${invite} families get`} an invitation by email. About 40 go out an
-              hour.
+              {invite === 1 ? "1 family gets" : `${invite} families get`} an invitation by email. They go out about 40
+              at a time.
             </p>
           </ActionForm>
         </Dialog>

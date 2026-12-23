@@ -5,7 +5,20 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { familiesOf, familyEmails } from "@/lib/db/families";
-import { document, enrolment, family, familyLink, familyLogin, student, unlockEvent } from "@/lib/db/schema";
+import {
+  document,
+  emailSend,
+  enrolment,
+  family,
+  familyLink,
+  familyLogin,
+  familyRequest,
+  leaveRequest,
+  student,
+  transportRequest,
+  unlockEvent,
+} from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
 import { approveApplication } from "@/lib/workflows/approve";
 import { sendEmail } from "@/lib/workflows/email";
@@ -178,6 +191,82 @@ describe("the login email, behind the switch", () => {
     const rows = await familyEmails(a.familyId);
     expect(rows.map((r) => r.what)).toEqual([`Division allocated for ${TAG} Child 0`, "Invitation to sign in"]);
     expect(rows.every((r) => r.sent && !r.failed.length)).toBe(true);
+  });
+
+  it("says in Emails sent what the answer was, where the row can tell", async () => {
+    const c = await admitted("answers");
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, c.enrolmentId));
+    const at = (minute: number) => new Date(Date.UTC(2027, 0, 1, 8, minute));
+    const year = { enrolmentId: e!.id, institutionId: e!.institutionId, academicYearId: e!.academicYearId };
+    const answered = (minute: number) => ({ answeredBy: OFFICER, answeredAt: at(minute) });
+    const leave = (minute: number, outcome: "approved" | "rejected") => ({
+      ...year,
+      ...answered(minute),
+      outcome,
+      answerReason: outcome === "rejected" ? "No" : null,
+      fromDate: "2027-05-03",
+      toDate: "2027-05-03",
+      reason: "x",
+      askedBy: OFFICER,
+    });
+    const mail = (minute: number, kind: "leave_answered" | "transport_answered" | "family_answered") => ({
+      kind,
+      familyId: c.familyId,
+      enrolmentId: kind === "family_answered" ? null : e!.id,
+      toAddress: address("answers"),
+      status: "sent" as const,
+      sentAt: at(minute),
+    });
+    await withActor(OFFICER, "test", async (tx) => {
+      await tx.insert(leaveRequest).values([leave(0, "approved"), leave(10, "rejected"), leave(20, "approved"), leave(21, "rejected")]); // prettier-ignore
+      await tx.insert(transportRequest).values({ ...year, ...answered(0), kind: "stop", months: 1, askedBy: OFFICER, outcome: "accepted" }); // prettier-ignore
+      await tx.insert(familyRequest).values({ familyId: c.familyId, about: "contacts", ask: "x", askedBy: OFFICER, ...answered(0), outcome: "declined", answerReason: "No" }); // prettier-ignore
+      await tx.insert(emailSend).values([
+        mail(1, "leave_answered"),
+        mail(11, "leave_answered"),
+        // two answers went out after both were saved: neither row can tell which was its own
+        mail(22, "leave_answered"),
+        mail(23, "leave_answered"),
+        mail(1, "transport_answered"),
+        mail(1, "family_answered"),
+      ]);
+    });
+    const words = (await familyEmails(c.familyId)).filter((r) => r.at < at(60)).map((r) => [r.at.getUTCMinutes(), r.what]); // prettier-ignore
+    const name = `${TAG} Child`;
+    expect(words.filter(([, w]) => String(w).startsWith("Leave"))).toEqual(
+      [
+        [23, "answered"],
+        [22, "answered"],
+        [11, "rejected"],
+        [1, "approved"],
+      ].map(([minute, said]) => [
+        minute,
+        expect.stringMatching(new RegExp(`^Leave request for ${name} \\d+ ${said}$`)),
+      ]),
+    );
+    expect(words).toContainEqual([1, expect.stringMatching(/^Transport request for .* accepted$/)]);
+    expect(words).toContainEqual([1, "Change request declined"]);
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.delete(leaveRequest).where(eq(leaveRequest.enrolmentId, e!.id));
+      await tx.delete(transportRequest).where(eq(transportRequest.enrolmentId, e!.id));
+      await tx.delete(familyRequest).where(eq(familyRequest.familyId, c.familyId));
+      await tx.delete(emailSend).where(eq(emailSend.familyId, c.familyId));
+    });
+  });
+
+  it("invites a family that had no email, once one is given behind the lock", async () => {
+    const c = await admitted("later");
+    await db().update(family).set({ loginEmail: null }).where(eq(family.id, c.familyId));
+    await db().delete(familyLogin).where(eq(familyLogin.familyId, c.familyId));
+    officer(RLC);
+    taken.length = 0;
+    const version = String((await familyRow(c.familyId)).version);
+    expect(await actions.saveLoginAction(c.familyId, fd({ version, email: address("now") }))).toEqual({ ok: true });
+    await settled();
+    expect(taken.map((m) => [m.to, m.subject])).toEqual([[address("now"), "Your Raiz login"]]);
+    expect(await openLink(linkIn(taken[0]!.text))).toEqual({ email: address("now") });
+    expect((await loginOf(c.familyId))!.invitedAt).not.toBeNull();
   });
 
   it("renews the letter, which prints the email, where the saving office is; the other's stays (Q17)", async () => {

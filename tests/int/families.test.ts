@@ -79,7 +79,8 @@ async function make(children: Year[][]) {
           programId: p.program,
           feePlanId: fp!.id,
           status: y.status,
-          statusEffectiveDate: y.status === "enrolled" ? null : "2027-03-31",
+          // a day that has passed: a year ended from a day to come is still at school (stage 4)
+          statusEffectiveDate: y.status === "enrolled" ? null : "2026-10-31",
           statusReason: y.status === "withdrawn" ? "Fictional" : null,
         });
     }

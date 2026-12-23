@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { application, enrolment } from "./admission";
 import { document } from "./documents";
 import { family } from "./family";
@@ -9,7 +9,7 @@ import { institution } from "./masters";
 /**
  * What a mail is about (the owner, 8 Dec 2026; ADR-041): every step that writes to the parents, one to staff, HR's two
  * (M18), a child's absence and answered leave request (stage 2), an answered transport request (stage 3), and a family's
- * login (stage 4).
+ * login and the reminder of the 28th (stage 4).
  */
 export const emailKind = pgEnum("email_kind", [
   "form_received",
@@ -30,6 +30,7 @@ export const emailKind = pgEnum("email_kind", [
   "family_invite",
   "family_password",
   "family_answered",
+  "month_reminder",
 ]);
 export const emailStatus = pgEnum("email_status", ["sent", "failed"]);
 
@@ -51,6 +52,8 @@ export const emailSend = pgTable(
     institutionId: uuid("institution_id").references(() => institution.id),
     /** The family a mail went to: every mail to a family names it (DR-71). */
     familyId: uuid("family_id").references(() => family.id),
+    /** The month a reminder of the 28th is about, as its first day. */
+    month: date("month"),
     toAddress: text("to_address").notNull(),
     status: emailStatus("status").notNull(),
     error: text("error"),
@@ -72,8 +75,14 @@ export const emailSend = pgTable(
     // NOT VALID in the migration (drizzle cannot say it): mails from before stage 4 name no family and stay as they are
     check(
       "email_send_family",
-      sql`${t.familyId} is not null or ${t.kind}::text not in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'absence', 'leave_answered', 'transport_answered', 'family_invite', 'family_password', 'family_answered')`,
+      sql`${t.familyId} is not null or ${t.kind}::text not in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'absence', 'leave_answered', 'transport_answered', 'family_invite', 'family_password', 'family_answered', 'month_reminder')`,
     ),
+    check("email_send_month", sql`(${t.month} is not null) = (${t.kind}::text = 'month_reminder')`),
+    // one reminder a month to each address of a family; `month` is filled for that kind alone, and an index cannot
+    // compare a value its own migration adds
+    uniqueIndex("email_send_month_once")
+      .on(t.familyId, t.month, t.toAddress)
+      .where(sql`${t.month} is not null and ${t.status} = 'sent'`),
     check("email_send_error", sql`(${t.status} = 'failed') = (${t.error} is not null)`),
     index("email_send_document_sent").on(t.documentId, t.sentAt),
     index("email_send_enrolment_sent").on(t.enrolmentId, t.sentAt),

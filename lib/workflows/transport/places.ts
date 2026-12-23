@@ -1,13 +1,13 @@
 // A child's place on a bus (R2, R3; stage 3, tasks 3.1 to 3.4). No fee moves here: the area does that. Lock order
 // (decision 8): the enrolment, then the buses in id order; seats are counted and numbers given only under the bus's lock.
-import { and, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
-import { busPlace, busRoute, transportNote } from "@/lib/db/schema";
+import { busPlace, busRoute, enrolment, student, transportNote } from "@/lib/db/schema";
 import { busTrips, orderStamp } from "@/lib/db/transport/bus-list";
-import { transportChild, usesOn } from "@/lib/db/transport/child";
+import { nextYearOf, transportChild, usesOn } from "@/lib/db/transport/child";
 import {
   onTrip,
   placeOn,
@@ -21,9 +21,10 @@ import {
 import { busInstitutionFor } from "@/lib/db/transport/scope";
 import { renumbered, sortedByNumbers, startDay } from "@/lib/transport/places";
 import type { OrderInput, PlaceInput, SavePlaceInput } from "@/lib/validators/transport-places";
-import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
+import { formatDate } from "@/lib/format";
+import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
 import { lockBuses, lockBusesOf, lockYears } from "./lock";
-import { followNextYear, nextYearOf } from "./next-year";
+import { followNextYear } from "./next-year";
 
 const NOT_THERE = fail("not_found", "This student is not available to you.");
 const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
@@ -88,6 +89,22 @@ async function lockedChild(tx: Tx, actor: AuthUser, enrolmentId: string) {
 
 const isFull = (r: RouteChoice) => r.taken >= r.seats;
 
+/**
+ * A route or a bus is not removed from under its riders. One who is leaving on a day to come cannot be moved, so when
+ * only such are left it says when to try again; null while somebody can be moved.
+ */
+export async function onlyLeavers(tx: Tx, riders: BusPlace[], what: string): Promise<Refusal | null> {
+  const ids = riders.map((r) => r.enrolmentId);
+  const rows = await tx
+    .select({ name: student.fullName, status: enrolment.status, on: enrolment.statusEffectiveDate })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .where(inArray(enrolment.id, ids));
+  if (rows.some((r) => r.status === "approved" || r.status === "enrolled")) return null;
+  const last = rows.sort((a, b) => b.on!.localeCompare(a.on!))[0]!;
+  return fail("leaving", `${last.name} leaves on ${formatDate(last.on!)}. Remove ${what} after that day.`);
+}
+
 /** Place (R2): on a route that covers the child's area, last in the trip's order, from the first day the bus is theirs. */
 export async function placeStudent(actor: AuthUser, input: PlaceInput): Promise<BooksResult> {
   const { enrolmentId, routeId, reason = null } = input;
@@ -142,7 +159,8 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
       if (!c) return NOT_THERE;
       const day = today();
       const was = placeOn(await placesOf([enrolmentId], tx), day);
-      if (!was) return STALE;
+      // a child leaving on a day to come still has a place, and nothing about it changes any more
+      if (!was || (c.status !== "approved" && c.status !== "enrolled")) return STALE;
       const from = was.firstDay > day ? was.firstDay : day;
       const n = await nextYearOf(tx, c);
       const locked = await lockBusesOf(tx, [enrolmentId, ...(n ? [n.id] : [])], routeId ? [routeId] : []);

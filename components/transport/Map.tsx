@@ -7,6 +7,7 @@ import icon2x from "leaflet/dist/images/marker-icon-2x.png";
 import icon from "leaflet/dist/images/marker-icon.png";
 import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 
 export type Mark = { lat: number; lng: number; label: string };
 
@@ -28,6 +29,7 @@ export function MapView({
   named = false,
   keepView = false,
   onPick,
+  middle,
 }: {
   marks: Mark[];
   height: number;
@@ -38,6 +40,8 @@ export function MapView({
   keepView?: boolean;
   /** A click on the map. */
   onPick?: (lat: number, lng: number) => void;
+  /** A button under the map, with these words, that picks the map's middle: by keyboard the map only moves and zooms. */
+  middle?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const framed = useRef(false);
@@ -104,5 +108,25 @@ export function MapView({
     framed.current = true;
   }, [drawn, shown, named, keepView]);
 
-  return <div ref={box} role="region" aria-label={label} style={{ height }} className="isolate rounded-md border" />;
+  const map = (
+    <div ref={box} role="region" aria-label={label} style={{ height }} className="isolate rounded-md border" />
+  );
+  if (!middle) return map;
+  return (
+    <div className="grid justify-items-start gap-2">
+      <div className="w-full">{map}</div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="lg"
+        className="whitespace-normal" // the words are longer than a phone's window is wide
+        onClick={() => {
+          const at = drawn?.map.getCenter().wrap();
+          if (at) pick.current?.(at.lat, at.lng);
+        }}
+      >
+        {middle}
+      </Button>
+    </div>
+  );
 }

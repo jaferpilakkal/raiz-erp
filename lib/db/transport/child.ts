@@ -1,5 +1,5 @@
 // A child's year as Transportation reads it (R2, R3): the enrolment's transport facts beside the plan's bus months.
-import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
@@ -35,6 +35,8 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
       endDate: academicYear.endDate,
       yearTerms: academicYear.termMonths,
       status: enrolment.status,
+      /** The leaving day of a year that has ended; an open year keeps the date of a return here. */
+      statusDate: enrolment.statusEffectiveDate,
       approvedAt: enrolment.approvedAt,
       gradeId: grade.id,
       gradeName: grade.name,
@@ -146,5 +148,35 @@ export const atPin = (p: Pick<TransportChild, "areaId" | "pickupPoint" | "pinLat
 
 export { usesOn };
 
+/**
+ * For the lists only: a child withdrawn with a date still to come rides until then (stage 4, gap 20). Every save asks
+ * `usesOn` and the status, and stays refused.
+ */
+export const listedOn = (c: TransportChild, day: string) =>
+  usesOn(
+    (c.status === "withdrawn" || c.status === "completed") && c.statusDate && c.statusDate >= day
+      ? { ...c, status: "enrolled" }
+      : c,
+    day,
+  );
+
 export const transportChild = async (enrolmentId: string, q: Db | Tx = db()) =>
   (await transportChildren(eq(enrolment.id, enrolmentId), q))[0] ?? null;
+
+/** The child's next approved year, if there is one. A save holds its enrolment and plan locked. */
+export async function nextYearOf(tx: Db | Tx, c: Pick<TransportChild, "studentId" | "startDate">) {
+  const [r] = await tx
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(
+      and(
+        eq(enrolment.studentId, c.studentId),
+        gt(academicYear.startDate, c.startDate),
+        inArray(enrolment.status, ["approved", "enrolled"]),
+      ),
+    )
+    .orderBy(asc(academicYear.startDate))
+    .limit(1);
+  return r ? transportChild(r.id, tx) : null;
+}

@@ -21,6 +21,7 @@ import { busInstitutions } from "@/lib/db/transport/scope";
 import { formatDate } from "@/lib/format";
 import type { AddBusInput, SaveBusInput, SaveCrewInput, TripTimesInput } from "@/lib/validators/transport";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
+import { onlyLeavers } from "./places";
 import { savingFiles, STALE, storeFiles, type TransportFile } from "./files";
 
 export const NOT_THERE = fail("not_found", "This bus is not available to you.");
@@ -317,8 +318,12 @@ export async function removeBus(actor: AuthUser, busId: string): Promise<BooksRe
         "other_route",
         `${other.institution} has a route on this bus. Its coordinator removes that route first.`,
       );
-    if ((await placesOnBuses([busId], tx)).some((p) => p.lastDay >= today()))
-      return fail("has_students", "This bus has students. Move them to another bus first.");
+    const riders = (await placesOnBuses([busId], tx)).filter((p) => p.lastDay >= today());
+    if (riders.length)
+      return (
+        (await onlyLeavers(tx, riders, "the bus")) ??
+        fail("has_students", "This bus has students. Move them to another bus first.")
+      );
     const gone = { removedAt: new Date(), removedBy: actor.id };
     if (routes.length)
       await tx

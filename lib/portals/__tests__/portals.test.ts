@@ -245,7 +245,13 @@ describe("the numbers (N1): a tile shows the sum of its links' numbers", () => {
     const fees = portalsOf(login([at("accountant")]), { refunds: 2 }).find((p) => p.key === "fees")!;
     expect(fees.count).toBe(2);
     expect(fees.links.find((l) => l.label === "Refund requests")?.count).toBe(2);
-    expect(fees.links.filter((l) => l.count !== undefined)).toHaveLength(1);
+    expect(fees.links.filter((l) => l.count)).toHaveLength(1); // Payments has a number of its own, at 0 here
+  });
+
+  it("payments to match show on Payments", () => {
+    const fees = portalsOf(login([at("admission_officer")]), { toMatch: 2 }).find((p) => p.key === "fees")!;
+    expect(fees.links.find((l) => l.label === "Payments")?.count).toBe(2);
+    expect(fees.count).toBe(2);
   });
 
   it("waiting leave requests show on Academics for whoever covers, and on My class for its teacher", () => {

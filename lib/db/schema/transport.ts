@@ -20,7 +20,6 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { userProfile } from "./access";
 import { enrolment } from "./admission";
 import { staffMember } from "./hr";
 import { area, institution } from "./masters";
@@ -296,9 +295,8 @@ export const transportNote = pgTable(
     reason: text("reason"),
     /** A new area, a new point or a stop: next year takes it too, or has it to look at (gap 9). */
     follows: boolean("follows").notNull().default(false),
-    createdBy: uuid("created_by")
-      .notNull()
-      .references(() => userProfile.userId),
+    /** A member of staff, or the parent's sign-in (who has no profile), as `transport_request.asked_by`. */
+    createdBy: uuid("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("transport_note_enrolment_created").on(t.enrolmentId, t.createdAt)],

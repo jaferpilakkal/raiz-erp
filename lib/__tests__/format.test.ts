@@ -18,6 +18,7 @@ import {
   formatPhone,
   formatSeats,
   formatTrn,
+  paidAtCounter,
   formatYear,
   oldestNote,
   isFull,
@@ -157,5 +158,16 @@ describe("oldestNote", () => {
     expect(oldestNote(0)).toBe("Oldest today");
     expect(oldestNote(1)).toBe("Oldest 1 day");
     expect(oldestNote(4)).toBe("Oldest 4 days");
+  });
+});
+
+describe("paid at the counter (P12)", () => {
+  const paid = new Date("2027-10-27T19:00:00+04:00");
+  it("says the time alone on the day of the online payment, and the day before it on another", () => {
+    expect(paidAtCounter(new Date("2027-10-27T18:40:00+04:00"), paid)).toBe("Already paid at the counter at 18:40");
+    // past midnight in Dubai, still the same day in UTC
+    expect(paidAtCounter(new Date("2027-10-28T00:10:00+04:00"), paid)).toBe(
+      `Already paid at the counter on ${formatDate("2027-10-28")} at 00:10`,
+    );
   });
 });

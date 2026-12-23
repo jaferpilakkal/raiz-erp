@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
 import { enrolment } from "./admission";
+import { family } from "./family";
 import { staffLeave, staffMember } from "./hr";
 import { division, grade, institution, ownYear } from "./masters";
 
@@ -396,4 +397,19 @@ export const circularRead = pgTable(
     readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.circularId, t.userId] })],
+);
+
+/** The same for a family (stage 4): "New until opened" on the parent's pages. Not audited either. */
+export const familyCircularRead = pgTable(
+  "family_circular_read",
+  {
+    circularId: uuid("circular_id")
+      .notNull()
+      .references(() => circular.id),
+    familyId: uuid("family_id")
+      .notNull()
+      .references(() => family.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.circularId, t.familyId] })],
 );

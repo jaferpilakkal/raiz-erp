@@ -27,6 +27,9 @@ import { ExportMenu } from "@/components/ui/export-menu";
 import { SettleFlagDialog } from "@/components/books/SettleFlagDialog";
 import { Alert } from "@/components/ui/alert";
 import { openFlags } from "@/lib/db/books/day";
+import { countToMatch, mayDecide } from "@/lib/db/online";
+import { Tabs } from "@/components/ui/tabs";
+import { ToMatchView } from "./ToMatchView";
 
 /** Fee collection › Payments log (F6): From, To, Method (the `mode` parameter), Taken by as URL parameters, received by method, refunds and net, the table, Export (CSV, Excel, PDF). */
 export default async function PaymentsLogPage({
@@ -37,6 +40,24 @@ export default async function PaymentsLogPage({
   const user = await requireUser();
   if (!may(user, "payment.log")) notFound();
   const sp = await searchParams;
+  // "Payments to match" (P12), for whoever may decide them
+  const waiting = mayDecide(user) ? await countToMatch(user) : null;
+  const tabs = waiting !== null && (
+    <Tabs
+      label="Payments"
+      items={[
+        { href: "/fee-collection/payments", label: "All", current: sp.tab !== "match" },
+        {
+          href: "/fee-collection/payments?tab=match",
+          label: "Payments to match",
+          count: waiting,
+          current: sp.tab === "match",
+        },
+      ]}
+    />
+  );
+  if (tabs && sp.tab === "match")
+    return <ToMatchView user={user} tabs={tabs} decide={typeof sp.decide === "string" ? sp.decide : undefined} />;
   const f = parsePaymentsFilters(sp, today());
   const [{ rows, totals, takers }, flags] = await Promise.all([paymentsLog(user, f), openFlags(user)]);
   const qs = new URLSearchParams({ from: f.from, to: f.to });
@@ -154,6 +175,7 @@ export default async function PaymentsLogPage({
         count={rows.length}
         actions={<ExportMenu href={`/api/fee-collection/payments/export?${qs}`} />}
       />
+      {tabs}
       {flags.length > 0 && (
         <Alert tone="warning" testId="flags">
           <p className="font-semibold">Flagged at the day close: to settle</p>

@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 4, PR 8: the bell and the emails, branch `claude/s4-bell` (23 Dec)
+- **Asked**: `docs/plans/stage-4.md` → PR 8, tasks 8.1 to 8.4 (P9; A9, A14, B6, C4; P0, P13). Migration `s4_bell`: a table, a kind of mail, a column of `email_send`; no row changed.
+- **Branch**: from PR 7's with PR 6's merged in, by the same cloud run, `cloud-20261223T0035Z`; a worker (Sonnet) built it in a folder of its own, to the architect's design, while PRs 6 and 7 were in review.
+- **Decided in the build**: the bell is worked out from the records, as the staff's is, and stores only how far a family has read; the reminder's figures are the ones Fees shows (`familyOwed`); a mail is claimed before it is sent, so two runs at once send once; every mail of P9's table but the 28th's was sent already, and each row has its test now; a rejected leave request does not stop the absence mail (plan, gap 23).
+- **The time limit**: the reminders were planned as a job of the daily run. Production ends a request after 300 seconds, the online payments' question and the invitations share it, and February has one day for the reminders. They have a route and four runs a day of their own from the 28th (ADR-047, added).
+- **Review** (`superpowers:code-reviewer`, Sonnet): no way from one family to another and no wrong figure. Corrected: a family whose address is always refused could keep those behind it from ever being reached (the longest since their refusal go first, and three refusals one after the other end a run, not one); a family with the mother's address only got no reminder; one check of the rights test could not fail, and with it a second was found that could not; the answer to a contacts change opened the page of a child who had left; tests of last year's debt, a child who left, an overpaid term and the term's name in the mail.
+- **The rights test** (8.4): every parent page, action, route and kind of file, collected from the folders, so a new one without a row fails; each asked by its own family, another family, a member of staff, a closed login and nobody.
+- **Checks** (cloud), with PRs 6 and 7 merged in: lint, types, unit 1,659; the whole integration suite on a fresh database, 128 files, 1,565 of 1,565; in the browser `family`, `families`, `pay`, `login`, `email`, `dashboard` and `hr`.
+- **Looked at** beside P9 at 375 and 1440 px: the heading, the order, Open, ", read" and the number as drawn. The number stands on a bell beside the name; dates are the house's.
+
 ### Stage 4, PR 7: leave, transport and circulars, branch `claude/s4-requests` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 7, tasks 7.1 to 7.4 (P6, P7, P8), and what PR 4 left for it: the bus's lists follow a withdrawal dated ahead. Migration `s4_reads`: a table, and one foreign key dropped; no row changed.
 - **Branch**: from PR 5's, by the same cloud run, `cloud-20261223T0035Z`, then PR 6's merged in; a worker (Sonnet) built it in a folder of its own beside PR 6, to the architect's design, each with a database of its own.

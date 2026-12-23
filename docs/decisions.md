@@ -1496,6 +1496,13 @@ place for the mailbox's password). A queue service (a dependency and a cost noth
 **Consequences.** Work that needs more than one run a day, such as the invitations sent 40 an hour when the Parents portal
 starts, needs another trigger then. The owner sets the secret once in Vercel.
 
+**Added** (23 Dec 2026, stage 4 PR 8). The reminders of the 28th do not fit the daily run, which the host ends after 300
+seconds, and in February they have one day. They have a route of their own, `/api/cron/reminders`, and four entries in
+`vercel.json`, 05:00 to 08:00 UTC on days 28 to 31: each entry runs once a day at most, which is what the Hobby plan asks,
+and a project may have a hundred. The job stops sending after 240 seconds and the next run carries on. A mail is claimed
+before it is sent, in a transaction that ends with the sending, so two runs at once send once; a run that dies in the middle
+of one sends that one again.
+
 ---
 
 ## ADR-048 — The two institutions are separate in everything

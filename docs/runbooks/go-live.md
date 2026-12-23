@@ -123,7 +123,7 @@ Previews must never reach production: set these for the Production environment o
 | `SMTP_USER` | the mailbox, `office@raizlearning.ae` |
 | `SMTP_PASSWORD` | the mailbox's app password (typed here only, never in chat or the repository) |
 | `MAIL_FROM` | the same mailbox; the parent sees the institution's name on it |
-| `CRON_SECRET` | a long random text, made and copied by `node scripts/ops/cron-secret.mjs` (it never shows it); Vercel sends it with the daily run (ADR-047) |
+| `CRON_SECRET` | a long random text, made and copied by `node scripts/ops/cron-secret.mjs` (it never shows it); Vercel sends it with the daily run and the reminders of the 28th (ADR-047) |
 | `NOMOD_KEY_RZG`, `NOMOD_KEY_RLC` | each institution's own Nomod key, of the type "Nomod Hosted Checkout" (Nomod: Settings → Tools & customisations → Apps & APIs; shown once, typed here only) |
 | `NOMOD_WEBHOOK_SECRET_RZG`, `NOMOD_WEBHOOK_SECRET_RLC` | the signing secret (`whsec_…`) of that institution's webhook, below |
 | `NOMOD_API_URL` | left empty: only the browser test's stand-in uses it, and it is ignored on Vercel |

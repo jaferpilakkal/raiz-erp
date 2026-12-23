@@ -9,12 +9,23 @@ import { bus, busCrew, busCrewTurn, busPosition, enrolment, institution } from "
 import { busRecord } from "@/lib/db/transport/buses";
 import { lastPosition, liveMap } from "@/lib/db/transport/positions";
 import { newPhoneCode, hashPhoneCode } from "@/lib/workflows/transport/phone";
-import { placeStudent } from "@/lib/workflows/transport/places";
+import { placeStamp, placeStudent, savePlace } from "@/lib/workflows/transport/places";
+import { placesOf, tripOrder } from "@/lib/db/transport/places";
 import { deleteOldPositions, keepPosition } from "@/lib/workflows/transport/positions";
 import { cleanBooks, testBooks } from "./books";
 import { OFFICER } from "./forms";
 import { familyOf } from "./family";
-import { addBus, addRoute, cleanRiders, cleanSchools, coordinator, rider, school, type School } from "./riders";
+import {
+  addBus,
+  addRoute,
+  ALL_MONTHS,
+  cleanRiders,
+  cleanSchools,
+  coordinator,
+  rider,
+  school,
+  type School,
+} from "./riders";
 import { authUserFor } from "./users";
 
 // Stage 3 tasks 8.1 to 8.3: the bus's phone, what it may send, and what the live map shows of it.
@@ -211,6 +222,7 @@ describe("the live map (8.3)", () => {
 describe("what a parent sees of the bus (stage 4, task 7.3)", () => {
   let s: School;
   let child: string;
+  let route7: string;
   let ridden: string;
   let another: string;
   const at = (time: string) => new Date(`2027-10-10T${time}:00+04:00`);
@@ -218,12 +230,19 @@ describe("what a parent sees of the bus (stage 4, task 7.3)", () => {
     db()
       .insert(busPosition)
       .values({ busId, at: at(time), lat, lng: 54.6 });
-  const page = async (time: string) => {
+  /** A child of Bus 7 placed today, billed for these months. */
+  const onBus7 = async (ticks?: number) => {
+    const id = await rider(s.id, s.areas.Baniyas!, { ticks });
+    const placed = await placeStudent(coordinator(s.id), { enrolmentId: id, routeId: route7, reason: undefined });
+    expect(placed.ok).toBe(true);
+    return id;
+  };
+  const page = async (time: string, id = child) => {
     vi.setSystemTime(at(time));
-    const [e] = await db().select({ studentId: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, child));
+    const [e] = await db().select({ studentId: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id));
     const years = await familyYears(await familyOf(e!.studentId));
     return familyTransport(
-      years.find((y) => y.enrolmentId === child)!,
+      years.find((y) => y.enrolmentId === id)!,
       at(time),
     );
   };
@@ -235,10 +254,8 @@ describe("what a parent sees of the bus (stage 4, task 7.3)", () => {
     const times = { morningFrom: "06:15", morningTo: "07:45", afternoonFrom: "13:30", afternoonTo: "15:15" };
     ridden = await addBus([s.id], { number: "Bus 7", ...times });
     another = await addBus([s.id], { number: "Bus 8", ...times });
-    const routeId = await addRoute(s.id, ridden, [s.areas.Baniyas!]);
-    child = await rider(s.id, s.areas.Baniyas!);
-    const placed = await placeStudent(coordinator(s.id), { enrolmentId: child, routeId, reason: undefined });
-    expect(placed.ok).toBe(true);
+    route7 = await addRoute(s.id, ridden, [s.areas.Baniyas!]);
+    child = await onBus7();
     await moved(another, "14:01", 25.111);
     await moved(ridden, "14:01", 24.222);
   }, 60_000);
@@ -272,6 +289,35 @@ describe("what a parent sees of the bus (stage 4, task 7.3)", () => {
     expect((await page("14:06")).map!.live!.said).toBe("Bus 7 at 14:01.");
     const got = await page("14:07");
     expect(got.map!.live).toMatchObject({ bus: null, said: "No position right now." });
+    expect(JSON.stringify(got)).not.toContain("24.222");
+  });
+
+  it("shows no map in a month the child does not ride, though the seat is kept", async () => {
+    const got = await page("14:02", await onBus7(ALL_MONTHS & ~(1 << 6))); // skips October
+    expect(got.bus?.number).toBe("Bus 7");
+    expect(got.map).toBeNull();
+  });
+
+  it("shows no map before the day a seat starts", async () => {
+    const got = await page("14:02", await onBus7(ALL_MONTHS & ~0b1111111)); // billed from November
+    expect(got.bus?.number).toBe("Bus 7");
+    expect(got.map).toBeNull();
+  });
+
+  it("shows the bus of today alone once a child has moved", async () => {
+    vi.setSystemTime(at("14:02"));
+    const route8 = await addRoute(s.id, another, [s.areas.Baniyas!]);
+    const [own] = await placesOf([child]);
+    const movedOver = await savePlace(coordinator(s.id), {
+      enrolmentId: child,
+      routeId: route8,
+      number: undefined,
+      reason: undefined,
+      seen: placeStamp(own!, (await tripOrder(own!)).number),
+    });
+    expect(movedOver).toMatchObject({ ok: true });
+    const got = await page("14:02");
+    expect(got.map!.live!.bus).toEqual({ lat: 25.111, lng: 54.6, label: "Bus 8" });
     expect(JSON.stringify(got)).not.toContain("24.222");
   });
 });

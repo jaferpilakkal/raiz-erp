@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { clearNumbers, fillForm, landed, PASSWORD, RUN, savePayment, sendForm, signIn } from "./helpers";
 
@@ -351,6 +351,7 @@ test("asks for leave and takes it back, asks for transport, opens a circular", a
     from enrolment e join application a on a.id = e.application_id join academic_year y on y.id = e.academic_year_id
     where a.student_name = ${STUDENT}`;
   const menu = parent.getByRole("navigation", { name: "Menu" });
+  const tall = async (target: Locator) => expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const fine = async () => {
     expect(await violations(parent)).toEqual([]);
     expect(await overflow(parent)).toBeLessThanOrEqual(0);
@@ -363,12 +364,19 @@ test("asks for leave and takes it back, asks for transport, opens a circular", a
   const leave = parent.getByRole("dialog", { name: "Ask for leave" });
   await expect(leave).toBeVisible();
   await fine();
+  await tall(leave.getByRole("link", { name: "Cancel" }));
+  // half a day is one date
+  await leave.getByLabel("Half day").check();
+  await expect(leave.locator('input[name="to"]')).toBeHidden();
+  await leave.getByLabel("Full days").check();
+  await expect(leave.locator('input[name="to"]')).toBeAttached();
   await leave.locator('input[name="from"]').fill(child!.from);
   await leave.getByLabel("Reason").fill("Family travel");
   await leave.getByRole("button", { name: "Send" }).click();
   const requests = parent.getByTestId("leave-requests");
   await expect(requests).toContainText("Family travel");
   await expect(requests).toContainText("Waiting");
+  await tall(requests.getByRole("button", { name: "Take back" }));
   await requests.getByRole("button", { name: "Take back" }).click();
   await expect(requests).toContainText("Taken back");
 
@@ -377,19 +385,34 @@ test("asks for leave and takes it back, asks for transport, opens a circular", a
   await fine();
   await parent.getByRole("link", { name: "Start transport" }).click();
   const start = parent.getByRole("dialog", { name: /^Start transport for / });
-  await expect(start.getByRole("status")).toHaveText("Choose an area to see what is added to your fees.");
-  await start.getByLabel("Area").selectOption({ index: 1 });
+  // the area the form named is chosen already; another choice is read again from the server
   await expect(start.getByRole("status")).toContainText("is added to your fees");
+  const before = await start.getByRole("status").textContent();
   await start.getByLabel("Pick-up and drop point").fill("Villa 12");
+  await start.getByLabel("From").selectOption({ index: 1 });
+  await expect(start.getByRole("status")).not.toHaveText(before!);
+  await expect(start.getByLabel("Pick-up and drop point")).toHaveValue("Villa 12");
   await fine();
   await start.getByRole("button", { name: "Send" }).click();
   const transport = parent.getByTestId("transport-requests");
   await expect(transport).toContainText("Start transport");
   await expect(transport).toContainText("Waiting");
   await parent.getByRole("link", { name: "Place the pin" }).click();
-  await expect(parent.getByRole("dialog", { name: "Place the pin" })).toBeVisible();
+  const pin = parent.getByRole("dialog", { name: "Place the pin" });
+  await expect(pin).toBeVisible();
   expect(await overflow(parent)).toBeLessThanOrEqual(0);
-  await parent.getByRole("link", { name: "Cancel" }).click();
+  // nothing in the window is wider than the window
+  expect(await pin.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await tall(pin.getByRole("button", { name: "Place the pin at the centre of the map" }));
+  // by keyboard: move the map with its own keys, then the button under it
+  const map = pin.getByRole("region", { name: "Map with the pick-up pin" });
+  await expect(map).toHaveClass(/leaflet-container/);
+  await map.focus();
+  await parent.keyboard.press("ArrowRight");
+  await pin.getByRole("button", { name: "Place the pin at the centre of the map" }).press("Enter");
+  await expect(pin.getByRole("status")).toHaveText("The pin is placed.");
+  await pin.getByRole("button", { name: "Save pin" }).press("Enter");
+  await expect(parent.getByTestId("child-bus")).toContainText("On the map, not verified by the school yet");
   await transport.getByRole("button", { name: "Take back" }).click();
   await expect(transport).toContainText("Taken back");
 

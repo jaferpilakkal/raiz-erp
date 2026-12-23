@@ -207,6 +207,8 @@ function AskForm({
   ask: AskWindow;
   closeHref: string;
 }) {
+  // P7 draws "Start transport for Zayd" for that child alone: no choice of child or of change
+  const onlyStart = ask.kinds.every((k) => k === "start");
   return (
     <DialogForm action={askTransportAction.bind(null, enrolmentId)} submit="Send" closeHref={closeHref}>
       <Reload
@@ -214,15 +216,19 @@ function AskForm({
         names={["child", "kind", "months", "month", "areaId"]}
         sentence={ask.sentence}
       >
-        <Field label="Child" required>
-          <Select name="child" defaultValue={enrolmentId}>
-            {tabs.map((t) => (
-              <option key={t.enrolmentId} value={t.enrolmentId}>
-                {t.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {onlyStart ? (
+          <input type="hidden" name="child" value={enrolmentId} />
+        ) : (
+          <Field label="Child" required>
+            <Select name="child" defaultValue={enrolmentId}>
+              {tabs.map((t) => (
+                <option key={t.enrolmentId} value={t.enrolmentId}>
+                  {t.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         {ask.kinds.length > 1 ? (
           <fieldset className="flex flex-wrap gap-6">
             <legend className="sr-only">Change</legend>
@@ -288,9 +294,11 @@ function AskForm({
             </Field>
           </div>
         )}
-        <Field label="Note">
-          <Textarea name="note" rows={2} maxLength={500} />
-        </Field>
+        {ask.kind === "skip" && (
+          <Field label="Note">
+            <Textarea name="note" rows={2} maxLength={500} />
+          </Field>
+        )}
       </Reload>
     </DialogForm>
   );

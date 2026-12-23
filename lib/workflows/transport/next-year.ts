@@ -1,12 +1,12 @@
 // Next year follows this year's change of area, point, route and stop (C1, DR-18; stage 3, task 4.9, gaps 9 and 10), in
 // the same transaction: if next year cannot be saved, neither is this year. A skip never follows, nor does Add student.
-import { and, asc, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { academicYear, area, busPlace, busRoute, enrolment, transportNote } from "@/lib/db/schema";
-import { transportChild, usesOn, type TransportChild } from "@/lib/db/transport/child";
+import { nextYearOf, transportChild, usesOn, type TransportChild } from "@/lib/db/transport/child";
 import { placesOf, routesFor } from "@/lib/db/transport/places";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf } from "@/lib/fees/terms";
@@ -31,24 +31,6 @@ export type Followed =
     }
   | { kind: "route"; routeId: string }
   | { kind: "stop" };
-
-/** The child's next approved year, if there is one. The caller holds its enrolment and plan locked. */
-export async function nextYearOf(tx: Tx, c: Pick<TransportChild, "studentId" | "startDate">) {
-  const [r] = await tx
-    .select({ id: enrolment.id })
-    .from(enrolment)
-    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-    .where(
-      and(
-        eq(enrolment.studentId, c.studentId),
-        gt(academicYear.startDate, c.startDate),
-        inArray(enrolment.status, ["approved", "enrolled"]),
-      ),
-    )
-    .orderBy(asc(academicYear.startDate))
-    .limit(1);
-  return r ? transportChild(r.id, tx) : null;
-}
 
 const look = () => ({ transportCheck: "next_year" as const, transportCheckOn: today() });
 

@@ -5,18 +5,32 @@ import { AcceptWindow } from "@/components/transport/RequestWindows";
 import { db } from "@/lib/db/client";
 import { familyTabs, familyYears } from "@/lib/db/family/children";
 import { askWindow, familyTransport, type Choice } from "@/lib/db/family/transport";
-import { enrolment, family, familyLogin } from "@/lib/db/schema";
+import { busRoute, enrolment, family, familyLogin } from "@/lib/db/schema";
 import { busTrips } from "@/lib/db/transport/bus-list";
 import { transportRequests } from "@/lib/db/transport/requests";
-import { seatCounts } from "@/lib/db/transport/places";
+import { seatCounts, tripOrder } from "@/lib/db/transport/places";
 import { studentTransport } from "@/lib/db/transport/student";
 import { transportStudents } from "@/lib/db/transport/students";
 import { changeStatus } from "@/lib/workflows/students";
+import { removeBus } from "@/lib/workflows/transport/buses";
+import { removeRoute, routeStamp, saveRoute } from "@/lib/workflows/transport/routes";
 import { placeStamp, placeStudent, savePlace } from "@/lib/workflows/transport/places";
 import { ADMIN, pupil } from "./books";
 import { code } from "./forms";
 import { familyOf } from "./family";
-import { addBus, addRoute, ALL_MONTHS, cleanSchools, clock, coordinator, rider, school, type School } from "./riders";
+import {
+  addBus,
+  addRoute,
+  ALL_MONTHS,
+  cleanSchools,
+  clock,
+  coordinator,
+  nextYear,
+  notesOf,
+  rider,
+  school,
+  type School,
+} from "./riders";
 import { dropLogins } from "./staff";
 
 // Stage 4 tasks 7.2 and 7.3: the parent's Transport, and a child who is leaving on a day to come. The year from 1 April
@@ -50,6 +64,7 @@ type Kid = { enrolmentId: string; familyId: string; userId: string };
 let rides: Kid;
 let walks: Kid;
 let other: Kid; // another family's
+const NEIGHBOUR = `Nabil ${TAG}`; // another family's, on the same bus
 
 /** A login for the family of a pupil made directly. */
 async function signIn(enrolmentId: string): Promise<Kid> {
@@ -76,6 +91,7 @@ beforeAll(async () => {
   const onBus = await rider(a.id, baniyas, { name: `Aisha ${TAG}`, pickupPoint: "Villa 12" });
   await place(onBus);
   rides = await signIn(onBus);
+  await place(await rider(a.id, baniyas, { name: NEIGHBOUR }));
   walks = await signIn(await pupil(a.id, `Zayd ${TAG}`, a.year));
   other = await signIn(await pupil(a.id, `Mona ${TAG}`, a.year));
 }, 60_000);
@@ -93,6 +109,13 @@ const send = (kid: Kid, fields: Record<string, string | string[]>, as = kid) => 
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) for (const one of [v].flat()) form.append(k, one);
   return askTransportAction(kid.enrolmentId, undefined, form);
+};
+const pin = (kid: Kid, lat: string, lng: string) => {
+  auth.userId = kid.userId;
+  const form = new FormData();
+  form.set("lat", lat);
+  form.set("lng", lng);
+  return placePinAction(kid.enrolmentId, undefined, form);
 };
 const waitingFor = async (kid: Kid) =>
   (await transportRequests(a.id)).waiting.find((r) => r.enrolmentId === kid.enrolmentId)!;
@@ -121,6 +144,8 @@ describe("what a window says before it is sent", () => {
     expect(page.requests[0]).toMatchObject({ what: "Start transport: November to March", outcome: null });
     expect(await takeBack(walks)).toMatchObject({ ok: true });
     expect(await familyTransport(await card(walks))).toMatchObject({ canAsk: true, canPin: false });
+    // not riding and nothing asked: no pin, whatever is posted
+    expect(await pin(walks, "24.3", "54.6")).toMatchObject({ error: { code: "not_riding" } });
   });
 
   it("a skip: one month's fee comes off, as the coordinator's Accept", async () => {
@@ -144,6 +169,16 @@ describe("what a window says before it is sent", () => {
     await takeBack(rides);
   });
 
+  it("a stop says so when next year's transport stops with it", async () => {
+    const id = await rider(a.id, baniyas, { name: `Again ${TAG}` });
+    const kid = await signIn(id);
+    const stop = async () => (await window(kid, { kind: "stop" })).sentence;
+    expect(await stop()).not.toContain("Next year");
+    await nextYear(id, a, { areaId: baniyas });
+    expect(await stop()).toMatch(/comes off your fees: .+\. Next year’s transport stops too\.$/);
+    expect((await window(kid, { kind: "skip" })).sentence).not.toContain("Next year");
+  });
+
   it("offers no month that cannot change any more, and says what a choice is missing", async () => {
     clock("2027-11-05");
     expect((await window(rides, { kind: "skip" })).chips!.map((c) => c.name)).toEqual(["Dec", "Jan", "Feb", "Mar"]);
@@ -163,18 +198,23 @@ describe("what a window says before it is sent", () => {
       canPin: true,
       canAsk: true,
     });
-    expect(JSON.stringify(got)).not.toContain(`Mona ${TAG}`);
-    auth.userId = rides.userId;
-    const pin = new FormData();
-    pin.set("lat", "24.3");
-    pin.set("lng", "54.6");
-    expect(await placePinAction(rides.enrolmentId, undefined, pin)).toMatchObject({ ok: true });
+    expect((await busTrips(busId))[0]!.rows.map((r) => r.name)).toContain(NEIGHBOUR);
+    expect(JSON.stringify(got)).not.toContain(NEIGHBOUR);
+    expect(await pin(rides, "24.3", "54.6")).toMatchObject({ ok: true });
     expect((await familyTransport(await card(rides))).pin).toEqual({ lat: 24.3, lng: 54.6, verified: false });
     // the coordinator reads who did it, though a parent has no staff profile
     expect((await studentTransport(rides.enrolmentId))!.activity[0]).toMatchObject({
       summary: "Pick-up pin placed by the parent",
       by: "Parent",
     });
+    // saved where it stands: the school's verification stays, and nothing is noted
+    await db().update(enrolment).set({ pinVerifiedAt: new Date(), pinVerifiedBy: ADMIN.id }).where(eq(enrolment.id, rides.enrolmentId)); // prettier-ignore
+    const noted = (await notesOf(rides.enrolmentId)).length;
+    expect(await pin(rides, "24.3", "54.6")).toMatchObject({ ok: true });
+    expect((await familyTransport(await card(rides))).pin).toMatchObject({ verified: true });
+    expect(await notesOf(rides.enrolmentId)).toHaveLength(noted);
+    expect(await pin(rides, "24.31", "54.6")).toMatchObject({ ok: true });
+    expect((await familyTransport(await card(rides))).pin).toMatchObject({ verified: false });
   });
 });
 
@@ -204,6 +244,37 @@ describe("what is refused", () => {
   });
 });
 
+describe("removing what a child who is leaving rides (gap 20)", () => {
+  it("says when they leave, and goes through after that day", async () => {
+    const bus2 = await addBus([a.id], { number: "Bus 9", plate: `${TAG} 00009` });
+    const route2 = await addRoute(a.id, bus2, [baniyas, wathba], { name: "Second" });
+    const id = await rider(a.id, baniyas, { name: `Last ${TAG}` });
+    expect(code(await placeStudent(coordinator(a.id), { enrolmentId: id, routeId: route2, reason: undefined }))).toBe("ok"); // prettier-ignore
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
+    await changeStatus(ADMIN.id, { id, version: e!.version, status: "withdrawn", effectiveDate: "2027-10-20", reason: "Moving" }); // prettier-ignore
+    const [r] = await db().select().from(busRoute).where(eq(busRoute.id, route2));
+    const without = () =>
+      saveRoute(coordinator(a.id), {
+        routeId: route2,
+        busId: bus2,
+        name: r!.name,
+        trip: r!.trip,
+        areaIds: [wathba],
+        seen: routeStamp(r!, [baniyas, wathba]),
+        reason: undefined,
+      });
+    const says = (what: string) => ({
+      ok: false,
+      error: { message: `Last ${TAG} leaves on 20 Oct 2027. Remove ${what} after that day.` },
+    });
+    expect(await removeRoute(coordinator(a.id), { routeId: route2 })).toMatchObject(says("the route"));
+    expect(await without()).toMatchObject(says("the area"));
+    expect(await removeBus(coordinator(a.id), bus2)).toMatchObject(says("the bus"));
+    clock("2027-10-21");
+    expect(code(await removeRoute(coordinator(a.id), { routeId: route2 }))).toBe("ok");
+  });
+});
+
 describe("a child withdrawn with a date to come (gap 20)", () => {
   let gone: Kid;
   beforeAll(async () => {
@@ -226,7 +297,7 @@ describe("a child withdrawn with a date to come (gap 20)", () => {
   it("is on the lists, the seats and the map to that day, and gone after it", async () => {
     for (const day of ["2027-10-12", "2027-10-20"]) {
       clock(day);
-      expect(await listed()).toEqual({ printed: true, seats: 2, coordinator: true, parent: true });
+      expect(await listed()).toEqual({ printed: true, seats: 3, coordinator: true, parent: true });
       const page = await familyTransport(await card(gone));
       expect(page.bus?.number).toBe("Bus 1");
       expect(page.map?.hours).toBe("The map works from 6:15 to 7:45 and from 13:30 to 15:15.");
@@ -235,7 +306,7 @@ describe("a child withdrawn with a date to come (gap 20)", () => {
       expect((await studentTransport(gone.enrolmentId))!.uses).toBe(true);
     }
     clock("2027-10-21");
-    expect(await listed()).toEqual({ printed: false, seats: 1, coordinator: false, parent: false });
+    expect(await listed()).toEqual({ printed: false, seats: 2, coordinator: false, parent: false });
     // gone: no tab to open the page by, and no action
     expect(await familyTabs(gone, gone.enrolmentId)).toBeNull();
     auth.userId = gone.userId;
@@ -254,7 +325,7 @@ describe("a child withdrawn with a date to come (gap 20)", () => {
       routeId: null,
       number: undefined,
       reason: undefined,
-      seen: placeStamp(was, 2),
+      seen: placeStamp(was, (await tripOrder(was)).number), // the right stamp: the status refuses it
     });
     expect(saved).toMatchObject({ ok: false });
     expect((await transportStudents(a.id)).find((c) => c.id === gone.enrolmentId)!.place).not.toBeNull();

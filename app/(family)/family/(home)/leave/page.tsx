@@ -6,13 +6,12 @@ import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
 import { ChildTabs, REQUEST_OUTCOME } from "@/components/family/parts";
 import { LinkPending } from "@/components/LinkPending";
+import { SmallFile } from "@/components/teachers/SmallFile";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
-import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { FileInput } from "@/components/ui/file-input";
 import { Textarea } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { Section } from "@/components/ui/section";
@@ -28,8 +27,12 @@ import { daysText } from "@/lib/hr/days";
 
 export const metadata: Metadata = { title: "Leave | Raiz" };
 
-const range = (from: string, to: string) =>
-  from === to ? formatDate(from) : `${formatDate(from)} to ${formatDate(to)}`;
+/** "8 to 9 Nov 2027", as P6 writes days of one month. */
+const range = (from: string, to: string) => {
+  if (from === to) return formatDate(from);
+  const first = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8))) : formatDate(from);
+  return `${first} to ${formatDate(to)}`;
+};
 const schoolDays = (n: number) => (n === 0.5 ? "Half day" : `${daysText(n)} school ${n === 1 ? "day" : "days"}`);
 
 /** P6: the parent's requests for leave, and what the class teacher recorded. */
@@ -99,14 +102,19 @@ export default async function LeavePage({
         )}
       </Section>
       <Section title={`Days away, ${formatMonthName(card.startDate)} to ${formatMonthName(card.endDate)}`}>
-        <DescriptionList
-          columns={3}
-          items={[
-            { label: "Days away", value: daysText(figures.away) },
-            { label: "With approved leave", value: daysText(figures.approved) },
-            { label: "Without", value: daysText(figures.without) },
-          ]}
-        />
+        {/* three side by side on a phone too, as P6 draws them */}
+        <dl className="grid grid-cols-3 gap-4">
+          {[
+            { label: "Days away", n: figures.away },
+            { label: "With approved leave", n: figures.approved },
+            { label: "Without", n: figures.without },
+          ].map((f) => (
+            <div key={f.label} className="grid content-between gap-1">
+              <dt className="text-xs text-muted-foreground">{f.label}</dt>
+              <dd className="text-xl font-semibold">{daysText(f.n)}</dd>
+            </div>
+          ))}
+        </dl>
         {days.length > 0 && (
           <Table
             label="Days away"
@@ -132,29 +140,37 @@ export default async function LeavePage({
           <DialogForm action={askLeaveAction} submit="Send" closeHref={here}>
             <Field label="Child" required>
               <Select name="enrolmentId" defaultValue={card.enrolmentId}>
-                {tabs.map((t) => (
-                  <option key={t.enrolmentId} value={t.enrolmentId}>
-                    {t.name}
-                  </option>
-                ))}
+                {/* those the class teacher can answer for: a child with no class yet is never refused as gone */}
+                {tabs
+                  .filter((t) => t.enrolled)
+                  .map((t) => (
+                    <option key={t.enrolmentId} value={t.enrolmentId}>
+                      {t.name}
+                    </option>
+                  ))}
               </Select>
             </Field>
-            <fieldset className="flex flex-wrap gap-6">
-              <legend className="sr-only">Length</legend>
-              <Radio label="Full days" name="length" value="days" defaultChecked className="min-h-11" />
-              <Radio label="Half day" name="length" value="half" className="min-h-11" />
-            </fieldset>
-            <Field label="From" required>
-              <DateField name="from" required />
-            </Field>
-            <Field label="To" required hint="Half a day is the From date alone.">
-              <DateField name="to" />
-            </Field>
+            {/* half a day is the From date alone */}
+            <div className="grid gap-4 has-[input[value=half]:checked]:[&_[data-to]]:hidden">
+              <fieldset className="flex flex-wrap gap-6">
+                <legend className="sr-only">Length</legend>
+                <Radio label="Full days" name="length" value="days" defaultChecked className="min-h-11" />
+                <Radio label="Half day" name="length" value="half" className="min-h-11" />
+              </fieldset>
+              <Field label="From" required>
+                <DateField name="from" required />
+              </Field>
+              <div data-to>
+                <Field label="To" required>
+                  <DateField name="to" />
+                </Field>
+              </div>
+            </div>
             <Field label="Reason" required>
               <Textarea name="reason" rows={2} maxLength={300} required />
             </Field>
             <Field label="Doctor’s note" hint="PDF, JPG or PNG, under 2 MB.">
-              <FileInput name="file" accept=".pdf,.jpg,.jpeg,.png" />
+              <SmallFile name="file" accept=".pdf,.jpg,.jpeg,.png" shrink />
             </Field>
           </DialogForm>
         </Dialog>

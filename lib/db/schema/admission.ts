@@ -188,6 +188,7 @@ export const student = pgTable(
     dob: date("dob").notNull(),
     gender: gender("gender").notNull(),
     status: studentStatus("status").notNull().default("active"),
+    statusOn: date("status_on"), // the day the status last changed; null while it never has (DR-71)
     nationalityState: text("nationality_state"),
     emiratesId: text("emirates_id"),
     emiratesIdValidTo: date("emirates_id_valid_to"),

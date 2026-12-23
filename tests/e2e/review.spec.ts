@@ -1,13 +1,47 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import postgres from "postgres";
 import { fillForm, sendForm, signIn, signOut, unlock } from "./helpers";
 
 // Screen 5 (M4). Forms are submitted through the public form, so every run starts from fresh, fictional data.
 const RUN = Date.now().toString(36);
+const sql = postgres(process.env.DATABASE_URL!);
 let nth = 0;
 const nextName = (label: string) => `E2E ${RUN} Review ${label} ${++nth}`;
 const dubaiToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
 
 test.describe.configure({ mode: "serial" });
+let removeOmar: (() => Promise<void>) | undefined;
+test.beforeAll(async () => {
+  removeOmar = await placeOmar();
+});
+test.afterAll(async () => {
+  await removeOmar?.();
+  await sql.end();
+});
+
+/** A place for the seed's Omar (RZ-2023-044) in 2027-2028, the form's year; the returned function takes it away. */
+async function placeOmar() {
+  const [at] = await sql<
+    { year: string; start: string; months: number[]; grade: string; program: string; rlc: string }[]
+  >`
+    select y.id as year, y.start_date::text as start, y.term_months as months, g.id as grade, g.program_id as program,
+      g.institution_id as rlc
+    from grade g join academic_year y on y.institution_id = g.institution_id and y.label = '2027-2028'
+    join institution i on i.id = g.institution_id and i.name = 'Raiz Learning Centre'
+    where g.name = 'GRADE-9'`;
+  const [plan] = await sql<{ id: string }[]>`
+    insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from, term_months)
+    values (${at!.rlc}, ${at!.year}, ${at!.grade}, 're_registration', now(), ${at!.start}, ${at!.months}) returning id`;
+  const [e] = await sql<{ id: string }[]>`
+    insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
+      admission_date, fee_plan_id, status)
+    select id, ${at!.year}, ${at!.rlc}, ${at!.program}, ${at!.grade}, 're_registration', ${at!.start}, ${plan!.id},
+      'approved' from student where admission_no = 'RZ-2023-044' returning id`;
+  return async () => {
+    await sql`delete from enrolment where id = ${e!.id}`;
+    await sql`delete from fee_plan where id = ${plan!.id}`;
+  };
+}
 
 /** A parent submits a form (own rate-limit window); returns the student's name. */
 async function parentSubmits(browser: Browser, institution: "Raiz Global" | "Raiz Learning Centre", label: string) {

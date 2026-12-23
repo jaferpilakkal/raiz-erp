@@ -8,7 +8,7 @@ import { db } from "@/lib/db/client";
 import { application, grade } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
-import { areaId } from "./forms";
+import { areaId, YEAR } from "./forms";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -188,6 +188,12 @@ describe("sibling search action (roadmap M4 done means)", () => {
       institutionTone: "purple",
       active: true,
     });
+  });
+
+  it("takes the form's school year, and refuses one that is no id", async () => {
+    const r = await actions.searchSiblingsAction("RZ-2023-044", YEAR); // the seed's Omar has no place that year
+    expect(r.ok && r.hits).toEqual([expect.objectContaining({ active: false })]);
+    expect(await actions.searchSiblingsAction("Omar", "x")).toMatchObject({ ok: false, error: { code: "invalid" } });
   });
 
   it("the action's return type carries exactly the five fields (checked by tsc)", () => {

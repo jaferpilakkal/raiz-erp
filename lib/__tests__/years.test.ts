@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthsIn, openingYear, overlap, spanOf, yearAfter, yearOn } from "@/lib/years";
+import { lastLeft, monthsIn, openingYear, overlap, spanOf, yearAfter, yearOn } from "@/lib/years";
 
 const y = (label: string, startDate: string, endDate: string, hasChildren = true) => ({
   label,
@@ -75,4 +75,15 @@ it("counts the calendar months a year touches", () => {
 it("sees two years that share a day", () => {
   expect(overlap(a, b)).toBe(false);
   expect(overlap(a, { startDate: "2027-03-31", endDate: "2028-03-30" })).toBe(true);
+});
+
+it("finds the year a child was last at school in, never a later place given up before it began (DR-06)", () => {
+  const [next, now, before] = [c, b, a].map((o) => o.label);
+  const ended = (...days: [string, string][]) => days.map(([label, endedOn]) => ({ label, endedOn }));
+  // next year's place given up in January, this year finished in March
+  expect(lastLeft(ended([next, "2028-01-10"], [now, "2028-03-31"], [before, "2027-03-31"])).label).toBe(now);
+  // this year left in February, which withdrew next year's place the same day
+  expect(lastLeft(ended([next, "2028-02-15"], [now, "2028-02-15"])).label).toBe(now);
+  // next year begun, and left in June
+  expect(lastLeft(ended([next, "2028-06-10"], [now, "2028-03-31"])).label).toBe(next);
 });

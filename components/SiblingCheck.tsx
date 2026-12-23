@@ -25,6 +25,7 @@ import { formatGrade } from "@/lib/format";
  */
 export function SiblingCheck({
   formId,
+  academicYearId,
   claimText,
   verdict,
   sibling,
@@ -32,6 +33,8 @@ export function SiblingCheck({
   claimed = claimText != null,
 }: {
   formId: string;
+  /** The form's school year: a hit is "Active" when it has a place in it. */
+  academicYearId: string;
   claimText: string | null;
   verdict: "verified" | "not_eligible" | null;
   sibling: { fullName: string; admissionNo: string } | null;
@@ -64,7 +67,7 @@ export function SiblingCheck({
           timer.current = setTimeout(
             () =>
               start(async () => {
-                const r = await searchSiblingsAction(q);
+                const r = await searchSiblingsAction(q, academicYearId);
                 if (box.value.trim() !== q) return; // typed on since: the newer search answers
                 if (r.ok) setHits(r.hits);
                 show(r);

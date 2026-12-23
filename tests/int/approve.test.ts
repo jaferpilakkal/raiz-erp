@@ -2,6 +2,7 @@ import "./setup";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
+import { today } from "@/lib/db/applications";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import { withActor } from "@/lib/db/with-actor";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
@@ -40,7 +41,7 @@ import {
   gradeId,
   JUNIOR,
   OFFICER,
-  OMAR,
+  OLD_YEAR,
   RLC,
   row,
   RZG,
@@ -97,7 +98,9 @@ describe("approveApplication (data-model §6)", () => {
   it("creates the student, both guardians, the enrolment and a frozen plan; the form is Approved", async () => {
     const id = await f.submit({ transportOptIn: "yes", siblingClaimed: "yes", mobile: "+971 50 111 2222" });
     const no = await f.confirm(id);
-    expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(
+      code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+    ).toBe("ok");
     const r = await approveApplication(OFFICER, id);
     expect(r.ok).toBe(true);
 
@@ -255,16 +258,26 @@ describe("approveApplication (data-model §6)", () => {
     expect((await row(id)).feePlanId).toBeNull();
   });
 
-  it("re-checks a chosen sibling: withdrawn since the verdict is refused; age is not checked", async () => {
-    const sib = await existingPupil({ dob: "2012-06-01", status: "active" });
+  it("re-checks a chosen sibling: it needs a place in the form's school year, at either institution", async () => {
     const id = await f.submit({ siblingClaimed: "yes" });
     await f.confirm(id);
-    expect(
-      code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: sib.admissionNo })),
-    ).toBe("ok");
-    await db().update(student).set({ status: "withdrawn" }).where(eq(student.id, sib.id));
+    const verdict = (siblingAdmissionNo: string) =>
+      setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo });
+    expect(code(await verdict(await f.elder(OLD_YEAR)))).toBe("sibling_inactive"); // last year's place only
+
+    const no = await f.elder();
+    expect(code(await verdict(no))).toBe("ok");
+    const theirs = inArray(
+      enrolment.studentId,
+      db().select({ id: student.id }).from(student).where(eq(student.admissionNo, no)),
+    );
+    await db()
+      .update(enrolment)
+      .set({ status: "withdrawn", statusReason: "Left", statusEffectiveDate: "2027-05-01" })
+      .where(theirs);
     expect(code(await approveApplication(OFFICER, id))).toBe("sibling_changed");
-    await db().update(student).set({ status: "active" }).where(eq(student.id, sib.id));
+
+    expect(code(await verdict(await f.elder(YEAR_RZG)))).toBe("ok"); // the other institution, the year of the same name
     await db().update(application).set({ dob: "2011-01-01" }).where(eq(application.id, id)); // child older: still fine
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
   });
@@ -335,7 +348,7 @@ describe("approveApplication (data-model §6)", () => {
     expect([s.fullName, s.dob]).toEqual([(await row(id)).studentName, "2015-03-04"]);
   });
 
-  it("a pupil who left as alumni cannot be re-registered", async () => {
+  it("an alumnus who is re-registered keeps the number and is Active again from today (DR-63)", async () => {
     const pupil = await existingPupil({ fullName: `${TAG} Alumnus`, dob: "2015-03-04", status: "alumni" });
     const id = await f.submit({
       admissionType: "re_registration",
@@ -343,8 +356,10 @@ describe("approveApplication (data-model §6)", () => {
       studentName: `${TAG} Alumnus`,
     });
     await f.confirm(id, pupil.admissionNo);
-    expect(code(await approveApplication(OFFICER, id))).toBe("student_left");
-    expect(await enrolmentsOf(id)).toEqual([]);
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    expect((await enrolmentsOf(id))[0]!.studentId).toBe(pupil.id);
+    const [s] = await db().select().from(student).where(eq(student.id, pupil.id));
+    expect(s).toMatchObject({ status: "active", statusOn: today(), admissionNo: pupil.admissionNo });
   });
 
   it("a re-registration keeps the photo, Emirates ID, documents and parent details its new form leaves blank", async () => {

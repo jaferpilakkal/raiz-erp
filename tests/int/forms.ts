@@ -1,15 +1,17 @@
 // Shared fixtures for the M5 integration tests: fictional forms, confirmed and cleaned up again.
-import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import {
+  academicYear,
   application,
   area,
   division,
   document,
   emailSend,
   enrolment,
+  family,
   feeChangeNote,
   feePlan,
   grade,
@@ -20,6 +22,8 @@ import { submitApplication } from "@/lib/workflows/applications";
 import type { DocumentParts } from "@/lib/validators/documents";
 import { pgError } from "@/lib/workflows/form";
 import { confirmApplication } from "@/lib/workflows/review";
+import { frozenPlan } from "@/tests/factories";
+import { newFamily } from "./family";
 
 export const RZG = "11111111-1111-4111-8111-111111111111";
 export const RLC = "22222222-2222-4222-8222-222222222222";
@@ -102,6 +106,44 @@ export const clearExports = (mine: SQL) =>
 export function fixtures(tag: string) {
   const forms: string[] = [];
   const students: string[] = [];
+  const elders = { families: [] as string[], plans: [] as string[] };
+
+  /** A fictional elder brother or sister with a place in a school year; their admission number. */
+  async function elder(yearId = YEAR) {
+    const [year] = await db().select().from(academicYear).where(eq(academicYear.id, yearId));
+    const at = { institutionId: year!.institutionId, academicYearId: yearId, admissionType: "new" as const };
+    const [g] = await db()
+      .select()
+      .from(grade)
+      .where(eq(grade.institutionId, at.institutionId))
+      .orderBy(desc(grade.sequence))
+      .limit(1);
+    const admissionNo = `RZ-1998-${elders.families.length + 1}${Date.now() % 1e6}`;
+    const familyId = await newFamily();
+    elders.families.push(familyId);
+    const [s] = await db()
+      .insert(student)
+      .values({ familyId, admissionNo, fullName: `${tag} Elder ${admissionNo}`, dob: "2012-01-01", gender: "boy" })
+      .returning({ id: student.id });
+    students.push(s!.id);
+    const [plan] = await db()
+      .insert(feePlan)
+      .values({ ...at, gradeId: g!.id, ...frozenPlan(year!) })
+      .returning({ id: feePlan.id });
+    elders.plans.push(plan!.id);
+    await db()
+      .insert(enrolment)
+      .values({
+        ...at,
+        studentId: s!.id,
+        programId: g!.programId,
+        gradeId: g!.id,
+        admissionDate: year!.startDate,
+        feePlanId: plan!.id,
+        status: "approved",
+      });
+    return admissionNo;
+  }
 
   /** A public form; `parts`: the staged files of its documents (ADR-038). */
   async function submit(over: Record<string, unknown> = {}, parts?: DocumentParts) {
@@ -200,7 +242,9 @@ export function fixtures(tag: string) {
       .where(or(...pupils));
     if (forms.length) await db().delete(application).where(inArray(application.id, forms));
     if (plans.length) await db().delete(feePlan).where(inArray(feePlan.id, plans));
+    if (elders.plans.length) await db().delete(feePlan).where(inArray(feePlan.id, elders.plans));
+    if (elders.families.length) await db().delete(family).where(inArray(family.id, elders.families));
   }
 
-  return { forms, students, submit, confirm, cleanup };
+  return { forms, students, submit, confirm, elder, cleanup };
 }

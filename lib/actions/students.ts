@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
+import { formatYears } from "@/lib/format";
 import { documentsSave } from "@/lib/validators/documents";
 import { formToObject } from "@/lib/validators/masters";
 import { changeStatusInput, moveDivisionInput, recordInputs, type RecordSection } from "@/lib/validators/students";
@@ -56,7 +57,12 @@ export async function changeStatusAction(_prev: ActionResult | undefined, form: 
   const input = formToObject(form);
   return guarded("enrolment.changeStatus", input.id, changeStatusInput, input, async (actorId, _id, data) => {
     const r = await changeStatus(actorId, data);
-    return r.ok ? { ok: true, message: "Status updated." } : r;
+    if (!r.ok) return r;
+    const years = r.alsoWithdrawn;
+    if (!years) return { ok: true, message: "Status updated." };
+    const places = years.length > 1 ? "places for" : "place for";
+    const were = years.length > 1 ? "were" : "was";
+    return { ok: true, message: `Status updated. The ${places} ${formatYears(years)} ${were} withdrawn too.` };
   });
 }
 

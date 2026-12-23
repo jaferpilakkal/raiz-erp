@@ -7,7 +7,7 @@ import { db } from "@/lib/db/client";
 import { leftBalances } from "@/lib/db/collection";
 import { academicYear, division, enrolment, grade, institution, student } from "@/lib/db/schema";
 import { firstName } from "@/lib/families/labels";
-import { yearOn } from "@/lib/years";
+import { lastLeft, yearOn } from "@/lib/years";
 
 type Status = (typeof enrolment.$inferSelect)["status"];
 
@@ -89,7 +89,7 @@ export function cardsOf(years: FamilyYear[], day: string) {
     .flatMap((own) => {
       const live = own.filter((y) => y.live);
       if (live.length) return [yearOn(live, day)!];
-      return own.some((y) => y.balance) ? [own[0]!] : [];
+      return own.some((y) => y.balance) ? [lastLeft(own)] : [];
     })
     .sort((a, b) => a.name.localeCompare(b.name) || a.institutionName.localeCompare(b.institutionName));
 }

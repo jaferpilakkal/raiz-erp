@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import type { Tx } from "@/lib/db/client";
 import { enrolment, studentRemark } from "@/lib/db/schema";
+import { inClassOn } from "@/lib/db/teachers/class";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
 import type { AddStudentRemarkInput, StudentRemarksInput } from "@/lib/validators/teachers";
 import { done, fail, type BooksResult } from "@/lib/workflows/books/run";
@@ -24,9 +25,7 @@ async function theirs(tx: Tx, actor: AuthUser, at: { divisionId: string; enrolme
       academicYearId: enrolment.academicYearId,
     })
     .from(enrolment)
-    .where(
-      and(eq(enrolment.id, at.enrolmentId), eq(enrolment.divisionId, at.divisionId), eq(enrolment.status, "enrolled")),
-    )
+    .where(and(eq(enrolment.id, at.enrolmentId), eq(enrolment.divisionId, at.divisionId), inClassOn()))
     .for("no key update");
   return row ?? null;
 }

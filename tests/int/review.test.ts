@@ -20,7 +20,7 @@ import {
   setSiblingVerdict,
 } from "@/lib/workflows/review";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
-import { areaId, gradeId, YEAR, YEAR_RZG } from "./forms";
+import { areaId, fixtures, gradeId, YEAR, YEAR_RZG } from "./forms";
 import { authUserFor } from "./users";
 import { newFamily } from "./family";
 
@@ -35,6 +35,7 @@ const LEO = "RZ-2022-015"; // withdrawn
 const TAG = `m4test-${Date.now()}`;
 const created: string[] = [];
 const createdStudents: string[] = [];
+const siblings = fixtures(TAG);
 let grade3: string, grade9: string, baniyas: string;
 
 async function submit(over: Record<string, unknown> = {}) {
@@ -98,6 +99,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await db().delete(application).where(inArray(application.id, created));
   if (createdStudents.length) await db().delete(student).where(inArray(student.id, createdStudents));
+  await siblings.cleanup(); // after the forms that name them
 });
 
 describe("admission number: the one hard stop (roadmap M4)", () => {
@@ -411,13 +413,20 @@ describe("sibling search across all institutions, minimal fields (data-model §8
     expect(await searchSiblings(LEO.toLowerCase())).toEqual([expect.objectContaining({ active: false })]);
   });
 
+  it("with a form's school year, Active means a place in that year, at either institution (DR-06)", async () => {
+    const active = async (no: string) => (await searchSiblings(no, YEAR))[0]!.active;
+    expect(await active(OMAR)).toBe(false); // a place last year only
+    expect(await active(await siblings.elder())).toBe(true);
+    expect(await active(await siblings.elder(YEAR_RZG))).toBe(true);
+  });
+
   it("LIKE wildcards are literal and short queries return nothing", async () => {
     expect(await searchSiblings("%%")).toEqual([]);
     expect(await searchSiblings("__")).toEqual([]);
     expect(await searchSiblings("o")).toEqual([]);
   });
 
-  it("verified needs an active sibling when one is chosen, at any age; it records who and when", async () => {
+  it("verified needs a sibling with a place in the form's year, at any age; it records who and when", async () => {
     const s = await submit({ dob: "2019-01-01", siblingClaimed: "yes", siblingClaimText: "Omar, GRADE-9" });
     expect(code(await setSiblingVerdict(OFFICER, s, { verdict: "verified", siblingAdmissionNo: LEO }))).toBe(
       "sibling_inactive",
@@ -425,15 +434,19 @@ describe("sibling search across all institutions, minimal fields (data-model §8
     expect(code(await setSiblingVerdict(OFFICER, s, { verdict: "verified", siblingAdmissionNo: "RZ-1999-999" }))).toBe(
       "sibling_not_found",
     );
-    expect(code(await setSiblingVerdict(OFFICER, s, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(code(await setSiblingVerdict(OFFICER, s, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe(
+      "sibling_inactive", // a place in another year only
+    );
+    const no = await siblings.elder();
+    expect(code(await setSiblingVerdict(OFFICER, s, { verdict: "verified", siblingAdmissionNo: no }))).toBe("ok");
     const r = await row(s);
     expect(r).toMatchObject({ siblingVerdict: "verified", siblingVerifiedBy: OFFICER });
     expect(r.siblingVerifiedAt).not.toBeNull();
-    expect((await getReview(s))!.sibling).toEqual({ fullName: "Omar Rahman", admissionNo: OMAR });
+    expect((await getReview(s))!.sibling).toMatchObject({ admissionNo: no });
 
     // owner, 23 Nov 2026: enrolled earlier is enough, the officer judges it; no date-of-birth check
     const older = await submit({ dob: "2010-01-01" });
-    expect(code(await setSiblingVerdict(OFFICER, older, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(code(await setSiblingVerdict(OFFICER, older, { verdict: "verified", siblingAdmissionNo: no }))).toBe("ok");
   });
 
   it("verified by hand: a sibling not in the system needs no student chosen (owner, 23 Nov 2026)", async () => {
@@ -457,8 +470,9 @@ describe("sibling search across all institutions, minimal fields (data-model §8
     expect(code(await verdict(leo, LEO))).toBe("sibling_is_self");
     // the other way round: the number of the sibling already chosen is not this child's
     const younger = await submit({ siblingClaimed: "yes", siblingClaimText: "Aisha, GRADE-7" });
-    expect(code(await verdict(younger, AISHA))).toBe("ok");
-    expect(await confirm(younger, AISHA)).toMatchObject({
+    const no = await siblings.elder();
+    expect(code(await verdict(younger, no))).toBe("ok");
+    expect(await confirm(younger, no)).toMatchObject({
       ok: false,
       error: { code: "invalid", fields: { admissionNo: expect.stringContaining("brother or sister") } },
     });

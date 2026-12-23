@@ -9,7 +9,7 @@ import { approveApplication } from "@/lib/workflows/approve";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { pgError } from "@/lib/workflows/form";
 import { confirmApplication, rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
-import { code, fixtures, gradeId, OFFICER, OMAR, RLC, RZG, row, view, YEAR } from "./forms";
+import { code, fixtures, gradeId, OFFICER, RLC, RZG, row, view, YEAR } from "./forms";
 import { ten } from "@/tests/factories";
 
 const TAG = `m5fees-${Date.now()}`;
@@ -78,9 +78,9 @@ describe("goldens: new / re-registration × sibling × officer discount, GRADE-7
       const id = await f.submit({ admissionType: type, siblingClaimed: sib ? "yes" : "no" });
       await f.confirm(id);
       if (sib)
-        expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe(
-          "ok",
-        );
+        expect(
+          code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+        ).toBe("ok");
       if (off) expect(code(await discountOf(id, staffChild))).toBe("ok");
       const check = async () => {
         const { result } = await view(id);
@@ -130,7 +130,9 @@ describe("goldens: new / re-registration × sibling × officer discount, GRADE-7
     );
     const id = await f.submit({ admissionType: "re_registration", transportOptIn: "yes", siblingClaimed: "yes" });
     await f.confirm(id);
-    expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(
+      code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+    ).toBe("ok");
     expect(code(await discountOf(id, staffChild))).toBe("ok");
     expect((await view(id)).addable.map((t) => t.key)).toEqual([robotics.id]);
 
@@ -344,9 +346,13 @@ describe("discounts and the lock switch's guards", () => {
     await f.confirm(a);
     expect((await row(a)).feePlanId).toBeNull();
     const kinds = async () => (await view(a)).discounts.map((d) => [d.kind, d.percent]);
-    expect(code(await setSiblingVerdict(OFFICER, a, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(
+      code(await setSiblingVerdict(OFFICER, a, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+    ).toBe("ok");
     expect(await kinds()).toEqual([["sibling", 10]]);
-    expect(code(await setSiblingVerdict(OFFICER, a, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(
+      code(await setSiblingVerdict(OFFICER, a, { verdict: "verified", siblingAdmissionNo: await f.elder() })),
+    ).toBe("ok");
     expect(await kinds()).toEqual([["sibling", 10]]);
     expect(code(await setSiblingVerdict(OFFICER, a, { verdict: "not_eligible", siblingAdmissionNo: null }))).toBe("ok");
     expect(await kinds()).toEqual([]);

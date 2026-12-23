@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import type { Tx } from "@/lib/db/client";
 import { division, divisionTimetable, enrolment, reportCard } from "@/lib/db/schema";
+import { inClassOn } from "@/lib/db/teachers/class";
 import { classStudent } from "@/lib/db/teachers/student";
 import type { ReportCardInput, TimetableInput } from "@/lib/validators/teachers";
 import { done, fail, type BooksResult } from "@/lib/workflows/books/run";
@@ -18,7 +19,7 @@ async function childIn(tx: Tx, divisionId: string, enrolmentId: string) {
   const [row] = await tx
     .select({ institutionId: enrolment.institutionId, academicYearId: enrolment.academicYearId })
     .from(enrolment)
-    .where(and(eq(enrolment.id, enrolmentId), eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")))
+    .where(and(eq(enrolment.id, enrolmentId), eq(enrolment.divisionId, divisionId), inClassOn()))
     .for("no key update");
   return row ?? null;
 }

@@ -166,6 +166,12 @@ Production holds fictional data only.
     and whose email has not gone, and sends each once (the mail's row in `email_send`, tied to the document, is what makes it once).
     No mail is sent by the payment itself, so Fee collection's workflows stay as they are; the family gets it at the first daily
     run after the last payment.
+24. **The sibling's year** (2.1; Y6 "must be at Raiz next year too", blueprint §5.1). A brother or sister counts with a place, Approved or
+    Enrolled, in the year of the same name as the form's, at either institution. One not approved for that year yet is approved first, or
+    verified by hand as today; from PR 5 on, the discount also comes by itself when the later one is approved.
+25. **Leaving with a later place** (2.1; DR-06). The later place is withdrawn at whichever institution it is, and the answer names its year,
+    since the page shows one year. A return in the same year brings back that year only; the later one is brought back on its own page.
+    Its one-time fees stay on it, as every withdrawal leaves them today (M13, decision 10), until the owner has answered Q43.
 
 ## Decided here (technical, recorded)
 1. **Tables.** `next_grade` (institution, grade → a grade at any institution, or empty for "Leaves"; one per grade) in
@@ -237,7 +243,7 @@ Migration `s5_masters`. Existing screens: screen 10 (Masters) and its fees page.
 ### PR 2 · A child's years apart (`claude/s5-years`)
 Migration `s5_status`. Existing screens: the student's page (screen 12), the class teacher's lists.
 
-- [ ] **2.1 The person's status from the years** (DR-06, DR-63, DR-71; Y6, Y10). Decision 4. Withdrawing a year also withdraws the
+- [x] **2.1 The person's status from the years** (DR-06, DR-63, DR-71; Y6, Y10). Decision 4. Withdrawing a year also withdraws the
   later years' places in the same transaction, as blueprint §5's "A student leaves" does for one year: their months unticked, what
   was paid into them shown as overpaid to be refunded, their bus places freed, their waiting requests closed; withdrawing next year's
   place only leaves this year as it is (Y6); `student.status_on`; Alumni and Withdrawn may return (approval), the shortcut of
@@ -247,7 +253,7 @@ Migration `s5_status`. Existing screens: the student's page (screen 12), the cla
   `tests/int/student-actions.test.ts`: (a) and (b) of DR-06, next year's paid months overpaid, the same-year return still on the same
   fees (C3), the status date;
   `lib/workflows/__tests__/transitions.test.ts`; `tests/int/approve.test.ts`: an alumnus re-registered keeps the number.
-- [ ] **2.2 A withdrawal dated ahead, everywhere** (DR-06). Stage 4's gap 20: the class teacher's lists and the Bus line on the staff's
+- [x] **2.2 A withdrawal dated ahead, everywhere** (DR-06). Stage 4's gap 20: the class teacher's lists and the Bus line on the staff's
   student page keep the child until the day, as the parent's pages and the bus already do. Files: `lib/db/teachers/class.ts`,
   `lib/db/students.ts`. Test: `tests/int/teachers-class.test.ts`, `tests/int/students.test.ts`: on the class until the day, off after.
 

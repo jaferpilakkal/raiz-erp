@@ -192,6 +192,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           >
             <SiblingCheck
               formId={r.id}
+              academicYearId={r.academicYearId}
               claimText={r.siblingClaimed ? r.siblingClaimText : null}
               claimed={r.siblingClaimed}
               verdict={r.siblingVerdict}

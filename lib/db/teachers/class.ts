@@ -1,5 +1,5 @@
 // What My class (T6) shows. The columns are named one by one: a class teacher sees no fee, document or office note.
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { saysNothing } from "@/lib/applications/to-student";
 import { today } from "@/lib/db/applications";
@@ -40,7 +40,17 @@ export async function classYear(divisionId: string, q: Db | Tx = db()) {
   return y!;
 }
 
-/** One class and its enrolled students by name; the page has already asked `classAccess`. */
+/**
+ * In the class on `day`: Enrolled, or ended from a day not yet past (stage 4, gap 20). An Enrolled row may keep the date
+ * of an earlier return, which ends nothing.
+ */
+export const inClassOn = (day = today()) =>
+  or(
+    eq(enrolment.status, "enrolled"),
+    and(inArray(enrolment.status, ["withdrawn", "completed"]), gte(enrolment.statusEffectiveDate, day)),
+  )!;
+
+/** One class and its students of the day by name; the page has already asked `classAccess`. */
 export async function classPage(divisionId: string, day = today()) {
   const [d] = await db()
     .select({
@@ -70,7 +80,7 @@ export async function classPage(divisionId: string, day = today()) {
       .innerJoin(student, eq(student.id, enrolment.studentId))
       .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
       .leftJoin(mother, and(eq(mother.familyId, student.familyId), eq(mother.relation, "mother")))
-      .where(and(eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")))
+      .where(and(eq(enrolment.divisionId, divisionId), inClassOn(day)))
       .orderBy(asc(student.fullName), asc(student.admissionNo)),
   ]);
   const { classTeacher, acting } = teachers!;

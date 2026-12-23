@@ -24,7 +24,7 @@ export const ENROLMENT_MOVES: Record<EnrolmentStatus, readonly EnrolmentStatus[]
 export const STUDENT_MOVES: Record<StudentStatus, readonly StudentStatus[]> = {
   active: ["withdrawn", "alumni"],
   withdrawn: ["active"],
-  alumni: [],
+  alumni: ["active"], // comes back, by re-registration (DR-63)
 };
 
 /** Forms still being reviewed: the lock switch saves and the review actions apply only to these. */

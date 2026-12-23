@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { saveRecordAction } from "@/lib/actions/students";
 import { unlockAction } from "@/lib/actions/unlock";
 import type { SessionUser } from "@/lib/auth";
+import { today } from "@/lib/db/applications";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { studentRecord, studentsList, type StudentFilters } from "@/lib/db/students";
@@ -854,6 +855,17 @@ describe("a child with the bus on the student's page", () => {
     const routeId = await addRoute(at.id, busId, [at.areas.Baniyas!], { name: "Baniyas" });
     expect(code(await placeStudent(coordinator(at.id), { enrolmentId: id, routeId }))).toBe("ok");
     expect(await line()).toBe("Bus 1, Baniyas route");
+    // a withdrawal dated ahead keeps the line until the day, the day included (gap 20)
+    const { status } = await enrolmentRow(id);
+    const set = (values: Partial<typeof enrolment.$inferInsert>) =>
+      withActor(SUPER, "test", (tx) => tx.update(enrolment).set(values).where(eq(enrolment.id, id)));
+    const leaves = (day: string) =>
+      set({ status: "withdrawn", statusReason: "Moved abroad", statusEffectiveDate: day });
+    await leaves(today());
+    expect(await line()).toBe("Bus 1, Baniyas route");
+    await leaves(new Date(Date.parse(today()) - 864e5).toISOString().slice(0, 10));
+    expect(await line()).toBeNull();
+    await set({ status });
     await withActor(SUPER, "test", (tx) =>
       tx.update(enrolment).set({ transportOptIn: false }).where(eq(enrolment.id, id)),
     );

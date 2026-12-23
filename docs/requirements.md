@@ -42,7 +42,7 @@ Later: **Withdrawn**; end of year **Completed** (student status Alumni when leav
 
 Allowed moves (screen 12): Submitted → Approved · Needs info · Rejected; Needs info → Approved · Rejected (and back
 to Submitted when the information arrives — Assumed); Approved → Enrolled (by allocation) · Withdrawn;
-Enrolled → Completed · Withdrawn; Withdrawn → Approved (back in the same year, §4.10). Student (lifelong): Active → Withdrawn · Alumni; Withdrawn → Active (rejoins).
+Enrolled → Completed · Withdrawn; Withdrawn → Approved (back in the same year, §4.10). Student (lifelong): Active → Withdrawn · Alumni; Withdrawn → Active (rejoins); Alumni → Active (comes back).
 
 ## 4. Confirmed requirements by area
 
@@ -154,7 +154,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - Admission date (defaults to today).
 - **Sibling verification**: parent's claim shown; officer searches all institutions; result rows show admission no.,
   grade, institution, Active; officer chooses "Verified: apply 10%" or "Not eligible". Applies when the sibling
-  joined Raiz earlier and is active; the officer judges it, age is not checked. A sibling not yet in the system is
+  joined Raiz earlier and has a place (Approved or Enrolled) in the form's own school year, at either institution (Active in
+  the search means that; stage 5 PR 2, DR-06, year-end drawing Y6); the officer judges it, age is not checked. A sibling not yet in the system is
   verified by hand: Verified with no one chosen (owner, 23 Nov 2026). A child is never its own sibling: its own record is
   refused as the sibling, and the sibling's number as its own.
 - Checks panel: Emirates ID valid past AY end, duplicate (name + DOB), photo uploaded, sibling claim. Warn, not block.
@@ -206,8 +207,8 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 
 ### 4.6 Discounts (Confirmed)
 - Discounts reduce **tuition only**. Every other fee is always the standard amount.
-- **Sibling 10%** when a sibling who joined earlier is an active student at any Raiz institution (not necessarily
-  older; owner, 23 Nov 2026); parent declares, officer verifies;
+- **Sibling 10%** when a sibling who joined earlier has a place at any Raiz institution in the same school year (not necessarily
+  older; owner, 23 Nov 2026; the year: stage 5 PR 2, §4.4); parent declares, officer verifies;
   applied automatically on verification.
 - **Officer discount**: typed reason/name (required), percent and/or flat amount. **Percents add** (sibling 10% +
   officer 5% = 15%, "for now"); the flat amount then comes off tuition. No cap, no second approval.
@@ -263,6 +264,14 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
   fees. Change status offers Approved and asks the day of return; the months the withdrawal unticked are charged again from
   that month, refunds made stay, and the child waits for a division again. A form that carries the number of a child who left
   this year says to bring them back there.
+- **A child's years apart** (stage 5 PR 2; DR-06, DR-63; year-end drawing Y6, Y10): the student's own status follows their years.
+  Withdrawing next year's place leaves this year as it is, and the child Active. Withdrawing this year means leaving Raiz, so every
+  later place is withdrawn in the same save, at either institution, with the same date and reason: its months come off, what was paid into
+  them shows as overpaid, its bus place is freed and what was asked is closed; the answer names the year. A return brings back only the
+  year it is made on; a later place is brought back on its own page the same way. A child who left, or became Alumni, and is
+  registered again keeps the admission number and becomes Active. The day the status last changed is kept.
+- **A leaving day still to come**: until it, that day included, the child stays with the class teacher (the class list, the child's page,
+  absences, remarks, report cards), on the bus and on the parent's pages; from the day after, not. The seat in the division is free at once.
 
 ### 4.11 Changing data — the lock switch (Confirmed)
 Everything stays changeable, nothing looks changeable. Each section is a read-only record with a small unlabelled 🔒
@@ -438,7 +447,8 @@ Decided by the owner (23 Nov 2026, second list):
   Once a verdict is recorded the box shows it, with the search and the verdict buttons behind "Check again" (the
   owner, Q24 A, 4 Dec 2026).
 - **Sibling, no age check**: the sibling must have joined earlier, not be older; the officer judges it. A sibling
-  chosen from the search must still be active (at the verdict and again at approval). Supersedes Q21's answer.
+  chosen from the search must still be active (at the verdict and again at approval; since stage 5 PR 2 in the form's own
+  school year, §4.4). Supersedes Q21's answer.
 - **Grade picker follows the institution** on screen 8 (a bug: the grade list kept the old institution's grades).
 - **Allocate from one list**: the coordinator's "Submissions" (`/allocate`; "To allocate" for the super admin, whose
   Submissions is the officers' list) lists every approved student waiting for a division, across grades, each with

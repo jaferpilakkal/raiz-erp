@@ -1,6 +1,7 @@
 // Screen 12: Change status and the student record. M8 brought the photo, which the ID card and the letter print.
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { studentsExport } from "@/lib/applications/export";
 import { renderList, type ExportFormat } from "@/lib/export";
 import { STATUS_LABEL } from "@/lib/applications/labels";
@@ -28,10 +29,11 @@ import {
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
 import { familyWouldChange, lockFamily, markNewHome, saveFamily } from "./family/family";
-import { closeChangesOf } from "./family/requests";
+import { atSchool, closeChangesOf } from "./family/requests";
 import { pgError } from "./form";
 import { closeRequestsOf } from "./teachers/requests";
 import { backToSchool, leaveSchool } from "./transport/leaving";
+import { lockBusesOf, lockYears } from "./transport/lock";
 import { ENROLMENT_MOVES, fromsOf, STUDENT_MOVES } from "./transitions";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
@@ -212,15 +214,79 @@ async function badReturnDay(tx: Tx, id: string, date: string) {
 }
 
 /**
- * Change status (screen 12, data-model §4): one UPDATE … WHERE version and status allow it, so a double click or a
- * stale page cannot apply twice. Withdrawn takes the student with it and unticks the plan's months after its date (a
- * withdrawal refreshes the letter). Approved is a withdrawn child back in the same year (C3): the same enrolment,
- * number and fee plan, its division given up, the student Active again and the months ticked from its date.
+ * The person's status worked out from their years, and the day it last changed (DR-06, DR-63, DR-71): Active while a
+ * place is Approved or Enrolled, else what `ended` says. With no open year and nothing that ended them, as after a year
+ * completed by hand, it stays. The only writer of `student.status`.
  */
-export async function changeStatus(actorId: string, input: ChangeStatusInput): Promise<StudentResult> {
+export async function settleStudent(
+  tx: Tx,
+  studentId: string,
+  on: string,
+  ended: "withdrawn" | "alumni" | null = null,
+) {
+  const to = (await atSchool(tx, [studentId])) ? "active" : ended;
+  if (!to) return;
+  await tx
+    .update(student)
+    .set({ status: to, statusOn: on })
+    .where(and(eq(student.id, studentId), inArray(student.status, fromsOf(STUDENT_MOVES, to))));
+}
+
+/** The child's places still open in the years that start after this one's, at either institution. */
+function laterYears(tx: Tx, enrolmentId: string) {
+  const own = alias(enrolment, "own");
+  const ownYear = alias(academicYear, "own_year");
+  return tx
+    .select({ id: enrolment.id, feePlanId: enrolment.feePlanId, label: academicYear.label })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .innerJoin(own, and(eq(own.studentId, enrolment.studentId), eq(own.id, enrolmentId)))
+    .innerJoin(ownYear, and(eq(ownYear.id, own.academicYearId), gt(academicYear.startDate, ownYear.startDate)))
+    .where(inArray(enrolment.status, ["approved", "enrolled"]))
+    .orderBy(asc(academicYear.startDate), asc(enrolment.id));
+}
+
+/** What leaving does to one year's place. */
+async function leaveYear(
+  tx: Tx,
+  actorId: string,
+  e: { id: string; feePlanId: string },
+  date: string,
+  status: "withdrawn" | "completed",
+  reason: string | null,
+) {
+  await leaveSchool(tx, actorId, e, date, status);
+  if (status === "withdrawn") await untickAfter(tx, actorId, e, date, reason);
+  await closeRequestsOf(tx, actorId, e.id);
+}
+
+/**
+ * Change status (screen 12, data-model §4): one UPDATE … WHERE version and status allow it, so a double click or a
+ * stale page cannot apply twice. Withdrawn unticks the plan's months after its date (a withdrawal refreshes the
+ * letter) and withdraws the later years' places the same way, named in `alsoWithdrawn`. Approved is a withdrawn child
+ * back in the same year (C3): the same enrolment, number and fee plan, its division given up and the months ticked from
+ * its date. The person's status follows the years (`settleStudent`).
+ */
+export async function changeStatus(
+  actorId: string,
+  input: ChangeStatusInput,
+): Promise<StudentResult & { alsoWithdrawn?: string[] }> {
   const { id, version, status: to, effectiveDate, reason } = input;
   const back = to === "approved";
   return withActor(actorId, "change_status", async (tx) => {
+    // the house's one order (stage 3, decision 8): the person, as an approval takes them; this year and the later ones;
+    // for a withdrawal their plans and then all their buses at once
+    await tx
+      .select({ id: student.id })
+      .from(student)
+      .where(inArray(student.id, tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id))))
+      .for("no key update");
+    const plans = (await lockYears(tx, id, () => true)) ?? []; // an unknown id is answered below
+    const later = to === "withdrawn" ? await laterYears(tx, id) : [];
+    if (to === "withdrawn") {
+      for (const planId of plans) await lockPlan(tx, planId);
+      await lockBusesOf(tx, [id, ...later.map((l) => l.id)], []);
+    }
     const badDay = back ? await badReturnDay(tx, id, effectiveDate) : null;
     if (badDay) return fail("invalid", badDay, { effectiveDate: badDay });
     let moved: { studentId: string; feePlanId: string } | undefined;
@@ -251,26 +317,29 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
       return fail("two_years", "This child is already placed for the same time in another school year.");
     }
     if (moved) {
-      // shortcut: one enrolment per student in Phase 1, so nothing else keeps them active; revisit with promotion
-      if (to === "withdrawn")
+      if (later.length)
         await tx
-          .update(student)
-          .set({ status: "withdrawn" })
-          .where(and(eq(student.id, moved.studentId), eq(student.status, "active")));
-      if (to !== "approved") await leaveSchool(tx, actorId, { id, ...moved }, effectiveDate, to);
-      if (to === "withdrawn") await untickAfter(tx, actorId, { id, ...moved }, effectiveDate, reason);
-      if (!back) {
-        await closeRequestsOf(tx, actorId, id); // withdrawn or completed: the child has left
+          .update(enrolment)
+          .set({
+            status: "withdrawn",
+            statusReason: reason,
+            statusEffectiveDate: effectiveDate,
+            version: sql`${enrolment.version} + 1`,
+          })
+          .where(
+            inArray(
+              enrolment.id,
+              later.map((l) => l.id),
+            ),
+          );
+      await settleStudent(tx, moved.studentId, effectiveDate, to === "withdrawn" ? "withdrawn" : null);
+      if (to === "approved") await tickFrom(tx, actorId, { id, ...moved }, effectiveDate, reason);
+      else {
+        // withdrawn or completed: the child has left
+        for (const e of [{ id, ...moved }, ...later]) await leaveYear(tx, actorId, e, effectiveDate, to, reason);
         await closeChangesOf(tx, actorId, moved.studentId);
       }
-      if (back) {
-        await tx
-          .update(student)
-          .set({ status: "active" })
-          .where(and(eq(student.id, moved.studentId), inArray(student.status, fromsOf(STUDENT_MOVES, "active"))));
-        await tickFrom(tx, actorId, { id, ...moved }, effectiveDate, reason);
-      }
-      return { ok: true } as const;
+      return { ok: true, ...(later.length > 0 && { alsoWithdrawn: later.map((l) => l.label) }) } as const;
     }
     const [cur] = await tx
       .select({ status: enrolment.status, version: enrolment.version })

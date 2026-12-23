@@ -27,7 +27,7 @@ const ALLOWED = {
     "enrolled>withdrawn",
     "withdrawn>approved", // back in the same year (C3)
   ],
-  student: ["active>withdrawn", "active>alumni", "withdrawn>active"],
+  student: ["active>withdrawn", "active>alumni", "withdrawn>active", "alumni>active"],
 };
 const MACHINES = { application: APPLICATION_MOVES, enrolment: ENROLMENT_MOVES, student: STUDENT_MOVES };
 

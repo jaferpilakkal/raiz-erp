@@ -7,7 +7,7 @@ import type { Tx } from "@/lib/db/client";
 import { holidaysOf } from "@/lib/db/hr/leave";
 import { enrolment, leaveRequest, student, studentAbsence } from "@/lib/db/schema";
 import { absencesOf, absencesStamp } from "@/lib/db/teachers/absences";
-import { classYear } from "@/lib/db/teachers/class";
+import { classYear, inClassOn } from "@/lib/db/teachers/class";
 import { classAccess } from "@/lib/db/teachers/classes";
 import { formatDate } from "@/lib/format";
 import { dayRefusal } from "@/lib/teachers/absences";
@@ -19,7 +19,7 @@ import { STALE } from "./files";
 const NOT_THERE = fail("not_found", "This student is not available to you.");
 
 /**
- * Enrolled children of the class, their rows locked in one order: a move, a second save or a removal waits, and then
+ * Children in the class today, their rows locked in one order: a move, a second save or a removal waits, and then
  * sees what this one wrote. Null when one of them is not in the class.
  */
 async function inClass(tx: Tx, divisionId: string, ids: string[]) {
@@ -27,7 +27,7 @@ async function inClass(tx: Tx, divisionId: string, ids: string[]) {
     .select({ id: enrolment.id, academicYearId: enrolment.academicYearId, name: student.fullName })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
-    .where(and(inArray(enrolment.id, ids), eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")))
+    .where(and(inArray(enrolment.id, ids), eq(enrolment.divisionId, divisionId), inClassOn()))
     .orderBy(asc(enrolment.id))
     .for("no key update", { of: enrolment });
   return rows.length === ids.length ? rows : null;

@@ -202,7 +202,8 @@ within a grade and year ("7-a" is "7-A").
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `health_conditions`, `health_allergies`, `health_medication`,
   `health_notes`, `family_id` → family NOT NULL (index `student_family`),
-  `status` enum (`active`, `withdrawn`, `alumni`), `created_from_application_id`, `version`.
+  `status` enum (`active`, `withdrawn`, `alumni`), `status_on` date (the day the status last changed, null while it never has;
+  stage 5, `s5_status`, DR-71), `created_from_application_id`, `version`.
   Built in M4 (ADR-015) with `id`, `admission_no` (CHECK upper-cased and trimmed), `full_name`, `dob`, `gender`,
   `status`, `version`; M5 adds the other columns, all nullable (pupils carried over from before the system have only
   the M4 ones). Approval copies them from the form through `lib/applications/to-student.ts`; a unit test fails if a
@@ -336,12 +337,13 @@ enrolment:    approved ─► enrolled (allocation only) | withdrawn
               enrolled ─► completed | withdrawn
               enrolled ─► approved (a grade correction only, ADR-023)
               withdrawn ─► approved (back in the same year, on the same fees; a division is given again)
-student:      active ─► withdrawn | alumni ;  withdrawn ─► active (rejoins)
+student:      active ─► withdrawn | alumni ;  withdrawn | alumni ─► active (rejoins, comes back)
 ```
 Rules: `approved` and `enrolled` are reached only through `approveApplication` (or, from `enrolled`, a grade
-correction: `correctApplication`) and `allocateDivision`; "Change status" sets only one of them: `approved` for a withdrawn child who comes back in the same year. Withdrawing an enrolment sets `student.status = withdrawn` in the same
-transaction (one enrolment per year, so nothing else can keep the student active). Reason is mandatory for
-`rejected` and `withdrawn`.
+correction: `correctApplication`) and `allocateDivision`; "Change status" sets only one of them: `approved` for a withdrawn child who comes back in the same year. The student's own status is worked out from
+their years by one function (`settleStudent`; stage 5, DR-06, DR-63), in the transaction that changes a year: `active` while any year is
+Approved or Enrolled, `withdrawn` when the last open one is withdrawn, unchanged by a completed year (the year end decides, stage 5 PR 7),
+and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn`.
 
 ## 5. Integrity rules the database enforces (not just the app)
 1. Admission number unique across the whole group (`student.admission_no` UNIQUE) and never claimed by two open
@@ -381,9 +383,9 @@ transaction (one enrolment per year, so nothing else can keep the student active
   application to approved.
   Built in M5 (`lib/workflows/approve.ts`, ADR-017; the letter arrives with M6). Every check runs before the first
   write, so a refusal writes nothing: open status, confirmed number and date, then `lockAdmissionNo` and the number
-  rule again (`numberConflict`), then the sibling verdict again (a chosen sibling still active), then the number's holder:
+  rule again (`numberConflict`), then the sibling verdict again (a chosen sibling still has a place in the form's year), then the number's holder:
   one whose name or date of birth differs from the form ("Not this child?") is linked only when the officer ticks
-  "Same child" (`confirmLink`), never in bulk; an alumnus cannot be re-registered; then a fee structure must exist. A
+  "Same child" (`confirmLink`), never in bulk; an alumnus may come back (stage 5 PR 2); then a fee structure must exist. A
   linked student's person columns are refreshed from the form. **The family** (stage 4, `joinFamily`, `lib/workflows/family/family.ts`):
   the form's email finds it, under an advisory lock on that email, or a new one is made. A re-registered child who is the only one of
   theirs keeps it, and its login email becomes the form's; one with a brother or sister goes to the email's family. A family left without a
@@ -426,7 +428,9 @@ transaction (one enrolment per year, so nothing else can keep the student active
 - `changeStatus` (M9a, `lib/workflows/students.ts`): `UPDATE enrolment … WHERE id AND version = expected AND status
   IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled`; `approved` only
   from Withdrawn, below).
-  Withdrawn sets an Active student Withdrawn in the same transaction; Completed leaves the student Active (Alumni
+  Withdrawn also withdraws every later year of the child that is Approved or Enrolled, at either institution, with the same day and reason
+  (stage 5 PR 2, DR-06): each loses its months, its bus place and its waiting requests as this one does. Locked first, in the one order: the
+  student, the years by first day, their plans, then their buses. The student's status follows (§4); Completed leaves the student Active (Alumni
   comes with promotion). No document is refreshed: none prints the status.
   **Back in the same year** (PR 9 of stage 1, migration `s1_return`; C3, the owner's Q8): Withdrawn → Approved on the same
   enrolment, number and fee plan. The date is the day of return, from the day they left to the year's last day. The
@@ -468,7 +472,8 @@ transaction (one enrolment per year, so nothing else can keep the student active
   forbids a division of another grade); the cards stay as printed until the next allocation writes their next
   versions. Audited with reason `unlock`.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
-- Sibling verification (owner, 23 Nov 2026): a sibling chosen from the search must be `active`, at any age; Verified
+- Sibling verification (owner, 23 Nov 2026): a sibling chosen from the search must have an Approved or Enrolled year of the same name as
+  the form's, at either institution (stage 5 PR 2, DR-06; before it, an `active` person), at any age; Verified
   with none chosen is a check by hand (`sibling_student_id` null). It stores the chosen student id, who verified and
   when. The 10% discount row is inserted/removed with the verdict (M5:
   `syncSiblingDiscount`, called by the verdict and again by approval).

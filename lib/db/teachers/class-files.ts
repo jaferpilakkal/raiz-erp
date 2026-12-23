@@ -1,9 +1,10 @@
 // Report cards and the class timetable (T6, T7, T10): only the newest of each is read, the replaced rows stay in the
 // record. The pages and the file route check the reader.
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { academicYear, division, divisionTimetable, enrolment, reportCard } from "@/lib/db/schema";
 import type { Term } from "@/lib/fees/terms";
+import { inClassOn } from "./class";
 
 const columns = { id: reportCard.id, fileName: reportCard.fileName, uploadedAt: reportCard.uploadedAt };
 const newest = isNull(reportCard.replacedAt);
@@ -24,9 +25,7 @@ export async function classReportCards(divisionId: string, term: Term) {
     .select({ enrolmentId: reportCard.enrolmentId, ...columns })
     .from(reportCard)
     .innerJoin(enrolment, eq(enrolment.id, reportCard.enrolmentId))
-    .where(
-      and(eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled"), eq(reportCard.term, term), newest),
-    );
+    .where(and(eq(enrolment.divisionId, divisionId), inClassOn(), eq(reportCard.term, term), newest));
   return new Map(rows.map((r) => [r.enrolmentId, r]));
 }
 
@@ -57,13 +56,13 @@ export async function reportCardFile(id: string) {
       path: reportCard.path,
       institutionId: reportCard.institutionId,
       divisionId: enrolment.divisionId,
-      status: enrolment.status,
+      inClass: sql<boolean>`${inClassOn()}`,
       enrolmentId: reportCard.enrolmentId,
     })
     .from(reportCard)
     .innerJoin(enrolment, eq(enrolment.id, reportCard.enrolmentId))
     .where(and(eq(reportCard.id, id), newest));
-  return r ? { ...r, divisionId: r.status === "enrolled" ? r.divisionId : null } : null;
+  return r ? { ...r, divisionId: r.inClass ? r.divisionId : null } : null;
 }
 
 /** A timetable's file with its class; null for an unknown or replaced one. */

@@ -23,7 +23,13 @@ const user = (grants: Grant[], superAdmin = false): AuthUser => ({
 const officerOf = (...ids: string[]) => user(ids.flatMap((id) => rolesFor("admission_officer", [id]).grants));
 const OFFICE: Record<string, AuthUser> = { [RLC]: officerOf(RLC), [RZG]: officerOf(RZG) };
 
-type Year = { at: string; old?: boolean; status: "enrolled" | "completed" | "withdrawn"; tuition?: number };
+type Year = {
+  at: string;
+  old?: boolean;
+  status: "enrolled" | "completed" | "withdrawn";
+  endedOn?: string;
+  tuition?: number;
+};
 const PLACES = async () => ({
   [RLC]: { now: YEAR, old: OLD_YEAR, grade: await gradeId("GRADE-7"), program: JUNIOR },
   [RZG]: { now: YEAR_RZG, old: OLD_YEARS[1]!, grade: await gradeId("KG-2"), program: BUDS },
@@ -80,7 +86,7 @@ async function make(children: Year[][]) {
           feePlanId: fp!.id,
           status: y.status,
           // a day that has passed: a year ended from a day to come is still at school (stage 4)
-          statusEffectiveDate: y.status === "enrolled" ? null : "2026-10-31",
+          statusEffectiveDate: y.status === "enrolled" ? null : (y.endedOn ?? (y.old ? "2026-03-31" : "2026-10-31")),
           statusReason: y.status === "withdrawn" ? "Fictional" : null,
         });
     }
@@ -97,6 +103,8 @@ beforeAll(async () => {
   cases.movedOwing = await make([[left(RZG, { old: true, tuition: 9000 }), open(RLC)]]);
   cases.movedPaid = await make([[left(RZG, { old: true }), open(RLC)]]);
   cases.gone = await make([[left(RZG, { old: true }), left(RLC, { status: "withdrawn" })]]);
+  // KG 2 finished at Raiz Global, the place given up in January was at the other one: they were never there (DR-06)
+  cases.gaveUp = await make([[left(RZG, { old: true }), left(RLC, { status: "withdrawn", endedOn: "2026-01-10" })]]);
   cases.goneTwo = await make([[left(RZG)], [left(RLC, { status: "withdrawn" })]]);
   cases.goneOwing = await make([[left(RZG, { old: true, tuition: 9000 }), left(RLC)]]);
 });
@@ -118,11 +126,11 @@ const seen = async (u: AuthUser) => {
 describe("who sees which family", () => {
   it("the office of each institution by the rule, each family once", async () => {
     const atRlc = ["both", "gone", "goneOwing", "goneTwo", "here", "movedOwing", "movedPaid"];
-    const atRzg = ["both", "goneOwing", "goneTwo", "movedOwing"];
+    const atRzg = ["both", "gaveUp", "goneOwing", "goneTwo", "movedOwing"];
     expect(await seen(OFFICE[RLC])).toEqual(atRlc);
     expect(await seen(OFFICE[RZG])).toEqual(atRzg);
     expect(await seen(officerOf(RLC, RZG))).toEqual([...new Set([...atRlc, ...atRzg])].sort());
-    expect(await seen(user([], true))).toEqual([...atRlc].sort());
+    expect(await seen(user([], true))).toEqual(Object.keys(cases).sort());
     expect(await seen(user([...rolesFor("accountant", [RLC]).grants]))).toEqual([]);
     const all = await familiesOf(officerOf(RLC, RZG), families);
     expect(all.length).toBe(new Set(all.map((f) => f.id)).size);
@@ -134,6 +142,7 @@ describe("who sees which family", () => {
         .sort(),
     ).toEqual([RZG, RLC]);
     expect(all.find((f) => f.id === cases.movedPaid)!.children).toMatchObject([{ institutionId: RLC }]);
+    expect(all.find((f) => f.id === cases.gaveUp)!.children).toMatchObject([{ institutionId: RZG }]);
   });
 
   it("is `officeHolds` on the same data, and so is what a save asks", async () => {

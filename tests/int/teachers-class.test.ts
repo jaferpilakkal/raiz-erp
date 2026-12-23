@@ -26,6 +26,7 @@ import { broken, code, OFFICER } from "./forms";
 import { addBus, addRoute, cleanRiders } from "./riders";
 import { cleanStaff, dropLogins, teacherAt } from "./staff";
 import { authUserFor, rolesFor } from "./users";
+import { familyOf } from "./family";
 
 // Stage 2 tasks 5.4 and 5.5: a student as the class teacher sees one, and the remarks about them (T7, gaps 10, 15).
 // Storage is a map and the session stubbed; the actions, routes, workflows and database are real.
@@ -109,9 +110,12 @@ beforeAll(async () => {
       .update(student)
       .set({ passportDocPath: `students/${studentId}/passport.pdf`, healthAllergies: "Peanuts" })
       .where(eq(student.id, studentId));
-    await tx
-      .insert(guardian)
-      .values({ studentId, relation: "father", fullName: "Imran Example", mobile: "+971500000101" });
+    await tx.insert(guardian).values({
+      familyId: await familyOf(studentId),
+      relation: "father",
+      fullName: "Imran Example",
+      mobile: "+971500000101",
+    });
   });
   // the same child's earlier year at the other institution, with a remark written there
   const old = await yearAt(b.id, { label: "Before", startDate: later(-500), endDate: later(-200) });
@@ -146,7 +150,6 @@ afterAll(async () => {
     await tx.execute(sql`set local session_replication_role = replica`); // none of these is ever deleted
     await tx.delete(studentRemark).where(inArray(studentRemark.institutionId, [a.id, b.id]));
     await tx.delete(unlockEvent).where(eq(unlockEvent.recordId, aisha));
-    await tx.delete(guardian).where(eq(guardian.studentId, studentId));
   });
   await cleanStaff([a.id, b.id]);
   await cleanBooks([a.id, b.id]);

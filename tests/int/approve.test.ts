@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { suggestAdmissionNo } from "@/lib/db/review";
+import { withActor } from "@/lib/db/with-actor";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import {
   academicYear,
@@ -11,6 +12,7 @@ import {
   division,
   document,
   enrolment,
+  family,
   feePlan,
   feePlanLine,
   feeTypeAmount,
@@ -21,6 +23,7 @@ import {
 } from "@/lib/db/schema";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { aprilYear } from "@/tests/factories";
+import { joinFamily } from "@/lib/workflows/family/family";
 import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
 import { confirmApplication, lockAdmissionNo, setSiblingVerdict } from "@/lib/workflows/review";
@@ -42,6 +45,7 @@ import {
   YEAR,
   YEAR_RZG,
 } from "./forms";
+import { newFamily } from "./family";
 
 const TAG = `m5appr-${Date.now()}`;
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
@@ -57,12 +61,14 @@ afterAll(async () => {
 });
 
 const enrolmentsOf = (id: string) => db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+const familyRow = async (id: string) => (await db().select().from(family).where(eq(family.id, id)))[0]!;
 const createdFrom = (id: string) => db().select().from(student).where(eq(student.createdFromApplicationId, id));
 /** A pupil already at Raiz, made directly for one test (students otherwise come only from approval). */
 async function existingPupil(over: Partial<typeof student.$inferInsert> = {}) {
   const [s] = await db()
     .insert(student)
     .values({
+      familyId: await newFamily(),
       admissionNo: `RZ-1999-${String(f.students.length + 1).padStart(3, "0")}${Date.now() % 1000}`,
       fullName: `${TAG} Pupil ${f.students.length}`,
       dob: "2010-01-01",
@@ -100,14 +106,14 @@ describe("approveApplication (data-model §6)", () => {
       fullName: a.studentName,
       dob: a.dob,
       mobile: "+971501112222",
-      villaDetails: "Villa 1",
       status: "active",
       healthConditions: a.medicalInfo,
       healthAllergies: null,
       healthMedication: null,
       healthNotes: null,
     });
-    const gs = await db().select().from(guardian).where(eq(guardian.studentId, s.id));
+    expect(await familyRow(s.familyId)).toMatchObject({ loginEmail: a.email, villaDetails: "Villa 1" });
+    const gs = await db().select().from(guardian).where(eq(guardian.familyId, s.familyId));
     expect(gs.map((g) => [g.relation, g.fullName]).sort()).toEqual([
       ["father", "Fictional Father"],
       ["mother", "Fictional Mother"],
@@ -136,7 +142,7 @@ describe("approveApplication (data-model §6)", () => {
   });
 
   it("next year's form with another area leaves this year's enrolment, letter and OT card as they are (DR-07)", async () => {
-    const child = { studentName: `${TAG} Mover`, transportOptIn: "yes" };
+    const child = { studentName: `${TAG} Mover`, transportOptIn: "yes", email: `${TAG}-mover@example.com` };
     const id = await f.submit(child);
     const no = await f.confirm(id);
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
@@ -280,7 +286,7 @@ describe("approveApplication (data-model §6)", () => {
     const [s] = await db().select().from(student).where(eq(student.id, pupil.id));
     expect(s).toMatchObject({ status: "active", mobile: "+971500000000", fullName: `${TAG}  linked`, version: 2 });
     expect((await enrolmentsOf(id))[0].studentId).toBe(pupil.id);
-    expect(await db().select().from(guardian).where(eq(guardian.studentId, pupil.id))).toHaveLength(2);
+    expect(await db().select().from(guardian).where(eq(guardian.familyId, s.familyId))).toHaveLength(2);
   });
 
   it("a re-registration's NIL keeps the Conditions the office has; a real answer replaces them, never the rest", async () => {
@@ -349,7 +355,7 @@ describe("approveApplication (data-model §6)", () => {
     });
     await db()
       .insert(guardian)
-      .values({ studentId: pupil.id, relation: "father", fullName: "Old Father", mobile: "+971501234567" });
+      .values({ familyId: pupil.familyId, relation: "father", fullName: "Old Father", mobile: "+971501234567" });
     const id = await f.submit({
       admissionType: "re_registration",
       claimedAdmissionNo: pupil.admissionNo,
@@ -375,7 +381,7 @@ describe("approveApplication (data-model §6)", () => {
     const [father] = await db()
       .select()
       .from(guardian)
-      .where(and(eq(guardian.studentId, pupil.id), eq(guardian.relation, "father")));
+      .where(and(eq(guardian.familyId, s.familyId), eq(guardian.relation, "father")));
     expect(father).toMatchObject({ fullName: "Fictional Father", mobile: "+971501234567" });
   });
 
@@ -612,11 +618,14 @@ describe("audit", () => {
     const logged = await db().execute<{ table_name: string; actor_user_id: string; reason: string }>(
       sql`select distinct table_name, actor_user_id, reason from change_log
           where reason = 'approve' and (row_id = ${id} or row_id = ${e.id} or row_id = ${e.studentId}
-            or row_id = ${e.feePlanId} or new->>'fee_plan_id' = ${e.feePlanId} or new->>'student_id' = ${e.studentId})`,
+            or row_id = ${e.feePlanId} or new->>'fee_plan_id' = ${e.feePlanId} or new->>'student_id' = ${e.studentId}
+            or row_id = (select family_id from student where id = ${e.studentId})
+            or new->>'family_id' = (select family_id::text from student where id = ${e.studentId}))`,
     );
     expect(logged.map((l) => l.table_name).sort()).toEqual([
       "application",
       "enrolment",
+      "family",
       "fee_plan",
       "fee_plan_line",
       "guardian",
@@ -662,5 +671,161 @@ describe("plan integrity in the database (data-model, ADR-017)", () => {
     } finally {
       await db().delete(feePlan).where(eq(feePlan.id, other.id));
     }
+  });
+});
+
+// Stage 4 task 1.3 (gap 1): approval joins the form's child to a family, or makes one.
+describe("approval joins or makes the family", () => {
+  const made: string[] = [];
+  afterAll(async () => {
+    await f.cleanup(); // enrolments first: they reference the divisions
+    await dropDivisions(made);
+  });
+  const mail = (name: string) => `${TAG}-${name}@example.com`;
+
+  /** A form approved: the child, their family and their enrolment. */
+  async function approved(over: Record<string, unknown>, number?: string) {
+    const id = await f.submit(over);
+    const [year, institution] = over.institutionId === RZG ? [YEAR_RZG, RZG] : [YEAR, RLC];
+    await f.confirm(id, number ?? (await suggestAdmissionNo(year!, institution!))!);
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const [e] = await enrolmentsOf(id);
+    const [s] = await db().select().from(student).where(eq(student.id, e.studentId));
+    return { id, e, s, family: await familyRow(s.familyId) };
+  }
+  const kg = async () => ({ institutionId: RZG, gradeId: await gradeId("KG-1") });
+  const parentsOf = async (familyId: string) =>
+    (await db().select().from(guardian).where(eq(guardian.familyId, familyId)))
+      .map((g) => [g.relation, g.fullName, g.mobile])
+      .sort();
+  /** The cards come with a division. */
+  async function allocated(c: Awaited<ReturnType<typeof approved>>) {
+    const { institutionId, programId, gradeId: grade, academicYearId } = c.e;
+    const [d] = await db()
+      .insert(division)
+      .values({ institutionId, programId, gradeId: grade, academicYearId, name: `${TAG} ${made.length}`, capacity: 5 })
+      .returning({ id: division.id });
+    made.push(d!.id);
+    await allocateDivision(COORD, { divisionId: d!.id, enrolment: [c.e.id] });
+  }
+  const versions = async (enrolmentId: string) =>
+    (await db().select().from(document).where(eq(document.enrolmentId, enrolmentId)))
+      .map((d) => `${d.kind} ${d.version}`)
+      .sort();
+
+  it("brothers and sisters of one email, whatever its case, are one family at both institutions; another is not", async () => {
+    const first = await approved({ ...(await kg()), email: mail("one") });
+    const second = await approved({ email: mail("one").toUpperCase() });
+    expect(second.family.id).toBe(first.family.id);
+    expect(second.family.loginEmail).toBe(mail("one").toLowerCase());
+    expect((await parentsOf(first.family.id)).map((p) => p[0])).toEqual(["father", "mother"]);
+    expect((await approved({ email: mail("other") })).family.id).not.toBe(first.family.id);
+  });
+
+  it("a newer form's phone reaches the family and gives new cards to the approving institution's child only", async () => {
+    const phone = { fatherMobile: "+971 50 111 1111", email: mail("phone") };
+    const young = await approved({ ...(await kg()), ...phone });
+    const old = await approved(phone);
+    await allocated(young);
+    await allocated(old);
+    const [theirs, ours, version] = [await versions(young.e.id), await versions(old.e.id), young.family.version];
+
+    await approved(phone); // the same details: nothing of the family changes, and no document moves
+    expect((await familyRow(young.family.id)).version).toBe(version);
+    expect([await versions(young.e.id), await versions(old.e.id)]).toEqual([theirs, ours]);
+
+    // a parent the form does not name stays, and a blank clears nothing
+    await approved({ email: mail("phone"), fatherMobile: "+971 50 222 2222", motherName: "" });
+    expect(await parentsOf(young.family.id)).toEqual([
+      ["father", "Fictional Father", "+971502222222"],
+      ["mother", "Fictional Mother", null],
+    ]);
+    expect((await familyRow(young.family.id)).version).toBe(version + 1);
+    expect(await versions(young.e.id)).toEqual(theirs);
+    expect(await versions(old.e.id)).toEqual(expect.arrayContaining(["id_card 2", "ot_card 2"]));
+  });
+
+  it("a re-registered only child keeps their family under the new email; one with a sibling moves to their own", async () => {
+    /** A pupil of an earlier year, in this family, with no enrolment yet. */
+    const pupil = async (name: string, familyId: string) =>
+      existingPupil({ fullName: `${TAG} ${name}`, dob: "2015-03-04", familyId });
+    const reRegistered = async (child: typeof student.$inferSelect, over: Record<string, unknown>) => {
+      const id = await f.submit({
+        admissionType: "re_registration",
+        claimedAdmissionNo: child.admissionNo,
+        studentName: child.fullName,
+        ...over,
+      });
+      await f.confirm(id, child.admissionNo);
+      expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+      return familyRow((await db().select().from(student).where(eq(student.id, child.id)))[0]!.familyId);
+    };
+
+    const onlyFamily = await newFamily({ loginEmail: mail("before").toLowerCase() });
+    expect(await reRegistered(await pupil("Only", onlyFamily), { email: mail("after") })).toMatchObject({
+      id: onlyFamily,
+      loginEmail: mail("after").toLowerCase(),
+    });
+
+    const shared = await newFamily({ loginEmail: mail("shared").toLowerCase() });
+    await db().insert(guardian).values({ familyId: shared, relation: "mother", fullName: "Kept Mother" });
+    await pupil("Elder", shared);
+    const younger = await pupil("Younger", shared);
+    const own = await reRegistered(younger, { email: mail("moved"), motherName: "" });
+    expect(own.id).not.toBe(shared);
+    expect(own.loginEmail).toBe(mail("moved").toLowerCase());
+    // the mother the new form does not name is still the child's
+    expect((await parentsOf(own.id)).map((p) => p[1])).toEqual(["Fictional Father", "Kept Mother"]);
+    expect((await familyRow(shared)).loginEmail).toBe(mail("shared").toLowerCase());
+
+    // joining another family with nobody left behind frees the old address
+    const lone = await newFamily({ loginEmail: mail("lone").toLowerCase() });
+    expect((await reRegistered(await pupil("Lone", lone), { email: mail("shared") })).id).toBe(shared);
+    expect((await familyRow(lone)).loginEmail).toBeNull();
+
+    // another household keeps its own parents: the one the child had is no parent of its children
+    const left = await newFamily({ loginEmail: mail("left").toLowerCase() });
+    await db().insert(guardian).values({ familyId: left, relation: "mother", fullName: "Their Mother", email: "m@example.com" }); // prettier-ignore
+    const reached = await newFamily({ loginEmail: mail("reached").toLowerCase() });
+    await pupil("Already there", reached);
+    const joined = await reRegistered(await pupil("Coming", left), { email: mail("reached"), motherName: "" });
+    expect(joined.id).toBe(reached);
+    expect((await parentsOf(reached)).map((p) => p[1])).toEqual(["Fictional Father"]);
+    expect((await parentsOf(left)).map((p) => p[1])).toEqual(["Their Mother"]);
+  });
+
+  it("two approvals at once with one new email make one family", async () => {
+    const forms = [];
+    for (let i = 0; i < 2; i++) {
+      const id = await f.submit({ email: mail("race") });
+      await f.confirm(id);
+      forms.push(id);
+    }
+    const done = await Promise.all(forms.map((id) => approveApplication(OFFICER, id)));
+    expect(done.map(code)).toEqual(["ok", "ok"]);
+    const kids = await Promise.all(forms.map(async (id) => (await createdFrom(id))[0]!.familyId));
+    expect(kids[0]).toBe(kids[1]);
+  });
+
+  it("a new home marks the brother who rides, not the new year", async () => {
+    const rides = { email: mail("home"), transportOptIn: "yes" };
+    const first = await approved(rides);
+    const second = await approved({ ...rides, villaDetails: "Villa 2" });
+    const marks = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0]!;
+    expect((await marks(first.e.id)).transportCheck).toBe("address");
+    expect((await marks(second.e.id)).transportCheck).toBeNull();
+    expect((await familyRow(first.family.id)).villaDetails).toBe("Villa 2");
+  });
+
+  it("a re-registered child who changes family with a new home is marked in the year they ride", async () => {
+    const elder = await approved({ email: mail("stay"), transportOptIn: "yes" });
+    const rider = await approved({ email: mail("stay"), transportOptIn: "yes" });
+    // next year's form, read by the function itself: the year's own set-up is the DR-07 test's
+    const next = await f.submit({ email: mail("leave"), villaDetails: "Villa 9" });
+    const joined = await withActor(OFFICER, "test", async (tx) => joinFamily(tx, await row(next), rider.s));
+    expect(joined.familyId).not.toBe(rider.family.id);
+    const mark = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0]!;
+    expect((await mark(rider.e.id)).transportCheck).toBe("address");
+    expect((await mark(elder.e.id)).transportCheck).toBeNull();
   });
 });

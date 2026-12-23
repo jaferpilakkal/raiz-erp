@@ -20,7 +20,7 @@ import {
   type Term,
   type TermState,
 } from "@/lib/fees/terms";
-import { db } from "./client";
+import { db, type Db, type Tx } from "./client";
 import { paymentsLog } from "./payments";
 import { engineDiscount, feeYearColumns, keptYear, keptYearColumns, loadPlan, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
@@ -75,10 +75,10 @@ export type CollectionFilters = {
 export type TermCell = { total: number; paid: number; due: boolean; state: TermState };
 
 /** Paid per term (1-3) for each enrolment: Σ term_entry, ONE grouped query for any number of enrolments (plan M12 decision 14). */
-async function paidByTerm(enrolmentIds: string[]) {
+async function paidByTerm(enrolmentIds: string[], q: Db | Tx = db()) {
   const paid = new Map<string, [number, number, number]>();
   if (!enrolmentIds.length) return paid;
-  const rows = await db()
+  const rows = await q
     .select({ id: termEntry.enrolmentId, term: termEntry.term, paid: sql<number>`sum(${termEntry.amount})::int` })
     .from(termEntry)
     .where(inArray(termEntry.enrolmentId, enrolmentIds))
@@ -95,14 +95,14 @@ async function paidByTerm(enrolmentIds: string[]) {
  * What a child who left still owes for the year (above 0), or is due back (below 0): all that stays charged, whether or
  * not its term has come, less what is held.
  */
-export async function leftBalance(enrolmentId: string): Promise<number> {
-  const [e] = await db().select().from(enrolment).where(eq(enrolment.id, enrolmentId));
+export async function leftBalance(enrolmentId: string, q: Db | Tx = db()): Promise<number> {
+  const [e] = await q.select().from(enrolment).where(eq(enrolment.id, enrolmentId));
   if (!e) return 0;
   const facts = { ...e, admissionType: e.admissionType ?? "new", areaId: "" } as const; // a frozen plan has its own
-  const { rows, input } = await loadPlan(db(), facts, { structure: false });
+  const { rows, input } = await loadPlan(q, facts, { structure: false });
   // as studentFees: a plan with no tuition has nothing owed
   const total = input && rows.some((r) => r.kind === "tuition") ? computeFeePlan(input).totals.year : 0;
-  const [t1, t2, t3] = (await paidByTerm([e.id])).get(e.id) ?? [0, 0, 0];
+  const [t1, t2, t3] = (await paidByTerm([e.id], q)).get(e.id) ?? [0, 0, 0];
   return total - (t1 + t2 + t3);
 }
 
@@ -153,8 +153,8 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .innerJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
-    .leftJoin(mother, and(eq(mother.studentId, student.id), eq(mother.relation, "mother")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
+    .leftJoin(mother, and(eq(mother.familyId, student.familyId), eq(mother.relation, "mother")))
     .where(and(...c))
     .orderBy(asc(student.fullName), asc(student.admissionNo));
 
@@ -291,7 +291,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .innerJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
   const [rows, discounts, log, paidOf, payments, movements, notes] = await Promise.all([

@@ -3,7 +3,17 @@
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { busLine } from "@/lib/db/transport/places";
-import { area, division, enrolment, grade, guardian, student, studentRemark, userProfile } from "@/lib/db/schema";
+import {
+  area,
+  division,
+  enrolment,
+  family,
+  grade,
+  guardian,
+  student,
+  studentRemark,
+  userProfile,
+} from "@/lib/db/schema";
 
 /** A child of this division who is enrolled in it; null for every other enrolment. */
 export async function classStudent(divisionId: string, enrolmentId: string, q: Db | Tx = db()) {
@@ -19,13 +29,13 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
       divisionName: division.name,
       nationality: student.nationalityState,
       hasPhoto: sql<boolean>`${student.photoPath} is not null`,
-      email: student.email,
+      email: family.loginEmail,
       previousSchool: student.previousSchool,
       completedClass: student.completedClass,
       transport: enrolment.transportOptIn,
       transportUntil: enrolment.transportUntil,
       areaName: area.name,
-      villaDetails: student.villaDetails,
+      villaDetails: family.villaDetails,
       conditions: student.healthConditions,
       allergies: student.healthAllergies,
       medication: student.healthMedication,
@@ -33,6 +43,7 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .innerJoin(division, eq(division.id, enrolment.divisionId))
     .leftJoin(area, eq(area.id, enrolment.areaId))
@@ -42,7 +53,8 @@ export async function classStudent(divisionId: string, enrolmentId: string, q: D
   const parents = await q
     .select({ relation: guardian.relation, name: guardian.fullName, mobile: guardian.mobile })
     .from(guardian)
-    .where(eq(guardian.studentId, r.studentId));
+    .innerJoin(student, eq(student.familyId, guardian.familyId))
+    .where(eq(student.id, r.studentId));
   const parent = (relation: "father" | "mother") => {
     const g = parents.find((p) => p.relation === relation);
     return g ? { name: g.name, mobile: g.mobile } : null;

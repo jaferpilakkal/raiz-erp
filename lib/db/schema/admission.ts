@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { EVERY_MONTH, type TermMonths } from "../../fees/terms";
 import { userProfile } from "./access";
+import { family } from "./family";
 import { area, division, feeType, grade, institution, ownArea, ownGrade, ownYear, termMonthsInOrder } from "./masters";
 
 export const admissionType = pgEnum("admission_type", ["new", "re_registration"]);
@@ -42,7 +43,6 @@ const documentPaths = () => ({
 
 export const lineBasis = pgEnum("line_basis", ["one_time", "monthly", "termly"]);
 export const discountKind = pgEnum("discount_kind", ["sibling", "officer"]);
-export const guardianRelation = pgEnum("guardian_relation", ["father", "mother"]);
 
 /** Upper-cased and trimmed, so case or spaces cannot slip a second copy of a number past a unique index (ADR-015). */
 const normalised = (c: AnyPgColumn) => sql`${c} = upper(btrim(${c}))`;
@@ -191,7 +191,6 @@ export const student = pgTable(
     nationalityState: text("nationality_state"),
     emiratesId: text("emirates_id"),
     emiratesIdValidTo: date("emirates_id_valid_to"),
-    email: text("email"),
     mobile: text("mobile"),
     whatsapp: text("whatsapp"),
     photoPath: text("photo_path"),
@@ -205,29 +204,13 @@ export const student = pgTable(
     healthAllergies: text("health_allergies"),
     healthMedication: text("health_medication"),
     healthNotes: text("health_notes"),
-    villaDetails: text("villa_details"),
+    familyId: uuid("family_id")
+      .notNull()
+      .references(() => family.id),
     createdFromApplicationId: uuid("created_from_application_id").references((): AnyPgColumn => application.id),
     version: integer("version").notNull().default(1),
   },
-  (t) => [check("student_admission_no_normalised", normalised(t.admissionNo))],
-);
-
-/** Father and mother, from the approved form. A table, not columns: the parent portal later signs guardians in. */
-export const guardian = pgTable(
-  "guardian",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    studentId: uuid("student_id")
-      .notNull()
-      .references(() => student.id),
-    relation: guardianRelation("relation").notNull(),
-    fullName: text("full_name").notNull(),
-    profession: text("profession"),
-    mobile: text("mobile"),
-    whatsapp: text("whatsapp"),
-    email: text("email"),
-  },
-  (t) => [unique("guardian_student_relation").on(t.studentId, t.relation)],
+  (t) => [check("student_admission_no_normalised", normalised(t.admissionNo)), index("student_family").on(t.familyId)],
 );
 
 /** What Transportation still has to look at for a child's year (stage 3, gaps 7 and 9). */

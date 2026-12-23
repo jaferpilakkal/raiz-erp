@@ -1,14 +1,18 @@
 import "./setup";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { enrolment, student } from "@/lib/db/schema";
+import { division, document, enrolment, family, student } from "@/lib/db/schema";
+import { studentRecord } from "@/lib/db/students";
+import { withActor } from "@/lib/db/with-actor";
+import { allocateDivision } from "@/lib/workflows/divisions";
 import { approveApplication } from "@/lib/workflows/approve";
-import { fixtures, OFFICER, RLC, RZG } from "./forms";
+import { dropDivisions, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { familyOf } from "./family";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -45,7 +49,11 @@ const fd = (o: Record<string, string>) => {
 };
 
 const f = fixtures(TAG);
-afterAll(() => f.cleanup());
+const divisions: string[] = [];
+afterAll(async () => {
+  await f.cleanup(); // enrolments first: they reference the divisions
+  await dropDivisions(divisions);
+});
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const studentRow = async (id: string) => (await db().select().from(student).where(eq(student.id, id)))[0];
 const photoForm = async () => {
@@ -57,8 +65,8 @@ const photoForm = async () => {
   return form;
 };
 const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];
-async function approved() {
-  const id = await f.submit();
+async function approved(over: Record<string, unknown> = {}) {
+  const id = await f.submit(over);
   await f.confirm(id);
   const r = await approveApplication(OFFICER, id);
   if (!r.ok) throw new Error(r.error.message);
@@ -131,7 +139,11 @@ describe("the student record's actions: authorize against the enrolment's instit
     const s = await studentRow(e.studentId);
     session.user = { ...as("academic_coordinator", RZG), id: COORD };
     expect(
-      await actions.saveRecordAction(e.id, "father", fd({ version: String(s.version), fatherName: "Crafted" })),
+      await actions.saveRecordAction(
+        e.id,
+        "father",
+        fd({ version: String(s.version), familyVersion: "1", fatherName: "Crafted" }),
+      ),
     ).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await actions.savePhotoAction(e.id, await photoForm())).toMatchObject({
       ok: false,
@@ -153,11 +165,122 @@ describe("the student record's actions: authorize against the enrolment's instit
       error: { code: "invalid", fields: { photo: "Choose a photo" } },
     });
     expect(
-      await actions.saveRecordAction(e.id, "father", fd({ version: String(s.version), fatherName: "New Father" })),
+      await actions.saveRecordAction(
+        e.id,
+        "father",
+        fd({ version: String(s.version), familyVersion: "1", fatherName: "New Father" }),
+      ),
     ).toEqual({ ok: true });
     expect(await actions.savePhotoAction(e.id, await photoForm())).toEqual({ ok: true });
     const t = await studentRow(e.studentId);
     expect(t.photoPath).toMatch(new RegExp(`^students/${e.studentId}/photo-[0-9a-f]{12}\\.jpg$`));
     expect(storage.has(`photos/${t.photoPath}`)).toBe(true);
+  });
+});
+
+describe("what is the family's, saved from one child's page (DR-05, DR-42)", () => {
+  const versions = async (id: string) => {
+    const all = await db().select({ kind: document.kind }).from(document).where(eq(document.enrolmentId, id));
+    return Object.fromEntries(
+      (["admission_letter", "id_card", "ot_card"] as const).map((k) => [k, all.filter((d) => d.kind === k).length]),
+    );
+  };
+  const marks = async (ids: string[]) =>
+    (await db().select().from(enrolment).where(inArray(enrolment.id, ids))).map((e) => e.transportCheck);
+  const familyRow = async (studentId: string) =>
+    (
+      await db()
+        .select()
+        .from(family)
+        .where(eq(family.id, await familyOf(studentId)))
+    )[0]!;
+  const versionsOf = async (studentId: string) => ({
+    version: String((await studentRow(studentId)).version),
+    familyVersion: String((await familyRow(studentId)).version),
+  });
+  /** The Student section as the page posts it. */
+  const studentForm = async (studentId: string, email: string) => {
+    const s = await studentRow(studentId);
+    return fd({
+      ...(await versionsOf(studentId)),
+      studentName: s.fullName,
+      dob: s.dob,
+      gender: s.gender,
+      nationalityState: s.nationalityState!,
+      mobile: s.mobile!,
+      email,
+    });
+  };
+
+  it("reaches the siblings at once, with new documents at the saving institution alone, and marks a new home", async () => {
+    const email = `${TAG}-family@example.com`;
+    const mine = await approved({ email });
+    const here = await approved({ email });
+    const there = await approved({ email, institutionId: RZG, gradeId: await gradeId("KG-1"), dob: "2022-05-01" });
+    const [d] = await db()
+      .insert(division)
+      .values({
+        institutionId: RLC,
+        academicYearId: YEAR,
+        programId: JUNIOR,
+        gradeId: await gradeId("GRADE-7"),
+        name: TAG,
+        capacity: 25,
+      })
+      .returning();
+    divisions.push(d!.id);
+    expect((await allocateDivision(COORD, { divisionId: d!.id, enrolment: [here.id] })).ok).toBe(true);
+    await withActor(OFFICER, "test", (tx) =>
+      tx
+        .update(enrolment)
+        .set({ transportOptIn: true, pickupPoint: "Example gate" })
+        .where(inArray(enrolment.id, [here.id, there.id])),
+    );
+    const [before, others] = [await versions(here.id), await versions(there.id)];
+    expect(before).toEqual({ admission_letter: 1, id_card: 1, ot_card: 1 });
+    session.user = as("admission_officer", RLC);
+
+    const father = { fatherName: "Fictional Father", fatherMobile: "+971 50 111 2222" };
+    const posted = fd({ ...(await versionsOf(mine.studentId)), ...father });
+    expect(await actions.saveRecordAction(mine.id, "father", posted)).toEqual({ ok: true });
+    expect((await studentRecord(here.id))!.record.fatherMobile).toBe("+971501112222");
+    expect((await studentRecord(there.id))!.record.fatherMobile).toBe("+971501112222");
+    expect(await versions(here.id)).toEqual({ admission_letter: 2, id_card: 2, ot_card: 2 });
+    expect(await versions(there.id)).toEqual(others);
+    expect(await marks([here.id, there.id])).toEqual([null, null]);
+
+    const school = {
+      ...(await versionsOf(mine.studentId)),
+      previousSchool: "NIL",
+      completedClass: "NIL",
+      areaId: mine.areaId!,
+      villaDetails: "Villa 77",
+    };
+    expect(await actions.saveRecordAction(mine.id, "school", fd(school))).toEqual({ ok: true });
+    expect(await marks([here.id, there.id])).toEqual(["address", "address"]);
+    expect(await versions(there.id)).toEqual(others);
+  });
+
+  it("keeps the Student section's email on the family, in small letters; another family's is refused", async () => {
+    const email = `${TAG}-login@example.com`;
+    const mine = await approved({ email });
+    const sibling = await approved({ email });
+    const stranger = await approved();
+    session.user = as("admission_officer", RLC);
+    const typed = `${TAG}-New.Login@Example.com`;
+    expect(await actions.saveRecordAction(mine.id, "student", await studentForm(mine.studentId, typed))).toEqual({
+      ok: true,
+    });
+    expect((await familyRow(mine.studentId)).loginEmail).toBe(typed.toLowerCase());
+    expect((await studentRecord(sibling.id))!.record.email).toBe(typed.toLowerCase());
+
+    const written = async () => [await studentRow(mine.studentId), await familyRow(mine.studentId)];
+    const before = await written();
+    const taken = (await familyRow(stranger.studentId)).loginEmail!;
+    expect(await actions.saveRecordAction(mine.id, "student", await studentForm(mine.studentId, taken))).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { email: expect.any(String) } },
+    });
+    expect(await written()).toEqual(before);
   });
 });

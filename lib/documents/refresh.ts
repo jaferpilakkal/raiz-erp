@@ -4,7 +4,7 @@ import { and, asc, eq, exists, gte, inArray, isNull, or, type SQL } from "drizzl
 import { db, type Tx } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
 import { cardFacts, latestDocument, letterFacts } from "@/lib/db/documents";
-import { academicYear, document, enrolment, feePlanLine, payment } from "@/lib/db/schema";
+import { academicYear, document, enrolment, feePlanLine, payment, student } from "@/lib/db/schema";
 import { buildIdCard, buildOtCard, CARD_TEMPLATE } from "./cards";
 import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 
@@ -145,6 +145,12 @@ export const inScope = {
   /** A student's documents of the institution that changed them; the other's stay as printed (DR-32). */
   student: (id: string, institutionId: string) =>
     and(eq(enrolment.studentId, id), eq(enrolment.institutionId, institutionId))!,
+  /** The same for every child of a family: its parents, home and login email are printed on each one's (Q17). */
+  family: (id: string, institutionId: string) =>
+    and(
+      inArray(enrolment.studentId, db().select({ id: student.id }).from(student).where(eq(student.familyId, id))),
+      eq(enrolment.institutionId, institutionId),
+    )!,
   division: (id: string) => eq(enrolment.divisionId, id),
   institution: (id: string) => eq(enrolment.institutionId, id),
   programs: (ids: string[]) => inArray(enrolment.programId, ids),

@@ -49,8 +49,9 @@ async function seed(tag: string, g: Group) {
     if (g.lines !== false)
       await tx.execute(sql`insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
         select plan, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, 6800, 6800, 0 from seeded`);
-    await tx.execute(sql`insert into student (id, admission_no, full_name, dob, gender, status)
-      select stu, upper(${tag}) || '-' || ${g.label} || '-' || n, ${tag} || ' ' || ${g.label} || ' ' || n, '2015-01-01', 'girl', 'active' from seeded`);
+    await tx.execute(sql`insert into family (id) select stu from seeded`);
+    await tx.execute(sql`insert into student (id, family_id, admission_no, full_name, dob, gender, status)
+      select stu, stu, upper(${tag}) || '-' || ${g.label} || '-' || n, ${tag} || ' ' || ${g.label} || ' ' || n, '2015-01-01', 'girl', 'active' from seeded`);
     await tx.execute(sql`insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id,
         admission_type, admission_date, fee_plan_id, status, division_id, status_reason, status_effective_date)
       select stu, ${yearOf(g.inst)}, ${g.inst}, ${g.program}, ${g.grade}, 'new', '2027-04-01', plan, ${g.status}::enrolment_status,
@@ -65,7 +66,6 @@ async function cleanup(tag: string) {
     await tx.execute(sql`create temp table gone on commit drop as
       select fee_plan_id from enrolment where student_id in (${mine})`);
     await tx.execute(sql`delete from enrolment where student_id in (${mine})`);
-    await tx.execute(sql`delete from guardian where student_id in (${mine})`);
     await tx.execute(sql`delete from student where id in (${mine})`);
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (select fee_plan_id from gone)`);
     await tx.execute(sql`delete from fee_plan where id in (select fee_plan_id from gone)`);
@@ -117,8 +117,8 @@ beforeAll(async () => {
   await db()
     .insert(guardian)
     .values([
-      { studentId: a1.id, relation: "father", fullName: "Fictional Father", mobile: "+971 50 111 1111" },
-      { studentId: a1.id, relation: "mother", fullName: "Fictional Mother", mobile: "+971 50 222 2222" },
+      { familyId: a1.familyId, relation: "father", fullName: "Fictional Father", mobile: "+971 50 111 1111" },
+      { familyId: a1.familyId, relation: "mother", fullName: "Fictional Mother", mobile: "+971 50 222 2222" },
     ]);
 }, 60_000);
 

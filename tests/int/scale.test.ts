@@ -53,12 +53,16 @@ beforeAll(async () => {
         'NIL', ${baniyas}, 'Villa 1', false, false, 'Fictional Father', ${no}, '2026-11-18', plan,
         now() - n * interval '1 minute'
       from scale`);
-    await tx.execute(sql`insert into student (id, admission_no, full_name, dob, gender, status, created_from_application_id)
-      select stu, ${no}, 'Scale Pupil ' || n, '2015-01-01', 'girl', 'active', app from scale`);
+    await tx.execute(sql`insert into family (id) select stu from scale`);
+    await tx.execute(sql`insert into student (id, family_id, admission_no, full_name, dob, gender, status, created_from_application_id)
+      select stu, stu, ${no}, 'Scale Pupil ' || n, '2015-01-01', 'girl', 'active', app from scale`);
     await tx.execute(sql`insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id,
         application_id, admission_type, admission_date, fee_plan_id, status)
       select stu, ${YEAR}, ${RLC}, ${JUNIOR}, ${g7}, app, 'new', '2026-11-18', plan, 'approved' from scale`);
   });
+  // a thousand rows at once, planned with the statistics of a nearly empty table, made the submissions list take 1.5 s in CI;
+  // in use Postgres refreshes them as rows arrive
+  await db().execute(sql`analyze application, student, enrolment, fee_plan, fee_plan_line, discount`);
 }, 60_000);
 
 afterAll(async () => {

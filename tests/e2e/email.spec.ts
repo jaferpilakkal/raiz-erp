@@ -139,7 +139,8 @@ test("the form is acknowledged, approval sends the letter, and the Letter tab se
   // nothing to send
   await page.setViewportSize(DESKTOP);
   await approve(page, names.omar);
-  await sql`update student set email = null where id = (select student_id from enrolment where id = ${await enrolmentOf(names.omar)})`;
+  await sql`update family set login_email = null
+    where id = (select s.family_id from student s join enrolment e on e.student_id = s.id where e.id = ${await enrolmentOf(names.omar)})`;
   await page.getByRole("link", { name: "Letter", exact: true }).click();
   await expect(page.getByTestId("letter-email").getByTestId("email-state")).toHaveText("No email on file");
   await expect(page.getByRole("button", { name: "Send to parents" })).toHaveCount(0);

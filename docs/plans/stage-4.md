@@ -129,6 +129,14 @@ Production holds fictional data only.
     that is pending of the term, and Pay now, which opens Fees after signing in. It rings the parent's bell too. A family that is up
     to date gets none. If the 28th's run is missed, the next day's run sends it, once.
 17. **The leaving certificate** on P10 and re-registration (P0, P9) are stage 5's: the row and the mail come with it.
+18. **A re-registration form with another email** (decided while building PR 1): the form's email decides, as for a new child (C4). A child alone
+    in the family keeps it, and the family's login email becomes the new one; a child with a brother or sister goes to the family that has
+    that email, or to a new one, and the office can bring them together again with "Add a child" (P11). A child who reaches a family that is
+    already there brings no parent along: the form's parents are added to it, never one from the family left, who may be a stranger to its
+    children and would get their mail.
+19. **A child who has left everywhere** (decided while building PR 1): when no institution has a year of theirs that has not ended and nothing is owed, the office
+    where they last were may still correct the record, as today; the rule of A14 only decides between two offices. A year counts as ended by its status
+    (Completed, Withdrawn), which stage 5's year end sets for every child.
 
 ## Decided here (technical, recorded)
 1. **Tables** in `lib/db/schema/family.ts`, read through `lib/db/family/` (the parent's side) and `lib/db/families.ts` (the office's),
@@ -183,24 +191,24 @@ checklist" of `docs/design-system.md`; each screen photographed at desktop width
 ### PR 1 · One family (`claude/s4-family`)
 Migration `s4_family`. **Q40 must be yes before its `db-push`.** Existing screens: the student's page (screen 12), the letter, the cards.
 
-- [ ] **1.1 The family in the database** (C4; DR-05). Decision 1; gaps 2 and 3. `family` (the login email, small and trimmed,
+- [x] **1.1 The family in the database** (C4; DR-05). Decision 1; gaps 2 and 3. `family` (the login email, small and trimmed,
   unique, empty for gap 2; the home), `student.family_id`; `guardian` belongs to the family, one per relation. The filling and its
   stop, as "The test data in production" says. Files: `lib/db/schema/family.ts` (new), `lib/db/schema/admission.ts`,
   `lib/__tests__/guards.test.ts`, `scripts/ops/wipe-test-data.ts`, `supabase/seed.sql`. Test: `tests/int/family-schema.test.ts`
   (new): two families with one email refused, a guardian of no family refused; the migration's own statements on siblings at both
   institutions, a child without an email and two forms with different phones.
-- [ ] **1.2 Everything that reads the parents** (DR-05). The letter, both cards and their QR, the mail's addresses, the student's
+- [x] **1.2 Everything that reads the parents** (DR-05). The letter, both cards and their QR, the mail's addresses, the student's
   page, a teacher's student page, the transport child's page and the bus's list, the exports and the call list. Files:
   `lib/db/documents.ts`, `lib/documents/cards.ts`, `lib/db/email.ts`, `lib/db/students.ts`, `lib/db/teachers/student.ts`,
   `lib/db/transport/bus-list.ts`, `lib/db/transport/student.ts`, `lib/db/transport/needs.ts`, `lib/db/divisions.ts`,
   `lib/db/teachers/class.ts`, `lib/applications/export.ts`, `lib/db/collection.ts`. Test: `tests/int/documents.test.ts`,
   `tests/int/cards.test.ts`, `tests/int/students.test.ts`, `tests/int/transport-list.test.ts`, `tests/int/transport-bell.test.ts`,
   `tests/int/divisions.test.ts`, `tests/int/teachers-class.test.ts`: the same prints, pages and files as before.
-- [ ] **1.3 Approval joins or makes the family** (C4; DR-05; P1, P11). The form's email finds the family, or a new one takes the form's
+- [x] **1.3 Approval joins or makes the family** (C4; DR-05; P1, P11). The form's email finds the family, or a new one takes the form's
   parents and home; gap 1. Files: `lib/applications/to-student.ts`, `lib/workflows/approve.ts`. Test: `tests/int/approve.test.ts`,
   `tests/int/join-approval.test.ts`: siblings at both institutions in one family; another email makes a second family; a newer form's
   phone reaches the family and only the approving institution's cards.
-- [ ] **1.4 A change on the student's page is the family's** (A14; DR-05, DR-42; P11). Contacts and home save the family, for every
+- [x] **1.4 A change on the student's page is the family's** (A14; DR-05, DR-42; P11). Contacts and home save the family, for every
   child; new cards only for the saving institution's open years (Q17); a new home of a child on a bus leaves the coordinator's "has a
   new address" on each such year (stage 3, gap 7). The student section's Email is the family's login email: until 3.2 a save there
   changes it, from 3.2 on it is shown there and changed only on the family's record. Who may: the rule under "How the two institutions stay apart", written into blueprint §5

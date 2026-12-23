@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { db } from "@/lib/db/client";
-import { enrolment, feeChangeNote, student, transportRequest } from "@/lib/db/schema";
+import { enrolment, family, feeChangeNote, student, transportRequest } from "@/lib/db/schema";
 import { busTrips } from "@/lib/db/transport/bus-list";
 import { pinStamp, transportChild } from "@/lib/db/transport/child";
 import { withActor } from "@/lib/db/with-actor";
@@ -361,8 +361,15 @@ describe("a new area or pick-up point takes the verification off", () => {
     );
     const save = async (areaId: string) => {
       const { studentId } = await enrolmentOf(id);
-      const [{ version }] = await db().select({ version: student.version }).from(student).where(eq(student.id, studentId)); // prettier-ignore
-      const posted = { version, previousSchool: "NIL", completedClass: "NIL", villaDetails: "Villa 2", areaId };
+      const [{ version, familyVersion }] = await db().select({ version: student.version, familyVersion: family.version }).from(student).innerJoin(family, eq(family.id, student.familyId)).where(eq(student.id, studentId)); // prettier-ignore
+      const posted = {
+        version,
+        familyVersion,
+        previousSchool: "NIL",
+        completedClass: "NIL",
+        villaDetails: "Villa 2",
+        areaId,
+      };
       return saveStudentSection(OFFICER, id, "school", recordInputs.school.parse(posted));
     };
     expect(await save(baniyas)).toEqual({ ok: true });

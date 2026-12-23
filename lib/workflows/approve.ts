@@ -4,21 +4,16 @@ import { sameChild } from "@/lib/applications/admission-no";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import { computeFlags, FLAG_LABEL } from "@/lib/applications/flags";
 import { STATUS_LABEL } from "@/lib/applications/labels";
-import {
-  enrolmentFromForm,
-  guardiansFromForm,
-  keepWhereBlank,
-  present,
-  studentFromForm,
-} from "@/lib/applications/to-student";
+import { enrolmentFromForm, keepWhereBlank, studentFromForm } from "@/lib/applications/to-student";
 import { duplicate, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { numberConflict, type NumberConflict } from "@/lib/db/review";
-import { academicYear, application, enrolment, guardian, student } from "@/lib/db/schema";
+import { academicYear, application, enrolment, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
+import { joinFamily } from "./family/family";
 import { freezePlan, syncSiblingDiscount } from "./fees";
 import { checkNextYear } from "./transport/next-year";
 import { lockForm } from "./form";
@@ -43,7 +38,7 @@ export type ApproveResult = { ok: true; studentId: string } | { ok: false; error
 const fail = (code: ApproveError["code"], message: string) => ({ ok: false, error: { code, message } }) as const;
 
 /**
- * Approve (data-model §6, ADR-007): the only way a student, their guardians, an enrolment and a frozen fee plan come
+ * Approve (data-model §6, ADR-007): the only way a student, their family, an enrolment and a frozen fee plan come
  * into being, all in one transaction or not at all. Every check runs before the first write, so a refusal writes
  * nothing. `seen` is the plan the officer looked at (screen 6): approval refuses fees that changed since. `bulk`
  * (screen 4) also refuses forms with open flags or a number that looks like another child's.
@@ -120,21 +115,17 @@ export async function approveApplication(
     // every check passed: from here on everything is written, or nothing.
     // A blank on a re-registration form keeps what the student already has (no photo this year keeps last year's).
     const person = owner ? keepWhereBlank(studentFromForm(a), owner) : studentFromForm(a);
+    const { familyId, changed } = await joinFamily(tx, a, owner);
     const [{ id: studentId }] = owner
       ? await tx
           .update(student)
-          .set({ ...person, status: "active", version: sql`${student.version} + 1` })
+          .set({ ...person, familyId, status: "active", version: sql`${student.version} + 1` })
           .where(eq(student.id, owner.id))
           .returning({ id: student.id })
       : await tx
           .insert(student)
-          .values({ ...person, admissionNo: no, createdFromApplicationId: a.id })
+          .values({ ...person, familyId, admissionNo: no, createdFromApplicationId: a.id })
           .returning({ id: student.id });
-    for (const { relation, ...g } of guardiansFromForm(a))
-      await tx
-        .insert(guardian)
-        .values({ ...g, relation, studentId })
-        .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: present(g) });
     await syncSiblingDiscount(tx, actorId, a, a.siblingVerdict === "verified");
     const feePlanId = await freezePlan(tx, a, p.input);
     const [{ id: enrolmentId }] = await tx
@@ -149,11 +140,10 @@ export async function approveApplication(
       })
       .returning({ id: enrolment.id });
     await refreshDocuments(tx, enrolmentId, "approval"); // letter v1 (requirements §4.7): from approval, never a button
-    // a re-registration may have changed the shared person and guardian rows, which earlier years' documents print too
-    if (owner) {
-      await refreshDocumentsIn(tx, inScope.student(studentId, a.institutionId));
-      await checkNextYear(tx, enrolmentId, a.submittedAt);
-    }
+    // a re-registration may have changed the shared person, and a form the family: earlier years' and the brothers' and
+    // sisters' documents print them too
+    if (owner || changed) await refreshDocumentsIn(tx, inScope.family(familyId, a.institutionId));
+    if (owner) await checkNextYear(tx, enrolmentId, a.submittedAt);
     const moved = await tx
       .update(application)
       .set({ status: "approved", reviewedBy: actorId, decidedAt: new Date(), version: sql`${application.version} + 1` })

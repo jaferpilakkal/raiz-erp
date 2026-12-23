@@ -122,22 +122,26 @@ async function pupil(label: string, emails: (string | null)[] = [PARENT, MOTHER]
         term: l.term ?? null,
       })),
     );
-  const [r] = await db().execute<{ id: string; student: string }>(sql`
-    with s as (insert into student (admission_no, full_name, dob, gender, status, email)
-      values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2022-01-01', 'boy', 'active',
-        ${emails[0] ?? null}) returning id)
+  // pupils with one email are one family, as brothers and sisters are
+  const [r] = await db().execute<{ id: string; family: string }>(sql`
+    with f as (insert into family (login_email) values (${emails[0] ?? null})
+      on conflict (login_email) do update set login_email = excluded.login_email returning id),
+    s as (insert into student (family_id, admission_no, full_name, dob, gender, status)
+      values ((select id from f), ${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2022-01-01', 'boy', 'active') returning id, family_id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
     select s.id, ${YEAR_RZG}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
-      'approved'::enrolment_status from s returning id, student_id as student`);
+      'approved'::enrolment_status from s
+    returning id, (select family_id from s) as family`);
   await db()
     .insert(guardian)
     .values([
-      { studentId: r!.student, relation: "father", fullName: "Fictional father", email: FATHER },
+      { familyId: r!.family, relation: "father", fullName: "Fictional father", email: FATHER },
       ...(emails[1] === undefined
         ? []
-        : [{ studentId: r!.student, relation: "mother" as const, fullName: "Fictional mother", email: emails[1] }]),
-    ]);
+        : [{ familyId: r!.family, relation: "mother" as const, fullName: "Fictional mother", email: emails[1] }]),
+    ])
+    .onConflictDoNothing();
   made.push(r!.id);
   return r!.id;
 }
@@ -216,8 +220,6 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (${plans})`);
     await tx.delete(enrolment).where(inArray(enrolment.id, made));
     await tx.execute(sql`delete from fee_plan where id in (${plans})`);
-    // with the triggers off nothing cascades: the guardians go by hand
-    await tx.execute(sql`delete from guardian where student_id in (${students})`);
     await tx.execute(sql`delete from student where id in (${students})`);
   });
   await clearNumbers(RZG);

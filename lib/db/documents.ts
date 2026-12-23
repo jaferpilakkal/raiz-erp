@@ -14,6 +14,7 @@ import {
   division,
   document,
   enrolment,
+  family,
   grade,
   guardian,
   institution,
@@ -27,19 +28,20 @@ import {
 /** Everything the letter prints for one enrolment, read from the student world approval created. */
 export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<LetterFacts> {
   const [r] = await exec
-    .select({ e: enrolment, s: student, i: institution, programName: program.name, gradeName: grade.name })
+    .select({ e: enrolment, s: student, f: family, i: institution, programName: program.name, gradeName: grade.name })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(institution, eq(institution.id, enrolment.institutionId))
     .innerJoin(program, eq(program.id, enrolment.programId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .where(eq(enrolment.id, enrolmentId));
   if (!r) throw new Error("letterFacts: no such enrolment");
-  const { e, s, i } = r;
+  const { e, s, f, i } = r;
   const [[year], [zone], guardians] = await Promise.all([
     exec.select({ label: academicYear.label }).from(academicYear).where(eq(academicYear.id, e.academicYearId)),
     e.areaId ? exec.select({ name: area.name }).from(area).where(eq(area.id, e.areaId)) : Promise.resolve([]),
-    exec.select().from(guardian).where(eq(guardian.studentId, s.id)),
+    exec.select().from(guardian).where(eq(guardian.familyId, s.familyId)),
   ]);
   const p = await loadPlan(
     exec,
@@ -69,7 +71,7 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
     admissionNo: s.admissionNo,
     gradeName: r.gradeName,
     admissionType: e.admissionType,
-    student: s,
+    student: { ...s, email: f.loginEmail, villaDetails: f.villaDetails },
     guardians,
     transport: { optIn: e.transportOptIn, areaId: e.areaId, areaName: zone?.name ?? null, pickupPoint: e.pickupPoint },
     fees: computeFeePlan(p.input),
@@ -98,7 +100,7 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .where(eq(payment.id, paymentId));
   if (!r || r.p.beforeVatFils === null || r.p.vatFils === null)
     throw new Error("receiptFacts: no such receipt payment");
@@ -197,7 +199,7 @@ export async function refundFacts(
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .where(eq(refund.id, refundId));
   if (!r) throw new Error("refundFacts: no such refund");
   const { f, i, s } = r;
@@ -263,7 +265,7 @@ export async function cancelFacts(exec: Db | Tx, paymentId: string, issuedOn: st
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .where(eq(payment.id, paymentId));
   if (!r?.p.creditNoteNo) throw new Error("cancelFacts: no such cancelled payment");
   const { p, i, s } = r;
@@ -295,7 +297,7 @@ export async function cancelFacts(exec: Db | Tx, paymentId: string, issuedOn: st
 export async function cardFacts(exec: Db | Tx, enrolmentId: string): Promise<CardFacts | null> {
   const [r] = await exec
     .select({
-      studentId: student.id,
+      familyId: student.familyId,
       admissionNo: student.admissionNo,
       studentName: student.fullName,
       photoPath: student.photoPath,
@@ -315,11 +317,11 @@ export async function cardFacts(exec: Db | Tx, enrolmentId: string): Promise<Car
     .leftJoin(area, eq(area.id, enrolment.areaId))
     .where(eq(enrolment.id, enrolmentId));
   if (!r) return null;
-  const { studentId, ...facts } = r;
+  const { familyId, ...facts } = r;
   const guardians = await exec
     .select({ relation: guardian.relation, fullName: guardian.fullName, mobile: guardian.mobile })
     .from(guardian)
-    .where(eq(guardian.studentId, studentId));
+    .where(eq(guardian.familyId, familyId));
   return { ...facts, guardians };
 }
 

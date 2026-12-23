@@ -276,7 +276,6 @@ export async function cleanSchools(ids: string[]) {
     for (const id of ids) {
       const pupils = sql`(select id from enrolment where institution_id = ${id})`;
       await tx.execute(sql`delete from fee_change_note where enrolment_id in ${pupils}`);
-      await tx.execute(sql`delete from guardian where student_id in (select student_id from enrolment where institution_id = ${id})`); // prettier-ignore
       await tx.execute(sql`delete from email_send where enrolment_id in ${pupils} or application_id in (select id from application where institution_id = ${id})`); // prettier-ignore
       for (const t of ["transport_rate", "tuition_rate"])
         await tx.execute(sql`delete from ${sql.identifier(t)} where institution_id = ${id}`);

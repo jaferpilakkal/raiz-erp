@@ -123,6 +123,7 @@ export function RecordSections({
   save,
   unlock,
   closed = false,
+  parentsClosed = closed,
   lead,
   ...record
 }: ({ transport: "asked"; r: RecordData & { medicalInfo: string | null } } | { transport: "shown"; r: RecordData }) & {
@@ -130,6 +131,8 @@ export function RecordSections({
   save: (section: Section) => (data: FormData) => Promise<ActionResult>;
   unlock: (section: Section) => () => Promise<ActionResult>;
   closed?: boolean;
+  /** Father and Mother are the family's, which another office may hold while this one holds the child (screen 12). */
+  parentsClosed?: boolean;
   /** A section drawn above Student (Details: the photo). */
   lead?: ReactNode;
 }) {
@@ -137,7 +140,12 @@ export function RecordSections({
   const medical = record.transport === "asked" ? record.r : null; // the form's own answer
   // the area and the pick-up point are Transportation's while the child rides, and the office's again after a stop
   const rides = transport === "shown" && r.transportOptIn && (!r.transportUntil || r.transportUntil >= today());
-  const version = <input type="hidden" name="version" value={r.version} />;
+  const version = (
+    <>
+      <input type="hidden" name="version" value={r.version} />
+      {r.familyVersion !== undefined && <input type="hidden" name="familyVersion" value={r.familyVersion} />}
+    </>
+  );
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
   // an area switched off since stays selectable, so a save never changes it silently
   const areaChoices =
@@ -149,7 +157,7 @@ export function RecordSections({
     return (
       <LockSection
         title={title}
-        closed={closed}
+        closed={parentsClosed}
         grid
         onUnlock={unlock(who)}
         onSave={save(who)}

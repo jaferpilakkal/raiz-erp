@@ -4,7 +4,7 @@ import { and, asc, eq, gte, inArray, isNotNull, isNull, notInArray, or, sql } fr
 import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { academicYear, enrolment, feePlan, student, transportRequest } from "@/lib/db/schema";
+import { academicYear, enrolment, family, feePlan, student, transportRequest } from "@/lib/db/schema";
 import { openingYears } from "@/lib/db/years";
 import { listDay } from "@/lib/transport/places";
 import { transportNeeds, type Mark } from "@/lib/transport/needs";
@@ -28,12 +28,13 @@ async function marksOf(institutionId: string, day: string): Promise<Mark[]> {
       name: student.fullName,
       check: enrolment.transportCheck,
       on: enrolment.transportCheckOn,
-      villa: student.villaDetails,
+      villa: family.villaDetails,
       yearLabel: academicYear.label,
       from: academicYear.startDate,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .where(
       and(

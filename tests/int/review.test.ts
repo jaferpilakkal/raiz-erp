@@ -22,6 +22,7 @@ import {
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
 import { areaId, gradeId, YEAR, YEAR_RZG } from "./forms";
 import { authUserFor } from "./users";
+import { newFamily } from "./family";
 
 // Seed (supabase/seed.sql): institutions, the current year, officers, and the fictional carried-over pupils.
 const RLC = "22222222-2222-4222-8222-222222222222";
@@ -180,6 +181,7 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
     const [s] = await db()
       .insert(student)
       .values({
+        familyId: await newFamily(),
         admissionNo: `RZ-2027-${String(n + 4).padStart(3, "0")}`,
         fullName: `${TAG} Student`,
         dob: "2018-01-01",
@@ -558,7 +560,12 @@ describe("new constraints (standards §3)", () => {
     await db().delete(feePlan).where(eq(feePlan.id, feePlanId));
   });
   it("a student's admission number is stored upper-cased and trimmed, and unique", async () => {
-    const base = { fullName: `${TAG} Constraint`, dob: "2018-01-01", gender: "boy" as const };
+    const base = {
+      familyId: await newFamily(),
+      fullName: `${TAG} Constraint`,
+      dob: "2018-01-01",
+      gender: "boy" as const,
+    };
     await expect(
       db()
         .insert(student)

@@ -2,7 +2,7 @@ import "./setup";
 import { csvRows, xlsxRows } from "../xlsx";
 import { authUserFor, rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { and, asc, eq, gt, inArray, max, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, max, sql, getTableColumns } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { saveRecordAction } from "@/lib/actions/students";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -16,6 +16,7 @@ import {
   division,
   document,
   enrolment,
+  family,
   exportLog,
   guardian,
   reportCard,
@@ -59,6 +60,7 @@ import {
 import { cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
 import { addBus, addRoute, cleanSchools, clock, coordinator, nextYear, rider, school } from "./riders";
 import { placeStudent } from "@/lib/workflows/transport/places";
+import { familyOf } from "./family";
 
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
@@ -93,7 +95,15 @@ afterAll(async () => {
 });
 
 const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];
-const studentRow = async (id: string) => (await db().select().from(student).where(eq(student.id, id)))[0];
+/** The student's row with their family's email, as the page shows it. */
+const studentRow = async (id: string) =>
+  (
+    await db()
+      .select({ ...getTableColumns(student), email: family.loginEmail, familyVersion: family.version })
+      .from(student)
+      .innerJoin(family, eq(family.id, student.familyId))
+      .where(eq(student.id, id))
+  )[0];
 const documents = (enrolmentId: string) =>
   db()
     .select()
@@ -361,7 +371,8 @@ describe("the parts of the student's page the office reads (T12)", () => {
     // the child is at the other institution now: the first one's office still corrects its record (T13, Q18)
     as(OFFICER, "admission_officer");
     const row = await studentRow(e.studentId);
-    const father = posted({ version: row.version, fatherName: "Fictional Father Corrected" });
+    const { version, familyVersion } = row;
+    const father = posted({ version, familyVersion, fatherName: "Fictional Father Corrected" });
     expect(await saveRecordAction(e.id, "father", father)).toEqual({ ok: true });
   });
 });
@@ -379,9 +390,10 @@ describe("the student record behind the switch (screen 12)", () => {
       ),
     );
   // raw values as the form posts them, through the record's own schemas
-  const studentSection = (s: typeof student.$inferSelect, over: Record<string, unknown> = {}) =>
+  const studentSection = (s: Awaited<ReturnType<typeof studentRow>>, over: Record<string, unknown> = {}) =>
     recordInputs.student.parse({
       version: s.version,
+      familyVersion: s.familyVersion,
       studentName: s.fullName,
       dob: s.dob,
       gender: s.gender,
@@ -393,8 +405,16 @@ describe("the student record behind the switch (screen 12)", () => {
       whatsapp: s.whatsapp ?? "",
       ...over,
     });
-  const parent = <R extends "father" | "mother">(s: typeof student.$inferSelect, relation: R, name: string) =>
-    recordInputs[relation].parse({ version: s.version, [`${relation}Name`]: name }) as RecordSave[R];
+  const parent = <R extends "father" | "mother">(
+    s: { version: number; familyVersion: number },
+    relation: R,
+    name: string,
+  ) =>
+    recordInputs[relation].parse({
+      version: s.version,
+      familyVersion: s.familyVersion,
+      [`${relation}Name`]: name,
+    }) as RecordSave[R];
 
   it("a name change gives the letter, the ID card and the OT card a new version, reason change", async () => {
     const e = await enrolledEnrolment();
@@ -431,6 +451,7 @@ describe("the student record behind the switch (screen 12)", () => {
     const before = await kinds(e.id);
     const father = recordInputs.father.parse({
       version: s.version,
+      familyVersion: s.familyVersion,
       fatherName: "Fictional Father",
       fatherMobile: "+971 50 111 2222",
     });
@@ -451,6 +472,7 @@ describe("the student record behind the switch (screen 12)", () => {
     const s = await studentRow(e.studentId);
     const school = recordInputs.school.parse({
       version: s.version,
+      familyVersion: s.familyVersion,
       previousSchool: "Fictional Primary",
       completedClass: "GRADE-6",
       areaId: await areaId("Al Wathba"),
@@ -469,6 +491,7 @@ describe("the student record behind the switch (screen 12)", () => {
     const s = await studentRow(e.studentId);
     const school = recordInputs.school.parse({
       version: s.version,
+      familyVersion: s.familyVersion,
       previousSchool: "NIL",
       completedClass: "NIL",
       areaId: await areaId("Baniyas", RZG), // the same name, the other institution's (ADR-048)
@@ -478,12 +501,51 @@ describe("the student record behind the switch (screen 12)", () => {
       ok: false,
       error: { code: "invalid", fields: { areaId: "Choose an area from the list." } },
     });
-    const father = recordInputs.father.parse({ version: s.version, fatherName: "", fatherMobile: "+971 50 111 1111" });
+    const { version, familyVersion } = s;
+    const father = recordInputs.father.parse({
+      version,
+      familyVersion,
+      fatherName: "",
+      fatherMobile: "+971 50 111 1111",
+    });
     expect(await saveStudentSection(OFFICER, e.id, "father", father)).toMatchObject({
       ok: false,
       error: { code: "invalid", fields: { fatherName: "Enter the father's name, or clear every field to remove him" } },
     });
     expect(await studentRow(e.studentId)).toEqual(s);
+  });
+
+  it("refuses a brother's page opened before the family changed; one that leaves the family as it is still saves", async () => {
+    const e = await enrolledEnrolment();
+    const mine = await studentRow(e.studentId);
+    const brother = await f.submit({ email: mine.email! });
+    await f.confirm(brother);
+    expect((await approveApplication(OFFICER, brother)).ok).toBe(true);
+    const [b] = await db().select().from(enrolment).where(eq(enrolment.applicationId, brother));
+    const [opened, his] = [await studentRow(e.studentId), await studentRow(b!.studentId)]; // both pages open
+    expect(his.familyId).toBe(opened.familyId);
+    expect(await saveStudentSection(OFFICER, b!.id, "father", parent(his, "father", "Father Corrected"))).toEqual({
+      ok: true,
+    });
+    const now = async () => ({
+      student: await studentRow(e.studentId),
+      parents: await db().select().from(guardian).where(eq(guardian.familyId, opened.familyId)).orderBy(guardian.relation), // prettier-ignore
+    });
+    const before = await now();
+    expect(before.student.version).toBe(opened.version); // a parent's save is not the child's
+    expect(code(await saveStudentSection(OFFICER, e.id, "father", parent(opened, "father", "Older words")))).toBe(
+      "stale",
+    );
+    const email = studentSection(opened, { email: `${TAG}-older@example.com` });
+    expect(code(await saveStudentSection(OFFICER, e.id, "student", email))).toBe("stale");
+    expect(await now()).toEqual(before);
+
+    const own = studentSection(opened, { studentName: `${TAG} Own words` });
+    expect(await saveStudentSection(OFFICER, e.id, "student", own)).toEqual({ ok: true });
+    const reloaded = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "father", parent(reloaded, "father", "Newer words"))).toEqual({
+      ok: true,
+    });
   });
 
   it("refuses a stale version and removing the only parent, writing nothing; the other parent may go", async () => {
@@ -498,7 +560,8 @@ describe("the student record behind the switch (screen 12)", () => {
       ),
     ).toBe("not_found");
     expect(await saveStudentSection(OFFICER, e.id, "mother", parent(s, "mother", ""))).toEqual({ ok: true });
-    const fathers = () => db().select().from(guardian).where(eq(guardian.studentId, e.studentId));
+    const familyId = await familyOf(e.studentId);
+    const fathers = () => db().select().from(guardian).where(eq(guardian.familyId, familyId));
     expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
     const t = await studentRow(e.studentId);
     expect(await saveStudentSection(OFFICER, e.id, "father", parent(t, "father", ""))).toMatchObject({
@@ -546,6 +609,7 @@ describe("Health behind its own switch (T12, stage 2 task 5.1)", () => {
     });
     const school = {
       version: s.version,
+      familyVersion: s.familyVersion,
       previousSchool: "Fictional Primary",
       completedClass: "GRADE-6",
       areaId: await areaId("Baniyas"),
@@ -747,6 +811,7 @@ describe("a child with the bus on the student's page", () => {
   /** The school section as the page posts it for a child with the bus: no area, no pick-up point. */
   const posts = async (enrolmentId: string, villaDetails: string) => ({
     version: (await studentOf(enrolmentId)).version,
+    familyVersion: (await studentOf(enrolmentId)).familyVersion,
     previousSchool: "NIL",
     completedClass: "NIL",
     villaDetails,
@@ -818,9 +883,9 @@ describe("a child with the bus on the student's page", () => {
 
     await withActor(SUPER, "test", async (tx) =>
       tx
-        .update(student)
+        .update(family)
         .set({ villaDetails: "Villa 1" })
-        .where(eq(student.id, (await enrolmentRow(now)).studentId)),
+        .where(eq(family.id, await familyOf((await enrolmentRow(now)).studentId))),
     );
     clock("2027-10-10");
     expect(await save(now, "Villa 1")).toEqual({ ok: true });

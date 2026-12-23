@@ -456,6 +456,7 @@ async function Opened({
       )}
       <LockSection
         title="Photo"
+        closed={!o.holds.child}
         onUnlock={unlockAction.bind(null, "enrolment", "photo", id)}
         onSave={savePhotoAction.bind(null, id)}
         view={
@@ -474,6 +475,7 @@ async function Opened({
       />
       <DocumentsSection
         urls={docs}
+        closed={!o.holds.child}
         onSave={saveDocumentsAction.bind(null, id)}
         onUnlock={unlockAction.bind(null, "enrolment", "documents", id)}
       />
@@ -501,11 +503,19 @@ async function Opened({
           }
         />
       )}
-      <RecordSections r={o.record} areas={areas} save={save} unlock={unlock} transport="shown" />
+      <RecordSections
+        r={o.record}
+        areas={areas}
+        save={save}
+        unlock={unlock}
+        transport="shown"
+        closed={!o.holds.child}
+        parentsClosed={!o.holds.family}
+      />
       <HealthSection
         health={o.health}
         version={o.record.version}
-        closed={!canHealth || o.student.status !== "active"}
+        closed={!canHealth || !o.holds.child || o.student.status !== "active"}
         save={save("health")}
         unlock={unlock("health")}
       />

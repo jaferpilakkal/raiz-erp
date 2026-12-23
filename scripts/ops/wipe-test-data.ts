@@ -40,6 +40,7 @@ import {
   documentPrint,
   emailSend,
   enrolment,
+  family,
   feeChangeNote,
   feePlan,
   guardian,
@@ -84,6 +85,7 @@ export const REASON = "test data wipe";
 export type Counts = {
   applications: number;
   students: number;
+  families: number;
   guardians: number;
   enrolments: number;
   feePlans: number;
@@ -114,6 +116,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
   const [c] = await exec.execute<Counts>(sql`select
     (select count(*) from application)::int as applications,
     (select count(*) from student)::int as students,
+    (select count(*) from family)::int as families,
     (select count(*) from guardian)::int as guardians,
     (select count(*) from enrolment)::int as enrolments,
     (select count(*) from fee_plan)::int as "feePlans",
@@ -274,6 +277,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   // One statement: a student names the form that made it and a form its sibling student, and these foreign keys
   // (NO ACTION) are checked at the statement's end, when both are gone.
   await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
+  await tx.delete(family).where(sql`true`); // after the students who name it
   await tx.delete(feePlan).where(sql`true`); // lines and discounts cascade
   // the staff records: the logins, the class teachers' bare names and HR's lists stay, as the other masters
   const records = (
@@ -321,7 +325,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 }
 
 const show = (c: Counts) =>
-  `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
+  `${c.applications} applications, ${c.students} students, ${c.families} families, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
   `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.buses} buses, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */

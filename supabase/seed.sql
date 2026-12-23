@@ -71,11 +71,15 @@ insert into public.academic_year (id, institution_id, label, start_date, end_dat
   ('33333333-3333-4333-8333-333333333331', '11111111-1111-4111-8111-111111111111', '2025-2026', '2025-04-01', '2026-03-31', '{7,480,3584}'),
   ('33333333-3333-4333-8333-333333333332', '22222222-2222-4222-8222-222222222222', '2025-2026', '2025-04-01', '2026-03-31', '{7,480,3584}');
 
-insert into public.student (id, admission_no, full_name, dob, gender, status) values
-  ('66666666-6666-4666-8666-666666666601', 'RZ-2023-044', 'Omar Rahman', '2012-02-10', 'boy', 'active'),
-  ('66666666-6666-4666-8666-666666666602', 'RZ-2024-118', 'Aisha Rahman', '2014-05-14', 'girl', 'active'),
-  ('66666666-6666-4666-8666-666666666603', 'RZ-2025-067', 'Riya Menon', '2022-01-20', 'girl', 'active'),
-  ('66666666-6666-4666-8666-666666666604', 'RZ-2022-015', 'Leo Fernandes', '2015-09-03', 'boy', 'withdrawn');
+-- no email on record, so a family of its own for each and no login (stage 4, gap 2)
+insert into public.family (id) values
+  ('55555555-5555-4555-8555-555555555601'), ('55555555-5555-4555-8555-555555555602'),
+  ('55555555-5555-4555-8555-555555555603'), ('55555555-5555-4555-8555-555555555604');
+insert into public.student (id, family_id, admission_no, full_name, dob, gender, status) values
+  ('66666666-6666-4666-8666-666666666601', '55555555-5555-4555-8555-555555555601', 'RZ-2023-044', 'Omar Rahman', '2012-02-10', 'boy', 'active'),
+  ('66666666-6666-4666-8666-666666666602', '55555555-5555-4555-8555-555555555602', 'RZ-2024-118', 'Aisha Rahman', '2014-05-14', 'girl', 'active'),
+  ('66666666-6666-4666-8666-666666666603', '55555555-5555-4555-8555-555555555603', 'RZ-2025-067', 'Riya Menon', '2022-01-20', 'girl', 'active'),
+  ('66666666-6666-4666-8666-666666666604', '55555555-5555-4555-8555-555555555604', 'RZ-2022-015', 'Leo Fernandes', '2015-09-03', 'boy', 'withdrawn');
 
 -- M5: every enrolment has its own fee plan. These pupils' 2025–2026 fees predate the system, so their plans are
 -- frozen and hold no lines.

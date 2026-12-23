@@ -10,7 +10,6 @@ export const studentFromForm = (a: Form) => ({
   nationalityState: a.nationalityState,
   emiratesId: a.emiratesId,
   emiratesIdValidTo: a.emiratesIdValidTo,
-  email: a.email,
   mobile: a.mobile,
   whatsapp: a.whatsapp,
   photoPath: a.photoPath, // stays under applications/<id>/ until ID cards need it (M8)
@@ -24,8 +23,13 @@ export const studentFromForm = (a: Form) => ({
   schoolCountry: a.schoolCountry,
   curriculum: a.curriculum,
   healthConditions: a.medicalInfo, // the form's one answer; the office sorts the rest into the other three (stage 2)
-  villaDetails: a.villaDetails,
 });
+
+/** A login email as it is stored and compared: trimmed, in small letters. */
+export const loginEmail = (email: string) => email.trim().toLowerCase();
+
+/** What the form says of the family, not of the child. */
+export const familyFromForm = (a: Form) => ({ loginEmail: loginEmail(a.email), villaDetails: a.villaDetails });
 
 /** Father and mother, each only when the form names them. */
 export const guardiansFromForm = (a: Form) =>

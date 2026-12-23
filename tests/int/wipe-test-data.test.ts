@@ -431,6 +431,7 @@ describe("wiping the test data before go-live", () => {
     const before = await countTestData(db());
     const kept = await keptCounts(db());
     expect(before.applications).toBeGreaterThanOrEqual(2);
+    expect(before.families).toBeGreaterThanOrEqual(1);
     expect(before.counters).toBeGreaterThanOrEqual(1);
     expect(before.documents).toBeGreaterThanOrEqual(1);
     expect(before.payments).toBeGreaterThanOrEqual(1);
@@ -456,6 +457,7 @@ describe("wiping the test data before go-live", () => {
           ...before,
           applications: 0,
           students: 0,
+          families: 0,
           guardians: 0,
           enrolments: 0,
           feePlans: 0,
@@ -507,6 +509,8 @@ describe("wiping the test data before go-live", () => {
           "bus_crew",
           "bus_institution",
           "bus_position",
+          "guardian",
+          "family",
         ])
           expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's

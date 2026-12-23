@@ -29,6 +29,7 @@ import { monthsIn } from "@/lib/years";
 import { frozenPlan } from "@/tests/factories";
 import { gradeId } from "./forms";
 import { rolesFor } from "./users";
+import { newFamily } from "./family";
 
 /** Demo Super Admin (seed). */
 export const SUPER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -135,6 +136,7 @@ export async function pupil(institutionId: string, name?: string, yearId?: strin
     const [s] = await tx
       .insert(student)
       .values({
+        familyId: await newFamily({}, tx),
         admissionNo: no,
         fullName: name ?? `Example ${no}`,
         dob: "2015-01-01",

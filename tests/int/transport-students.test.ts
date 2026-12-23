@@ -11,6 +11,7 @@ import { placeStudent } from "@/lib/workflows/transport/places";
 import { cleanBooks, pupil, SUPER, testBooks, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
 import { addBus, addRoute, cleanRiders, rider, withdrawn } from "./riders";
+import { familyOf } from "./family";
 
 // Stage 3 tasks 3.2 and 3.4: who is on Students (R2), and a child's transport (R3). The clock stands at 10 May 2027.
 const TODAY = "2027-05-10";
@@ -80,11 +81,12 @@ describe("R3: a child's transport", () => {
     await place(first, routeId);
     await place(id, routeId);
     const [{ studentId }] = await db().select({ studentId: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id)); // prettier-ignore
+    const familyId = await familyOf(studentId);
     await db()
       .insert(guardian)
       .values([
-        { studentId, relation: "mother", fullName: "Mother Example", mobile: "+971500000002" },
-        { studentId, relation: "father", fullName: "Father Example", mobile: "+971500000001", whatsapp: "+971500000003" }, // prettier-ignore
+        { familyId, relation: "mother", fullName: "Mother Example", mobile: "+971500000002" },
+        { familyId, relation: "father", fullName: "Father Example", mobile: "+971500000001", whatsapp: "+971500000003" }, // prettier-ignore
       ]);
 
     const found = (await studentTransport(id))!;
@@ -106,9 +108,11 @@ describe("R3: a child's transport", () => {
       parent: { name: null, mobile: "+971500000009" },
       activity: [],
     });
-    await db().insert(guardian).values({ studentId, relation: "father", fullName: "Father Example" });
+    await db()
+      .insert(guardian)
+      .values({ familyId: await familyOf(studentId), relation: "father", fullName: "Father Example" });
     expect((await studentTransport(id))!.parent).toMatchObject({ name: "Father Example", mobile: "+971500000009" });
-    await db().insert(guardian).values({ studentId, relation: "mother", fullName: "Mother Example", mobile: "+971500000002" }); // prettier-ignore
+    await db().insert(guardian).values({ familyId: await familyOf(studentId), relation: "mother", fullName: "Mother Example", mobile: "+971500000002" }); // prettier-ignore
     expect((await studentTransport(id))!.parent).toMatchObject({ name: "Mother Example", mobile: "+971500000002" });
   });
 });

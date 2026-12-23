@@ -74,8 +74,9 @@ async function pupil(label: string, frozen = true, inst = RLC) {
       })),
     );
   const [r] = await db().execute<{ id: string; sid: string }>(sql`
-    with s as (insert into student (admission_no, full_name, dob, gender, status)
-      values (${no(label)}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
+    with f as (insert into family default values returning id),
+    s as (insert into student (family_id, admission_no, full_name, dob, gender, status)
+      values ((select id from f), ${no(label)}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
     select s.id, ${yearOf(inst)}, ${inst}, ${inst === RLC ? JUNIOR : BUDS}, ${g7}, 're_registration', '2027-04-01', ${fp!.id},
@@ -405,8 +406,9 @@ describe("importPayments: every refusal is reported, and none writes", () => {
     await pupil("G");
     await pupil("NOFREEZE", false);
     const [orphan] = await db().execute<{ id: string }>(
-      sql`insert into student (admission_no, full_name, dob, gender, status)
-          values (${no("ORPHAN")}, ${`${TAG} orphan`}, '2015-01-01', 'girl', 'active') returning id`,
+      sql`with f as (insert into family default values returning id)
+          insert into student (family_id, admission_no, full_name, dob, gender, status)
+          values ((select id from f), ${no("ORPHAN")}, ${`${TAG} orphan`}, '2015-01-01', 'girl', 'active') returning id`,
     );
     students.push(orphan!.id);
     // a receipt number that is in the system already, from a first good import

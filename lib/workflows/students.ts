@@ -1,25 +1,44 @@
 // Screen 12: Change status and the student record. M8 brought the photo, which the ID card and the letter print.
 import { createHash } from "node:crypto";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { studentsExport } from "@/lib/applications/export";
+import { loginEmail } from "@/lib/applications/to-student";
 import { renderList, type ExportFormat } from "@/lib/export";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { today } from "@/lib/db/applications";
 import { db, type Tx } from "@/lib/db/client";
-import { academicYear, area, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
+import {
+  academicYear,
+  area,
+  enrolment,
+  exportLog,
+  family,
+  feePlan,
+  feePlanLine,
+  guardian,
+  student,
+} from "@/lib/db/schema";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
-import type { StudentFilters } from "@/lib/db/students";
+import { familyChildren, officeHolds, type StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf, joinTicks, monthName, monthsTo } from "@/lib/fees/terms";
 import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
 import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
-import { HEALTH_LEFT, type ChangeStatusInput, type RecordSave, type RecordSection } from "@/lib/validators/students";
+import {
+  FAMILY_ELSEWHERE,
+  HEALTH_LEFT,
+  HELD_ELSEWHERE,
+  type ChangeStatusInput,
+  type RecordSave,
+  type RecordSection,
+} from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
+import { familyWouldChange, lockFamily, lockFamilyEmail, markNewHome, saveFamily } from "./family/family";
 import { pgError } from "./form";
 import { closeRequestsOf } from "./teachers/requests";
 import { backToSchool, leaveSchool } from "./transport/leaving";
@@ -29,6 +48,7 @@ import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments }
 export type StudentResult =
   { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 const NO_AREA = "Choose an area from the list.";
+const STALE = "Someone else saved this student since you opened it. Reload the page to see it.";
 const fail = (code: string, message: string, fields?: Record<string, string>): StudentResult => ({
   ok: false,
   error: { code, message, ...(fields && { fields }) },
@@ -48,6 +68,7 @@ export async function saveStudentPhoto(
 ): Promise<StudentResult> {
   if (!(await db().select({ id: student.id }).from(student).where(eq(student.id, studentId))).length)
     return fail("not_found", "This student is not available to you.");
+  if (!(await officeHolds([studentId], institutionId))) return fail("not_allowed", HELD_ELSEWHERE);
   const r = await processPhoto(bytes);
   if (!r.ok) return fail(r.reason, PHOTO_ERROR[r.reason]);
   const path = `students/${studentId}/photo-${createHash("sha256").update(r.jpeg).digest("hex").slice(0, 12)}.jpg`;
@@ -69,11 +90,12 @@ export async function saveStudentPhoto(
  */
 export async function saveStudentDocuments(
   actorId: string,
-  studentId: string,
+  { studentId, institutionId }: { studentId: string; institutionId: string },
   doc: DocumentParts,
 ): Promise<StudentResult> {
   const [s] = await db().select().from(student).where(eq(student.id, studentId));
   if (!s) return fail("not_found", "This student is not available to you.");
+  if (!(await officeHolds([studentId], institutionId))) return fail("not_allowed", HELD_ELSEWHERE);
   const kept = DOCUMENTS.flatMap((d) => s[docColumn(d.key)] ?? []); // same content, same name: never cleaned up
   const joined = await joinDocuments(`students/${studentId}`, doc);
   if (!joined.ok) return fail("invalid", joined.message, { [joined.field]: joined.message });
@@ -271,7 +293,8 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
 
 /**
  * A section of the student record saved behind the switch (data-model §6 saveUnlocked): the student's `version` guards
- * the whole record, the audit entry carries reason "unlock", and every document of the student that prints a changed
+ * the child's details and the family's `version` what is the family's, only an office that holds them may
+ * (`officeHolds`), the audit entry carries reason "unlock", and every document of the student that prints a changed
  * detail gets a new version (a name, parent or area change: the M8 hand-over).
  */
 export async function saveStudentSection<S extends RecordSection>(
@@ -281,23 +304,39 @@ export async function saveStudentSection<S extends RecordSection>(
   input: RecordSave[S],
 ): Promise<StudentResult> {
   return withActor(actorId, "unlock", async (tx) => {
-    // an address change may mark other years: the child's enrolments, in decision 8's order, before anything is read
-    if (section === "school") {
-      // the person first, as an approval takes them
-      const child = tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, enrolmentId));
-      await tx.select({ id: student.id }).from(student).where(inArray(student.id, child)).for("no key update");
+    const { version, familyVersion, ...d } = input as RecordSave[RecordSection] & { familyVersion?: number };
+    const email = section === "student" ? loginEmail((d as RecordSave["student"]).email) : undefined;
+    // the person first, as an approval takes them; then the email, the family, and the years
+    const [child] = await tx
+      .select({ familyId: student.familyId })
+      .from(student)
+      .where(
+        inArray(
+          student.id,
+          tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, enrolmentId)),
+        ),
+      )
+      .for("no key update");
+    if (!child) return fail("not_found", "This student is not available to you.");
+    if (email) await lockFamilyEmail(tx, email);
+    const home = await lockFamily(tx, child.familyId);
+    // an address change may mark other years: the family's enrolments, in decision 8's order, before anything is read
+    if (section === "school")
       await tx
         .select({ id: enrolment.id })
         .from(enrolment)
         .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-        .where(inArray(enrolment.studentId, child))
+        .where(
+          inArray(
+            enrolment.studentId,
+            tx.select({ id: student.id }).from(student).where(eq(student.familyId, home.id)),
+          ),
+        )
         .orderBy(asc(academicYear.startDate), asc(enrolment.id))
         .for("no key update", { of: enrolment });
-    }
     const [e] = await tx
       .select({
         studentId: enrolment.studentId,
-        villa: student.villaDetails,
         // riding still: after a stop the area is the office's again (gap 17)
         transport: sql<boolean>`${enrolment.transportOptIn} and coalesce(${enrolment.transportUntil} >= ${today()}, true)`,
         optedIn: enrolment.transportOptIn,
@@ -305,11 +344,12 @@ export async function saveStudentSection<S extends RecordSection>(
         areaId: enrolment.areaId,
       })
       .from(enrolment)
-      .innerJoin(student, eq(student.id, enrolment.studentId))
       .where(eq(enrolment.id, enrolmentId));
     if (!e) return fail("not_found", "This student is not available to you.");
-    const { version, ...d } = input as RecordSave[RecordSection];
     const relation = section === "father" || section === "mother" ? (section as "father" | "mother") : null;
+    const holdsFamily = async () => officeHolds(await familyChildren(e.studentId, tx), e.institutionId, tx);
+    if (!(relation ? await holdsFamily() : await officeHolds([e.studentId], e.institutionId, tx)))
+      return fail("not_allowed", relation ? FAMILY_ELSEWHERE : HELD_ELSEWHERE);
     const parent = relation ? (d as Record<string, string | null>) : null;
     if (relation && parent && !parent[`${relation}Name`]) {
       // details without a name cannot be kept (a guardian is a named person): say so rather than drop them
@@ -322,16 +362,28 @@ export async function saveStudentSection<S extends RecordSection>(
       const [kept] = await tx
         .select({ id: guardian.id })
         .from(guardian)
-        .where(and(eq(guardian.studentId, e.studentId), eq(guardian.relation, other)));
+        .where(and(eq(guardian.familyId, home.id), eq(guardian.relation, other)));
       if (!kept) {
         const message = "Enter the father or mother's name";
         return fail("invalid", message, { [`${relation}Name`]: message });
       }
     }
     const person = section === "student" ? studentColumns(d as RecordSave["student"]) : {};
+    if (email) {
+      const [taken] = await tx
+        .select({ id: family.id })
+        .from(family)
+        .where(and(eq(family.loginEmail, email), ne(family.id, home.id)));
+      const message = "Another family already has this email.";
+      if (taken) return fail("invalid", message, { email: message });
+    }
     const school = section === "school" ? (d as RecordSave["school"]) : null;
     // the area and the pick-up point are the year's (DR-07); the rest of the section is the person's
-    const { pickupPoint, areaId, ...schoolColumns } = school ?? { pickupPoint: undefined, areaId: undefined };
+    const { pickupPoint, areaId, villaDetails, ...schoolColumns } = school ?? {
+      pickupPoint: undefined,
+      areaId: undefined,
+      villaDetails: undefined,
+    };
     const health = section === "health" ? (d as Omit<RecordSave["health"], "version">) : null;
     // with the bus, both are Transportation's (gap 17)
     if (school && e.transport && (areaId !== undefined || pickupPoint)) {
@@ -347,73 +399,65 @@ export async function saveStudentSection<S extends RecordSection>(
         .where(and(eq(area.id, areaId), eq(area.institutionId, e.institutionId)));
       if (!own) return fail("invalid", NO_AREA, { areaId: NO_AREA });
     }
-    const [saved] = await tx
-      .update(student)
-      .set({ ...person, ...schoolColumns, ...health, version: sql`${student.version} + 1` })
-      .where(
-        and(
-          eq(student.id, e.studentId),
-          eq(student.version, version),
-          // in the UPDATE itself: a withdrawal at the same moment does not move the version
-          health ? eq(student.status, "active") : undefined,
-        ),
-      )
-      .returning({ id: student.id });
+    const p = (k: string) => parent![`${relation}${k}`] ?? null;
+    const change = {
+      loginEmail: email,
+      villaDetails,
+      ...(relation && {
+        parents: {
+          [relation]: p("Name")
+            ? {
+                fullName: p("Name")!,
+                profession: p("Profession"),
+                mobile: p("Mobile"),
+                whatsapp: p("Whatsapp"),
+                email: p("Email"),
+              }
+            : null,
+        },
+      }),
+    };
+    // asked before anything is written: the family's part is its own version's, and its own holder's
+    if (await familyWouldChange(tx, home, change)) {
+      if (!relation && !(await holdsFamily()))
+        return fail("not_allowed", FAMILY_ELSEWHERE, { [email ? "email" : "villaDetails"]: FAMILY_ELSEWHERE });
+      if (familyVersion !== home.version) return fail("stale", STALE);
+    }
+    // a parent is the family's alone: the child's version neither guards the save nor moves with it
+    const [saved] = relation
+      ? [home]
+      : await tx
+          .update(student)
+          .set({ ...person, ...schoolColumns, ...health, version: sql`${student.version} + 1` })
+          .where(
+            and(
+              eq(student.id, e.studentId),
+              eq(student.version, version),
+              // in the UPDATE itself: a withdrawal at the same moment does not move the version
+              health ? eq(student.status, "active") : undefined,
+            ),
+          )
+          .returning({ id: student.id });
     if (!saved) {
       const [now] = await tx.select({ status: student.status }).from(student).where(eq(student.id, e.studentId));
       if (health && now.status !== "active") return fail("not_allowed", HEALTH_LEFT);
-      return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
+      return fail("stale", STALE);
     }
     if (school && !e.transport)
       await tx
         .update(enrolment)
         .set({ areaId, ...(!e.optedIn && { pickupPoint: null }) })
         .where(eq(enrolment.id, enrolmentId));
-    // gap 7: Transportation looks at the area of every year the child rides that is not over, at either institution
-    if (school && school.villaDetails !== e.villa) {
-      const day = today();
-      await tx
-        .update(enrolment)
-        .set({ transportCheck: "address", transportCheckOn: day })
-        .where(
-          and(
-            eq(enrolment.studentId, e.studentId),
-            eq(enrolment.transportOptIn, true),
-            or(isNull(enrolment.transportUntil), gte(enrolment.transportUntil, day)),
-            inArray(enrolment.status, ["approved", "enrolled"]),
-            inArray(
-              enrolment.academicYearId,
-              tx.select({ id: academicYear.id }).from(academicYear).where(gte(academicYear.endDate, day)),
-            ),
-          ),
-        );
-    }
-    if (relation && parent) {
-      const p = (k: string) => parent[`${relation}${k}`] ?? null;
-      const name = p("Name");
-      const where = and(eq(guardian.studentId, e.studentId), eq(guardian.relation, relation));
-      if (!name) await tx.delete(guardian).where(where);
-      else {
-        const row = {
-          fullName: name,
-          profession: p("Profession"),
-          mobile: p("Mobile"),
-          whatsapp: p("Whatsapp"),
-          email: p("Email"),
-        };
-        await tx
-          .insert(guardian)
-          .values({ studentId: e.studentId, relation, ...row })
-          .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: row });
-      }
-    }
-    await refreshDocumentsIn(tx, inScope.student(e.studentId, e.institutionId), "change");
+    const changed = await saveFamily(tx, home.id, change);
+    if (school && villaDetails !== home.villaDetails) await markNewHome(tx, eq(student.familyId, home.id));
+    const scope = changed ? inScope.family(home.id, e.institutionId) : inScope.student(e.studentId, e.institutionId);
+    await refreshDocumentsIn(tx, scope, "change");
     return { ok: true } as const;
   });
 }
 
-/** Screen 5's field names → the student's own columns (as `studentFromForm` maps them at approval). */
-const studentColumns = ({ studentName, ...rest }: Omit<RecordSave["student"], "version">) => ({
+/** Screen 5's field names → the student's own columns (as `studentFromForm` maps them); the Email is the family's. */
+const studentColumns = ({ studentName, ...rest }: Omit<RecordSave["student"], "version" | "familyVersion">) => ({
   fullName: studentName,
   ...rest,
   emiratesId: rest.emiratesId ?? null,

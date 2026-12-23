@@ -8,10 +8,10 @@ import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
 import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
 import { inCollectionScope } from "@/lib/db/collection";
-import { enrolmentScope } from "@/lib/db/students";
+import { enrolmentScope, familyChildren, officeHolds } from "@/lib/db/students";
 import { circularInstitution } from "@/lib/db/teachers/circulars";
 import { busInstitutionFor, routeInstitution } from "@/lib/db/transport/scope";
-import { HEALTH_LEFT } from "@/lib/validators/students";
+import { FAMILY_ELSEWHERE, HEALTH_LEFT, HELD_ELSEWHERE } from "@/lib/validators/students";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
 
@@ -141,6 +141,9 @@ const INSTITUTION_SECTIONS = new Set([
 ]);
 
 const FEE_SECTIONS = new Set(["fee_lines", "discounts"]);
+/** Screen 12's details only an office that holds them may change (`officeHolds`): the child's own, and the family's. */
+const CHILD_SECTIONS = new Set(["photo", "documents", "student", "school", "health"]);
+const FAMILY_SECTIONS = new Set(["father", "mother"]);
 
 const unlockInput = z.object({
   record: z.enum(unlockRecord.enumValues),
@@ -183,6 +186,13 @@ export async function unlockAction(
   if (u.record === "enrolment" && u.section === "health") {
     if ((await enrolmentScope(u.recordId!))?.studentStatus !== "active")
       return { ok: false, error: { code: "not_allowed", message: HEALTH_LEFT } };
+  }
+  const ofFamily = FAMILY_SECTIONS.has(u.section);
+  if (u.record === "enrolment" && (ofFamily || CHILD_SECTIONS.has(u.section))) {
+    const { studentId, institutionId: at } = (await enrolmentScope(u.recordId!))!;
+    const children = ofFamily ? await familyChildren(studentId) : [studentId];
+    if (!(await officeHolds(children, at)))
+      return { ok: false, error: { code: "not_allowed", message: ofFamily ? FAMILY_ELSEWHERE : HELD_ELSEWHERE } };
   }
   if (u.record === "enrolment" && FEE_SECTIONS.has(u.section)) {
     // F2's switches follow the saves' own scope (decision 12): the fee read scope, every enrolment from approval on (ADR-040)

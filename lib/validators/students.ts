@@ -22,6 +22,10 @@ export const HEALTH_MAX = { healthConditions: 2000, healthAllergies: 500, health
 /** Why Health is read only once the child has left (T12): said by the save and by the unlock. */
 export const HEALTH_LEFT = "This child has left Raiz, so their health details are read only.";
 
+/** Said by every save and unlock of an office that no longer holds the child (`officeHolds`). */
+export const HELD_ELSEWHERE =
+  "This child is at another institution now and nothing is owed here, so that office changes these details.";
+
 /**
  * Change status (screen 12): the new status, effective date and reason (required for Withdrawn, requirements §4.10).
  * Approved is a withdrawn child coming back in the same year (C3), its date the day of return.
@@ -47,9 +51,10 @@ export type ChangeStatusInput = z.output<typeof changeStatusInput>;
  * would change a frozen fee plan, and the officer changes the transport line on the Fees tab (requirements §5).
  */
 export const recordInputs = {
-  student: sectionInputs.student,
-  father: sectionInputs.father,
-  mother: sectionInputs.mother,
+  // `familyVersion`: what is the family's is saved from any child's page, so the student's version cannot guard it
+  student: sectionInputs.student.safeExtend({ familyVersion: version }),
+  father: sectionInputs.father.extend({ familyVersion: version }),
+  mother: sectionInputs.mother.extend({ familyVersion: version }),
   school: f
     .pick({
       previousSchool: true,
@@ -60,7 +65,7 @@ export const recordInputs = {
       villaDetails: true,
       pickupPoint: true,
     })
-    .extend({ version })
+    .extend({ version, familyVersion: version })
     .partial({ areaId: true }) // not shown for a child with the bus; the save asks for it from one without
     .strict(),
   health: z.strictObject({

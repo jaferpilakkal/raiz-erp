@@ -142,7 +142,6 @@ export async function requestMail(requestId: string) {
     .from(refundRequest)
     .innerJoin(enrolment, eq(enrolment.id, refundRequest.enrolmentId))
     .innerJoin(student, eq(student.id, enrolment.studentId))
-    .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(institution, eq(institution.id, refundRequest.institutionId))
     .innerJoin(userProfile, eq(userProfile.userId, refundRequest.requestedBy))
     .where(eq(refundRequest.id, requestId));

@@ -7,7 +7,7 @@ import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { escapeLike, LIST_CAP } from "./applications";
 import { leftBalance } from "./collection";
 import { engineDiscount, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
-import { db } from "./client";
+import { db, type Db, type Tx } from "./client";
 import { latestDocument } from "./documents";
 import { busLine } from "./transport/places";
 import {
@@ -34,6 +34,35 @@ export const enrolmentScope = async (id: string) =>
       .innerJoin(student, eq(student.id, enrolment.studentId))
       .where(eq(enrolment.id, id))
   )[0] ?? null;
+
+/** Every child of this child's family, the child too. */
+export const familyChildren = async (studentId: string, q: Db | Tx = db()) =>
+  (
+    await q
+      .select({ id: student.id })
+      .from(student)
+      .where(
+        inArray(student.familyId, q.select({ id: student.familyId }).from(student).where(eq(student.id, studentId))),
+      )
+  ).map((s) => s.id);
+
+/**
+ * Whether this institution's office may change these children's details (DR-42, A14): one child for their own, the
+ * family's children for what is the family's. It does while one has a year there that has not ended or a balance there
+ * either way, and keeps them when no other institution has a year of theirs that has not ended.
+ */
+export async function officeHolds(studentIds: string[], institutionId: string, q: Db | Tx = db()) {
+  const years = await q
+    .select({ id: enrolment.id, institutionId: enrolment.institutionId, status: enrolment.status })
+    .from(enrolment)
+    .where(inArray(enrolment.studentId, studentIds));
+  const open = years.filter((y) => y.status === "approved" || y.status === "enrolled");
+  if (open.some((y) => y.institutionId === institutionId) || !open.some((y) => y.institutionId !== institutionId))
+    return true;
+  // one at a time: `q` may be a transaction, and the first balance settles it
+  for (const y of years) if (y.institutionId === institutionId && (await leftBalance(y.id, q))) return true;
+  return false;
+}
 
 export type StudentFilters = {
   /** The year of each institution shown (`pickYears`). */
@@ -185,6 +214,8 @@ export async function classChoices(user: AuthUser, yearIds: string[], action: Ac
 export type Parent = "Name" | "Profession" | "Mobile" | "Whatsapp" | "Email";
 /** The admission form's details, as screen 5 shows a form and screen 12 a student (field names are the form's). */
 export type RecordData = {
+  /** Screen 12 only: the father, mother, home and login email are the family's, saved from any child's page. */
+  familyVersion?: number;
   version: number;
   studentName: string;
   dob: string;
@@ -236,12 +267,15 @@ export async function studentRecord(enrolmentId: string) {
     .where(eq(enrolment.id, enrolmentId));
   if (!r) return null;
   const { e, s } = r;
-  const [guardians, idCard, otCard, balance, bus] = await Promise.all([
+  const children = await familyChildren(s.id);
+  const [guardians, idCard, otCard, balance, bus, child, parents] = await Promise.all([
     db().select().from(guardian).where(eq(guardian.familyId, s.familyId)),
     latestDocument(db(), e.id, "id_card"),
     latestDocument(db(), e.id, "ot_card"),
     e.status === "withdrawn" ? leftBalance(e.id) : null,
     busLine({ id: e.id, uses: e.transportOptIn, until: e.transportUntil, status: e.status }),
+    officeHolds([s.id], e.institutionId),
+    officeHolds(children, e.institutionId),
   ]);
   const parent = (relation: "father" | "mother") => {
     const g = guardians.find((x) => x.relation === relation);
@@ -255,6 +289,7 @@ export async function studentRecord(enrolmentId: string) {
   };
   const record = {
     version: s.version,
+    familyVersion: r.f.version,
     studentName: s.fullName,
     dob: s.dob,
     gender: s.gender,
@@ -279,6 +314,8 @@ export async function studentRecord(enrolmentId: string) {
   } as RecordData;
   return {
     record,
+    /** Whether this office may change the child's details, and the family's (`officeHolds`). */
+    holds: { child, family: parents },
     /** The Transport part's Bus line (T12). */
     bus,
     /** Health (T12): the student's own, apart from the sections screen 5 shares. */

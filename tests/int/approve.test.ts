@@ -782,6 +782,32 @@ describe("approval joins or makes the family", () => {
     const lone = await newFamily({ loginEmail: mail("lone").toLowerCase() });
     expect((await reRegistered(await pupil("Lone", lone), { email: mail("shared") })).id).toBe(shared);
     expect((await familyRow(lone)).loginEmail).toBeNull();
+
+    // the family reached takes a parent nobody else names from the one left, and keeps its own
+    const withMother = async (name: string, mother: string) => {
+      const id = await newFamily({ loginEmail: mail(name).toLowerCase() });
+      if (mother) await db().insert(guardian).values({ familyId: id, relation: "mother", fullName: mother });
+      return id;
+    };
+    for (const [name, there, expected] of [
+      ["no-mother", "", "Carried Mother"],
+      ["own-mother", "Their Mother", "Their Mother"],
+    ] as const) {
+      const from = await withMother(`from-${name}`, "Carried Mother");
+      const phone = { relation: "father" as const, fullName: "Old Father", mobile: "+971501234567" };
+      await db()
+        .insert(guardian)
+        .values({ familyId: from, ...phone });
+      const to = await withMother(name, there);
+      await pupil(`Already ${name}`, to);
+      const moved = await reRegistered(await pupil(`Coming ${name}`, from), { email: mail(name), motherName: "" });
+      expect(moved.id).toBe(to);
+      // the form names the father without a phone: the one he had is not cleared
+      expect((await parentsOf(to)).map((p) => p.slice(1))).toEqual([
+        ["Fictional Father", "+971501234567"],
+        [expected, null],
+      ]);
+    }
   });
 
   it("two approvals at once with one new email make one family", async () => {

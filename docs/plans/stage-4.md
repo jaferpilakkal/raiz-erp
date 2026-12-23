@@ -204,7 +204,7 @@ Migration `s4_family`. **Q40 must be yes before its `db-push`.** Existing screen
   parents and home; gap 1. Files: `lib/applications/to-student.ts`, `lib/workflows/approve.ts`. Test: `tests/int/approve.test.ts`,
   `tests/int/join-approval.test.ts`: siblings at both institutions in one family; another email makes a second family; a newer form's
   phone reaches the family and only the approving institution's cards.
-- [ ] **1.4 A change on the student's page is the family's** (A14; DR-05, DR-42; P11). Contacts and home save the family, for every
+- [x] **1.4 A change on the student's page is the family's** (A14; DR-05, DR-42; P11). Contacts and home save the family, for every
   child; new cards only for the saving institution's open years (Q17); a new home of a child on a bus leaves the coordinator's "has a
   new address" on each such year (stage 3, gap 7). The student section's Email is the family's login email: until 3.2 a save there
   changes it, from 3.2 on it is shown there and changed only on the family's record. Who may: the rule under "How the two institutions stay apart", written into blueprint §5

@@ -103,6 +103,6 @@ export async function saveDocumentsAction(enrolmentId: string, form: FormData): 
     enrolmentId,
     z.strictObject({ doc: documentsSave }),
     formToObject(form),
-    (actorId, _id, { doc }, scope) => saveStudentDocuments(actorId, scope.studentId, doc),
+    (actorId, _id, { doc }, scope) => saveStudentDocuments(actorId, scope, doc),
   );
 }

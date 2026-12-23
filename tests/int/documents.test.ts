@@ -13,6 +13,7 @@ import {
   feeChangeNote,
   feePlan,
   feePlanLine,
+  family,
   feeType,
   payment,
   institution,
@@ -57,6 +58,9 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
     },
   }),
 }));
+
+const familyVersion = async (id: string) =>
+  (await db().select({ v: family.version }).from(family).where(eq(family.id, id)))[0]!.v;
 
 const TAG = `m6doc-${Date.now()}`;
 const f = fixtures(TAG);
@@ -303,7 +307,11 @@ describe("the letter keeps its fees after the family's first payment (P2.11, M13
     expect(ok(await setAmounts(id, { [uniform]: 100 }, "Family request"))).toBe("ok");
     const e = await enrolmentOf(id);
     const [s] = await db().select().from(student).where(eq(student.id, e.studentId));
-    const father = recordInputs.father.parse({ version: s.version, fatherName: "Fictional Father Renamed" });
+    const father = recordInputs.father.parse({
+      version: s.version,
+      familyVersion: await familyVersion(s.familyId),
+      fatherName: "Fictional Father Renamed",
+    });
     expect(await saveStudentSection(OFFICER, e.id, "father", father)).toEqual({ ok: true });
     const [, v2, v3] = await letters(id);
     expect(v3).toMatchObject({ version: 3, reason: "change" });
@@ -663,7 +671,11 @@ describe("only the institution that changed, only years that are not over (DR-32
     const counts = async () => Promise.all([closed, other, here].map(async (id) => (await versionsOf(id)).length));
     expect(await counts()).toEqual([1, 1, 1]);
 
-    const father = recordInputs.father.parse({ version: s.version, fatherName: "Fictional Father" });
+    const father = recordInputs.father.parse({
+      version: s.version,
+      familyVersion: await familyVersion(s.familyId),
+      fatherName: "Fictional Father",
+    });
     expect(await saveStudentSection(OFFICER, here, "father", father)).toEqual({ ok: true });
     expect(await counts()).toEqual([1, 1, 2]);
 

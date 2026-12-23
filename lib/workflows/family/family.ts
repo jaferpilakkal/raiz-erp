@@ -23,25 +23,41 @@ export async function lockFamily(tx: Tx, id: string) {
   return f!;
 }
 
-/** Writes what differs from the family's record, under its lock, and moves its version once; true when anything did. */
-export async function saveFamily(tx: Tx, familyId: string, { parents = {}, ...own }: Change) {
-  const f = await lockFamily(tx, familyId);
-  let changed = (Object.keys(own) as (keyof typeof own)[]).some((k) => own[k] !== undefined && own[k] !== f[k]);
-  const stored = await tx.select().from(guardian).where(eq(guardian.familyId, familyId));
-  for (const relation of ["father", "mother"] as const) {
+/** What a change would write to the record: the family's own keys differ (`own`), and the parents to write. */
+async function differences(tx: Tx, f: typeof family.$inferSelect, { parents = {}, ...columns }: Change) {
+  const stored = await tx.select().from(guardian).where(eq(guardian.familyId, f.id));
+  const writes = (["father", "mother"] as const).flatMap((relation) => {
     const row = parents[relation];
     const old = stored.find((g) => g.relation === relation);
-    if (row === undefined || (!row && !old)) continue;
-    if (row && old && Object.entries(row).every(([k, v]) => old[k as keyof Parent] === v)) continue;
-    changed = true;
+    if (row === undefined || (!row && !old)) return [];
+    if (row && old && Object.entries(row).every(([k, v]) => old[k as keyof Parent] === v)) return [];
+    return [{ relation, row, old }];
+  });
+  const own = (Object.keys(columns) as (keyof typeof columns)[]).some(
+    (k) => columns[k] !== undefined && columns[k] !== f[k],
+  );
+  return { columns, own, writes };
+}
+
+/** Whether `saveFamily` would write anything: a save asks before it writes, and refuses with nothing done. */
+export async function familyWouldChange(tx: Tx, f: typeof family.$inferSelect, change: Change) {
+  const { own, writes } = await differences(tx, f, change);
+  return own || writes.length > 0;
+}
+
+/** Writes what differs from the family's record, under its lock, and moves its version once; true when anything did. */
+export async function saveFamily(tx: Tx, familyId: string, change: Change) {
+  const { columns, own, writes } = await differences(tx, await lockFamily(tx, familyId), change);
+  for (const { relation, row, old } of writes) {
     if (!row) await tx.delete(guardian).where(eq(guardian.id, old!.id));
     else if (old) await tx.update(guardian).set(row).where(eq(guardian.id, old.id));
     else await tx.insert(guardian).values({ ...row, familyId, relation });
   }
+  const changed = own || writes.length > 0;
   if (changed)
     await tx
       .update(family)
-      .set({ ...own, version: sql`${family.version} + 1` })
+      .set({ ...columns, version: sql`${family.version} + 1` })
       .where(eq(family.id, familyId));
   return changed;
 }
@@ -49,19 +65,30 @@ export async function saveFamily(tx: Tx, familyId: string, { parents = {}, ...ow
 /** Gap 7: Transportation looks at the area of every year these children ride that is not over: a family's, or one child's. */
 export async function markNewHome(tx: Tx, children: SQL) {
   const day = today();
-  await tx
-    .update(enrolment)
-    .set({ transportCheck: "address", transportCheckOn: day })
+  // locked first in the order everybody takes several years (year's start, then id), which an UPDATE alone does not keep
+  const years = await tx
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .where(
       and(
         inArray(enrolment.studentId, tx.select({ id: student.id }).from(student).where(children)),
         eq(enrolment.transportOptIn, true),
         or(isNull(enrolment.transportUntil), gte(enrolment.transportUntil, day)),
         inArray(enrolment.status, ["approved", "enrolled"]),
-        inArray(
-          enrolment.academicYearId,
-          tx.select({ id: academicYear.id }).from(academicYear).where(gte(academicYear.endDate, day)),
-        ),
+        gte(academicYear.endDate, day),
+      ),
+    )
+    .orderBy(asc(academicYear.startDate), asc(enrolment.id))
+    .for("no key update", { of: enrolment });
+  if (!years.length) return;
+  await tx
+    .update(enrolment)
+    .set({ transportCheck: "address", transportCheckOn: day })
+    .where(
+      inArray(
+        enrolment.id,
+        years.map((y) => y.id),
       ),
     );
 }
@@ -97,10 +124,14 @@ export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, own
   // a child who changes family takes no brother along: only their own years have a new home
   if (owner && target?.id !== owner.familyId && newHome(found.find((f) => f.id === owner.familyId)))
     await markNewHome(tx, eq(student.id, owner.id));
+  // the family a child leaves keeps what it has; the one they reach takes its parent that nobody else names
+  const had =
+    owner && target?.id !== owner.familyId
+      ? await tx.select().from(guardian).where(eq(guardian.familyId, owner.familyId))
+      : [];
   if (!target) {
     const [{ id: familyId }] = await tx.insert(family).values(fresh).returning({ id: family.id });
     // a re-registered child leaving brothers and sisters keeps a parent the form does not name, as a blank clears none
-    const had = owner ? await tx.select().from(guardian).where(eq(guardian.familyId, owner.familyId)) : [];
     const rows = (["father", "mother"] as const).flatMap((relation) => {
       const now = named.find((g) => g.relation === relation);
       const row = { ...had.find((g) => g.relation === relation), ...(now && present(now)) };
@@ -115,10 +146,12 @@ export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, own
       .update(family)
       .set({ loginEmail: null, version: sql`${family.version} + 1` })
       .where(and(eq(family.id, owner.familyId), sql`${family.loginEmail} is not null`));
-  const changed = await saveFamily(tx, target.id, {
-    ...fresh,
-    parents: Object.fromEntries(named.map(({ relation, ...g }) => [relation, present(g) as Parent])),
-  });
+  const there = had.length ? await tx.select().from(guardian).where(eq(guardian.familyId, target.id)) : [];
+  const parents: Change["parents"] = {};
+  for (const g of had)
+    if (!there.some((t) => t.relation === g.relation)) parents[g.relation] = { ...g, id: undefined } as Parent; // a row of its own in this family
+  for (const { relation, ...g } of named) parents[relation] = { ...parents[relation], ...present(g) } as Parent;
+  const changed = await saveFamily(tx, target.id, { ...fresh, parents });
   if (newHome(target)) await markNewHome(tx, eq(student.familyId, target.id));
   return { familyId: target.id, changed };
 }

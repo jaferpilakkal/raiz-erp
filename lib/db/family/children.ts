@@ -6,6 +6,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { leftBalances } from "@/lib/db/collection";
 import { academicYear, division, enrolment, grade, institution, student } from "@/lib/db/schema";
+import { firstName } from "@/lib/families/labels";
 import { yearOn } from "@/lib/years";
 
 type Status = (typeof enrolment.$inferSelect)["status"];
@@ -92,3 +93,28 @@ export function cardsOf(years: FamilyYear[], day: string) {
     })
     .sort((a, b) => a.name.localeCompare(b.name) || a.institutionName.localeCompare(b.institutionName));
 }
+
+/**
+ * The tabs of Leave and Transport: one for each card of a child at school (nothing can be asked once they have left).
+ * `asked` is any live year of the family's; null when it is not one. `card` is null with no child at school.
+ */
+export async function familyTabs(family: { familyId: string }, asked: string | undefined, day = today()) {
+  const years = await familyScope(family, day);
+  const cards = cardsOf(years, day).filter((c) => c.live);
+  const year = asked === undefined ? cards[0] : years.find((y) => y.enrolmentId === asked && y.live);
+  if (asked !== undefined && !year) return null;
+  const card = cards.find((c) => c.studentId === year?.studentId && c.institutionId === year.institutionId) ?? null;
+  // a child at both institutions has two tabs, told apart by the institution
+  const twice = (name: string) => cards.filter((c) => firstName(c.name) === name).length > 1;
+  return {
+    card,
+    /** Each child at school once, at whichever institutions. */
+    children: [...new Map(cards.map((c) => [c.studentId, { studentId: c.studentId, name: c.name }])).values()],
+    tabs: cards.map((c) => {
+      const short = firstName(c.name);
+      const at = twice(short) ? `, ${c.institutionName}` : "";
+      return { enrolmentId: c.enrolmentId, label: `${short}${at}`, name: `${c.name}${at}` };
+    }),
+  };
+}
+export type ChildTab = NonNullable<Awaited<ReturnType<typeof familyTabs>>>["tabs"][number];

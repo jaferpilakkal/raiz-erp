@@ -1,10 +1,10 @@
 // R3, one child's transport: the place, the parent to call, the months and what happened. The page checks the reader.
-import { desc, eq, getTableColumns } from "drizzle-orm";
+import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { area, enrolment, guardian, student, transportNote, userProfile } from "@/lib/db/schema";
 import { listDay, startDay } from "@/lib/transport/places";
-import { parentToCall, transportChild, usesOn, type TransportChild } from "./child";
+import { listedOn, parentToCall, transportChild, type TransportChild } from "./child";
 import { placeOn, placesOf, routesFor, tripOrder } from "./places";
 
 /** The routes a child without a place can be put on, with the seats taken in their days. */
@@ -40,11 +40,12 @@ export async function studentTransport(enrolmentId: string, now = today()) {
         id: transportNote.id,
         summary: transportNote.summary,
         reason: transportNote.reason,
-        by: userProfile.fullName,
+        // only a parent has no profile: their own note (the pin)
+        by: sql<string>`coalesce(${userProfile.fullName}, 'Parent')`,
         at: transportNote.createdAt,
       })
       .from(transportNote)
-      .innerJoin(userProfile, eq(userProfile.userId, transportNote.createdBy))
+      .leftJoin(userProfile, eq(userProfile.userId, transportNote.createdBy))
       .where(eq(transportNote.enrolmentId, enrolmentId))
       .orderBy(desc(transportNote.createdAt), desc(transportNote.id)),
   ]);
@@ -53,7 +54,7 @@ export async function studentTransport(enrolmentId: string, now = today()) {
   return {
     child,
     day,
-    uses: usesOn(child, day),
+    uses: listedOn(child, day),
     place: place &&
       order && {
         ...place,

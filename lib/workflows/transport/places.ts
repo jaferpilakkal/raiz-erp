@@ -142,7 +142,8 @@ export async function savePlace(actor: AuthUser, input: SavePlaceInput): Promise
       if (!c) return NOT_THERE;
       const day = today();
       const was = placeOn(await placesOf([enrolmentId], tx), day);
-      if (!was) return STALE;
+      // a child leaving on a day to come still has a place, and nothing about it changes any more
+      if (!was || (c.status !== "approved" && c.status !== "enrolled")) return STALE;
       const from = was.firstDay > day ? was.firstDay : day;
       const n = await nextYearOf(tx, c);
       const locked = await lockBusesOf(tx, [enrolmentId, ...(n ? [n.id] : [])], routeId ? [routeId] : []);

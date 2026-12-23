@@ -35,6 +35,8 @@ export async function transportChildren(where: SQL | undefined, q: Db | Tx = db(
       endDate: academicYear.endDate,
       yearTerms: academicYear.termMonths,
       status: enrolment.status,
+      /** The leaving day of a year that has ended; an open year keeps the date of a return here. */
+      statusDate: enrolment.statusEffectiveDate,
       approvedAt: enrolment.approvedAt,
       gradeId: grade.id,
       gradeName: grade.name,
@@ -145,6 +147,18 @@ export const atPin = (p: Pick<TransportChild, "areaId" | "pickupPoint" | "pinLat
   p.areaId === c.areaId && p.pickupPoint === c.pickupPoint && p.pinLat === c.pinLat && p.pinLng === c.pinLng;
 
 export { usesOn };
+
+/**
+ * For the lists only: a child withdrawn with a date still to come rides until then (stage 4, gap 20). Every save asks
+ * `usesOn` and the status, and stays refused.
+ */
+export const listedOn = (c: TransportChild, day: string) =>
+  usesOn(
+    (c.status === "withdrawn" || c.status === "completed") && c.statusDate && c.statusDate >= day
+      ? { ...c, status: "enrolled" }
+      : c,
+    day,
+  );
 
 export const transportChild = async (enrolmentId: string, q: Db | Tx = db()) =>
   (await transportChildren(eq(enrolment.id, enrolmentId), q))[0] ?? null;

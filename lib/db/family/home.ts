@@ -5,12 +5,12 @@ import { db } from "@/lib/db/client";
 import { termsLabel } from "@/lib/db/payments";
 import { leaveRequest } from "@/lib/db/schema";
 import { absencesOf } from "@/lib/db/teachers/absences";
-import { circularsOfEnrolment } from "@/lib/db/teachers/circulars";
 import { classTeachers } from "@/lib/db/teachers/class";
-import { andList, firstName } from "@/lib/families/labels";
+import { firstName } from "@/lib/families/labels";
 import { formatClock, formatYear } from "@/lib/format";
 import { cardsOf, familyScope, type FamilyYear } from "./children";
 import { familyOwed } from "./fees";
+import { familyCirculars } from "./reads";
 
 /** "Good morning" by the clock in Dubai. */
 export function greeting(at: Date) {
@@ -55,30 +55,6 @@ async function awayUnasked(y: FamilyYear, day: string) {
   return !asked;
 }
 
-/** The newest three of the parents' circulars for the years the children are at school in, each once. */
-async function latestCirculars(years: FamilyYear[]) {
-  const live = years.filter((y) => y.live);
-  const lists = await Promise.all(live.map((y) => circularsOfEnrolment(y.enrolmentId)));
-  const found = new Map<string, { c: (typeof lists)[number][number]; names: Set<string> }>();
-  lists.forEach((list, i) => {
-    for (const c of list) {
-      const one = found.get(c.id) ?? { c, names: new Set<string>() };
-      found.set(c.id, one);
-      one.names.add(firstName(live[i]!.name));
-    }
-  });
-  return [...found.values()]
-    .sort((a, b) => b.c.postedAt.getTime() - a.c.postedAt.getTime() || b.c.id.localeCompare(a.c.id))
-    .slice(0, 3)
-    .map(({ c, names }) => ({
-      id: c.id,
-      title: c.title,
-      sender: c.sender,
-      fileName: c.fileName,
-      for: andList([...names].sort((a, b) => a.localeCompare(b))),
-    }));
-}
-
 export async function familyHome(family: { familyId: string; name: string | null }, day = today(), now = new Date()) {
   const years = await familyScope(family, day);
   const shown = cardsOf(years, day);
@@ -102,6 +78,6 @@ export async function familyHome(family: { familyId: string; name: string | null
     greeting: family.name ? `${greeting(now)}, ${firstName(family.name)}` : greeting(now),
     toPay: toPay > 0 ? { amount: toPay, by: lastDayOfMonth(day) } : null,
     cards,
-    circulars: await latestCirculars(years),
+    circulars: (await familyCirculars(family, day)).slice(0, 3),
   };
 }

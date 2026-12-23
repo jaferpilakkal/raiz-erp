@@ -41,6 +41,7 @@ import {
   emailSend,
   enrolment,
   family,
+  familyCircularRead,
   familyLink,
   familyLogin,
   familyRequest,
@@ -239,6 +240,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     reportCard, // names its enrolment
     divisionTimetable, // its file is of test data; the division stays
     circularRead,
+    familyCircularRead,
     circularAudience,
     circular, // named by the two before it
     familyRequest, // names its family and a student

@@ -1,16 +1,20 @@
 import "./setup";
 import { asc, eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
-import { bus, busCrew, busCrewTurn, busPosition } from "@/lib/db/schema";
+import { familyYears } from "@/lib/db/family/children";
+import { familyTransport } from "@/lib/db/family/transport";
+import { bus, busCrew, busCrewTurn, busPosition, enrolment, institution } from "@/lib/db/schema";
 import { busRecord } from "@/lib/db/transport/buses";
 import { lastPosition, liveMap } from "@/lib/db/transport/positions";
 import { newPhoneCode, hashPhoneCode } from "@/lib/workflows/transport/phone";
+import { placeStudent } from "@/lib/workflows/transport/places";
 import { deleteOldPositions, keepPosition } from "@/lib/workflows/transport/positions";
 import { cleanBooks, testBooks } from "./books";
 import { OFFICER } from "./forms";
-import { addBus, cleanRiders, coordinator } from "./riders";
+import { familyOf } from "./family";
+import { addBus, addRoute, cleanRiders, cleanSchools, coordinator, rider, school, type School } from "./riders";
 import { authUserFor } from "./users";
 
 // Stage 3 tasks 8.1 to 8.3: the bus's phone, what it may send, and what the live map shows of it.
@@ -201,5 +205,73 @@ describe("the live map (8.3)", () => {
     expect(JSON.stringify(mine)).not.toContain("phoneCodeHash");
     expect(mine.school).toBeNull();
     expect((await liveMap(b)).buses.map((x) => x.id)).toEqual([shared, ofB]);
+  });
+});
+
+describe("what a parent sees of the bus (stage 4, task 7.3)", () => {
+  let s: School;
+  let child: string;
+  let ridden: string;
+  let another: string;
+  const at = (time: string) => new Date(`2027-10-10T${time}:00+04:00`);
+  const moved = (busId: string, time: string, lat: number) =>
+    db()
+      .insert(busPosition)
+      .values({ busId, at: at(time), lat, lng: 54.6 });
+  const page = async (time: string) => {
+    vi.setSystemTime(at(time));
+    const [e] = await db().select({ studentId: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, child));
+    const years = await familyYears(await familyOf(e!.studentId));
+    return familyTransport(
+      years.find((y) => y.enrolmentId === child)!,
+      at(time),
+    );
+  };
+
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: at("08:00") });
+    s = await school("S4M");
+    await db().update(institution).set({ mapLat: 24.4, mapLng: 54.4 }).where(eq(institution.id, s.id));
+    const times = { morningFrom: "06:15", morningTo: "07:45", afternoonFrom: "13:30", afternoonTo: "15:15" };
+    ridden = await addBus([s.id], { number: "Bus 7", ...times });
+    another = await addBus([s.id], { number: "Bus 8", ...times });
+    const routeId = await addRoute(s.id, ridden, [s.areas.Baniyas!]);
+    child = await rider(s.id, s.areas.Baniyas!);
+    const placed = await placeStudent(coordinator(s.id), { enrolmentId: child, routeId, reason: undefined });
+    expect(placed.ok).toBe(true);
+    await moved(another, "14:01", 25.111);
+    await moved(ridden, "14:01", 24.222);
+  }, 60_000);
+  afterAll(async () => {
+    vi.useRealTimers();
+    await cleanSchools(s ? [s.id] : []);
+  }, 60_000);
+
+  it("is the child's own bus, its last position and the school, in the trip's times", async () => {
+    const got = await page("14:02");
+    expect(got.map).toEqual({
+      hours: "The map works from 6:15 to 7:45 and from 13:30 to 15:15.",
+      live: {
+        school: { lat: 24.4, lng: 54.4, label: "School" },
+        bus: { lat: 24.222, lng: 54.6, label: "Bus 7" },
+        said: "Bus 7 at 14:01.",
+      },
+    });
+    expect(JSON.stringify(got)).not.toContain("25.111");
+  });
+
+  it("sends no position outside them, not even an old one", async () => {
+    for (const time of ["05:00", "12:00", "15:16", "22:00"]) {
+      const got = await page(time);
+      expect(got.map).toEqual({ hours: "The map works from 6:15 to 7:45 and from 13:30 to 15:15.", live: null });
+      expect(JSON.stringify(got)).not.toContain("24.222");
+    }
+  });
+
+  it("says No position right now once the last is more than five minutes old, and does not send it", async () => {
+    expect((await page("14:06")).map!.live!.said).toBe("Bus 7 at 14:01.");
+    const got = await page("14:07");
+    expect(got.map!.live).toMatchObject({ bus: null, said: "No position right now." });
+    expect(JSON.stringify(got)).not.toContain("24.222");
   });
 });

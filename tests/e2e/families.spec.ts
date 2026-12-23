@@ -198,7 +198,7 @@ test("the office keeps a family: its requests, its login, a new invitation and a
   await office.reload();
   await office.getByRole("link", { name: /^Invite all/ }).click();
   await look(office, "invite-all");
-  await expect(window.getByText("About 40 go out an hour.", { exact: false })).toBeVisible();
+  await expect(window.getByText("They go out about 40 at a time.", { exact: false })).toBeVisible();
   await window.getByRole("button", { name: "Close" }).click(); // not pressed: it would mail every test family
   await office.goto(`/families/${familyId}`);
   await look(office, "record");

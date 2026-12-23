@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChildPhoto, PARENT_LINK } from "@/components/family/parts";
 import { SENDER } from "@/components/teachers/circulars";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
@@ -55,7 +56,7 @@ export default async function FamilyHomePage() {
               <Link
                 href="/family/fees"
                 aria-label={online.size ? undefined : "See the fees to pay"}
-                className={PARENT_LINK}
+                className={online.size ? buttonVariants({ size: "lg" }) : PARENT_LINK}
               >
                 {toFees(home.cards.map((c) => c.year.institutionId))}
               </Link>
@@ -111,7 +112,12 @@ export default async function FamilyHomePage() {
                       <Link
                         href="/family/fees"
                         aria-label={`${toFees([y.institutionId])}, fees of ${firstName(y.name)}`}
-                        className={PARENT_LINK}
+                        // the primary one is at the top, which counts what is pending here
+                        className={
+                          online.has(y.institutionId)
+                            ? buttonVariants({ variant: "secondary", size: "lg" })
+                            : PARENT_LINK
+                        }
                       >
                         {toFees([y.institutionId])}
                       </Link>

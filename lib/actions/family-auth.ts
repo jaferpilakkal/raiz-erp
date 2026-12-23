@@ -61,7 +61,8 @@ export async function familySignInAction(_prev: ActionResult | undefined, form: 
   // only a family's own sign-in exists under that address
   const closed = await open(found!.familyId, data.user.id);
   if (closed) return closed;
-  redirect("/family");
+  // "Pay now" in the reminder of the 28th opens Fees; no other address is ever taken from the form
+  redirect(form.get("to") === "fees" ? "/family/fees" : "/family");
 }
 
 export async function familySignOutAction(): Promise<void> {

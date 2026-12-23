@@ -5,10 +5,16 @@ import { getFamily } from "@/lib/auth/family";
 import { CLOSED_LOGIN } from "@/lib/families/labels";
 import { FamilySignInForm } from "./form";
 
-/** `?closed`: sent here by Choose password once the login has closed. Nothing else is read from the address. */
-export default async function FamilySignInPage({ searchParams }: { searchParams: Promise<{ closed?: string }> }) {
-  if (await getFamily()) redirect("/family");
-  const closed = (await searchParams).closed !== undefined;
+/** `?closed`: sent here by Choose password once the login has closed. `?to=fees`: the link of the 28th's reminder. */
+export default async function FamilySignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ closed?: string; to?: string }>;
+}) {
+  const sp = await searchParams;
+  const fees = sp.to === "fees";
+  if (await getFamily()) redirect(fees ? "/family/fees" : "/family");
+  const closed = sp.closed !== undefined;
   return (
     <AuthShell title="Sign in">
       {closed && (
@@ -16,7 +22,7 @@ export default async function FamilySignInPage({ searchParams }: { searchParams:
           {CLOSED_LOGIN}
         </Alert>
       )}
-      <FamilySignInForm />
+      <FamilySignInForm fees={fees} />
     </AuthShell>
   );
 }

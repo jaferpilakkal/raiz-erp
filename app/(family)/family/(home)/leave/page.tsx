@@ -130,7 +130,12 @@ export default async function LeavePage({
               },
               { key: "day", header: "Day", cell: (a) => (a.half ? "Half day" : "Full day") },
               { key: "reason", header: "Reason", cell: (a) => a.reason ?? "Not told" },
-              { key: "leave", header: "Leave", cell: (a) => (a.approved ? "Approved" : "None") },
+              {
+                key: "leave",
+                header: "Leave",
+                type: "status",
+                cell: (a) => <Badge role={a.approved ? "success" : "danger"}>{a.approved ? "Approved" : "None"}</Badge>,
+              },
             ]}
           />
         )}

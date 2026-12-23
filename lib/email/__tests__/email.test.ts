@@ -120,6 +120,7 @@ describe("message (ADR-029: the mail says little)", () => {
     family_invite: "Raiz login",
     family_password: "new password",
     family_answered: "change request",
+    month_reminder: "Oct 2027 fees", // one mail for all the children, who are named in its lines
   };
   const text = (kind: (typeof emailKind.enumValues)[number]) => {
     const m = message(kind, facts);
@@ -140,7 +141,7 @@ describe("message (ADR-029: the mail says little)", () => {
   it("the login's mails, word for word (P1): the invitation only with a link", () => {
     const link = "https://erp.example/family/choose-password?token=fictional";
     const invite = `You can follow the year, the fees and the bus in your Raiz login. Choose a password to start:\n${link}\nThe link works once, for 7 days.`; // prettier-ignore
-    const admitted = "Dear Imran Example,\nAisha Example is admitted to Grade 2 for 2027 to 2028. The admission letter is attached."; // prettier-ignore
+    const admitted = "Dear Imran Example,\nAisha is admitted to Grade 2 for 2027 to 2028. The admission letter is attached."; // prettier-ignore
     const foot = "\n\nRaiz Learning Centre\n+971 2 555 0102";
     expect(message("approved", facts)).toEqual({ subject: "Aisha Example is admitted to Raiz Learning Centre", text: admitted + foot }); // prettier-ignore
     expect(message("approved", { ...facts, link }).text).toBe(`${admitted}\n${invite}${foot}`);
@@ -167,6 +168,11 @@ describe("message (ADR-029: the mail says little)", () => {
     expect(mailWords("receipt", { student: "Aisha", receiptNo: "R-1" })).toBe("Receipt R-1 for Aisha");
     expect(mailWords("refund", { student: "Aisha", creditNoteNo: "CN-1" })).toBe("Refund CN-1 for Aisha");
     expect(mailWords("family_invite", {})).toBe("Invitation to sign in");
+    expect(mailWords("leave_answered", { student: "Aisha", outcome: "rejected" })).toBe("Leave request for Aisha rejected"); // prettier-ignore
+    expect(mailWords("transport_answered", { student: "Bilal", outcome: "accepted" })).toBe("Transport request for Bilal accepted"); // prettier-ignore
+    expect(mailWords("family_answered", { outcome: "declined" })).toBe("Change request declined");
+    // a row that cannot tell
+    expect(mailWords("family_answered", {})).toBe("Change request answered");
   });
 
   it("each kind carries only what it names", () => {

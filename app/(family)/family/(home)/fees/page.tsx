@@ -6,6 +6,7 @@ import { PayChoice } from "@/components/family/PayChoice";
 import { PARENT_LINK } from "@/components/family/parts";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Figure, Figures, OwedTile } from "@/components/ui/figures";
 import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
 import type { Role } from "@/components/ui/status-roles";
@@ -138,19 +139,13 @@ export default async function FamilyFeesPage({
         <p className="text-sm text-muted-foreground">{oneSpan ? `${oneSpan}, all` : "All"} amounts in AED</p>
       </header>
       <NotPaid pay={pay} />
-      <dl className="grid grid-cols-2 gap-4 border-y border-border py-3" data-testid="fee-figures">
-        {[
-          ["Pending now", fees.pending],
-          [`To pay by the end of ${MONTH_NAMES[Number(day.slice(5, 7)) - 1]}`, fees.toMonth],
-        ].map(([label, value]) => (
-          <div key={label} className="grid content-between gap-1">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-semibold text-brand-deep tabular-nums">
-              <Money value={value as number} bare />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Figures testId="fee-figures">
+        <OwedTile value={fees.pending} testId="pending-now" />
+        <Figure
+          label={`To pay by the end of ${MONTH_NAMES[Number(day.slice(5, 7)) - 1]}`}
+          value={<Money value={fees.toMonth} />}
+        />
+      </Figures>
       {fees.tables.map((t) => {
         const sumOf = (key: "month" | "pending" | "paid" | "total") => t.rows.reduce((sum, r) => sum + r[key], 0);
         const together = (key: Parameters<typeof sumOf>[0]) => <Money value={sumOf(key)} bare />;

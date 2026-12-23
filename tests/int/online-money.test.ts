@@ -16,8 +16,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { studentFees } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { familyFees } from "@/lib/db/family/fees";
-import { paymentsToMatch } from "@/lib/db/online";
-import { feePlan, institution } from "@/lib/db/schema";
+import { matchesSeveral, paymentsToMatch } from "@/lib/db/online";
+import { feeChangeNote, feePlan, institution, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { collectInput, discountInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
@@ -137,6 +137,57 @@ describe('"This month" is compared with the month, "Everything pending" with pen
     await webhook(event(asked.total, asked.id));
     expect(await online(asked.id)).toMatchObject({ status: "paid" });
     await sound();
+  });
+});
+
+describe("what Payments to match says of a row (P12)", () => {
+  const rowOf = async (id: string) => (await paymentsToMatch(officer)).find((r) => r.id === id)!;
+  const childName = async (c: Child) =>
+    (await db().select({ name: student.fullName }).from(student).where(eq(student.id, c.studentId)))[0]!.name;
+
+  it("names each child with the terms asked for, and the counter payment taken since", async () => {
+    const f = await family();
+    const child = f.children[0]!;
+    const [t1] = await terms(child);
+    const asked = await ask(f); // both begun terms
+    expect((await counter(child, 100)).ok).toBe(true);
+    await webhook(event(asked.total, asked.id));
+    const row = await rowOf(asked.id);
+    expect(t1!.total).toBeGreaterThan(t1!.paid);
+    expect(row.children).toEqual([`${await childName(child)}, Terms 1 and 2`]);
+    expect(row.counterAt).toBeInstanceOf(Date);
+  });
+
+  it("names one term when the oldest alone was asked, and no counter payment taken before the asking", async () => {
+    const f = await family();
+    const child = f.children[0]!;
+    const [t1] = await terms(child);
+    expect((await counter(child, t1!.total - t1!.paid)).ok).toBe(true);
+    const asked = await ask(f); // Term 2 is what is left of the pending
+    await webhook(event("1.000", asked.id));
+    const row = await rowOf(asked.id);
+    expect(row.children).toEqual([`${await childName(child)}, Term 2`]);
+    expect(row.counterAt).toBeNull();
+  });
+
+  it("leaves the term out where the year's fees changed since", async () => {
+    const f = await family();
+    const child = f.children[0]!;
+    const asked = await ask(f);
+    await withActor(
+      SUPER,
+      "test",
+      (tx) =>
+      tx.insert(feeChangeNote).values({ enrolmentId: child.enrolmentId, feePlanVersion: 9, summary: "x", createdBy: OFFICER }), // prettier-ignore
+    );
+    await webhook(event("1.000", asked.id));
+    expect((await rowOf(asked.id)).children).toEqual([await childName(child)]);
+  });
+
+  it("shows the institution to who may see more than one", () => {
+    expect(matchesSeveral(officer)).toBe(false);
+    expect(matchesSeveral(office)).toBe(true);
+    expect(matchesSeveral(authUserFor(OFFICER, "admission_officer", RLC, RZG))).toBe(true);
   });
 });
 

@@ -36,10 +36,14 @@ export function leftOwed(own: FamilyYear[], owed: Awaited<ReturnType<typeof fami
   return { amount, what: what.reverse().join(", ") };
 }
 
-/** Recorded away today with no leave asked: a request for the day, however answered, unless it was taken back. */
-async function awayUnasked(y: FamilyYear, day: string) {
+/**
+ * Today's absence with no leave asked, else null: a request for the day, however answered, counts unless it was taken
+ * back.
+ */
+export async function awayUnasked(y: FamilyYear, day: string) {
   const { rows } = await absencesOf(y.enrolmentId, y.institutionId, day);
-  if (!rows.some((a) => a.day === day && !a.approved)) return false;
+  const absence = rows.find((a) => a.day === day && !a.approved);
+  if (!absence) return null;
   const [asked] = await db()
     .select({ id: leaveRequest.id })
     .from(leaveRequest)
@@ -52,7 +56,7 @@ async function awayUnasked(y: FamilyYear, day: string) {
       ),
     )
     .limit(1);
-  return !asked;
+  return asked ? null : absence;
 }
 
 export async function familyHome(family: { familyId: string; name: string | null }, day = today(), now = new Date()) {
@@ -69,7 +73,7 @@ export async function familyHome(family: { familyId: string; name: string | null
         leftOn: left ? y.endedOn : null,
         teachers,
         owed: left ? leftOwed(own, owed) : null,
-        away: !left && (await awayUnasked(y, day)),
+        away: !left && !!(await awayUnasked(y, day)),
       };
     }),
   );

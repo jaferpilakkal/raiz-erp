@@ -12,8 +12,8 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { Table, type Column } from "@/components/ui/table";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { paymentsToMatch, studentsOwing, type ToMatch } from "@/lib/db/online";
-import { formatDate, formatDateTime, formatPaid } from "@/lib/format";
+import { matchesSeveral, paymentsToMatch, studentsOwing, type ToMatch } from "@/lib/db/online";
+import { formatDate, formatDateTime, formatPaid, paidAtCounter } from "@/lib/format";
 
 const WHY: Record<NonNullable<ToMatch["why"]>, string> = {
   amount: "The amount paid is not the amount asked",
@@ -23,6 +23,9 @@ const WHY: Record<NonNullable<ToMatch["why"]>, string> = {
   twice: "A second charge on a payment already taken: check it in Nomod first",
   no_charge: "Nomod names no single charge for it: check it in Nomod first",
 };
+
+const whyWords = (r: ToMatch) =>
+  r.why === "above_pending" && r.counterAt ? paidAtCounter(r.counterAt, r.paidAt) : WHY[r.why!];
 
 const HREF = "/fee-collection/payments?tab=match";
 
@@ -34,7 +37,7 @@ export async function ToMatchView({ user, tabs, decide }: { user: AuthUser; tabs
     !!open && authorize(user, action, { institutionId: open.institutionId }).ok;
   const whole = !!open && open.currency === "AED" && open.paidFils % 100 === 0;
   const students = open && whole && may("fee.collect") ? await studentsOwing(user, open.institutionId, today()) : null;
-  const multi = new Set(rows.map((r) => r.institutionId)).size > 1;
+  const multi = matchesSeveral(user);
 
   const columns: Column<ToMatch>[] = [
     { key: "paid", header: "Paid", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.paidAt)}</span> },
@@ -51,16 +54,18 @@ export async function ToMatchView({ user, tabs, decide }: { user: AuthUser; tabs
       key: "who",
       header: "What Nomod says",
       cell: (r) =>
-        r.who ? (
+        r.who || r.children.length ? (
           <MetaList>
             {r.who}
-            {r.children.join(", ") !== r.who && r.children.join(", ")}
+            {r.children.map((child, i) => (
+              <span key={i}>{child}</span>
+            ))}
           </MetaList>
         ) : (
           "No name"
         ),
     },
-    { key: "why", header: "Why it waits", cell: (r) => WHY[r.why!] },
+    { key: "why", header: "Why it waits", cell: whyWords },
     {
       key: "actions",
       header: "",

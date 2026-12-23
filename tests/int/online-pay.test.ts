@@ -14,7 +14,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { familyFees } from "@/lib/db/family/fees";
-import { hashToken, linkOf, openLink, payYears } from "@/lib/db/online";
+import { hashToken, linkOf, openLink, payLinkFor, payYears } from "@/lib/db/online";
 import { checkPayment, createPayLink, startPayment, type PayWhat } from "@/lib/workflows/collection/online";
 import { cleanBooks, pupil, SUPER, testBooks, type TestBooks } from "./books";
 import { OFFICER, RLC, RZG } from "./forms";
@@ -176,6 +176,8 @@ describe("a payment link", () => {
 
   it("is one child's, holds only its hash, and asks for today's amount of the kind chosen", async () => {
     const id = await pupil(RLC, `Link ${TAG}`);
+    // the fee account's button: Term 1 and two of Term 2's four months, or both terms begun
+    expect(await payLinkFor(RLC, id, DAY)).toEqual({ month: 4500, all: 6300 });
     const made = await createPayLink(office, { enrolmentId: id, what: "all" });
     if (!made.ok) throw new Error(made.code);
     const token = tokenOf(made.url);

@@ -9,7 +9,7 @@ import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import type { AnswerChangeInput, AskChangeInput, DeclineChangeInput } from "@/lib/validators/families";
 import { HEALTH_LEFT } from "@/lib/validators/students";
 import { done, fail, run, type BooksResult, type Refusal } from "@/lib/workflows/books/run";
-import { lockFamily, markNewHome, saveFamily } from "./family";
+import { emptyFamily, lockFamily, markNewHome, saveFamily } from "./family";
 
 const NOT_THERE = fail("not_found", "This request is not available to you.");
 const ENDED = fail("ended", "This request has already been answered.");
@@ -179,6 +179,20 @@ export async function closeContacts(tx: Tx, actorId: string, familyId: string) {
     .update(familyRequest)
     .set(ended(actorId, "closed"))
     .where(and(eq(familyRequest.familyId, familyId), eq(familyRequest.about, "contacts"), waiting));
+}
+
+/**
+ * A child who moved to another family, at an approval or by "Add a child": their waiting request goes with them, and a
+ * family left without a child loses its login and its waiting Contacts request. For once the child is in the new one.
+ */
+export async function childMoved(tx: Tx, actorId: string, studentId: string, from: string, to: string) {
+  await tx
+    .update(familyRequest)
+    .set({ familyId: to })
+    .where(and(eq(familyRequest.studentId, studentId), waiting));
+  if ((await childrenOf(from, tx)).length) return;
+  await emptyFamily(tx, from);
+  await closeContacts(tx, actorId, from);
 }
 
 /**

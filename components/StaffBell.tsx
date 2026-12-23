@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { Bell } from "@/components/Bell";
 import { logoutAction } from "@/lib/actions/auth";
+import { openBellItemAction } from "@/lib/actions/bell";
 import type { SessionUser } from "@/lib/auth";
 import { bell } from "@/lib/db/bell";
 import { formatDateTime } from "@/lib/format";
@@ -13,6 +14,7 @@ export async function StaffBell({ user, below = false }: { user: SessionUser; be
   const items = await bell(user);
   return (
     <Bell
+      openItem={openBellItemAction}
       below={below}
       items={items.map(({ key, text, at, fresh }) => ({ key, text, when: formatDateTime(at), fresh }))}
     />

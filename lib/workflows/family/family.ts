@@ -108,7 +108,8 @@ export async function emptyFamily(tx: Tx, familyId: string) {
 /**
  * Approval's half (gap 1): the family with the form's email, else a re-registered only child's own, else a new one. The
  * form is the family's newest word: what it says replaces, a blank never clears. `owner` is the locked student of a
- * re-registration. `changed` is true when an existing family's record moved.
+ * re-registration; once the caller has moved them, `childMoved` (./requests) tidies the family they left. `changed` is
+ * true when an existing family's record moved.
  */
 export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, owner?: { id: string; familyId: string }) {
   const fresh = familyFromForm(a);
@@ -148,7 +149,6 @@ export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, own
     if (rows.length) await tx.insert(guardian).values(rows);
     return { familyId, changed: false };
   }
-  if (alone && target.id !== owner.familyId) await emptyFamily(tx, owner.familyId);
   // its own parents and those the form names: one the child had in another family may be a stranger to these children
   const changed = await saveFamily(tx, target.id, {
     ...fresh,

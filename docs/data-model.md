@@ -155,6 +155,7 @@ change_log  ← trigger on every audited table
   (circular_id, grade_id, division_id). `circular_read` (PK circular_id, user_id; `read_at`) is what "New" is worked out
   from; it goes with the login and is not audited, as `bell_read`. All three: RLS; the first two audited.
 - **family_circular_read** (stage 4 PR 7, `s4_reads`; written only by `lib/workflows/family/reads.ts`): what a family has opened, for its "New": PK (circular_id, family_id), `read_at`. It goes with the family; RLS; not audited.
+- **family_bell_read** (stage 4 PR 8, `s4_bell`; written only by `lib/workflows/family/bell.ts`): the moment each family has read its bell to: PK `family_id`, `read_to`, which only moves forward. The items are worked out. It goes with the family; RLS; not audited.
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
@@ -351,8 +352,8 @@ transaction (one enrolment per year, so nothing else can keep the student active
    the plan's institution, and a fee type's amount is for a grade of the fee type's institution (DR-20).
 4. A student's division belongs to the student's institution, year and grade (composite FK).
 5. Money columns are integers ≥ 0; percent 0–100; capacity > 0. (Phase 2: `term_entry.amount` is signed and ≠ 0, §10.)
-6. Every public table has the `change_log` trigger, except `change_log` itself, `rate_limit` and `bell_read` (reading is
-   not a change). `change_log` is append-only by trigger: no UPDATE, no DELETE, no TRUNCATE, for any role. One exception
+6. Every public table has the `change_log` trigger, except `change_log` itself, `rate_limit`, `bus_position` and the read marks (`bell_read`, `circular_read`, `family_bell_read`, `family_circular_read`) (reading is
+   not a change, and a bus's position is kept 30 days only). `change_log` is append-only by trigger: no UPDATE, no DELETE, no TRUNCATE, for any role. One exception
    (M9b): the retention job's own transaction (`app.retention_purge` set) may delete the copies of `application`,
    `fee_plan`, `fee_plan_line`, `discount` and `email_send` rows, to purge a rejected form's audit copies 12 months after
    rejection (requirements §6 Q10, Q20), and only once that form or plan is gone (`s1_guards`): under the same switch the
@@ -791,6 +792,7 @@ Three additive changes, each with a default that leaves every existing row's fig
   remove the audit copies too, once the form is gone. Audited; RLS on, no policy, nothing granted to `anon` or `authenticated`.
   `family_id` (`s4_login`; `s4_families`): every mail to a family names it, read by Emails sent on the family's record. The check `email_send_family` asks it of new rows only (`NOT VALID`): mails
   from before stage 4 name none. The kinds `family_invite`, `family_password` and `family_answered` came with them.
+  `month` (`s4_bell`; a CHECK: exactly for the kind `month_reminder`): the first day of the month the reminder of the 28th is about. One `sent` row for a family, month and address (`email_send_month_once`): the row is written before the mail goes and taken back when the mailbox refuses it.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan
 lines and term totals), Remove division (a delete, refused by the workflow while an enrolment names the division; the

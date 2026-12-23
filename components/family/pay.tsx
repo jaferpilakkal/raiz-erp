@@ -92,7 +92,7 @@ export function PayOutcome({
     return (
       <div className="grid justify-items-start gap-3" data-testid="pay-waiting">
         <h1 className="text-2xl font-semibold text-brand-deep">Waiting for Nomod</h1>
-        <p>Nomod has not confirmed this payment yet. This can take a few minutes.</p>
+        <Alert tone="warning">Nomod has not confirmed this payment yet. This can take a few minutes.</Alert>
         <p className="text-muted-foreground">
           You can close this page. The receipt comes by email once it is confirmed. Please do not pay a second time.
         </p>

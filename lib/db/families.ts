@@ -20,7 +20,9 @@ import {
   grade,
   guardian,
   institution,
+  leaveRequest,
   student,
+  transportRequest,
 } from "./schema";
 import { officeHolds } from "./students";
 
@@ -251,7 +253,9 @@ export async function waitingChanges(user: AuthUser) {
       ...r,
       contact: firstContact(parents.filter((p) => p.familyId === r.familyId)),
       /** Health: the child's; contacts: every child of the family. */
-      children: r.studentId ? [names.get(r.studentId)!] : [...names.values()].sort((a, b) => a.localeCompare(b)),
+      children: r.studentId
+        ? [names.get(r.studentId) ?? []].flat()
+        : [...names.values()].sort((a, b) => a.localeCompare(b)),
     };
   });
 }
@@ -285,6 +289,32 @@ export async function changeOf(id: string) {
   return r ?? null;
 }
 
+type Answer = { kind: EmailKind; enrolmentId: string | null; at: Date; outcome: string };
+
+/** The answers this family was mailed about: its leave and transport requests by year, its own change requests. */
+async function answersOf(familyId: string, enrolmentIds: string[]): Promise<Answer[]> {
+  const [leave, transport, changes] = await Promise.all([
+    db().select().from(leaveRequest).where(inArray(leaveRequest.enrolmentId, enrolmentIds)),
+    db().select().from(transportRequest).where(inArray(transportRequest.enrolmentId, enrolmentIds)),
+    db().select().from(familyRequest).where(eq(familyRequest.familyId, familyId)),
+  ]);
+  const of = (
+    kind: EmailKind,
+    said: string[],
+    list: { enrolmentId?: string; outcome: string | null; answeredAt: Date | null }[],
+  ): Answer[] =>
+    list.flatMap((r) =>
+      r.outcome && said.includes(r.outcome)
+        ? [{ kind, enrolmentId: r.enrolmentId ?? null, at: r.answeredAt!, outcome: r.outcome }]
+        : [],
+    );
+  return [
+    ...of("leave_answered", ["approved", "rejected"], leave),
+    ...of("transport_answered", ["accepted", "declined"], transport),
+    ...of("family_answered", ["answered", "declined"], changes),
+  ];
+}
+
 /** "Emails sent" (P11): one line for each mail, however many addresses it went to, the newest first. */
 export async function familyEmails(familyId: string) {
   const rows = await db()
@@ -303,9 +333,23 @@ export async function familyEmails(familyId: string) {
     .leftJoin(document, eq(document.id, emailSend.documentId))
     .where(eq(emailSend.familyId, familyId))
     .orderBy(desc(emailSend.sentAt), asc(emailSend.toAddress));
+  const answers = await answersOf(
+    familyId,
+    rows.flatMap((r) => r.enrolmentId ?? []),
+  );
   // one attempt's rows share one `sent_at`
-  return [...groupBy(rows, (r) => `${r.at.getTime()} ${r.kind} ${r.enrolmentId}`).entries()].map(([key, of]) => {
+  const mails = [...groupBy(rows, (r) => `${r.at.getTime()} ${r.kind} ${r.enrolmentId}`).entries()];
+  return mails.map(([key, of], i) => {
     const [r] = of;
+    // a mail's row names no request: it was about one answered since the mail of its kind before it (newest first)
+    const before = mails.slice(i + 1).find(([, [x]]) => x!.kind === r!.kind && x!.enrolmentId === r!.enrolmentId);
+    const since = before?.[1][0]!.at;
+    const said = new Set(
+      answers
+        .filter((a) => a.kind === r!.kind && a.enrolmentId === r!.enrolmentId)
+        .filter((a) => a.at <= r!.at && (!since || a.at > since))
+        .map((a) => a.outcome),
+    );
     const printed = r!.snapshot as { invoiceNo?: string; creditNoteNo?: string } | null;
     return {
       key,
@@ -314,6 +358,8 @@ export async function familyEmails(familyId: string) {
         student: r!.student,
         receiptNo: printed?.invoiceNo,
         creditNoteNo: printed?.creditNoteNo,
+        // two different answers it could have been: it stays "answered"
+        outcome: said.size === 1 ? [...said][0] : undefined,
       }),
       sent: of.some((x) => x.status === "sent"),
       failed: of.filter((x) => x.status === "failed").map((x) => x.to),

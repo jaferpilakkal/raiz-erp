@@ -8,11 +8,12 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { familySignInAction } from "@/lib/actions/family-auth";
 
-export function FamilySignInForm() {
+export function FamilySignInForm({ fees }: { fees: boolean }) {
   const [state, action, pending] = useActionState(familySignInAction, undefined);
   return (
     <>
       <form action={action} className="flex flex-col gap-4">
+        {fees && <input type="hidden" name="to" value="fees" />}
         <Field label="Email" required>
           <Input name="email" type="email" autoComplete="username" required className="min-h-11" />
         </Field>

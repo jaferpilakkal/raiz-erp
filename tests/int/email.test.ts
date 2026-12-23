@@ -17,11 +17,13 @@ import {
   emailSend,
   enrolment,
   familyLogin,
+  familyRequest,
   feePlan,
   feePlanLine,
   guardian,
   institution,
   leaveRequest,
+  onlinePayment,
   transportRequest,
   payment,
   refundRequest,
@@ -37,6 +39,7 @@ import { approveApplication } from "@/lib/workflows/approve";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
 import { feeReminders, sendEmail } from "@/lib/workflows/email";
+import { sendMonthReminders } from "@/lib/workflows/family/reminders";
 import { postCircular } from "@/lib/workflows/teachers/circulars";
 import { familyOf } from "./family";
 import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms";
@@ -192,6 +195,8 @@ afterAll(async () => {
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     if (f.forms.length) await tx.delete(emailSend).where(inArray(emailSend.applicationId, f.forms));
+    await tx.delete(emailSend).where(eq(emailSend.kind, "month_reminder")); // families of the whole database
+    await tx.delete(familyRequest).where(eq(familyRequest.ask, TAG));
     await tx.delete(circular).where(eq(circular.title, TAG));
     if (!all.length) return;
     await tx.delete(emailSend).where(inArray(emailSend.enrolmentId, all));
@@ -787,6 +792,107 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
 });
 
 // runs after the mails above, which are of every kind that goes to a family (DR-71)
+// P9's table, the rows with no test of their own above (approved, absence, leave and transport answered, refund and
+// credit note, the form's mails, class given, receipt cancelled, a new password): who, what, and the family on the row.
+describe("the rows of P9's table", () => {
+  const ofPupil = async (enrolmentId: string) =>
+    (
+      await db()
+        .select({ familyId: student.familyId })
+        .from(enrolment)
+        .innerJoin(student, eq(student.id, enrolment.studentId))
+        .where(eq(enrolment.id, enrolmentId))
+    )[0]!.familyId;
+  const last = async (familyId: string, kind: string) =>
+    (await db().select().from(emailSend).where(eq(emailSend.familyId, familyId))).filter((r) => r.kind === kind);
+
+  it("payment received online: the receipt to the family, sent by no member of staff", async () => {
+    const id = made[0]!;
+    const familyId = await ofPupil(id);
+    const paid = await pay(id, 10, TODAY);
+    const [online] = await db()
+      .insert(onlinePayment)
+      .values({ institutionId: RZG, familyId, what: "month", amountFils: 1000, source: "login" })
+      .returning({ id: onlinePayment.id });
+    const taker = (onlinePaymentId: string | null, createdBy: string | null) =>
+      db().transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`); // a payment is never changed
+        await tx.update(payment).set({ onlinePaymentId, createdBy }).where(eq(payment.receiptNo, paid.receiptNo));
+      });
+    await taker(online!.id, null);
+    try {
+      expect(await sendEmail({ kind: "receipt", documentIds: [paid.documentId] }, null)).toMatchObject({
+        sent: [PARENT, MOTHER],
+      });
+      expect(taken.map((m) => [m.to, m.attachments!.every(isPdf)])).toEqual([
+        [PARENT, true],
+        [MOTHER, true],
+      ]);
+      expect(taken[0]!.subject).toContain(`Receipt ${paid.receiptNo}`);
+      expect((await last(familyId, "receipt")).filter((r) => r.documentId === paid.documentId)).toMatchObject([
+        { sentBy: null },
+        { sentBy: null },
+      ]);
+    } finally {
+      await taker(null, OFFICER);
+      await db().transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`); // nor an online payment deleted
+        await tx.delete(onlinePayment).where(eq(onlinePayment.id, online!.id));
+      });
+    }
+  });
+
+  it("28th of each month: what is to pay for each child, with what is pending", async () => {
+    const familyId = await ofPupil(made[0]!);
+    await sendMonthReminders("2027-11-28");
+    const mine = taken.filter((m) => m.to === PARENT);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.subject).toMatch(/^November fees: AED [\d,]+$/);
+    expect(mine[0]!.text).toContain("To pay by the end of November: ");
+    expect(mine[0]!.text).toMatch(/AED [\d,]+ to Raiz Global[,.]/);
+    expect(taken.map((m) => m.to)).toContain(MOTHER);
+    expect((await last(familyId, "month_reminder")).map((r) => r.toAddress).sort()).toEqual([MOTHER, PARENT].sort());
+  });
+
+  it("a change request answered: done, or declined with the reason", async () => {
+    const familyId = await ofPupil(made[0]!);
+    for (const [outcome, answerReason] of [
+      ["answered", null],
+      ["declined", "Bring the new contract."],
+    ] as const) {
+      const [r] = await db()
+        .insert(familyRequest)
+        .values({
+          familyId,
+          about: "contacts",
+          ask: TAG,
+          askedBy: OFFICER,
+          outcome,
+          answerReason,
+          answeredBy: OFFICER,
+          answeredAt: new Date(),
+        }) // prettier-ignore
+        .returning({ id: familyRequest.id });
+      taken.length = 0;
+      expect(await sendEmail({ kind: "family_answered", requestId: r!.id, institutionId: RZG }, { id: OFFICER })) //
+        .toMatchObject({ sent: [PARENT, MOTHER] });
+      expect(taken[0]!.subject).toBe(`Your change request ${outcome === "answered" ? "is done" : "was declined"}`);
+      expect(taken[0]!.text).toContain("Raiz Global");
+      if (answerReason) expect(taken[0]!.text).toContain(`Reason: ${answerReason}`);
+    }
+    expect((await last(familyId, "family_answered")).length).toBe(4);
+  });
+
+  it("a reminder sent by hand: the amount and what it is made of", async () => {
+    const id = made[0]!;
+    const job = { kind: "fee_reminder" as const, enrolmentId: id, amount: 250, lines: ["Term 2: AED 250"] };
+    expect(await sendEmail(job, { id: OFFICER })).toMatchObject({ sent: [PARENT, MOTHER] });
+    expect(taken[0]!.text).toContain("AED 250 is due for");
+    expect(taken[0]!.text).toContain("Term 2: AED 250");
+    expect((await last(await ofPupil(id), "fee_reminder")).length).toBeGreaterThan(0);
+  });
+});
+
 describe("every mail to a family names it", () => {
   it("each kind sent about a child carries the child's family, the staff's request none", async () => {
     const rows = await db()

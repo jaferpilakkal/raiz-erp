@@ -28,6 +28,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Looked at** at 1440 and 375 px beside P11: the three tabs, the record, the answer window, Add a child, Invite all. The switch stands on the record's "Login" section, since only the email is behind it.
 - **Not proved here**: forty mails within one run on the real mailbox, and the end of a session on the hosted Supabase.
 - **PR** [#354](https://github.com/jaferpilakkal/raiz-erp/pull/354), opened 07:42 UAE. **Codex round 1** (07:45 UAE, `03bb8a5`), two P1. Fair: an officer holding one sibling could move another, who is only the other institution's, into a different family; "Add a child" now asks for the child too, with a test that fails without it. A notice: the owner reads a change under `.github/`. The hourly call of the invitations is taken out into a pull request of its own, as in earlier rounds; until it is merged the daily run sends 40 a day.
+- **Codex round 2** (07:50 UAE, `db64f52`): no finding. CI green, `e2e` included. **Approved** by the run, **merged** 08:04 UAE as `9eec448`; smoke test green (run `51243708008`). `db-push` runs `51243444786` (would push exactly `s4_families`), `51243560720` (applied, 08:05 UAE), `51243664346` ("Remote database is up to date"). Live check: a PC run's.
+- **The hourly call** of the invitations: [#355](https://github.com/jaferpilakkal/raiz-erp/pull/355), a draft, merged only on the owner's yes (**Q41**, asked 23 Dec 2026).
 
 ### Stage 4, PR 2: the parent's login, branch `claude/s4-login` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 2, tasks 2.1 to 2.3 (B6, C4; DR-29; P1, P9). Migration `s4_login`: two tables, two kinds of mail and a column; no row changed. ADR-059.

@@ -55,7 +55,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Fee plan: lines, discounts, month ticks | Admission until the first payment, then Fee collection | Parents, Accounts | Built |
 | Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Built (stage 3, PRs 2 to 4): area, point and last day on the year, months on the fee plan's transport lines, the place in `bus_place` (ADR-056), a parent's request in `transport_request` (PR 6; sent from the Parents portal, stage 4); the pick-up pin on the year, verified by the coordinator (PR 7; placed from the Parents portal); what waits on Transportation's dashboard and bell, and the Bus line on the student's pages (PR 8) |
 | Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | Buses and routes built (stage 3, PR 1), children's places on them (PR 3); positions with its PR 8 |
-| Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments are new |
+| Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments: stage 4 PR 6 (ADR-060) |
 | Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents | New |
 | Circulars | Whoever posts them | Parents, teachers | New |
 | The books | Accounts | — | Built, in `main` since 14 Dec 2026 (ADR-042) |
@@ -155,7 +155,7 @@ milestone plan of that portal starts from this table.
 | The **area sits on the student for life**; only the pick-up point and "wants transport" are on the year's place | Approving next year's answer in February would change this year's OT card and bus area | the area moves to the enrolment, beside the pick-up point | Transportation |
 | The area can be changed on the student's page, on F2 and in corrections | Two portals would write the same thing | only Transportation, for a child with transport | Transportation |
 | Each child has their own copy of the parents | A new number would be changed for one child and stay old for the others | a family record above the children | Parents (done, stage 4 PR 1) |
-| A payment is for one enrolment and names the staff member who took it | An online payment covers several children and nobody takes it | one record per online payment, one per institution (Q14), unique by Nomod's number, with one payment per enrolment under it | Parents |
+| A payment is for one enrolment and names the staff member who took it | An online payment covers several children and nobody takes it | one record per online payment, one per institution (Q14), unique by Nomod's number, with one payment per enrolment under it | Parents (done, stage 4 PR 6) |
 | One current year, switched by hand | Next year must open while this one runs, and last year's debts must stay visible | each institution's own academic years, with their dates and its current year (ADR-048; done, stage 1 PR 2, with the year to choose on the parent form); a year to choose on the form, divisions, allocation and buses; old debts shown beside the new year | Year end |
 | Withdrawing any enrolment withdraws the student | Giving up next year's place would end this year | look at the child's other years first | Year end |
 | Alumni cannot be entered again | A child may come back | allow it, with the same number | Year end |

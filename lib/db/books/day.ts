@@ -176,10 +176,14 @@ export async function dayPage(institutionId: string, goLive: string, today: stri
 }
 export type DayPage = Awaited<ReturnType<typeof dayPage>>;
 
-/** The flags still open that concern the user: all of the books they may use, and where they see Payments their own. */
+/**
+ * The flags still open that concern the user: all of the books they may use, and where they see Payments their own. A
+ * fee paid online was taken by nobody: whoever may collect there sees it.
+ */
 export async function openFlags(user: AuthUser) {
   const books = institutionsFor(user, "accounts.use");
   const log = institutionsFor(user, "payment.log");
+  const collect = institutionsFor(user, "fee.collect");
   return db()
     .select({
       id: receiptFlag.id,
@@ -198,11 +202,12 @@ export async function openFlags(user: AuthUser) {
     .where(
       and(
         isNull(receiptFlag.settledAt),
-        books === null || log === null
+        books === null || log === null || collect === null
           ? undefined
           : or(
               inArray(receiptFlag.institutionId, [...books]),
               and(eq(bookEntry.createdBy, user.id), inArray(receiptFlag.institutionId, [...log])),
+              and(isNull(bookEntry.createdBy), inArray(receiptFlag.institutionId, [...collect])),
             ),
       ),
     )

@@ -44,10 +44,12 @@ export async function familyOwed(
       const row = rows.find((r) => r.id === y.enrolmentId)!;
       const terms = row.terms.flatMap((t, i) => (t.total > t.paid ? [(i + 1) as Term] : []));
       const balance = Math.max(y.balance, 0);
-      const owed = y.live
-        ? { pending: pendingOf(row.terms), toMonth: row.pending }
-        : { pending: balance, toMonth: balance };
       const figures = { total: sum(row.terms.map((t) => t.total)), paid: sum(row.terms.map((t) => t.paid)) };
+      // a term paid above its total counts against the others, as at the counter: never more than the year still owes
+      const left = Math.max(figures.total - figures.paid, 0);
+      const owed = y.live
+        ? { pending: Math.min(pendingOf(row.terms), left), toMonth: Math.min(row.pending, left) }
+        : { pending: balance, toMonth: balance };
       const byTerm = row.terms.map((t) => Math.max(t.total - t.paid, 0));
       return [y.enrolmentId, { ...owed, ...figures, terms, byTerm }];
     }),

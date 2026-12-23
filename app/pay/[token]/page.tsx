@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LinkFrame, LinkGone } from "@/components/family/link";
-import { NotPaid, PayAsk } from "@/components/family/pay";
+import { PayAsk } from "@/components/family/pay";
 import { payByLinkAction } from "@/lib/actions/family-pay";
 import { today } from "@/lib/db/applications";
 import { familyOwed } from "@/lib/db/family/fees";
@@ -16,15 +16,8 @@ export const metadata: Metadata = { title: "Pay | Raiz", robots: { index: false,
  * A payment link (P12): P5's first screen for its one child, with today's amount. No login, and opening it writes
  * nothing, so a chat's preview costs nothing.
  */
-export default async function PayLinkPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ token: string }>;
-  searchParams: Promise<{ pay?: string | string[] }>;
-}) {
+export default async function PayLinkPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const { pay } = await searchParams;
   const link = await openLink(token);
   if (!link) return <LinkGone />;
   const day = today();
@@ -37,14 +30,13 @@ export default async function PayLinkPage({
 
   return (
     <LinkFrame>
-      <NotPaid pay={pay} />
       {amount > 0 ? (
         <PayAsk
           institutionName={account.name}
           tone={account.tone}
           rows={[
             {
-              key: year.enrolmentId,
+              key: "child", // goes to the browser: it says nothing
               name: firstName(year.studentName),
               of: `Term${terms.length > 1 ? "s" : ""} ${terms.join(" and ")}`,
               amount,

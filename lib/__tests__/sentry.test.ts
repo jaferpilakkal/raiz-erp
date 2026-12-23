@@ -59,6 +59,26 @@ describe("Sentry events carry no form data (architecture §9)", () => {
     expect(event.request.url).toBe("https://erp.example/pay/[removed]/0f8fad5b");
   });
 
+  it("sends no request's body or cookies, and nothing of Nomod's webhook but its address", () => {
+    const event = {
+      request: {
+        url: "https://erp.example/api/nomod/rlc",
+        data: '{"data":{"customer":{"email":"payer@example.com"}}}',
+        headers: { "svix-signature": "v1,abc" },
+        cookies: { a: "b" },
+      },
+      contexts: { nextjs: { request_path: "/api/nomod/rlc" } },
+    };
+    expect(scrubEvent(event).request).toEqual({ url: "https://erp.example/api/nomod/rlc" });
+    const other = { request: { url: "https://erp.example/login", data: "password=Secret-pass-123" } };
+    expect(scrubEvent(other).request).toEqual({ url: "https://erp.example/login" });
+  });
+
+  it("takes a link's token out of the event's transaction too", () => {
+    const token = "Ab1_-".repeat(8) + "xyz";
+    expect(scrubEvent({ transaction: `GET /pay/${token}` }).transaction).toBe("GET /pay/[removed]");
+  });
+
   it("leaves other events as they are", () => {
     const plain = { message: "x" } as { message: string; exception?: undefined };
     expect(scrubEvent(plain)).toEqual({ message: "x" });

@@ -101,9 +101,11 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'online_payment rows are kept'; END IF;
   o := to_jsonb(OLD);
   n := to_jsonb(NEW);
-  FOREACH k IN ARRAY ARRAY['id', 'institution_id', 'family_id', 'what', 'amount_fils', 'currency', 'source', 'asked_by', 'created_at'] LOOP
+  FOREACH k IN ARRAY ARRAY['id', 'institution_id', 'family_id', 'what', 'amount_fils', 'source', 'asked_by', 'created_at'] LOOP
     IF n -> k IS DISTINCT FROM o -> k THEN RAISE EXCEPTION 'online_payment: % never changes', k; END IF;
   END LOOP;
+  -- what Nomod reports names its currency, once: with the leaving of 'waiting'
+  IF OLD.status <> 'waiting' AND NEW.currency <> OLD.currency THEN RAISE EXCEPTION 'online_payment: currency never changes'; END IF;
   FOREACH k IN ARRAY ARRAY['why', 'checkout_id', 'charge_id', 'paid_at', 'paid_fils', 'fee_fils', 'decided_by', 'decided_at'] LOOP
     IF o ->> k IS NOT NULL AND n -> k IS DISTINCT FROM o -> k THEN RAISE EXCEPTION 'online_payment: % is written once', k; END IF;
   END LOOP;

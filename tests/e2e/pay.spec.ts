@@ -190,13 +190,8 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("a parent pays for two children; a link is paid without a login; what cannot be placed is given to a student", async ({
-  browser,
-}) => {
-  test.setTimeout(180_000);
-  const familyId = await family(EMAIL);
-  await child(familyId, `Aisha Pay ${RUN}`, "2017-01-01");
-  await child(familyId, `Bilal Pay ${RUN}`, "2016-01-01");
+/** A family's own sign-in, signed in on a phone. */
+async function signedIn(browser: Browser, familyId: string, email: string) {
   const { data, error } = await admin.createUser({
     email: `family-${familyId}@parents.raiz.invalid`,
     password: PASSWORD,
@@ -205,13 +200,23 @@ test("a parent pays for two children; a link is paid without a login; what canno
   if (error) throw error;
   users.push(data.user.id);
   await sql`insert into family_login (family_id, user_id) values (${familyId}, ${data.user.id})`;
+  const page = await phone(browser, email);
+  await page.goto("/family/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/family$/);
+  return page;
+}
 
-  const parent = await phone(browser, "parent");
-  await parent.goto("/family/sign-in");
-  await parent.getByLabel("Email").fill(EMAIL);
-  await parent.getByLabel("Password").fill(PASSWORD);
-  await parent.getByRole("button", { name: "Sign in" }).click();
-  await expect(parent).toHaveURL(/\/family$/);
+test("a parent pays for two children; a link is paid without a login; what cannot be placed is given to a student", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const familyId = await family(EMAIL);
+  await child(familyId, `Aisha Pay ${RUN}`, "2017-01-01");
+  await child(familyId, `Bilal Pay ${RUN}`, "2016-01-01");
+  const parent = await signedIn(browser, familyId, EMAIL);
   await parent
     .getByRole("link", { name: "See the fees to pay" })
     .or(parent.getByRole("link", { name: "Pay now" }))
@@ -308,4 +313,31 @@ test("a parent pays for two children; a link is paid without a login; what canno
   await office.getByRole("navigation", { name: "Payments" }).getByRole("link", { name: "All", exact: true }).click();
   await expect(office.getByTestId("payments-log")).toContainText("Payment link");
   await officeContext.close();
+});
+
+test("a child who has left: the last debt paid closes the login, and the payer still hears it", async ({ browser }) => {
+  const email = `left-${EMAIL}`;
+  const familyId = await family(email);
+  const gone = await child(familyId, `Omar Pay ${RUN}`, "2016-02-02");
+  await sql`update enrolment set status = 'withdrawn', status_effective_date = current_date - 1 where id = ${gone}`;
+  const parent = await signedIn(browser, familyId, email);
+
+  await parent
+    .getByRole("link", { name: /^Pay now/ })
+    .first()
+    .click();
+  await parent
+    .getByTestId("pay-choice")
+    .getByRole("button", { name: /^Pay AED/ })
+    .click();
+  await parent.getByTestId("pay-ask").getByRole("button", { name: "Continue to Nomod" }).click();
+  await parent.getByRole("link", { name: "Pay", exact: true }).click();
+  const done = parent.getByTestId("pay-done");
+  await expect(done.getByRole("heading", { name: "Thank you" })).toBeVisible();
+  await expect(done).toContainText("The receipts are also in your email.");
+  await expect(parent.getByRole("link", { name: /Receipt|Back to Fees/ })).toHaveCount(0);
+  expect(await violations(parent)).toEqual([]);
+  expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  await parent.goto("/family");
+  await expect(parent).toHaveURL(/\/family\/sign-in$/);
 });

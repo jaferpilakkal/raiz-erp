@@ -169,7 +169,10 @@ export const onlinePaymentPart = pgTable(
   ],
 );
 
-/** Each webhook event once, by Nomod's id. Nothing of its payload or its payer is kept. Insert-only. */
+/**
+ * Each webhook event once, by Nomod's id. Nothing of its payload or its payer is kept. Insert-only. Also a checkout of
+ * ours that Nomod calls expired or cancelled (`closed:<checkout id>`), which the daily run then leaves alone.
+ */
 export const nomodEvent = pgTable(
   "nomod_event",
   {

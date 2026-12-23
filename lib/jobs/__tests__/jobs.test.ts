@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+vi.mock("@/lib/workflows/collection/online", () => ({ askWaiting: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/hr/leaving", () => ({ endLeavers: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/hr/expiry", () => ({ mailEndingPapers: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/transport/positions", () => ({ deleteOldPositions: vi.fn(async () => {}) }));

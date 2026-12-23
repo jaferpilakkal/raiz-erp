@@ -9,7 +9,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { matchAction, paidBackAction } from "@/lib/actions/collection";
+import { matchAction, matchAskedAction, paidBackAction } from "@/lib/actions/collection";
 import { matchesStudent } from "@/lib/applications/find";
 import { formatGrade, formatMoney } from "@/lib/format";
 
@@ -22,16 +22,24 @@ const SHOWN = 8;
 export function MatchDecision({
   paymentId,
   students,
+  asked,
   canPayBack,
   closeHref,
 }: {
   paymentId: string;
   /** Null: this user may not give it to a student (or it is not whole dirhams). */
   students: Owing[] | null;
+  /** The children and amounts it was asked for, when it can be placed as asked. */
+  asked: { name: string; amount: number; gradeName: string }[] | null;
   canPayBack: boolean;
   closeHref: string;
 }) {
-  const [how, setHow] = useState(students ? "student" : "back");
+  const choices = [
+    ...(asked ? [{ value: "asked", label: "For the children it was paid for" }] : []),
+    ...(students ? [{ value: "student", label: "For a student" }] : []),
+    ...(canPayBack ? [{ value: "back", label: "Pay it back" }] : []),
+  ];
+  const [how, setHow] = useState(choices[0]?.value);
   const [q, setQ] = useState("");
   const [chosen, setChosen] = useState("");
   const found = (students ?? []).filter((s) => matchesStudent(q, s));
@@ -45,19 +53,26 @@ export function MatchDecision({
 
   return (
     <div className="grid gap-4">
-      {students && canPayBack && (
-        <SegmentedControl
-          name="how"
-          legend="What to do with it"
-          options={[
-            { value: "student", label: "For a student" },
-            { value: "back", label: "Pay it back" },
-          ]}
-          value={how}
-          onChange={setHow}
-        />
+      {choices.length > 1 && (
+        <SegmentedControl name="how" legend="What to do with it" options={choices} value={how} onChange={setHow} />
       )}
-      {how === "student" && students ? (
+      {how === "asked" && asked ? (
+        <ActionForm action={matchAskedAction.bind(null, paymentId)} submit="Save" primary after={cancel}>
+          <ul className="grid w-full divide-y divide-border border-y border-border" data-testid="match-asked">
+            {asked.map((a, i) => (
+              <li key={i} className="flex justify-between gap-4 py-2">
+                {/* a child with two years says which each is */}
+                <span>
+                  {a.name}
+                  {asked.filter((x) => x.name === a.name).length > 1 && `, ${formatGrade(a.gradeName)}`}
+                </span>
+                <span className="font-semibold tabular-nums">{formatMoney(a.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="w-full text-muted-foreground">A receipt is made and emailed for each.</p>
+        </ActionForm>
+      ) : how === "student" && students ? (
         <ActionForm
           action={matchAction.bind(null, paymentId)}
           submit="Save"

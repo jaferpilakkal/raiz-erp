@@ -97,7 +97,13 @@ export async function ToMatchView({ user, tabs, decide }: { user: AuthUser; tabs
           closeHref={HREF}
           closeButton={false}
         >
-          <MatchDecision paymentId={open.id} students={students} canPayBack={may("fee.refund")} closeHref={HREF} />
+          <MatchDecision
+            paymentId={open.id}
+            students={students}
+            asked={may("fee.collect") ? open.asked : null}
+            canPayBack={may("fee.refund")}
+            closeHref={HREF}
+          />
         </Dialog>
       )}
     </Page>

@@ -13,8 +13,10 @@ import { menuCounts } from "@/lib/db/menu";
 import { countToMatch, paymentsToMatch, studentsOwing } from "@/lib/db/online";
 import { paymentsLog } from "@/lib/db/payments";
 import { flagReceipt } from "@/lib/workflows/books/day";
-import { markPaidBack, matchPayment, startPayment } from "@/lib/workflows/collection/online";
-import { pupil, SUPER } from "./books";
+import { startBooks } from "@/lib/workflows/books/start";
+import { markPaidBack, matchPayment, receiveCharge, startPayment } from "@/lib/workflows/collection/online";
+import { withActor } from "@/lib/db/with-actor";
+import { ADMIN, cleanBooks, pupil, SUPER, testBooks } from "./books";
 import { OFFICER, RLC, RZG } from "./forms";
 import { clearNumbers } from "./money";
 import { portal } from "./family-portal";
@@ -25,6 +27,7 @@ const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const { matchAction, paidBackAction, payLinkAction } = await import("@/lib/actions/collection");
+const { settleFlagAction } = await import("@/lib/actions/books");
 
 const TAG = `s4match-${Date.now()}`;
 const p = portal(TAG);
@@ -203,6 +206,19 @@ describe('the lists name "Payment link" as who took an online payment', () => {
     expect((await openFlags(login("institution_admin"))).find((f) => f.no === made!.receiptNo)).toMatchObject({
       collector: "Payment link",
     });
+    // nobody took it, so whoever may collect there sees it and settles it; nobody else does
+    const flag = (await openFlags(officer)).find((f) => f.no === made!.receiptNo)!;
+    expect(flag).toBeDefined();
+    for (const user of [login("admission_officer", RZG), login("academic_coordinator")])
+      expect((await openFlags(user)).map((f) => f.id)).not.toContain(flag.id);
+    const settle = new FormData();
+    settle.set("flagId", flag.id);
+    settle.set("note", "Fictional: checked in Nomod");
+    session.user = login("admission_officer", RZG);
+    expect(await settleFlagAction(RLC, undefined, settle)).toMatchObject({ ok: false });
+    session.user = officer;
+    expect(await settleFlagAction(RLC, undefined, settle)).toMatchObject({ ok: true });
+    expect((await openFlags(officer)).map((f) => f.id)).not.toContain(flag.id);
 
     // 6.6: Nomod's fee, shared over the children it paid for, is what a payout is offered without
     const waiting = (await onItsWay(db(), RLC)).waiting.filter((w) => w.no === made!.receiptNo);
@@ -238,5 +254,43 @@ describe('the lists name "Payment link" as who took an online payment', () => {
     expect(shares[0]! + shares[1]!).toBe(859);
     expect(shares.every((s) => s > 0)).toBe(true);
     await sound();
+  });
+});
+
+describe("books started after online payments", () => {
+  it("posts them with no member of staff, and balances", async () => {
+    const school = await testBooks("ONB", null);
+    try {
+      const child = await pupil(school.id);
+      await receiveCharge(school.id, {
+        eventId: `evt_start_${TAG}`,
+        chargeId: `ch_start_${TAG}`,
+        reference: null,
+        amountFils: 210000,
+        currency: "AED",
+        feeFils: 858,
+        netFils: 209142,
+        paidAt: NOW,
+      });
+      const [{ id }] = await db().execute<{ id: string }>(
+        sql`select id from online_payment where institution_id = ${school.id}`,
+      );
+      expect(await matchPayment(ADMIN, { id, enrolmentId: child })).toMatchObject({ ok: true });
+      const started = await withActor(SUPER, "test", (tx) =>
+        startBooks(tx, { institutionId: school.id, goLive: "2027-10-01", startedBy: SUPER }, [], DAY),
+      );
+      expect(started).toBe(true);
+      const rows = await db().execute<{ by: string | null; key: string | null; fils: number }>(sql`
+        select e.created_by as by, a.key, l.amount_fils::int as fils from book_entry e
+        join book_line l on l.entry_id = e.id join book_account a on a.id = l.account_id
+        where e.institution_id = ${school.id} and e.kind = 'fee'`);
+      expect(rows.length).toBeGreaterThan(1);
+      expect(rows.every((r) => r.by === null)).toBe(true);
+      expect(rows.find((r) => r.key === "nomod_waiting")?.fils).toBe(210000);
+      await sound();
+    } finally {
+      await cleanOnline();
+      await cleanBooks([school.id]);
+    }
   });
 });

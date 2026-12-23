@@ -36,10 +36,10 @@ export default async function PayLinkPaymentPage({
   const gaveUp = payment.status === "waiting" && (pay === "cancelled" || pay === "failed");
   return (
     <LinkFrame>
-      <p className="font-semibold">
-        {formatPaid(payment.paidFils ?? payment.amountFils, payment.currency)},{" "}
+      <div className="grid gap-1">
+        <p className="font-semibold">{formatPaid(payment.paidFils ?? payment.amountFils, payment.currency)}</p>
         <InstitutionName name={account.name} tone={account.tone} />
-      </p>
+      </div>
       {gaveUp ? (
         <>
           <NotPaid pay={pay} />

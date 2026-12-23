@@ -97,6 +97,7 @@ export async function ToMatchView({ user, tabs, decide }: { user: AuthUser; tabs
           closeHref={HREF}
           closeButton={false}
         >
+          {!whole && <p className="text-sm">Only a payment in whole dirhams can be given to a student.</p>}
           <MatchDecision
             paymentId={open.id}
             students={students}

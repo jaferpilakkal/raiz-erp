@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, landed, PASSWORD, RUN, sendForm, signIn } from "./helpers";
+import { clearNumbers, fillForm, landed, PASSWORD, RUN, savePayment, sendForm, signIn } from "./helpers";
 
 // Stage 4, tasks 2.1 to 2.3 (ADR-059): the invitation with the admission letter, the password, sign in, forgot password,
 // and two logins with one email. Against the local stack's Auth and mail catcher.
@@ -19,6 +19,7 @@ const FIRST = "First-pass-12345";
 const SECOND = "Second-pass-12345";
 const PHONE = { width: 375, height: 812 };
 let staffId = "";
+let trn: string | null = null; // Raiz Learning Centre's own, put back after the run
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const axeSource = createRequire(`${process.cwd()}/`).resolve("axe-core/axe.min.js");
@@ -78,6 +79,8 @@ async function choose(page: Page, password: string) {
 }
 
 test.beforeAll(async () => {
+  [{ trn }] = await sql<{ trn: string | null }[]>`select trn from institution where id = ${RLC}`;
+  await sql`update institution set trn = '100000000000003' where id = ${RLC}`; // fictional: a receipt needs one
   const { data, error } = await admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
   if (error) throw error;
   staffId = data.user.id;
@@ -89,6 +92,19 @@ test.afterAll(async () => {
   // this run's logins go; the mail log is insert-only by trigger
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`;
+    const ids = (
+      await tx`select e.id from enrolment e join application a on a.id = e.application_id
+        where a.student_name = ${STUDENT}`
+    ).map((r) => r.id as string);
+    if (ids.length) {
+      const pays = tx`select id from payment where enrolment_id in ${tx(ids)}`;
+      await tx`delete from document_print where document_id in (select id from document where payment_id in (${pays}))`;
+      await tx`delete from document where payment_id in (${pays})`;
+      await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
+      await tx`delete from payment where enrolment_id in ${tx(ids)}`;
+    }
+    await clearNumbers(tx, RLC);
+    await tx`update institution set trn = ${trn} where id = ${RLC}`;
     const families = (await tx`select id from family where login_email = ${EMAIL}`).map((r) => r.id as string);
     if (families.length) {
       const users = await tx`select user_id from family_login where family_id in ${tx(families)}`;
@@ -207,6 +223,41 @@ test("invited with the letter, chooses a password, signs in and out, forgets it;
   await expect(asked).toContainText("Waiting");
   await asked.getByRole("button", { name: "Take back" }).click();
   await expect(asked).toContainText("Taken back");
+  await parent.getByRole("link", { name: "Home" }).click();
+
+  // the office takes a payment; the parent sees it under Fees and saves its receipt
+  const [{ id: enrolmentId }] = await sql<{ id: string }[]>`select e.id from enrolment e
+    join application a on a.id = e.application_id where a.student_name = ${STUDENT}`;
+  await office.goto(`/fee-collection/${enrolmentId}`);
+  await office.getByTestId("collect-fee").click();
+  await office.getByLabel("Amount (AED)").fill("500");
+  await office.getByRole("group", { name: "Payment method" }).getByText("POS", { exact: true }).click();
+  await office.getByLabel("Reference").fill(`POS-${RUN}`);
+  await savePayment(office);
+  const receiptNo = (await office.getByTestId("receipt-no").textContent())!.trim();
+
+  await parent.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Fees" }).click();
+  await expect(parent).toHaveURL(/\/family\/fees$/);
+  await expect(parent.getByRole("link", { name: "Fees" })).toHaveAttribute("aria-current", "page");
+  await expect(parent.getByTestId("fee-figures")).toContainText("Pending now");
+  await expect(parent.getByTestId("fee-table")).toContainText("500");
+  await expect(parent.getByTestId("family-payments")).toContainText(receiptNo);
+  expect(await violations(parent)).toEqual([]);
+  expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  await parent.getByTestId("fee-table").getByRole("link").click();
+  const terms = parent.getByTestId("child-terms");
+  await expect(terms).toContainText("by term");
+  await expect(terms.getByTestId("child-fee-lines")).toContainText("Total fee");
+  expect(await violations(parent)).toEqual([]);
+  expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  const [receipt] = await Promise.all([
+    parent.waitForEvent("download"),
+    parent.getByRole("link", { name: `Download receipt ${receiptNo}` }).click(),
+  ]);
+  expect(receipt.suggestedFilename()).toBe(`receipt-${receiptNo}.pdf`);
+  const [print] = await sql`select p.family_id, p.printed_by, p.via from document_print p
+    join document d on d.id = p.document_id where d.enrolment_id = ${enrolmentId} and p.family_id is not null`;
+  expect(print).toMatchObject({ printed_by: null, via: "download" });
   await parent.getByRole("link", { name: "Home" }).click();
 
   // no staff page opens to a family

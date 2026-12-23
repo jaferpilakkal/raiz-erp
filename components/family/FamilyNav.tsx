@@ -1,11 +1,14 @@
 "use client";
 
-import { House } from "lucide-react";
+import { House, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /** The parent's menu (P2): only pages that exist. `under` are the pages that belong to an entry. */
-const ITEMS = [{ href: "/family", under: "/family/children/", label: "Home", icon: House }];
+const ITEMS = [
+  { href: "/family", under: "/family/children/", label: "Home", icon: House },
+  { href: "/family/fees", under: "/family/fees/", label: "Fees", icon: Wallet },
+];
 
 export function FamilyNav() {
   const path = usePathname();

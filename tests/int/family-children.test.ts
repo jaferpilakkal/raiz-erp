@@ -16,7 +16,6 @@ import {
   divisionTimetable,
   enrolment,
   familyRequest,
-  payment,
   reportCard,
   student,
   studentRemark,
@@ -207,23 +206,17 @@ describe("the family's scope", () => {
     expect(await documentStatus(theirsRows.letter)).toBe(200);
   }, 30_000);
 
-  it("refuses an older version of a card and a document that is not a letter or card", async () => {
+  it("refuses an older version of a card", async () => {
     const [old] = await db().select().from(document).where(eq(document.id, oursRows.card));
-    const insert = (over: Partial<typeof document.$inferInsert>) =>
-      withActor(SUPER, "test", async (tx) => {
-        const [d] = await tx
-          .insert(document)
-          .values({ ...old!, id: undefined, contentHash: `${TAG}-${over.kind ?? "newer"}`, ...over })
-          .returning({ id: document.id });
-        return d!.id;
-      });
-    await p.pay(ours, 100);
-    const [paid] = await db().select().from(payment).where(eq(payment.enrolmentId, ours.enrolmentId));
-    const newer = await insert({ version: old!.version + 1 });
-    const money = await insert({ kind: "receipt", version: 1, paymentId: paid!.id });
+    const newer = await withActor(SUPER, "test", async (tx) => {
+      const [d] = await tx
+        .insert(document)
+        .values({ ...old!, id: undefined, contentHash: `${TAG}-newer`, version: old!.version + 1 })
+        .returning({ id: document.id });
+      return d!.id;
+    });
     expect(await documentStatus(oursRows.card)).toBe(404);
     expect(await documentStatus(newer)).toBe(200);
-    expect(await documentStatus(money)).toBe(404);
   }, 30_000);
 
   it("keeps a family and a staff session apart", async () => {

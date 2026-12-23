@@ -310,7 +310,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
     if (money.length) {
       if (!by) throw new Error("A money document is mailed by a member of staff");
       attempts = await recordPrints(
-        by.id,
+        by,
         money.map((d) => d.id),
         "email",
         async (copies, tx: Tx) => {

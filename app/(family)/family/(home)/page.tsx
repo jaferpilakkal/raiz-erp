@@ -41,11 +41,16 @@ export default async function FamilyHomePage() {
       {(home.toPay || away.length > 0) && (
         <ul className="grid divide-y divide-border border-y border-border" data-testid="family-needs">
           {home.toPay && (
-            <li className="grid gap-1 py-3">
-              <Badge role="warning">To pay by {formatDate(home.toPay.by)}</Badge>
-              <span className="text-xl font-semibold">
-                <Money value={home.toPay.amount} />
+            <li className="flex items-center justify-between gap-4 py-3">
+              <span className="grid justify-items-start gap-1">
+                <Badge role="warning">To pay by {formatDate(home.toPay.by)}</Badge>
+                <span className="text-xl font-semibold">
+                  <Money value={home.toPay.amount} />
+                </span>
               </span>
+              <Link href="/family/fees" aria-label="See the fees to pay" className={PARENT_LINK}>
+                See
+              </Link>
             </li>
           )}
           {away.map(({ year }) => (
@@ -83,9 +88,18 @@ export default async function FamilyHomePage() {
             {leftOn ? (
               <dl className="grid divide-y divide-border">
                 {owed && (
-                  <div className="py-2">
+                  <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 py-2">
                     <dt className="font-semibold">Fees pending</dt>
-                    <dd className="text-sm">
+                    <dd className="row-span-2">
+                      <Link
+                        href="/family/fees"
+                        aria-label={`See the fees of ${firstName(y.name)}`}
+                        className={PARENT_LINK}
+                      >
+                        See
+                      </Link>
+                    </dd>
+                    <dd className="col-start-1 text-sm">
                       <Money value={owed.amount} />, for {owed.what}
                     </dd>
                   </div>

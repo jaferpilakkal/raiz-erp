@@ -1,8 +1,10 @@
-// A stored letter or card as a PDF, and the response that serves a PDF: for the staff's document route and a family's.
-import { NextResponse } from "next/server";
+// A stored document as a PDF, and the response that serves it: for the staff's document route and a family's.
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { recordPrint, type Printer } from "@/lib/workflows/collection/print";
 import { cardNumber, type CardSnapshot } from "./cards";
 import type { LetterSnapshot } from "./letter";
-import { cardsPdf, letterFileName, letterPdf } from "./read";
+import { cardsPdf, letterFileName, letterPdf, moneyPdf } from "./read";
 
 type Doc = { kind: string; snapshot: unknown; templateVersion: string; version: number };
 
@@ -31,3 +33,21 @@ export const pdfResponse = (pdf: Buffer, name: string, attach: boolean) =>
       "x-content-type-options": "nosniff",
     },
   });
+
+/**
+ * A money document, each serve recorded: `?via=print|download` (download when absent); the first is the original and
+ * every later one draws COPY (requirements P2.11). The caller has checked that `who` may read it.
+ */
+export async function moneyResponse(
+  req: NextRequest,
+  who: Printer,
+  doc: Parameters<typeof moneyPdf>[0] & { id: string },
+) {
+  const via = z.enum(["print", "download"]).safeParse(req.nextUrl.searchParams.get("via") ?? "download");
+  if (!via.success) return new NextResponse(null, { status: 400 });
+  const file = await recordPrint(who, doc.id, via.data, (copy, tx) => moneyPdf(doc, copy, tx));
+  return pdfResponse(file.pdf, file.name, via.data === "download");
+}
+
+/** Next answers HEAD with GET; a HEAD (a link checker) must not record a receipt's original print. */
+export const headNotAllowed = () => new NextResponse(null, { status: 405, headers: { allow: "GET" } });

@@ -11,6 +11,7 @@ import { supabaseServer } from "@/lib/auth/supabase";
 import { familyYears } from "@/lib/db/family/children";
 import { rateLimit } from "@/lib/db/rate-limit";
 import { emailOn } from "@/lib/email/mailer";
+import { CLOSED_LOGIN } from "@/lib/families/labels";
 import { choosePasswordInput, familyForgotPasswordInput, familySignInInput } from "@/lib/validators/family";
 import { sendEmail } from "@/lib/workflows/email";
 import { askNewPassword, choosePassword, familyOfEmail, recordSignIn } from "@/lib/workflows/family/login";
@@ -30,7 +31,7 @@ const wrong = () => refuse("credentials", "Email or password is incorrect.");
 async function open(familyId: string, userId: string): Promise<ActionResult | null> {
   if (!(await familyYears(familyId)).length) {
     await (await supabaseServer()).auth.signOut({ scope: "local" });
-    return refuse("closed", "This login is closed: none of your children is at Raiz now and nothing is open to pay.");
+    return refuse("closed", CLOSED_LOGIN);
   }
   await recordSignIn(userId);
   return null;
@@ -96,8 +97,8 @@ export async function choosePasswordAction(_prev: ActionResult | undefined, form
     password,
   });
   if (error) redirect("/family/sign-in"); // the password is set; signing in can be tried there
-  const closed = await open(chosen.familyId, data.user.id);
-  if (closed) return closed;
+  // this page renders again with its link used, which would lose the sentence: the sign-in page says it
+  if (await open(chosen.familyId, data.user.id)) redirect("/family/sign-in?closed");
   redirect("/family");
 }
 

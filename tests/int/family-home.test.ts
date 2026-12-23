@@ -1,9 +1,11 @@
 import "./setup";
-import { sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { collectionList } from "@/lib/db/collection";
+import { collectionList, leftBalance } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { circular, leaveRequest, studentAbsence } from "@/lib/db/schema";
+import { familyYears } from "@/lib/db/family/children";
+import { familyOwed } from "@/lib/db/family/fees";
 import { familyHome, greeting } from "@/lib/db/family/home";
 import { withActor } from "@/lib/db/with-actor";
 import { SUPER } from "./books";
@@ -83,22 +85,27 @@ describe("Home", () => {
     expect((await cardOf(zayd)).year).toMatchObject({ divisionName: null, institutionId: RZG });
   });
 
-  it("says a child was away today only when no leave was approved or is waiting", async () => {
+  it("says a child was away today only when no leave was asked for it", async () => {
     const own = { enrolmentId: aisha.enrolmentId, institutionId: RLC, academicYearId: YEAR };
     expect((await cardOf(aisha)).away).toBe(false);
     await withActor(SUPER, "test", (tx) => tx.insert(studentAbsence).values({ ...own, day: DAY, recordedBy: OFFICER }));
     expect((await cardOf(aisha)).away).toBe(true);
     expect((await cardOf(aisha, "2027-10-26")).away).toBe(false);
-    const [asked] = await withActor(
-      SUPER,
-      "test",
-      (tx) =>
-      tx.insert(leaveRequest).values({ ...own, fromDate: DAY, toDate: DAY, reason: "Fictional", askedBy: OFFICER }).returning(), // prettier-ignore
-    );
+    const ask = (over: Partial<typeof leaveRequest.$inferInsert> = {}) =>
+      withActor(SUPER, "test", async (tx) => {
+        const [r] = await tx.insert(leaveRequest).values({ ...own, fromDate: DAY, toDate: DAY, reason: "Fictional", askedBy: OFFICER, ...over }).returning(); // prettier-ignore
+        return r!.id;
+      });
+    const answered = { answeredBy: OFFICER, answeredAt: new Date() };
+    await ask({ outcome: "taken_back", ...answered });
+    expect((await cardOf(aisha)).away).toBe(true); // as if never asked
+    const asked = await ask();
     expect((await cardOf(aisha)).away).toBe(false); // waiting
-    await db().execute(sql`update leave_request set outcome = 'approved', answered_by = ${OFFICER}, answered_at = now() where id = ${asked!.id}`); // prettier-ignore
-    await db().execute(sql`update student_absence set request_id = ${asked!.id} where enrolment_id = ${aisha.enrolmentId}`); // prettier-ignore
-    expect((await cardOf(aisha)).away).toBe(false); // approved
+    await db()
+      .update(leaveRequest)
+      .set({ outcome: "rejected", answerReason: "No", ...answered })
+      .where(eq(leaveRequest.id, asked));
+    expect((await cardOf(aisha)).away).toBe(false); // asked, though not allowed
   });
 
   it("lists the newest three circulars once each, with the children they are for", async () => {
@@ -110,4 +117,53 @@ describe("Home", () => {
       { title: "one", for: "Aisha and Bilal" },
     ]);
   });
+});
+
+describe("what a family owes for one year, against Fee accounts", () => {
+  const office = authUserFor(SUPER, "super_admin");
+  const owed = async (child: Child, day: string) =>
+    (await familyOwed(await familyYears(child.familyId, day), day)).get(child.enrolmentId)!;
+  const listed = async (child: Child, day: string, month?: string) =>
+    (await collectionList(office, { yearIds: YEARS, month }, day)).all.find((r) => r.id === child.enrolmentId)!;
+  const same = async (child: Child, day: string) =>
+    expect(await owed(child, day)).toMatchObject({
+      pending: (await listed(child, day)).pending,
+      toMonth: (await listed(child, day, day.slice(0, 7))).pending,
+    });
+  const admit = (label: string) => p.admit(`${label}.${TAG}@example.com`.toLowerCase());
+
+  it("a year to come, and one past its last day that is still open", async () => {
+    const child = await admit("open");
+    await same(child, "2027-01-15");
+    await same(child, "2028-05-10");
+    expect((await owed(child, "2028-05-10")).toMonth).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("a term paid above its total", async () => {
+    const child = await admit("over");
+    await p.pay(child, 5000);
+    expect((await listed(child, DAY)).terms[0]!.state).toBe("Overpaid");
+    await same(child, DAY);
+  }, 30_000);
+
+  it("a withdrawal dated ahead: the month's figure until the day has passed, then the whole balance", async () => {
+    const child = await admit("ahead");
+    await p.withdraw(child, "2027-11-30");
+    const whole = await leftBalance(child.enrolmentId);
+    await same(child, "2027-05-10");
+    expect((await owed(child, "2027-05-10")).toMonth).toBeLessThan(whole);
+    await same(child, "2027-11-30");
+    expect(await owed(child, "2027-12-05")).toMatchObject({ pending: whole, toMonth: whole });
+  }, 30_000);
+
+  it("a withdrawal dated ahead still says that the child was away, until the day has passed", async () => {
+    const child = await admit("ahead-away");
+    const own = { enrolmentId: child.enrolmentId, institutionId: child.at, academicYearId: YEAR, recordedBy: OFFICER };
+    await withActor(SUPER, "test", (tx) => tx.insert(studentAbsence).values({ ...own, day: "2027-11-30" }));
+    await p.withdraw(child, "2027-11-30");
+    const [card] = (await familyHome({ familyId: child.familyId, name: null }, "2027-11-30")).cards;
+    expect(card).toMatchObject({ away: true, leftOn: null });
+    const [after] = (await familyHome({ familyId: child.familyId, name: null }, "2027-12-01")).cards;
+    expect(after).toMatchObject({ away: false, leftOn: "2027-11-30" });
+  }, 30_000);
 });

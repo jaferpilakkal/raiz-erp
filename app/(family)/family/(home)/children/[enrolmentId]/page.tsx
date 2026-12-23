@@ -161,10 +161,10 @@ export default async function ChildPage({
             ...child.reportCards.map((c) => (
               <FileRow
                 key={c.id}
-                title={`Report card, Term ${c.term}`}
+                title={["Report card", `Term ${c.term}`, c.year].filter(Boolean).join(", ")}
                 note={day(c.uploadedAt)}
                 href={`/api/family/files/report-card/${c.id}`}
-                label={`Download the report card of Term ${c.term}`}
+                label={`Download the report card of Term ${c.term}${c.year ? `, ${c.year}` : ""}`}
               />
             )),
             ...(child.timetable

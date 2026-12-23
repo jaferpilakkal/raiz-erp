@@ -10,6 +10,7 @@ import { classTeachers } from "@/lib/db/teachers/class";
 import { reportCardsOf, timetableOf } from "@/lib/db/teachers/class-files";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
 import { busLine } from "@/lib/db/transport/places";
+import { formatYear } from "@/lib/format";
 import { familyScope, isOpen } from "./children";
 import { familyOwed } from "./fees";
 import { leftOwed } from "./home";
@@ -50,7 +51,13 @@ export async function childPage({ familyId }: { familyId: string }, enrolmentId:
         .from(guardian)
         .where(eq(guardian.familyId, familyId)),
       studentRemarksOf(y.studentId, y.institutionId),
-      reportCardsOf(enrolmentId),
+      // of every year here, so this year's still shows once a next one is there; the year is named once there are two
+      Promise.all(
+        own.map(async (o) => {
+          const year = own.length > 1 ? formatYear(o.yearLabel) : null;
+          return (await reportCardsOf(o.enrolmentId)).map((c) => ({ ...c, year }));
+        }),
+      ).then((lists) => lists.flat()),
       // the class's timetable only while the child is in it
       y.live && y.divisionId ? timetableOf(y.divisionId) : null,
       Promise.all(

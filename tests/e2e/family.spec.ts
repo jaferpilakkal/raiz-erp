@@ -202,6 +202,13 @@ test("invited with the letter, chooses a password, signs in and out, forgets it;
   ]);
   expect(download.suggestedFilename()).toMatch(/^ID-card-RZ-[\d-]+-v\d+\.pdf$/);
 
+  // a year that is not theirs: not found, in the parent's frame, with the way back
+  const own = parent.url();
+  await parent.goto(`/family/children/${crypto.randomUUID()}`);
+  await expect(parent.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(parent.getByRole("link", { name: "Go to Home" })).toHaveAttribute("href", "/family");
+  await parent.goto(own);
+
   // ask for a change, and take it back
   await parent.getByRole("link", { name: "Ask for a change" }).click();
   const window = parent.getByRole("dialog", { name: "Ask for a change" });

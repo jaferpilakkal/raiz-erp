@@ -5,6 +5,7 @@ import type { SessionUser } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { area, bus, busInstitution, busPlace, busRoute, busRouteArea, enrolment, transportNote, unlockEvent } from "@/lib/db/schema"; // prettier-ignore
+import { busLine } from "@/lib/db/transport/places";
 import { studentTransport } from "@/lib/db/transport/student";
 import { withActor } from "@/lib/db/with-actor";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -116,6 +117,24 @@ describe("what the database keeps of a place", () => {
     expect(await broken(insertPlace(id, routeId, { firstDay: "2028-01-01" }))).toBe("bus_place_one");
     await db().update(busPlace).set({ cancelledAt: new Date() }).where(eq(busPlace.enrolmentId, id));
     expect(await broken(insertPlace(id, routeId, { firstDay: "2027-05-15" }))).toBe("");
+  });
+
+  it("is a child's bus line to the leaving day, for who asks while the child is at school (parents, gap 20)", async () => {
+    const { routeId } = await line();
+    const id = await rider(a.id, areaA);
+    await insertPlace(id, routeId, { lastDay: "2027-05-31" });
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .update(enrolment)
+        .set({ ...withdrawn, statusEffectiveDate: "2027-05-31" })
+        .where(eq(enrolment.id, id)),
+    );
+    const lineAs = (status: "enrolled" | "withdrawn") => busLine({ id, uses: true, until: null, status });
+    expect(await lineAs("enrolled")).toMatch(/ route$/);
+    expect(await lineAs("withdrawn")).toBeNull(); // the office's page reads the status
+    on("2027-06-01");
+    expect(await lineAs("enrolled")).toBe("Not assigned");
+    on(TODAY);
   });
 
   it("refuses a route or an area of the other institution", async () => {

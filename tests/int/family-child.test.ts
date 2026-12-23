@@ -6,7 +6,7 @@ import { familyRequest, reportCard, student, studentAbsence, studentRemark } fro
 import { withActor } from "@/lib/db/with-actor";
 import { askChange } from "@/lib/workflows/family/requests";
 import { SUPER } from "./books";
-import { code, OFFICER, RLC, YEAR } from "./forms";
+import { code, OFFICER, OLD_YEAR, RLC, YEAR } from "./forms";
 import { portal, type Child } from "./family-portal";
 
 // Stage 4 task 4.3: what a child's page reads, and what it leaves out.
@@ -42,6 +42,14 @@ beforeAll(async () => {
   });
 }, 60_000);
 afterAll(async () => await p.cleanup());
+
+const card = (enrolmentId: string, fileName: string) =>
+  withActor(
+    SUPER,
+    "test",
+    (tx) =>
+    tx.insert(reportCard).values({ enrolmentId, institutionId: RLC, academicYearId: OLD_YEAR, term: 3, path: `${RLC}/${crypto.randomUUID()}.pdf`, fileName, uploadedBy: OFFICER }), // prettier-ignore
+  );
 
 const page = async (child: Child, day = DAY) => (await childPage(child, child.enrolmentId, day))!;
 
@@ -88,4 +96,19 @@ describe("a child's page", () => {
     expect(got.requests[1]).toMatchObject({ outcome: "declined", reason: "Bring a note" });
     expect((await page(bilal)).requests.map((r) => r.ask)).toEqual(["Bilal's glasses", "New number"]);
   });
+
+  it("reads the report cards of every year here, and names the year once there are two", async () => {
+    expect((await page(aisha)).reportCards.map((c) => c.year)).toEqual([null]);
+    await card(await p.yearBefore(aisha), "last.pdf");
+    expect((await page(aisha)).reportCards.map((c) => [c.fileName, c.year])).toEqual([
+      ["new.pdf", "2027–2028"],
+      ["last.pdf", "2025–2026"],
+    ]);
+    // a child who has left: the newest year has none, the one before still shows
+    await card(await p.yearBefore(bilal), "bilal.pdf");
+    await p.withdraw(bilal, "2027-05-01");
+    const left = await page(bilal);
+    expect(left.leftOn).toBe("2027-05-01");
+    expect(left.reportCards.map((c) => c.fileName)).toEqual(["bilal.pdf"]);
+  }, 30_000);
 });

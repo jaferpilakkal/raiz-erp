@@ -139,6 +139,8 @@ Production holds fictional data only.
 19. **A child who has left everywhere** (decided while building PR 1): when no institution has a year of theirs that has not ended and nothing is owed, the office
     where they last were may still correct the record, as today; the rule of A14 only decides between two offices. A year counts as ended by its status
     (Completed, Withdrawn), which stage 5's year end sets for every child.
+20. **A withdrawal dated ahead** (decided while building PR 4): the parent's pages follow the day: until it the child is shown at school, with the class, the bus, new circulars and the month's fees; from the day after, "Left on".
+    Nothing new can be asked from the moment the office saves it (leave, transport, a change), as the functions of stages 2 and 3 already refuse by the status.
 
 ## Decided here (technical, recorded)
 1. **Tables** in `lib/db/schema/family.ts`, read through `lib/db/family/` (the parent's side) and `lib/db/families.ts` (the office's),
@@ -268,25 +270,25 @@ Migration `s4_families`.
 ### PR 4 · Home and a child's page (`claude/s4-home`)
 No migration.
 
-- [ ] **4.1 The parent's frame** (B6; P0, P2). Phone first; Home, Fees, Leave, Transport, Circulars; the name and the bell. Decisions
-  4 and 11; gap 5. Files: `app/(family)/layout.tsx` (new), `components/family/FamilyNav.tsx` (new), `lib/db/family/children.ts`
+- [x] **4.1 The parent's frame** (B6; P0, P2). Phone first; Home, Fees, Leave, Transport, Circulars; the name and the bell. Decisions
+  4 and 11; gap 5. Files: `app/(family)/family/(home)/layout.tsx` (new), `components/family/FamilyNav.tsx` (new), `lib/db/family/children.ts`
   (new). Test: `tests/int/family-children.test.ts` (new): another family's child never; a child who left and still owes; one paid up
   is gone, and with the only child gone the login closes.
-- [ ] **4.2 Home** (P2). To pay by the end of the month with Pay now, a child away today without leave, each child with the photo
+- [x] **4.2 Home** (P2). To pay by the end of the month with Pay now, a child away today without leave, each child with the photo
   (its initials when there is none), class, class teacher and institution, the latest circulars. Files: `app/(family)/family/page.tsx` (new), `lib/db/family/home.ts` (new).
   Test: `tests/int/family-home.test.ts` (new); `tests/e2e/family.spec.ts`.
-- [ ] **4.3 A child's page** (P3). The photo, school (class teacher, days away, bus), remarks and appreciations, report cards and
+- [x] **4.3 A child's page** (P3). The photo, school (class teacher, days away, bus), remarks and appreciations, report cards and
   timetable, the admission letter, ID card and OT card, health, contacts; What you asked for with Take back; Ask for a change (3.5).
   Decision 12. Files: `app/(family)/family/children/[enrolmentId]/page.tsx` (new), `lib/db/family/child.ts` (new),
   `app/api/family/documents/[id]/route.ts` (new), `app/api/family/files/[kind]/[id]/route.ts` (new), `lib/documents/read.ts`. Test:
   `tests/int/family-child.test.ts` (new): each part, the latest version of each document, the photo, a report card and the timetable;
   another family's document and file refused.
-- [ ] **4.4 A child who has left** (P10). Left on, fees pending with Pay now, receipts and report cards; leave, transport and new
+- [x] **4.4 A child who has left** (P10). Left on, fees pending with Pay now, receipts and report cards; leave, transport and new
   circulars stop on the leaving day; gaps 5 and 17. Files: `app/(family)/family/children/[enrolmentId]/page.tsx`,
   `lib/db/family/children.ts`. Test: `tests/int/family-children.test.ts`: a request form refused after the leaving day.
 
 ### PR 5 · Fees (`claude/s4-fees`)
-No migration.
+Migration `s4_prints` (found while building PR 4: `document_print` could only name a member of staff as the one who printed, so a parent's download could not be recorded).
 
 - [ ] **5.1 Fees** (P4). Pending now and To pay by the end of the month, a table for each institution with Together, a child's terms
   and fee lines, Payments; the same readers as Fee accounts, the same minute. Files: `app/(family)/family/fees/page.tsx` (new),
@@ -332,7 +334,7 @@ Migration `s4_online`.
   `tests/int/books-settle.test.ts`, `tests/int/books-fees.test.ts`.
 
 ### PR 7 · Leave, transport and circulars (`claude/s4-requests`)
-No migration.
+Migration `s4_reads` (New until opened, 7.4, needs a mark of its own: decision 8).
 
 - [ ] **7.1 Absences and leave** (P6). A tab for each child; Ask for leave (full days or a half day, from, to, reason, a doctor's note
   under 2 MB) through `askLeave`; Requests with Take back; Days away with and without approved leave (gaps 13 and 14). Files:
@@ -344,7 +346,8 @@ No migration.
   asked for with Take back. Gap 12. Files: `app/(family)/family/transport/page.tsx` (new), `lib/db/family/transport.ts` (new),
   `components/transport/Map.tsx`. Test: `tests/int/family-transport.test.ts` (new): the figure the parent is shown equals what the
   coordinator's Accept shows; `tests/e2e/family.spec.ts`.
-- [ ] **7.3 The bus on the map** (P7). Gap 11. Files: `lib/db/transport/positions.ts`, `app/(family)/family/transport/page.tsx`. Test:
+- [ ] **7.3 The bus on the map** (P7). Gap 11. A child withdrawn with a date ahead keeps the seat to that day on the bus's lists too (gap 20; found while building PR 4:
+  they drop the child when the withdrawal is saved). Files: `lib/db/transport/positions.ts`, `lib/db/transport/places.ts`, `app/(family)/family/transport/page.tsx`. Test:
   `tests/int/transport-positions.test.ts`: nothing outside the bus's times; another bus never; the line under the map with the last
   position's time and the hours; "No position right now".
 - [ ] **7.4 Circulars** (P8). From and Child, the list with New, a circular with its file or link (remaining-portals §1.7), the file

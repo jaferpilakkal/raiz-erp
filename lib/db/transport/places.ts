@@ -30,14 +30,14 @@ const columns = {
 
 // what makes a place count: not cancelled, on a live route, of a child who uses transport and has not left the school
 const onItsRoute = and(eq(busRoute.id, busPlace.routeId), isNull(busRoute.removedAt));
-const counted = and(
+const kept = and(
   isNull(busPlace.cancelledAt),
   eq(enrolment.transportOptIn, true),
-  inArray(enrolment.status, ["approved", "enrolled"]),
   sql`${busPlace.firstDay} <= ${lastDay}::date`,
 );
+const counted = and(kept, inArray(enrolment.status, ["approved", "enrolled"]));
 
-const places = (q: Db | Tx, where: SQL) =>
+const places = (q: Db | Tx, where: SQL, which = counted) =>
   q
     .select(columns)
     .from(busPlace)
@@ -45,7 +45,7 @@ const places = (q: Db | Tx, where: SQL) =>
     .innerJoin(bus, eq(bus.id, busRoute.busId))
     .innerJoin(enrolment, eq(enrolment.id, busPlace.enrolmentId))
     .innerJoin(academicYear, eq(academicYear.id, busPlace.academicYearId))
-    .where(and(where, counted))
+    .where(and(where, which))
     .orderBy(asc(busPlace.firstDay), asc(busPlace.id));
 
 /** The enrolments `placeOn` finds a place for on `day`, as a subquery: who is not among them is "Not assigned". */
@@ -76,7 +76,8 @@ export const placeOn = <P extends Place>(own: readonly P[], day: string): P | nu
 
 /**
  * The Bus line on a child's other pages (R0; T7, T12): the bus of today, else the one to come, as R3 shows it; null for
- * a child who does not use transport.
+ * a child who does not use transport. Whether the child is at school is the caller's `status`: a withdrawal dated ahead
+ * keeps its place until the day.
  */
 export async function busLine(
   c: Pick<ChildMonths, "uses" | "until" | "status"> & { id: string },
@@ -84,7 +85,7 @@ export async function busLine(
 ): Promise<string | null> {
   const day = today();
   if (!usesOn(c, day)) return null;
-  const place = placeOn(await placesOf([c.id], q), day);
+  const place = placeOn(await places(q, eq(busPlace.enrolmentId, c.id), kept), day);
   if (!place) return "Not assigned";
   return `${place.busNumber}, ${place.routeName} route${place.trip === 2 ? ", second trip" : ""}`;
 }

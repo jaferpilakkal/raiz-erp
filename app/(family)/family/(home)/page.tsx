@@ -107,7 +107,11 @@ export default async function FamilyHomePage() {
                 <div className="flex items-center justify-between gap-4">
                   <dt className="font-semibold">Receipts and report cards</dt>
                   <dd>
-                    <Link href={page} className={PARENT_LINK}>
+                    <Link
+                      href={page}
+                      aria-label={`Open ${firstName(y.name)}’s receipts and report cards`}
+                      className={PARENT_LINK}
+                    >
                       Open
                     </Link>
                   </dd>

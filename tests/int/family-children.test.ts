@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { SessionUser } from "@/lib/auth";
 import { getFamily, requireFamily } from "@/lib/auth/family";
 import { db } from "@/lib/db/client";
+import { leftBalance } from "@/lib/db/collection";
 import { familiesOf } from "@/lib/db/families";
 import { cardsOf, familyScope, familyYear, familyYears } from "@/lib/db/family/children";
 import { familyHome } from "@/lib/db/family/home";
@@ -13,6 +14,7 @@ import {
   circular,
   document,
   divisionTimetable,
+  enrolment,
   familyRequest,
   reportCard,
   student,
@@ -21,7 +23,8 @@ import {
 import { circularsOfEnrolment } from "@/lib/db/teachers/circulars";
 import { withActor } from "@/lib/db/with-actor";
 import { askLeave } from "@/lib/workflows/teachers/requests";
-import { askNewPassword } from "@/lib/workflows/family/login";
+import { askNewPassword, makeLink } from "@/lib/workflows/family/login";
+import { addChild } from "@/lib/workflows/family/office";
 import { askChange } from "@/lib/workflows/family/requests";
 import { askTransport } from "@/lib/workflows/transport/requests";
 import { SUPER } from "./books";
@@ -42,6 +45,7 @@ vi.mock("@/lib/auth/supabase", () => ({
     },
   }),
   supabaseAdmin: () => ({
+    auth: { admin: { createUser: async () => ({ data: { user: { id: auth.userId } }, error: null }) } },
     storage: { from: () => ({ download: async () => ({ data: null, error: new Error("none") }) }) },
   }),
 }));
@@ -62,7 +66,7 @@ const files = await import("@/app/api/family/files/[kind]/[id]/route");
 const staffDocuments = await import("@/app/api/documents/[id]/route");
 const staffFiles = await import("@/app/api/teacher-files/[kind]/[id]/route");
 const { askChangeAction, takeBackChangeAction } = await import("@/lib/actions/family");
-const { familySignInAction } = await import("@/lib/actions/family-auth");
+const { choosePasswordAction, familySignInAction } = await import("@/lib/actions/family-auth");
 
 const TAG = `s4home-${Date.now()}`;
 const p = portal(TAG);
@@ -240,6 +244,64 @@ describe("the family's scope", () => {
     expect(file.status).toBe(401);
   });
 
+  it("refuses what has been removed, replaced, withdrawn or left behind", async () => {
+    const gone = { replacedAt: new Date(), replacedBy: OFFICER };
+    await withActor(SUPER, "test", async (tx) => {
+      await tx.update(studentRemark).set({ removedAt: new Date(), removedBy: OFFICER }).where(eq(studentRemark.id, oursRows.remark)); // prettier-ignore
+      await tx.update(reportCard).set(gone).where(eq(reportCard.id, oursRows.report));
+      await tx.update(circular).set({ withdrawnAt: new Date(), withdrawnBy: OFFICER }).where(eq(circular.id, oursRows.circular)); // prettier-ignore
+    });
+    expect(await fileStatus("remark", oursRows.remark)).toBe(404);
+    expect(await fileStatus("report-card", oursRows.report)).toBe(404);
+    expect(await fileStatus("circular", oursRows.circular)).toBe(404);
+
+    const [old] = await db().select().from(divisionTimetable).where(eq(divisionTimetable.id, oursRows.timetable));
+    const newer = await withActor(SUPER, "test", async (tx) => {
+      await tx.update(divisionTimetable).set(gone).where(eq(divisionTimetable.id, old!.id));
+      const [made] = await tx
+        .insert(divisionTimetable)
+        .values({ ...old!, id: undefined, path: path(ours.at) })
+        .returning({ id: divisionTimetable.id });
+      return made!.id;
+    });
+    expect(await fileStatus("timetable", oursRows.timetable)).toBe(404);
+    expect(await fileStatus("timetable", newer)).toBe(307);
+
+    // moved to the other family's class: the class left behind is closed to them
+    const [their] = await db().select().from(enrolment).where(eq(enrolment.id, theirs.enrolmentId));
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(enrolment).set({ divisionId: their!.divisionId }).where(eq(enrolment.id, ours.enrolmentId)),
+    );
+    expect(await fileStatus("timetable", newer)).toBe(404);
+    expect(await fileStatus("timetable", theirsRows.timetable)).toBe(307);
+  }, 30_000);
+
+  it("follows a child moved to another family: the old login no longer sees them, the new one does", async () => {
+    const moved = await p.admit(email("from"));
+    const stays = await p.admit(email("from"), { dob: "2016-06-06" });
+    const taker = await p.admit(email("to"));
+    const [from, to] = [await p.signIn(moved.familyId), await p.signIn(taker.familyId)];
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .update(student)
+        .set({ photoPath: `${moved.at}/moved.jpg` })
+        .where(eq(student.id, moved.studentId)),
+    );
+    auth.userId = from;
+    expect(await fileStatus("photo", moved.enrolmentId)).toBe(307);
+    const [{ admissionNo }] = await db().select().from(student).where(eq(student.id, moved.studentId));
+    const office = authUserFor(SUPER, "super_admin");
+    expect(await addChild(office, { familyId: taker.familyId, admissionNo })).toMatchObject({ ok: true });
+
+    const ids = async () => (await familyScope((await me())!)).map((y) => y.enrolmentId).sort();
+    expect(await ids()).toEqual([stays.enrolmentId]);
+    expect(await childPage((await me())!, moved.enrolmentId)).toBeNull();
+    expect(await fileStatus("photo", moved.enrolmentId)).toBe(404);
+    auth.userId = to;
+    expect(await ids()).toEqual([moved.enrolmentId, taker.enrolmentId].sort());
+    expect(await fileStatus("photo", moved.enrolmentId)).toBe(307);
+  }, 60_000);
+
   it("asks for a change of its own child only, and takes back only its own request", async () => {
     const form = (ask: string, about = "health") => {
       const f = new FormData();
@@ -276,7 +338,7 @@ describe("a child who has left (4.4)", () => {
     await p.allocate(child);
     login = await p.signIn(child.familyId);
     await p.withdraw(child, LEFT);
-    [{ balance: yearTotal }] = (await familyYears(child.familyId, AFTER)).map((y) => ({ balance: y.balance }));
+    yearTotal = await leftBalance(child.enrolmentId); // Fee accounts' own
   }, 60_000);
 
   it("is at school until the leaving day, and then only owes", async () => {
@@ -361,6 +423,12 @@ describe("a child who has left (4.4)", () => {
       const r = await familySignInAction(undefined, form);
       expect(r).toMatchObject({ ok: false, error: { code: "closed" } });
       expect(auth.signedOut).toBe(signedOut + 1);
+      // after Choose password the sentence is the sign-in page's: the page it was chosen on renders again
+      const chosen = new FormData();
+      chosen.set("token", await withActor(SUPER, "test", (tx) => makeLink(tx, child.familyId, "password")));
+      chosen.set("password", "Family-pass-12345");
+      chosen.set("confirm", "Family-pass-12345");
+      await expect(choosePasswordAction(undefined, chosen)).rejects.toThrow("redirect:/family/sign-in?closed");
     } finally {
       vi.useRealTimers();
     }

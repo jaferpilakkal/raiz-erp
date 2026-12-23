@@ -18,10 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 2: a child's years apart, branch `claude/s5-years` (24 Dec)
+- **Asked**: `docs/plans/stage-5.md` → PR 2 (tasks 2.1 and 2.2), after PR 1 and its follow-up are live.
+- **Branch**: from `main` at `eda2922a`, by PC run `pc-20261223T1314Z`, with the records of #367 only; left for the cloud runner to build (the PC had about 2 GB free and each commit's checks took 10 to 25 minutes, twice stalled in `scripts/__tests__/lease.test.ts`).
+
 ### Stage 5 PR 1's live check: the years table in its own box, branch `claude/s5-masters-live` (24 Dec)
 - **Asked**: the fault PR 1's live check found (above); a follow-up PR first (`docs/workflow.md` §11 step 5).
 - **Branch**: from `main` at `01b1b884`, by PC run `pc-20261223T1314Z`.
 - **Commit**: `app/(staff)/masters/(setup)/years-section.tsx` puts the Academic years table in a `ScrollBox` (`overflow-x-auto`), as Divisions does, so from 1024 px up it scrolls in its own box instead of the page.
+- **PR** [#367](https://github.com/jaferpilakkal/raiz-erp/pull/367), opened 00:21 UAE: `check` and `e2e` green, Codex without a finding at the first round (`a9031d9d`); `approved` by the run, merged as `eda2922a` at 00:39 UAE. **After merge**: smoke test green (run `51433407825`); no migration, so no `db-push`. **Live check, 00:43 UAE: passed**: at the pane's 1024 px screen 10 is as wide as the window (1009 of 1009 px) and the Academic years table scrolls in its own box with its bar under it.
 
 ### Stage 5, PR 1: Masters for next year, branch `claude/s5-masters` (23 Dec)
 - **Asked**: `docs/workflow.md` §11 step 6, stage 5's plan (`docs/plans/stage-5.md`, PR 1, tasks 1.1 to 1.3), in `main` since #364.

@@ -19,13 +19,18 @@ institution's last day of the year Raiz completes the old year by itself: childr
 certificate, and old debts stay in sight of the office and the parent.
 
 ## Questions for the owner
-1. **Q42: may a family download the leaving certificate while fees are still owed?** The drawing draws yes and lists it under
-   "Still to ask" (Y12; `docs/remaining-portals.md` §8). A) Yes, as drawn. B) Only once nothing is owed; until then the office prints
-   it. **I recommend A**: the certificate states facts of the past and the debt stays in Fee collection either way. It blocks nothing:
-   PR 7 is built as drawn, and B is one condition in `FAMILY_DOCUMENTS`.
-2. **Q41 (open since 23 Dec 2026) also decides how fast the opening's emails go** (decision 8): with A, 40 an hour, as Y1 says;
-   with B, one batch of 40 a day. The note under the window is the drawing's ("about 40 emails an hour, so a thousand take about a
-   day"), true with A; with B it is made true: "about 40 emails a day".
+1. **Q42: may a family download the leaving certificate while fees are still owed? B, only once nothing is owed; until then the
+   office prints it** (the owner, 23 Dec 2026, 16:16 UAE, in a Claude session, word for word: "q42 B"). The drawing drew yes and
+   listed it under "Still to ask" (Y12; `docs/remaining-portals.md` §8). So, in task 7.1: the certificate is still made by itself
+   and shown on the student's page, where the office prints it; the parent's page of the child shows it with its download, and the
+   family gets its email, only while the child owes nothing in Fee collection (every year's fees, old debts too; money owed back
+   to the family does not count). Since a child who has left disappears from the parent's pages once nothing is owed (§1.2 of
+   the list), the email is what carries it: sent when the certificate is made if nothing is owed then, otherwise by the daily run
+   on the first day the child owes nothing, once (gap 23).
+2. **Q41 decides how fast the opening's emails go** (decision 8): **A, 40 an hour, as Y1 says** (the owner, 23 Dec 2026, 16:16 UAE,
+   in a Claude session, word for word: "q41 A"; the hourly call is [#355](https://github.com/jaferpilakkal/raiz-erp/pull/355)).
+   The note under the window stays the drawing's ("about 40 emails an hour, so a thousand take about a day"). Until the owner has
+   saved the daily run's secret on GitHub too, the hourly call does nothing and the daily run sends 40 a day.
 
 Everything else is settled by the drawing, the list and the owner's answers. The small gaps are decided below; the owner may overrule
 any of them. The five most worth a look: gaps 4, 7, 13, 14 and 17.
@@ -157,6 +162,10 @@ Production holds fictional data only.
     for <year>, AED x", with "Open that year". The dashboard's Pending now counts those balances too, with no new element.
 22. **The certificate's number** (Y10): the institution's short code, "TC" and four digits (RLC-TC-0007), per institution, from 1,
     gap-free; a correction makes a new version with the same number.
+23. **The certificate's email after a debt is paid** (Q42 B): the daily run looks for certificates whose child owes nothing now
+    and whose email has not gone, and sends each once (the mail's row in `email_send`, tied to the document, is what makes it once).
+    No mail is sent by the payment itself, so Fee collection's workflows stay as they are; the family gets it at the first daily
+    run after the last payment.
 
 ## Decided here (technical, recorded)
 1. **Tables.** `next_grade` (institution, grade → a grade at any institution, or empty for "Leaves"; one per grade) in
@@ -183,8 +192,8 @@ Production holds fictional data only.
 7. **Email kinds** `rereg_open`, `rereg_reminder` and `leaving_certificate`, each about a family (`email_send.family_id`, stage 4).
 8. **One queue of mail, 40 a run** (remaining-portals §1.3): the invitations (stage 4, decision 6), the opening's mails, "Remind all"
    and the letters of "Approve n chosen" take their turn in it, 40 in all a run, stopping at the first refusal of the mailbox; a letter
-   of an approval on its own page goes at once, as today. The run is the daily one; the hourly call is PR #355, waiting for Q41. With
-   Q41 B a thousand families take about 25 days.
+   of an approval on its own page goes at once, as today. The run is the daily one, and the hourly call of PR #355 (Q41 A): a thousand
+   families take about a day once its secret is saved on GitHub, and about 25 days until then.
 9. **Actions**: `rereg.open` (the institution admin, the super admin), `rereg.stays` (the academic coordinator, the institution admin),
    `rereg.manage` (the admission officer, the institution admin), `yearend.decide` (the institution admin, the super admin); copying a
    year's fees and switching off are the super admin's `masters.manage`, as screen 10 is.
@@ -341,14 +350,16 @@ No migration. Existing screens: Divisions (Y7), Transportation's Students (Y8).
 ### PR 7 · The year end and the leaving certificate (`claude/s5-year-end`)
 Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate (Y10).
 
-- [ ] **7.1 The leaving certificate** (DR-63; Y10, Y12). Decision 6; gaps 14 and 22. Made by itself when a child leaves: withdrawn with
+- [ ] **7.1 The leaving certificate** (DR-63; Y10, Y12). Decision 6; gaps 14, 22 and 23; Q42 B. Made by itself when a child leaves: withdrawn with
   no later place, not coming back, or finishing; never for moving up, also KG 2 to Grade 1. The drawn fields; numbered per institution;
-  a correction a new version with the same number; on the student's page under Letter and cards, on the parent's page of a child who
-  has left (P10) with a download, and emailed. Files: `lib/db/schema/documents.ts`, `lib/documents/certificate.ts` (new),
+  a correction a new version with the same number; on the student's page under Letter and cards (the office prints it); on the parent's
+  page of a child who has left (P10) with a download, and emailed, only while the child owes nothing (Q42 B), and otherwise mailed
+  by the daily run once nothing is owed (gap 23). Files: `lib/db/schema/documents.ts`, `lib/documents/certificate.ts` (new),
   `lib/documents/pdf/certificate.tsx` (new), `lib/documents/refresh.ts`, `lib/documents/response.ts`, `lib/db/family/child.ts`,
   `lib/workflows/students.ts`, `lib/workflows/email.ts`, `lib/db/schema/email.ts` (the check that ties a mail to its document),
-  `lib/email/messages.ts`, `scripts/ops/wipe-test-data.ts`. Test: `tests/int/certificate.test.ts` (new):
-  one on withdrawal, none on giving up next year only (the year end's, 7.2), none on moving up, the number gap-free per institution, a new version keeps it.
+  `lib/email/messages.ts`, `lib/jobs/index.ts`, `scripts/ops/wipe-test-data.ts`. Test: `tests/int/certificate.test.ts` (new):
+  one on withdrawal, none on giving up next year only (the year end's, 7.2), none on moving up, the number gap-free per institution, a new version keeps it;
+  while the child owes: no download on the parent's page and no mail, the staff's copy still served; the debt paid: the daily run mails it once, a second run does not.
 - [ ] **7.2 The night of the last day** (DR-43, DR-63, DR-71, DR-49; Y0, Y9). Decisions 5 and 12; gaps 14 to 16. Per institution, once:
   every place of the year Approved or Enrolled is completed; children not coming back, and those finishing, with no later place
   become Alumni from the last day, with the certificate; a child withdrawn during the year stays Withdrawn; a child nobody answered for

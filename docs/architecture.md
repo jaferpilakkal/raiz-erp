@@ -155,7 +155,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
 | `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
 | `SENTRY_DSN` | server + client | |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
-| `CRON_SECRET` | server only | the daily run (ADR-047), `/api/cron?job=invitations` and `/api/cron/reminders`; without it they answer 401 |
+| `CRON_SECRET` | server only, and the repository secret of the same name for the hourly invitations (`.github/workflows/invitations.yml`) | the daily run (ADR-047), `/api/cron?job=invitations` and `/api/cron/reminders`; without it they answer 401 and the hourly run does nothing |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
 secret fails fast. A production build on Vercel validates them at build time (`next.config.ts`), so a missing
 variable fails the build and the previous deployment keeps serving; `vercel.json` pins the Next.js framework preset

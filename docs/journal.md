@@ -18,6 +18,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's answers Q41 A and Q42 B, and the hourly call of the invitations, branch `claude/s4-hourly` (23 Dec)
+- **Asked**: the owner, in PC run `pc-20261223T1214Z`'s own session at 16:16 UAE, word for word: "1. q41 A" and "2. q42 B". Q41 A lets [#355](https://github.com/jaferpilakkal/raiz-erp/pull/355) be merged (stage 4, task 3.4, written by cloud run `cloud-20261223T0035Z`; its commits `77bd9d8c` and `e683275b`, CI `check` and `e2e` green).
+- **Codex round 1** (asked by the run at 16:17 UAE, since Codex had never reviewed #355): one P1, that `docs/status.md` still recorded Q41 as open, so the change to GitHub's automation had no yes from the owner. Settled by this commit: the records of both answers.
+- **Commit**: `main` brought in; `docs/status.md` (Q41 and Q42 answered, word for word), `docs/plans/stage-5.md` (Q42 B in the questions, task 7.1 and a new gap 23: while the child owes, no download for the parent and no mail; the daily run mails the certificate once nothing is owed, since the child is then no longer shown; decision 8 with the hourly call), `docs/remaining-portals.md` §1.2, §8 and §10.6. No code changed by it.
+
 ### Stage 5's plan: re-registration and year end, branch `claude/stage-5-plan` (23 Dec)
 - **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 4 is built and live. Docs only.
 - **Branch**: from `main` at `a4a8beb5`, by PC run `pc-20261223T1014Z` (23 Dec 14:14 UAE; the lease of `pc-20261223T0814Z` had lapsed at 13:18 UAE).

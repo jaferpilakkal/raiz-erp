@@ -18,6 +18,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 4, PR 1: one family, branch `claude/s4-family` (23 Dec)
+- **Asked**: `docs/plans/stage-4.md` → PR 1, tasks 1.1 to 1.4, migration `s4_family`. Q40 must be yes, in a Claude session, before its `db-push` and so its merge.
+- **Branch**: from `main` at `f659e47a`, by PC run `pc-20261223T0014Z` (23 Dec 04:14 UAE), with the records only. The cloud run `cloud-20261222T2235Z` had held the lease for it from 02:35 to 04:13 UAE and sent the "Stage 4 started" message at 02:39 UAE, but pushed nothing.
+
 ### Stage 4's plan: the Parents portal, branch `claude/stage-4-plan` (23 Dec)
 - **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 3 is built and live. Docs only.
 - **Branch**: from `main` at `cc2a33ec`, by PC run `pc-20261222T2057Z` (23 Dec 00:58 UAE; the lease of `pc-20261222T1914Z` had been released at 00:55 UAE).

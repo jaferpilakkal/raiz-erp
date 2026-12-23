@@ -264,7 +264,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
   if (!to.length) return { state: "no_address" };
 
   const plain = message(job.kind, p.facts);
-  const token = p.login && (await claimInvitation(p.login.familyId));
+  const token = p.login && (await claimInvitation(p.login.familyId, p.login.email));
   const invited = token ? message(job.kind, { ...p.facts, link: linkTo(token) }) : plain;
   const toLogin = (address: string) => address.toLowerCase() === p.login?.email.toLowerCase();
   const deliver = async (attachments?: File[]) =>

@@ -57,7 +57,7 @@ async function invited(label: string) {
   const [{ id }] = await db().insert(family).values({ loginEmail: address(label) }).returning({ id: family.id }); // prettier-ignore
   families.push(id);
   await db().insert(guardian).values({ familyId: id, relation: "mother", fullName: "Fictional Mother" });
-  const token = (await claimInvitation(id))!;
+  const token = (await claimInvitation(id, address(label)))!;
   return { id, token, email: address(label) };
 }
 const loginOf = async (id: string) => (await db().select().from(familyLogin).where(eq(familyLogin.familyId, id)))[0]!;
@@ -192,8 +192,24 @@ describe("a family's links (gap 6)", () => {
     await undoInvitation(id, token); // a claim taken back: no login yet
     expect(await askNewPassword(email)).toBeNull();
     expect(await familyOfEmail(email)).toBeNull();
-    expect(await claimInvitation(id)).toEqual(expect.any(String));
-    expect(await claimInvitation(id)).toBeNull();
+    expect(await claimInvitation(id, email)).toEqual(expect.any(String));
+    expect(await claimInvitation(id, email)).toBeNull();
+  });
+
+  it("a mail on its way to an email that is being changed carries no invitation", async () => {
+    const { id, email, token } = await invited("slow-mail");
+    await undoInvitation(id, token);
+    let claiming!: Promise<string | null>;
+    let settled = false;
+    await withActor(OFFICER, "test", async (tx) => {
+      await saveFamily(tx, id, { loginEmail: address("slow-mail-to") });
+      claiming = claimInvitation(id, email).finally(() => (settled = true)); // the mail read the old email before
+      await new Promise((r) => setTimeout(r, 300));
+      expect(settled).toBe(false); // it waits for the change
+    });
+    expect(await claiming).toBeNull();
+    expect((await linksOf(id)).filter((l) => l.until > new Date())).toEqual([]);
+    expect(await claimInvitation(id, address("slow-mail-to"))).toEqual(expect.any(String)); // the new one is invited
   });
 
   it("the login email changed: whoever had the old one is out, and the new one is invited", async () => {
@@ -206,7 +222,7 @@ describe("a family's links (gap 6)", () => {
     expect(await familyOfEmail(address("moved-to"))).toBeNull(); // not before its own invitation
 
     // the new address chooses a password, then turns out to be wrong too: session, password and links end
-    const second = (await claimInvitation(id))!;
+    const second = (await claimInvitation(id, address("moved-to")))!;
     expect((await choosePassword(second, PASSWORD)).ok).toBe(true);
     const { userId } = await loginOf(id);
     signedInAs(userId!);
@@ -218,7 +234,7 @@ describe("a family's links (gap 6)", () => {
     expect(await loginOf(id)).toMatchObject({ userId: null, invitedAt: null, passwordSetAt: null });
     expect(await familyOfEmail(address("moved-again"))).toBeNull();
     // the right address is invited, and takes the same sign-in over with a password of its own
-    expect((await choosePassword((await claimInvitation(id))!, `${PASSWORD}-2`)).ok).toBe(true);
+    expect((await choosePassword((await claimInvitation(id, address("moved-again")))!, `${PASSWORD}-2`)).ok).toBe(true);
     expect((await loginOf(id)).userId).toBe(userId);
   });
 
@@ -232,7 +248,7 @@ describe("a family's links (gap 6)", () => {
     );
     const old = await familyOf(studentId);
     families.push(old);
-    const token = (await claimInvitation(old))!;
+    const token = (await claimInvitation(old, address("only")))!;
     await choosePassword(token, PASSWORD);
     const link = (await askNewPassword(address("only")))!;
     signedInAs((await loginOf(old)).userId!);

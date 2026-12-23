@@ -171,7 +171,8 @@ Production holds fictional data only.
     verified by hand as today; from PR 5 on, the discount also comes by itself when the later one is approved.
 25. **Leaving with a later place** (2.1; DR-06). The later place is withdrawn at whichever institution it is, and the answer names its year,
     since the page shows one year. A return in the same year brings back that year only; the later one is brought back on its own page.
-    Its one-time fees stay on it, as every withdrawal leaves them today (M13, decision 10), until the owner has answered Q43.
+    Its one-time fees stay on it, as every withdrawal leaves them today (M13, decision 10), until the owner has answered Q43; and
+    since what an ended year still owes is due at once, the parent's Home, Fees and the reminder of the 28th ask for them then.
 
 ## Decided here (technical, recorded)
 1. **Tables.** `next_grade` (institution, grade → a grade at any institution, or empty for "Leaves"; one per grade) in

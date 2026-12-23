@@ -405,7 +405,7 @@ treats a re-registration whose number belongs to a student who does not look lik
   outright would block real corrections (a spelling or a date fixed on the new form), and requirements §4.4 keeps
   every check but the duplicate number a warning. Linking refreshes the student's person columns and guardians from
   the approved form, which is the newest record the office has verified. An alumnus cannot be re-registered
-  (`STUDENT_MOVES`).
+  (`STUDENT_MOVES`); since stage 5 PR 2 they may, with the same number (DR-63).
 - **Approval checks before it writes.** Every refusal (status, number rule under `lockAdmissionNo`, sibling still
   active and older, the link tick, no fee structure) returns before the first write, so a refused approval leaves
   nothing behind; anything else that fails rolls the whole transaction back (tested by failure injection).

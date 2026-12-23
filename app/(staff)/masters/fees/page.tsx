@@ -197,7 +197,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     ["Discounts", "Tuition only. Every other fee is always the standard amount"],
     [
       "Sibling",
-      "10%, when a sibling who joined Raiz earlier is active at any Raiz institution; age is not checked; officer verifies",
+      "10%, when a sibling who joined Raiz earlier has a place at any Raiz institution in the same school year; age is not checked; officer verifies",
     ],
     ["Officer discount", "Percent added to the sibling percent, then flat amount off tuition, split 30/40/30"],
     ["Monthly fees", "Transport × the year's billed months; a monthly fee type × the months set on it"],

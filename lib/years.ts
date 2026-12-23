@@ -31,11 +31,11 @@ export function spanOf(years: readonly YearDates[], y: YearDates): { from: strin
 }
 
 /**
- * Of a child's ended years, given newest first, the one they were last at school in: the latest last day, and of two that
- * end on one day the earlier year, since a later place given up before it began was never theirs (DR-06).
+ * Of a child's ended years, given newest first, the one they were last at school in: a place given up before its year
+ * began was never theirs, whenever that was (DR-06). With no year begun, the newest.
  */
-export const lastLeft = <Y extends { endedOn: string | null }>(ended: readonly Y[]): Y =>
-  ended.reduce((a, b) => (b.endedOn! >= a.endedOn! ? b : a));
+export const lastLeft = <Y extends { startDate: string; endedOn: string | null }>(ended: readonly Y[]): Y =>
+  ended.find((y) => y.startDate <= y.endedOn!) ?? ended[0]!;
 
 /** The year after it, if the institution has one. */
 export const yearAfter = <Y extends YearDates>(years: readonly Y[], y: YearDates): Y | null =>

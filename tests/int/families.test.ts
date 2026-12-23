@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { frozenPlan } from "@/tests/factories";
 import type { AuthUser, Grant } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { familyMail } from "@/lib/db/email";
 import { childrenOf, familiesOf, holdersOf, invitable, pendingFamilyRequests } from "@/lib/db/families";
 import { enrolment, family, feePlan, feePlanLine, student } from "@/lib/db/schema";
 import { officeHolds } from "@/lib/db/students";
@@ -86,7 +87,7 @@ async function make(children: Year[][]) {
           feePlanId: fp!.id,
           status: y.status,
           // a day that has passed: a year ended from a day to come is still at school (stage 4)
-          statusEffectiveDate: y.status === "enrolled" ? null : (y.endedOn ?? (y.old ? "2026-03-31" : "2026-10-31")),
+          statusEffectiveDate: y.status === "enrolled" ? null : (y.endedOn ?? (y.old ? "2026-03-31" : "2027-10-31")),
           statusReason: y.status === "withdrawn" ? "Fictional" : null,
         });
     }
@@ -96,6 +97,7 @@ async function make(children: Year[][]) {
 
 const cases: Record<string, string> = {};
 beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-12-01T08:00:00Z") }); // both years have begun
   const open = (at: string): Year => ({ at, status: "enrolled" });
   const left = (at: string, over: Partial<Year> = {}): Year => ({ at, status: "completed", ...over });
   cases.here = await make([[open(RLC)]]);
@@ -103,13 +105,18 @@ beforeAll(async () => {
   cases.movedOwing = await make([[left(RZG, { old: true, tuition: 9000 }), open(RLC)]]);
   cases.movedPaid = await make([[left(RZG, { old: true }), open(RLC)]]);
   cases.gone = await make([[left(RZG, { old: true }), left(RLC, { status: "withdrawn" })]]);
-  // KG 2 finished at Raiz Global, the place given up in January was at the other one: they were never there (DR-06)
-  cases.gaveUp = await make([[left(RZG, { old: true }), left(RLC, { status: "withdrawn", endedOn: "2026-01-10" })]]);
+  // KG 2 finished at Raiz Global; a place at the other one was given up later, before it began: never there (DR-06)
+  cases.gaveUp = await make([[left(RZG, { old: true }), left(RLC, { status: "withdrawn", endedOn: "2027-02-10" })]]);
+  // still at Raiz Global, the next place at the other one given up
+  cases.stays = await make([
+    [{ at: RZG, old: true, status: "enrolled" }, left(RLC, { status: "withdrawn", endedOn: "2027-02-10" })],
+  ]);
   cases.goneTwo = await make([[left(RZG)], [left(RLC, { status: "withdrawn" })]]);
   cases.goneOwing = await make([[left(RZG, { old: true, tuition: 9000 }), left(RLC)]]);
 });
 
 afterAll(async () => {
+  vi.useRealTimers();
   await db().delete(enrolment).where(inArray(enrolment.studentId, students));
   await db().delete(feePlan).where(inArray(feePlan.id, plans));
   await db().delete(student).where(inArray(student.id, students));
@@ -126,7 +133,7 @@ const seen = async (u: AuthUser) => {
 describe("who sees which family", () => {
   it("the office of each institution by the rule, each family once", async () => {
     const atRlc = ["both", "gone", "goneOwing", "goneTwo", "here", "movedOwing", "movedPaid"];
-    const atRzg = ["both", "gaveUp", "goneOwing", "goneTwo", "movedOwing"];
+    const atRzg = ["both", "gaveUp", "goneOwing", "goneTwo", "movedOwing", "stays"];
     expect(await seen(OFFICE[RLC])).toEqual(atRlc);
     expect(await seen(OFFICE[RZG])).toEqual(atRzg);
     expect(await seen(officerOf(RLC, RZG))).toEqual([...new Set([...atRlc, ...atRzg])].sort());
@@ -143,6 +150,7 @@ describe("who sees which family", () => {
     ).toEqual([RZG, RLC]);
     expect(all.find((f) => f.id === cases.movedPaid)!.children).toMatchObject([{ institutionId: RLC }]);
     expect(all.find((f) => f.id === cases.gaveUp)!.children).toMatchObject([{ institutionId: RZG }]);
+    expect(await familyMail(cases.stays!)).toMatchObject({ institution: "Raiz Global" }); // who signs the login's mails
   });
 
   it("is `officeHolds` on the same data, and so is what a save asks", async () => {
@@ -165,7 +173,14 @@ describe("who sees which family", () => {
         .filter((k) => of.some((f) => f.id === cases[k]))
         .sort();
     expect(names(listed)).toEqual(Object.keys(cases).sort());
-    expect(names(listed.filter((f) => invitable(f)))).toEqual(["both", "goneOwing", "here", "movedOwing", "movedPaid"]);
+    expect(names(listed.filter((f) => invitable(f)))).toEqual([
+      "both",
+      "goneOwing",
+      "here",
+      "movedOwing",
+      "movedPaid",
+      "stays",
+    ]);
   });
 
   it("a login without the right costs no query for the menu's number", async () => {

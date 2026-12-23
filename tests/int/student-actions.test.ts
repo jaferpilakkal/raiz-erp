@@ -1,7 +1,7 @@
 import "./setup";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
@@ -15,7 +15,7 @@ import { approveApplication } from "@/lib/workflows/approve";
 import { changeStatus } from "@/lib/workflows/students";
 import { placeStudent } from "@/lib/workflows/transport/places";
 import { ADMIN, SUPER } from "./books";
-import { dropDivisions, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { dropDivisions, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, waiterFor, YEAR } from "./forms";
 import { familyOf } from "./family";
 import {
   addBus,
@@ -385,6 +385,30 @@ describe("a child's years apart (DR-06, DR-63, DR-71)", () => {
     expect(await monthsOf(now)).toEqual(charged);
     expect(await year(later)).toEqual(theirs);
     expect(await personOf(now)).toEqual({ status: "active", statusOn: "2027-10-20" });
+  });
+
+  it("a withdrawal refused as stale leaves the later year and the person as they are", async () => {
+    const { now, later } = await twoYears();
+    const [was, theirs, person] = [await year(now), await year(later), await personOf(now)];
+    const input = { id: now, version: 0, status: "withdrawn" as const, effectiveDate: DAY, reason: "Moved" };
+    expect(await changeStatus(SUPER, input)).toMatchObject({ ok: false, error: { code: "stale" } });
+    expect([await year(now), await year(later), await personOf(now)]).toEqual([was, theirs, person]);
+  });
+
+  it("waits for an approval of next year that is under way, and withdraws that place too", async () => {
+    const now = await rider(a.id, a.areas.Baniyas!);
+    const later = await nextYear(now, a, { areaId: a.areas.Baniyas! });
+    const [place] = await db().delete(enrolment).where(eq(enrolment.id, later)).returning();
+    let leaving: ReturnType<typeof change> | undefined;
+    await withActor(SUPER, "test", async (tx) => {
+      // an approval holds the child's row, and only then adds next year's
+      await tx.execute(sql`select id from student where id = ${place!.studentId} for update`);
+      leaving = change(now, "withdrawn");
+      expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull();
+      await tx.insert(enrolment).values(place!);
+    });
+    expect(await leaving).toEqual({ ok: true, alsoWithdrawn: ["2028-2029"] });
+    expect((await enrolmentRow(later)).status).toBe("withdrawn");
   });
 
   it("a later place at the other institution is withdrawn too, and the action's answer names its year", async () => {

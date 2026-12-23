@@ -78,12 +78,17 @@ it("sees two years that share a day", () => {
 });
 
 it("finds the year a child was last at school in, never a later place given up before it began (DR-06)", () => {
-  const [next, now, before] = [c, b, a].map((o) => o.label);
-  const ended = (...days: [string, string][]) => days.map(([label, endedOn]) => ({ label, endedOn }));
-  // next year's place given up in January, this year finished in March
-  expect(lastLeft(ended([next, "2028-01-10"], [now, "2028-03-31"], [before, "2027-03-31"])).label).toBe(now);
+  const left = (year: typeof a, endedOn: string) => ({ ...year, endedOn });
+  const last = (...newestFirst: ReturnType<typeof left>[]) => lastLeft(newestFirst).label;
+  // next year's place given up in January, before this year ended in March
+  expect(last(left(c, "2028-01-10"), left(b, "2028-03-31"), left(a, "2027-03-31"))).toBe(b.label);
+  // left in November; a place for next year approved after that, and given up in February
+  expect(last(left(c, "2028-02-10"), left(b, "2027-11-15"))).toBe(b.label);
   // this year left in February, which withdrew next year's place the same day
-  expect(lastLeft(ended([next, "2028-02-15"], [now, "2028-02-15"])).label).toBe(now);
-  // next year begun, and left in June
-  expect(lastLeft(ended([next, "2028-06-10"], [now, "2028-03-31"])).label).toBe(next);
+  expect(last(left(c, "2028-02-15"), left(b, "2028-02-15"))).toBe(b.label);
+  // next year begun: left in June, the old year finished or withdrawn that same day
+  expect(last(left(c, "2028-06-10"), left(b, "2028-03-31"))).toBe(c.label);
+  expect(last(left(c, "2028-06-10"), left(b, "2028-06-10"))).toBe(c.label);
+  // a first place given up before it began is all there is
+  expect(last(left(c, "2028-01-10"))).toBe(c.label);
 });

@@ -4,6 +4,7 @@ import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
+import { lastLeft } from "@/lib/years";
 import { escapeLike, LIST_CAP, today } from "./applications";
 import { leftBalance } from "./collection";
 import { engineDiscount, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
@@ -59,16 +60,18 @@ export async function officeHolds(studentIds: string[], institutionId: string, q
       studentId: enrolment.studentId,
       institutionId: enrolment.institutionId,
       status: enrolment.status,
+      startDate: academicYear.startDate,
+      endedOn: enrolment.statusEffectiveDate,
     })
     .from(enrolment)
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .where(inArray(enrolment.studentId, studentIds))
-    // read only once every year has ended: the last at school first, as `lastLeft`
-    .orderBy(desc(enrolment.statusEffectiveDate), asc(academicYear.startDate));
+    .orderBy(desc(academicYear.startDate));
   const open = years.filter((y) => y.status === "approved" || y.status === "enrolled");
-  const here = (y?: (typeof years)[number]) => y?.institutionId === institutionId;
+  const here = (y: (typeof years)[number]) => y.institutionId === institutionId;
   if (open.some(here)) return true;
-  if (!open.length && studentIds.some((id) => here(years.find((y) => y.studentId === id)))) return true;
+  if (!open.length && [...Map.groupBy(years, (y) => y.studentId).values()].some((own) => here(lastLeft(own))))
+    return true;
   // one at a time: `q` may be a transaction, and the first balance settles it
   for (const y of years) if (here(y) && (await leftBalance(y.id, q))) return true;
   return false;

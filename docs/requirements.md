@@ -410,7 +410,7 @@ Added by engineering (12 Nov 2026):
 - Approve (M5): a re-registration whose number belongs to a student with another name or date of birth is approved
   only after the officer ticks "Same child as …"; approving a re-registration refreshes that student's details and
   parents from the form, except fields the new form leaves blank (last year's photo or Emirates ID stays). A pupil
-  who left as an alumnus cannot be re-registered with the old number. Approve is refused when the fees changed since
+  who left as an alumnus may be re-registered with the old number (since stage 5 PR 2, DR-63; refused before). Approve is refused when the fees changed since
   the page was opened (another officer's save or a fee structure change): reload and check them. Bulk approve (Q2
   default) takes forms with a confirmed number and no open flags (sibling to verify, Emirates ID expired, photo
   missing, possible duplicate), at most 100 at once, approves each on its own and lists the ones it refused with the

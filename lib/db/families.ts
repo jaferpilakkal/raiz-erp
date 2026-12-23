@@ -38,6 +38,7 @@ const yearsOf = (where: SQL | undefined) =>
       institutionId: enrolment.institutionId,
       institutionName: institution.name,
       tone: institution.tone,
+      startDate: academicYear.startDate,
       status: enrolment.status,
       // of an ended year only: an open one keeps the date of a return
       endedOn: sql<

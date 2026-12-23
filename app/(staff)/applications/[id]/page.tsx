@@ -185,8 +185,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             title="Sibling verification"
             hint={
               <Hint label="Sibling verification">
-                Applies when the sibling joined Raiz earlier and is active; age is not checked. Not in the search?
-                Choose Verified without picking anyone: it is recorded as checked by hand.
+                Applies when the sibling joined Raiz earlier and has a place in this form&apos;s school year; age is not
+                checked. Not in the search? Choose Verified without picking anyone: it is recorded as checked by hand.
               </Hint>
             }
           >

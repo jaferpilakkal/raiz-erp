@@ -18,6 +18,7 @@ import { canBe, sides, type Choices, type MoneyOption } from "@/lib/books/forms"
 import { filsFrom } from "@/lib/books/money";
 import {
   byDay,
+  netOf,
   payoutLines,
   suggested,
   WAITING,
@@ -51,7 +52,7 @@ export function SettleForm({
     kind,
     date: today,
     into: from ?? (banks.length === 1 ? banks[0]!.value : ""),
-    arrived: "",
+    arrived: null as string | null, // until somebody types
     note: "",
     ticks: null as string[] | null, // until somebody ticks, what the payout most likely covers
   });
@@ -65,7 +66,10 @@ export function SettleForm({
   const total = covered.reduce((sum, w) => sum + w.fils, 0);
   const to = banks.find((o) => o.value === v.into);
   const left = to?.left === undefined ? undefined : -to.left;
-  const arrived = v.arrived || (left ? formatFils(left) : ""); // an amount already in To check is known
+  // an amount already in To check is known; a Nomod payout is offered as the payments less the fees Nomod told of
+  const net = v.kind === "nomod_waiting" ? netOf(covered) : null;
+  const offered = left || (net?.fils ?? 0);
+  const arrived = v.arrived ?? (offered > 0 ? formatFils(offered) : "");
   const fils = cheque ? total : filsFrom(arrived); // a cheque clears in full
   const lines =
     to && fils !== null
@@ -109,7 +113,7 @@ export function SettleForm({
           <DateField name="date" value={v.date} max={today} onChange={(e) => set({ date: e.target.value })} required />
         </Field>
         <Field label="Into" required>
-          <Select name="into" value={v.into} onChange={(e) => set({ into: e.target.value, arrived: "" })} required>
+          <Select name="into" value={v.into} onChange={(e) => set({ into: e.target.value, arrived: null })} required>
             <option value="">Choose</option>
             {banks.map((o) => (
               <option key={o.value} value={o.value}>
@@ -172,6 +176,13 @@ export function SettleForm({
             <Field
               label="Amount that arrived (AED)"
               error={covered.length && (fils ?? 0) > total ? `Not more than ${formatFils(total)}.` : undefined}
+              hint={
+                net?.fils != null
+                  ? net.unknown
+                    ? `Less Nomod’s fee where it is known; not known for ${net.unknown} payment${net.unknown > 1 ? "s" : ""}, counted whole. Check the statement.`
+                    : "The payments less Nomod’s fee. Check the statement."
+                  : undefined
+              }
               required
             >
               <Input

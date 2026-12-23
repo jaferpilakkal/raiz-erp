@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation";
 
 /** The parent's menu (P2): only pages that exist. `under` are the pages that belong to an entry. */
 const ITEMS = [
-  { href: "/family", under: "/family/children/", label: "Home", icon: House },
-  { href: "/family/fees", under: "/family/fees/", label: "Fees", icon: Wallet },
-  { href: "/family/leave", under: "/family/leave/", label: "Leave", icon: CalendarDays },
-  { href: "/family/transport", under: "/family/transport/", label: "Transport", icon: Bus },
-  { href: "/family/circulars", under: "/family/circulars/", label: "Circulars", icon: Megaphone },
+  { href: "/family", under: ["/family/children/"], label: "Home", icon: House },
+  { href: "/family/fees", under: ["/family/fees/", "/family/pay"], label: "Fees", icon: Wallet },
+  { href: "/family/leave", under: ["/family/leave/"], label: "Leave", icon: CalendarDays },
+  { href: "/family/transport", under: ["/family/transport/"], label: "Transport", icon: Bus },
+  { href: "/family/circulars", under: ["/family/circulars/"], label: "Circulars", icon: Megaphone },
 ];
 
 export function FamilyNav() {
@@ -19,7 +19,7 @@ export function FamilyNav() {
     <nav aria-label="Menu" className="border-b border-border">
       <ul className="mx-auto flex max-w-[900px] px-2 sm:px-4">
         {ITEMS.map(({ href, under, label, icon: Icon }) => {
-          const current = path === href ? "page" : path.startsWith(under) ? true : undefined;
+          const current = path === href ? "page" : under.some((u) => path.startsWith(u)) ? true : undefined;
           return (
             <li key={href} className="flex-1 sm:flex-none">
               <Link

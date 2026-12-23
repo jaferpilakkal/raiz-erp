@@ -14,6 +14,14 @@ Object.assign(process.env, {
   MAIL_FROM: "office@raiz.test",
 });
 
+// Nomod is never called: Raiz Learning Centre pays online against pay.spec's stand-in on this machine, with a made-up
+// key and secret. Raiz Global has none, so it shows no Pay button.
+Object.assign(process.env, {
+  NOMOD_KEY_RLC: "e2e-made-up-key",
+  NOMOD_WEBHOOK_SECRET_RLC: `whsec_${Buffer.from("e2e made-up secret").toString("base64")}`,
+  NOMOD_API_URL: "http://127.0.0.1:3199",
+});
+
 // e2e has its own port, so a local run never reuses (and tests) the owner's `pnpm dev` on 3000
 const port = 3100;
 

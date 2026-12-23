@@ -18,6 +18,13 @@ const schema = z.object({
   MAIL_FROM: blank(z.email()),
   // The daily run (ADR-047): Vercel sends it with the call. Without it nothing runs by the clock.
   CRON_SECRET: blank(z.string()),
+  // Paying online (A9): one Nomod account for each institution, by its short code. Without both, it has no Pay button.
+  NOMOD_KEY_RZG: blank(z.string()),
+  NOMOD_KEY_RLC: blank(z.string()),
+  NOMOD_WEBHOOK_SECRET_RZG: blank(z.string()),
+  NOMOD_WEBHOOK_SECRET_RLC: blank(z.string()),
+  // a stand-in for Nomod in the browser test: read only when it is an address of this machine (lib/nomod)
+  NOMOD_API_URL: blank(z.url()),
 });
 
 export type Env = z.infer<typeof schema>;

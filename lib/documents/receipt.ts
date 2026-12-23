@@ -24,6 +24,8 @@ export const MODE: Record<PaymentMode, string> = {
   cheque: "Cheque",
   other: "Other",
 };
+/** Who "took" a payment made online: every list that names a taker says this (stage 4, decision 13). */
+export const ONLINE_TAKER = "Payment link";
 /** What a payment can be taken by, as a form's choices; a cheque only once the institution's books have started (M17). */
 export const modesFor = (cheques: boolean) => Object.entries(MODE).filter(([m]) => cheques || m !== "cheque");
 /** Money is never paid back by cheque. */

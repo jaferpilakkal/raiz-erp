@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ONLINE_TAKER } from "@/lib/documents/receipt";
 import { LinkPending } from "@/components/LinkPending";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
@@ -34,7 +35,12 @@ export default async function ActivityPage({
                 {e.title ?? REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}
               </span>
               <MetaList>
-                {e.actorName ?? (e.reason === "public_form" ? "Parent (public form)" : "System")}
+                {e.actorName ??
+                  (e.reason === "public_form"
+                    ? "Parent (public form)"
+                    : e.reason === "nomod"
+                      ? ONLINE_TAKER
+                      : "System")}
                 {formatDateTime(e.at)}
               </MetaList>
             </div>

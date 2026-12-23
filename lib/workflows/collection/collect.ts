@@ -84,89 +84,108 @@ export async function collectPayment(
         .where(and(scope, eq(enrolment.id, input.enrolmentId)))
         .for("update");
       if (!e || !authorize(actor, "fee.collect", { institutionId: e.institutionId }).ok) return refuse("out_of_scope");
-      if (input.receivedOn > today) return refuse("invalid");
-      const [inst] = await tx
-        .select({ trn: institution.trn })
-        .from(institution)
-        .where(eq(institution.id, e.institutionId));
-      if (!inst?.trn?.trim()) return refuse("no_trn");
-      // a cheque waits in the books until it clears, so it needs them (M17 decision 7)
-      if (input.mode === "cheque") {
-        const b = await openBooks(tx, e.institutionId);
-        if (!b || input.receivedOn < b.goLive) return refuse("no_cheques");
-      }
-
-      // a screen 6 save commits only after it has updated this row, so holding it here keeps the plan's lines and
-      // discounts from changing between the reads below; an unfrozen plan has nothing to collect
-      const [fp] = await tx
-        .select({ frozenAt: feePlan.frozenAt })
-        .from(feePlan)
-        .where(eq(feePlan.id, e.feePlanId))
-        .for("update");
-      if (!fp?.frozenAt) return refuse("over_balance");
-
-      const { owed, balance } = await termPosition(tx, e);
-      if (input.amount > balance) return refuse("over_balance");
-      const split = allocate(input.amount, owed);
-
-      const receiptNo = await takeNumber(tx, {
-        institutionId: e.institutionId,
-        kind: "receipt",
-        on: input.receivedOn,
-      });
-      const [p] = await tx
-        .insert(payment)
-        .values({
-          enrolmentId: e.id,
-          institutionId: e.institutionId,
-          academicYearId: e.academicYearId,
-          amount: input.amount,
-          receivedOn: input.receivedOn,
-          mode: input.mode,
-          reference: input.reference || null,
-          note: input.note || null,
-          receiptNo,
-          ...vatSplit(input.amount),
-          createdBy: actor.id,
-          createdAt: now,
-        })
-        .returning({ id: payment.id });
-      await tx.insert(termEntry).values(
-        split.flatMap((amount, i) =>
-          amount > 0
-            ? [
-                {
-                  enrolmentId: e.id,
-                  term: i + 1,
-                  amount,
-                  kind: "payment" as const,
-                  paymentId: p!.id,
-                  createdBy: actor.id,
-                },
-              ]
-            : [],
-        ),
-      );
-      // the receipt: a snapshot of this moment, never versioned (ADR-026)
-      const snapshot = buildReceiptSnapshot(await receiptFacts(tx, p!.id));
-      const [d] = await tx
-        .insert(document)
-        .values({
-          enrolmentId: e.id,
-          kind: "receipt",
-          version: 1,
-          snapshot,
-          contentHash: contentHash(snapshot),
-          templateVersion: RECEIPT_TEMPLATE,
-          reason: "payment",
-          paymentId: p!.id,
-        })
-        .returning({ id: document.id });
-      await postPayment(tx, p!.id, today);
-      return { ok: true, paymentId: p!.id, documentId: d!.id, receiptNo, split };
+      return takePayment(tx, e, input, { staff: actor.id }, today, now);
     });
   } catch (err) {
     if (err instanceof NoNumbersLeft) return refuse("no_numbers_left"); // the transaction rolled back
     throw err;
   }
+}
+
+/** Who took the money: a member of staff at the counter, or an online payment (no staff member at all). */
+export type Taker = { staff: string } | { online: string };
+
+/**
+ * The counter's collecting, in the caller's transaction with the enrolment row locked and the caller's right checked:
+ * the number, the split over the terms oldest first, the VAT, the receipt and the books. Paying online takes its money
+ * through this too (lib/workflows/collection/online.ts). Throws `NoNumbersLeft`: the caller's transaction, or its
+ * savepoint, must roll back.
+ */
+export async function takePayment(
+  tx: Tx,
+  e: { id: string; institutionId: string; academicYearId: string; gradeId: string; feePlanId: string },
+  input: Omit<CollectInput, "enrolmentId">,
+  by: Taker,
+  today: string,
+  now: Date,
+): Promise<CollectResult> {
+  const createdBy = "staff" in by ? by.staff : null;
+  if (input.receivedOn > today) return refuse("invalid");
+  const [inst] = await tx.select({ trn: institution.trn }).from(institution).where(eq(institution.id, e.institutionId));
+  if (!inst?.trn?.trim()) return refuse("no_trn");
+  // a cheque waits in the books until it clears, so it needs them (M17 decision 7)
+  if (input.mode === "cheque") {
+    const b = await openBooks(tx, e.institutionId);
+    if (!b || input.receivedOn < b.goLive) return refuse("no_cheques");
+  }
+
+  // a screen 6 save commits only after it has updated this row, so holding it here keeps the plan's lines and
+  // discounts from changing between the reads below; an unfrozen plan has nothing to collect
+  const [fp] = await tx
+    .select({ frozenAt: feePlan.frozenAt })
+    .from(feePlan)
+    .where(eq(feePlan.id, e.feePlanId))
+    .for("update");
+  if (!fp?.frozenAt) return refuse("over_balance");
+
+  const { owed, balance } = await termPosition(tx, e);
+  if (input.amount > balance) return refuse("over_balance");
+  const split = allocate(input.amount, owed);
+
+  const receiptNo = await takeNumber(tx, {
+    institutionId: e.institutionId,
+    kind: "receipt",
+    on: input.receivedOn,
+  });
+  const [p] = await tx
+    .insert(payment)
+    .values({
+      enrolmentId: e.id,
+      institutionId: e.institutionId,
+      academicYearId: e.academicYearId,
+      amount: input.amount,
+      receivedOn: input.receivedOn,
+      mode: input.mode,
+      reference: input.reference || null,
+      note: input.note || null,
+      receiptNo,
+      ...vatSplit(input.amount),
+      createdBy,
+      onlinePaymentId: "online" in by ? by.online : null,
+      createdAt: now,
+    })
+    .returning({ id: payment.id });
+  await tx.insert(termEntry).values(
+    split.flatMap((amount, i) =>
+      amount > 0
+        ? [
+            {
+              enrolmentId: e.id,
+              term: i + 1,
+              amount,
+              kind: "payment" as const,
+              paymentId: p!.id,
+              createdBy,
+            },
+          ]
+        : [],
+    ),
+  );
+  // the receipt: a snapshot of this moment, never versioned (ADR-026)
+  const snapshot = buildReceiptSnapshot(await receiptFacts(tx, p!.id));
+  const [d] = await tx
+    .insert(document)
+    .values({
+      enrolmentId: e.id,
+      kind: "receipt",
+      version: 1,
+      snapshot,
+      contentHash: contentHash(snapshot),
+      templateVersion: RECEIPT_TEMPLATE,
+      reason: "payment",
+      paymentId: p!.id,
+    })
+    .returning({ id: document.id });
+  await postPayment(tx, p!.id, today);
+  return { ok: true, paymentId: p!.id, documentId: d!.id, receiptNo, split };
 }

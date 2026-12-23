@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db/client";
+import { familyScope } from "@/lib/db/family/children";
 import { family, familyLogin, guardian } from "@/lib/db/schema";
 import { supabaseServer } from "./supabase";
 
@@ -17,7 +18,10 @@ export const firstContact = (guardians: { relation: "father" | "mother"; fullNam
 
 export type FamilyUser = { userId: string; familyId: string; email: string; name: string | null };
 
-/** The signed-in family, or null: a staff session gives null here, as a family's does in `getUser`. */
+/**
+ * The signed-in family, or null: a staff session gives null here, as a family's does in `getUser`, and so does a family
+ * with no child left to show (gap 5, `familyYears`).
+ */
 export const getFamily = cache(async (): Promise<FamilyUser | null> => {
   const { data } = await (await supabaseServer()).auth.getUser();
   if (!data.user) return null;
@@ -26,7 +30,7 @@ export const getFamily = cache(async (): Promise<FamilyUser | null> => {
     .from(familyLogin)
     .innerJoin(family, eq(family.id, familyLogin.familyId))
     .where(and(eq(familyLogin.userId, data.user.id), isNull(familyLogin.closedAt)));
-  if (!f?.email) return null;
+  if (!f?.email || !(await familyScope(f)).length) return null;
   const parents = await db()
     .select({ relation: guardian.relation, fullName: guardian.fullName })
     .from(guardian)

@@ -152,19 +152,11 @@ const father = alias(guardian, "father");
 const mother = alias(guardian, "mother");
 
 /**
- * The Students list (F1): one query for the enrolments in scope, one each for all their plan lines and discounts (three
- * for the whole list, never one per student), then the pure fee engine per plan. Paid per term is Σ term_entry, one more grouped query (M12).
- * `today` is an ISO date. Rows by name; `all` and `counts` (per payment filter) are under every other filter, for the
- * find box, which looks in every tab. `pending` is what is due and unpaid today, or with `f.month` what is owed up to
- * that month and unpaid (ADR-041).
+ * Enrolments as Fee accounts counts them: each one's three terms from its frozen plan and what is paid, and `pending`:
+ * what is due and unpaid on `today`, or with `month` what is owed up to it. No scope of its own: `where` is the scope
+ * (F1's, or a family's own years).
  */
-export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
-  const scope = collectionScope(user);
-  if (!scope) throw new Error("Fee collection is not open to this user");
-  const c: (SQL | undefined)[] = [scope, inArray(enrolment.academicYearId, f.yearIds)];
-  if (f.institutionId) c.push(eq(enrolment.institutionId, f.institutionId));
-  if (f.gradeId) c.push(eq(enrolment.gradeId, f.gradeId));
-  if (f.divisionId) c.push(eq(enrolment.divisionId, f.divisionId));
+export async function feeRows(where: (SQL | undefined)[], today: string, month?: string) {
   const enrolments = await db()
     .select({
       id: enrolment.id,
@@ -197,7 +189,7 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     .leftJoin(division, eq(division.id, enrolment.divisionId))
     .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .leftJoin(mother, and(eq(mother.familyId, student.familyId), eq(mother.relation, "mother")))
-    .where(and(...c))
+    .where(and(...where))
     .orderBy(asc(student.fullName), asc(student.admissionNo));
 
   const planIds = enrolments.map((e) => e.feePlanId);
@@ -236,14 +228,32 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     });
     // the monthly view: what each term owes up to the month less what it has been paid, never below 0 per term
     const toMonth =
-      f.month && fees
-        ? owedThroughMonth(fees, monthOf(f.month, fees.year.startDate)).reduce(
+      month && fees
+        ? owedThroughMonth(fees, monthOf(month, fees.year.startDate)).reduce(
             (sum, owed, i) => sum + Math.max(owed - terms[i]!.paid, 0),
             0,
           )
         : 0;
-    return { ...e, terms, pending: f.month ? toMonth : pendingOf(terms) };
+    return { ...e, terms, pending: month ? toMonth : pendingOf(terms) };
   });
+  return rows;
+}
+
+/**
+ * The Students list (F1): one query for the enrolments in scope, one each for all their plan lines and discounts (three
+ * for the whole list, never one per student), then the pure fee engine per plan. Paid per term is Σ term_entry, one more grouped query (M12).
+ * `today` is an ISO date. Rows by name; `all` and `counts` (per payment filter) are under every other filter, for the
+ * find box, which looks in every tab. `pending` is what is due and unpaid today, or with `f.month` what is owed up to
+ * that month and unpaid (ADR-041).
+ */
+export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
+  const scope = collectionScope(user);
+  if (!scope) throw new Error("Fee collection is not open to this user");
+  const c: (SQL | undefined)[] = [scope, inArray(enrolment.academicYearId, f.yearIds)];
+  if (f.institutionId) c.push(eq(enrolment.institutionId, f.institutionId));
+  if (f.gradeId) c.push(eq(enrolment.gradeId, f.gradeId));
+  if (f.divisionId) c.push(eq(enrolment.divisionId, f.divisionId));
+  const rows = await feeRows(c, today, f.month);
   const view = (r: (typeof rows)[number]) => (f.term && !f.month ? [r.terms[f.term - 1]!] : r.terms);
   const matches = {
     pending: (r: (typeof rows)[number]) => (f.month ? r.pending : pendingOf(view(r))) > 0,
@@ -294,7 +304,8 @@ export async function feeFigures(
 }
 
 /** What is due and unpaid: Σ (total − paid, not below 0) over the due terms. */
-const pendingOf = (terms: TermCell[]) => terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);
+export const pendingOf = (terms: TermCell[]) =>
+  terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);
 
 /**
  * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its

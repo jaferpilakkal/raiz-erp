@@ -50,10 +50,12 @@ describe("no unguarded action (ADR-003)", () => {
     const helpers = [...src.matchAll(/^async function (\w+)/gm)]
       .map((m) => m[1])
       .filter((h) => /\bauthorize\(/.test(body(src, h)));
-    const guard = new RegExp(`\\b(${["authorize", ...helpers].join("|")})\\(`);
+    // a family has no grants: its actions ask who is signed in, and the family's scope (stage 4)
+    const check = f === "family.ts" ? "requireFamily" : "authorize";
+    const guard = new RegExp(`\\b(${[check, ...helpers].join("|")})\\(`);
     const names = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
     for (const name of names.filter((n) => !PUBLIC.has(n))) {
-      it(`${f}: ${name} calls authorize(), directly or through a local helper that does`, () => {
+      it(`${f}: ${name} calls ${check}(), directly or through a local helper that does`, () => {
         expect(body(src, name)).toMatch(guard);
       });
     }

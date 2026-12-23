@@ -15,6 +15,21 @@ const nameOf = async (personId: string) =>
   (await db().select({ name: staffMember.fullName }).from(staffMember).where(eq(staffMember.id, personId)))[0]?.name ??
   null;
 
+/** Who a class names on a day: its class teacher, and whoever acts for them; null for a removed or unknown class. */
+export async function classTeachers(divisionId: string, day: string) {
+  const [d] = await db()
+    .select({ classTeacher: division.classTeacherId })
+    .from(division)
+    .where(and(eq(division.id, divisionId), isNull(division.removedAt)));
+  if (!d) return null;
+  const on = await classOfDivision(divisionId, day);
+  const [classTeacher, acting] = await Promise.all([
+    d.classTeacher ? nameOf(d.classTeacher) : null,
+    on?.acting && on.teacher ? nameOf(on.teacher) : null,
+  ]);
+  return { classTeacher, acting };
+}
+
 /** The school year of a class; the caller has asked `classAccess`. */
 export async function classYear(divisionId: string, q: Db | Tx = db()) {
   const [y] = await q
@@ -32,15 +47,14 @@ export async function classPage(divisionId: string, day = today()) {
       grade: grade.name,
       name: division.name,
       institution: institution.name,
-      classTeacher: division.classTeacherId,
     })
     .from(division)
     .innerJoin(grade, eq(grade.id, division.gradeId))
     .innerJoin(institution, eq(institution.id, division.institutionId))
     .where(and(eq(division.id, divisionId), isNull(division.removedAt)));
   if (!d) return null;
-  const [on, rows] = await Promise.all([
-    classOfDivision(divisionId, day),
+  const [teachers, rows] = await Promise.all([
+    classTeachers(divisionId, day),
     db()
       .select({
         enrolmentId: enrolment.id,
@@ -59,10 +73,7 @@ export async function classPage(divisionId: string, day = today()) {
       .where(and(eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")))
       .orderBy(asc(student.fullName), asc(student.admissionNo)),
   ]);
-  const [classTeacher, acting] = await Promise.all([
-    d.classTeacher ? nameOf(d.classTeacher) : null,
-    on?.acting && on.teacher ? nameOf(on.teacher) : null,
-  ]);
+  const { classTeacher, acting } = teachers!;
   return {
     label: formatClass(d.grade, d.name),
     institution: d.institution,

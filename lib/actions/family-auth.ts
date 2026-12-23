@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { clientIp } from "@/lib/auth/client-ip";
 import { signInAddress } from "@/lib/auth/family";
 import { supabaseServer } from "@/lib/auth/supabase";
+import { familyYears } from "@/lib/db/family/children";
 import { rateLimit } from "@/lib/db/rate-limit";
 import { emailOn } from "@/lib/email/mailer";
 import { choosePasswordInput, familyForgotPasswordInput, familySignInInput } from "@/lib/validators/family";
@@ -24,6 +25,16 @@ const REFUSAL_MS = 600;
 const refuse = (code: string, message: string): ActionResult => ({ ok: false, error: { code, message } });
 const tooMany = () => refuse("rate_limited", "Too many tries. Try again in a few minutes.");
 const wrong = () => refuse("credentials", "Email or password is incorrect.");
+
+/** Once the last child has gone the login is closed (gap 5): said in words, instead of a sign-in that goes nowhere. */
+async function open(familyId: string, userId: string): Promise<ActionResult | null> {
+  if (!(await familyYears(familyId)).length) {
+    await (await supabaseServer()).auth.signOut({ scope: "local" });
+    return refuse("closed", "This login is closed: none of your children is at Raiz now and nothing is open to pay.");
+  }
+  await recordSignIn(userId);
+  return null;
+}
 
 export async function familySignInAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   const parsed = familySignInInput.safeParse({ email: form.get("email"), password: form.get("password") });
@@ -46,7 +57,9 @@ export async function familySignInAction(_prev: ActionResult | undefined, form: 
     await refusal;
     return error.status === 429 ? tooMany() : wrong();
   }
-  await recordSignIn(data.user.id);
+  // only a family's own sign-in exists under that address
+  const closed = await open(found!.familyId, data.user.id);
+  if (closed) return closed;
   redirect("/family");
 }
 
@@ -83,7 +96,8 @@ export async function choosePasswordAction(_prev: ActionResult | undefined, form
     password,
   });
   if (error) redirect("/family/sign-in"); // the password is set; signing in can be tried there
-  await recordSignIn(data.user.id);
+  const closed = await open(chosen.familyId, data.user.id);
+  if (closed) return closed;
   redirect("/family");
 }
 

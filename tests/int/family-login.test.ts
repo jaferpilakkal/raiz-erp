@@ -6,11 +6,12 @@ import { getUser } from "@/lib/auth";
 import { getFamily, signInAddress } from "@/lib/auth/family";
 import { loadAuthUser } from "@/lib/auth/profile";
 import { db } from "@/lib/db/client";
-import { family, familyLink, familyLogin, guardian, staffAccess, staffEmployment, staffMember, userProfile } from "@/lib/db/schema"; // prettier-ignore
+import { enrolment, family, familyLink, familyLogin, feePlan, guardian, staffAccess, staffEmployment, staffMember, student, userProfile } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
 import { joinFamily, saveFamily } from "@/lib/workflows/family/family";
 import { askNewPassword, choosePassword, claimInvitation, familyOfEmail, makeLink, openLink, undoInvitation } from "@/lib/workflows/family/login"; // prettier-ignore
-import { fixtures, OFFICER, RLC, row } from "./forms";
+import { fixtures, gradeId, JUNIOR, OFFICER, RLC, row, YEAR } from "./forms";
+import { frozenPlan } from "@/tests/factories";
 import { familyOf } from "./family";
 import { insertStaff, personOf, staffValues } from "./staff";
 
@@ -52,11 +53,36 @@ async function authUser(email: string) {
   return u!.id;
 }
 
+const children: { studentId: string; feePlanId: string }[] = [];
+/** A child at school, without which a family has no login (gap 5). */
+async function childOf(familyId: string, label: string) {
+  const facts = { institutionId: RLC, academicYearId: YEAR, gradeId: await gradeId("GRADE-7"), admissionType: "new" as const }; // prettier-ignore
+  const [{ studentId }] = await db()
+    .insert(student)
+    .values({
+      familyId,
+      admissionNo: `${label}-${RUN}`.toUpperCase(),
+      fullName: "Fictional Child",
+      dob: "2015-01-01",
+      gender: "boy",
+    })
+    .returning({ studentId: student.id });
+  const [{ feePlanId }] = await db()
+    .insert(feePlan)
+    .values({ ...facts, ...frozenPlan() })
+    .returning({ feePlanId: feePlan.id });
+  await db()
+    .insert(enrolment)
+    .values({ ...facts, studentId, programId: JUNIOR, feePlanId });
+  children.push({ studentId, feePlanId });
+}
+
 /** A family with this login email and an invited login; its link's token. */
 async function invited(label: string) {
   const [{ id }] = await db().insert(family).values({ loginEmail: address(label) }).returning({ id: family.id }); // prettier-ignore
   families.push(id);
   await db().insert(guardian).values({ familyId: id, relation: "mother", fullName: "Fictional Mother" });
+  await childOf(id, label);
   const token = (await claimInvitation(id, address(label)))!;
   return { id, token, email: address(label) };
 }
@@ -95,6 +121,17 @@ afterAll(async () => {
     for (const id of users) await tx.execute(sql`delete from auth.users where id = ${id}`);
   });
   await f.cleanup();
+  const ids = children.map((c) => c.studentId);
+  await db().delete(enrolment).where(inArray(enrolment.studentId, ids));
+  await db()
+    .delete(feePlan)
+    .where(
+      inArray(
+        feePlan.id,
+        children.map((c) => c.feePlanId),
+      ),
+    );
+  await db().delete(student).where(inArray(student.id, ids));
 });
 
 describe("a staff member and a family with one email (B6, DR-29)", () => {

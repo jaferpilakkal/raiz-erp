@@ -32,7 +32,7 @@ Status: written 24 Nov 2026 (asked for by the owner); **checked against all the 
 | Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | Drawn, approved |
 | Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list per bus, call and WhatsApp, live location that parents can see. No login and no bus attendance (14 Dec 2026) | Drawn with Transportation |
 | Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Needed; the client settles its details later (14 Dec 2026) |
-| Parents (6) | Parents (their own login) | Payment history, fees due, online payment, leave and transport requests, bus live location, remarks, report cards, circulars. No lesson updates, marks or complaint box (14 Dec 2026) | Drawn, approved |
+| Parents (6) | Parents (their own login) | Payment history, fees due, online payment, leave and transport requests, bus live location, remarks, report cards, circulars. No lesson updates, marks or complaint box (14 Dec 2026) | Built (stage 4, 23 Dec 2026) |
 | Re-registration and year end (part of 1) | Parents, admission officer, academic coordinator, institution admin | Each parent says whether the child comes back; next year's places, classes and buses; the move at each institution's year end (31 March today, Q10); the leaving certificate | Drawn, approved |
 
 ## 3. Shared data and its owner

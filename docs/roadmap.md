@@ -382,6 +382,18 @@ and all eight pull requests live.
 7 of 7 items, 12 of 12 screens. Learned: CI can be run on a branch without its PR, so a PC with no Docker still gets the whole suite before the
 PR's one Codex round; a menu count that depends on other tests' leftovers breaks an exact menu check, so a link's count is allowed for there.
 
+## Stage 4 — Parents (M21)  (plan: `docs/plans/stage-4.md`, audited 23 Dec 2026; spec `docs/remaining-portals.md` §6)
+Done means: the plan's 32 tasks ticked, lines A9, A14, B6 and C4 each with a green test, screens P0 to P13 compared with the drawing, and all eight
+pull requests live.
+**Built 23 Dec 2026**, eight PRs (#351, #353, #354, #356 to #360), all live at 11:40 UAE; the audit of the finished stage 4 of 4 lines, 5 of 5 items,
+331 fields of the screens. Not live yet: paying online (each institution's Nomod key) and the hourly invitations (Q41). Learned: the audit's second reader found a
+fault that every review had passed, because it followed one record along every path that moves it, not one pull request; two parts can be built side
+by side when each has its own database, and the later one makes its migration again on top of the earlier.
+
+## Stage 5 — Re-registration and year end (M22)  (plan: `docs/plans/stage-5.md`, audited 23 Dec 2026; spec `docs/remaining-portals.md` §10.4, §10.6)
+Done means: the plan's 21 tasks ticked, lines A4 and C2 each with a green test, screens Y0 to Y12 and screen 10's Next grade box compared with
+the drawings, the fee goldens unchanged, the year end tested across a year's last day at both institutions, and all eight pull requests live.
+
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its

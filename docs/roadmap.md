@@ -390,6 +390,10 @@ pull requests live.
 fault that every review had passed, because it followed one record along every path that moves it, not one pull request; two parts can be built side
 by side when each has its own database, and the later one makes its migration again on top of the earlier.
 
+## Stage 5 — Re-registration and year end (M22)  (plan: `docs/plans/stage-5.md`, audited 23 Dec 2026; spec `docs/remaining-portals.md` §10.4, §10.6)
+Done means: the plan's 21 tasks ticked, lines A4 and C2 each with a green test, screens Y0 to Y12 and screen 10's Next grade box compared with
+the drawings, the fee goldens unchanged, the year end tested across a year's last day at both institutions, and all eight pull requests live.
+
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its

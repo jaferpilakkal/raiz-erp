@@ -116,6 +116,17 @@ describe("a charge.completed event", () => {
   });
 });
 
+describe("another currency", () => {
+  it("is rounded to fils rather than refused, so that it can wait for a person", () => {
+    const data = { id: "x", total: "12.345", currency: "KWD" };
+    expect(chargeOf({ event_id: "e", type: "charge.completed", data })).toMatchObject({
+      amountFils: 1235,
+      currency: "KWD",
+    });
+    expect(() => chargeOf({ event_id: "e", type: "charge.completed", data: { ...data, currency: "AED" } })).toThrow();
+  });
+});
+
 describe("an institution's account", () => {
   const both = { NOMOD_KEY_RLC: "key-made-up", NOMOD_WEBHOOK_SECRET_RLC: SECRET };
   it("needs both its key and its secret, and only its own", () => {
@@ -123,6 +134,13 @@ describe("an institution's account", () => {
     expect(nomodOf("RZG", both)).toBeNull();
     expect(nomodOf("RLC", { NOMOD_KEY_RLC: "key-made-up" })).toBeNull();
     expect(nomodOf("RLC", { NOMOD_WEBHOOK_SECRET_RLC: SECRET })).toBeNull();
+  });
+  it("drops spaces around a key or a secret, and uses neither with a space or a line break inside", () => {
+    const pasted = { NOMOD_KEY_RLC: " key-made-up\n", NOMOD_WEBHOOK_SECRET_RLC: `${SECRET} ` };
+    expect(nomodOf("RLC", pasted)).toMatchObject({ key: "key-made-up", secret: SECRET });
+    for (const key of ["key made-up", "key\nmade-up", "   "])
+      expect(nomodOf("RLC", { ...both, NOMOD_KEY_RLC: key })).toBeNull();
+    expect(nomodOf("RLC", { ...both, NOMOD_WEBHOOK_SECRET_RLC: "whsec_a b" })).toBeNull();
   });
   it("is only ever pointed at a stand-in of this machine", () => {
     expect(nomodOf("RLC", { ...both, NOMOD_API_URL: "http://127.0.0.1:3199" })!.api).toBe("http://127.0.0.1:3199");

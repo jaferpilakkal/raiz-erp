@@ -1,6 +1,6 @@
 {
-  "id": "85f68c64-929f-47c5-89c2-c3486ed82711",
-  "prevId": "87803e3b-7f07-4e00-95b0-3d6649f06aa2",
+  "id": "e8b58a82-e7b7-4a4e-95e8-189bfb4c71c3",
+  "prevId": "4a3eef86-9f7a-4b98-8fde-fedb0437f2b5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1669,6 +1669,45 @@
           "value": "\"family\".\"login_email\" = lower(btrim(\"family\".\"login_email\")) and \"family\".\"login_email\" <> ''"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.family_bell_read": {
+      "name": "family_bell_read",
+      "schema": "",
+      "columns": {
+        "family_id": {
+          "name": "family_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "read_to": {
+          "name": "read_to",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "family_bell_read_family_id_family_id_fk": {
+          "name": "family_bell_read_family_id_family_id_fk",
+          "tableFrom": "family_bell_read",
+          "tableTo": "family",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.family_link": {
@@ -5997,6 +6036,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "month": {
+          "name": "month",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "to_address": {
           "name": "to_address",
           "type": "text",
@@ -6031,6 +6076,34 @@
         }
       },
       "indexes": {
+        "email_send_month_once": {
+          "name": "email_send_month_once",
+          "columns": [
+            {
+              "expression": "family_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "to_address",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"email_send\".\"month\" is not null and \"email_send\".\"status\" = 'sent'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "email_send_document_sent": {
           "name": "email_send_document_sent",
           "columns": [
@@ -6206,7 +6279,11 @@
         },
         "email_send_family": {
           "name": "email_send_family",
-          "value": "\"email_send\".\"family_id\" is not null or \"email_send\".\"kind\"::text not in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'absence', 'leave_answered', 'transport_answered', 'family_invite', 'family_password', 'family_answered')"
+          "value": "\"email_send\".\"family_id\" is not null or \"email_send\".\"kind\"::text not in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'absence', 'leave_answered', 'transport_answered', 'family_invite', 'family_password', 'family_answered', 'month_reminder')"
+        },
+        "email_send_month": {
+          "name": "email_send_month",
+          "value": "(\"email_send\".\"month\" is not null) = (\"email_send\".\"kind\"::text = 'month_reminder')"
         },
         "email_send_error": {
           "name": "email_send_error",
@@ -13635,7 +13712,8 @@
         "above_pending",
         "not_ours",
         "not_ready",
-        "twice"
+        "twice",
+        "no_charge"
       ]
     },
     "public.pay_what": {
@@ -13708,7 +13786,8 @@
         "transport_answered",
         "family_invite",
         "family_password",
-        "family_answered"
+        "family_answered",
+        "month_reminder"
       ]
     },
     "public.email_status": {

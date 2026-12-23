@@ -44,11 +44,15 @@ export async function payByLinkAction(
   if (!link) return refuse("gone", "This link does not work any more.");
   const parsed = amount.safeParse(form.get("amount"));
   if (!parsed.success) return refuse("invalid", CHANGED);
-  const page = `${siteUrl()}/pay/${token}`;
+  const site = siteUrl();
+  // Nomod is never told the link: the payer comes back to the payment's own address
   const r = await startPayment(
     { link },
     { institutionId: link.institutionId, what: link.what, amount: parsed.data },
-    (id) => ({ success: `${page}/${id}`, failure: `${page}?pay=failed`, cancelled: `${page}?pay=cancelled` }),
+    (id) => {
+      const page = `${site}/pay/done/${id}`;
+      return { success: page, failure: `${page}?pay=failed`, cancelled: `${page}?pay=cancelled` };
+    },
   );
   if (!r.ok) {
     if (r.code === "changed") revalidatePath(`/pay/${token}`);

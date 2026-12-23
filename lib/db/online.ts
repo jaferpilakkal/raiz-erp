@@ -159,6 +159,7 @@ export async function paymentsToMatch(user: AuthUser) {
       what: onlinePayment.what,
       why: onlinePayment.why,
       currency: onlinePayment.currency,
+      amountFils: onlinePayment.amountFils,
       paidFils: onlinePayment.paidFils,
       paidAt: onlinePayment.paidAt,
       chargeId: onlinePayment.chargeId,
@@ -169,10 +170,16 @@ export async function paymentsToMatch(user: AuthUser) {
     .orderBy(desc(onlinePayment.paidAt), desc(onlinePayment.createdAt));
   if (!rows.length) return [];
   const parts = await db()
-    .select({ id: onlinePaymentPart.onlinePaymentId, name: student.fullName })
+    .select({
+      id: onlinePaymentPart.onlinePaymentId,
+      name: student.fullName,
+      amount: onlinePaymentPart.amount,
+      gradeName: grade.name,
+    })
     .from(onlinePaymentPart)
     .innerJoin(enrolment, eq(enrolment.id, onlinePaymentPart.enrolmentId))
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .where(
       inArray(
         onlinePaymentPart.onlinePaymentId,
@@ -191,8 +198,15 @@ export async function paymentsToMatch(user: AuthUser) {
   return rows.map((r) => {
     const of = parents.filter((g) => g.familyId === r.familyId);
     const contact = (of.find((g) => g.relation === "father") ?? of[0])?.fullName;
-    const children = [...new Set(parts.filter((x) => x.id === r.id).map((x) => x.name))];
-    return { ...r, paidFils: r.paidFils!, paidAt: r.paidAt!, who: contact ?? (children.join(", ") || null), children };
+    const own = parts.filter((x) => x.id === r.id);
+    const children = [...new Set(own.map((x) => x.name))];
+    // "For the children it was paid for": more than one part, and what was paid is what was asked, in dirhams
+    const asked =
+      own.length > 1 && r.currency === "AED" && r.paidFils === r.amountFils
+        ? own.map(({ name, amount, gradeName }) => ({ name, amount, gradeName }))
+        : null;
+    const who = contact ?? (children.join(", ") || null);
+    return { ...r, paidFils: r.paidFils!, paidAt: r.paidAt!, who, children, asked };
   });
 }
 export type ToMatch = Awaited<ReturnType<typeof paymentsToMatch>>[number];

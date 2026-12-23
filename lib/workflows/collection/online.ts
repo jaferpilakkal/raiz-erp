@@ -12,7 +12,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { FamilyUser } from "@/lib/auth/family";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import type { Tx } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import { collectionScope } from "@/lib/db/collection";
 import { familyScope } from "@/lib/db/family/children";
 import { familyOwed } from "@/lib/db/family/fees";
@@ -30,6 +30,7 @@ import {
 import { withActor } from "@/lib/db/with-actor";
 import { siteUrl } from "@/lib/env";
 import { createCheckout, getCheckout, type Charge } from "@/lib/nomod";
+import { sendEmail } from "@/lib/workflows/email";
 import { takePayment, type CollectCode } from "./collect";
 import { NoNumbersLeft } from "./numbers";
 
@@ -41,8 +42,9 @@ export type StartResult =
   | { ok: true; url: string }
   | { ok: false; code: "busy" | "off" | "nothing" | "changed" | "unreachable"; message: string };
 
-/** New checkouts an hour, for one family or one link. */
+/** New checkouts an hour, for one family or one link; questions to Nomod an hour about one payment. */
 const PER_HOUR = 10;
+const CHECKS_PER_HOUR = 60;
 
 /** What a child's year is asked for: "This month" or "Everything pending", as Fees shows them. */
 export const amountOf = (o: { pending: number; toMonth: number }, what: PayWhat) =>
@@ -170,6 +172,56 @@ class NotPlaced extends Error {
   }
 }
 
+type Locked = typeof enrolment.$inferSelect & { amount: number };
+
+/** The parts asked for, their enrolments locked in everybody's order (year's start, then id), then their plans. */
+async function lockParts(tx: Tx, id: string): Promise<Locked[]> {
+  const parts = await tx
+    .select({ enrolmentId: onlinePaymentPart.enrolmentId, amount: onlinePaymentPart.amount })
+    .from(onlinePaymentPart)
+    .innerJoin(enrolment, eq(enrolment.id, onlinePaymentPart.enrolmentId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(eq(onlinePaymentPart.onlinePaymentId, id))
+    .orderBy(asc(academicYear.startDate), asc(enrolment.id));
+  const locked: Locked[] = [];
+  for (const part of parts) {
+    const [e] = await tx.select().from(enrolment).where(eq(enrolment.id, part.enrolmentId)).for("update");
+    locked.push({ ...e!, amount: part.amount });
+  }
+  for (const e of locked)
+    await tx.select({ id: feePlan.id }).from(feePlan).where(eq(feePlan.id, e.feePlanId)).for("update");
+  return locked;
+}
+
+/**
+ * A receipt for each part, by the counter's own code, in a savepoint: all of them or none. A part above what the child
+ * owes, or a receipt that cannot be made, throws (`NotPlaced`, `NoNumbersLeft`) with nothing written.
+ */
+function collectParts(
+  tx: Tx,
+  parts: Locked[],
+  money: { onlineId: string; reference: string; receivedOn: string },
+  day: string,
+  now: Date,
+): Promise<string[]> {
+  return tx.transaction(async (sp) => {
+    const made: string[] = [];
+    for (const e of parts) {
+      const r = await takePayment(
+        sp,
+        e,
+        { amount: e.amount, mode: "nomod", reference: money.reference, note: "", receivedOn: money.receivedOn },
+        { online: money.onlineId },
+        day,
+        now,
+      );
+      if (!r.ok) throw new NotPlaced(r.code);
+      made.push(r.documentId);
+    }
+    return made;
+  });
+}
+
 /**
  * The only way to `paid`, in the caller's transaction. A payment that is not waiting only learns its charge and fee.
  * One that is, is collected for each child by the counter's own code, or goes whole to Payments to match: the amount
@@ -195,8 +247,14 @@ async function settleIn(tx: Tx, id: string, paid: Paid, now: Date): Promise<Sett
   const day = today(now);
   // Nomod's time of the payment, never one still to come
   const paidAt = paid.paidAt && paid.paidAt <= now ? paid.paidAt : now;
-  const reported = { paidAt, paidFils: paid.amountFils, chargeId: paid.chargeId, feeFils: paid.feeFils };
-  const toMatch = async (why: "amount" | "above_pending" | "not_ready") => {
+  const reported = {
+    paidAt,
+    paidFils: paid.amountFils,
+    currency: paid.currency,
+    chargeId: paid.chargeId,
+    feeFils: paid.feeFils,
+  };
+  const toMatch = async (why: "amount" | "above_pending" | "not_ready" | "no_charge") => {
     await tx
       .update(onlinePayment)
       .set({ status: "to_match", why, ...reported })
@@ -204,67 +262,25 @@ async function settleIn(tx: Tx, id: string, paid: Paid, now: Date): Promise<Sett
     return NOTHING;
   };
   if (paid.currency !== "AED" || paid.amountFils !== p.amountFils) return toMatch("amount");
+  // without its charge, a webhook that comes later and names no payment of ours would look like more money
+  if (!paid.chargeId) return toMatch("no_charge");
 
-  const parts = await tx
-    .select({
-      enrolmentId: onlinePaymentPart.enrolmentId,
-      amount: onlinePaymentPart.amount,
-    })
-    .from(onlinePaymentPart)
-    .innerJoin(enrolment, eq(enrolment.id, onlinePaymentPart.enrolmentId))
-    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-    .where(eq(onlinePaymentPart.onlinePaymentId, id))
-    .orderBy(asc(academicYear.startDate), asc(enrolment.id));
-  const locked: (typeof enrolment.$inferSelect & { amount: number })[] = [];
-  for (const part of parts) {
-    const [e] = await tx.select().from(enrolment).where(eq(enrolment.id, part.enrolmentId)).for("update");
-    locked.push({ ...e!, amount: part.amount });
-  }
-  for (const e of locked)
-    await tx.select({ id: feePlan.id }).from(feePlan).where(eq(feePlan.id, e.feePlanId)).for("update");
-
-  const owed = await familyOwed(
-    await payYears(
-      locked.map((e) => e.id),
-      day,
-      tx,
-    ),
+  const locked = await lockParts(tx, id);
+  const years = await payYears(
+    locked.map((e) => e.id),
     day,
     tx,
   );
-  // paid at the counter or re-priced meanwhile: nothing is split by guess (gap 10). A month asked is also good while the
-  // term's own figure still covers it.
-  const above = locked.some((e) => {
-    const o = owed.get(e.id)!;
-    return e.amount > (p.what === "month" ? Math.max(o.toMonth, o.pending) : o.pending);
-  });
+  const owed = await familyOwed(years, day, tx);
+  // paid at the counter or re-priced meanwhile: each part against the figure of the kind that was asked, and nothing is
+  // split by guess (gap 10, P12)
+  const above = locked.some((e) => e.amount > amountOf(owed.get(e.id)!, p.what!));
   if (above || !locked.length) return toMatch("above_pending");
 
   let receipts: string[];
   try {
-    // a savepoint: all the children's receipts, or none
-    receipts = await tx.transaction(async (sp) => {
-      const made: string[] = [];
-      for (const e of locked) {
-        const r = await takePayment(
-          sp,
-          e,
-          {
-            amount: e.amount,
-            mode: "nomod",
-            reference: paid.chargeId ?? p.checkoutId ?? p.id,
-            note: "",
-            receivedOn: today(paidAt),
-          },
-          { online: id },
-          day,
-          now,
-        );
-        if (!r.ok) throw new NotPlaced(r.code);
-        made.push(r.documentId);
-      }
-      return made;
-    });
+    const reference = paid.chargeId ?? p.checkoutId ?? p.id;
+    receipts = await collectParts(tx, locked, { onlineId: id, reference, receivedOn: today(paidAt) }, day, now);
   } catch (e) {
     if (e instanceof NoNumbersLeft) return toMatch("not_ready");
     if (e instanceof NotPlaced) return toMatch(e.code === "over_balance" ? "above_pending" : "not_ready");
@@ -282,11 +298,28 @@ export const settleOnline = (id: string, paid: Paid, now = new Date()) =>
   withActor(null, "nomod", (tx) => settleIn(tx, id, paid, now));
 
 /**
+ * A webhook may name no time of payment; our checkout's charge may. Asked before anything is locked, only while the
+ * payment waits; without an answer the day it arrived stands.
+ */
+async function paidTime(institutionId: string, charge: Charge): Promise<Date | null> {
+  if (charge.paidAt || !charge.reference) return charge.paidAt;
+  const p = await onlineOf(charge.reference);
+  if (p?.institutionId !== institutionId || p.status !== "waiting" || !p.checkoutId) return null;
+  const account = await accountOf(institutionId);
+  if (!account?.nomod) return null;
+  return getCheckout(account.nomod, p.checkoutId).then(
+    (c) => c.paidAt,
+    () => null,
+  );
+}
+
+/**
  * A verified "charge.completed", in one transaction: the event once by Nomod's id (seen before: nothing), then the
  * settling, so a crash leaves neither and Nomod's next try does it. It is about the payment that has its charge, else
  * the one of ours its reference names at this institution, else it is new and waits to be matched.
  */
-export async function receiveCharge(institutionId: string, charge: Charge, now = new Date()): Promise<string[]> {
+export async function receiveCharge(institutionId: string, event: Charge, now = new Date()): Promise<string[]> {
+  const charge = { ...event, paidAt: await paidTime(institutionId, event) };
   return withActor(null, "nomod", async (tx) => {
     const fresh = await tx
       .insert(nomodEvent)
@@ -328,15 +361,26 @@ export async function receiveCharge(institutionId: string, charge: Charge, now =
   });
 }
 
+/** Three days: longer than a webhook is tried again. By the database's clock, as `askWaiting`. */
+async function askedLongAgo(id: string) {
+  const old = await db().execute(
+    sql`select 1 from online_payment where id = ${id} and created_at < now() - interval '3 days'`,
+  );
+  return old.length > 0;
+}
+
 /**
- * The page a payer comes back to asks Nomod itself while the payment waits, by our own stored checkout id, so a late
- * or lost webhook costs nothing. One call; when Nomod does not answer, the page shows "Waiting".
+ * Asks Nomod itself while a payment waits, by our own stored checkout id, and settles what it calls paid: the page a
+ * payer comes back to, and the daily run, so a late or lost webhook costs nothing. One call; without an answer nothing
+ * changes. A checkout Nomod calls expired or cancelled is noted, so the daily run stops asking; the payment stays
+ * waiting, and a webhook that comes after all still settles it.
  */
 export async function checkPayment(id: string, now = new Date()): Promise<string[]> {
   const p = await onlineOf(id);
   if (p?.status !== "waiting" || !p.checkoutId) return [];
   const account = await accountOf(p.institutionId);
-  if (!account?.nomod) return [];
+  // a page somebody keeps reloading asks Nomod no more than this; it then only waits
+  if (!account?.nomod || !(await rateLimit("pay-check", p.id, CHECKS_PER_HOUR, 3600))) return [];
   let checkout: Awaited<ReturnType<typeof getCheckout>>;
   try {
     checkout = await getCheckout(account.nomod, p.checkoutId);
@@ -344,11 +388,55 @@ export async function checkPayment(id: string, now = new Date()): Promise<string
     Sentry.captureException(e);
     return [];
   }
+  if (checkout.closed) {
+    await withActor(null, "nomod", (tx) =>
+      tx
+        .insert(nomodEvent)
+        .values({
+          institutionId: p.institutionId,
+          eventId: `closed:${p.checkoutId}`,
+          type: `checkout.${checkout.closed}`,
+        })
+        .onConflictDoNothing(),
+    );
+  }
   if (!checkout.paid || (checkout.reference && checkout.reference !== p.id)) return [];
+  // paid, but by no charge that is plain: the webhook names it. Once none can still come, a person looks at it
+  if (!checkout.chargeId && !(await askedLongAgo(id))) return [];
   return (await settleOnline(id, { ...checkout, feeFils: null }, now)).receipts;
 }
 
-export type MatchCode = "out_of_scope" | "decided" | "not_dirhams" | "no_trn" | "over_balance" | "no_numbers_left";
+/** The daily run's share of it stops here, so the jobs after it get their time. */
+const ASK_FOR_MS = 100_000;
+
+/**
+ * Nobody may ever come back, and a webhook can be lost: every payment still waiting on a checkout, made in the last 30
+ * days and more than an hour ago, is asked about once, the newest first (old abandoned ones must not starve a new
+ * one), and its receipts are mailed. One failing
+ * never stops the others.
+ */
+export async function askWaiting(forMs = ASK_FOR_MS): Promise<void> {
+  const until = Date.now() + forMs;
+  const waiting = await db().execute<{ id: string }>(sql`
+    select o.id from online_payment o
+    where o.status = 'waiting' and o.checkout_id is not null
+      and o.created_at between now() - interval '30 days' and now() - interval '1 hour'
+      and not exists (select 1 from nomod_event e
+        where e.institution_id = o.institution_id and e.event_id = 'closed:' || o.checkout_id)
+    order by o.created_at desc, o.id`);
+  for (const { id } of waiting) {
+    if (Date.now() >= until) return;
+    try {
+      for (const documentId of await checkPayment(id))
+        await sendEmail({ kind: "receipt", documentIds: [documentId] }, null);
+    } catch (e) {
+      Sentry.captureException(e);
+    }
+  }
+}
+
+export type MatchCode =
+  "out_of_scope" | "decided" | "not_dirhams" | "not_asked" | "no_trn" | "over_balance" | "no_numbers_left";
 export type MatchResult = { ok: true; receipts: string[] } | { ok: false; code: MatchCode | CollectCode };
 
 /**
@@ -398,6 +486,45 @@ export async function matchPayment(
     });
   } catch (e) {
     if (e instanceof NoNumbersLeft) return { ok: false, code: "no_numbers_left" };
+    throw e;
+  }
+}
+
+/**
+ * "For the children it was paid for" (P12): a payment Raiz asked for, placed as it was asked: each part for its child,
+ * by the counter's own code, refused above that child's balance, and nothing when one does not fit. Only where what was
+ * paid is what was asked.
+ */
+export async function matchAsked(actor: AuthUser, id: string, now = new Date()): Promise<MatchResult> {
+  const scope = collectionScope(actor);
+  if (!scope) return { ok: false, code: "out_of_scope" };
+  try {
+    return await withActor(actor.id, "match", async (tx): Promise<MatchResult> => {
+      const [p] = await tx.select().from(onlinePayment).where(eq(onlinePayment.id, id)).for("update");
+      if (!p || !authorize(actor, "fee.collect", { institutionId: p.institutionId }).ok)
+        return { ok: false, code: "out_of_scope" };
+      if (p.status !== "to_match") return { ok: false, code: "decided" };
+      const parts = await lockParts(tx, id);
+      if (p.currency !== "AED" || p.paidFils !== p.amountFils || !parts.length) return { ok: false, code: "not_asked" };
+      const day = today(now);
+      const reference = p.chargeId ?? p.checkoutId ?? p.id;
+      // a refusal rolls its savepoint back before it is caught below, so the status stays as it is
+      const receipts = await collectParts(
+        tx,
+        parts,
+        { onlineId: id, reference, receivedOn: today(p.paidAt!) },
+        day,
+        now,
+      );
+      await tx
+        .update(onlinePayment)
+        .set({ status: "matched", decidedBy: actor.id, decidedAt: now })
+        .where(eq(onlinePayment.id, id));
+      return { ok: true, receipts };
+    });
+  } catch (e) {
+    if (e instanceof NoNumbersLeft) return { ok: false, code: "no_numbers_left" };
+    if (e instanceof NotPlaced) return { ok: false, code: e.code };
     throw e;
   }
 }

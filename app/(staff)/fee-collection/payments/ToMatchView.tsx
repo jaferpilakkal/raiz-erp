@@ -21,6 +21,7 @@ const WHY: Record<NonNullable<ToMatch["why"]>, string> = {
   not_ours: "The link was not made by Raiz",
   not_ready: "No receipt could be made: check the TRN and the receipt numbers",
   twice: "A second charge on a payment already taken: check it in Nomod first",
+  no_charge: "Nomod names no single charge for it: check it in Nomod first",
 };
 
 const HREF = "/fee-collection/payments?tab=match";
@@ -97,7 +98,14 @@ export async function ToMatchView({ user, tabs, decide }: { user: AuthUser; tabs
           closeHref={HREF}
           closeButton={false}
         >
-          <MatchDecision paymentId={open.id} students={students} canPayBack={may("fee.refund")} closeHref={HREF} />
+          {!whole && <p className="text-sm">Only a payment in whole dirhams can be given to a student.</p>}
+          <MatchDecision
+            paymentId={open.id}
+            students={students}
+            asked={may("fee.collect") ? open.asked : null}
+            canPayBack={may("fee.refund")}
+            closeHref={HREF}
+          />
         </Dialog>
       )}
     </Page>

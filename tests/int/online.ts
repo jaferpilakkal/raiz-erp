@@ -20,10 +20,17 @@ export type Checkout = {
   body: { reference_id: string; amount: string; success_url: string; cancelled_url: string };
   key: string;
   status: string;
-  charges: { id: string; amount: number; status: string }[];
+  charges: { id: string; amount: number; status: string; payment_time?: string }[];
 };
 export const checkouts: Checkout[] = [];
-export const nomod = { down: false, calls: 0 };
+export const nomod = {
+  down: false,
+  calls: 0,
+  /** The checkouts asked about, in order. */
+  asked: [] as string[],
+  /** Runs once a checkout is made and before its id reaches Raiz. */
+  onCreate: null as ((c: Checkout) => Promise<unknown>) | null,
+};
 
 const real = globalThis.fetch;
 vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
@@ -35,8 +42,10 @@ vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) =
   if (init?.method === "POST") {
     const id = randomUUID();
     checkouts.push({ id, body: JSON.parse(init.body as string), key, status: "created", charges: [] });
+    await nomod.onCreate?.(checkouts.at(-1)!);
     return Response.json({ id, url: `http://127.0.0.1:1/pay/${id}` });
   }
+  nomod.asked.push(at.split("/").at(-1)!);
   const c = checkouts.find((x) => at.endsWith(`/checkout/${x.id}`));
   if (!c) return new Response("{}", { status: 404 });
   const { reference_id, amount } = c.body;

@@ -41,12 +41,14 @@ const DAY = "2027-10-25"; // a Monday
 let aisha: Child;
 let other: Child; // another family's
 let left: Child; // Aisha's brother, gone
+let unplaced: Child; // Aisha's sister, admitted with no class yet
 let login: string;
 const HOLIDAY = `${TAG} holiday`;
 
 beforeAll(async () => {
   aisha = await p.admit(`leave.${TAG}@example.com`.toLowerCase());
   left = await p.admit(`leave.${TAG}@example.com`.toLowerCase(), { dob: "2016-06-06" });
+  unplaced = await p.admit(`leave.${TAG}@example.com`.toLowerCase(), { dob: "2017-07-07" });
   other = await p.admit(`else.${TAG}@example.com`.toLowerCase());
   await p.allocate(aisha, "Noor Example");
   await p.allocate(left, "Tariq Example");
@@ -151,7 +153,12 @@ describe("what is refused", () => {
     expect((await rows(other))[0]!.outcome).toBeNull();
 
     // gone: no tab, no page, nothing asked
-    expect((await familyTabs(aisha, undefined))!.tabs.map((t) => t.enrolmentId)).toEqual([aisha.enrolmentId]);
+    const { tabs } = (await familyTabs(aisha, undefined))!;
+    // the window's Child list offers those with a class alone
+    expect(Object.fromEntries(tabs.map((t) => [t.enrolmentId, t.enrolled]))).toEqual({
+      [aisha.enrolmentId]: true,
+      [unplaced.enrolmentId]: false,
+    });
     expect(await familyTabs(aisha, left.enrolmentId)).toBeNull();
     expect(await ask(left.enrolmentId)).toMatchObject({ ok: false });
     const made = await db()

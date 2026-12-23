@@ -1,5 +1,5 @@
 // A child's year as Transportation reads it (R2, R3): the enrolment's transport facts beside the plan's bus months.
-import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
@@ -162,3 +162,21 @@ export const listedOn = (c: TransportChild, day: string) =>
 
 export const transportChild = async (enrolmentId: string, q: Db | Tx = db()) =>
   (await transportChildren(eq(enrolment.id, enrolmentId), q))[0] ?? null;
+
+/** The child's next approved year, if there is one. A save holds its enrolment and plan locked. */
+export async function nextYearOf(tx: Db | Tx, c: Pick<TransportChild, "studentId" | "startDate">) {
+  const [r] = await tx
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(
+      and(
+        eq(enrolment.studentId, c.studentId),
+        gt(academicYear.startDate, c.startDate),
+        inArray(enrolment.status, ["approved", "enrolled"]),
+      ),
+    )
+    .orderBy(asc(academicYear.startDate))
+    .limit(1);
+  return r ? transportChild(r.id, tx) : null;
+}

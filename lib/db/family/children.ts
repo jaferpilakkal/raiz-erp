@@ -113,7 +113,9 @@ export async function familyTabs(family: { familyId: string }, asked: string | u
     tabs: cards.map((c) => {
       const short = firstName(c.name);
       const at = twice(short) ? `, ${c.institutionName}` : "";
-      return { enrolmentId: c.enrolmentId, label: `${short}${at}`, name: `${c.name}${at}` };
+      // `enrolled`: at school with a class, as `askLeave` asks
+      const enrolled = c.status === "enrolled";
+      return { enrolmentId: c.enrolmentId, label: `${short}${at}`, name: `${c.name}${at}`, enrolled };
     }),
   };
 }

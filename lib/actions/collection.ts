@@ -40,7 +40,13 @@ import {
   type RefundCode,
   type RequestCode,
 } from "@/lib/workflows/collection/money";
-import { createPayLink, markPaidBack, matchPayment, type MatchCode } from "@/lib/workflows/collection/online";
+import {
+  createPayLink,
+  markPaidBack,
+  matchAsked,
+  matchPayment,
+  type MatchCode,
+} from "@/lib/workflows/collection/online";
 import type { ActionResult } from "./auth";
 
 const MESSAGE: Record<CollectCode, string> = {
@@ -309,6 +315,7 @@ const MATCH_MESSAGE: Record<MatchCode | CollectCode, string> = {
   out_of_scope: "This payment or student is not available to you.",
   decided: "Somebody has decided this payment meanwhile.",
   not_dirhams: "Only whole dirhams can be given to a student. It can be paid back in Nomod.",
+  not_asked: "What was paid is not what was asked. Give it to a student, or pay it back.",
   over_balance: "The payment is more than this student owes. Choose another, or pay it back.",
 };
 const matchRefused = (code: MatchCode | CollectCode): ActionResult => ({
@@ -335,6 +342,28 @@ export async function matchAction(
   );
   revalidatePath("/fee-collection", "layout");
   return { ok: true, message: "Receipt made." };
+}
+
+/** "For the children it was paid for": each their part, a receipt each. */
+export async function matchAskedAction(paymentId: string): Promise<ActionResult> {
+  const id = z.uuid().safeParse(paymentId);
+  const user = await requireUser();
+  const p = id.success ? await onlineOf(id.data) : null;
+  if (!p || !authorize(user, "fee.collect", { institutionId: p.institutionId }).ok) return matchRefused("out_of_scope");
+  const r = await matchAsked(user, p.id);
+  if (!r.ok)
+    return r.code === "over_balance"
+      ? {
+          ok: false,
+          error: { code: r.code, message: "One of these children owes less than their part now. Nothing was placed." },
+        }
+      : matchRefused(r.code);
+  emailAfter(
+    r.receipts.map((documentId) => ({ kind: "receipt" as const, documentIds: [documentId] })),
+    user,
+  );
+  revalidatePath("/fee-collection", "layout");
+  return { ok: true, message: "Receipts made." };
 }
 
 /** "Pay it back": done in Nomod, then marked here. */

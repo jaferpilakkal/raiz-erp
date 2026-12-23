@@ -24,6 +24,8 @@ export async function placePin(actorId: string, { enrolmentId, lat, lng }: PinIn
     const now = today();
     if (!c || (c.status !== "approved" && c.status !== "enrolled") || now > c.endDate)
       return fail("not_here", "This student is not at the school this year.");
+    // saved as it stood: the school's verification stays, and nothing happened to note
+    if (c.pinLat === lat && c.pinLng === lng) return done;
     await tx
       .update(enrolment)
       .set({ pinLat: lat, pinLng: lng, pinPlacedAt: new Date(), pinVerifiedAt: null, pinVerifiedBy: null })

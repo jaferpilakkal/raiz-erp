@@ -142,7 +142,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
   errors from workflows and shown as messages; never thrown as 500s.
 - Unexpected errors are thrown, caught by Next.js error boundaries with a generic message, and reported to **Sentry**
   (free tier; the Sentry connector is already wired into this environment). Sentry's `sendDefaultPii` stays off; PII is
-  scrubbed from breadcrumbs.
+  scrubbed from breadcrumbs, and no request's body or cookies go with an error (`lib/sentry.ts`).
 - Server logs are structured JSON (`pino`), one line per action with `requestId`, `userId`, action name, duration and
   outcome. **No PII and no secrets in logs**: never log form payloads or names; log ids.
 - Supabase advisors (security, performance) are checked after every schema change (MCP `get_advisors`).

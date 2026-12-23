@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { nomodOf } from "@/lib/nomod";
 import { and, asc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import { sameFormat } from "@/lib/applications/admission-no";
 import { today } from "@/lib/db/applications";
@@ -283,6 +284,12 @@ export async function saveInstitution(
         return fail("format_taken", `${o.name} already numbers with ${o.admissionNoFormat}. Use another format.`);
     if (id) {
       const [before] = await tx.select().from(institution).where(eq(institution.id, id));
+      // the short code names the Nomod keys in the hosting settings and the webhook's address (lib/nomod)
+      if (before && before.shortCode !== next.shortCode && nomodOf(before.shortCode))
+        return fail(
+          "nomod_code",
+          `${before.shortCode} takes payments online: its Nomod settings and webhook carry this short code. Change those first.`,
+        );
       await tx.update(institution).set(next).where(eq(institution.id, id));
       // where the school is stands on the live map only, on no document
       if (before && changed(before, { ...next, mapLat: undefined, mapLng: undefined }))

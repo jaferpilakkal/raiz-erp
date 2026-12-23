@@ -164,8 +164,12 @@ export async function settleFlagAction(
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  const anyone = authorize(await requireUser(), "accounts.use", { institutionId }).ok;
-  const r = await guarded("payment.log", settleFlagInput, institutionId, form, (id, d) => settleFlag(id, d, anyone));
+  const user = await requireUser();
+  const anyone = authorize(user, "accounts.use", { institutionId }).ok;
+  const collects = authorize(user, "fee.collect", { institutionId }).ok;
+  const r = await guarded("payment.log", settleFlagInput, institutionId, form, (id, d) =>
+    settleFlag(id, d, anyone, collects),
+  );
   if (r.ok) revalidatePath("/fee-collection/payments");
   return r.ok ? { ok: true, message: "Flag settled." } : r;
 }

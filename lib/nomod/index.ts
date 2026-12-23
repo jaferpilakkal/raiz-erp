@@ -22,8 +22,12 @@ function standIn(url: string | undefined): string | undefined {
 /** The institution's account; null unless both its key and its webhook secret are set. */
 export function nomodOf(shortCode: string, e: Partial<Env> = env()): Nomod | null {
   const set = e as Record<string, string | undefined>;
-  const key = set[`NOMOD_KEY_${shortCode}`];
-  const secret = set[`NOMOD_WEBHOOK_SECRET_${shortCode}`];
+  // spaces pasted around one are dropped; one with a space or a line break inside is not used, since fetch would quote
+  // it in its error
+  const [key, secret] = [set[`NOMOD_KEY_${shortCode}`], set[`NOMOD_WEBHOOK_SECRET_${shortCode}`]].map((v) => {
+    const value = v?.trim();
+    return value && !/\s/.test(value) ? value : null;
+  });
   return key && secret ? { key, secret, api: standIn(e.NOMOD_API_URL) ?? BASE } : null;
 }
 
@@ -132,7 +136,7 @@ const checkoutReply = z.object({
 /**
  * How a checkout of ours stands. `charge` is the one that paid it, when that is plain: the only one, or the only one
  * whose status reads as success. The docs do not list a charge's statuses, so in any other case it is left unnamed and
- * the webhook names it.
+ * the webhook names it (no receipt is made without it).
  */
 export async function getCheckout(nomod: Nomod, id: string) {
   const r = checkoutReply.parse(await call(nomod, `/checkout/${encodeURIComponent(id)}`));
@@ -140,9 +144,11 @@ export async function getCheckout(nomod: Nomod, id: string) {
   const charge = r.charges.length === 1 ? r.charges[0]! : succeeded.length === 1 ? succeeded[0]! : null;
   return {
     paid: r.status === "paid",
+    /** "expired" or "cancelled": nothing will be paid on it any more. */
+    closed: r.status === "expired" || r.status === "cancelled" ? r.status : null,
     reference: r.reference_id ?? null,
     currency: r.currency,
-    amountFils: filsOf(charge?.amount ?? r.amount),
+    amountFils: filsOf(charge?.amount ?? r.amount, r.currency !== "AED"),
     chargeId: charge?.id ?? null,
     paidAt: timeOf(charge?.payment_time),
   };
@@ -198,7 +204,8 @@ export type Charge = {
 /** What a "charge.completed" says. Throws on anything it cannot read: the webhook then answers 500 and Nomod retries. */
 export function chargeOf(event: unknown): Charge {
   const { event_id, data } = chargeEvent.parse(event);
-  const amountFils = filsOf(data.total);
+  // another currency (some have three decimals) is rounded: it waits for a person either way, and must not be lost
+  const amountFils = filsOf(data.total, data.currency !== "AED");
   // Nomod's fee_tax is inside its fee, so net is what is left of the total
   const feeFils = data.fee === null || data.fee === undefined ? null : filsOf(data.fee, true);
   return {

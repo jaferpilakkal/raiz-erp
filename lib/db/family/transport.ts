@@ -6,14 +6,15 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import { bus, enrolment, feePlan, institution, transportRequest } from "@/lib/db/schema";
-import { areaChoices, busLinesOf } from "@/lib/db/transport/changes";
-import { transportChild, type TransportChild } from "@/lib/db/transport/child";
+import { busLinesOf, pricedAreas } from "@/lib/db/transport/changes";
+import { nextYearOf, transportChild, type TransportChild } from "@/lib/db/transport/child";
 import { placeOn, placesOf } from "@/lib/db/transport/places";
 import { lastPosition } from "@/lib/db/transport/positions";
 import { billedMonths, bitsOf, EVERY_MONTH, monthName, monthOf } from "@/lib/fees/terms";
 import { formatClock, formatMoney, formatMonthName } from "@/lib/format";
 import { transportChange } from "@/lib/transport/change";
 import { addMonths, firstOf, monthWords, usesOn } from "@/lib/transport/months";
+import { ridesOn } from "@/lib/transport/places";
 import { phoneState, tripAt } from "@/lib/transport/positions";
 import { requestChange, type RequestKind } from "@/lib/transport/request";
 import type { Mark } from "@/components/transport/Map";
@@ -108,7 +109,9 @@ export async function familyTransport(card: FamilyYear, now = new Date()) {
   const places = rides ? await placesOf([card.enrolmentId]) : [];
   const place = placeOn(places, day);
   const [plate] = place ? await db().select({ plate: bus.plate }).from(bus).where(eq(bus.id, place.busId)) : [];
-  const seat = card.live && places.find((p) => p.firstDay <= day && day <= p.lastDay);
+  // a month the bus does not come for them (skipped, or not billed): they are not on it, so no map
+  const comes = card.live && !!child && ridesOn(child.year, child.ticks, day);
+  const seat = comes && places.find((p) => p.firstDay <= day && day <= p.lastDay);
   const open = !!child && isOpen(child, day);
   return {
     rides,
@@ -172,8 +175,8 @@ function stopsAfter(c: TransportChild, day: string) {
 function kindsOf(c: TransportChild, day: string): RequestKind[] {
   const rides = usesOn(c, day) && !c.unbilled;
   return [
-    ...(rides && skippable(c, day).length ? (["skip"] as const) : []),
     ...(rides && stopsAfter(c, day).length ? (["stop"] as const) : []),
+    ...(rides && skippable(c, day).length ? (["skip"] as const) : []),
     ...(startsFrom(c, day).length ? (["start"] as const) : []),
   ];
 }
@@ -202,7 +205,8 @@ export async function askWindow(card: FamilyYear, choice: Choice, now = new Date
   const c = await transportChild(card.enrolmentId);
   if (!c || !isOpen(c, day)) return null;
   const kinds = kindsOf(c, day);
-  const kind = kinds.find((k) => k === choice.kind) ?? kinds[0];
+  // skipping is what the window opens on, as P7 draws it: the smaller of the two
+  const kind = kinds.find((k) => k === choice.kind) ?? kinds.find((k) => k === "skip") ?? kinds[0];
   if (!kind) return null;
   const lines = await busLinesOf(c.feePlanId);
   const effect = (months: number, areaId: string | null, monthly: number) => {
@@ -225,10 +229,15 @@ export async function askWindow(card: FamilyYear, choice: Choice, now = new Date
   const options = kind === "stop" ? stopsAfter(c, day) : startsFrom(c, day);
   // "never rode" is chosen on purpose, never by opening the window
   const months = (options.find((o) => String(o.months) === choice.months) ?? options.find((o) => !o.never) ?? options[0]!).months; // prettier-ignore
-  if (kind === "stop") return { kinds, kind, options, months, sentence: effect(months, null, 0) };
+  if (kind === "stop") {
+    // the coordinator's Stop takes an approved next year's transport with it (`followNextYear`), so the family is told
+    const next = await nextYearOf(db(), c);
+    const too = next && usesOn(next, next.startDate) ? " Next year’s transport stops too." : "";
+    return { kinds, kind, options, months, sentence: effect(months, null, 0) + too };
+  }
 
   // the areas and prices `askTransport` takes; a line the plan billed before is billed at its old price again
-  const areas = (await areaChoices(c, c.endDate, day)).flatMap(
+  const areas = (await pricedAreas(c)).flatMap(
     (a) =>
     a.monthly === null
       ? []

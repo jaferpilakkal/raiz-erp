@@ -24,7 +24,11 @@ export function PayChoice({
   ].filter((o) => o.amount > 0);
   const chosen = options.find((o) => o.value === what) ?? options[0]!;
   return (
-    <form action="/family/pay" className="grid justify-items-start gap-3 [&_label]:min-h-11" data-testid="pay-choice">
+    <form
+      action="/family/pay"
+      className="mt-4 grid justify-items-start gap-3 [&_label]:min-h-11"
+      data-testid="pay-choice"
+    >
       <input type="hidden" name="institution" value={institutionId} />
       <SegmentedControl
         name="what"

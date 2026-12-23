@@ -63,7 +63,7 @@ Enrolled → Completed · Withdrawn; Withdrawn → Approved (back in the same ye
   (DR-07): next year's form never changes this year's area, letter or OT card.
 - Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address, phone number (§4.2), and, with
   the live map (stage 3, PR 8), a map location for its "School" mark (the owner, 22 Dec 2026, Q38): a latitude and a longitude,
-  typed or clicked on a map, both or neither.
+  typed or clicked on a map, both or neither. The short code cannot change while the institution takes payments online: its Nomod settings and webhook carry it.
 - **Live tracking** (R6, R10): a phone in each bus runs Traccar Client; its code is made behind the switch of the bus's record,
   shown once, and ends the one before. The coordinator sees every bus of the institution with its last position, the trip of
   the hour and, after five minutes of silence, "No signal for n minutes". Positions are kept 30 days.
@@ -335,6 +335,12 @@ Added by engineering (12 Nov 2026):
 - **The parent's Fees** (stage 4 PR 5; P4): Pending now and "To pay by the end of" this month, then a table for each institution with This month, Pending now, Paid and Year for each child, and Together; a year that is not the current one
   has a row of its own while it has a balance, or something is due in it. The figures are Fee accounts' own, the same minute. A child's row opens the terms (Paid, Pending, Later, or what is overpaid) and the fees as the letter names them. Payments lists every
   receipt, credit note and refund letter. A receipt opened by a parent is recorded as one the office prints: whoever opens or gets it first has the original, every later one says COPY (P2.11).
+- **Paying online** (stage 4 PR 6; P5, P12; A9, Q14; ADR-060): a family pays one institution at a time, "This month" or "Everything pending", on Nomod's page; no other amount can be typed. When Nomod confirms, each child's year gets its receipt, the oldest term first, by email and on the page, method Nomod, taken by "Payment link".
+  A payment that does not fit whole (another amount than asked, a child who by now owes less, one Raiz did not ask for, a second one) waits in Payments → **Payments to match**, without a receipt and outside the books, until the officer gives it to a student or whoever may refund marks it as paid back in Nomod. **Payment link** on a fee account copies a link for one child's
+  year, good for 30 days, that shows the amount of the day it is opened and needs no login. An institution without its Nomod key shows no Pay button and no link. Nomod's fee is the school's: it is offered when the payout is settled (A5).
+- **Leave, transport and circulars for the parent** (stage 4 PR 7; P6, P7, P8). *Leave*: asked for a child who has a class, for full days or a half day, with a reason and, if there is one, a doctor's note; taken back while it waits; the days away of the year, with approved leave and without.
+  *Transport*: the child's bus, route, point, pin and months. The parent places or moves the pin, by the map or a button under it, and the school verifies it again (a pin saved where it stood stays verified). Start, stop and skip months are asked for with the change to the fees shown before sending, the same figure the coordinator's Accept shows;
+  a stop says when next year's transport stops too. The map shows the child's own bus only, in that bus's trip times, with a position not older than five minutes, and not in a month the child does not ride. *Circulars*: those for the child's grade, class or whole institution, New until the family opens one, with the file or link.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

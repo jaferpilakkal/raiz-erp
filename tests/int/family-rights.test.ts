@@ -489,7 +489,7 @@ const DOORS: Record<string, Door> = {
   },
   "page pay/[id]": {
     not: "not found",
-    ask: (t) => open(() => import("@/app/(family)/family/(home)/pay/[id]/page"), { id: t.paid }),
+    ask: (t) => open(() => import("@/app/(family)/family/pay/[id]/page"), { id: t.paid }),
   },
   "api documents/[id]": {
     route: true,

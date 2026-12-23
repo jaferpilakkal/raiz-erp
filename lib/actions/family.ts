@@ -7,6 +7,7 @@ import { z } from "zod";
 import { requireFamily } from "@/lib/auth/family";
 import { familyYear, isOpen } from "@/lib/db/family/children";
 import { familyCirculars } from "@/lib/db/family/reads";
+import { familyTransport } from "@/lib/db/family/transport";
 import { askChangeInput } from "@/lib/validators/families";
 import { askLeaveInput } from "@/lib/validators/teachers";
 import { pinInput } from "@/lib/validators/transport-places";
@@ -142,6 +143,8 @@ export async function placePinAction(
     lng: form.get("lng"),
   });
   if (!parsed.success) return refuse("invalid", "Click the map to place the pin.");
+  // the page's own rule: only for a child who rides, or has asked to
+  if (!(await familyTransport(at.year)).canPin) return refuse("not_riding", "This child does not use the bus.");
   return sent(await placePin(at.user.userId, parsed.data), "Pin saved. The school verifies it.");
 }
 

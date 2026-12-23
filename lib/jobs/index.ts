@@ -1,6 +1,7 @@
 // What runs by the clock (ADR-047, blueprint §5.1): every portal adds its functions to the daily list. Vercel may
 // skip a run or make it twice, so each looks at what is still undone and is safe to run again.
 import * as Sentry from "@sentry/nextjs";
+import { askWaiting } from "@/lib/workflows/collection/online";
 import { endLeavers } from "@/lib/workflows/hr/leaving";
 import { sendQueued } from "@/lib/workflows/family/invitations";
 import { sendMonthReminders } from "@/lib/workflows/family/reminders";
@@ -20,6 +21,7 @@ const JOBS: Record<string, Job> = {
   leavers: endLeavers,
   "staff documents": mailEndingPapers,
   "old bus positions": () => deleteOldPositions(),
+  "online payments": () => askWaiting(),
   ...INVITATIONS, // last: a slow mailbox keeps no other job from running
 };
 

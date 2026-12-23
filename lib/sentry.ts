@@ -3,15 +3,17 @@
 type Scrubbable = {
   exception?: { values?: { value?: string }[] };
   request?: { url?: string; query_string?: unknown; data?: unknown; headers?: unknown; cookies?: unknown };
+  transaction?: string;
   contexts?: Record<string, Record<string, unknown> | undefined>;
   breadcrumbs?: unknown[];
 };
 
 /**
- * A bus's phone sends its secret code in its query string or body; a family's link carries its token in the address and
- * its pages post passwords. So nothing of those requests but the bare address goes with their errors.
+ * A bus's phone sends its secret code in its query string or body; a family's link carries its token in the address;
+ * Nomod's webhook is signed in its headers. So nothing of those requests but the bare address goes with their errors.
+ * No request's body or cookies go with any: a form, a password and a payer's details are all sent that way.
  */
-const SECRET = ["/api/bus-position", "/family/", "/pay/"];
+const SECRET = ["/api/bus-position", "/api/nomod/", "/family/", "/pay/"];
 // a payment link's token is part of its path
 const bare = (url: string) => url.split("?")[0]!.replace(/(\/pay\/)[A-Za-z0-9_-]{43}/, "$1[removed]");
 
@@ -24,13 +26,14 @@ function scrubSecrets(event: Scrubbable) {
         .replace(/(\/pay\/)[A-Za-z0-9_-]{43}/g, "$1[removed]"),
     ) as unknown[];
   const { request, contexts } = event;
+  delete request?.data;
+  delete request?.cookies;
+  if (event.transaction) event.transaction = bare(event.transaction);
   const path = contexts?.nextjs?.request_path;
   if (![request?.url, path].some((u) => typeof u === "string" && SECRET.some((s) => u.includes(s)))) return;
   if (request) {
-    delete request.data;
     delete request.query_string;
     delete request.headers;
-    delete request.cookies;
     if (request.url) request.url = bare(request.url);
   }
   if (typeof path === "string") contexts!.nextjs!.request_path = bare(path);

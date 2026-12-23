@@ -2,7 +2,7 @@
 -- have no staff member, when the parent paid online. No row changes.
 CREATE TYPE "public"."online_payment_source" AS ENUM('login', 'link', 'elsewhere');--> statement-breakpoint
 CREATE TYPE "public"."online_payment_status" AS ENUM('waiting', 'paid', 'to_match', 'matched', 'paid_back');--> statement-breakpoint
-CREATE TYPE "public"."online_payment_why" AS ENUM('amount', 'above_pending', 'not_ours', 'not_ready', 'twice');--> statement-breakpoint
+CREATE TYPE "public"."online_payment_why" AS ENUM('amount', 'above_pending', 'not_ours', 'not_ready', 'twice', 'no_charge');--> statement-breakpoint
 CREATE TYPE "public"."pay_what" AS ENUM('month', 'all');--> statement-breakpoint
 CREATE TABLE "nomod_event" (
 	"institution_id" uuid NOT NULL,
@@ -101,9 +101,11 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'online_payment rows are kept'; END IF;
   o := to_jsonb(OLD);
   n := to_jsonb(NEW);
-  FOREACH k IN ARRAY ARRAY['id', 'institution_id', 'family_id', 'what', 'amount_fils', 'currency', 'source', 'asked_by', 'created_at'] LOOP
+  FOREACH k IN ARRAY ARRAY['id', 'institution_id', 'family_id', 'what', 'amount_fils', 'source', 'asked_by', 'created_at'] LOOP
     IF n -> k IS DISTINCT FROM o -> k THEN RAISE EXCEPTION 'online_payment: % never changes', k; END IF;
   END LOOP;
+  -- what Nomod reports names its currency, once: with the leaving of 'waiting'
+  IF OLD.status <> 'waiting' AND NEW.currency <> OLD.currency THEN RAISE EXCEPTION 'online_payment: currency never changes'; END IF;
   FOREACH k IN ARRAY ARRAY['why', 'checkout_id', 'charge_id', 'paid_at', 'paid_fils', 'fee_fils', 'decided_by', 'decided_at'] LOOP
     IF o ->> k IS NOT NULL AND n -> k IS DISTINCT FROM o -> k THEN RAISE EXCEPTION 'online_payment: % is written once', k; END IF;
   END LOOP;

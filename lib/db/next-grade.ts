@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "./client";
 import { grade, institution, nextGrade, program } from "./schema";
 
-/** Every grade of every institution, in order; `on`: it and its program are switched on. */
+/** Every grade of every institution, in order; `on`: it, its program and its institution are switched on. */
 export function gradeChoices() {
   return db()
     .select({
@@ -12,12 +12,15 @@ export function gradeChoices() {
       institution: institution.name,
       gradeOn: grade.isActive,
       programOn: program.isActive,
+      institutionOn: institution.isActive,
     })
     .from(grade)
     .innerJoin(program, eq(program.id, grade.programId))
     .innerJoin(institution, eq(institution.id, grade.institutionId))
     .orderBy(asc(institution.name), asc(program.name), asc(grade.sequence))
-    .then((rows) => rows.map(({ gradeOn, programOn, ...r }) => ({ ...r, on: gradeOn && programOn })));
+    .then((rows) =>
+      rows.map(({ gradeOn, programOn, institutionOn, ...r }) => ({ ...r, on: gradeOn && programOn && institutionOn })),
+    );
 }
 
 /**

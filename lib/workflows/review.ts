@@ -1,10 +1,10 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { sameChild } from "@/lib/applications/admission-no";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { Tx } from "@/lib/db/client";
 import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
-import { application, feePlan, grade, program, student } from "@/lib/db/schema";
+import { application, area, feePlan, grade, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
 import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
@@ -88,7 +88,9 @@ export async function confirmApplication(
     if (!isOpen(a.status)) return fail("closed");
     if (a.version !== input.version) return fail("stale");
 
-    const g = await gradeRun(tx, a.institutionId, input.gradeId);
+    // a grade switched off since the form came in stays on it; only another one must be switched on
+    const g =
+      input.gradeId === a.gradeId ? { programId: a.programId } : await gradeRun(tx, a.institutionId, input.gradeId);
     if (!g) return invalid("gradeId", "Choose a grade this institution runs.");
 
     const [sib] = a.siblingStudentId
@@ -180,6 +182,15 @@ export type SectionSave = { version: number } & Partial<Pick<typeof application.
 export async function saveApplicationSection(actorId: string, id: string, input: SectionSave): Promise<ReviewResult> {
   const { version, ...patch } = input;
   return withActor(actorId, "unlock", async (tx) => {
+    if (patch.areaId) {
+      // an area switched off stays on the forms that have it, and is not newly chosen
+      const [off] = await tx
+        .select({ id: area.id })
+        .from(area)
+        .innerJoin(application, eq(application.id, id))
+        .where(and(eq(area.id, patch.areaId), eq(area.isActive, false), ne(application.areaId, area.id)));
+      if (off) return invalid("areaId", "Choose an area from the list.");
+    }
     try {
       const saved = await tx.transaction((sp) =>
         sp

@@ -313,3 +313,23 @@ test("the Next grade box: a grade's next is picked behind the switch; KG 2 moves
     await pick("KG 1");
   }
 });
+
+test("a grade is switched off behind the programs switch and on again", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RLC}`);
+  const programs = section(page, /^Programs & grades · Raiz Learning Centre$/);
+  const inUse = async (on: boolean) => {
+    await unlock(page, programs);
+    await programs.getByLabel("Grade 9 in use").setChecked(on);
+    await programs.getByRole("button", { name: "Save" }).click();
+    await expect(programs.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  };
+  await inUse(false);
+  try {
+    await expect(programs.getByText("Not in use")).toHaveCount(1);
+  } finally {
+    await page.goto(`/masters?id=${RLC}`);
+    await inUse(true);
+  }
+  await expect(programs.getByText("Not in use")).toHaveCount(0);
+});

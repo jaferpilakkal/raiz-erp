@@ -1,5 +1,5 @@
 import "./setup";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { nextGrades } from "@/lib/db/next-grade";
@@ -45,8 +45,15 @@ describe("each grade's next grade (screen 10)", async () => {
     expect(await save({ [prek]: prek })).toMatchObject(refused("same_grade"));
     expect(await save({ [g1]: kg1 })).toMatchObject(refused("not_found"));
 
+    // only the programs that are on now are switched off, and only they are switched on again
+    const on = (
+      await db()
+        .select({ id: program.id })
+        .from(program)
+        .where(and(eq(program.institutionId, RLC), eq(program.isActive, true)))
+    ).map((p) => p.id);
     const off = (isActive: boolean) =>
-      withActor(ADMIN, "test", (tx) => tx.update(program).set({ isActive }).where(eq(program.institutionId, RLC)));
+      withActor(ADMIN, "test", (tx) => tx.update(program).set({ isActive }).where(inArray(program.id, on)));
     const before = await rowsOf(prek);
     await off(false);
     try {

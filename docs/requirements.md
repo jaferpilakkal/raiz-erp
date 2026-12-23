@@ -344,6 +344,19 @@ Added by engineering (12 Nov 2026):
 - **The parent's bell and mails** (stage 4 PR 8; P9). The bell stands beside the family's name on every page: a child away today without leave asked, a new circular, a new remark or appreciation (never what it says), a request answered (leave, transport, a change), a new report card, and the reminder of the 28th; 60 days back, 30 at most.
   An item opens its page, which reads it and everything older; father and mother share the login, and so the mark. *The reminder*: from the 28th to the month's last day, one mail a month to each family that owes something up to the end of it, for all its children at both institutions: who pays what to which institution, and all that is pending.
   "Pay now, after signing in" opens Fees; where no institution takes payments online it says "See the fees"; a family without a chosen password is asked to contact the office. A family that is up to date gets none, and one that pays between two runs gets none after. The other rows of P9's table go out as their steps are saved; the absence mail not while a leave request waits.
+- **Masters for next year** (stage 5 PR 1; A4, DR-09, DR-11, DR-31; screen 10, Y1). *Next grade*: each grade of an institution names the
+  grade its children move to next year, at either institution, or "Leaves (Alumni)"; no choice is "Not set"; a grade at the other
+  institution reads "moves institution, keeps the admission number for life". Behind the box's switch, the super admin's; only a grade
+  in use, of a program and an institution in use, is offered. Today's were filled by name (KG 2 → Grade 1 at Raiz Learning Centre,
+  Grade 9 → Leaves). *Next year's fees*: Academic years shows Fees (Set once every grade in use has tuition that year) and
+  Re-registration (its dates come with opening re-registration); "Start the fees of <next year>" copies this year's tuition, fee types
+  with their amounts and months, and each area's bus price into the next year, or starts it empty, once, the super admin's.
+  *Switching off*: a program, grade, area, fee type or institution is switched off behind its section's switch ("In use"), never
+  deleted; switched off it leaves the parent form and every new choice and stays on the records that have it. A new institution starts
+  switched off and is switched on once it has a program with a grade and tuition in a year open on the form. A tuition rate, a bus price
+  or a fee type's amount that prices a waiting form (submitted or needing information) is not removed, nor that fee type switched off;
+  the refusal names up to three of the forms. A grade switched off gets no new division (switch it on to add one); its existing classes
+  stay on Divisions while it has children.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

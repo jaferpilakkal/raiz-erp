@@ -6,6 +6,7 @@ import { db } from "@/lib/db/client";
 import { loadFeeStructure, loadTransport } from "@/lib/db/fee-structure";
 import { today } from "@/lib/db/applications";
 import { suggestAdmissionNo } from "@/lib/db/review";
+import { admissionOptions } from "@/lib/db/admission-options";
 import {
   academicYear,
   application,
@@ -39,6 +40,7 @@ import {
   saveStaffAccess,
   saveTransport,
 } from "@/lib/workflows/masters";
+import { rejectApplication } from "@/lib/workflows/review";
 import { feeTypesInput, institutionInput } from "@/lib/validators/masters";
 import { cleanBooks, pupil, testBooks, yearAt } from "./books";
 import { areaId, broken, fixtures, gradeId, row, YEAR_RZG, yearOf } from "./forms";
@@ -438,7 +440,16 @@ describe("this year's fees copied to next year (Y1, DR-09)", () => {
 
   it("copies tuition, fee types with amounts and months, and bus prices, once, and only its own", async () => {
     const id = await place("NXT");
-    const [now, next] = [await yearAt(id, aprilToMarch(0)), await yearAt(id, aprilToMarch(1))];
+    // the next year runs September to June, so its months are counted from another first month
+    const after = aprilToMarch(1);
+    const [now, next] = [
+      await yearAt(id, aprilToMarch(0)),
+      await yearAt(id, {
+        ...after,
+        startDate: after.startDate.replace("-04-", "-09-"),
+        endDate: `${after.label.slice(5)}-06-30`,
+      }),
+    ];
     const grades = [await gradeId("GRADE-3", id), await gradeId("GRADE-7", id)];
     const zone = await areaId("Baniyas", id);
     const fees = { institutionId: id, academicYearId: now };
@@ -456,7 +467,9 @@ describe("this year's fees copied to next year (Y1, DR-09)", () => {
 
     const [mine, theirs] = [await feesOf(id, now), await others()];
     expect(await copyYearFees(ADMIN, { institutionId: id })).toEqual({ ok: true });
-    expect(await feesOf(id, next)).toEqual(mine);
+    // Meals' April and May (the first two months of this year) are the eighth and ninth of the next
+    const moved = (t: (typeof mine.types)[number]) => (t.name === "Meals" ? { ...t, months: (1 << 7) | (1 << 8) } : t);
+    expect(await feesOf(id, next)).toEqual({ ...mine, types: mine.types.map(moved) });
     expect(mine.tuition).toHaveLength(2);
     expect(mine.types.map((t) => [t.name, t.months, t.term])).toEqual([
       ["Books", EVERY_MONTH, 2],
@@ -932,5 +945,138 @@ describe("each institution's own years (ADR-048; A2, A8)", () => {
     expect(await days("enrolled", null)).toBe("[2027-04-01,2028-04-01)");
     expect(await days("withdrawn", "2027-06-01")).toBe("[2027-04-01,2027-06-02)");
     expect(await days("withdrawn", "2027-03-01")).toBe("empty");
+  });
+});
+
+describe("switching off (DR-31; gap 17)", () => {
+  const places: string[] = [];
+  afterAll(async () => {
+    await withActor(ADMIN, "cleanup", async (tx) => {
+      const types = tx.select({ id: feeType.id }).from(feeType).where(inArray(feeType.institutionId, places));
+      await tx.delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, types));
+      for (const t of [feeType, tuitionRate, transportRate]) await tx.delete(t).where(inArray(t.institutionId, places));
+    });
+    await cleanBooks(places); // the forms go with their institution
+  });
+  const open = { openOnForm: true };
+  const place = async (name: string) => {
+    const { id } = await testBooks(name, null);
+    places.push(id);
+    const year = await yearAt(id, open);
+    const g7 = await gradeId("GRADE-7", id);
+    const zone = await areaId("Baniyas", id);
+    return { id, year, g7, zone, fees: { institutionId: id, academicYearId: year } };
+  };
+  const tuition = (annual: number | null) => ({ annualNew: annual, annualRereg: annual });
+  const offered = async (institutionId: string) => {
+    const o = await admissionOptions();
+    const programs = o.programs.filter((p) => p.institutionId === institutionId).map((p) => p.id);
+    return {
+      institution: o.institutions.some((i) => i.id === institutionId),
+      grades: o.grades.filter((g) => programs.includes(g.programId)).map((g) => g.name),
+      areas: o.areas.filter((a) => a.institutionId === institutionId).map((a) => a.name),
+    };
+  };
+
+  it("a grade, program or area switched off leaves the form and stays on its children", async () => {
+    const at = await place("OFF");
+    const child = await pupil(at.id, undefined, at.year);
+    const [mine] = await db().select().from(program).where(eq(program.institutionId, at.id));
+    const grades = (on: boolean) => savePrograms(ADMIN, { institutionId: at.id, gradeOn: { [at.g7]: on } });
+
+    expect(await grades(false)).toEqual({ ok: true });
+    expect((await offered(at.id)).grades).toEqual(["GRADE-3"]);
+    const [kept] = await db().select().from(enrolment).where(eq(enrolment.id, child));
+    expect(kept.gradeId).toBe(at.g7);
+    // a save that does not show the box leaves it as it is
+    expect(await savePrograms(ADMIN, { institutionId: at.id })).toEqual({ ok: true });
+    expect((await offered(at.id)).grades).toEqual(["GRADE-3"]);
+    expect(await grades(true)).toEqual({ ok: true });
+    expect((await offered(at.id)).grades).toEqual(["GRADE-3", "GRADE-7"]);
+
+    expect(await savePrograms(ADMIN, { institutionId: at.id, programOn: { [mine.id]: false } })).toEqual({ ok: true });
+    expect((await offered(at.id)).grades).toEqual([]);
+    expect(await saveAreas(ADMIN, { institutionId: at.id, on: { [at.zone]: false } })).toEqual({ ok: true });
+    expect((await offered(at.id)).areas).toEqual([]);
+    // adding its name again switches it back on
+    expect(await saveTransport(ADMIN, { ...at.fees, newArea: { name: "Baniyas", monthly: 300 } })).toEqual({
+      ok: true,
+    });
+    expect((await offered(at.id)).areas).toEqual(["Baniyas"]);
+  });
+
+  it("a new institution is off, and is switched on only once it has a program and fees in a year open to the form", async () => {
+    const code = `NW${Date.now() % 1000}`.replace(/\d/g, (d) => "ABCDEFGHIJ"[Number(d)]!);
+    const input = { name: `Example ${code}`, shortCode: code, admissionNoFormat: `${code}-{YYYY}-{NNN}` };
+    expect(await saveInstitution(ADMIN, { ...input, admissionNoStart: 1 })).toEqual({ ok: true });
+    const [made] = await db().select().from(institution).where(eq(institution.shortCode, code));
+    places.push(made.id);
+    expect(made.isActive).toBe(false);
+    const switchOn = () => saveInstitution(ADMIN, { ...input, id: made.id, admissionNoStart: 1, inUse: true });
+    const refused = { ok: false, error: { code: "not_ready" } };
+    expect(await switchOn()).toMatchObject(refused);
+
+    expect(await savePrograms(ADMIN, { institutionId: made.id, newProgram: { name: "Example Program" } })).toEqual({
+      ok: true,
+    });
+    const [own] = await db().select().from(program).where(eq(program.institutionId, made.id));
+    expect(
+      await savePrograms(ADMIN, { institutionId: made.id, newGrade: { [own.id]: { name: "GRADE-1", sequence: 1 } } }),
+    ).toEqual({ ok: true });
+    const year = await yearAt(made.id); // not open on the form
+    const g1 = await gradeId("GRADE-1", made.id);
+    expect(
+      await saveFeeTable(ADMIN, { institutionId: made.id, academicYearId: year, tuition: { [g1]: tuition(5000) } }),
+    ).toEqual({ ok: true });
+    expect(await switchOn()).toMatchObject(refused);
+    expect((await offered(made.id)).institution).toBe(false);
+
+    await withActor(ADMIN, "test", (tx) =>
+      tx.update(academicYear).set({ openOnForm: true }).where(eq(academicYear.id, year)),
+    );
+    expect(await switchOn()).toEqual({ ok: true });
+    expect((await offered(made.id)).institution).toBe(true);
+  });
+
+  it("a tuition rate, a transport rate or a fee type's amount that prices a waiting form is not removed", async () => {
+    const at = await place("WAIT");
+    expect(await saveFeeTable(ADMIN, { ...at.fees, tuition: { [at.g7]: tuition(6500) } })).toEqual({ ok: true });
+    expect(await saveTransport(ADMIN, { ...at.fees, monthly: { [at.zone]: 330 } })).toEqual({ ok: true });
+    const type = feeTypesInput.parse({ ...at.fees, name: "Books", amount: "500", term: "1" });
+    expect(await saveFeeTypes(ADMIN, type)).toEqual({ ok: true });
+    const [books] = await db().select().from(feeType).where(eq(feeType.institutionId, at.id));
+    const form = await fixtures("Masters waiting").submit({
+      institutionId: at.id,
+      gradeId: at.g7,
+      areaId: at.zone,
+      transportOptIn: "yes",
+      pickupPoint: "Example gate",
+    });
+    const { studentName, reference } = await row(form);
+
+    const removals = [
+      () => saveFeeTable(ADMIN, { ...at.fees, tuition: { [at.g7]: tuition(null) } }),
+      () => saveTransport(ADMIN, { ...at.fees, monthly: { [at.zone]: null } }),
+      () => saveFeeTable(ADMIN, { ...at.fees, amount: { [books.id]: { [at.g7]: null } } }),
+      () => saveFeeTypes(ADMIN, feeTypesInput.parse({ ...at.fees, on: { [books.id]: "" } })),
+    ];
+    for (const remove of removals)
+      expect(await remove()).toMatchObject({
+        ok: false,
+        error: { code: "forms_waiting", message: expect.stringContaining(`${studentName} (${reference})`) },
+      });
+    expect((await loadFeeStructure(at.id, at.year, at.g7)).feeTypes).toHaveLength(1);
+    expect(await loadTransport(at.id, at.year, at.zone)).toMatchObject({ monthly: 330 });
+
+    // a changed amount and a box that was empty already are not removals
+    expect(
+      await saveFeeTable(ADMIN, {
+        ...at.fees,
+        tuition: { [at.g7]: tuition(6600), [await gradeId("GRADE-3", at.id)]: tuition(null) },
+      }),
+    ).toEqual({ ok: true });
+
+    expect(await rejectApplication(OFFICER, form, { reason: "Example" })).toEqual({ ok: true });
+    for (const remove of removals) expect(await remove()).toEqual({ ok: true });
   });
 });

@@ -184,6 +184,10 @@ export default async function DivisionsPage({
                 {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
                 {!inst || !grade ? (
                   <p className={`mt-3 text-sm ${quiet}`}>Choose one grade to add a division or allocate students.</p>
+                ) : !grade.on ? (
+                  <p className={`mt-3 text-sm ${quiet}`}>
+                    {formatGrade(grade.name)} is switched off in Masters. Switch it on there to add a division.
+                  </p>
                 ) : (
                   <Disclosure
                     label={`New division in ${formatGrade(grade.name)}`}

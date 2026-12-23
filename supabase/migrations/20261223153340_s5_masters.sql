@@ -17,9 +17,10 @@ ALTER TABLE public.next_grade ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.next_grade FROM anon, authenticated;
 --> statement-breakpoint
 -- Today's next grades, by name (stage 5, "The test data"): adds rows only. An empty `at` is the grade's own
--- institution, an empty `next` is "Leaves". A grade that cannot be matched gets no row ("Not set" on screen 10).
+-- institution, else the institution of that short code (its name may be changed on screen 10, its code is unique);
+-- an empty `next` is "Leaves". A grade that cannot be matched gets no row ("Not set" on screen 10).
 WITH step(name, next, at) AS (VALUES
-  ('PRE-KG', 'KG-1', NULL), ('KG-1', 'KG-2', NULL), ('KG-2', 'GRADE-1', 'Raiz Learning Centre'),
+  ('PRE-KG', 'KG-1', NULL), ('KG-1', 'KG-2', NULL), ('KG-2', 'GRADE-1', 'RLC'),
   ('GRADE-1', 'GRADE-2', NULL), ('GRADE-2', 'GRADE-3', NULL), ('GRADE-3', 'GRADE-4', NULL),
   ('GRADE-4', 'GRADE-5', NULL), ('GRADE-5', 'GRADE-6', NULL), ('GRADE-6', 'GRADE-7', NULL),
   ('GRADE-7', 'GRADE-8', NULL), ('GRADE-8', 'GRADE-9', NULL), ('GRADE-9', NULL, NULL)
@@ -28,7 +29,7 @@ INSERT INTO public.next_grade (grade_id, institution_id, next_grade_id)
 SELECT g.id, g.institution_id, n.id
 FROM public.grade g
 JOIN step s ON s.name = g.name
-LEFT JOIN public.institution i ON i.name = s.at
+LEFT JOIN public.institution i ON i.short_code = s.at
 LEFT JOIN public.grade n ON n.name = s.next AND n.institution_id = CASE WHEN s.at IS NULL THEN g.institution_id ELSE i.id END
 WHERE s.next IS NULL OR n.id IS NOT NULL
 ON CONFLICT (grade_id) DO NOTHING;

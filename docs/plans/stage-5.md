@@ -227,7 +227,7 @@ Migration `s5_masters`. Existing screens: screen 10 (Masters) and its fees page.
   `lib/actions/masters.ts`, `lib/validators/masters.ts`, `components/CopyFees.tsx`, `app/(staff)/masters/(setup)/years-section.tsx`,
   `lib/db/years.ts`. Test: `tests/int/masters.test.ts`: tuition, fee types with their months and each area's price copied, the copies
   independent of the old year, a second copy refused, the other institution untouched; `tests/e2e/masters.spec.ts`.
-- [ ] **1.3 Switching off** (DR-31). Gap 17. Programs, grades, areas and fee types behind their switches; a new institution starts
+- [x] **1.3 Switching off** (DR-31). Gap 17. Programs, grades, areas and fee types behind their switches; a new institution starts
   off and is switched on once it has a program and fees; a tuition rate, a transport rate or a fee type's amount that prices waiting
   forms cannot be removed. The parent form and every choice read `is_active` as today. Files: `lib/workflows/masters.ts`, `lib/actions/masters.ts`, `lib/validators/masters.ts`,
   `app/(staff)/masters/(setup)/programs-section.tsx`, `app/(staff)/masters/(setup)/areas-section.tsx`,

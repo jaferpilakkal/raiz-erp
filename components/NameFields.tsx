@@ -4,6 +4,23 @@ import { Input } from "@/components/ui/input";
 import { Table } from "@/components/ui/table";
 import { Tag } from "@/components/ui/tag";
 
+/** An "In use" box that posts "on" or, unticked, "": the server tells an untick from a row the form did not show. */
+export function InUse({ name, ...props }: React.ComponentProps<typeof Checkbox>) {
+  return (
+    <>
+      <input type="hidden" name={name} value="" />
+      <Checkbox name={name} {...props} />
+    </>
+  );
+}
+
+/** A name on a record, muted and tagged while it is switched off. */
+export const Named = ({ name, on }: { name: string; on: boolean }) => (
+  <span className={on ? undefined : "text-muted-foreground"}>
+    {name} {!on && <Tag>Not in use</Tag>}
+  </span>
+);
+
 /** A list of names behind the switch: directors, categories, HR's short lists. The form around it carries `Seen`. The ones in `fixed` are Raiz's own and stay on. */
 export function NameFields({
   label,

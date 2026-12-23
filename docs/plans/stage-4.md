@@ -290,11 +290,11 @@ No migration.
 ### PR 5 · Fees (`claude/s4-fees`)
 Migration `s4_prints` (found while building PR 4: `document_print` could only name a member of staff as the one who printed, so a parent's download could not be recorded).
 
-- [ ] **5.1 Fees** (P4). Pending now and To pay by the end of the month, a table for each institution with Together, a child's terms
+- [x] **5.1 Fees** (P4). Pending now and To pay by the end of the month, a table for each institution with Together, a child's terms
   and fee lines, Payments; the same readers as Fee accounts, the same minute. Files: `app/(family)/family/fees/page.tsx` (new),
   `lib/db/family/fees.ts` (new), `lib/db/collection.ts`. Test: `tests/int/family-fees.test.ts` (new): each figure equals Fee
   accounts' for the same child and day, two institutions apart, one paying month by month.
-- [ ] **5.2 Receipts** (P4, P5). Each receipt and credit note through the family's document route, recorded as every money serve is.
+- [x] **5.2 Receipts** (P4, P5). Each receipt and credit note through the family's document route, recorded as every money serve is.
   Files: `app/api/family/documents/[id]/route.ts`, `lib/documents/read.ts`. Test: `tests/int/money-documents.test.ts`: the parent's
   serve recorded; another family's refused.
 

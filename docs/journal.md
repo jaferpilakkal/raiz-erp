@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 4, PR 6: paying online, branch `claude/s4-nomod` (23 Dec)
+- **Asked**: `docs/plans/stage-4.md` → PR 6, tasks 6.1 to 6.6 (A9; DR-67; P5, P12). Migration `s4_online`. ADR-060.
+- **Branch**: from PR 5's, by the same cloud run, `cloud-20261223T0035Z`; a worker (Sonnet) builds it in a folder of its own, to the architect's design, which rests on Nomod's documentation as read on 23 Dec 2026. PR 7 is being built beside it, with a database of its own.
+
+### Stage 4, PR 5: the parent's Fees, branch `claude/s4-fees` (23 Dec)
+- **Asked**: `docs/plans/stage-4.md` → PR 5, tasks 5.1 and 5.2 (P4, and the fees of P2 and P10). Migration `s4_prints`: `document_print.printed_by` may be empty, `family_id` beside it; no row changed. The plan had said no migration: a print could only name a member of staff.
+- **Branch**: from PR 4's, by the same cloud run, `cloud-20261223T0035Z`; a worker (Sonnet) built it in a folder of its own, to the architect's design, while PR 4 was in review.
+- **Decided in the build**: the figures are Fee accounts' own code (`feeRows` for the two amounts, `yearFees`, split out of F2's `studentFees`, for a child's terms); a year that is not the current one has a row while something is due or left in it, so the headline figures are always the tables' sums and Home's "To pay by"; the fee lines are the letter's; a receipt a parent opens is recorded as one the office prints, whoever is first has the original (P2.11).
+- **Review** (`superpowers:code-reviewer`, Sonnet), no blocker. Corrected: a test that would not have noticed a year that is over asking only for the terms begun; a year to come already paid into had no row; a year that is over and settled still said "Pending" on a term another one covers; two links of one name for a child with two years; tests of a refund letter and a credit note opened by a parent.
+- **Checks** (cloud): lint, types, unit tests, the whole integration suite (116 files, 1,427 tests) before PR 4's corrections were merged in, then every family, receipt and bus test again; in the browser `family`, `families`, `class-student`, `fee-collection`, `login`, `collect`, `money-back`, `email`. This PR's CI runs all of it on the final code.
+- **Looked at** at 375 and 1440 px beside P4. The Pay buttons and the choice of the two amounts come with PR 6.
+- **PR** [#357](https://github.com/jaferpilakkal/raiz-erp/pull/357), opened 08:56 UAE. **Codex round 1** (08:57 UAE, `f13f5d8`): no finding. CI green, `e2e` included. **Approved** by the run, **merged** 09:13 UAE as `22fa5c5`; smoke test green (run `51254327203`). `db-push` runs `51254095711` (would push exactly `s4_prints`), `51254204984` (applied, 09:14 UAE), `51254292332` ("Remote database is up to date"). Live check: a PC run's.
+
 ### Stage 4, PR 4: the parent's Home and a child's page, branch `claude/s4-home` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 4, tasks 4.1 to 4.4 (B6; P0, P2, P3, P10). No migration.
 - **Branch**: from `main` at `9eec448`, by the same cloud run, `cloud-20261223T0035Z`; a worker (Sonnet) built it in a folder of its own, to the architect's design, while PR 3 was in review.
@@ -29,6 +42,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Looked at** at 375 and 1440 px beside P2, P3 and P10; no sideways scroll, no target under 44 px. The leaving certificate of P10 is stage 5's.
 - **PR** [#356](https://github.com/jaferpilakkal/raiz-erp/pull/356), opened 08:29 UAE. **Codex round 1** (08:31 UAE, `6fe61e6`), one P2, fair: once the office saved a withdrawal dated ahead, Home no longer said that the child was away that day. It follows the day now, as gap 20 says, with a test that fails without it.
 - **Codex round 2** (08:35 UAE, `32c8844`), one P2 of the same kind, fair: the Bus line said "Not assigned" as soon as a withdrawal dated ahead was saved, though the place is kept to the leaving day. The line now reads the place as it is kept; whether the child is at school is its caller's to say. Every other reader of the parent's pages was looked through for the same fault: none. **Left for PR 7**, which shows the bus on the map: the coordinator's lists and the supervisor's printed list also drop such a child at the click, and the class lists do too.
+- **Codex round 3** (08:40 UAE, `72ea98d`): no finding. CI green, `e2e` included. **Approved** by the run, **merged** 08:53 UAE as `f1702d8`; smoke test green (run `51251204673`). No migration. Live check: a PC run's.
 
 ### Stage 4, PR 3: Families, for the office, branch `claude/s4-families` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 3, tasks 3.1 to 3.5 (A14, C4; DR-42, DR-71; P3, P11). Migration `s4_families`: a table, a column, two types and two new kinds; no row changed.

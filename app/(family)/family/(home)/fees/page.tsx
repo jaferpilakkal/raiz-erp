@@ -69,9 +69,9 @@ function Receipt({ p }: { p: Payment }) {
 function ChildTerms({ child }: { child: Child }) {
   return (
     <section id="child-terms" data-testid="child-terms" className="grid scroll-mt-4 gap-4">
-      <Section title={`${child.name}, by term`}>
+      <Section title={`${child.name}, by term, ${formatYear(child.yearLabel)}`}>
         <Table
-          label={`${child.name}, by term`}
+          label={`${child.name}, by term, ${formatYear(child.yearLabel)}`}
           rows={child.terms}
           rowId={(t) => String(t.n)}
           empty={null}
@@ -101,8 +101,8 @@ function ChildTerms({ child }: { child: Child }) {
       {child.lines.length > 0 && (
         <Section title={`Fees of ${formatYear(child.yearLabel)}`}>
           <dl className="grid divide-y divide-border text-sm" data-testid="child-fee-lines">
-            {child.lines.map((l) => (
-              <div key={l.label} className="flex justify-between gap-4 py-2">
+            {child.lines.map((l, i) => (
+              <div key={i} className="flex justify-between gap-4 py-2">
                 <dt>{l.label}</dt>
                 <dd className="text-right tabular-nums">{l.value}</dd>
               </div>
@@ -168,16 +168,21 @@ export default async function FamilyFeesPage({
                 {
                   key: "child",
                   header: "Child",
-                  cell: (r) => (
-                    <span className="grid justify-items-start">
-                      <Link href={`/family/fees?child=${r.enrolmentId}#child-terms`} className={PARENT_LINK}>
-                        {r.name}
-                      </Link>
-                      <span className="text-xs text-muted-foreground">
-                        {[formatGrade(r.grade), r.yearLabel && formatYear(r.yearLabel)].filter(Boolean).join(", ")}
+                  cell: (r) => {
+                    const year = [formatGrade(r.grade), r.yearLabel && formatYear(r.yearLabel)].filter(Boolean);
+                    return (
+                      <span className="grid justify-items-start">
+                        <Link
+                          href={`/family/fees?child=${r.enrolmentId}#child-terms`}
+                          aria-label={[r.name, ...year].join(", ")} // a child with two years has two links
+                          className={PARENT_LINK}
+                        >
+                          {r.name}
+                        </Link>
+                        <span className="text-xs text-muted-foreground">{year.join(", ")}</span>
                       </span>
-                    </span>
-                  ),
+                    );
+                  },
                 },
                 { key: "month", header: "This month", type: "numeric", cell: (r) => <Money value={r.month} bare /> },
                 {

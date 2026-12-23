@@ -618,6 +618,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   another term, is refused (`saveAcademicYears`).
 - **document_print** (new, insert-only): `document_id`, `via` (`print`, `download`, `email`), `by`, `at`. The
   first row is the original; a later render says COPY. `document` itself stays unchangeable (M6's trigger).
+  `s4_prints` (stage 4 PR 5): `printed_by` may be empty and `family_id` → family stands beside it, never both (CHECK
+  `document_print_by_one`): a member of staff, a family through its own login, or, with neither, a mail the system sent by itself.
 - **payment.imported** boolean: a carried-over payment keeps its original number in `receipt_no`, has no receipt
   document and no VAT columns of its own (the sheet's invoice was the tax invoice). The institution's first receipt
   number continues after the sheet's last. The rows come from `scripts/ops/import-payments.ts` (M16:

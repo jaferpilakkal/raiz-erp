@@ -7,9 +7,10 @@ import type { SessionUser } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { divisionTimetable, enrolment, reportCard, staffAccess } from "@/lib/db/schema";
+import { divisionTimetable, emailSend, enrolment, reportCard, staffAccess } from "@/lib/db/schema";
 import { classReportCards, reportCardsOf, timetableOf } from "@/lib/db/teachers/class-files";
 import { withActor } from "@/lib/db/with-actor";
+import { useTransport } from "@/lib/email/mailer";
 import { cleanBooks, pupil, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { broken, code, OFFICER } from "./forms";
 import { cleanStaff, dropLogins, teacherAt } from "./staff";
@@ -299,5 +300,21 @@ describe("the database", () => {
       () => withActor(SUPER, "test", (tx) => tx.delete(divisionTimetable).where(eq(divisionTimetable.divisionId, one))),
     ];
     for (const d of gone) await expect(d()).rejects.toThrow();
+  });
+});
+
+describe("a new report card", () => {
+  it("sends no mail", async () => {
+    const taken: unknown[] = [];
+    useTransport({ sendMail: async (m: object) => void taken.push(m) });
+    try {
+      const sent = () => db().$count(emailSend);
+      const before = await sent();
+      asNoor();
+      expect(await card(form(pdf), { term: 3 })).toBe("ok");
+      expect([taken, await sent()]).toEqual([[], before]);
+    } finally {
+      useTransport(null);
+    }
   });
 });

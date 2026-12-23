@@ -1,6 +1,7 @@
 // What each mail says (ADR-029, widened 8 Dec 2026): the student's name, the step, and the one figure or note that
 // step needs. Nothing else about the family goes into a mail; documents are attached, never linked.
 import type { emailKind } from "@/lib/db/schema";
+import { firstName } from "@/lib/families/labels";
 import { formatClass, formatDate, formatMoney, formatPhone } from "@/lib/format";
 
 export type EmailKind = (typeof emailKind.enumValues)[number];
@@ -95,7 +96,8 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
     subject: `${f.student} is admitted to ${f.institution}`,
     lines: [
       dear(f),
-      `${f.student} is admitted to ${formatClass(f.grade ?? "")} for ${f.years}. The admission letter is attached.`,
+      // the subject has named the child in full
+      `${firstName(f.student ?? "")} is admitted to ${formatClass(f.grade ?? "")} for ${f.years}. The admission letter is attached.`,
       ...(f.link ? invitation(f.link) : []),
     ],
   }),
@@ -209,7 +211,12 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
 /** A family's mail in a few words, for "Emails sent" on its record (P11). */
 export function mailWords(
   kind: EmailKind,
-  { student, receiptNo, creditNoteNo }: { student?: string | null; receiptNo?: string; creditNoteNo?: string },
+  {
+    student,
+    receiptNo,
+    creditNoteNo,
+    outcome = "answered",
+  }: { student?: string | null; receiptNo?: string; creditNoteNo?: string; outcome?: string },
 ) {
   const words: Partial<Record<EmailKind, string>> = {
     approved: `Admission letter for ${student}`,
@@ -219,11 +226,11 @@ export function mailWords(
     cancelled: `Receipt cancelled for ${student}`,
     fee_reminder: `Fee reminder for ${student}`,
     absence: `${student} was recorded as absent`,
-    leave_answered: `Leave request for ${student} answered`,
-    transport_answered: `Transport request for ${student} answered`,
+    leave_answered: `Leave request for ${student} ${outcome}`,
+    transport_answered: `Transport request for ${student} ${outcome}`,
     family_invite: "Invitation to sign in",
     family_password: "Link to choose a new password",
-    family_answered: "Change request answered",
+    family_answered: `Change request ${outcome}`,
     month_reminder: "Reminder of the fees to pay",
   };
   return words[kind] ?? kind;

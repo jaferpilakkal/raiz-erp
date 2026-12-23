@@ -5,7 +5,8 @@ import { getFamily, type FamilyUser } from "@/lib/auth/family";
 import { db } from "@/lib/db/client";
 import { familyScope, familyYear } from "@/lib/db/family/children";
 import { student } from "@/lib/db/schema";
-import { circularFile, circularsOfEnrolment } from "@/lib/db/teachers/circulars";
+import { circularFile } from "@/lib/db/teachers/circulars";
+import { familyCirculars } from "@/lib/db/family/reads";
 import { reportCardFile, timetableFile } from "@/lib/db/teachers/class-files";
 import { studentRemarkFile } from "@/lib/db/teachers/student";
 import { signedUrl } from "@/lib/documents/read";
@@ -40,14 +41,11 @@ async function remark(family: FamilyUser, id: string): Promise<File> {
   return own ? { bucket: "teachers", path: r.path } : null;
 }
 
-/** A circular for one of the years in scope: live, for parents, and not posted after that child left. */
+/** A circular the family's own list holds (`familyCirculars`). */
 async function circular(family: FamilyUser, id: string): Promise<File> {
+  if (!(await familyCirculars(family)).some((c) => c.id === id)) return null;
   const r = await circularFile(id);
-  if (!r) return null;
-  for (const y of await familyScope(family))
-    if (y.institutionId === r.institutionId && (await circularsOfEnrolment(y.enrolmentId)).some((c) => c.id === id))
-      return { bucket: "teachers", path: r.path };
-  return null;
+  return r && { bucket: "teachers", path: r.path };
 }
 
 const KINDS = new Map([

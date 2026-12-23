@@ -14,6 +14,7 @@ import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
 import { joinFamily } from "./family/family";
+import { childMoved } from "./family/requests";
 import { freezePlan, syncSiblingDiscount } from "./fees";
 import { checkNextYear } from "./transport/next-year";
 import { lockForm } from "./form";
@@ -126,6 +127,7 @@ export async function approveApplication(
           .insert(student)
           .values({ ...person, familyId, admissionNo: no, createdFromApplicationId: a.id })
           .returning({ id: student.id });
+    if (owner && owner.familyId !== familyId) await childMoved(tx, actorId, studentId, owner.familyId, familyId);
     await syncSiblingDiscount(tx, actorId, a, a.siblingVerdict === "verified");
     const feePlanId = await freezePlan(tx, a, p.input);
     const [{ id: enrolmentId }] = await tx

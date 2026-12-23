@@ -1,17 +1,29 @@
 import "./setup";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { collectionList, leftBalance } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { circular, leaveRequest, studentAbsence } from "@/lib/db/schema";
 import { familyYears } from "@/lib/db/family/children";
 import { familyOwed } from "@/lib/db/family/fees";
 import { familyHome, greeting } from "@/lib/db/family/home";
+import { payLinkFor, paysOnline } from "@/lib/db/online";
 import { withActor } from "@/lib/db/with-actor";
 import { SUPER } from "./books";
+import { createPayLink } from "@/lib/workflows/collection/online";
 import { OFFICER, RLC, RZG, YEAR, YEARS, yearOf } from "./forms";
 import { portal, type Child } from "./family-portal";
 import { authUserFor } from "./users";
+
+const signedIn = vi.hoisted(() => ({ family: null as unknown }));
+vi.mock("@/lib/auth/family", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/family")>()),
+  requireFamily: async () => signedIn.family,
+}));
+const { default: HomePage } = await import("@/app/(family)/family/(home)/page");
+const { default: FeesPage } = await import("@/app/(family)/family/(home)/fees/page");
 
 // Stage 4 task 4.2: Home's figure is Fee accounts' own, the child recorded away, each card's class and the newest
 // three circulars. One family with two children at Raiz Learning Centre and one at Raiz Global.
@@ -166,4 +178,26 @@ describe("what a family owes for one year, against Fee accounts", () => {
     const [after] = (await familyHome({ familyId: child.familyId, name: null }, "2027-12-01")).cards;
     expect(after).toMatchObject({ away: false, leftOn: "2027-11-30" });
   }, 30_000);
+});
+
+// gap 15: these tests set no Nomod key
+describe("where paying online is not open", () => {
+  it("Fees and Home offer no payment, and a fee account makes no link", async () => {
+    signedIn.family = { ...family, userId: OFFICER, email };
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${DAY}T08:00:00Z`) });
+    try {
+      const home = renderToStaticMarkup(createElement("div", null, await HomePage()));
+      expect(home).toContain("See the fees to pay");
+      expect(home).not.toContain("Pay now");
+      const fees = renderToStaticMarkup(await FeesPage({ searchParams: Promise.resolve({}) }));
+      expect(fees).toContain("Pending now");
+      expect(fees).not.toContain("pay-choice");
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await paysOnline([RLC, RZG])).toEqual(new Set());
+    expect(await payLinkFor(RLC, aisha.enrolmentId, DAY)).toBeNull(); // no button on the fee account
+    const officer = authUserFor(OFFICER, "admission_officer", RLC);
+    expect(await createPayLink(officer, { enrolmentId: aisha.enrolmentId, what: "all" })).toEqual({ ok: false, code: "off" }); // prettier-ignore
+  });
 });

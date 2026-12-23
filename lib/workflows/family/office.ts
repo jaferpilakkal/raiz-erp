@@ -1,16 +1,16 @@
 // What the office does with a family's record (P11; stage 4, task 3.2). Lock order, as ./family.ts: the student's row,
 // the email, the family's row, the enrolments.
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { loginEmail } from "@/lib/applications/to-student";
 import { childrenOf, holdersOf } from "@/lib/db/families";
-import { family, familyLogin, familyRequest, student } from "@/lib/db/schema";
+import { family, familyLogin, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { emailOn } from "@/lib/email/mailer";
-import { emptyFamily, lockFamily, lockFamilyEmail, markNewHome, saveFamily } from "./family";
+import { lockFamily, lockFamilyEmail, markNewHome, saveFamily } from "./family";
 import { claimInvitation, endSessions, renewInvitation } from "./login";
-import { closeContacts } from "./requests";
+import { childMoved } from "./requests";
 
 export type Invite = { kind: "family_invite"; familyId: string; token: string };
 type Refused = { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
@@ -109,15 +109,7 @@ export async function addChild(
     // only this child's own years have a new home, as at an approval
     if (from.villaDetails !== null && from.villaDetails !== to.villaDetails)
       await markNewHome(tx, eq(student.id, child.id));
-    // the child's own waiting request goes with them
-    await tx
-      .update(familyRequest)
-      .set({ familyId })
-      .where(and(eq(familyRequest.studentId, child.id), isNull(familyRequest.outcome)));
-    if (!(await childrenOf(from.id, tx)).length) {
-      await emptyFamily(tx, from.id);
-      await closeContacts(tx, actor.id, from.id);
-    }
+    await childMoved(tx, actor.id, child.id, from.id, familyId);
     for (const institutionId of acting)
       await refreshDocumentsIn(tx, inScope.student(child.id, institutionId), "change");
     return { ok: true as const, invite: null };

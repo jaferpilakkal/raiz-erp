@@ -20,7 +20,16 @@ const HEALTH = [
 ] as const;
 
 /** The answer window (P11): what was asked, today's values to type over, and whose cards change. */
-export async function AnswerWindow({ request: r, closeHref, declineHref }: Props & { declineHref: string }) {
+export async function AnswerWindow({
+  request: r,
+  closeHref,
+  declineHref,
+  both,
+}: Props & {
+  declineHref: string;
+  /** This login holds both institutions, and so saves for both (plan stage-4, gap 25). */
+  both: boolean;
+}) {
   const now = await answerValues(r);
   const names = r.children.map(firstName);
   return (
@@ -81,7 +90,7 @@ export async function AnswerWindow({ request: r, closeHref, declineHref }: Props
           <p className="text-xs text-muted-foreground">
             {now.about === "health"
               ? `Changed for ${andList(names)} alone.`
-              : `Changed for ${andList(names)}${names.length > 1 ? " together" : ""}. Children of the institution that saves it get new cards, because their QR code holds the number. The other institution’s follow when its office next saves the child.`}
+              : `Changed for ${andList(names)}${names.length > 1 ? " together" : ""}. ${both ? "The children" : "Children of the institution that saves it"} get new cards, because their QR code holds the number.${both ? "" : " The other institution’s follow when its office next saves the child."}`}
           </p>
         </div>
       </ActionForm>

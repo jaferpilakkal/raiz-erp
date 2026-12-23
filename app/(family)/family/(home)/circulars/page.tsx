@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Circulars | Raiz" };
 
-/** P8: the circulars for the children at school, by who they are from and which child they are for. */
+/** P8: the circulars for the children, by who they are from and which child they are for. */
 export default async function CircularsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const [sp, family] = await Promise.all([searchParams, requireFamily()]);
   const [all, found] = await Promise.all([familyCirculars(family), familyTabs(family, undefined)]);

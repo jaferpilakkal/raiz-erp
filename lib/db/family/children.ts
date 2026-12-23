@@ -100,7 +100,8 @@ export function cardsOf(years: FamilyYear[], day: string) {
  */
 export async function familyTabs(family: { familyId: string }, asked: string | undefined, day = today()) {
   const years = await familyScope(family, day);
-  const cards = cardsOf(years, day).filter((c) => c.live);
+  const shown = cardsOf(years, day);
+  const cards = shown.filter((c) => c.live);
   const year = asked === undefined ? cards[0] : years.find((y) => y.enrolmentId === asked && y.live);
   if (asked !== undefined && !year) return null;
   const card = cards.find((c) => c.studentId === year?.studentId && c.institutionId === year.institutionId) ?? null;
@@ -108,8 +109,8 @@ export async function familyTabs(family: { familyId: string }, asked: string | u
   const twice = (name: string) => cards.filter((c) => firstName(c.name) === name).length > 1;
   return {
     card,
-    /** Each child at school once, at whichever institutions. */
-    children: [...new Map(cards.map((c) => [c.studentId, { studentId: c.studentId, name: c.name }])).values()],
+    /** Each child the login shows once, at whichever institutions: one who has left still has circulars to pick. */
+    children: [...new Map(shown.map((c) => [c.studentId, { studentId: c.studentId, name: c.name }])).values()],
     tabs: cards.map((c) => {
       const short = firstName(c.name);
       const at = twice(short) ? `, ${c.institutionName}` : "";

@@ -32,8 +32,7 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { studentFees } from "@/lib/db/collection";
-import { familyOwed } from "@/lib/db/family/fees";
-import { payYears, paysOnline } from "@/lib/db/online";
+import { payLinkFor } from "@/lib/db/online";
 import { lastSends, parentAddresses } from "@/lib/db/email";
 import { termRequests } from "@/lib/db/refund-requests";
 import { REASON_LABEL, SHORT_ACTIVITY } from "@/lib/db/review";
@@ -115,12 +114,7 @@ export default async function StudentFeesPage({
   const paymentsStarted = payments.some((p) => !p.cancelled); // as the save rule counts them
   const back = `/fee-collection/${enrolmentId}`;
   // "Payment link" (P12): for who may collect, where paying online is open and something is to pay
-  let linkFor: { month: number; all: number } | null = null;
-  if (canCollect && (await paysOnline([h.institutionId])).size) {
-    const day = today();
-    const owed = (await familyOwed(await payYears([enrolmentId], day), day)).get(enrolmentId)!;
-    if (owed.toMonth > 0 || owed.pending > 0) linkFor = { month: owed.toMonth, all: owed.pending };
-  }
+  const linkFor = canCollect ? await payLinkFor(h.institutionId, enrolmentId) : null;
   const refundTerm = canRefund && typeof refund === "string" ? terms.find((t) => String(t.n) === refund) : undefined;
   const cancelling =
     canCancel && typeof cancel === "string" ? payments.find((p) => p.id === cancel && !p.cancelled) : undefined;

@@ -119,6 +119,22 @@ describe("the reminder on the 28th", () => {
     ]);
   });
 
+  it("goes to nobody who pays month by month and is up to date, the term still running", async () => {
+    const monthly = await p.admit(at("monthly"));
+    // just what is owed up to October, the oldest term first
+    let owed = await owedBy(monthly);
+    for (const [i, t] of (await rowOf(monthly)).terms.entries()) {
+      const part = Math.min(owed, t.total - t.paid);
+      await p.pay(monthly, part, i + 1);
+      owed -= part;
+    }
+    const after = await rowOf(monthly);
+    expect(after.pending).toBe(0);
+    expect(after.terms.some((t) => t.due && t.paid < t.total)).toBe(true);
+    await sendMonthReminders(DAY);
+    expect(to(at("monthly"))).toEqual([]);
+  });
+
   it("goes to nobody who is up to date; a child who left is asked for; no login, no link", async () => {
     await sendMonthReminders(DAY);
     expect(to(at("paid"))).toEqual([]);

@@ -265,7 +265,7 @@ Migration `s4_families`.
   `lib/db/schema/email.ts`, `lib/workflows/email.ts`, `lib/db/email.ts`. Test: `tests/int/email.test.ts`: each kind that goes to a
   family names it.
 - [x] **3.4 Invite all** (P11). Decision 6; about 40 an hour. Files: `lib/workflows/family/invitations.ts` (new), `lib/jobs/index.ts`,
-  `app/api/cron/route.ts`; the hourly call, `.github/workflows/invitations.yml` (new) with `scripts/ops/cron-secret.mjs`, in a pull request of its own, which the owner reads. Test:
+  `app/api/cron/route.ts`; the hourly call, `.github/workflows/invitations.yml` (new) with `scripts/ops/cron-secret.mjs`, in a pull request of its own (#355), which the owner reads: it waits for Q41, and until then the daily run sends 40 a day. Test:
   `tests/int/family-invitations.test.ts` (new): 40 sent and the rest kept; a run twice sends once; a refusal stops the batch;
   `lib/jobs/__tests__/jobs.test.ts`.
 - [x] **3.5 What families ask, and the answer** (A14; DR-42; P3, P11). `family_request`: Contacts, or Health of one child; its text;
@@ -378,7 +378,7 @@ Migration `s4_bell`.
   run twice, sent once; `lib/jobs/__tests__/jobs.test.ts`.
 - [x] **8.3 Emails a parent gets** (P9). Every row of P9's table, to the family, with the family on its record; the absence mail only
   when no leave was asked for. Files: `lib/db/email.ts`, `lib/workflows/email.ts`. Test: `tests/int/email.test.ts`, row by row.
-- [ ] **8.4 The comparison** (A9, A14, B6, C4; P0, P13). Each row of P0's two lists and its table, and of P13, beside the task and
+- [x] **8.4 The comparison** (A9, A14, B6, C4; P0, P13). Each row of P0's two lists and its table, and of P13, beside the task and
   test that keep it; "Stage 4, line by line" in the list. Files: `docs/audits/agreed-2026-12.md`, `tests/int/family-rights.test.ts`.
   Test: `tests/int/family-rights.test.ts`: every parent page and action asked by another family, by a staff login and by a closed
   login.

@@ -9,6 +9,7 @@ import { db } from "@/lib/db/client";
 import { enrolment, family, familyLink, familyLogin, feePlan, guardian, staffAccess, staffEmployment, staffMember, student, userProfile } from "@/lib/db/schema"; // prettier-ignore
 import { withActor } from "@/lib/db/with-actor";
 import { joinFamily, saveFamily } from "@/lib/workflows/family/family";
+import { childMoved } from "@/lib/workflows/family/requests";
 import { askNewPassword, choosePassword, claimInvitation, familyOfEmail, makeLink, openLink, undoInvitation } from "@/lib/workflows/family/login"; // prettier-ignore
 import { fixtures, gradeId, JUNIOR, OFFICER, RLC, row, YEAR } from "./forms";
 import { frozenPlan } from "@/tests/factories";
@@ -299,6 +300,7 @@ describe("a family's links (gap 6)", () => {
     await withActor(OFFICER, "test", async (tx) => {
       const { familyId } = await joinFamily(tx, again, { id: studentId, familyId: old });
       await tx.execute(sql`update student set family_id = ${familyId} where id = ${studentId}`);
+      await childMoved(tx, OFFICER, studentId, old, familyId);
     });
     expect((await loginOf(old)).closedAt).toBeInstanceOf(Date);
     expect(await getFamily()).toBeNull();

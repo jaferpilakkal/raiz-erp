@@ -11,6 +11,7 @@ import {
   enrolment,
   familyLogin,
   familyRequest,
+  feePlan,
   grade,
   leaveRequest,
   reportCard,
@@ -23,7 +24,8 @@ import { allocateDivision } from "@/lib/workflows/divisions";
 import { changeStatus } from "@/lib/workflows/students";
 import { SUPER } from "./books";
 import { familyOf } from "./family";
-import { dropDivisions, fixtures, gradeId, OFFICER, RZG, yearOf } from "./forms";
+import { frozenPlan } from "@/tests/factories";
+import { dropDivisions, fixtures, gradeId, OFFICER, OLD_YEAR, RZG, yearOf } from "./forms";
 import { insertPayment } from "./money";
 import { dropLogins, teacherAt } from "./staff";
 
@@ -35,6 +37,7 @@ export function portal(tag: string) {
   const divisions: string[] = [];
   const teachers: { person: string; userId: string }[] = [];
   const users: string[] = [];
+  const oldYears: { enrolmentId: string; feePlanId: string }[] = [];
   let receipts = 0;
 
   /** A form confirmed and approved; the same `email` is one family. */
@@ -114,6 +117,31 @@ export function portal(tag: string) {
     });
   }
 
+  /** A year before this one at Raiz Learning Centre, completed: an earlier report card's. */
+  async function yearBefore(child: Child) {
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, child.enrolmentId));
+    const facts = { institutionId: child.at, academicYearId: OLD_YEAR, gradeId: e!.gradeId, admissionType: "new" as const }; // prettier-ignore
+    return withActor(SUPER, "test", async (tx) => {
+      const [fp] = await tx
+        .insert(feePlan)
+        .values({ ...facts, ...frozenPlan() })
+        .returning({ id: feePlan.id });
+      const [made] = await tx
+        .insert(enrolment)
+        .values({
+          ...facts,
+          studentId: child.studentId,
+          programId: e!.programId,
+          feePlanId: fp!.id,
+          status: "completed",
+          statusEffectiveDate: "2026-12-01",
+        }) // prettier-ignore
+        .returning({ id: enrolment.id });
+      oldYears.push({ enrolmentId: made!.id, feePlanId: fp!.id });
+      return made!.id;
+    });
+  }
+
   /** A login whose Supabase user is a bare row: the test says who is signed in. */
   async function signIn(familyId: string) {
     const [u] = await db().execute<{ id: string }>(
@@ -128,7 +156,7 @@ export function portal(tag: string) {
   }
 
   async function cleanup() {
-    const enrolments = children.map((c) => c.enrolmentId);
+    const enrolments = [...children.map((c) => c.enrolmentId), ...oldYears.map((o) => o.enrolmentId)];
     const families = [...new Set(children.map((c) => c.familyId))];
     await db().transaction(async (tx) => {
       await tx.execute(sql`set local session_replication_role = replica`); // none of these is ever deleted
@@ -159,6 +187,14 @@ export function portal(tag: string) {
     });
     await dropDivisions(divisions);
     await dropLogins([...users, ...teachers.map((t) => t.userId)]);
+    if (oldYears.length) {
+      await db()
+        .delete(enrolment)
+        .where(inArray(enrolment.id, oldYears.map((o) => o.enrolmentId))); // prettier-ignore
+      await db()
+        .delete(feePlan)
+        .where(inArray(feePlan.id, oldYears.map((o) => o.feePlanId))); // prettier-ignore
+    }
     await f.cleanup();
     // teachers last: a division named them
     for (const t of teachers)
@@ -167,5 +203,5 @@ export function portal(tag: string) {
         .then(() => db().execute(sql`delete from staff_member where id = ${t.person}`));
   }
 
-  return { f, admit, atGlobal, allocate, withdraw, pay, signIn, cleanup };
+  return { f, admit, atGlobal, allocate, withdraw, pay, yearBefore, signIn, cleanup };
 }

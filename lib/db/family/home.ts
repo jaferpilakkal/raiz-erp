@@ -1,7 +1,10 @@
 // The parent's Home (P2, P10): what needs the parent first, then a card for each child, then the latest circulars.
+import { and, eq, gte, isNull, lte, ne, or } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
+import { db } from "@/lib/db/client";
 import { termsLabel } from "@/lib/db/payments";
-import { absencesOf, waitingOn } from "@/lib/db/teachers/absences";
+import { leaveRequest } from "@/lib/db/schema";
+import { absencesOf } from "@/lib/db/teachers/absences";
 import { circularsOfEnrolment } from "@/lib/db/teachers/circulars";
 import { classTeachers } from "@/lib/db/teachers/class";
 import { andList, firstName } from "@/lib/families/labels";
@@ -33,11 +36,23 @@ export function leftOwed(own: FamilyYear[], owed: Awaited<ReturnType<typeof fami
   return { amount, what: what.reverse().join(", ") };
 }
 
-/** Recorded away today with no leave asked: neither approved nor waiting for an answer. */
+/** Recorded away today with no leave asked: a request for the day, however answered, unless it was taken back. */
 async function awayUnasked(y: FamilyYear, day: string) {
   const { rows } = await absencesOf(y.enrolmentId, y.institutionId, day);
   if (!rows.some((a) => a.day === day && !a.approved)) return false;
-  return !(await waitingOn([y.enrolmentId], day)).has(y.enrolmentId);
+  const [asked] = await db()
+    .select({ id: leaveRequest.id })
+    .from(leaveRequest)
+    .where(
+      and(
+        eq(leaveRequest.enrolmentId, y.enrolmentId),
+        lte(leaveRequest.fromDate, day),
+        gte(leaveRequest.toDate, day),
+        or(isNull(leaveRequest.outcome), ne(leaveRequest.outcome, "taken_back")),
+      ),
+    )
+    .limit(1);
+  return !asked;
 }
 
 /** The newest three of the parents' circulars for the years the children are at school in, each once. */

@@ -422,13 +422,18 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                       ),
                   },
                   { key: "applies", header: "Applies to", cell: (t) => APPLIES[t.appliesTo] },
-                  {
-                    key: "active",
-                    header: "In use",
-                    cell: (t) => (
-                      <InUse name={`on.${t.id}`} defaultChecked={t.isActive} aria-label={`${t.name} in use`} />
-                    ),
-                  },
+                  // switching a fee type off or on is the super admin's (stage 5, decision 9); the others see its tag
+                  ...(may(user, "masters.manage")
+                    ? [
+                        {
+                          key: "active",
+                          header: "In use",
+                          cell: (t: (typeof types)[number]) => (
+                            <InUse name={`on.${t.id}`} defaultChecked={t.isActive} aria-label={`${t.name} in use`} />
+                          ),
+                        },
+                      ]
+                    : []),
                 ]}
               />
             )}

@@ -76,6 +76,8 @@ test("each institution's years are its own box: first and last day, the parent f
       "Terms start",
       "Billed months",
       "Parent form",
+      "Fees",
+      "Re-registration",
       "Now",
     ]);
     await expect(row(box)).toContainText("1 Apr · 1 Sep · 1 Jan");

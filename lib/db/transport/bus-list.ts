@@ -1,9 +1,9 @@
 // A bus's list in pick-up order (R6, R9): one order for each trip, both institutions' children in it.
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNull } from "drizzle-orm";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { busRoute, enrolment, guardian } from "@/lib/db/schema";
+import { busRoute, enrolment, guardian, student } from "@/lib/db/schema";
 import { ridesOn, seatedOn } from "@/lib/transport/places";
 import { atPin, parentToCall, transportChildren } from "./child";
 import { listDays, onTrip, placesOnBuses } from "./places";
@@ -26,11 +26,13 @@ export async function busTrips(busId: string, day = today(), q: Db | Tx = db()) 
   const children = ids.length ? await transportChildren(inArray(enrolment.id, ids), q) : [];
   const parents = children.length
     ? await q
-        .select()
+        // once per child, so a brother's row carries the same parents under his own id
+        .select({ ...getTableColumns(guardian), studentId: student.id })
         .from(guardian)
+        .innerJoin(student, eq(student.familyId, guardian.familyId))
         .where(
           inArray(
-            guardian.studentId,
+            student.id,
             children.map((c) => c.studentId),
           ),
         )

@@ -15,6 +15,7 @@ import {
   division,
   emailSend,
   enrolment,
+  family,
   feePlan,
   grade,
   guardian,
@@ -64,9 +65,9 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
       enrolmentId: enrolment.id,
       applicationId: enrolment.applicationId,
       institutionId: enrolment.institutionId,
-      studentId: enrolment.studentId,
+      familyId: student.familyId,
       student: student.fullName,
-      email: student.email,
+      email: family.loginEmail,
       institution: institution.name,
       phone: institution.phone,
       grade: grade.name,
@@ -74,6 +75,7 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(institution, eq(institution.id, enrolment.institutionId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
@@ -82,7 +84,7 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
   const [mother] = await db()
     .select({ email: guardian.email })
     .from(guardian)
-    .where(and(eq(guardian.studentId, e.studentId), eq(guardian.relation, "mother")));
+    .where(and(eq(guardian.familyId, e.familyId), eq(guardian.relation, "mother")));
   return { ...e, to: [e.email, mother?.email] };
 }
 
@@ -90,10 +92,11 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
 export async function parentAddresses(enrolmentIds: string[]) {
   const rows = enrolmentIds.length
     ? await db()
-        .select({ enrolmentId: enrolment.id, own: student.email, mother: guardian.email })
+        .select({ enrolmentId: enrolment.id, own: family.loginEmail, mother: guardian.email })
         .from(enrolment)
         .innerJoin(student, eq(student.id, enrolment.studentId))
-        .leftJoin(guardian, and(eq(guardian.studentId, enrolment.studentId), eq(guardian.relation, "mother")))
+        .innerJoin(family, eq(family.id, student.familyId))
+        .leftJoin(guardian, and(eq(guardian.familyId, student.familyId), eq(guardian.relation, "mother")))
         .where(inArray(enrolment.id, enrolmentIds))
     : [];
   const out = new Map<string, string[]>();
@@ -139,6 +142,7 @@ export async function requestMail(requestId: string) {
     .from(refundRequest)
     .innerJoin(enrolment, eq(enrolment.id, refundRequest.enrolmentId))
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(institution, eq(institution.id, refundRequest.institutionId))
     .innerJoin(userProfile, eq(userProfile.userId, refundRequest.requestedBy))
     .where(eq(refundRequest.id, requestId));

@@ -54,7 +54,11 @@ export async function fillForm(page: Page, name: string, institution: "Raiz Glob
   await page.getByLabel("Date of birth").fill("2019-04-05");
   await page.getByLabel("Gender").selectOption("girl");
   await page.getByLabel("Nationality & state").fill("Indian, Kerala");
-  await page.getByLabel("Email ID").first().fill("parent@example.com");
+  // its own email, so two forms of a run are not brothers and sisters
+  await page
+    .getByLabel("Email ID")
+    .first()
+    .fill(`parent-${crypto.randomUUID().slice(0, 8)}@example.com`);
   await page.getByLabel("Mobile number").fill("50 000 0000"); // the code is in its own picker
   await page.getByLabel("Name of the father").fill("Fictional Father");
   await page.locator('select[name="areaId"]').selectOption({ label: "Baniyas" });

@@ -75,8 +75,8 @@ export async function rollOf(divisionId: string) {
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
-    .leftJoin(mother, and(eq(mother.studentId, student.id), eq(mother.relation, "mother")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
+    .leftJoin(mother, and(eq(mother.familyId, student.familyId), eq(mother.relation, "mother")))
     .where(and(eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")))
     .orderBy(asc(student.fullName), asc(student.admissionNo));
   return rows.map(({ photoPath, hasCards, ...r }, i) => ({

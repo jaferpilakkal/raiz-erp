@@ -39,6 +39,7 @@ import { monthAt } from "@/lib/fees/terms";
 import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OLD_YEAR, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
 import { cancelPayment, insertPayment } from "./money";
 import { frozenPlan } from "@/tests/factories";
+import { newFamily } from "./family";
 
 // Storage in memory: CI's check job has no Storage key; the real private buckets are exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -608,6 +609,7 @@ describe("only the institution that changed, only years that are not over (DR-32
     const [s] = await db()
       .insert(student)
       .values({
+        familyId: await newFamily(),
         admissionNo: `RZ-1998-${name}-${Date.now() % 100000}`.toUpperCase(),
         fullName: `${TAG} ${name}`,
         dob: "2013-01-01",

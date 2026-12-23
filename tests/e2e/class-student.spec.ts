@@ -46,11 +46,12 @@ test.beforeAll(() =>
       from academic_year y, grade g where y.institution_id = ${RLC} and g.institution_id = ${RLC}
         and current_date between y.start_date and y.end_date
       limit 1 returning id, academic_year_id, grade_id, program_id`;
+    const [{ id: family }] = await tx`insert into family default values returning id`;
     const [{ id: student }] =
-      await tx`insert into student (admission_no, full_name, dob, gender, status, health_allergies)
-      values (${NO}, ${CHILD}, '2020-06-11', 'girl', 'active', 'Peanuts') returning id`;
-    await tx`insert into guardian (student_id, relation, full_name, mobile)
-      values (${student}, 'father', 'Imran Example', '+971500000101')`;
+      await tx`insert into student (family_id, admission_no, full_name, dob, gender, status, health_allergies)
+      values (${family}, ${NO}, ${CHILD}, '2020-06-11', 'girl', 'active', 'Peanuts') returning id`;
+    await tx`insert into guardian (family_id, relation, full_name, mobile)
+      values (${family}, 'father', 'Imran Example', '+971500000101')`;
     const [{ id: plan }] = await tx`insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type)
       values (${RLC}, ${d.academic_year_id}, ${d.grade_id}, 'new') returning id`;
     const [{ id: enrolment }] =
@@ -69,8 +70,9 @@ test.afterAll(() =>
     await tx`delete from unlock_event where record_id in (${enrolments})`;
     await tx`delete from enrolment where student_id in (${student})`;
     for (const p of plans) await tx`delete from fee_plan where id = ${p.fee_plan_id}`;
-    await tx`delete from guardian where student_id in (${student})`;
     await tx`delete from student where admission_no = ${NO}`;
+    await tx`delete from guardian where family_id not in (select family_id from student)`;
+    await tx`delete from family where id not in (select family_id from student)`;
     await tx`delete from division where name = ${DIVISION}`;
     const users = tx`select id from auth.users where email = ${EMAIL}`;
     await tx`delete from staff_access where user_id in (${users})`;

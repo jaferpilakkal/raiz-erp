@@ -317,6 +317,10 @@ Added by engineering (12 Nov 2026):
   A change there gives the letter and cards a new version where they print it. Transport and its fee are
   read only there: with the bus the area and the pick-up point are Transportation's too, without it the area is changed here. A new home address
   of a child with the bus is marked for the transport coordinator (`transport_check`). A parent can be removed while the other is on record.
+- **One family above the children** (stage 4 PR 1; C4, A14, DR-05, DR-42): children whose forms give the same email are one family. Its father, mother,
+  home and email are kept once: saved on one child's page, they are changed for every brother and sister, at both institutions, and the
+  saving institution's children get new cards and letters (Q17). A later form is the family's newest word; a blank on it clears nothing. Which office
+  may change them once a child has moved to the other institution: `docs/blueprint.md` §5.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

@@ -1,8 +1,8 @@
 // R3, one child's transport: the place, the parent to call, the months and what happened. The page checks the reader.
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, getTableColumns } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { area, enrolment, guardian, transportNote, userProfile } from "@/lib/db/schema";
+import { area, enrolment, guardian, student, transportNote, userProfile } from "@/lib/db/schema";
 import { listDay, startDay } from "@/lib/transport/places";
 import { parentToCall, transportChild, usesOn, type TransportChild } from "./child";
 import { placeOn, placesOf, routesFor, tripOrder } from "./places";
@@ -25,7 +25,11 @@ export async function studentTransport(enrolmentId: string, now = today()) {
   const day = listDay(child.ownYear, now);
   const [places, parents, verifier, activity] = await Promise.all([
     placesOf([enrolmentId]),
-    db().select().from(guardian).where(eq(guardian.studentId, child.studentId)),
+    db()
+      .select(getTableColumns(guardian))
+      .from(guardian)
+      .innerJoin(student, eq(student.familyId, guardian.familyId))
+      .where(eq(student.id, child.studentId)),
     db()
       .select({ name: userProfile.fullName })
       .from(enrolment)

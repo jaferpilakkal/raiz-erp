@@ -19,11 +19,12 @@ institution ──< program ──< grade (its own programs and grades)
    │
 application (the submission; status submitted/needs_info/approved/rejected) ──> fee_plan
    │ approval creates ↓
-student (one admission number for life) ──< guardian
-   └──< enrolment (student × academic_year; status approved/enrolled/completed/withdrawn)
-             ├──> fee_plan ──< fee_plan_line
-             │             └──< discount
-             └──< document (letter / id_card / ot_card, versioned)
+family (login email, home) ──< guardian (father, mother)
+   └──< student (one admission number for life)
+           └──< enrolment (student × academic_year; status approved/enrolled/completed/withdrawn)
+                     ├──> fee_plan ──< fee_plan_line
+                     │             └──< discount
+                     └──< document (letter / id_card / ot_card, versioned)
 change_log  ← trigger on every audited table
 ```
 
@@ -31,6 +32,9 @@ change_log  ← trigger on every audited table
 - **Application ≠ Student.** The application is what the parent (or the office) submitted, plus the officer's
   workflow fields. A **student row is created only at approval**, so rejected and spam submissions never pollute the
   student table or the sibling search, and the original submission stays as a record. (ADR-007)
+- **Family ≠ Student** (stage 4, `s4_family`; DR-05, C4). What brothers and sisters share is kept once, for both institutions: the
+  login email, the father and the mother, the home. A change saved from one child's page is every child's. Phones and WhatsApp the
+  form asks for the child, health and documents stay the child's own.
 - **Student ≠ Enrolment.** The person is lifelong; grade, division, fee plan and status belong to one academic year.
   Next year's promotion (deferred) inserts an enrolment instead of overwriting. (Client-agreed.)
 - **Fee plan is its own entity** referenced by the application during review and by the enrolment after approval —
@@ -190,9 +194,9 @@ within a grade and year ("7-a" is "7-A").
   M5 adds `fee_plan_id` UNIQUE, set by the first fee, discount or sibling change (ADR-017); until then the plan is
   the structure itself.
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
-  `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`,
+  `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `health_conditions`, `health_allergies`, `health_medication`,
-  `health_notes`, `villa_details`,
+  `health_notes`, `family_id` → family NOT NULL (index `student_family`),
   `status` enum (`active`, `withdrawn`, `alumni`), `created_from_application_id`, `version`.
   Built in M4 (ADR-015) with `id`, `admission_no` (CHECK upper-cased and trimmed), `full_name`, `dob`, `gender`,
   `status`, `version`; M5 adds the other columns, all nullable (pupils carried over from before the system have only
@@ -200,9 +204,15 @@ within a grade and year ("7-a" is "7-A").
   form field is neither copied nor listed as a workflow column (ADR-007).
   Stage 2 (`s2_class`): the student's `medical_info` became `health_conditions` (the form's one answer), with
   `health_allergies`, `health_medication` and `health_notes` beside it; the application keeps `medical_info`.
-- **guardian**: `id`, `student_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
-  `whatsapp`, `email`. UNIQUE (student_id, relation). (A table, not columns, because the parent portal later logs
-  guardians in.) Built in M5: one row per parent the form names. No cascade from student since `s1_guards`.
+- **family** (stage 4, `s4_family`; `lib/db/schema/family.ts`, written with `guardian` only by `lib/workflows/family/`): `id`,
+  `login_email` UNIQUE (small and trimmed, CHECK `family_login_email_normalised`; empty for a child whose record has no email),
+  `villa_details` (the home, printed on the letter), `version`. Shared by both institutions, as the student is. The migration made one for each
+  email the children's records gave, compared small and trimmed, and one of its own for a child with none; the home and each parent are the
+  newest-approved child's that has one. It took `email` and `villa_details` off the student, and stops, changing nothing, if a child
+  would be left without a family. Audited, RLS.
+- **guardian**: `id`, `family_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
+  `whatsapp`, `email`. UNIQUE (family_id, relation). Built in M5 on the student, one row per parent the form names; the
+  family's since `s4_family`.
 - **enrolment**: `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `division_id`
   (nullable until allocation), `application_id` UNIQUE (nullable; promotion later creates enrolments without one),
   `admission_type`, `admission_date`, `status` enum (`approved`, `enrolled`, `completed`, `withdrawn`),
@@ -359,7 +369,13 @@ transaction (one enrolment per year, so nothing else can keep the student active
   rule again (`numberConflict`), then the sibling verdict again (a chosen sibling still active), then the number's holder:
   one whose name or date of birth differs from the form ("Not this child?") is linked only when the officer ticks
   "Same child" (`confirmLink`), never in bulk; an alumnus cannot be re-registered; then a fee structure must exist. A
-  linked student's person columns are refreshed from the form and its guardians upserted. Bulk approve
+  linked student's person columns are refreshed from the form. **The family** (stage 4, `joinFamily`, `lib/workflows/family/family.ts`):
+  the form's email finds it, under an advisory lock on that email, or a new one is made. A re-registered child who is the only one of
+  theirs keeps it, and its login email becomes the form's; one with a brother or sister goes to the email's family. A family left without a
+  child gives its email back. The form is the family's newest word: its home and the parents it names replace the family's, a blank clears
+  nothing, and the same details change nothing. Then the documents of the family's children at the approving institution are refreshed
+  (`inScope.family`), and a new home is marked for the transport coordinator on every year a child of the family rides. The audit log
+  under the family's id is the note of what changed (reason `approve`). Bulk approve
   (`approveMany`) runs one transaction per form in admission-number order and also refuses forms with open flags
   (sibling to verify, Emirates ID expired, photo missing, possible duplicate).
   Built 20 Nov 2026: "Photo missing" can be fixed before approval, because the form's photo is a field behind the
@@ -403,9 +419,12 @@ transaction (one enrolment per year, so nothing else can keep the student active
   return (`tickFrom`), a month unticked by hand stays off, payments, refunds and credit notes stay. The division is given up,
   the student is Active again, and the letter is re-priced whatever was paid (reason `return`). The database refuses it
   (`enrolment_no_overlap`) when the child is placed for the same time in another year.
-- `saveStudentSection` (M9a): the student record behind the switch (screen 5's sections on `student` and `guardian`;
-  the pickup point on the opened enrolment, kept only with transport). The student's `version` guards every section,
-  the audit reason is `unlock`, then `refreshDocumentsIn(tx, inScope.student(id, institutionId), "change")`. A parent may be removed
+- `saveStudentSection` (M9a): the student record behind the switch (screen 5's sections on `student`, `family` and `guardian`;
+  the pickup point on the opened enrolment, kept only with transport). The student's `version` guards every section and the family's
+  `version` what is the family's (father, mother, home, email), since a brother's page saves the same record. The audit reason is
+  `unlock`, then the documents at that institution are refreshed: the child's, or every child's of the family when something of the
+  family changed. Rows are locked in one order: the student, the email, the family, the enrolments. **Who may** (DR-42, blueprint §5):
+  the office that `officeHolds` the child, or for the parents any child of the family. A parent may be removed
   only while the other is on record. Its actions authorize `student.unlock.details` against the enrolment's
   institution before anything is read or stored, the photo included (`savePhotoAction` → `saveStudentPhoto`).
 - Division moves (owner decision 23 Nov 2026, ADR-022, `lib/workflows/divisions.ts`):

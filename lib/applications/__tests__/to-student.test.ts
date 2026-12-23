@@ -1,6 +1,12 @@
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { enrolmentFromForm, guardiansFromForm, keepWhereBlank, studentFromForm } from "@/lib/applications/to-student";
+import {
+  enrolmentFromForm,
+  familyFromForm,
+  guardiansFromForm,
+  keepWhereBlank,
+  studentFromForm,
+} from "@/lib/applications/to-student";
 import { application } from "@/lib/db/schema";
 
 type Form = typeof application.$inferSelect;
@@ -31,11 +37,12 @@ const NOT_COPIED = [
   "version",
 ];
 
-describe("approved form → student, guardians, enrolment (ADR-007)", () => {
+describe("approved form → student, family, guardians, enrolment (ADR-007)", () => {
   it("every form field is copied somewhere, or is listed as a workflow column", () => {
     const read = new Set(
       [
         ...Object.values(studentFromForm(form)),
+        ...Object.values(familyFromForm(form)),
         ...guardiansFromForm(form).flatMap((g) => Object.values(g)),
         ...Object.values(enrolmentFromForm(form)),
       ].map((v) => String(v).slice(1, -1)),

@@ -153,8 +153,8 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .innerJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
-    .leftJoin(mother, and(eq(mother.studentId, student.id), eq(mother.relation, "mother")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
+    .leftJoin(mother, and(eq(mother.familyId, student.familyId), eq(mother.relation, "mother")))
     .where(and(...c))
     .orderBy(asc(student.fullName), asc(student.admissionNo));
 
@@ -291,7 +291,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .innerJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
-    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
   const [rows, discounts, log, paidOf, payments, movements, notes] = await Promise.all([

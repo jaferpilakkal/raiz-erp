@@ -108,8 +108,9 @@ async function pupil(
         })),
       );
   const [r] = await db().execute<{ id: string }>(sql`
-    with s as (insert into student (admission_no, full_name, dob, gender, status)
-      values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
+    with f as (insert into family default values returning id),
+    s as (insert into student (family_id, admission_no, full_name, dob, gender, status)
+      values ((select id from f), ${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status, division_id)
     select s.id, ${yearOf(inst)}, ${inst}, ${isDaniel ? BUDS : JUNIOR}, ${grade}, ${input.admissionType}::admission_type,

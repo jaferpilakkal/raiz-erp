@@ -16,6 +16,7 @@ import {
   discount,
   division,
   enrolment,
+  family,
   feePlan,
   feePlanLine,
   grade,
@@ -216,6 +217,7 @@ export async function studentRecord(enrolmentId: string) {
     .select({
       e: enrolment,
       s: student,
+      f: family,
       areaName: area.name,
       yearLabel: academicYear.label,
       year: { from: academicYear.startDate, to: academicYear.endDate },
@@ -225,6 +227,7 @@ export async function studentRecord(enrolmentId: string) {
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .innerJoin(institution, eq(institution.id, enrolment.institutionId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
@@ -234,7 +237,7 @@ export async function studentRecord(enrolmentId: string) {
   if (!r) return null;
   const { e, s } = r;
   const [guardians, idCard, otCard, balance, bus] = await Promise.all([
-    db().select().from(guardian).where(eq(guardian.studentId, s.id)),
+    db().select().from(guardian).where(eq(guardian.familyId, s.familyId)),
     latestDocument(db(), e.id, "id_card"),
     latestDocument(db(), e.id, "ot_card"),
     e.status === "withdrawn" ? leftBalance(e.id) : null,
@@ -260,14 +263,14 @@ export async function studentRecord(enrolmentId: string) {
     emiratesIdValidTo: s.emiratesIdValidTo,
     mobile: s.mobile,
     whatsapp: s.whatsapp,
-    email: s.email,
+    email: r.f.loginEmail,
     previousSchool: s.previousSchool,
     completedClass: s.completedClass,
     schoolCountry: s.schoolCountry,
     curriculum: s.curriculum,
     areaId: e.areaId,
     areaName: r.areaName,
-    villaDetails: s.villaDetails,
+    villaDetails: r.f.villaDetails,
     transportOptIn: e.transportOptIn,
     transportUntil: e.transportUntil,
     pickupPoint: e.pickupPoint,

@@ -1,12 +1,12 @@
 import "./setup";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { db } from "@/lib/db/client";
 import { enrolment, guardian, student } from "@/lib/db/schema";
 import { classPage } from "@/lib/db/teachers/class";
 import { withActor } from "@/lib/db/with-actor";
 import { cleanBooks, pupil, SUPER, testBooks, yearAt, type TestBooks } from "./books";
 import { cleanStaff, dropLogins, teacherAt } from "./staff";
+import { familyOf } from "./family";
 
 // Stage 2 task 5.3: what My class (T6) reads.
 const DAY = "2027-10-25";
@@ -33,9 +33,10 @@ async function inClass(
       .update(student)
       .set({ healthConditions: over.conditions ?? null })
       .where(eq(student.id, studentId));
+    const familyId = await familyOf(studentId);
     for (const relation of ["father", "mother"] as const) {
       const p = over[relation];
-      if (p) await tx.insert(guardian).values({ studentId, relation, fullName: p.name, mobile: p.mobile ?? null });
+      if (p) await tx.insert(guardian).values({ familyId, relation, fullName: p.name, mobile: p.mobile ?? null });
     }
   });
 }
@@ -68,7 +69,6 @@ beforeAll(async () => {
   await inClass("Farah Example", { status: "approved" });
 });
 afterAll(async () => {
-  await db().delete(guardian).where(inArray(guardian.studentId, students));
   await dropLogins([login]);
   await cleanStaff([a.id]);
   await cleanBooks([a.id]);

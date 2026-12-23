@@ -51,8 +51,9 @@ test.beforeAll(() =>
       [AWAY, "Family travel", 14],
       [ILL, "Fever", 7],
     ] as const) {
-      const [s] = await tx`insert into student (admission_no, full_name, dob, gender, status)
-        values (${`${name.split(" ")[0]}-${RUN}`.toUpperCase()}, ${name}, '2015-03-04', 'girl', 'active') returning id`;
+      const [fam] = await tx`insert into family default values returning id`;
+      const [s] = await tx`insert into student (family_id, admission_no, full_name, dob, gender, status)
+        values (${fam!.id}, ${`${name.split(" ")[0]}-${RUN}`.toUpperCase()}, ${name}, '2015-03-04', 'girl', 'active') returning id`;
       const [plan] = await tx`insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type)
         values (${RLC}, ${d!.academic_year_id}, ${d!.grade_id}, 'new') returning id`;
       const [e] = await tx`insert into enrolment
@@ -81,6 +82,8 @@ test.afterAll(() =>
     await tx`delete from fee_plan where id in (select fee_plan_id from enrolment where student_id in (${pupils}))`;
     await tx`delete from enrolment where student_id in (${pupils})`;
     await tx`delete from student where full_name in (${AWAY}, ${ILL})`;
+    await tx`delete from guardian where family_id not in (select family_id from student)`;
+    await tx`delete from family where id not in (select family_id from student)`;
     await tx`delete from division where name = ${DIVISION}`;
     await tx`delete from staff_employment where staff_id in (${staff})`;
     await tx`delete from staff_member where full_name = ${TEACHER}`;

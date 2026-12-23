@@ -76,8 +76,9 @@ async function pupil(label: string, inst: string, program: string, grade: string
         values (${inst}, ${yearOf(inst)}, ${grade}, 'new', now(), '2027-04-01', '{7,480,3584}') returning id),
       l as (insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
         select id, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, 6800, 6800, 0 from p),
-      s as (insert into student (admission_no, full_name, dob, gender, status)
-        values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
+      f as (insert into family default values returning id),
+    s as (insert into student (family_id, admission_no, full_name, dob, gender, status)
+        values ((select id from f), ${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2015-01-01', 'girl', 'active') returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
     select s.id, ${yearOf(inst)}, ${inst}, ${program}, ${grade}, 'new', '2027-04-01', p.id, 'enrolled'::enrolment_status from s, p

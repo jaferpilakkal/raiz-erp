@@ -48,7 +48,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Salaries, advances, appraisals, warnings | HR | Accounts (posts them), My page | New |
 | Admission form | Admission | — | Built (`application`) |
 | Student: the person, one admission number for life; health | Admission officer and admins | Every portal | Built; health is four fields, changed by the officer and the admins (stage 2 PR 5) |
-| Family: one login per email (the student's email, Q12), one set of phone numbers and one address | Admission officer and admins, either institution | Fee collection, Transportation, Teachers, Parents | One copy of each parent per child; D1 |
+| Family: one login per email (the student's email, Q12), one set of phone numbers and one address | Admission officer and admins, either institution, by the rule under §5 | Fee collection, Transportation, Teachers, Parents | Built (stage 4 PR 1): `family` above the children, with the login email, the parents and the home; its login comes with PR 2 and its page with PR 3 |
 | Enrolment: year, grade, division, status | Admission | Every portal | Built |
 | Divisions and class teachers, per school year | Admission (coordinator) | Teachers, Parents | Built |
 | Re-registration answers | The parent, or the office for them | Admission, Transportation | New |
@@ -98,6 +98,12 @@ change log.
 | Health changes | The student's page | show at once to the class teacher and the parent | Teachers, Parents |
 | A student leaves (Withdrawn) | Admission | untick later months, refund what is overpaid (built); free the seat and the place in the order; close waiting requests; make and email the certificate; close the child in the login once nothing is owed | Fee collection, Transportation, Teachers, Parents |
 
+**Which office may act on a family** (DR-42; the owner, 18 Dec 2026, Q18; built in stage 4 PR 1, `officeHolds`). The family is shared, so the
+institution of the opened year is not enough. An office may change a child's own details (name, health, photo, documents) while the child has a
+year there that has not ended, or an ended one with a balance either way; and the family's (parents, home, login email) while that is so
+for any child of it. When no other institution has a year of theirs that has not ended, the last office keeps them, so a leaver's
+record can still be corrected. Nobody changes the other institution's facts of a year: area, transport, pick-up point.
+
 **Money**
 
 | When this happens | In | It must also | In |
@@ -144,7 +150,7 @@ milestone plan of that portal starts from this table.
 | Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher, institution and year, acting places left out (the owner, 18 Dec 2026, Q13) | Teachers (done, stage 2 PR 1) |
 | The **area sits on the student for life**; only the pick-up point and "wants transport" are on the year's place | Approving next year's answer in February would change this year's OT card and bus area | the area moves to the enrolment, beside the pick-up point | Transportation |
 | The area can be changed on the student's page, on F2 and in corrections | Two portals would write the same thing | only Transportation, for a child with transport | Transportation |
-| Each child has their own copy of the parents | A new number would be changed for one child and stay old for the others | a family record above the children | Parents |
+| Each child has their own copy of the parents | A new number would be changed for one child and stay old for the others | a family record above the children | Parents (done, stage 4 PR 1) |
 | A payment is for one enrolment and names the staff member who took it | An online payment covers several children and nobody takes it | one record per online payment, one per institution (Q14), unique by Nomod's number, with one payment per enrolment under it | Parents |
 | One current year, switched by hand | Next year must open while this one runs, and last year's debts must stay visible | each institution's own academic years, with their dates and its current year (ADR-048; done, stage 1 PR 2, with the year to choose on the parent form); a year to choose on the form, divisions, allocation and buses; old debts shown beside the new year | Year end |
 | Withdrawing any enrolment withdraws the student | Giving up next year's place would end this year | look at the child's other years first | Year end |

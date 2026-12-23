@@ -2,7 +2,7 @@ import "./setup";
 import { csvRows, xlsxRows } from "../xlsx";
 import { authUserFor, rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
-import { and, asc, eq, gt, inArray, max, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, max, sql, getTableColumns } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { saveRecordAction } from "@/lib/actions/students";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -16,6 +16,7 @@ import {
   division,
   document,
   enrolment,
+  family,
   exportLog,
   guardian,
   reportCard,
@@ -59,6 +60,7 @@ import {
 import { cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
 import { addBus, addRoute, cleanSchools, clock, coordinator, nextYear, rider, school } from "./riders";
 import { placeStudent } from "@/lib/workflows/transport/places";
+import { familyOf } from "./family";
 
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
@@ -93,7 +95,15 @@ afterAll(async () => {
 });
 
 const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];
-const studentRow = async (id: string) => (await db().select().from(student).where(eq(student.id, id)))[0];
+/** The student's row with their family's email, as the page shows it. */
+const studentRow = async (id: string) =>
+  (
+    await db()
+      .select({ ...getTableColumns(student), email: family.loginEmail })
+      .from(student)
+      .innerJoin(family, eq(family.id, student.familyId))
+      .where(eq(student.id, id))
+  )[0];
 const documents = (enrolmentId: string) =>
   db()
     .select()
@@ -379,7 +389,7 @@ describe("the student record behind the switch (screen 12)", () => {
       ),
     );
   // raw values as the form posts them, through the record's own schemas
-  const studentSection = (s: typeof student.$inferSelect, over: Record<string, unknown> = {}) =>
+  const studentSection = (s: Awaited<ReturnType<typeof studentRow>>, over: Record<string, unknown> = {}) =>
     recordInputs.student.parse({
       version: s.version,
       studentName: s.fullName,
@@ -393,7 +403,7 @@ describe("the student record behind the switch (screen 12)", () => {
       whatsapp: s.whatsapp ?? "",
       ...over,
     });
-  const parent = <R extends "father" | "mother">(s: typeof student.$inferSelect, relation: R, name: string) =>
+  const parent = <R extends "father" | "mother">(s: { version: number }, relation: R, name: string) =>
     recordInputs[relation].parse({ version: s.version, [`${relation}Name`]: name }) as RecordSave[R];
 
   it("a name change gives the letter, the ID card and the OT card a new version, reason change", async () => {
@@ -498,7 +508,8 @@ describe("the student record behind the switch (screen 12)", () => {
       ),
     ).toBe("not_found");
     expect(await saveStudentSection(OFFICER, e.id, "mother", parent(s, "mother", ""))).toEqual({ ok: true });
-    const fathers = () => db().select().from(guardian).where(eq(guardian.studentId, e.studentId));
+    const familyId = await familyOf(e.studentId);
+    const fathers = () => db().select().from(guardian).where(eq(guardian.familyId, familyId));
     expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
     const t = await studentRow(e.studentId);
     expect(await saveStudentSection(OFFICER, e.id, "father", parent(t, "father", ""))).toMatchObject({
@@ -818,9 +829,9 @@ describe("a child with the bus on the student's page", () => {
 
     await withActor(SUPER, "test", async (tx) =>
       tx
-        .update(student)
+        .update(family)
         .set({ villaDetails: "Villa 1" })
-        .where(eq(student.id, (await enrolmentRow(now)).studentId)),
+        .where(eq(family.id, await familyOf((await enrolmentRow(now)).studentId))),
     );
     clock("2027-10-10");
     expect(await save(now, "Villa 1")).toEqual({ ok: true });

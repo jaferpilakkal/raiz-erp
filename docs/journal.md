@@ -21,6 +21,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 ### Stage 4, PR 1: one family, branch `claude/s4-family` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 1, tasks 1.1 to 1.4, migration `s4_family`. Q40 must be yes, in a Claude session, before its `db-push` and so its merge.
 - **Branch**: from `main` at `f659e47a`, by PC run `pc-20261223T0014Z` (23 Dec 04:14 UAE), with the records only. The cloud run `cloud-20261222T2235Z` had held the lease for it from 02:35 to 04:13 UAE and sent the "Stage 4 started" message at 02:39 UAE, but pushed nothing.
+- **Built, tasks 1.1 to 1.3** (cloud run `cloud-20261223T0035Z`, 23 Dec, from 04:35 UAE; one worker (Sonnet) to the architect's design, since the three compile only together): `family` and `guardian` in `lib/db/schema/family.ts`, written only by `lib/workflows/family/family.ts` (`joinFamily`, `saveFamily`, `markNewHome`); the readers join the parents through the family, so no page, print or file changed.
+- **The migration tried on rows**: applied in one transaction to a database at `main`'s schema with siblings at both institutions (one email in two spellings), a mother only the elder had, and a child without an email: 3 families from 4 children, the newest-approved child's father and home, the elder's mother kept.
+- **Decided in the build** (plan, gaps 18 and 19): a re-registration form with another email moves only a child who has a brother or sister in the family; a child alone keeps it, with the new email. Found on reading the worker's report and fixed: a child who changes family with a new home was not marked for the transport coordinator in the year they ride.
+- **Tests' own emails**: every test form had the one email `parent@example.com`, which would now make them all one family; each has its own.
 
 ### Stage 4's plan: the Parents portal, branch `claude/stage-4-plan` (23 Dec)
 - **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 3 is built and live. Docs only.

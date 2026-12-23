@@ -13,7 +13,6 @@ import {
   feeChangeNote,
   feePlan,
   grade,
-  guardian,
   student,
 } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
@@ -120,7 +119,8 @@ export function fixtures(tag: string) {
       dob: "2015-03-04",
       gender: "girl",
       nationalityState: "Indian, Kerala",
-      email: "parent@example.com",
+      // its own email, so two forms of a test are not brothers and sisters unless it says so
+      email: `${tag.replace(/[^a-z0-9]+/gi, "-")}-${forms.length}@example.com`.toLowerCase(),
       mobile: "+971 50 000 0000",
       fatherName: "Fictional Father",
       motherName: "Fictional Mother",
@@ -191,16 +191,10 @@ export function fixtures(tag: string) {
     if (students.length) await db().delete(enrolment).where(inArray(enrolment.studentId, students));
     if (forms.length)
       await db().update(application).set({ siblingStudentId: null }).where(inArray(application.id, forms));
-    // guardians first: nothing goes along with a student (migration s1_guards)
     const pupils = [
       ...(forms.length ? [inArray(student.createdFromApplicationId, forms)] : []),
       ...(students.length ? [inArray(student.id, students)] : []),
     ];
-    const theirs = db()
-      .select({ id: student.id })
-      .from(student)
-      .where(or(...pupils));
-    await db().delete(guardian).where(inArray(guardian.studentId, theirs));
     await db()
       .delete(student)
       .where(or(...pupils));

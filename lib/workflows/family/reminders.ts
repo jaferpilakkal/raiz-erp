@@ -13,6 +13,8 @@ import { sendMonthReminder } from "@/lib/workflows/email";
 const FROM_DAY = 28;
 /** Inside the request's 300 s; the next run carries on with the rest. */
 const FOR_MS = 240_000;
+/** A bad address costs its family alone; this many refused one after the other says the mailbox takes nothing. */
+const REFUSALS = 3;
 
 const sum = (xs: { amount: number }[]) => xs.reduce((a, x) => a + x.amount, 0);
 
@@ -46,8 +48,8 @@ function reminder(f: Remindable, month: string, online: Set<string>) {
 }
 
 /**
- * Sends what is due on this day in Dubai and returns how many families it mailed. The mailbox's first refusal ends the
- * run, as does the time.
+ * Sends what is due on this day in Dubai and returns how many families it mailed. Three families refused in a row end
+ * the run, as does the time.
  */
 export async function sendMonthReminders(day: string, forMs = FOR_MS): Promise<number> {
   if (Number(day.slice(8)) < FROM_DAY || !emailOn()) return 0;
@@ -59,11 +61,14 @@ export async function sendMonthReminders(day: string, forMs = FOR_MS): Promise<n
   return (
     (await withMailbox(async (send) => {
       let sent = 0;
+      let refusals = 0;
       for (const f of families) {
         if (Date.now() >= until) break;
         const mail = { familyId: f.familyId, month: `${day.slice(0, 7)}-01`, to: f.to, ...reminder(f, month, online) };
-        if (!(await sendMonthReminder(send, mail))) break;
-        sent++;
+        if (await sendMonthReminder(send, mail)) {
+          sent++;
+          refusals = 0;
+        } else if (++refusals === REFUSALS) break;
       }
       return sent;
     })) ?? 0

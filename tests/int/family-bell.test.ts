@@ -164,6 +164,22 @@ describe("the parent's bell", () => {
     });
   });
 
+  it("opens an answer about contacts on a child at school, though one who left comes first by name", async () => {
+    const email = `gone.first.${TAG}@example.com`.toLowerCase();
+    const abe = await p.admit(email, { studentName: `Abe ${TAG}` });
+    const zed = await p.admit(email, { studentName: `Zed ${TAG}`, dob: "2016-06-06" });
+    await p.withdraw(abe, "2027-09-30");
+    const answered = { outcome: "answered" as const, answeredBy: OFFICER, answeredAt: on("2027-10-05") };
+    await withActor(
+      SUPER,
+      "test",
+      (tx) =>
+      tx.insert(familyRequest).values({ familyId: zed.familyId, about: "contacts", ask: "Please", askedBy: OFFICER, ...answered }), // prettier-ignore
+    );
+    const item = (await bell(zed)).find((i) => i.text === "Your change of contact details was made")!;
+    expect(item.href).toBe(`/family/children/${zed.enrolmentId}`);
+  });
+
   it("looks 60 days back and shows 30 at most", async () => {
     expect(await texts()).not.toContain("New remark for Aisha");
     // two months on, only nothing is left

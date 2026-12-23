@@ -11,6 +11,7 @@ import type { SessionUser } from "@/lib/auth";
 import { leftBalance } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { familyYears } from "@/lib/db/family/children";
+import { askWindow } from "@/lib/db/family/transport";
 import { feeYear } from "@/lib/db/fee-plan";
 import {
   academicYear,
@@ -34,6 +35,7 @@ import {
   student,
   studentRemark,
   termEntry,
+  transportNote,
   transportRequest,
 } from "@/lib/db/schema";
 import { studentRecord } from "@/lib/db/students";
@@ -403,22 +405,32 @@ const p = portal(`s4doors-${Date.now()}`);
 let mine: Things;
 let theirs: Things; // another family's login
 let shut: Things; // its only child has left and owes nothing: the login is closed
+let own: Things; // what its own actions are tried on, since they write
+/** A start of transport the workflow takes: the months and area the parent's window offers. */
+let start: Record<string, string>;
 
 beforeAll(async () => {
   mine = await things("Mine");
   theirs = await things("Theirs");
   shut = await things("Shut");
+  own = await things("Own");
   await p.withdraw(shut, "2026-12-01");
   const owes = await leftBalance(shut.enrolmentId);
   if (owes > 0) await p.pay(shut, owes);
   expect(await familyYears(shut.familyId)).toEqual([]);
+  const year = (await familyYears(own.familyId)).find((y) => y.enrolmentId === own.enrolmentId)!;
+  const asked = (await askWindow(year, { kind: "start" }))!;
+  if (asked.kind !== "start") throw new Error(asked.kind);
+  const areaId = asked.areas[0]!.id;
+  start = { kind: "start", months: String(asked.months), areaId, pickupPoint: "Gate 1" };
 }, 60_000);
 afterAll(async () => {
-  const all = [mine, theirs, shut].filter(Boolean);
+  const all = [mine, theirs, shut, own].filter(Boolean);
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // none of these is ever deleted
     await tx.delete(onlinePayment).where(inArray(onlinePayment.id, all.map((t) => t.paid))); // prettier-ignore
-    await tx.delete(transportRequest).where(inArray(transportRequest.id, all.map((t) => t.ride))); // prettier-ignore
+    await tx.delete(transportRequest).where(inArray(transportRequest.enrolmentId, all.map((t) => t.enrolmentId))); // prettier-ignore
+    await tx.delete(transportNote).where(inArray(transportNote.enrolmentId, all.map((t) => t.enrolmentId))); // prettier-ignore
   });
   await p.cleanup();
 });
@@ -496,7 +508,7 @@ const DOORS: Record<string, Door> = {
   askLeaveAction: {
     not: "refused",
     ask: async (t) =>
-      (await parent()).askLeaveAction(undefined, form({ enrolmentId: t.enrolmentId, length: "full", from: "2027-11-08", to: "2027-11-08", reason: "No" })), // prettier-ignore
+      (await parent()).askLeaveAction(undefined, form({ enrolmentId: t.enrolmentId, length: "days", from: "2027-11-08", to: "2027-11-08", reason: "No" })), // prettier-ignore
   },
   takeBackLeaveAction: {
     not: "refused",
@@ -504,7 +516,7 @@ const DOORS: Record<string, Door> = {
   },
   askTransportAction: {
     not: "refused",
-    ask: async (t) => (await parent()).askTransportAction(t.enrolmentId, undefined, form({ kind: "stop" })),
+    ask: async (t) => (await parent()).askTransportAction(t.enrolmentId, undefined, form(start)),
   },
   takeBackTransportAction: {
     not: "refused",
@@ -564,13 +576,33 @@ describe("the parent's doors (8.4)", () => {
     expect(await DOORS["page "]!.ask(mine)).toContain(mine.name);
   });
 
+  it("take the family's own actions, so the refusal of a stranger is one", async () => {
+    session.signedIn = own.login;
+    // in this order: one transport request waits at a time, and the pin is for a child who rides or has asked to
+    const writes = ["askChangeAction", "takeBackChangeAction", "askLeaveAction", "takeBackLeaveAction", "takeBackTransportAction", "askTransportAction", "takeBackTransportAction", "placePinAction", "readFamilyCircularAction"]; // prettier-ignore
+    for (const [i, name] of writes.entries()) {
+      // the second take back is of the request just made
+      const made = (await db().select().from(transportRequest).where(eq(transportRequest.enrolmentId, own.enrolmentId))).find((r) => !r.outcome); // prettier-ignore
+      const t = { ...own, ride: made?.id ?? own.ride };
+      if (i === 7) expect(await DOORS.askTransportAction!.ask(own), name).toMatchObject({ ok: true });
+      const got = await DOORS[name]!.ask(t);
+      expect(got, `${name} ${JSON.stringify(got)}`).toMatchObject({ ok: true });
+    }
+    // it names no child, and with no Nomod key nothing is made: the answer is the workflow's, not the sign-in's
+    expect(await DOORS.payAction!.ask(own)).toMatchObject({ ok: false, error: { code: expect.any(String) } });
+    await expect(DOORS.openFamilyBellItemAction!.ask(own)).rejects.toThrow(`redirect:/family/children/${own.enrolmentId}`); // prettier-ignore
+    const covered = [...writes, "payAction", "openFamilyBellItemAction"];
+    expect(Object.keys(DOORS).filter((name) => name.endsWith("Action") && !covered.includes(name))).toEqual([]);
+  });
+
   it("refuse another family", async () => {
     session.signedIn = theirs.login;
     const before = await trace(mine);
     for (const [name, door] of Object.entries(DOORS)) {
       if (door.route) expect(await door.ask(mine), name).toBe(404);
       else if (door.not === "not found") await expect(door.ask(mine), name).rejects.toThrow("not found");
-      else if (door.not === "refused") expect(await door.ask(mine), name).toMatchObject({ ok: false });
+      else if (door.not === "refused")
+        expect(await door.ask(mine), name).toMatchObject({ ok: false, error: { code: "not_found" } });
       else {
         const got = await door.ask(mine);
         for (const word of [mine.name, mine.enrolmentId, mine.news])

@@ -2,8 +2,9 @@ import "./setup";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
-import { collectionList } from "@/lib/db/collection";
-import { emailSend, guardian } from "@/lib/db/schema";
+import { emailSend, family, feePlanLine, enrolment, guardian } from "@/lib/db/schema";
+import { collectionList, leftBalance } from "@/lib/db/collection";
+import { familyFees } from "@/lib/db/family/fees";
 import { useTransport } from "@/lib/email/mailer";
 import { formatMoney } from "@/lib/format";
 import { sendMonthReminders } from "@/lib/workflows/family/reminders";
@@ -24,6 +25,8 @@ let zayd: Child; // Raiz Global, the same family
 let paid: Child; // up to date
 let invited: Child; // owes, never chose a password
 let gone: Child; // left, and owes
+let extra: Child; // owes, with a mother's address
+let last: Child; // owes
 
 type Mail = { from: { name: string }; to: string; subject: string; text: string };
 const taken: Mail[] = [];
@@ -68,6 +71,8 @@ beforeAll(async () => {
   paid = await p.admit(at("paid"));
   invited = await p.admit(at("new"), { studentName: `Dana ${TAG}` });
   gone = await p.admit(at("gone"), { studentName: `Omar ${TAG}` });
+  extra = await p.admit(at("extra"), { studentName: `Elia ${TAG}`, motherEmail: at("extra-mum") });
+  last = await p.admit(at("last"), { studentName: `Faris ${TAG}` });
   await p.signIn(aisha.familyId);
   await p.signIn(gone.familyId);
   await p.withdraw(gone, "2027-09-30");
@@ -161,20 +166,51 @@ describe("the reminder on the 28th", () => {
     });
   });
 
-  it("stops at the mailbox's first refusal, and the next run carries on with the rest, the refused one last", async () => {
+  it("ends after three families refused in a row, and the next run carries on, those refused last", async () => {
     refuse = () => true;
     expect(await sendMonthReminders(DAY)).toBe(0);
-    const firstFamily = [...tried];
-    expect(firstFamily.length).toBeGreaterThan(0);
-    expect(firstFamily.length).toBeLessThanOrEqual(2);
+    const first = [...tried];
     const failed = await db().select().from(emailSend).where(eq(emailSend.kind, "month_reminder"));
+    expect(new Set(failed.map((r) => r.familyId)).size).toBe(3);
     expect(failed.map((r) => [r.toAddress, r.status, r.error]).sort()).toEqual(
-      firstFamily.map((a) => [a, "failed", "550 mailbox unavailable"]).sort(),
+      first.map((a) => [a, "failed", "550 mailbox unavailable"]).sort(),
     );
     refuse = () => false;
     tried = [];
     expect(await sendMonthReminders("2027-10-29")).toBeGreaterThan(1);
-    expect(tried.slice(-firstFamily.length)).toEqual(firstFamily);
+    expect(tried.slice(-first.length).sort()).toEqual(first.sort());
+  });
+
+  // a bad address costs its own family, not the run: the refused ones are tried the longest untried first
+  it("goes on past refused addresses to the families behind them", async () => {
+    const refusedAt = (child: Child, address: string, time: string) =>
+      db().insert(emailSend).values({ kind: "month_reminder", familyId: child.familyId, month: "2027-10-01", toAddress: address, status: "failed", error: "550", sentAt: new Date(`2027-10-28T${time}:00+04:00`) }); // prettier-ignore
+    // two bad ones first in line, then a good one, a third bad one, and a good one at the very end
+    await refusedAt(invited, at("new"), "09:00");
+    await refusedAt(gone, at("gone"), "09:01");
+    await refusedAt(aisha, at("one"), "09:02");
+    await refusedAt(extra, at("extra"), "09:03");
+    await refusedAt(last, at("last"), "09:04");
+    const bad = [at("new"), at("gone"), at("extra")];
+    refuse = (address) => bad.includes(address);
+    await sendMonthReminders(DAY);
+    const ours = tried.filter((a) =>
+      [at("new"), at("gone"), at("one"), at("mum"), at("extra"), at("last")].includes(a),
+    );
+    expect(ours).toEqual([at("new"), at("gone"), at("one"), at("mum"), at("extra"), at("last")]);
+    expect(to(at("last"))).toHaveLength(1);
+  });
+
+  it("goes to a family with no login email through the mother's address, without a link", async () => {
+    await db().update(family).set({ loginEmail: null }).where(eq(family.id, extra.familyId));
+    try {
+      await sendMonthReminders(DAY);
+      expect(to(at("extra"))).toEqual([]);
+      expect(to(at("extra-mum"))[0]!.text).toContain("To pay, please contact the school office.");
+      expect((await rowsOf(extra.familyId)).map((r) => r.toAddress)).toEqual([at("extra-mum")]);
+    } finally {
+      await db().update(family).set({ loginEmail: at("extra") }).where(eq(family.id, extra.familyId)); // prettier-ignore
+    }
   });
 
   it("takes back the mark of one address alone when only that one is refused", async () => {
@@ -208,5 +244,51 @@ describe("the reminder on the 28th", () => {
     expect(await refusal(put({ month: null }))).toBe("email_send_month");
     expect(await refusal(put({ kind: "family_password" }))).toBe("email_send_month");
     expect(await refusal(put({ familyId: null, toAddress: at("other") }))).toBe("email_send_family");
+  });
+});
+
+/** The amount the mail asks for and all it calls pending are the parent's own Fees page (P4). */
+async function mailed(child: Child, address: string, day = DAY) {
+  await forget();
+  taken.length = 0;
+  await sendMonthReminders(day);
+  const fees = await familyFees({ familyId: child.familyId }, day);
+  const [mail] = to(address);
+  expect(mail!.subject).toBe(`October fees: ${formatMoney(fees.toMonth)}`);
+  expect(mail!.text).toContain(`${formatMoney(fees.pending)}.`);
+  return { text: mail!.text, ...fees };
+}
+
+describe("what the reminder asks for", () => {
+  it("is all a child who left owes, with no term to name", async () => {
+    const owed = await leftBalance(gone.enrolmentId);
+    expect(owed).toBeGreaterThan(0);
+    const got = await mailed(gone, at("gone"));
+    expect([got.toMonth, got.pending]).toEqual([owed, owed]);
+    expect(got.text).toContain(`Omar ${formatMoney(owed)} to Raiz Learning Centre.`);
+    expect(got.text).toContain(`All that is pending: ${formatMoney(owed)}.`);
+    expect(got.text).not.toContain("for Term");
+  });
+
+  it("names the term the year is in, and counts last year's debt with this year's months", async () => {
+    const before = await mailed(invited, at("new"));
+    expect(before.text).toContain(`All that is pending for Term 2: ${formatMoney(before.pending)}.`);
+    const old = await p.yearBefore(invited);
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, old));
+    await db().insert(feePlanLine).values({ feePlanId: e!.feePlanId, kind: "tuition", label: "Tuition fee", chargeBasis: "termly", amount: 900, standardAmount: 900, sortOrder: 0, monthMask: 0b111 | (0b1111 << 5) | (0b111 << 9) }); // prettier-ignore
+    expect(await leftBalance(old)).toBe(900);
+    const after = await mailed(invited, at("new"));
+    expect([after.toMonth, after.pending]).toEqual([before.toMonth + 900, before.pending + 900]);
+    expect(after.text).toContain(`Dana ${formatMoney(before.toMonth + 900)} to Raiz Learning Centre.`);
+    expect(after.text).toContain(`All that is pending for Term 2: ${formatMoney(before.pending + 900)}.`);
+  });
+
+  it("takes a term paid above its total as that term paid, and no more off the others", async () => {
+    const before = await mailed(extra, at("extra"));
+    const [first] = (await rowOf(extra)).terms;
+    await p.pay(extra, first!.total + 100, 1);
+    const after = await mailed(extra, at("extra"));
+    expect([after.toMonth, after.pending]).toEqual([before.toMonth - first!.total, before.pending - first!.total]);
+    expect(after.toMonth).toBeGreaterThan(0);
   });
 });

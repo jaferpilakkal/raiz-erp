@@ -179,13 +179,15 @@ export async function familyBell(family: { familyId: string }, now = new Date())
     }),
     // what was asked is listed on a child's page: the child's own for health, any child's for contacts
     ...changes.map((r) => {
-      const child = r.studentId ? years.find((y) => y.studentId === r.studentId) : cards[0];
+      // a child who has left lists no contacts request, so one at school if there is one
+      const anyChild = cards.find((c) => c.live) ?? cards[0];
+      const child = r.studentId ? years.find((y) => y.studentId === r.studentId) : anyChild;
       const about = r.studentId ? `health details${child ? ` of ${firstName(child.name)}` : ""}` : "contact details";
       return {
         key: `change:${r.id}`,
         at: r.at!,
         text: `Your change of ${about} was ${r.outcome === "answered" ? "made" : "declined"}`,
-        href: child ? pageOf(child.studentId) : "/family",
+        href: !child ? "/family" : r.studentId ? pageOf(r.studentId) : `/family/children/${child.enrolmentId}`,
       };
     }),
     // one a month, however many addresses it went to

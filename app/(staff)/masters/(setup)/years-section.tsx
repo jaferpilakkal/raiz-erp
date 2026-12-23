@@ -1,4 +1,5 @@
 import { Empty } from "@/components/ui/empty";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { Table } from "@/components/ui/table";
 import { Tag } from "@/components/ui/tag";
 import { StartFees } from "@/components/CopyFees";
@@ -28,37 +29,40 @@ export async function YearsSection({ institution }: { institution: { id: string;
       onSave={saveYearsAction.bind(null, institution.id)}
       view={
         <div className="flex flex-col gap-3">
-          <Table
-            label={title}
-            rows={own}
-            rowId={(y) => y.id}
-            empty="No academic year yet"
-            columns={[
-              {
-                key: "year",
-                header: "Year",
-                cell: (y) => <span className="font-semibold">{formatYear(y.label)}</span>,
-              },
-              { key: "first", header: "First day", type: "date", cell: (y) => <DateText value={y.startDate} /> },
-              { key: "last", header: "Last day", type: "date", cell: (y) => <DateText value={y.endDate} /> },
-              {
-                key: "terms",
-                header: "Terms start",
-                // "1 Apr · 1 Sep · 1 Jan": a term's first day, without its year
-                cell: (y) => ([1, 2, 3] as const).map((t) => formatDate(termStart(t, y)).slice(0, -5)).join(" · "),
-              },
-              { key: "months", header: "Billed months", cell: billedLabel },
-              { key: "form", header: "Parent form", cell: (y) => (y.openOnForm ? "Open" : "Closed") },
-              { key: "fees", header: "Fees", cell: (y) => (fees.get(y.id)?.set ? <Tag>Set</Tag> : <Empty />) },
-              // no window to show until opening re-registration is built (stage 5, task 3.3)
-              { key: "rereg", header: "Re-registration", cell: () => <Empty /> },
-              {
-                key: "now",
-                header: "Now",
-                cell: (y) => (y === current ? <Tag>Current</Tag> : y === next ? <Tag>Next</Tag> : null),
-              },
-            ]}
-          />
+          {/* nine columns: wider than the page between 1024 and about 1110 px, where Table itself does not scroll */}
+          <ScrollBox className="overflow-x-auto">
+            <Table
+              label={title}
+              rows={own}
+              rowId={(y) => y.id}
+              empty="No academic year yet"
+              columns={[
+                {
+                  key: "year",
+                  header: "Year",
+                  cell: (y) => <span className="font-semibold">{formatYear(y.label)}</span>,
+                },
+                { key: "first", header: "First day", type: "date", cell: (y) => <DateText value={y.startDate} /> },
+                { key: "last", header: "Last day", type: "date", cell: (y) => <DateText value={y.endDate} /> },
+                {
+                  key: "terms",
+                  header: "Terms start",
+                  // "1 Apr · 1 Sep · 1 Jan": a term's first day, without its year
+                  cell: (y) => ([1, 2, 3] as const).map((t) => formatDate(termStart(t, y)).slice(0, -5)).join(" · "),
+                },
+                { key: "months", header: "Billed months", cell: billedLabel },
+                { key: "form", header: "Parent form", cell: (y) => (y.openOnForm ? "Open" : "Closed") },
+                { key: "fees", header: "Fees", cell: (y) => (fees.get(y.id)?.set ? <Tag>Set</Tag> : <Empty />) },
+                // no window to show until opening re-registration is built (stage 5, task 3.3)
+                { key: "rereg", header: "Re-registration", cell: () => <Empty /> },
+                {
+                  key: "now",
+                  header: "Now",
+                  cell: (y) => (y === current ? <Tag>Current</Tag> : y === next ? <Tag>Next</Tag> : null),
+                },
+              ]}
+            />
+          </ScrollBox>
           {current && next && !fees.get(next.id)?.any && (
             <StartFees
               action={copyYearFeesAction.bind(null, institution.id)}

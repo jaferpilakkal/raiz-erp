@@ -65,6 +65,10 @@ beforeAll(async () => {
   theirs = await p.admit(email("theirs"));
   family = { familyId: aisha.familyId, name: null };
   lastYear = await yearBefore();
+  // a fee of Term 3 that a withdrawal in September does not take off
+  await db().execute(sql`
+    insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, term, sort_order)
+    select fee_plan_id, 'adhoc', 'Trip', 'one_time', 90, 3, 99 from enrolment where id = ${omar.enrolmentId}`);
   await p.withdraw(omar, "2027-09-30");
   // Aisha: everything up to October and no further
   const [t1, t2] = (await fees(aisha.enrolmentId)).terms;
@@ -153,7 +157,10 @@ describe("the parent's Fees", () => {
     const statuses = async (c: Child) => (await childFees(family, c.enrolmentId, DAY))!.terms.map((t) => t.status);
     expect(await statuses(aisha)).toEqual(["Paid", "Pending", "Later"]);
     expect((await statuses(zayd))[0]).toBe("Overpaid AED 200");
-    expect((await childFees(family, omar.enrolmentId, DAY))!.terms.map((t) => t.status)).not.toContain("Later");
+    // a year that is over owes all of it, also what was for a term that has not come
+    const over = (await childFees(family, omar.enrolmentId, DAY))!;
+    expect(over.terms[2]).toMatchObject({ total: 90, left: 90, status: "Pending" });
+    expect((await fees(omar.enrolmentId)).terms[2]!.due).toBe(false);
   });
 
   it("lists payments newest first, a cancelled one and a refund, and no receipt for one from before", async () => {
@@ -195,6 +202,30 @@ describe("the parent's Fees", () => {
     expect(Object.keys(payments[0]!).sort()).toEqual(
       "amount at cancelled child creditNoteId id letterId method no on receiptId refund".split(" "),
     );
+  });
+
+  it("has a row for a year to come once something is paid into it", async () => {
+    const early = "2025-10-01"; // Bilal's year before is running, this one is still to come
+    const rows = async () => (await rowsOf(early)).filter((r) => r.name === "Bilal").map((r) => r.enrolmentId);
+    expect(await rows()).toEqual([lastYear]);
+    await p.pay(bilal, 100, 1);
+    expect(await rows()).toEqual([bilal.enrolmentId, lastYear]);
+    expect((await rowsOf(early)).find((r) => r.enrolmentId === bilal.enrolmentId)).toMatchObject({
+      month: 0,
+      pending: 0,
+      paid: 100,
+    });
+  });
+
+  it("asks for no term of a year that is over and settled, though one holds what another lacks", async () => {
+    await p.pay({ ...bilal, enrolmentId: lastYear }, 800, 1); // all of it in Term 1
+    expect(await leftBalance(lastYear)).toBe(0);
+    expect((await childFees(family, lastYear, DAY))!.terms.map((t) => t.status)).toEqual([
+      expect.stringMatching(/^Overpaid/),
+      "—",
+      "—",
+    ]);
+    expect((await rowsOf()).map((r) => r.enrolmentId)).not.toContain(lastYear);
   });
 
   it("opens no other family's year", async () => {

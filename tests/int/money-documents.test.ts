@@ -299,7 +299,7 @@ async function parentOf(enrolmentId: string) {
   logins.push(u!.id);
   await db()
     .update(family)
-    .set({ loginEmail: `${TAG}@parents.example.test`.toLowerCase() })
+    .set({ loginEmail: `${TAG}-${logins.length}@parents.example.test`.toLowerCase() })
     .where(eq(family.id, s!.familyId));
   await db().insert(familyLogin).values({ familyId: s!.familyId, userId: u!.id });
   return { userId: u!.id, familyId: s!.familyId };
@@ -361,5 +361,18 @@ describe("a parent's serve (stage 4, task 5.2)", () => {
     auth.staff = SUPER;
     expect((await serve(familyRoute, mine.id)).status).toBe(401); // and a staff one on the family's
     expect(await printsOf(mine.id)).toHaveLength(3);
+  }, 60_000);
+
+  it("serves a refund's letter and credit note the same way", async () => {
+    const id = await overpaidDaniel("P4");
+    expect(await doRefund(id)).toMatchObject({ ok: true });
+    const parent = await parentOf(id);
+    auth.userId = parent.userId;
+    auth.staff = null;
+    for (const kind of ["refund_letter", "credit_note"]) {
+      const [doc] = await docsOf(id, kind);
+      expect((await serve(familyRoute, doc!.id)).status).toBe(200);
+      expect(await printsOf(doc!.id)).toMatchObject([{ via: "download", familyId: parent.familyId }]);
+    }
   }, 60_000);
 });

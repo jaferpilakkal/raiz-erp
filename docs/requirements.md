@@ -332,6 +332,9 @@ Added by engineering (12 Nov 2026):
   owed either way, and with the last child gone the login is closed, worked out each time it is opened, so a child who comes back opens it again. Home: what is to pay by the end of the month (Fee accounts' monthly view, a debt of an ended year
   included), a child away today with no leave asked, a card for each child, the newest circulars. A child's page: class teacher, days away, bus, remarks and appreciations, report cards, timetable, the latest letter and
   cards, health, contacts, "Ask for a change" and what was asked, with Take back while it waits. Every page, document and file asks first whether the year is one of the family's; anything else is "not found".
+- **The parent's Fees** (stage 4 PR 5; P4): Pending now and "To pay by the end of" this month, then a table for each institution with This month, Pending now, Paid and Year for each child, and Together; a year that is not the current one
+  has a row of its own while it has a balance, or something is due in it. The figures are Fee accounts' own, the same minute. A child's row opens the terms (Paid, Pending, Later, or what is overpaid) and the fees as the letter names them. Payments lists every
+  receipt, credit note and refund letter. A receipt opened by a parent is recorded as one the office prints: whoever opens or gets it first has the original, every later one says COPY (P2.11).
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

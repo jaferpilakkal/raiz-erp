@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 4, PR 5: the parent's Fees, branch `claude/s4-fees` (23 Dec)
+- **Asked**: `docs/plans/stage-4.md` → PR 5, tasks 5.1 and 5.2 (P4, and the fees of P2 and P10). Migration `s4_prints`: `document_print.printed_by` may be empty, `family_id` beside it; no row changed. The plan had said no migration: a print could only name a member of staff.
+- **Branch**: from PR 4's, by the same cloud run, `cloud-20261223T0035Z`; a worker (Sonnet) built it in a folder of its own, to the architect's design, while PR 4 was in review.
+- **Decided in the build**: the figures are Fee accounts' own code (`feeRows` for the two amounts, `yearFees`, split out of F2's `studentFees`, for a child's terms); a year that is not the current one has a row while something is due or left in it, so the headline figures are always the tables' sums and Home's "To pay by"; the fee lines are the letter's; a receipt a parent opens is recorded as one the office prints, whoever is first has the original (P2.11).
+- **Review** (`superpowers:code-reviewer`, Sonnet), no blocker. Corrected: a test that would not have noticed a year that is over asking only for the terms begun; a year to come already paid into had no row; a year that is over and settled still said "Pending" on a term another one covers; two links of one name for a child with two years; tests of a refund letter and a credit note opened by a parent.
+- **Checks** (cloud): lint, types, unit tests, the whole integration suite (116 files, 1,427 tests) before PR 4's corrections were merged in, then every family, receipt and bus test again; in the browser `family`, `families`, `class-student`, `fee-collection`, `login`, `collect`, `money-back`, `email`. This PR's CI runs all of it on the final code.
+- **Looked at** at 375 and 1440 px beside P4. The Pay buttons and the choice of the two amounts come with PR 6.
+
 ### Stage 4, PR 4: the parent's Home and a child's page, branch `claude/s4-home` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 4, tasks 4.1 to 4.4 (B6; P0, P2, P3, P10). No migration.
 - **Branch**: from `main` at `9eec448`, by the same cloud run, `cloud-20261223T0035Z`; a worker (Sonnet) built it in a folder of its own, to the architect's design, while PR 3 was in review.

@@ -48,7 +48,8 @@ export async function familyOwed(years: FamilyYear[], day: string) {
 
 /**
  * P4: a table for each institution, the two headline figures (their sums) and the payments of every year in scope. A
- * row is the year Home shows of a child, and any other with something due now or, earlier or ended, a balance.
+ * row is the year Home shows of a child, and any other with something due now, earlier or over with a balance, or to
+ * come and already paid into.
  */
 export async function familyFees(family: { familyId: string }, day = today()) {
   const years = await familyScope(family, day);
@@ -58,7 +59,7 @@ export async function familyFees(family: { familyId: string }, day = today()) {
     const o = owed.get(y.enrolmentId)!;
     const card = cards.find((c) => c.studentId === y.studentId && c.institutionId === y.institutionId);
     const past = !y.live || (!!card && y.startDate < card.startDate);
-    return y === card || o.toMonth > 0 || o.pending > 0 || (past && o.total !== o.paid)
+    return y === card || o.toMonth > 0 || o.pending > 0 || (past ? o.total !== o.paid : o.paid > 0)
       ? [{ y, card: y === card, month: o.toMonth, pending: o.pending, paid: o.paid, total: o.total }]
       : [];
   });
@@ -162,9 +163,13 @@ export async function childFees(family: { familyId: string }, enrolmentId: strin
           ? "—"
           : !left
             ? "Paid"
-            : t.due || !y.live
-              ? "Pending"
-              : "Later";
+            : y.live
+              ? t.due
+                ? "Pending"
+                : "Later"
+              : y.balance > 0
+                ? "Pending"
+                : "—"; // another term of the year holds what this one lacks
       return { n: t.n, months: t.months, total: t.total, paid: t.paid, left, status };
     }),
     lines: letter

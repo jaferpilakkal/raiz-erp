@@ -5,6 +5,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/lib/workflows/hr/leaving", () => ({ endLeavers: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/hr/expiry", () => ({ mailEndingPapers: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/transport/positions", () => ({ deleteOldPositions: vi.fn(async () => {}) }));
+vi.mock("@/lib/workflows/family/invitations", () => ({ sendQueued: vi.fn(async () => 0) }));
 const settings = vi.hoisted(() => ({ CRON_SECRET: undefined as string | undefined }));
 vi.mock("@/lib/env", () => ({ env: () => ({ ...settings, APP_TIMEZONE: "Asia/Dubai" }) }));
 const { runJobs } = await import("..");
@@ -12,6 +13,7 @@ const { GET } = await import("@/app/api/cron/route");
 const { endLeavers } = await import("@/lib/workflows/hr/leaving");
 const { mailEndingPapers } = await import("@/lib/workflows/hr/expiry");
 const { deleteOldPositions } = await import("@/lib/workflows/transport/positions");
+const { sendQueued } = await import("@/lib/workflows/family/invitations");
 
 afterEach(() => vi.clearAllMocks());
 
@@ -46,5 +48,17 @@ describe("GET /api/cron", () => {
     const r = await call("Bearer a-fictional-secret");
     expect([r.status, await r.json()]).toEqual([500, { failed: ["leavers"] }]);
     expect(mailEndingPapers).toHaveBeenCalledTimes(2);
+  });
+  it("runs the invitations alone when asked, with the same secret, and nothing for another name", async () => {
+    settings.CRON_SECRET = "a-fictional-secret";
+    const ask = (job: string, authorization = "Bearer a-fictional-secret") =>
+      GET(new NextRequest(`http://localhost/api/cron?job=${job}`, { headers: { authorization } }));
+    expect((await ask("invitations", "Bearer wrong")).status).toBe(401);
+    expect((await ask("invitations")).status).toBe(200);
+    expect(sendQueued).toHaveBeenCalledOnce();
+    expect((await ask("leavers")).status).toBe(400);
+    expect(endLeavers).not.toHaveBeenCalled();
+    expect((await call("Bearer a-fictional-secret")).status).toBe(200);
+    expect(sendQueued).toHaveBeenCalledTimes(2); // the daily run sends a batch too
   });
 });

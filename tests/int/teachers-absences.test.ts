@@ -19,6 +19,7 @@ import { withActor } from "@/lib/db/with-actor";
 import { recordAbsenceInput } from "@/lib/validators/teachers";
 import { recordAbsence } from "@/lib/workflows/teachers/absences";
 import { cleanBooks, pupil, SUPER, testBooks, yearAt, type TestBooks } from "./books";
+import { familyOf } from "./family";
 import { broken, code, OFFICER } from "./forms";
 import { cleanStaff, dropLogins, teacherAt } from "./staff";
 import { authUserFor, rolesFor } from "./users";
@@ -92,6 +93,9 @@ async function asked(
   );
   return made.id;
 }
+
+const familyOfEnrolment = async (id: string) =>
+  familyOf((await db().select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id)))[0]!.id);
 
 async function wipe() {
   await db().transaction(async (tx) => {
@@ -258,10 +262,11 @@ describe("the day's list (T9)", () => {
         .where(and(eq(studentAbsence.enrolmentId, enrolmentId), isNull(studentAbsence.removedAt))),
     );
   const sent = (enrolmentId: string, time: string, status: "sent" | "failed", to: string) =>
-    withActor(SUPER, "test", (tx) =>
+    withActor(SUPER, "test", async (tx) =>
       tx.insert(emailSend).values({
         kind: "absence",
         enrolmentId,
+        familyId: await familyOfEnrolment(enrolmentId),
         toAddress: to,
         status,
         error: status === "failed" ? "550" : null,

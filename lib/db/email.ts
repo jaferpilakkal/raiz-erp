@@ -18,6 +18,7 @@ import {
   emailSend,
   enrolment,
   family,
+  familyRequest,
   feePlan,
   grade,
   guardian,
@@ -187,6 +188,7 @@ export async function answerMail(requestId: string) {
   return {
     to: e.to,
     enrolmentId: e.enrolmentId,
+    familyId: e.familyId,
     facts: {
       student: e.student,
       institution: e.institution,
@@ -220,6 +222,34 @@ export async function transportMail(requestId: string) {
   if (r?.outcome !== "accepted" && r?.outcome !== "declined") return null;
   const e = await enrolmentMail({ enrolmentId: r.enrolmentId });
   return e && { ...r, ...e, year: keptYear(r) };
+}
+
+/** An answered change request, to the family: null while it waits, and for one that was closed or taken back. */
+export async function changeAnswerMail(requestId: string, institutionId: string) {
+  const [r] = await db().select().from(familyRequest).where(eq(familyRequest.id, requestId));
+  if (r?.outcome !== "answered" && r?.outcome !== "declined") return null;
+  const [[f], [by], [child], parents] = await Promise.all([
+    db().select({ email: family.loginEmail }).from(family).where(eq(family.id, r.familyId)),
+    db()
+      .select({ institution: institution.name, phone: institution.phone })
+      .from(institution)
+      .where(eq(institution.id, institutionId)),
+    r.studentId ? db().select({ name: student.fullName }).from(student).where(eq(student.id, r.studentId)) : [],
+    parentsOf(r.familyId),
+  ]);
+  if (!f || !by) return null;
+  return {
+    to: [f.email, parents.find((p) => p.relation === "mother")?.email ?? null],
+    familyId: r.familyId,
+    facts: {
+      ...by,
+      contact: firstContact(parents),
+      student: child?.name,
+      about: r.about,
+      approved: r.outcome === "answered",
+      note: r.answerReason ?? undefined,
+    },
+  };
 }
 
 /** An institution and its HR, for the daily mail about staff documents. */

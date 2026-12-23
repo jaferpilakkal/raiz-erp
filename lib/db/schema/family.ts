@@ -1,5 +1,18 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgEnum, pgSchema, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgSchema,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { student } from "./admission";
 
 const authUsers = pgSchema("auth").table("users", { id: uuid("id").primaryKey() });
 
@@ -57,6 +70,8 @@ export const familyLogin = pgTable("family_login", {
   passwordSetAt: at("password_set_at"),
   lastSignedInAt: at("last_signed_in_at"),
   closedAt: at("closed_at"),
+  /** "Invite all" (P11): an invitation waits to be sent, the oldest first. */
+  inviteQueuedAt: at("invite_queued_at"),
 });
 
 export const familyLinkKind = pgEnum("family_link_kind", ["invite", "password"]);
@@ -76,4 +91,45 @@ export const familyLink = pgTable(
     createdAt: at("created_at").notNull().defaultNow(),
   },
   (t) => [index("family_link_family").on(t.familyId)],
+);
+
+export const familyRequestAbout = pgEnum("family_request_about", ["contacts", "health"]);
+export const familyRequestOutcome = pgEnum("family_request_outcome", ["answered", "declined", "taken_back", "closed"]);
+
+/** What a family asks the office to change (P3, P11; gap 7): ended once, never deleted (triggers), as a transport request. */
+export const familyRequest = pgTable(
+  "family_request",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    familyId: uuid("family_id")
+      .notNull()
+      .references(() => family.id),
+    /** Whose health; contacts are the family's, so none. */
+    studentId: uuid("student_id").references(() => student.id),
+    about: familyRequestAbout("about").notNull(),
+    ask: text("ask").notNull(),
+    askedBy: uuid("asked_by").notNull(),
+    askedAt: at("asked_at").notNull().defaultNow(),
+    /** Null while it waits. */
+    outcome: familyRequestOutcome("outcome"),
+    answerReason: text("answer_reason"),
+    answeredBy: uuid("answered_by"),
+    answeredAt: at("answered_at"),
+  },
+  (t) => [
+    // one waiting about the same thing: a family's contacts, a child's health
+    uniqueIndex("family_request_contacts_waiting")
+      .on(t.familyId)
+      .where(sql`${t.outcome} is null and ${t.about} = 'contacts'`),
+    uniqueIndex("family_request_health_waiting")
+      .on(t.studentId)
+      .where(sql`${t.outcome} is null and ${t.about} = 'health'`),
+    check("family_request_child", sql`(${t.about} = 'health') = (${t.studentId} is not null)`),
+    check("family_request_ask", sql`trim(${t.ask}) <> '' and char_length(${t.ask}) <= 1000`),
+    check("family_request_answered", sql`num_nonnulls(${t.outcome}, ${t.answeredBy}, ${t.answeredAt}) in (0, 3)`),
+    check(
+      "family_request_answer_reason",
+      sql`(${t.outcome} is not distinct from 'declined') = (coalesce(trim(${t.answerReason}), '') <> '')`,
+    ),
+  ],
 );

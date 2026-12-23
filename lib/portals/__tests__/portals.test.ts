@@ -102,7 +102,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
     ["an institution admin", login([at("institution_admin")])],
   ];
   it.each(admins)('%s has every portal\'s own links and no "From HR" line', (_who, user) => {
-    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students"]);
+    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students", "Families"]);
     expect(menu(user, "Academics")).toEqual(ACADEMICS);
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
     expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
@@ -113,7 +113,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
 
   it("an admission officer: Admission, and Fee collection without Refund requests", () => {
     const user = login([at("admission_officer")]);
-    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students"]);
+    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students", "Families"]);
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments"]);
   });
 
@@ -164,6 +164,8 @@ describe("nothing is lost and nothing is added", () => {
     ["/allocate", (has) => has("enrolment.allocate")],
     ["/divisions", (has) => has("division.manage")],
     ["/students", (has) => has("student.unlock.details")],
+    // added since: Families (stage 4)
+    ["/families", (has) => has("family.manage")],
     // added since: the Teachers portal (stage 2)
     ["/teachers", (has) => has("teachers.manage")],
     ["/teachers/leave", (has) => has("teachers.manage")],

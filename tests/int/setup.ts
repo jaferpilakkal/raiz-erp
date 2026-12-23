@@ -9,6 +9,12 @@ process.env.SUPABASE_SECRET_KEY ??= "local";
 afterAll(async () => {
   const { sql } = await import("drizzle-orm");
   const { db } = await import("@/lib/db/client");
+  // their mails and requests are insert-only, so those go with the triggers off
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.execute(sql`delete from email_send where family_id not in (select family_id from student)`);
+    await tx.execute(sql`delete from family_request where family_id not in (select family_id from student)`);
+  });
   await db().execute(sql`delete from guardian where family_id not in (select family_id from student)`);
   // and their logins, which the invitation with an admission letter makes
   await db().execute(sql`delete from family_link where family_id not in (select family_id from student)`);

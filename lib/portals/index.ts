@@ -8,7 +8,7 @@ import { may, type Action, type AuthUser } from "@/lib/authz";
 
 type Has = (action: Action) => boolean;
 /** A number a link shows: what waits behind it. `lib/db/menu.ts` counts them. */
-export type CountKey = "refunds" | "leaveRequests" | "unassigned" | "transportRequests";
+export type CountKey = "refunds" | "leaveRequests" | "unassigned" | "transportRequests" | "familyRequests";
 export type Counts = Partial<Record<CountKey, number>>;
 
 /** Every icon a link or a tile names; the sidebar keeps one drawing for each (`components/StaffNav.tsx`). */
@@ -19,6 +19,7 @@ export type NavIcon =
   | "allocation"
   | "divisions"
   | "students"
+  | "families"
   | "teachers"
   | "circulars"
   | "fee-accounts"
@@ -117,6 +118,13 @@ const PORTALS: readonly PortalDef[] = [
       dashboard("admission"),
       { href: "/submissions", label: "Submissions", icon: "submissions", when: (has) => has("application.review") },
       { href: "/students", label: "Students", icon: "students", when: (has) => has("student.unlock.details") },
+      {
+        href: "/families",
+        label: "Families",
+        icon: "families",
+        when: (has) => has("family.manage"),
+        count: "familyRequests",
+      },
     ],
   },
   {

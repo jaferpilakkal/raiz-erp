@@ -212,10 +212,14 @@ within a grade and year ("7-a" is "7-A").
   would be left without a family. Audited, RLS.
 - **family_login** (stage 4 PR 2, `s4_login`; ADR-059; written only by `lib/workflows/family/login.ts`): `family_id` PK → family, `user_id` UNIQUE → `auth.users` (null
   until a password is chosen, emptied if the sign-in is deleted), `invited_at`, `password_set_at`, `last_signed_in_at`, `closed_at`. The sign-in in Supabase is under
-  `family-<id>@parents.raiz.invalid`. A family a child leaves empty has its login closed.
+  `family-<id>@parents.raiz.invalid`. A family a child leaves empty has its login closed. `invite_queued_at` (`s4_families`): "Invite all" marked it; the run that sends the invitation clears it.
 - **family_link** (same migration): `family_id` → family_login, `kind` (`invite` 7 days, `password` 1 hour), `token_hash` UNIQUE (sha-256; the token itself is only in the
   mail), `until`, `used_at`. A new link and a chosen password end the ones before. A changed login email ends them and begins the login again (`restartLogin`: `user_id`,
   `invited_at` and `password_set_at` empty), so the old address's session and password open nothing. Both tables audited, RLS.
+- **family_request** (stage 4 PR 3, `s4_families`; written only by `lib/workflows/family/requests.ts`): what a family asks the office to change. `family_id`, `student_id`
+  (Health only: a CHECK), `about` enum (`contacts`, `health`), `ask` (1 to 1,000 characters), `asked_by` (the family's sign-in), `asked_at`, `outcome` enum (null while it waits;
+  `answered`, `declined`, `taken_back`, `closed`), `answer_reason` (a declined one always has it, no other does), `answered_by`, `answered_at`. One waiting Contacts request
+  a family and one waiting Health request a child (partial unique indexes). Ended once, never changed after, never deleted (triggers, as `transport_request`). Audited, RLS.
 - **guardian**: `id`, `family_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
   `whatsapp`, `email`. UNIQUE (family_id, relation). Built in M5 on the student, one row per parent the form names; the
   family's since `s4_family`.
@@ -291,7 +295,7 @@ within a grade and year ("7-a" is "7-A").
 - **export_log** (M3): `id`, `at`, `actor_user_id` (no FK, as change_log: ADR-021), `what` (`submissions_csv`), `filters` jsonb,
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
 - **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` (no FK, as change_log: a staff account stays deletable), `record` enum (`application`, `enrolment`,
-  `division`, `masters`, and since then `books`, `staff`, `hr`, `circular`), `record_id` uuid (required unless masters; for masters the institution, program or staff
+  `division`, `masters`, and since then `books`, `staff`, `hr`, `circular`, `family`), `record_id` uuid (required unless masters; for masters the institution, program or staff
   member, null for the program list), `academic_year_id` → academic_year (masters fee table, fee types,
   transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
   RLS on, audited like export_log; index (record, record_id, at). No family data: retention and the wipe keep it.
@@ -775,6 +779,8 @@ Three additive changes, each with a default that leaves every existing row's fig
   the letter, a money mail's its first document and the enrolment. The trigger `email_send_no_change` lets a row go
   only inside the retention purge and only when it names a rejected form alone; `change_log_immutable` lets that purge
   remove the audit copies too, once the form is gone. Audited; RLS on, no policy, nothing granted to `anon` or `authenticated`.
+  `family_id` (`s4_login`; `s4_families`): every mail to a family names it, read by Emails sent on the family's record. The check `email_send_family` asks it of new rows only (`NOT VALID`): mails
+  from before stage 4 name none. The kinds `family_invite`, `family_password` and `family_answered` came with them.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan
 lines and term totals), Remove division (a delete, refused by the workflow while an enrolment names the division; the

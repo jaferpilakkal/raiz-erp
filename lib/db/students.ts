@@ -223,6 +223,7 @@ export type Parent = "Name" | "Profession" | "Mobile" | "Whatsapp" | "Email";
 /** The admission form's details, as screen 5 shows a form and screen 12 a student (field names are the form's). */
 export type RecordData = {
   /** Screen 12 only: the father, mother, home and login email are the family's, saved from any child's page. */
+  familyId?: string;
   familyVersion?: number;
   version: number;
   studentName: string;
@@ -297,6 +298,7 @@ export async function studentRecord(enrolmentId: string) {
   };
   const record = {
     version: s.version,
+    familyId: r.f.id,
     familyVersion: r.f.version,
     studentName: s.fullName,
     dob: s.dob,

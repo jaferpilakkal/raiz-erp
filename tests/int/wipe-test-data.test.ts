@@ -23,6 +23,7 @@ import {
   circular,
   circularAudience,
   circularRead,
+  familyRequest,
   divisionTimetable,
   familyLogin,
   institution,
@@ -144,6 +145,7 @@ beforeAll(async () => {
     sql`select f.id as "familyId", f.login_email as email from student s join family f on f.id = s.family_id where s.created_from_application_id = ${approved}`,
   );
   expect(await claimInvitation(familyId, email)).not.toBeNull();
+  await db().insert(familyRequest).values({ familyId, about: "contacts", ask: "WIPE", askedBy: OFFICER });
   [{ id: signIn }] = await db().execute<{ id: string }>(
     sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${`family-${familyId}@parents.raiz.invalid`}, 'authenticated', 'authenticated') returning id`,
   );
@@ -453,6 +455,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.applications).toBeGreaterThanOrEqual(2);
     expect(before.families).toBeGreaterThanOrEqual(1);
     expect(before.familyLogins).toBeGreaterThanOrEqual(1);
+    expect(before.familyRequests).toBeGreaterThanOrEqual(1);
     const users = await rows(db(), "auth.users");
     const [{ n: familySignIns }] = await db().execute<{ n: number }>(
       sql`select count(*)::int as n from auth.users where email like 'family-%@parents.raiz.invalid'`,
@@ -485,6 +488,7 @@ describe("wiping the test data before go-live", () => {
           families: 0,
           guardians: 0,
           familyLogins: 0,
+          familyRequests: 0,
           enrolments: 0,
           feePlans: 0,
           documents: 0,

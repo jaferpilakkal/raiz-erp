@@ -40,7 +40,7 @@ const Input = (p: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { 
   );
 };
 /** A phone behind the switch: typed without its code, like the parent form (owner, 23 Nov 2026). */
-const Phone = ({
+export const Phone = ({
   label,
   name,
   value,
@@ -140,10 +140,17 @@ export function RecordSections({
   const medical = record.transport === "asked" ? record.r : null; // the form's own answer
   // the area and the pick-up point are Transportation's while the child rides, and the office's again after a stop
   const rides = transport === "shown" && r.transportOptIn && (!r.transportUntil || r.transportUntil >= today());
+  // on the student's page the Email is the family's login, changed on the family's record (stage 4, task 3.2)
+  const ofFamily = r.familyVersion !== undefined;
   const version = (
     <>
       <input type="hidden" name="version" value={r.version} />
-      {r.familyVersion !== undefined && <input type="hidden" name="familyVersion" value={r.familyVersion} />}
+      {ofFamily && (
+        <>
+          <input type="hidden" name="familyId" value={r.familyId} />
+          <input type="hidden" name="familyVersion" value={r.familyVersion} />
+        </>
+      )}
     </>
   );
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
@@ -220,7 +227,7 @@ export function RecordSections({
       }
       fields={
         <>
-          {version}
+          <input type="hidden" name="version" value={r.version} />
           <Input label="Name" name="studentName" defaultValue={r.studentName} required />
           <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
           <Field label="Gender">
@@ -234,7 +241,13 @@ export function RecordSections({
           <Input label="Valid to" name="emiratesIdValidTo" type="date" defaultValue={r.emiratesIdValidTo ?? ""} />
           <Phone label="Mobile" name="mobile" value={r.mobile} required />
           <Phone label="WhatsApp" name="whatsapp" value={r.whatsapp} />
-          <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
+          {ofFamily ? (
+            <dl className={recordGrid}>
+              <Val label="Email">{r.email}</Val>
+            </dl>
+          ) : (
+            <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
+          )}
         </>
       }
     />

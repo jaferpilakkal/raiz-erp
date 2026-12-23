@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { StudentFilters } from "@/lib/db/students";
 import { applicationFields as f, blank, day, yearName } from "./application";
-import { sectionInputs } from "./review";
+import { recordStudent, sectionInputs } from "./review";
 
 const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
 
@@ -54,10 +54,11 @@ export type ChangeStatusInput = z.output<typeof changeStatusInput>;
  * would change a frozen fee plan, and the officer changes the transport line on the Fees tab (requirements §5).
  */
 export const recordInputs = {
-  // `familyVersion`: what is the family's is saved from any child's page, so the student's version cannot guard it
-  student: sectionInputs.student.safeExtend({ familyVersion: version }),
-  father: sectionInputs.father.extend({ familyVersion: version }),
-  mother: sectionInputs.mother.extend({ familyVersion: version }),
+  // `familyVersion`: what is the family's is saved from any child's page, so the student's version cannot guard it.
+  // `familyId` with it: a child can change family, and two families can be at one version
+  student: recordStudent,
+  father: sectionInputs.father.extend({ familyId: z.uuid(), familyVersion: version }),
+  mother: sectionInputs.mother.extend({ familyId: z.uuid(), familyVersion: version }),
   school: f
     .pick({
       previousSchool: true,
@@ -68,7 +69,7 @@ export const recordInputs = {
       villaDetails: true,
       pickupPoint: true,
     })
-    .extend({ version, familyVersion: version })
+    .extend({ version, familyId: z.uuid(), familyVersion: version })
     .partial({ areaId: true }) // not shown for a child with the bus; the save asks for it from one without
     .strict(),
   health: z.strictObject({

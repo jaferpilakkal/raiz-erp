@@ -2,14 +2,20 @@
 // skip a run or make it twice, so each looks at what is still undone and is safe to run again.
 import * as Sentry from "@sentry/nextjs";
 import { endLeavers } from "@/lib/workflows/hr/leaving";
+import { sendQueued } from "@/lib/workflows/family/invitations";
 import { mailEndingPapers } from "@/lib/workflows/hr/expiry";
 import { deleteOldPositions } from "@/lib/workflows/transport/positions";
 
 type Job = (today: string) => Promise<void>;
+/** The invitations "Invite all" queued: can also run by itself (`/api/cron?job=invitations`). */
+export const INVITATIONS: Record<string, Job> = {
+  invitations: async () => void (await sendQueued()),
+};
 const JOBS: Record<string, Job> = {
   leavers: endLeavers,
   "staff documents": mailEndingPapers,
   "old bus positions": () => deleteOldPositions(),
+  ...INVITATIONS, // last: a slow mailbox keeps no other job from running
 };
 
 /** Runs them one after the other and names the ones that failed: one failing never stops the others. */

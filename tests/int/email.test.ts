@@ -26,6 +26,7 @@ import {
   payment,
   refundRequest,
   staffEmployment,
+  student,
   staffMember,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -304,7 +305,9 @@ describe("after approval: the student's Email ID and the mother's on file (Q33)"
     id = await f.submit({ email: PARENT, fatherEmail: FATHER, motherEmail: MOTHER });
     // nothing to send before the letter exists
     useTransport(stub);
-    expect(await sendEmail({ kind: "approved", applicationId: id }, { id: OFFICER })).toEqual({ state: "gone" });
+    expect(await sendEmail({ kind: "approved", applicationId: id }, { id: OFFICER })).toEqual({
+      state: "gone",
+    });
     await f.confirm(id);
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
     [{ id: enrolmentId }] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
@@ -593,7 +596,7 @@ describe("the invitation with the admission letter (stage 4, task 2.3)", () => {
       ["family_password", null, null, null],
     ]);
     const bare = { kind: "family_password" as const, toAddress: to("own"), status: "sent" as const };
-    expect(await broken(db().insert(emailSend).values(bare))).toBe("email_send_subject");
+    expect(await broken(db().insert(emailSend).values(bare))).toBe("email_send_family");
   }, 60_000);
 });
 
@@ -783,6 +786,52 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
   });
 });
 
+// runs after the mails above, which are of every kind that goes to a family (DR-71)
+describe("every mail to a family names it", () => {
+  it("each kind sent about a child carries the child's family, the staff's request none", async () => {
+    const rows = await db()
+      .select({ kind: emailSend.kind, familyId: emailSend.familyId, childs: student.familyId })
+      .from(emailSend)
+      .innerJoin(enrolment, eq(enrolment.id, emailSend.enrolmentId))
+      .innerJoin(student, eq(student.id, enrolment.studentId))
+      .where(
+        inArray(
+          emailSend.enrolmentId,
+          (await db().select({ id: enrolment.id }).from(enrolment).where(inArray(enrolment.applicationId, f.forms)))
+            .map((e) => e.id)
+            .concat(made),
+        ),
+      );
+    for (const r of rows)
+      expect([r.kind, r.familyId]).toEqual([r.kind, r.kind === "refund_requested" ? null : r.childs]);
+    expect([...new Set(rows.map((r) => r.kind))].sort()).toEqual(
+      expect.arrayContaining([
+        "absence",
+        "allocated",
+        "approved",
+        "cancelled",
+        "leave_answered",
+        "receipt",
+        "refund",
+        "transport_answered",
+      ]),
+    );
+  });
+
+  it("a fee reminder too, and the database refuses a new family mail without it", async () => {
+    const id = made[0]!;
+    await sendEmail({ kind: "fee_reminder", enrolmentId: id, amount: 100, lines: [] }, { id: OFFICER });
+    const sent = (await rowsOf("enrolmentId", id)).filter((r) => r.kind === "fee_reminder");
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.every((r) => r.familyId !== null)).toBe(true);
+    expect(
+      await broken(
+        db().insert(emailSend).values({ kind: "allocated", enrolmentId: id, toAddress: PARENT, status: "sent" }),
+      ),
+    ).toBe("email_send_family");
+  });
+});
+
 describe("a circular (T5)", () => {
   it("sends no mail and writes no row, for parents or for teachers", async () => {
     const sends = async () => (await db().select({ id: emailSend.id }).from(emailSend)).length;
@@ -804,11 +853,14 @@ describe("email_send in the database", () => {
     const values = { kind: "form_received", toAddress: PARENT, status: "sent" } as const;
     expect(await broken(db().insert(emailSend).values(values))).toBe("email_send_subject");
     // each kind names what it is about and nothing else (DR-72)
+    // a family's kind names its family too, so only the subject is wrong below
+    const [{ studentId }] = await db().select().from(enrolment).where(eq(enrolment.id, made[0]!));
+    const familyId = await familyOf(studentId);
     for (const other of [
       { applicationId: id, institutionId: RLC },
       { applicationId: id, enrolmentId: made[0] },
-      { kind: "fee_reminder", applicationId: id },
-      { kind: "approved", applicationId: id },
+      { kind: "fee_reminder", applicationId: id, familyId },
+      { kind: "approved", applicationId: id, familyId },
       { kind: "staff_expiry", enrolmentId: made[0] },
       { kind: "salary_slip", institutionId: RLC },
     ] as const)

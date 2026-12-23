@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import { afterEach, describe, expect, it } from "vitest";
 import { emailKind } from "@/lib/db/schema";
 import { emailOn, mailSettings, useTransport, withMailbox } from "../mailer";
-import { message, uniqueAddresses, type MailFacts } from "../messages";
+import { message, mailWords, uniqueAddresses, type MailFacts } from "../messages";
 
 const SMTP = {
   SMTP_HOST: "smtp.raiz.test",
@@ -119,6 +119,7 @@ describe("message (ADR-029: the mail says little)", () => {
     staff_expiry: "Staff documents",
     family_invite: "Raiz login",
     family_password: "new password",
+    family_answered: "change request",
   };
   const text = (kind: (typeof emailKind.enumValues)[number]) => {
     const m = message(kind, facts);
@@ -149,6 +150,23 @@ describe("message (ADR-029: the mail says little)", () => {
       subject: "Choose a new password for Raiz",
       text: `Dear Imran Example,\nSomeone asked for a new password for your Raiz login. Choose one here:\n${link}\nThe link works once, for one hour. If you did not ask for it, you can ignore this mail.${foot}`,
     });
+  });
+
+  it("the answer to what a family asked: what was done, by which institution, or why not", () => {
+    const yes = message("family_answered", { ...facts, about: "contacts", approved: true, note: undefined });
+    expect(yes.subject).toBe("Your change request is done");
+    expect(yes.text).toContain("Raiz Learning Centre has answered your request and saved the change to your contact details."); // prettier-ignore
+    const no = message("family_answered", { ...facts, about: "health", approved: false, note: "Bring the note" });
+    expect(no.subject).toBe("Your change request was declined");
+    expect(no.text).toContain(
+      "declined your request to change the health details of Aisha Example.\nReason: Bring the note",
+    );
+  });
+
+  it("says each family mail in a few words for its record", () => {
+    expect(mailWords("receipt", { student: "Aisha", receiptNo: "R-1" })).toBe("Receipt R-1 for Aisha");
+    expect(mailWords("refund", { student: "Aisha", creditNoteNo: "CN-1" })).toBe("Refund CN-1 for Aisha");
+    expect(mailWords("family_invite", {})).toBe("Invitation to sign in");
   });
 
   it("each kind carries only what it names", () => {

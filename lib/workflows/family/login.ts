@@ -2,6 +2,7 @@
 // ours (ADR-059); its links are ours too: a random token kept as its hash, used once, 7 days or an hour (gap 6).
 // Lock order: the family row (when held), then the login, then its links.
 import { createHash, randomBytes } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import { and, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { signInAddress } from "@/lib/auth/family";
 import { supabaseAdmin } from "@/lib/auth/supabase";
@@ -44,7 +45,7 @@ export async function makeLink(tx: Tx, familyId: string, kind: Kind) {
 export async function restartLogin(tx: Tx, familyId: string) {
   await tx
     .update(familyLogin)
-    .set({ userId: null, invitedAt: null, passwordSetAt: null, lastSignedInAt: null })
+    .set({ userId: null, invitedAt: null, passwordSetAt: null, lastSignedInAt: null, inviteQueuedAt: null })
     .where(eq(familyLogin.familyId, familyId));
   await endLinks(tx, familyId);
 }
@@ -158,12 +159,44 @@ export async function claimInvitation(familyId: string, email: string) {
       .values({ familyId, invitedAt: sql`now()` })
       .onConflictDoUpdate({
         target: familyLogin.familyId,
-        set: { invitedAt: sql`now()`, closedAt: null },
+        set: { invitedAt: sql`now()`, closedAt: null, inviteQueuedAt: null },
         setWhere: or(isNull(familyLogin.invitedAt), isNotNull(familyLogin.closedAt)),
       })
       .returning({ familyId: familyLogin.familyId });
     return claimed ? makeLink(tx, familyId, "invite") : null;
   });
+}
+
+/**
+ * "Send a new invitation" (P11): a new link even for a family invited before, which ends the one before. Null within a
+ * minute of the last one. The caller holds the family's row, so two presses cannot both pass.
+ */
+export async function renewInvitation(tx: Tx, familyId: string) {
+  const [recent] = await tx
+    .select({ familyId: familyLogin.familyId })
+    .from(familyLogin)
+    .where(and(eq(familyLogin.familyId, familyId), gt(familyLogin.invitedAt, sql`now() - interval '1 minute'`)));
+  if (recent) return null;
+  await tx
+    .insert(familyLogin)
+    .values({ familyId, invitedAt: sql`now()` })
+    .onConflictDoUpdate({
+      target: familyLogin.familyId,
+      set: { invitedAt: sql`now()`, closedAt: null, inviteQueuedAt: null },
+    });
+  return makeLink(tx, familyId, "invite");
+}
+
+/**
+ * Ends every session of a sign-in the family no longer uses. Supabase signs a user out by their own token only, but
+ * ends every session when the admin API sets the password: one nobody knows (tests/e2e/families.spec.ts). Raiz's own
+ * check has closed the pages already, so a failure here is only reported.
+ */
+export async function endSessions(userId: string) {
+  const { error } = await supabaseAdmin(10_000).auth.admin.updateUserById(userId, {
+    password: randomBytes(32).toString("base64url"),
+  });
+  if (error) Sentry.captureException(error);
 }
 
 /** The invitation did not reach the login email: the claim and its link are taken back, so "Send again" invites. */

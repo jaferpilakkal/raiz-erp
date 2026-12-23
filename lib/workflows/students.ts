@@ -2,24 +2,13 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { studentsExport } from "@/lib/applications/export";
-import { loginEmail } from "@/lib/applications/to-student";
 import { renderList, type ExportFormat } from "@/lib/export";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { today } from "@/lib/db/applications";
 import { db, type Tx } from "@/lib/db/client";
-import {
-  academicYear,
-  area,
-  enrolment,
-  exportLog,
-  family,
-  feePlan,
-  feePlanLine,
-  guardian,
-  student,
-} from "@/lib/db/schema";
+import { academicYear, area, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import { familyChildren, officeHolds, type StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
@@ -38,7 +27,8 @@ import {
 } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
-import { familyWouldChange, lockFamily, lockFamilyEmail, markNewHome, saveFamily } from "./family/family";
+import { familyWouldChange, lockFamily, markNewHome, saveFamily } from "./family/family";
+import { closeChangesOf } from "./family/requests";
 import { pgError } from "./form";
 import { closeRequestsOf } from "./teachers/requests";
 import { backToSchool, leaveSchool } from "./transport/leaving";
@@ -269,7 +259,10 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
           .where(and(eq(student.id, moved.studentId), eq(student.status, "active")));
       if (to !== "approved") await leaveSchool(tx, actorId, { id, ...moved }, effectiveDate, to);
       if (to === "withdrawn") await untickAfter(tx, actorId, { id, ...moved }, effectiveDate, reason);
-      if (!back) await closeRequestsOf(tx, actorId, id); // withdrawn or completed: the child has left
+      if (!back) {
+        await closeRequestsOf(tx, actorId, id); // withdrawn or completed: the child has left
+        await closeChangesOf(tx, actorId, moved.studentId);
+      }
       if (back) {
         await tx
           .update(student)
@@ -304,9 +297,11 @@ export async function saveStudentSection<S extends RecordSection>(
   input: RecordSave[S],
 ): Promise<StudentResult> {
   return withActor(actorId, "unlock", async (tx) => {
-    const { version, familyVersion, ...d } = input as RecordSave[RecordSection] & { familyVersion?: number };
-    const email = section === "student" ? loginEmail((d as RecordSave["student"]).email) : undefined;
-    // the person first, as an approval takes them; then the email, the family, and the years
+    const { version, familyId, familyVersion, ...d } = input as RecordSave[RecordSection] & {
+      familyId?: string;
+      familyVersion?: number;
+    };
+    // the person first, as an approval takes them; then the family, and the years
     const [child] = await tx
       .select({ familyId: student.familyId })
       .from(student)
@@ -318,7 +313,6 @@ export async function saveStudentSection<S extends RecordSection>(
       )
       .for("no key update");
     if (!child) return fail("not_found", "This student is not available to you.");
-    if (email) await lockFamilyEmail(tx, email);
     const home = await lockFamily(tx, child.familyId);
     // an address change may mark other years: the family's enrolments, in decision 8's order, before anything is read
     if (section === "school")
@@ -369,14 +363,6 @@ export async function saveStudentSection<S extends RecordSection>(
       }
     }
     const person = section === "student" ? studentColumns(d as RecordSave["student"]) : {};
-    if (email) {
-      const [taken] = await tx
-        .select({ id: family.id })
-        .from(family)
-        .where(and(eq(family.loginEmail, email), ne(family.id, home.id)));
-      const message = "Another family already has this email.";
-      if (taken) return fail("invalid", message, { email: message });
-    }
     const school = section === "school" ? (d as RecordSave["school"]) : null;
     // the area and the pick-up point are the year's (DR-07); the rest of the section is the person's
     const { pickupPoint, areaId, villaDetails, ...schoolColumns } = school ?? {
@@ -401,7 +387,6 @@ export async function saveStudentSection<S extends RecordSection>(
     }
     const p = (k: string) => parent![`${relation}${k}`] ?? null;
     const change = {
-      loginEmail: email,
       villaDetails,
       ...(relation && {
         parents: {
@@ -420,8 +405,9 @@ export async function saveStudentSection<S extends RecordSection>(
     // asked before anything is written: the family's part is its own version's, and its own holder's
     if (await familyWouldChange(tx, home, change)) {
       if (!relation && !(await holdsFamily()))
-        return fail("not_allowed", FAMILY_ELSEWHERE, { [email ? "email" : "villaDetails"]: FAMILY_ELSEWHERE });
-      if (familyVersion !== home.version) return fail("stale", STALE);
+        return fail("not_allowed", FAMILY_ELSEWHERE, { villaDetails: FAMILY_ELSEWHERE });
+      // another family too: a child moved since the page was opened must not write over the new one
+      if (familyId !== home.id || familyVersion !== home.version) return fail("stale", STALE);
     }
     // a parent is the family's alone: the child's version neither guards the save nor moves with it
     const [saved] = relation
@@ -456,8 +442,8 @@ export async function saveStudentSection<S extends RecordSection>(
   });
 }
 
-/** Screen 5's field names → the student's own columns (as `studentFromForm` maps them); the Email is the family's. */
-const studentColumns = ({ studentName, ...rest }: Omit<RecordSave["student"], "version" | "familyVersion">) => ({
+/** Screen 5's field names → the student's own columns (as `studentFromForm` maps them). */
+const studentColumns = ({ studentName, ...rest }: Omit<RecordSave["student"], "version">) => ({
   fullName: studentName,
   ...rest,
   emiratesId: rest.emiratesId ?? null,

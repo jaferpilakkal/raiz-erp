@@ -328,6 +328,10 @@ Added by engineering (12 Nov 2026):
 - **What a family asks to change** (P3, P11): Contacts (phones, emails, home), or one child's Health, in its own words, one waiting request about each. The office types the new values and presses "Save and answer":
   they are saved as from the student's page, for every child, and the family is told by email; or it declines with a reason, which the family reads. A Health request closes when its child leaves, a
   Contacts request when the family has no child left.
+- **The parent's pages** (stage 4 PR 4; P2, P3, P10), under `/family`, made for the phone first. The login shows every child of the family from approval on, at both institutions; a child who has left stays until nothing is
+  owed either way, and with the last child gone the login is closed, worked out each time it is opened, so a child who comes back opens it again. Home: what is to pay by the end of the month (Fee accounts' monthly view, a debt of an ended year
+  included), a child away today with no leave asked, a card for each child, the newest circulars. A child's page: class teacher, days away, bus, remarks and appreciations, report cards, timetable, the latest letter and
+  cards, health, contacts, "Ask for a change" and what was asked, with Take back while it waits. Every page, document and file asks first whether the year is one of the family's; anything else is "not found".
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

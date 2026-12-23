@@ -1,10 +1,12 @@
 // The office's reads of families (P11; stage 4, tasks 3.1 to 3.3, 3.5). Which family an office sees is `officeHolds`'
 // rule (DR-42), worked out for many families at once; a save asks `holdersOf`, which is `officeHolds` itself.
-import { and, asc, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { firstContact } from "@/lib/auth/family";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { mailWords, type EmailKind } from "@/lib/email/messages";
 import { leftBalances } from "./collection";
+import { keeps } from "./family/children";
+import { today } from "./applications";
 import { db, type Db, type Tx } from "./client";
 import {
   academicYear,
@@ -34,6 +36,10 @@ const yearsOf = (where: SQL | undefined) =>
       institutionName: institution.name,
       tone: institution.tone,
       status: enrolment.status,
+      // of an ended year only: an open one keeps the date of a return
+      endedOn: sql<
+        string | null
+      >`case when ${enrolment.status} in ('withdrawn', 'completed') then ${enrolment.statusEffectiveDate} end`,
       grade: grade.name,
       division: division.name,
     })
@@ -98,7 +104,7 @@ export type OfficeFamily = {
   father: typeof guardian.$inferSelect | null;
   mother: typeof guardian.$inferSelect | null;
   login: typeof familyLogin.$inferSelect | null;
-  /** A child of theirs has a year still open, or money is owed either way: else the login closes (gap 5). */
+  /** A child of theirs is at school, or money is owed either way: else the login closes (gap 5, `familyYears`). */
   atSchool: boolean;
   children: FamilyChild[];
 };
@@ -154,7 +160,7 @@ export async function familiesOf(user: AuthUser, only?: string[]): Promise<Offic
       father: own.find((p) => p.relation === "father") ?? null,
       mother: own.find((p) => p.relation === "mother") ?? null,
       login,
-      atSchool: byFamily.get(f.id)!.some((y) => open(y) || !!balances.get(y.enrolmentId)),
+      atSchool: byFamily.get(f.id)!.some((y) => keeps(y, balances, today())),
       children: children.sort((a, b) => a.name.localeCompare(b.name)),
     };
   });

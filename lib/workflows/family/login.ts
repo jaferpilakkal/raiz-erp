@@ -7,6 +7,7 @@ import { and, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { signInAddress } from "@/lib/auth/family";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
+import { familyYears } from "@/lib/db/family/children";
 import { family, familyLink, familyLogin } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 
@@ -133,10 +134,10 @@ export async function recordSignIn(userId: string) {
   );
 }
 
-/** Forgot password: the mail to send, or null when no family with that email has a login. */
+/** Forgot password: the mail to send, or null when no family with that email has a login, or its last child has gone. */
 export async function askNewPassword(email: string) {
   const f = await familyOfEmail(email);
-  if (!f) return null;
+  if (!f || !(await familyYears(f.familyId)).length) return null;
   const token = await withActor(f.userId, REASON, (tx) => makeLink(tx, f.familyId, "password"));
   return { kind: "family_password" as const, familyId: f.familyId, token };
 }

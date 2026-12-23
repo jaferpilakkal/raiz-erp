@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
@@ -20,6 +21,22 @@ const PHONE = { width: 375, height: 812 };
 let staffId = "";
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+const axeSource = createRequire(`${process.cwd()}/`).resolve("axe-core/axe.min.js");
+async function violations(page: Page) {
+  await page.addScriptTag({ path: axeSource });
+  return page.evaluate(async () => {
+    const axe = (
+      window as unknown as {
+        axe: {
+          run: (c: Document, o: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }>;
+        };
+      }
+    ).axe;
+    const wcag = { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } };
+    const r = await axe.run(document, wcag);
+    return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+  });
+}
 
 /** The address in the newest mail to the parent with this subject; the mail points at the site, the test at its own. */
 async function linkIn(subject: string) {
@@ -80,6 +97,7 @@ test.afterAll(async () => {
       await tx`delete from family_login where family_id in ${tx(families)}`;
       for (const u of users) if (u.user_id) await tx`delete from auth.users where id = ${u.user_id}`;
     }
+    if (families.length) await tx`delete from family_request where family_id in ${tx(families)}`;
     await tx`delete from staff_access where user_id = ${staffId}`;
     await tx`delete from user_profile where user_id = ${staffId}`;
     await tx`delete from auth.users where id = ${staffId}`;
@@ -128,9 +146,68 @@ test("invited with the letter, chooses a password, signs in and out, forgets it;
   await parent.goto(invitation);
   await choose(parent, FIRST);
   await expect(parent).toHaveURL(/\/family$/);
-  await expect(parent.getByRole("heading", { name: "Fictional Father" })).toBeVisible();
-  await expect(parent.getByText("Your children’s pages open here soon.")).toBeVisible();
+  await expect(parent.getByRole("heading", { name: /^Good (morning|afternoon|evening), Fictional$/ })).toBeVisible();
+  await expect(parent.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await expect(parent.getByTestId("child-card")).toContainText("Class not given yet");
   expect(await overflow(parent)).toBeLessThanOrEqual(0);
+
+  // the coordinator gives the class: the step that makes the cards
+  const division = `Fam${RUN}`;
+  const coordinator = await (await browser.newContext()).newPage();
+  await signIn(coordinator, "coordinator@raiz.test");
+  await coordinator.goto("/divisions");
+  await coordinator.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
+  await coordinator.waitForURL(/grade=/);
+  const made = coordinator.getByTestId("new-division");
+  await made.getByRole("button", { name: "New division", expanded: false }).click();
+  await made.getByLabel("Division").fill(division);
+  await made.getByLabel("Capacity").fill("25");
+  await made.getByRole("button", { name: "Create division" }).click();
+  await coordinator.getByRole("link", { name: division, exact: true }).click();
+  await coordinator.getByLabel(`Select ${STUDENT}`).check();
+  const queue = coordinator.getByTestId("queue");
+  await queue.locator('select[name="divisionId"]').selectOption({ label: division });
+  await queue.getByRole("button", { name: "Allocate" }).click();
+  await expect(coordinator.getByTestId("roll")).toContainText(STUDENT);
+
+  // Home and the child's page
+  await parent.reload();
+  await expect(parent.getByTestId("child-card")).toContainText(`Grade 3 ${division}`);
+  await expect(parent.getByTestId("child-card")).toContainText("Raiz Learning Centre");
+  expect(await violations(parent)).toEqual([]);
+  await parent.getByRole("link", { name: /^Open .+ page$/ }).click();
+  await expect(parent.getByRole("heading", { name: STUDENT, level: 1 })).toBeVisible();
+  await expect(parent.getByText("Does not use the bus")).toBeVisible();
+  expect(await violations(parent)).toEqual([]);
+  expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  const [download] = await Promise.all([
+    parent.waitForEvent("download"),
+    parent.getByRole("link", { name: "Download the ID card" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^ID-card-RZ-[\d-]+-v\d+\.pdf$/);
+
+  // a year that is not theirs: not found, in the parent's frame, with the way back
+  const own = parent.url();
+  await parent.goto(`/family/children/${crypto.randomUUID()}`);
+  await expect(parent.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(parent.getByRole("link", { name: "Go to Home" })).toHaveAttribute("href", "/family");
+  await parent.goto(own);
+
+  // ask for a change, and take it back
+  await parent.getByRole("link", { name: "Ask for a change" }).click();
+  const window = parent.getByRole("dialog", { name: "Ask for a change" });
+  await expect(window).toBeVisible();
+  expect(await violations(parent)).toEqual([]);
+  expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  await window.getByLabel("Health").check();
+  await window.getByLabel("What should change?").fill("Allergic to peanuts.");
+  await window.getByRole("button", { name: "Send" }).click();
+  const asked = parent.getByTestId("family-requests");
+  await expect(asked).toContainText("Allergic to peanuts.");
+  await expect(asked).toContainText("Waiting");
+  await asked.getByRole("button", { name: "Take back" }).click();
+  await expect(asked).toContainText("Taken back");
+  await parent.getByRole("link", { name: "Home" }).click();
 
   // no staff page opens to a family
   for (const path of ["/", "/submissions", "/portals", "/my", "/set-password"]) {

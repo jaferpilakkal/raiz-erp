@@ -1,0 +1,33 @@
+"use client";
+
+import { House } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/** The parent's menu (P2): only pages that exist. `under` are the pages that belong to an entry. */
+const ITEMS = [{ href: "/family", under: "/family/children/", label: "Home", icon: House }];
+
+export function FamilyNav() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Menu" className="border-b border-border">
+      <ul className="mx-auto flex max-w-[900px] px-2 sm:px-4">
+        {ITEMS.map(({ href, under, label, icon: Icon }) => {
+          const current = path === href ? "page" : path.startsWith(under) ? true : undefined;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={current}
+                className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 border-b-3 border-transparent px-3 text-xs text-muted-foreground aria-[current]:border-primary aria-[current]:font-semibold aria-[current]:text-brand-deep sm:flex-row sm:gap-2 sm:text-sm"
+              >
+                <Icon aria-hidden="true" className="size-5" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

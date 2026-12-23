@@ -2,7 +2,7 @@
 -- have no staff member, when the parent paid online. No row changes.
 CREATE TYPE "public"."online_payment_source" AS ENUM('login', 'link', 'elsewhere');--> statement-breakpoint
 CREATE TYPE "public"."online_payment_status" AS ENUM('waiting', 'paid', 'to_match', 'matched', 'paid_back');--> statement-breakpoint
-CREATE TYPE "public"."online_payment_why" AS ENUM('amount', 'above_pending', 'not_ours', 'not_ready', 'twice');--> statement-breakpoint
+CREATE TYPE "public"."online_payment_why" AS ENUM('amount', 'above_pending', 'not_ours', 'not_ready', 'twice', 'no_charge');--> statement-breakpoint
 CREATE TYPE "public"."pay_what" AS ENUM('month', 'all');--> statement-breakpoint
 CREATE TABLE "nomod_event" (
 	"institution_id" uuid NOT NULL,

@@ -162,6 +162,38 @@ describe("the daily run asks about what still waits", () => {
   );
 });
 
+describe("a paid checkout that names no single charge", () => {
+  const unnamed = (a: Asked) => Object.assign(a.checkout, { status: "paid", charges: [] });
+
+  it("waits for the webhook: one without our reference makes no second money beside a receipt", async () => {
+    const [a, b] = [await ask(await family()), await ask(await family())];
+    for (const x of [a, b]) unnamed(x);
+    for (const x of [a, b]) expect(await checkPayment(x.id)).toEqual([]);
+    await webhook(event(a.total, a.id));
+    expect(await online(a.id)).toMatchObject({ status: "paid" });
+    expect(await receiptsMade(a.id)).toHaveLength(1);
+    // it names nothing of ours: it waits for a person, and no receipt exists for the same money
+    await webhook(event(b.total, null));
+    expect(await online(b.id)).toMatchObject({ status: "waiting" });
+    expect(await receiptsMade(b.id)).toHaveLength(0);
+    await sound();
+  });
+
+  it("goes to a person after three days, and a webhook after that only fills in its charge", async () => {
+    const [young, old] = [await ask(await family()), await ask(await family())];
+    for (const x of [young, old]) unnamed(x);
+    await aged(young.id, "2 days");
+    await aged(old.id, "4 days");
+    await askWaiting();
+    expect(await online(young.id)).toMatchObject({ status: "waiting" });
+    expect(await online(old.id)).toMatchObject({ status: "to_match", why: "no_charge", paidFils: old.amount * 100 });
+    expect(await receiptsMade(old.id)).toHaveLength(0);
+    await webhook(event(old.total, old.id, { charge: `ch_${old.id}` }));
+    expect(await online(old.id)).toMatchObject({ status: "to_match", why: "no_charge", chargeId: `ch_${old.id}` });
+    await sound();
+  });
+});
+
 describe("the order and the limit of the asking", () => {
   it("asks the newest first, and a page no more than sixty times an hour for one payment", async () => {
     const [older, newer] = [await ask(await family()), await ask(await family())];

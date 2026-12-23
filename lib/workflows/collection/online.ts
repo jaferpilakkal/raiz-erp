@@ -254,7 +254,7 @@ async function settleIn(tx: Tx, id: string, paid: Paid, now: Date): Promise<Sett
     chargeId: paid.chargeId,
     feeFils: paid.feeFils,
   };
-  const toMatch = async (why: "amount" | "above_pending" | "not_ready") => {
+  const toMatch = async (why: "amount" | "above_pending" | "not_ready" | "no_charge") => {
     await tx
       .update(onlinePayment)
       .set({ status: "to_match", why, ...reported })
@@ -262,6 +262,8 @@ async function settleIn(tx: Tx, id: string, paid: Paid, now: Date): Promise<Sett
     return NOTHING;
   };
   if (paid.currency !== "AED" || paid.amountFils !== p.amountFils) return toMatch("amount");
+  // without its charge, a webhook that comes later and names no payment of ours would look like more money
+  if (!paid.chargeId) return toMatch("no_charge");
 
   const locked = await lockParts(tx, id);
   const years = await payYears(
@@ -359,6 +361,14 @@ export async function receiveCharge(institutionId: string, event: Charge, now = 
   });
 }
 
+/** Three days: longer than a webhook is tried again. By the database's clock, as `askWaiting`. */
+async function askedLongAgo(id: string) {
+  const old = await db().execute(
+    sql`select 1 from online_payment where id = ${id} and created_at < now() - interval '3 days'`,
+  );
+  return old.length > 0;
+}
+
 /**
  * Asks Nomod itself while a payment waits, by our own stored checkout id, and settles what it calls paid: the page a
  * payer comes back to, and the daily run, so a late or lost webhook costs nothing. One call; without an answer nothing
@@ -391,6 +401,8 @@ export async function checkPayment(id: string, now = new Date()): Promise<string
     );
   }
   if (!checkout.paid || (checkout.reference && checkout.reference !== p.id)) return [];
+  // paid, but by no charge that is plain: the webhook names it. Once none can still come, a person looks at it
+  if (!checkout.chargeId && !(await askedLongAgo(id))) return [];
   return (await settleOnline(id, { ...checkout, feeFils: null }, now)).receipts;
 }
 

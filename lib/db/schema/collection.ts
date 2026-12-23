@@ -74,7 +74,14 @@ export const printVia = pgEnum("print_via", ["print", "download", "email"]);
 export const payWhat = pgEnum("pay_what", ["month", "all"]);
 export const onlineSource = pgEnum("online_payment_source", ["login", "link", "elsewhere"]);
 export const onlineStatus = pgEnum("online_payment_status", ["waiting", "paid", "to_match", "matched", "paid_back"]);
-export const onlineWhy = pgEnum("online_payment_why", ["amount", "above_pending", "not_ours", "not_ready", "twice"]);
+export const onlineWhy = pgEnum("online_payment_why", [
+  "amount",
+  "above_pending",
+  "not_ours",
+  "not_ready",
+  "twice",
+  "no_charge",
+]);
 
 /**
  * One attempt to pay online, or one payment Nomod reports that Raiz did not ask for (`elsewhere`). Its id is the

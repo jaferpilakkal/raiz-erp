@@ -136,7 +136,7 @@ const checkoutReply = z.object({
 /**
  * How a checkout of ours stands. `charge` is the one that paid it, when that is plain: the only one, or the only one
  * whose status reads as success. The docs do not list a charge's statuses, so in any other case it is left unnamed and
- * the webhook names it.
+ * the webhook names it (no receipt is made without it).
  */
 export async function getCheckout(nomod: Nomod, id: string) {
   const r = checkoutReply.parse(await call(nomod, `/checkout/${encodeURIComponent(id)}`));

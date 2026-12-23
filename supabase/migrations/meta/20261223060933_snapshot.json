@@ -13635,7 +13635,8 @@
         "above_pending",
         "not_ours",
         "not_ready",
-        "twice"
+        "twice",
+        "no_charge"
       ]
     },
     "public.pay_what": {

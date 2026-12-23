@@ -184,7 +184,7 @@ test("invited with the letter, chooses a password, signs in and out, forgets it;
     parent.waitForEvent("download"),
     parent.getByRole("link", { name: "Download the ID card" }).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/^ID-card-.+\.pdf$/);
+  expect(download.suggestedFilename()).toMatch(/^ID-card-RZ-[\d-]+-v\d+\.pdf$/);
 
   // ask for a change, and take it back
   await parent.getByRole("link", { name: "Ask for a change" }).click();

@@ -49,6 +49,9 @@ export function qrText(f: CardFacts) {
   ].join("\n");
 }
 
+/** The admission number in a card's QR: its line, or the whole text of a card from before the QR had lines. */
+export const cardNumber = (c: Pick<CardSnapshot, "qr">) => /^Admission no\.: (.+)$/m.exec(c.qr)?.[1] ?? c.qr;
+
 /** The student's card. Names print as entered (the wireframe), not upper-cased like the letter. */
 export function buildIdCard(f: CardFacts): CardSnapshot {
   return {

@@ -1,6 +1,6 @@
 // A stored letter or card as a PDF, and the response that serves a PDF: for the staff's document route and a family's.
 import { NextResponse } from "next/server";
-import type { CardSnapshot } from "./cards";
+import { cardNumber, type CardSnapshot } from "./cards";
 import type { LetterSnapshot } from "./letter";
 import { cardsPdf, letterFileName, letterPdf } from "./read";
 
@@ -14,7 +14,7 @@ export async function letterOrCardPdf(doc: Doc): Promise<{ pdf: Buffer; name: st
   }
   if (doc.kind !== "id_card" && doc.kind !== "ot_card") return null;
   const snapshot = doc.snapshot as CardSnapshot;
-  const label = `${doc.kind === "id_card" ? "ID" : "OT"} card ${snapshot.qr}`; // the QR is the admission number
+  const label = `${doc.kind === "id_card" ? "ID" : "OT"} card ${cardNumber(snapshot)}`; // never the names and mobiles the QR has
   return {
     pdf: await cardsPdf([{ snapshot, templateVersion: doc.templateVersion }], label),
     name: `${label.replace(/[^A-Za-z0-9-]+/g, "-")}-v${doc.version}.pdf`,

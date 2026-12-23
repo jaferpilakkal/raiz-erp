@@ -120,8 +120,7 @@ move, the first institution's too: the owner, 18 Dec 2026, Q18), and the super a
 - **A parent who is also staff** has two logins, even with one email (the owner, 18 Dec 2026, Q2).
 - **When a child leaves** (the owner, 14 Dec 2026): leave, transport and circulars stop on the leaving day. Fees and documents stay open to
   the parent until nothing is owed either way; then the child is no longer shown, and a family with no other child
-  loses its login. The leaving certificate (§10.6) is also emailed, because a family that owes nothing is closed on the
-  leaving day.
+  loses its login. The leaving certificate (§10.6) is also emailed, once nothing is owed (Q42 B), because the child is then no longer shown.
 
 ### 1.3 Parent invitations and email
 
@@ -1010,7 +1009,8 @@ screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 202
 - **Leaving certificate:** a sample of the TC the school issues today (§10.6).
 - **The admission number from KG 2 to Grade 1:** no longer asked. A child keeps one admission number for life, also
   when moving from Raiz Global to Raiz Learning Centre (the owner, 18 Dec 2026, ADR-048).
-- **The leaving certificate while fees are owed:** may the family download it? Drawn as yes (§10.6).
+- **The leaving certificate while fees are owed:** answered, B (the owner, 23 Dec 2026, Q42): the family gets it only once
+  nothing is owed; until then the office prints it (§10.6).
 - **Store:** what it must do; the client informs the owner later.
 
 ## 9. The final flags, settled 11 Dec 2026
@@ -1097,7 +1097,8 @@ The client does not need marks (the owner, 14 Dec 2026). The class teacher uploa
 - A **leaving certificate** is made by itself when the office records that a child leaves, and at the year end for children
   not coming back and those who finish the institution's last grade (Grade 9 today, §10.4). No button makes one. It is numbered per institution, versioned and
   printed like the other documents, shown on the student's page and the parent's, and emailed. A child who moves up gets
-  none, also from KG 2 to Grade 1.
+  none, also from KG 2 to Grade 1. The parent's download and the email come only once the child owes nothing; until then the
+  office prints it (the owner, 23 Dec 2026, Q42 B).
 
 ### 10.7 Health record in the student's profile
 - A **health** section in the student's profile: conditions, allergies, medication and notes, starting from the

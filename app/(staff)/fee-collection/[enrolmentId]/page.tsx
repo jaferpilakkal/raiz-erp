@@ -9,6 +9,7 @@ import { DiscountForm, FeeLinesForm } from "@/components/FeeLinesForm";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CancelReceiptForm, CarryButton, RefundForm } from "@/components/MoneyBack";
 import { LinkPending } from "@/components/LinkPending";
+import { PayLinkForm } from "@/components/fees/PayLinkForm";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
@@ -31,6 +32,8 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { studentFees } from "@/lib/db/collection";
+import { familyOwed } from "@/lib/db/family/fees";
+import { payYears, paysOnline } from "@/lib/db/online";
 import { lastSends, parentAddresses } from "@/lib/db/email";
 import { termRequests } from "@/lib/db/refund-requests";
 import { REASON_LABEL, SHORT_ACTIVITY } from "@/lib/db/review";
@@ -85,10 +88,11 @@ export default async function StudentFeesPage({
     cancel?: string | string[];
     request?: string | string[];
     activity?: string | string[];
+    link?: string | string[];
   }>;
 }) {
   const { enrolmentId } = await params;
-  const { receipt, view, refund, cancel, request, activity: showActivity } = await searchParams;
+  const { receipt, view, refund, cancel, request, activity: showActivity, link } = await searchParams;
   const user = await requireUser();
   const id = z.uuid().safeParse(enrolmentId);
   const fees = id.success ? await studentFees(user, id.data, today()) : null;
@@ -110,6 +114,13 @@ export default async function StudentFeesPage({
   const requests = canRefund || canRequest ? await termRequests(enrolmentId) : new Map<number, never>();
   const paymentsStarted = payments.some((p) => !p.cancelled); // as the save rule counts them
   const back = `/fee-collection/${enrolmentId}`;
+  // "Payment link" (P12): for who may collect, where paying online is open and something is to pay
+  let linkFor: { month: number; all: number } | null = null;
+  if (canCollect && (await paysOnline([h.institutionId])).size) {
+    const day = today();
+    const owed = (await familyOwed(await payYears([enrolmentId], day), day)).get(enrolmentId)!;
+    if (owed.toMonth > 0 || owed.pending > 0) linkFor = { month: owed.toMonth, all: owed.pending };
+  }
   const refundTerm = canRefund && typeof refund === "string" ? terms.find((t) => String(t.n) === refund) : undefined;
   const cancelling =
     canCancel && typeof cancel === "string" ? payments.find((p) => p.id === cancel && !p.cancelled) : undefined;
@@ -284,6 +295,11 @@ export default async function StudentFeesPage({
                 >
                   Collect fee
                   <LinkPending />
+                </Link>
+              )}
+              {linkFor && (
+                <Link href={`${back}?link=1`} scroll={false} className={buttonVariants({ variant: "secondary" })}>
+                  Payment link
                 </Link>
               )}
               <Link
@@ -692,6 +708,11 @@ export default async function StudentFeesPage({
           </Section>
         </div>
       </div>
+      {linkFor && link === "1" && (
+        <Dialog title={`Payment link for ${h.studentName}`} closeHref={back} closeButton={false}>
+          <PayLinkForm enrolmentId={enrolmentId} {...linkFor} closeHref={back} />
+        </Dialog>
+      )}
       {refundTerm && refundTerm.overpaid > 0 && (
         <Dialog title={`Refund for ${h.studentName}, Term ${refundTerm.n}`} closeHref={back} closeButton={false}>
           <RefundForm

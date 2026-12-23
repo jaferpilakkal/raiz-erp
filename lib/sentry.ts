@@ -11,14 +11,17 @@ type Scrubbable = {
  * A bus's phone sends its secret code in its query string or body; a family's link carries its token in the address and
  * its pages post passwords. So nothing of those requests but the bare address goes with their errors.
  */
-const SECRET = ["/api/bus-position", "/family/"];
-const bare = (url: string) => url.split("?")[0]!;
+const SECRET = ["/api/bus-position", "/family/", "/pay/"];
+// a payment link's token is part of its path
+const bare = (url: string) => url.split("?")[0]!.replace(/(\/pay\/)[A-Za-z0-9_-]{43}/, "$1[removed]");
 
 function scrubSecrets(event: Scrubbable) {
   // a link's token can also sit in an earlier step of the trail, whatever address failed
   if (event.breadcrumbs)
     event.breadcrumbs = JSON.parse(
-      JSON.stringify(event.breadcrumbs).replace(/token=[^&"\\\s]+/g, "token=[removed]"),
+      JSON.stringify(event.breadcrumbs)
+        .replace(/token=[^&"\\\s]+/g, "token=[removed]")
+        .replace(/(\/pay\/)[A-Za-z0-9_-]{43}/g, "$1[removed]"),
     ) as unknown[];
   const { request, contexts } = event;
   const path = contexts?.nextjs?.request_path;

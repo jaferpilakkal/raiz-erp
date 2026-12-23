@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NotPaid } from "@/components/family/pay";
+import { PayChoice } from "@/components/family/PayChoice";
 import { PARENT_LINK } from "@/components/family/parts";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,6 +13,7 @@ import { Table } from "@/components/ui/table";
 import { requireFamily } from "@/lib/auth/family";
 import { today } from "@/lib/db/applications";
 import { childFees, familyFees } from "@/lib/db/family/fees";
+import { paysOnline } from "@/lib/db/online";
 import { formatDate, formatGrade, formatMonthName, formatYear, MONTH_NAMES } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Fees | Raiz" };
@@ -115,9 +118,9 @@ function ChildTerms({ child }: { child: Child }) {
 export default async function FamilyFeesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ child?: string | string[] }>;
+  searchParams: Promise<{ child?: string | string[]; pay?: string | string[] }>;
 }) {
-  const { child: asked } = await searchParams;
+  const { child: asked, pay } = await searchParams;
   const family = await requireFamily();
   const day = today();
   const fees = await familyFees(family, day);
@@ -126,6 +129,7 @@ export default async function FamilyFeesPage({
   if (asked !== undefined && !child) notFound();
   const spans = [...new Set(fees.tables.map(months))];
   const oneSpan = spans.length === 1 ? spans[0] : null;
+  const online = await paysOnline(fees.tables.map((t) => t.institutionId));
 
   return (
     <div className={`grid gap-6 ${ON_PHONE}`}>
@@ -133,6 +137,7 @@ export default async function FamilyFeesPage({
         <h1 className="text-2xl font-semibold text-brand-deep">Fees</h1>
         <p className="text-sm text-muted-foreground">{oneSpan ? `${oneSpan}, all` : "All"} amounts in AED</p>
       </header>
+      <NotPaid pay={pay} />
       <dl className="grid grid-cols-2 gap-4 border-y border-border py-3" data-testid="fee-figures">
         {[
           ["Pending now", fees.pending],
@@ -147,9 +152,8 @@ export default async function FamilyFeesPage({
         ))}
       </dl>
       {fees.tables.map((t) => {
-        const together = (key: "month" | "pending" | "paid" | "total") => (
-          <Money value={t.rows.reduce((sum, r) => sum + r[key], 0)} bare />
-        );
+        const sumOf = (key: "month" | "pending" | "paid" | "total") => t.rows.reduce((sum, r) => sum + r[key], 0);
+        const together = (key: Parameters<typeof sumOf>[0]) => <Money value={sumOf(key)} bare />;
         return (
           <Section key={t.institutionId} title={t.institutionName}>
             {!oneSpan && <p className="text-sm text-muted-foreground">{months(t)}</p>}
@@ -197,6 +201,14 @@ export default async function FamilyFeesPage({
                   : undefined
               }
             />
+            {online.has(t.institutionId) && (sumOf("month") > 0 || sumOf("pending") > 0) && (
+              <PayChoice
+                institutionId={t.institutionId}
+                institutionName={t.institutionName}
+                month={sumOf("month")}
+                all={sumOf("pending")}
+              />
+            )}
           </Section>
         );
       })}

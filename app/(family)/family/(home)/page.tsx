@@ -8,6 +8,7 @@ import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
 import { requireFamily } from "@/lib/auth/family";
 import { familyHome } from "@/lib/db/family/home";
+import { paysOnline } from "@/lib/db/online";
 import { firstName } from "@/lib/families/labels";
 import { formatClass, formatDate } from "@/lib/format";
 
@@ -32,6 +33,9 @@ export default async function FamilyHomePage() {
   const family = await requireFamily();
   const home = await familyHome(family);
   const away = home.cards.filter((c) => c.away);
+  // "Pay now" where paying online is open (gap 15); else the figures are only there to see
+  const online = await paysOnline(home.cards.map((c) => c.year.institutionId));
+  const toFees = (institutionIds: string[]) => (institutionIds.some((id) => online.has(id)) ? "Pay now" : "See");
 
   return (
     <>
@@ -48,8 +52,12 @@ export default async function FamilyHomePage() {
                   <Money value={home.toPay.amount} />
                 </span>
               </span>
-              <Link href="/family/fees" aria-label="See the fees to pay" className={PARENT_LINK}>
-                See
+              <Link
+                href="/family/fees"
+                aria-label={online.size ? undefined : "See the fees to pay"}
+                className={PARENT_LINK}
+              >
+                {toFees(home.cards.map((c) => c.year.institutionId))}
               </Link>
             </li>
           )}
@@ -93,10 +101,10 @@ export default async function FamilyHomePage() {
                     <dd className="row-span-2">
                       <Link
                         href="/family/fees"
-                        aria-label={`See the fees of ${firstName(y.name)}`}
+                        aria-label={`${toFees([y.institutionId])}, fees of ${firstName(y.name)}`}
                         className={PARENT_LINK}
                       >
-                        See
+                        {toFees([y.institutionId])}
                       </Link>
                     </dd>
                     <dd className="col-start-1 text-sm">

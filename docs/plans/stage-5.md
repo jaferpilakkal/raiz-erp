@@ -24,7 +24,8 @@ certificate, and old debts stay in sight of the office and the parent.
    it. **I recommend A**: the certificate states facts of the past and the debt stays in Fee collection either way. It blocks nothing:
    PR 7 is built as drawn, and B is one condition in `FAMILY_DOCUMENTS`.
 2. **Q41 (open since 23 Dec 2026) also decides how fast the opening's emails go** (decision 8): with A, 40 an hour, as Y1 says;
-   with B, one batch of 40 a day. The window then says "about 40 at a time", which is true either way.
+   with B, one batch of 40 a day. The note under the window is the drawing's ("about 40 emails an hour, so a thousand take about a
+   day"), true with A; with B it is made true: "about 40 emails a day".
 
 Everything else is settled by the drawing, the list and the owner's answers. The small gaps are decided below; the owner may overrule
 any of them. The five most worth a look: gaps 3, 4, 9, 14 and 17.
@@ -86,13 +87,16 @@ Production holds fictional data only.
 1. **Who is asked** (Y1, Y2). Every child with a place of this year at the asking institution, Approved or Enrolled, on the day the
    question goes out, whose next grade is not "Leaves", and every child marked to stay in a grade whose next is "Leaves". A child
    approved for this year after the opening is asked too, from the next run. A child withdrawn this year, or whose place this year has
-   ended, is not asked (Y3: "Bilal left in November").
+   ended, is not asked (Y3: "Bilal left in November"). **Unpaid fees never stop a child** from being asked, approved or moved up
+   (Y0, Y12): a debt stays under its year (PR 8). Marks play no part; Raiz has none (Y0).
 2. **Next year at another institution** (KG 2). The year re-registered for is the next grade's institution's year that contains the
    day after this year's last day, or the first one after it. Opening is refused, with the grade's name, while that year is missing or
    a grade asked has no fees in it (Y1: "For KG 2 that is Grade 1 at Raiz Learning Centre"), and while a grade asked has no next grade.
 3. **The opening's email** (Y3). One mail per family on the day, naming the family's children asked that day, in the name of the
    institution that opened; when both institutions open on the same day, one mail names all the children, in the name of the
-   institution of the eldest. A family with a child at each institution opening on different days gets one mail on each day.
+   institution of the eldest. A family with a child at each institution opening on different days gets one mail on each day. The
+   mails take their turn in the one queue of decision 8; the window says how long they take at its pace, so the first day can be set
+   that much ahead of the last.
 4. **"Not coming back"** (Y3, Y5). The answer and its reason are recorded; nothing else changes until the year end, which completes
    the year and makes the child Alumni with the certificate (Y9). Until then the office can change it (an answer is changed until
    approved, Y3). A parent who answers Not coming back for a child with a place for next year already approved is told to call the
@@ -106,6 +110,10 @@ Production holds fictional data only.
    phones, emails, health, the Emirates ID and the photo reach the record when the office approves it; the home address is kept on the
    re-registration and reaches the family on the first day of the year re-registered for (DR-49), as the area, transport and pick-up
    point of next year's place already do (stage 3). A move before then is asked for under "Ask for a change", as during the year (Y4).
+   The home is the family's, one for every child (stage 4), so a held home reaches it only when its form was approved and its place
+   for that year still stands, and only when the family's home has not been changed since the form was sent (a later change, through
+   Ask for a change or on the family's record, is newer and wins). Of two brothers' or sisters' forms holding different homes, the one
+   approved last is the family's newest word, as for a new form (stage 4, gap 1).
 8. **The Emirates ID line** (Y4): "Ends <date>. Please add the new one" shows when the ID's valid-to date is before the last day of the
    year re-registered for. Adding one is part of the form, as on the parent form today.
 9. **"Changed" on Submissions** (Y6) names the sections where the sent form differs from the record when it was sent: Contacts, Home,
@@ -115,21 +123,24 @@ Production holds fictional data only.
 11. **"Who said so, and how"** (Y5) is a sentence the office types, kept on the re-registration with the office's name.
 12. **The stays mark** (Y2). Changeable until the child's re-registration is approved; then the office corrects the grade on the form's
     page as today (`correctApplication`). The fees on the re-registration page follow the mark (Y2: "The fees follow the grade").
-13. **Where the Year end page is** (Y9): on the Re-registration page of the institution admin, a link "Year end" from the year's last
-    month; the page lists what is still open of the institution's current year and, after the last day, the children waiting.
-14. **A child withdrawn during the year** gets the certificate when the office records the leaving (Y10), and becomes Alumni at the
-    year end like every child with no later place (DR-63), without a second certificate. Giving up next year's place only is not
-    leaving and makes none (Y6).
+13. **Where the Year end page is** (Y9): under Students in Admission's menu, as the drawing marks it, for the institution admin and the
+    super admin: the Students page links "Year end" from the year's last month; the page lists what is still open of the institution's
+    current year and, after the last day, the children waiting.
+14. **A child withdrawn during the year** gets the certificate when the office records the leaving (Y10) and stays Withdrawn, as the
+    decision log's states allow (screen 13: Active → Withdrawn or Alumni, Withdrawn → Active); the year end does not change them, and
+    such a child may come back later as Y10 says. Alumni are the children whose year is completed and who do not go on (DR-63). Giving
+    up next year's place only is not leaving and makes none (Y6).
 15. **A child nobody answered for** (Y9): the year end completes the year and the child waits on the Year end page, Active, with no
     class, bus or new fees, until the institution admin chooses "Re-register for the parent" (the re-registration page, as the office
-    sees it) or "Not coming back" (Alumni from the year's last day, with the certificate).
+    sees it) or "Not coming back" (Alumni from the year's last day, with the certificate). The parent still sees the old year (Y9).
 16. **Approved, no class yet** (Y9). This year's place still Approved on the last day is completed like the others (DR-43); next year's
     places without a class are listed under Still open, for the coordinator.
 17. **Switching off** (DR-31; screen 10 draws no control for it). Behind each section's switch on screen 10 and on the fees page, a
     program, a grade, an area or a fee type gets "Switch off" and "Switch on", as the Accounts drawing does for categories: switched
     off, it leaves the parent form and every new choice and stays on the records that have it. A new institution starts switched off,
-    and is switched on by the super admin once it has a program and fees for a year open to the form (refused before). A tuition rate
-    of a year with forms waiting cannot be cleared.
+    and is switched on by the super admin once it has a program and fees for a year open to the form (refused before). What prices a
+    year's waiting forms cannot be removed while they wait (DR-31's second pass): a tuition rate, a transport rate, a fee type's amount,
+    a program's link to the institution; the refusal names the forms.
 18. **Copy this year's fees** (Y1) copies tuition (both rates), the fee types with their amounts and months, and each area's bus price,
     from the institution's current year to its next; refused once the next year has any of them. "Start empty" leaves the year to be
     typed by hand. "Fees: Set" when every grade switched on has tuition in that year.
@@ -156,16 +167,20 @@ Production holds fictional data only.
    and `completed_class` may be empty only on such a form (a check). It is approved by `approveApplication`'s path for an existing
    child, which already keeps the number, uses the re-registration rate and charges no registration fee.
 4. **The person's status is worked out from the years** (DR-06, DR-63): one function sets `student.status` and `student.status_on`
-   (new, DR-71) after any change to an enrolment: Active while a place is Approved or Enrolled; Withdrawn when the last open place is
-   withdrawn; Alumni at the year end. Approval moves Alumni back to Active.
+   (new, DR-71) after any change to an enrolment: Active while a place is Approved or Enrolled, and while the child waits on the Year
+   end page (gap 15); Withdrawn when the last open place is withdrawn; Alumni at the year end, or when the institution admin decides
+   for a waiting child. Approval moves Alumni and Withdrawn back to Active.
 5. **The year end** (`lib/workflows/year-end.ts`, a job of `lib/jobs`): for each institution whose year's last day has passed and is
-   not yet closed, in one transaction per institution, once (a mark `academic_year.closed_at`, safe to run twice). The day after, the
-   held homes of the year that starts are applied (DR-49). Bus places of the new year begin on its first day by their own dates (stage 3).
+   not yet closed, in one transaction per institution, once (a mark `academic_year.closed_at`, safe to run twice). The daily run is at
+   07:00 UAE, so the year closes on the morning of the new year's first day, and the same run then applies the held homes of the year
+   that starts (DR-49). Bus places of the new year begin on its first day by their own dates (stage 3).
 6. **The leaving certificate**: document kind `leaving_certificate`, versioned like the letter, belonging to the enrolment it ends; its
    number from `certificate_counter` (institution, last number), taken in the same transaction (gap 22).
 7. **Email kinds** `rereg_open`, `rereg_reminder` and `leaving_certificate`, each about a family (`email_send.family_id`, stage 4).
-8. **The opening's mails** go out 40 a run, with the invitations' batches and their hourly call (stage 4, decision 6; Q41), stopping at
-   the first refusal of the mailbox.
+8. **One queue of mail, 40 a run** (remaining-portals §1.3): the invitations (stage 4, decision 6), the opening's mails, "Remind all"
+   and the letters of "Approve n chosen" take their turn in it, 40 in all a run, stopping at the first refusal of the mailbox; a letter
+   of an approval on its own page goes at once, as today. The run is the daily one; the hourly call is PR #355, waiting for Q41. With
+   Q41 B a thousand families take about 25 days.
 9. **Actions**: `rereg.open` (the institution admin, the super admin), `rereg.stays` (the academic coordinator, the institution admin),
    `rereg.manage` (the admission officer, the institution admin), `yearend.decide` (the institution admin, the super admin); copying a
    year's fees and switching off are the super admin's `masters.manage`, as screen 10 is.
@@ -188,8 +203,8 @@ then the live check.
 Migration `s5_masters`. Existing screens: screen 10 (Masters) and its fees page.
 
 - [ ] **1.1 Each grade's next grade** (A4; DR-11; Y2). Decision 1; gap 2. The Next grade box of screen 10 behind its switch: each grade
-  takes a grade at any institution, or "Leaves (Alumni)"; the migration fills today's (The test data). Year end and re-registration
-  read it. Files: `lib/db/schema/masters.ts`, `lib/db/next-grade.ts` (new), `lib/workflows/masters.ts`, `lib/actions/masters.ts`,
+  takes a grade at any institution, or "Leaves (Alumni)"; a grade at the other institution says "moves institution, keeps the
+  admission number for life", as drawn; the migration fills today's (The test data). Year end and re-registration read it. Files: `lib/db/schema/masters.ts`, `lib/db/next-grade.ts` (new), `lib/workflows/masters.ts`, `lib/actions/masters.ts`,
   `lib/validators/masters.ts`, `app/(staff)/masters/(setup)/next-grade-section.tsx` (new), `app/(staff)/masters/(setup)/page.tsx`.
   Test: `tests/int/next-grade.test.ts` (new): KG-2 → GRADE-1 at the other institution, GRADE-9 → Leaves, a grade of a program switched
   off refused, one row per grade; `tests/e2e/masters.spec.ts`.
@@ -200,21 +215,24 @@ Migration `s5_masters`. Existing screens: screen 10 (Masters) and its fees page.
   `lib/db/years.ts`. Test: `tests/int/masters.test.ts`: tuition, fee types with their months and each area's price copied, the copies
   independent of the old year, a second copy refused, the other institution untouched; `tests/e2e/masters.spec.ts`.
 - [ ] **1.3 Switching off** (DR-31). Gap 17. Programs, grades, areas and fee types behind their switches; a new institution starts
-  off and is switched on once it has a program and fees; a tuition rate with forms waiting cannot be cleared. The parent form and every
-  choice read `is_active` as today. Files: `lib/workflows/masters.ts`, `lib/actions/masters.ts`, `lib/validators/masters.ts`,
+  off and is switched on once it has a program and fees; a tuition rate, a transport rate, a fee type's amount or a program's link
+  that prices waiting forms cannot be removed. The parent form and every choice read `is_active` as today. Files: `lib/workflows/masters.ts`, `lib/actions/masters.ts`, `lib/validators/masters.ts`,
   `app/(staff)/masters/(setup)/programs-section.tsx`, `app/(staff)/masters/(setup)/areas-section.tsx`,
   `app/(staff)/masters/fees/page.tsx`, `lib/db/admission-options.ts`. Test: `tests/int/masters.test.ts`: a grade switched off leaves
-  the form and stays on its children; a new institution off until it has fees; clearing a rate with a waiting form refused.
+  the form and stays on its children; a new institution off until it has fees; removing each of the four with a waiting form refused.
 
 ### PR 2 · A child's years apart (`claude/s5-years`)
 Migration `s5_status`. Existing screens: the student's page (screen 12), the class teacher's lists.
 
 - [ ] **2.1 The person's status from the years** (DR-06, DR-63, DR-71; Y6, Y10). Decision 4. Withdrawing a year also withdraws the
-  later years' places in the same transaction and frees their bus places; withdrawing next year's place only leaves this year as it
-  is (Y6); `student.status_on`; Alumni may return (approval), the shortcut of `changeStatus` removed. The sibling check reads the
-  sibling's year, not the person (DR-06's second pass). Files: `lib/db/schema/admission.ts`, `lib/workflows/transitions.ts`,
-  `lib/workflows/students.ts`, `lib/workflows/approve.ts`, `lib/workflows/review.ts`, `lib/workflows/transport/leaving.ts`. Test:
-  `tests/int/student-actions.test.ts`: (a) and (b) of DR-06, the same-year return still on the same fees (C3), the status date;
+  later years' places in the same transaction, as blueprint §5's "A student leaves" does for one year: their months unticked, what
+  was paid into them shown as overpaid to be refunded, their bus places freed, their waiting requests closed; withdrawing next year's
+  place only leaves this year as it is (Y6); `student.status_on`; Alumni and Withdrawn may return (approval), the shortcut of
+  `changeStatus` removed. The sibling check, and the sibling search's "active", read the sibling's year, not the person (DR-06's
+  second pass). Files: `lib/db/schema/admission.ts`, `lib/workflows/transitions.ts`, `lib/workflows/students.ts`,
+  `lib/workflows/approve.ts`, `lib/workflows/review.ts`, `lib/db/review.ts`, `lib/workflows/transport/leaving.ts`. Test:
+  `tests/int/student-actions.test.ts`: (a) and (b) of DR-06, next year's paid months overpaid, the same-year return still on the same
+  fees (C3), the status date;
   `lib/workflows/__tests__/transitions.test.ts`; `tests/int/approve.test.ts`: an alumnus re-registered keeps the number.
 - [ ] **2.2 A withdrawal dated ahead, everywhere** (DR-06). Stage 4's gap 20: the class teacher's lists and the Bus line on the staff's
   student page keep the child until the day, as the parent's pages and the bus already do. Files: `lib/db/teachers/class.ts`,
@@ -229,15 +247,17 @@ Migration `s5_rereg`. New screens: Academics' Re-registration (Y2); School years
   `lib/__tests__/guards.test.ts`, `scripts/ops/wipe-test-data.ts`, `docs/blueprint.md`, `supabase/seed.sql`. Test:
   `tests/int/rereg-schema.test.ts` (new): one row per child and year, a form without the two columns refused unless it names a child;
   `tests/int/wipe-test-data.test.ts`.
-- [ ] **3.2 Who stays in the same grade** (A4; DR-11, DR-49; Y2). Gaps 1 and 12. Academics' Re-registration: the year, the class, each
-  child's next year from the next grade, the answer, Stays and Moves up; the window with the note for the office; a child of a grade
-  that leaves is not listed unless marked. Files: `app/(staff)/re-registration/grades/page.tsx` (new), `lib/db/reregistration.ts`
+- [ ] **3.2 Who stays in the same grade** (A4; DR-11, DR-49; Y2). Gaps 1 and 12. Academics' Re-registration: the year, the class, Show (All
+  students, or those marked), each child's next year from the next grade, the answer, Stays and Moves up; the window with the note for
+  the office. A child of a grade that leaves (GRADE-9 today) is listed with "Finishes" and is not asked until marked to stay; once
+  marked, the child is asked for the same grade. Files: `app/(staff)/re-registration/grades/page.tsx` (new), `lib/db/reregistration.ts`
   (new), `lib/workflows/reregistration.ts` (new), `lib/actions/reregistration.ts` (new), `lib/validators/reregistration.ts` (new),
   `lib/portals/index.ts`, `lib/authz/index.ts`. Test: `tests/int/rereg-stays.test.ts` (new): marked, then the fees follow; refused
   after approval; a repeater of GRADE-9 asked; `tests/e2e/re-registration.spec.ts` (new).
 - [ ] **3.3 Opening re-registration** (DR-49; Y0, Y1). Gaps 2 and 3; decisions 2 and 8. The window on School years (institution, first
-  and last day, how many are asked and who finishes); refused while a grade asked has no next grade or no fees next year; on the first
-  day the year is ticked open to the parent form, the mails queue and each family's bell rings. Files: `lib/workflows/reregistration.ts`,
+  and last day, how many are asked and who finishes), and the row's "Change dates" until the last day; refused while a grade asked has
+  no next grade or no fees next year; on the first day the year is ticked open to the parent form, the mails queue and each family's
+  bell rings; this year's lists, classes and buses stay as they are. Files: `lib/workflows/reregistration.ts`,
   `app/(staff)/masters/(setup)/years-section.tsx`, `components/YearsFields.tsx`, `lib/jobs/index.ts`,
   `lib/workflows/email.ts`, `lib/email/messages.ts`. Test: `tests/int/rereg-open.test.ts` (new): refused for KG 2 without GRADE-1's
   fees at the other institution; on the first day the tick, 40 mails a run, one per family, none twice; this year's lists unchanged.
@@ -252,9 +272,12 @@ No migration. New screens: the question on the parent's Home (Y3), the re-regist
   `lib/actions/reregistration.ts`, `lib/email/messages.ts`. Test: `tests/int/family-rereg.test.ts` (new): only children asked, both
   institutions on one card, an answer changed until approved, after the last day refused; `tests/e2e/family.spec.ts`.
 - [ ] **4.2 Re-registering one child** (DR-49, DR-71; Y4, Y12). Gaps 7 to 9; decisions 3 and 11. The page filled in from the record:
-  Contacts, Home, Transport, Health, Emirates ID and photo, each with Change; next year's fees for the next grade at the
-  re-registration rate with the three terms and no registration fee; the sibling discount shown when given this year; Re-register
-  makes or updates the form, records the sections changed and holds the home. Files:
+  Contacts, Home, Transport, Health, Emirates ID and photo, each with Change; the window "Change: Home and Transport" with the area,
+  the address, Transport yes or no and the pick-up and drop point, then the pin placed on the map, which the transport coordinator
+  verifies (C5, stage 3's `placePin`), and the sentence of next year's price ("Transport becomes AED 480 a month from April 2028. This
+  year's bus does not change."); the table "What a change does, and when"; next year's fees for the next grade at the
+  re-registration rate with the three terms and no registration fee, "Nothing is paid now"; the sibling discount shown when given this
+  year; Re-register makes or updates the form, records the sections changed and holds the home. Files:
   `app/(family)/family/(home)/re-register/[enrolmentId]/page.tsx` (new), `app/(staff)/re-registration/[enrolmentId]/page.tsx` (new),
   `components/ReRegisterForm.tsx` (new), `lib/workflows/reregistration.ts`, `lib/validators/reregistration.ts`,
   `lib/applications/to-student.ts`. Test: `tests/int/rereg-answer.test.ts` (new): the form's figures equal the fee engine's for the
@@ -265,19 +288,23 @@ No migration. New screens: the question on the parent's Home (Y3), the re-regist
 No migration. New screens: Admission's Re-registration (Y5); Submissions gains the year's two tabs (Y6).
 
 - [ ] **5.1 Who has answered** (DR-49; Y5). Gaps 10 and 11. For the admission officer and the institution admin: open until, the four
-  counts, the class and find, the table with the last reminder, Remind all, Answer for the parent (Re-register opens the page of
-  decision 11; Not coming back asks who said so and how), Export as CSV, Excel and PDF. KG 2 on Raiz Global's list. Files:
+  counts, the tabs Not answered, Re-registered and Not coming back, the class and find, the table with the parent's phone and the
+  last reminder, Remind all n, Answer for the parent (Re-register or Not coming back, and for both "Who said so, and how", required;
+  Re-register then opens the page of decision 11), Export as CSV, Excel and PDF; the menu's Re-registration carries the number not
+  answered. KG 2 on Raiz Global's list. Files:
   `app/(staff)/re-registration/page.tsx` (new), `lib/db/reregistration.ts`, `lib/workflows/reregistration.ts`,
-  `lib/actions/reregistration.ts`, `app/api/re-registration/export/route.ts` (new), `lib/portals/index.ts`, `lib/email/messages.ts`.
-  Test: `tests/int/rereg-office.test.ts` (new): the counts, a reminder only to those not answered, one per family, the export audited;
+  `lib/actions/reregistration.ts`, `app/api/re-registration/export/route.ts` (new), `lib/portals/index.ts`, `lib/workflows/email.ts`,
+  `lib/email/messages.ts`. Test: `tests/int/rereg-office.test.ts` (new): the counts, a reminder only to those not answered, one per
+  family, through the queue (decision 8), the export audited;
   `tests/e2e/re-registration.spec.ts`.
 - [ ] **5.2 Approving the answers** (C2; DR-06, DR-18; Y6, Y12). Submissions for a year: New families and Re-registration; Next year,
   Changed, Sibling, Fees year; Approve n chosen, and one with something to check on its own page. Approving makes next year's place
-  and fees at the re-registration rate, keeps the number (also KG 2 to Grade 1), emails the letter, and puts the child on next year's
-  lists; this year's place, class, bus and fees untouched; the held home not applied. Files: `lib/db/applications.ts`,
-  `app/(staff)/submissions/page.tsx`, `lib/workflows/approve.ts`, `lib/workflows/review.ts`, `lib/workflows/reregistration.ts`. Test:
+  and fees at the re-registration rate, keeps the number (also KG 2 to Grade 1), emails the letter (many at once through the queue,
+  decision 8), and puts the child on next year's lists; this year's place, class, bus and fees untouched; the held home not applied.
+  Files: `lib/db/applications.ts`, `app/(staff)/submissions/page.tsx`, `lib/workflows/approve.ts`, `lib/workflows/review.ts`,
+  `lib/workflows/reregistration.ts`, `lib/workflows/email.ts`. Test:
   `tests/int/rereg-approve.test.ts` (new): many at once, the number kept across the institutions, this year untouched, the sibling
-  checked against next year; `tests/int/approve.test.ts`; `tests/e2e/re-registration.spec.ts`.
+  checked against next year, a child who owes this year approved all the same (Y0); `tests/int/approve.test.ts`; `tests/e2e/re-registration.spec.ts`.
 - [ ] **5.3 The discount follows the sibling** (C2; DR-18, DR-06; Y6, Y12). Withdrawing next year's place of a brother or sister takes
   the 10% off the other child's plan of that year; a re-registration approved later gives it back; before that plan's first payment
   the plan and the letter change, after it the change goes through Fee collection with a fee note written by the system, and an
@@ -290,14 +317,17 @@ No migration. Existing screens: Divisions (Y7), Transportation's Students (Y8).
 
 - [ ] **6.1 Classes for next year** (Y7). Gap 19. Divisions with the school year and grade pickers and the From column; Move a whole
   class with its counts; the cards of next year made with the class; one class per teacher per year as today; the class teacher and the
-  parent see the new class from the year's first day. Files: `app/(staff)/divisions/page.tsx`, `lib/db/divisions.ts`,
-  `lib/workflows/divisions.ts`, `lib/actions/divisions.ts`, `components/MoveClass.tsx` (new). Test: `tests/int/divisions.test.ts`:
-  a whole class moved, the others counted and left, cards made; `tests/int/division-moves.test.ts`; `tests/e2e/divisions.spec.ts`.
+  parent see the new class from the year's first day. Allocation gets the year too (blueprint §5.1: "a year to choose on the form,
+  divisions, allocation and buses"), so a child approved later for next year waits there, as Y7 says. Files:
+  `app/(staff)/divisions/page.tsx`, `app/(staff)/allocate/page.tsx`, `lib/db/divisions.ts`, `lib/workflows/divisions.ts`,
+  `lib/actions/divisions.ts`, `components/MoveClass.tsx` (new). Test: `tests/int/divisions.test.ts`: a whole class moved, the others
+  counted and left, cards made, next year's approved child under Allocation for that year; `tests/int/division-moves.test.ts`; `tests/e2e/divisions.spec.ts`.
 - [ ] **6.2 Buses for next year** (Y8). Gap 20. Transportation's Students for a year: Not assigned and Keeps the place, the Why column,
   Place; the place carried over at approval; a new area or a child new at the institution Not assigned; every billed month of next
   year billed at next year's price, none skipped again; a child who leaves or has not answered has no place; this year's lists, the
   printed list and the map unchanged until the first day. Files: `lib/db/transport/students.ts`,
-  `app/(staff)/transport/students/page.tsx`, `lib/workflows/transport/next-year.ts`, `lib/workflows/transport/places.ts`. Test:
+  `app/(staff)/transport/students/page.tsx`, `lib/workflows/transport/next-year.ts`, `lib/workflows/transport/places.ts`,
+  `lib/workflows/approve.ts`. Test:
   `tests/int/transport-next-year.test.ts`: kept on the same route and position, a full trip Not assigned, next year's price;
   `tests/e2e/transport.spec.ts`.
 
@@ -309,19 +339,21 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   a correction a new version with the same number; on the student's page under Letter and cards, on the parent's page of a child who
   has left (P10) with a download, and emailed. Files: `lib/db/schema/documents.ts`, `lib/documents/certificate.ts` (new),
   `lib/documents/pdf/certificate.tsx` (new), `lib/documents/refresh.ts`, `lib/documents/response.ts`, `lib/db/family/child.ts`,
-  `lib/workflows/students.ts`, `lib/email/messages.ts`, `scripts/ops/wipe-test-data.ts`. Test: `tests/int/certificate.test.ts` (new):
+  `lib/workflows/students.ts`, `lib/workflows/email.ts`, `lib/db/schema/email.ts` (the check that ties a mail to its document),
+  `lib/email/messages.ts`, `scripts/ops/wipe-test-data.ts`. Test: `tests/int/certificate.test.ts` (new):
   one on withdrawal, none on giving up next year only, none on moving up, the number gap-free per institution, a new version keeps it.
 - [ ] **7.2 The night of the last day** (DR-43, DR-63, DR-71, DR-49; Y0, Y9). Decisions 5 and 12; gaps 14 to 16. Per institution, once:
-  every place of the year Approved or Enrolled is completed; not coming back, finishing and withdrawn children with no later place
-  become Alumni from the last day, with the certificate where none was made; a child nobody answered for waits; the day after, the
-  held homes reach their families. Files: `lib/workflows/year-end.ts` (new), `lib/jobs/index.ts`, `lib/workflows/transitions.ts`,
+  every place of the year Approved or Enrolled is completed; children not coming back, and those finishing, with no later place
+  become Alumni from the last day, with the certificate; a child withdrawn during the year stays Withdrawn; a child nobody answered for
+  waits, Active; in the same run, the held homes of the year that starts reach their families (gap 7). Files: `lib/workflows/year-end.ts` (new), `lib/jobs/index.ts`, `lib/workflows/transitions.ts`,
   `lib/__tests__/guards.test.ts`. Test: `tests/int/year-end.test.ts` (new): the four rows of Y9, twice run equals once, the other
-  institution untouched, staff leave from zero and the new year current on the first day.
+  institution untouched, a child withdrawn in the year still Withdrawn, a held home older than the family's last change not applied,
+  staff leave from zero and the new year current on the first day.
 - [ ] **7.3 The Year end page** (Y9). Gaps 13 and 15. Still open (not answered, approved with no class yet, a division without a class
-  teacher), each with Open; the night's table with today's counts; for a waiting child "What happens now?": Re-register for the parent,
-  or Not coming back with its reason (Alumni from the last day, with the certificate). Files:
-  `app/(staff)/re-registration/year-end/page.tsx` (new), `lib/db/year-end.ts` (new), `lib/workflows/year-end.ts`,
-  `lib/actions/reregistration.ts`. Test: `tests/int/year-end.test.ts`; `tests/e2e/re-registration.spec.ts`.
+  teacher), each with Open; the year and "Ends <day>"; the night's table with today's counts; "Also on 1 April, by itself"; for a
+  waiting child "What happens now?": Re-register for the parent, or Not coming back with its reason (Alumni from the last day, with the
+  certificate). Reached from Students (gap 13). Files: `app/(staff)/students/year-end/page.tsx` (new), `app/(staff)/students/page.tsx`,
+  `lib/db/year-end.ts` (new), `lib/workflows/year-end.ts`, `lib/actions/reregistration.ts`. Test: `tests/int/year-end.test.ts`; `tests/e2e/re-registration.spec.ts`.
 - [ ] **7.4 Coming back later** (DR-63; Y10). On the student's page of a child who has left in an earlier year, "Re-register" opens
   the re-registration page for a year open to the form, the grade chosen by the office; approval keeps the number and history and
   makes the child Active. A same-year return stays the status change of screen 12 (C3, stage 1). Files: `app/(staff)/students/page.tsx`,
@@ -364,7 +396,7 @@ reads, so I expect about a day and a half: **live by 25 December**. Then the cli
 | PR 2 | Every portal reads a child's status | One function sets it; the existing tests of every portal run unchanged |
 | PR 5 | Approval is the busiest path of Admission | The existing path for an existing child is reused, not a second one |
 | PR 7 | Runs by itself, once a year, with nobody watching | Safe to run twice; tested across a year's last day at both institutions |
-| The opening's mails | A thousand mails through the school's mailbox | The invitations' batches, stopping at the first refusal (Q41) |
+| The re-registration mails | A thousand mails through the school's mailbox, besides the invitations | One queue of 40 a run for all of them, stopping at the first refusal (decision 8, Q41) |
 
 ## The count
 To be made by script, then the closed check line by line by two readers who did not write the plan.

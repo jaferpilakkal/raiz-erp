@@ -319,7 +319,8 @@ test("a child who has left: the last debt paid closes the login, and the payer s
   const email = `left-${EMAIL}`;
   const familyId = await family(email);
   const gone = await child(familyId, `Omar Pay ${RUN}`, "2016-02-02");
-  await sql`update enrolment set status = 'withdrawn', status_effective_date = current_date - 1 where id = ${gone}`;
+  await sql`update enrolment set status = 'withdrawn', status_reason = 'Fictional move', status_effective_date = current_date - 1
+    where id = ${gone}`;
   const parent = await signedIn(browser, familyId, email);
 
   await parent

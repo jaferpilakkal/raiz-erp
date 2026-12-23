@@ -36,7 +36,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Gaps the architect found reading it**: a webhook that never comes (the daily run asks); a family whose last debt this payment settles has its login closed by it, and saw a sign-in instead of Thank you; books that start after online payments were taken; a flag of the day close on a receipt nobody took; the day of payment when Nomod's webhook names none.
 - **Not taken**: when a receipt paid online is cancelled, the payout's suggested fee stays whole; the officer sees the figure and can change it.
 - **Checks** (cloud): lint, types, unit 1,649, the whole integration suite (123 files, 1,504 tests) on the final code, on a fresh database. In the browser, before the reviews: 67 of 67 in the specs that touch it, Nomod played by a small stand-in; on the final code by this PR's CI.
-- **Looked at** at 375 and 1440 px beside P5 and P12, before the reviews; what the reviews changed is looked at again before the stage is called done.
+- **Looked at** at 375 and 1440 px beside P5 and P12, before the reviews.
+- **PR** [#358](https://github.com/jaferpilakkal/raiz-erp/pull/358), opened 09:58 UAE. **Codex round 1** (10:01 UAE, `a8b6839`): no finding. **CI round 1**: `check` green; `e2e` 161 passed and one failed, a new test that could not be run before (the shared browser stack was PR 7's): its made-up withdrawal had no reason, which the database refuses. Corrected in the test's data and passed locally with the other payment test.
+- **Looked at again** on the final code: in Decide the three choices ran over the window's edge, so they stand under each other now; the window says why a payment in another currency can only be paid back; the return page of a link puts the institution under the amount.
 - **Not known until the first real payment** (go-live runbook, B5): whether Nomod's webhook carries our reference, how it writes a charge's id, and whether it names the time. The code takes each either way.
 
 ### Stage 4, PR 5: the parent's Fees, branch `claude/s4-fees` (23 Dec)

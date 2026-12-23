@@ -8,7 +8,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { matchAction, matchAskedAction, paidBackAction } from "@/lib/actions/collection";
 import { matchesStudent } from "@/lib/applications/find";
 import { formatGrade, formatMoney } from "@/lib/format";
@@ -54,7 +53,19 @@ export function MatchDecision({
   return (
     <div className="grid gap-4">
       {choices.length > 1 && (
-        <SegmentedControl name="how" legend="What to do with it" options={choices} value={how} onChange={setHow} />
+        <fieldset className="grid gap-1">
+          <legend className="sr-only">What to do with it</legend>
+          {choices.map((c) => (
+            <Radio
+              key={c.value}
+              name="how"
+              value={c.value}
+              label={c.label}
+              checked={how === c.value}
+              onChange={() => setHow(c.value)}
+            />
+          ))}
+        </fieldset>
       )}
       {how === "asked" && asked ? (
         <ActionForm action={matchAskedAction.bind(null, paymentId)} submit="Save" primary after={cancel}>

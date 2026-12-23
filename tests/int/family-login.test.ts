@@ -196,14 +196,30 @@ describe("a family's links (gap 6)", () => {
     expect(await claimInvitation(id)).toBeNull();
   });
 
-  it("the login email changed: the old links are dead, and the family is found by the new one", async () => {
+  it("the login email changed: whoever had the old one is out, and the new one is invited", async () => {
     const { id, token, email } = await invited("moved");
     await withActor(OFFICER, "test", (tx) => saveFamily(tx, id, { villaDetails: "Villa 9" }));
     expect(await openLink(token)).not.toBeNull(); // another change ends nothing
     await withActor(OFFICER, "test", (tx) => saveFamily(tx, id, { loginEmail: address("moved-to") }));
     expect(await openLink(token)).toBeNull();
     expect(await familyOfEmail(email)).toBeNull();
-    expect(await familyOfEmail(address("moved-to"))).toMatchObject({ familyId: id });
+    expect(await familyOfEmail(address("moved-to"))).toBeNull(); // not before its own invitation
+
+    // the new address chooses a password, then turns out to be wrong too: session, password and links end
+    const second = (await claimInvitation(id))!;
+    expect((await choosePassword(second, PASSWORD)).ok).toBe(true);
+    const { userId } = await loginOf(id);
+    signedInAs(userId!);
+    expect(await getFamily()).toMatchObject({ familyId: id });
+    const forgot = (await askNewPassword(address("moved-to")))!;
+    await withActor(OFFICER, "test", (tx) => saveFamily(tx, id, { loginEmail: address("moved-again") }));
+    expect(await getFamily()).toBeNull();
+    expect(await openLink(forgot.token)).toBeNull();
+    expect(await loginOf(id)).toMatchObject({ userId: null, invitedAt: null, passwordSetAt: null });
+    expect(await familyOfEmail(address("moved-again"))).toBeNull();
+    // the right address is invited, and takes the same sign-in over with a password of its own
+    expect((await choosePassword((await claimInvitation(id))!, `${PASSWORD}-2`)).ok).toBe(true);
+    expect((await loginOf(id)).userId).toBe(userId);
   });
 
   it("a family left with no child is closed", async () => {

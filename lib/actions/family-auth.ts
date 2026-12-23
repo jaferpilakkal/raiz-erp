@@ -18,6 +18,9 @@ import type { ActionResult } from "./auth";
 // per connection as wide as the parent form's (form-limit.ts): many families share one mobile network or the school Wi-Fi
 const PER_CONNECTION = 50;
 
+/** A refused sign-in never answers sooner: Supabase is quicker for an address it does not know than for a wrong password. */
+const REFUSAL_MS = 600;
+
 const refuse = (code: string, message: string): ActionResult => ({ ok: false, error: { code, message } });
 const tooMany = () => refuse("rate_limited", "Too many tries. Try again in a few minutes.");
 const wrong = () => refuse("credentials", "Email or password is incorrect.");
@@ -31,14 +34,18 @@ export async function familySignInAction(_prev: ActionResult | undefined, form: 
     !(await rateLimit("family-sign-in-email", email, 10, 600))
   )
     return tooMany();
+  const refusal = new Promise((r) => setTimeout(r, REFUSAL_MS));
   const found = await familyOfEmail(email);
   const supabase = await supabaseServer();
-  // an unknown or closed one still asks Supabase once, so the time says nothing
+  // one that never chose a password, or whose login began again, has no sign-in of its own
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: signInAddress(found?.familyId ?? randomUUID()),
+    email: signInAddress(found?.userId ? found.familyId : randomUUID()),
     password,
   });
-  if (error) return error.status === 429 ? tooMany() : wrong();
+  if (error) {
+    await refusal;
+    return error.status === 429 ? tooMany() : wrong();
+  }
   await recordSignIn(data.user.id);
   redirect("/family");
 }

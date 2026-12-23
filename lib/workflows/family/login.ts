@@ -37,6 +37,18 @@ export async function makeLink(tx: Tx, familyId: string, kind: Kind) {
   return token;
 }
 
+/**
+ * The login email is another: whoever had the old one is out. Without `userId` their session and their password open
+ * nothing (the next password chosen ends both at Supabase), and the next admission mail invites the new address.
+ */
+export async function restartLogin(tx: Tx, familyId: string) {
+  await tx
+    .update(familyLogin)
+    .set({ userId: null, invitedAt: null, passwordSetAt: null, lastSignedInAt: null })
+    .where(eq(familyLogin.familyId, familyId));
+  await endLinks(tx, familyId);
+}
+
 /** A family left with no child has no login (gap 5). */
 export async function closeLogin(tx: Tx, familyId: string) {
   await tx
@@ -77,7 +89,7 @@ export async function choosePassword(token: string, password: string): Promise<C
     const address = signInAddress(link.familyId);
     // by address, not by our row: a user made before a transaction that then failed is taken up again
     const [had] = await tx.execute<{ id: string }>(sql`select id from auth.users where email = ${address}`);
-    const admin = supabaseAdmin().auth.admin;
+    const admin = supabaseAdmin(10_000).auth.admin; // the locks and the connection held here never wait on it for ever
     const { data, error } = had
       ? await admin.updateUserById(had.id, { password })
       : await admin.createUser({ email: address, password, email_confirm: true });

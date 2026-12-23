@@ -20,9 +20,12 @@ export async function supabaseServer() {
   });
 }
 
-/** Service-role client for admin calls (invite, ban). Never import from client code. */
-export function supabaseAdmin() {
+/** Service-role client for admin calls (invite, ban). Never import from client code. `timeout` in ms: a call past it fails. */
+export function supabaseAdmin(timeout?: number) {
   return createClient(env().SUPABASE_URL, env().SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
+    ...(timeout && {
+      global: { fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(timeout) }) },
+    }),
   });
 }

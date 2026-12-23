@@ -214,7 +214,8 @@ within a grade and year ("7-a" is "7-A").
   until a password is chosen, emptied if the sign-in is deleted), `invited_at`, `password_set_at`, `last_signed_in_at`, `closed_at`. The sign-in in Supabase is under
   `family-<id>@parents.raiz.invalid`. A family a child leaves empty has its login closed.
 - **family_link** (same migration): `family_id` → family_login, `kind` (`invite` 7 days, `password` 1 hour), `token_hash` UNIQUE (sha-256; the token itself is only in the
-  mail), `until`, `used_at`. A new link, a chosen password and a changed login email end the ones before. Both tables audited, RLS.
+  mail), `until`, `used_at`. A new link and a chosen password end the ones before. A changed login email ends them and begins the login again (`restartLogin`: `user_id`,
+  `invited_at` and `password_set_at` empty), so the old address's session and password open nothing. Both tables audited, RLS.
 - **guardian**: `id`, `family_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
   `whatsapp`, `email`. UNIQUE (family_id, relation). Built in M5 on the student, one row per parent the form names; the
   family's since `s4_family`.

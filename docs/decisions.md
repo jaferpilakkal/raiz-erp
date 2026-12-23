@@ -1834,7 +1834,8 @@ out with an admission letter that a family may open days later.
    by a chosen password. Opening the page uses nothing up, so a mail scanner cannot spend it; only saving the password does.
 4. The invitation goes to the login email alone. The mother's own address gets the letter without it: whoever holds the link chooses the password.
 
-**Consequences.** Changing the login email needs nothing in Supabase, and no family mail goes through Supabase's templates or limits. A staff password reset for such an address
+**Consequences.** Changing the login email needs nothing in Supabase: Raiz lets go of the sign-in, so whoever had the old address is out at once, session and password, and the
+new address is invited and chooses its own. No family mail goes through Supabase's templates or limits. A staff password reset for such an address
 goes nowhere. The links need the site's address, which Vercel gives the app itself (`VERCEL_PROJECT_PRODUCTION_URL`); it is never read from the request.
 Supabase counts sign-ins by the address that calls it, which is the server's for every parent and every member of staff: its limit is raised before the families are
 invited (go-live runbook), and Raiz's own limits stand in front of it: 10 tries for an email in 10 minutes, and 50 for a connection, as for the form.

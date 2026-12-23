@@ -4,7 +4,7 @@ import { familyFromForm, guardiansFromForm, present } from "@/lib/applications/t
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { academicYear, application, enrolment, family, guardian, student } from "@/lib/db/schema";
-import { closeLogin, endLinks } from "./login";
+import { closeLogin, restartLogin } from "./login";
 
 type Parent = Omit<typeof guardian.$inferInsert, "id" | "familyId" | "relation">;
 type Change = {
@@ -50,8 +50,7 @@ export async function familyWouldChange(tx: Tx, f: typeof family.$inferSelect, c
 export async function saveFamily(tx: Tx, familyId: string, change: Change) {
   const f = await lockFamily(tx, familyId);
   const { columns, own, writes } = await differences(tx, f, change);
-  // a link mailed to the old address opens nothing once the login email is another
-  if (columns.loginEmail !== undefined && columns.loginEmail !== f.loginEmail) await endLinks(tx, familyId);
+  if (columns.loginEmail !== undefined && columns.loginEmail !== f.loginEmail) await restartLogin(tx, familyId);
   for (const { relation, row, old } of writes) {
     if (!row) await tx.delete(guardian).where(eq(guardian.id, old!.id));
     else if (old) await tx.update(guardian).set(row).where(eq(guardian.id, old.id));

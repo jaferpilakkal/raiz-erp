@@ -93,7 +93,7 @@ export async function familyHome(family: { familyId: string; name: string | null
         leftOn: left ? y.endedOn : null,
         teachers,
         owed: left ? leftOwed(own, owed) : null,
-        away: y.status === "enrolled" && (await awayUnasked(y, day)),
+        away: !left && (await awayUnasked(y, day)),
       };
     }),
   );

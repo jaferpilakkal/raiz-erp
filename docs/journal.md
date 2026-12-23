@@ -27,6 +27,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Not taken**: "Download" of a report card opens it in a tab, as on the staff's pages; a left child's debt is named by its terms ("for Term 2"), not by months.
 - **Checks** (cloud): lint, types, unit tests 1,606, the whole integration suite (115 files, 1,426 tests). In the browser `family`, `families`, `class-student`, `fee-collection`, `login`, before the review's corrections; this PR's CI runs them on the final code.
 - **Looked at** at 375 and 1440 px beside P2, P3 and P10; no sideways scroll, no target under 44 px. The leaving certificate of P10 is stage 5's.
+- **PR** [#356](https://github.com/jaferpilakkal/raiz-erp/pull/356), opened 08:29 UAE. **Codex round 1** (08:31 UAE, `6fe61e6`), one P2, fair: once the office saved a withdrawal dated ahead, Home no longer said that the child was away that day. It follows the day now, as gap 20 says, with a test that fails without it.
 
 ### Stage 4, PR 3: Families, for the office, branch `claude/s4-families` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 3, tasks 3.1 to 3.5 (A14, C4; DR-42, DR-71; P3, P11). Migration `s4_families`: a table, a column, two types and two new kinds; no row changed.

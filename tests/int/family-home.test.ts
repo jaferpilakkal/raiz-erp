@@ -155,4 +155,15 @@ describe("what a family owes for one year, against Fee accounts", () => {
     await same(child, "2027-11-30");
     expect(await owed(child, "2027-12-05")).toMatchObject({ pending: whole, toMonth: whole });
   }, 30_000);
+
+  it("a withdrawal dated ahead still says that the child was away, until the day has passed", async () => {
+    const child = await admit("ahead-away");
+    const own = { enrolmentId: child.enrolmentId, institutionId: child.at, academicYearId: YEAR, recordedBy: OFFICER };
+    await withActor(SUPER, "test", (tx) => tx.insert(studentAbsence).values({ ...own, day: "2027-11-30" }));
+    await p.withdraw(child, "2027-11-30");
+    const [card] = (await familyHome({ familyId: child.familyId, name: null }, "2027-11-30")).cards;
+    expect(card).toMatchObject({ away: true, leftOn: null });
+    const [after] = (await familyHome({ familyId: child.familyId, name: null }, "2027-12-01")).cards;
+    expect(after).toMatchObject({ away: false, leftOn: "2027-11-30" });
+  }, 30_000);
 });

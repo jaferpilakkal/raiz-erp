@@ -26,7 +26,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Not taken**: when two brothers are withdrawn at the same moment, a waiting Contacts request can stay open; the office can still decline it, and a lock there would cross the lock order.
 - **Checks** (cloud): lint, types, unit tests 1,603, the whole integration suite (112 files, 1,398 tests), then 96 of the family, email, withdrawal and wipe tests again with PR 2's correction merged in; in the browser `families`, `family`, `students`, `email`, `login`. A test that read notes in no order (`withdrawal.test.ts`) failed once and has its order now.
 - **Looked at** at 1440 and 375 px beside P11: the three tabs, the record, the answer window, Add a child, Invite all. The switch stands on the record's "Login" section, since only the email is behind it.
-- **Not proved here**: the hourly GitHub run (it waits for the owner's `CRON_SECRET` on GitHub), forty mails within one run on the real mailbox, and the end of a session on the hosted Supabase.
+- **Not proved here**: forty mails within one run on the real mailbox, and the end of a session on the hosted Supabase.
+- **PR** [#354](https://github.com/jaferpilakkal/raiz-erp/pull/354), opened 07:42 UAE. **Codex round 1** (07:45 UAE, `03bb8a5`), two P1. Fair: an officer holding one sibling could move another, who is only the other institution's, into a different family; "Add a child" now asks for the child too, with a test that fails without it. A notice: the owner reads a change under `.github/`. The hourly call of the invitations is taken out into a pull request of its own, as in earlier rounds; until it is merged the daily run sends 40 a day.
 
 ### Stage 4, PR 2: the parent's login, branch `claude/s4-login` (23 Dec)
 - **Asked**: `docs/plans/stage-4.md` → PR 2, tasks 2.1 to 2.3 (B6, C4; DR-29; P1, P9). Migration `s4_login`: two tables, two kinds of mail and a column; no row changed. ADR-059.

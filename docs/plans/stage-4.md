@@ -252,7 +252,7 @@ Migration `s4_families`.
   `lib/db/schema/email.ts`, `lib/workflows/email.ts`, `lib/db/email.ts`. Test: `tests/int/email.test.ts`: each kind that goes to a
   family names it.
 - [x] **3.4 Invite all** (P11). Decision 6; about 40 an hour. Files: `lib/workflows/family/invitations.ts` (new), `lib/jobs/index.ts`,
-  `app/api/cron/route.ts`, `.github/workflows/invitations.yml` (new), `scripts/ops/cron-secret.mjs`. Test:
+  `app/api/cron/route.ts`; the hourly call, `.github/workflows/invitations.yml` (new) with `scripts/ops/cron-secret.mjs`, in a pull request of its own, which the owner reads. Test:
   `tests/int/family-invitations.test.ts` (new): 40 sent and the rest kept; a run twice sends once; a refusal stops the batch;
   `lib/jobs/__tests__/jobs.test.ts`.
 - [x] **3.5 What families ask, and the answer** (A14; DR-42; P3, P11). `family_request`: Contacts, or Health of one child; its text;

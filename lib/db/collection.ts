@@ -308,13 +308,11 @@ export const pendingOf = (terms: TermCell[]) =>
   terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);
 
 /**
- * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its
- * months (the engine's own figures), discounts, and the plan's audited changes plus the approval, newest first. Null
- * outside `collectionScope`. Paid per term is Σ term_entry (M12).
+ * One year's money from its frozen plan: the facts, the three terms and what is paid, the engine's plan. F2 reads it
+ * behind `collectionScope`, a parent's Fees behind `familyYear`. No scope of its own: `scope` narrows, or the caller has
+ * checked the year.
  */
-export async function studentFees(user: AuthUser, enrolmentId: string, today: string) {
-  const scope = collectionScope(user);
-  if (!scope) return null;
+export async function yearFees(enrolmentId: string, today: string, scope?: SQL) {
   const [e] = await db()
     .select({
       id: enrolment.id,
@@ -347,7 +345,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .leftJoin(father, and(eq(father.familyId, student.familyId), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
-  const [rows, discounts, log, paidOf, payments, movements, notes] = await Promise.all([
+  const [rows, discounts, paidOf] = await Promise.all([
     db()
       .select(planLineColumns)
       .from(feePlanLine)
@@ -355,11 +353,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       .where(eq(feePlanLine.feePlanId, e.feePlanId))
       .orderBy(asc(feePlanLine.sortOrder)),
     db().select().from(discount).where(eq(discount.feePlanId, e.feePlanId)),
-    e.applicationId ? activityLog(e.applicationId) : [],
     paidByTerm([e.id]),
-    studentPayments(e.id),
-    studentMovements(e.id),
-    feeNotes(e.id),
   ]);
   const plan =
     e.frozen && rows.some((r) => r.kind === "tuition")
@@ -393,6 +387,26 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       state: termState(total, paid, due),
     };
   });
+  return { e, rows, discounts, plan, feeYear, terms };
+}
+
+/**
+ * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its
+ * months (the engine's own figures), discounts, and the plan's audited changes plus the approval, newest first. Null
+ * outside `collectionScope`. Paid per term is Σ term_entry (M12).
+ */
+export async function studentFees(user: AuthUser, enrolmentId: string, today: string) {
+  const scope = collectionScope(user);
+  if (!scope) return null;
+  const read = await yearFees(enrolmentId, today, scope);
+  if (!read) return null;
+  const { e, rows, discounts, plan, feeYear, terms } = read;
+  const [log, payments, movements, notes] = await Promise.all([
+    e.applicationId ? activityLog(e.applicationId) : [],
+    studentPayments(e.id),
+    studentMovements(e.id),
+    feeNotes(e.id),
+  ]);
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const { overpaid, overpaidTerms } = yearBalance(terms);
   return {

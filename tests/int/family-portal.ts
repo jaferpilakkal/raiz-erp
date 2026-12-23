@@ -96,22 +96,25 @@ export function portal(tag: string) {
     if (!r.ok) throw new Error(r.error.message);
   }
 
-  async function pay(child: Child, amount: number) {
+  async function pay(child: Child, amount: number, term = 1) {
     if (amount <= 0) return;
     const [e] = await db().select().from(enrolment).where(eq(enrolment.id, child.enrolmentId));
-    await insertPayment({
-      enrolmentId: e!.id,
-      institutionId: e!.institutionId,
-      academicYearId: e!.academicYearId,
-      amount,
-      receivedOn: "2026-12-01",
-      mode: "pos",
-      reference: "POS-1",
-      receiptNo: `${tag}-${++receipts}`,
-      beforeVatFils: 0,
-      vatFils: amount * 100,
-      createdBy: OFFICER,
-    });
+    await insertPayment(
+      {
+        enrolmentId: e!.id,
+        institutionId: e!.institutionId,
+        academicYearId: e!.academicYearId,
+        amount,
+        receivedOn: "2026-12-01",
+        mode: "pos",
+        reference: "POS-1",
+        receiptNo: `${tag}-${++receipts}`,
+        beforeVatFils: 0,
+        vatFils: amount * 100,
+        createdBy: OFFICER,
+      },
+      term,
+    );
   }
 
   /** A login whose Supabase user is a bare row: the test says who is signed in. */

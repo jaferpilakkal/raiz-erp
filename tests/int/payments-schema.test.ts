@@ -12,6 +12,7 @@ const TAG = `M12S-${Date.now()}`;
 const RZG = "11111111-1111-4111-8111-111111111111";
 let enr: typeof enrolment.$inferSelect;
 let n = 0;
+let madeFamily: string | undefined;
 
 const pay = (over: Partial<typeof payment.$inferInsert> = {}) => ({
   enrolmentId: enr.id,
@@ -58,6 +59,7 @@ afterAll(async () => {
       sql`delete from document_print where document_id in (select id from document where payment_id in ${mine})`,
     );
     await tx.execute(sql`delete from document where payment_id in ${mine}`);
+    if (madeFamily) await tx.execute(sql`delete from family where id = ${madeFamily}`);
     // the seed has none
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enr.id} or payment_id in ${mine}`);
     await tx.execute(sql`delete from payment where receipt_no like ${TAG + "%"}`);
@@ -226,6 +228,19 @@ describe("term_entry, document and document_print", () => {
     const set = db().update(documentPrint).set({ via: "download" }).where(eq(documentPrint.id, pr.id));
     expect(await refused(set)).toContain("are kept");
     expect(await refused(db().delete(documentPrint).where(eq(documentPrint.id, pr.id)))).toContain("are kept");
+    // who printed: a member of staff, a family, or neither (the system's mail), never both (s4_prints)
+    const [f] = await db().execute<{ id: string }>(sql`insert into family default values returning id`);
+    madeFamily = f!.id;
+    const by = (who: { printedBy?: string; familyId?: string }) =>
+      broken(
+        db()
+          .insert(documentPrint)
+          .values({ documentId: doc.id, via: "email", ...who }),
+      );
+    expect(await by({ printedBy: ADMIN, familyId: f!.id })).toBe("document_print_by_one");
+    expect(await by({ familyId: crypto.randomUUID() })).toBe("document_print_family_id_family_id_fk");
+    expect(await by({ familyId: f!.id })).toBe("");
+    expect(await by({})).toBe("");
   });
 
   it("the Data API roles hold nothing on the three tables", async () => {

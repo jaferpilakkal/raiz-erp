@@ -19,6 +19,7 @@ import {
 import { userProfile } from "./access";
 import { enrolment } from "./admission";
 import { document } from "./documents";
+import { family } from "./family";
 import { institution, ownYear } from "./masters";
 
 // ---- Phase 2, fee collection (docs/data-model.md §10) ----
@@ -288,18 +289,24 @@ export const termEntry = pgTable(
   ],
 );
 
-/** Every print, download or email of a document; the first is the original, later ones say COPY. Insert-only. */
-export const documentPrint = pgTable("document_print", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  documentId: uuid("document_id")
-    .notNull()
-    .references(() => document.id),
-  via: printVia("via").notNull(),
-  printedBy: uuid("printed_by")
-    .notNull()
-    .references(() => userProfile.userId),
-  printedAt: timestamp("printed_at", { withTimezone: true }).notNull().defaultNow(),
-});
+/**
+ * Every print, download or email of a document; the first is the original, later ones say COPY. Insert-only. A member of
+ * staff (`printed_by`) or a family (`family_id`), never both; neither means the system mailed it.
+ */
+export const documentPrint = pgTable(
+  "document_print",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => document.id),
+    via: printVia("via").notNull(),
+    printedBy: uuid("printed_by").references(() => userProfile.userId),
+    familyId: uuid("family_id").references(() => family.id),
+    printedAt: timestamp("printed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("document_print_by_one", sql`${t.printedBy} is null or ${t.familyId} is null`)],
+);
 
 /**
  * One row per save of a student's fee lines or discounts (M13): `summary` says what changed; `note` is the reason,

@@ -1,0 +1,233 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PARENT_LINK } from "@/components/family/parts";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Money } from "@/components/ui/money";
+import { Section } from "@/components/ui/section";
+import type { Role } from "@/components/ui/status-roles";
+import { Table } from "@/components/ui/table";
+import { requireFamily } from "@/lib/auth/family";
+import { today } from "@/lib/db/applications";
+import { childFees, familyFees } from "@/lib/db/family/fees";
+import { formatDate, formatGrade, formatMonthName, formatYear, MONTH_NAMES } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Fees | Raiz" };
+
+type Fees = Awaited<ReturnType<typeof familyFees>>;
+type Child = NonNullable<Awaited<ReturnType<typeof childFees>>>;
+type Payment = Fees["payments"][number];
+
+const months = (t: Fees["tables"][number]) => `${formatMonthName(t.startDate)} to ${formatMonthName(t.endDate)}`;
+
+const STATUS_ROLES: Record<string, Role> = { Paid: "success", Pending: "warning", Later: "neutral", "—": "neutral" };
+
+/** Five columns on a phone: smaller type and less room between them, so as little as can be is off the side. */
+const ON_PHONE = "max-sm:[&_table]:text-xs max-sm:[&_:is(td,th)]:px-1";
+
+/** A money document, saved: each serve is recorded, and every one after the first says COPY. */
+function DocumentLink({ id, label, children }: { id: string; label: string; children: string }) {
+  return (
+    <a href={`/api/family/documents/${id}?via=download`} aria-label={label} className={PARENT_LINK}>
+      {children}
+    </a>
+  );
+}
+
+/** The receipt's number to open; a refund's letter and credit note; a cancelled one says so. */
+function Receipt({ p }: { p: Payment }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-3">
+      {p.refund ? (
+        <span>Refund</span>
+      ) : p.receiptId ? (
+        <DocumentLink id={p.receiptId} label={`Download receipt ${p.no}`}>
+          {p.no}
+        </DocumentLink>
+      ) : (
+        <span className="whitespace-nowrap">{p.no}</span>
+      )}
+      {p.cancelled && <Badge role="danger">Cancelled</Badge>}
+      {p.letterId && (
+        <DocumentLink id={p.letterId} label={`Download the refund letter of ${p.no}`}>
+          Refund letter
+        </DocumentLink>
+      )}
+      {p.creditNoteId && (
+        <DocumentLink id={p.creditNoteId} label={`Download the credit note of ${p.no}`}>
+          Credit note
+        </DocumentLink>
+      )}
+    </span>
+  );
+}
+
+function ChildTerms({ child }: { child: Child }) {
+  return (
+    <section id="child-terms" data-testid="child-terms" className="grid scroll-mt-4 gap-4">
+      <Section title={`${child.name}, by term`}>
+        <Table
+          label={`${child.name}, by term`}
+          rows={child.terms}
+          rowId={(t) => String(t.n)}
+          empty={null}
+          columns={[
+            {
+              key: "term",
+              header: "Term",
+              cell: (t) => (
+                <span className="grid">
+                  <span className="whitespace-nowrap">Term {t.n}</span>
+                  <span className="text-xs text-muted-foreground">{t.months}</span>
+                </span>
+              ),
+            },
+            { key: "total", header: "Total", type: "numeric", cell: (t) => <Money value={t.total} bare /> },
+            { key: "paid", header: "Paid", type: "numeric", cell: (t) => <Money value={t.paid} bare /> },
+            { key: "left", header: "Left", type: "numeric", cell: (t) => <Money value={t.left} bare /> },
+            {
+              key: "status",
+              header: "Status",
+              type: "status",
+              cell: (t) => <Badge role={STATUS_ROLES[t.status] ?? "info"}>{t.status}</Badge>,
+            },
+          ]}
+        />
+      </Section>
+      {child.lines.length > 0 && (
+        <Section title={`Fees of ${formatYear(child.yearLabel)}`}>
+          <dl className="grid divide-y divide-border text-sm" data-testid="child-fee-lines">
+            {child.lines.map((l) => (
+              <div key={l.label} className="flex justify-between gap-4 py-2">
+                <dt>{l.label}</dt>
+                <dd className="text-right tabular-nums">{l.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      )}
+    </section>
+  );
+}
+
+/** P4: what is owed, a table for each institution, a child's terms, and the payments with their receipts. */
+export default async function FamilyFeesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ child?: string | string[] }>;
+}) {
+  const { child: asked } = await searchParams;
+  const family = await requireFamily();
+  const day = today();
+  const fees = await familyFees(family, day);
+  const child = typeof asked === "string" ? await childFees(family, asked, day) : null;
+  // another family's year, an unknown one and a malformed one alike
+  if (asked !== undefined && !child) notFound();
+  const spans = [...new Set(fees.tables.map(months))];
+  const oneSpan = spans.length === 1 ? spans[0] : null;
+
+  return (
+    <div className={`grid gap-6 ${ON_PHONE}`}>
+      <header className="grid">
+        <h1 className="text-2xl font-semibold text-brand-deep">Fees</h1>
+        <p className="text-sm text-muted-foreground">{oneSpan ? `${oneSpan}, all` : "All"} amounts in AED</p>
+      </header>
+      <dl className="grid grid-cols-2 gap-4 border-y border-border py-3" data-testid="fee-figures">
+        {[
+          ["Pending now", fees.pending],
+          [`To pay by the end of ${MONTH_NAMES[Number(day.slice(5, 7)) - 1]}`, fees.toMonth],
+        ].map(([label, value]) => (
+          <div key={label} className="grid content-between gap-1">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-2xl font-semibold text-brand-deep tabular-nums">
+              <Money value={value as number} bare />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {fees.tables.map((t) => {
+        const together = (key: "month" | "pending" | "paid" | "total") => (
+          <Money value={t.rows.reduce((sum, r) => sum + r[key], 0)} bare />
+        );
+        return (
+          <Section key={t.institutionId} title={t.institutionName}>
+            {!oneSpan && <p className="text-sm text-muted-foreground">{months(t)}</p>}
+            <Table
+              label={`Fees at ${t.institutionName}`}
+              testId="fee-table"
+              rows={t.rows}
+              rowId={(r) => r.enrolmentId}
+              rowCurrent={(r) => r.enrolmentId === asked}
+              empty={null}
+              columns={[
+                {
+                  key: "child",
+                  header: "Child",
+                  cell: (r) => (
+                    <span className="grid justify-items-start">
+                      <Link href={`/family/fees?child=${r.enrolmentId}#child-terms`} className={PARENT_LINK}>
+                        {r.name}
+                      </Link>
+                      <span className="text-xs text-muted-foreground">
+                        {[formatGrade(r.grade), r.yearLabel && formatYear(r.yearLabel)].filter(Boolean).join(", ")}
+                      </span>
+                    </span>
+                  ),
+                },
+                { key: "month", header: "This month", type: "numeric", cell: (r) => <Money value={r.month} bare /> },
+                {
+                  key: "pending",
+                  header: "Pending now",
+                  type: "numeric",
+                  cell: (r) => <Money value={r.pending} bare />,
+                },
+                { key: "paid", header: "Paid", type: "numeric", cell: (r) => <Money value={r.paid} bare /> },
+                { key: "total", header: "Year", type: "numeric", cell: (r) => <Money value={r.total} bare /> },
+              ]}
+              totals={
+                t.rows.length > 1
+                  ? {
+                      child: "Together",
+                      month: together("month"),
+                      pending: together("pending"),
+                      paid: together("paid"),
+                      total: together("total"),
+                    }
+                  : undefined
+              }
+            />
+          </Section>
+        );
+      })}
+      {child && <ChildTerms child={child} />}
+      <Section title="Payments">
+        <Table
+          label="Payments"
+          testId="family-payments"
+          rows={fees.payments}
+          rowId={(p) => p.id}
+          empty={<EmptyState>No payment yet.</EmptyState>}
+          columns={[
+            { key: "date", header: "Date", cell: (p) => formatDate(p.on).replace(" ", "\u00a0") },
+            { key: "child", header: "For", cell: (p) => p.child },
+            { key: "method", header: "Method", cell: (p) => p.method },
+            {
+              key: "amount",
+              header: "Amount",
+              type: "numeric",
+              // money given back, with a real minus as F2 writes it
+              cell: (p) => (
+                <>
+                  {p.amount < 0 && "−"}
+                  <Money value={Math.abs(p.amount)} bare />
+                </>
+              ),
+            },
+            { key: "receipt", header: "Receipt", cell: (p) => <Receipt p={p} /> },
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}

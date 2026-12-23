@@ -1,23 +1,31 @@
-// What a family owes, in Fee accounts' own figures: the rows F1 reads for a year still open, `leftBalance` for one
-// that has ended. PR 5 builds the parent's Fees on it.
+// What a family owes and has paid, in Fee accounts' own figures: the rows F1 reads for a year still open, `leftBalance`
+// for one that has ended, F2's terms and payments for the parent's Fees (P4). Nothing of the office is read out.
 import { inArray } from "drizzle-orm";
-import { feeRows, pendingOf } from "@/lib/db/collection";
+import { today } from "@/lib/db/applications";
+import { feeRows, pendingOf, studentMovements, studentPayments, yearFees } from "@/lib/db/collection";
 import { enrolment } from "@/lib/db/schema";
+import { splitFees } from "@/lib/documents/letter";
+import { MODE } from "@/lib/documents/receipt";
+import { firstName } from "@/lib/families/labels";
 import type { Term } from "@/lib/fees/terms";
-import { isOpen, type FamilyYear } from "./children";
+import { formatMoney } from "@/lib/format";
+import { yearOn } from "@/lib/years";
+import { cardsOf, familyScope, familyYear, isOpen, type FamilyYear } from "./children";
+
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 /**
  * For each of these years: `pending` is what is due today, `toMonth` what is owed up to this month (F1's monthly view),
- * both 0 or more; an ended year owes its whole balance. `terms` are the ones not fully paid.
+ * both 0 or more; an ended year owes its whole balance. `terms` are the ones not fully paid; `total` and `paid` the
+ * year's.
  */
 export async function familyOwed(years: FamilyYear[], day: string) {
-  const owing = years.filter((y) => isOpen(y) || y.balance > 0);
-  const rows = owing.length
+  const rows = years.length
     ? await feeRows(
         [
           inArray(
             enrolment.id,
-            owing.map((y) => y.enrolmentId),
+            years.map((y) => y.enrolmentId),
           ),
         ],
         day,
@@ -25,13 +33,142 @@ export async function familyOwed(years: FamilyYear[], day: string) {
       )
     : [];
   return new Map(
-    owing.map((y) => {
+    years.map((y) => {
       const row = rows.find((r) => r.id === y.enrolmentId)!;
       const terms = row.terms.flatMap((t, i) => (t.total > t.paid ? [(i + 1) as Term] : []));
+      const balance = Math.max(y.balance, 0);
       const owed = isOpen(y)
         ? { pending: pendingOf(row.terms), toMonth: row.pending }
-        : { pending: y.balance, toMonth: y.balance };
-      return [y.enrolmentId, { ...owed, terms }];
+        : { pending: balance, toMonth: balance };
+      const figures = { total: sum(row.terms.map((t) => t.total)), paid: sum(row.terms.map((t) => t.paid)) };
+      return [y.enrolmentId, { ...owed, ...figures, terms }];
     }),
   );
+}
+
+/**
+ * P4: a table for each institution, the two headline figures (their sums) and the payments of every year in scope. A
+ * row is the year Home shows of a child, and any other with something due now or, earlier or ended, a balance.
+ */
+export async function familyFees(family: { familyId: string }, day = today()) {
+  const years = await familyScope(family, day);
+  const owed = await familyOwed(years, day);
+  const cards = cardsOf(years, day);
+  const rows = years.flatMap((y) => {
+    const o = owed.get(y.enrolmentId)!;
+    const card = cards.find((c) => c.studentId === y.studentId && c.institutionId === y.institutionId);
+    const past = !y.live || (!!card && y.startDate < card.startDate);
+    return y === card || o.toMonth > 0 || o.pending > 0 || (past && o.total !== o.paid)
+      ? [{ y, card: y === card, month: o.toMonth, pending: o.pending, paid: o.paid, total: o.total }]
+      : [];
+  });
+  const tables = [...Map.groupBy(rows, (r) => r.y.institutionId).values()]
+    .map((own) => {
+      const main = yearOn(
+        own.map((r) => r.y),
+        day,
+      )!;
+      return {
+        institutionId: main.institutionId,
+        institutionName: main.institutionName,
+        startDate: main.startDate,
+        endDate: main.endDate,
+        rows: own
+          .sort((a, b) => a.y.name.localeCompare(b.y.name) || b.y.startDate.localeCompare(a.y.startDate))
+          .map(({ y, card, ...figures }) => ({
+            enrolmentId: y.enrolmentId,
+            name: firstName(y.name),
+            grade: y.gradeName,
+            // a year that is not the one the table is about says which it is
+            yearLabel: card && y.yearLabel === main.yearLabel ? null : y.yearLabel,
+            ...figures,
+          })),
+      };
+    })
+    .sort((a, b) => a.rows[0]!.name.localeCompare(b.rows[0]!.name)); // by the first child's name, as Home's cards are
+  return {
+    tables,
+    pending: sum(rows.map((r) => r.pending)),
+    toMonth: sum(rows.map((r) => r.month)),
+    payments: await paymentsOf(years),
+  };
+}
+
+/** Receipts and refunds of these years, the newest first. A carry between terms moves nothing in or out. */
+async function paymentsOf(years: FamilyYear[]) {
+  const lists = await Promise.all(
+    years.map(async (y) => {
+      const [payments, movements] = await Promise.all([
+        studentPayments(y.enrolmentId),
+        studentMovements(y.enrolmentId),
+      ]);
+      const child = firstName(y.name);
+      return [
+        ...payments.map((p) => ({
+          id: p.id,
+          on: p.receivedOn,
+          at: +p.createdAt,
+          child,
+          method: MODE[p.mode],
+          amount: p.amount,
+          no: p.receiptNo,
+          refund: false,
+          cancelled: !!p.cancelled,
+          receiptId: p.documentId, // none for one carried over from before the system
+          letterId: null,
+          creditNoteId: p.cancelled?.creditNoteId ?? null,
+        })),
+        ...movements.flatMap((m) =>
+          m.kind === "refund"
+            ? [
+                {
+                  id: m.id,
+                  on: m.on,
+                  at: +m.at,
+                  child,
+                  method: MODE[m.mode],
+                  amount: m.amount,
+                  no: m.creditNoteNo,
+                  refund: true,
+                  cancelled: false,
+                  receiptId: null,
+                  letterId: m.letterId,
+                  creditNoteId: m.creditNoteId,
+                },
+              ]
+            : [],
+        ),
+      ];
+    }),
+  );
+  return lists.flat().sort((a, b) => b.on.localeCompare(a.on) || b.at - a.at || a.child.localeCompare(b.child));
+}
+
+/** A child's year opened: its terms and the fee lines as the letter names them. Null outside the family's scope. */
+export async function childFees(family: { familyId: string }, enrolmentId: string, day = today()) {
+  const y = await familyYear(family, enrolmentId, day);
+  const read = y && (await yearFees(y.enrolmentId, day));
+  if (!y || !read) return null;
+  const letter = read.plan && splitFees(read.plan.letter);
+  return {
+    name: firstName(y.name),
+    yearLabel: y.yearLabel,
+    terms: read.terms.map((t) => {
+      const left = Math.max(t.total - t.paid, 0);
+      // a year that has ended owes all of it, whether or not the term has come
+      const status = t.overpaid
+        ? `Overpaid ${formatMoney(t.overpaid)}`
+        : !t.total
+          ? "—"
+          : !left
+            ? "Paid"
+            : t.due || !isOpen(y)
+              ? "Pending"
+              : "Later";
+      return { n: t.n, months: t.months, total: t.total, paid: t.paid, left, status };
+    }),
+    lines: letter
+      ? [...letter.left, ...letter.right.filter((l) => l.label.startsWith("Total")), ...letter.discounts]
+      : [],
+  };
 }

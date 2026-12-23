@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { InUse } from "@/components/NameFields";
 import { NumberSetting } from "@/components/NumberSetting";
 import { localPhone, PhoneInput } from "@/components/PhoneInput";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,6 +36,7 @@ import { bitsOf, monthName, termOf, type FeeYear } from "@/lib/fees/terms";
 import { formatIban, formatPhone, formatTrn } from "@/lib/format";
 import { AreasSection } from "./areas-section";
 import { LocationFields } from "./location-fields";
+import { NextGradeSection } from "./next-grade-section";
 import { ProgramsSection } from "./programs-section";
 import { YearsSection } from "./years-section";
 
@@ -151,6 +153,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     <LinkPending />
                   </Link>
                   {i.isMain && <Tag>Main</Tag>}
+                  {!i.isActive && <Tag>Not in use</Tag>}
                 </div>
                 <NameList names={programs.filter((p) => p.institutionId === i.id).map((p) => p.name)} noun="program" />
               </li>
@@ -178,6 +181,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 <DescriptionList
                   inline
                   items={[
+                    { label: "In use", value: sel.isActive ? "Yes" : <Tag>Not in use</Tag> },
                     { label: "Short code", value: sel.shortCode },
                     { label: "Trade licence no.", value: sel.tradeLicenceNo },
                     { label: "Address", value: sel.address },
@@ -218,6 +222,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 <Field label="Short code" required>
                   <Input name="shortCode" defaultValue={sel?.shortCode} required />
                 </Field>
+                {sel && (
+                  <Field label="In use" hint="Switched off, it is not on the parent form or the office's new entries.">
+                    <InUse name="inUse" defaultChecked={sel.isActive} className="self-start" />
+                  </Field>
+                )}
                 <Field label="Trade licence no.">
                   <Input name="tradeLicenceNo" defaultValue={sel?.tradeLicenceNo ?? ""} />
                 </Field>
@@ -370,6 +379,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
       {shared && sel && (
         <>
           <ProgramsSection key={`${sel.id}-programs`} institution={sel} />
+          <NextGradeSection key={`${sel.id}-next-grade`} institution={sel} />
           <YearsSection key={`${sel.id}-years`} institution={sel} />
           <AreasSection key={`${sel.id}-areas`} institution={sel} />
         </>

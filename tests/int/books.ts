@@ -208,6 +208,7 @@ export async function cleanBooks(ids: string[]) {
     await tx.execute(sql`delete from term_entry where enrolment_id in ${pupils}`);
     await tx.execute(sql`delete from student where id in (select student_id from enrolment where ${of})`);
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (select id from fee_plan where ${of})`);
+    await tx.execute(sql`delete from next_grade where ${of} or next_grade_id in (select id from grade where ${of})`);
     for (const t of [
       "refund",
       "payment",

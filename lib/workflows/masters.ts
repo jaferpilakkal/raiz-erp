@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
 import { nomodOf } from "@/lib/nomod";
-import { and, asc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNotNull, isNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import { sameFormat } from "@/lib/applications/admission-no";
 import { today } from "@/lib/db/applications";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
 import { feeYearColumns, keptYear, keptYearColumns } from "@/lib/db/fee-plan";
+import { yearFees, yearsOf } from "@/lib/db/years";
 import { hrStarted, standing } from "@/lib/db/hr/start";
 import {
   academicYear,
+  application,
   area,
   feePlan,
   feePlanLine,
@@ -16,6 +18,7 @@ import {
   feeTypeAmount,
   grade,
   institution,
+  nextGrade,
   program,
   staffAccess,
   staffEmployment,
@@ -27,17 +30,20 @@ import {
 import { withActor } from "@/lib/db/with-actor";
 import type { AuthUser, Grant, Role } from "@/lib/authz";
 import { endClassesOf } from "./divisions";
+import { OPEN_STATUSES } from "./transitions";
 import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
 import { bitsOf, EVERY_MONTH, monthAt, monthOf, moveMonths, termMonthsOf, type FeeYear } from "@/lib/fees/terms";
 import { formatGrade, formatMonth, formatYear } from "@/lib/format";
-import { MAX_YEAR_MONTHS, monthsIn, overlap } from "@/lib/years";
+import { currentAndNext, MAX_YEAR_MONTHS, monthsIn, overlap } from "@/lib/years";
 import {
   areasInput,
   copyFeesInput,
+  copyYearFeesInput,
   feeTableInput,
   institutionInput,
+  nextGradeInput,
   programsInput,
   receiptSettingsInput,
   staffMembersInput,
@@ -45,9 +51,11 @@ import {
   yearsInput,
   type AreasInput,
   type CopyFeesInput,
+  type CopyYearFeesInput,
   type FeeTableInput,
   type InstitutionInput,
   type FeeTypesInput,
+  type NextGradeInput,
   type ProgramsInput,
   type ReceiptSettingsInput,
   type StaffAccessInput,
@@ -68,6 +76,53 @@ const fail = (code: string, message: string): MasterResult => ({ ok: false, erro
 const changed = (before: Record<string, unknown>, next: Record<string, unknown>) =>
   Object.entries(next).some(([k, v]) => v !== undefined && before[k] !== v);
 
+/**
+ * DR-31: what prices a year's waiting forms is not taken away while they wait. Null when no waiting form matches
+ * `priced`; else the refusal, naming them.
+ */
+async function waitingForms(tx: Tx, institutionId: string, yearId: string, priced: SQL): Promise<MasterResult | null> {
+  const forms = await tx
+    .select({ name: application.studentName, reference: application.reference })
+    .from(application)
+    .where(
+      and(
+        eq(application.institutionId, institutionId),
+        eq(application.academicYearId, yearId),
+        inArray(application.status, [...OPEN_STATUSES]),
+        priced,
+      ),
+    )
+    .orderBy(asc(application.submittedAt), asc(application.reference));
+  if (!forms.length) return null;
+  const named = forms.slice(0, 3).map((f) => `${f.name} (${f.reference})`);
+  const more = forms.length > 3 ? ` and ${forms.length - 3} more` : "";
+  return fail(
+    "forms_waiting",
+    `This cannot be removed or switched off while forms waiting are priced by it: ${named.join(", ")}${more}.`,
+  );
+}
+
+/** The forms a fee type's amounts for these grades price: a selected type only those an officer added it to. */
+const pricedByType = (tx: Tx, type: { id: string; appliesTo: string }, gradeIds: string[]) =>
+  and(
+    inArray(application.gradeId, gradeIds),
+    type.appliesTo === "new_admissions" ? eq(application.admissionType, "new") : undefined,
+    type.appliesTo === "selected"
+      ? exists(
+          tx
+            .select({ id: feePlanLine.id })
+            .from(feePlanLine)
+            .where(
+              and(
+                eq(feePlanLine.feePlanId, application.feePlanId),
+                eq(feePlanLine.feeTypeId, type.id),
+                eq(feePlanLine.isRemoved, false),
+              ),
+            ),
+        )
+      : undefined,
+  )!;
+
 export async function saveFeeTable(actorId: string, input: FeeTableInput): Promise<MasterResult> {
   const { institutionId, academicYearId, tuition, amount } = feeTableInput.parse(input);
   const gradeIds = [...new Set([...Object.keys(tuition), ...Object.values(amount).flatMap((g) => Object.keys(g))])];
@@ -84,7 +139,7 @@ export async function saveFeeTable(actorId: string, input: FeeTableInput): Promi
     const typeIds = Object.keys(amount);
     const types = typeIds.length
       ? await tx
-          .select({ id: feeType.id })
+          .select({ id: feeType.id, appliesTo: feeType.appliesTo, isActive: feeType.isActive })
           .from(feeType)
           .where(
             and(
@@ -96,6 +151,41 @@ export async function saveFeeTable(actorId: string, input: FeeTableInput): Promi
       : [];
     if (types.length !== typeIds.length)
       return fail("fee_type_mismatch", "A fee type belongs to another institution or year.");
+
+    // only a figure that is there can be removed: the form posts an empty box for every other one
+    const priced: SQL[] = [];
+    const cleared = Object.entries(tuition)
+      .filter(([, t]) => t.annualNew === null)
+      .map(([g]) => g);
+    if (cleared.length) {
+      const gone = await tx
+        .select({ gradeId: tuitionRate.gradeId })
+        .from(tuitionRate)
+        .where(and(eq(tuitionRate.academicYearId, academicYearId), inArray(tuitionRate.gradeId, cleared)));
+      if (gone.length)
+        priced.push(
+          inArray(
+            application.gradeId,
+            gone.map((r) => r.gradeId),
+          ),
+        );
+    }
+    const kept = typeIds.length
+      ? await tx.select().from(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, typeIds))
+      : [];
+    for (const type of types.filter((t) => t.isActive)) {
+      const gone = kept.filter((k) => k.feeTypeId === type.id && amount[type.id]![k.gradeId] === null);
+      if (gone.length)
+        priced.push(
+          pricedByType(
+            tx,
+            type,
+            gone.map((k) => k.gradeId),
+          ),
+        );
+    }
+    const waiting = priced.length && (await waitingForms(tx, institutionId, academicYearId, or(...priced)!));
+    if (waiting) return waiting;
 
     for (const [gradeId, t] of Object.entries(tuition)) {
       if (t.annualNew === null || t.annualRereg === null) {
@@ -141,9 +231,9 @@ export async function saveFeeTable(actorId: string, input: FeeTableInput): Promi
  * and "+ New fee type", a new column after the existing ones with one amount for the grades it applies to (ADR-038).
  */
 export async function saveFeeTypes(actorId: string, input: FeeTypesInput): Promise<MasterResult> {
-  const { institutionId, academicYearId, timing, add } = input;
+  const { institutionId, academicYearId, timing, on, add } = input;
   return withActor(actorId, "unlock", async (tx) => {
-    const typeIds = Object.keys(timing);
+    const typeIds = [...new Set([...Object.keys(timing), ...Object.keys(on)])];
     const types = typeIds.length
       ? await tx
           .select({
@@ -151,6 +241,8 @@ export async function saveFeeTypes(actorId: string, input: FeeTypesInput): Promi
             chargeBasis: feeType.chargeBasis,
             monthMask: feeType.monthMask,
             term: feeType.term,
+            appliesTo: feeType.appliesTo,
+            isActive: feeType.isActive,
           })
           .from(feeType)
           .where(
@@ -169,19 +261,38 @@ export async function saveFeeTypes(actorId: string, input: FeeTypesInput): Promi
           await tx
             .select({ id: grade.id })
             .from(grade)
-            .where(and(eq(grade.institutionId, institutionId), eq(grade.isActive, true)))
+            .innerJoin(program, eq(program.id, grade.programId))
+            .where(and(eq(grade.institutionId, institutionId), eq(grade.isActive, true), eq(program.isActive, true)))
         ).map((g) => g.id)
       : [];
     if (add && add.grades !== "all" && !add.grades.every((g) => run.includes(g)))
       return fail("grade_not_run", "This institution does not run one of these grades.");
 
+    // switched off, a type prices nothing: refused while its amounts price a waiting form
+    const priced: SQL[] = [];
+    for (const type of types.filter((t) => t.isActive && on[t.id] === false)) {
+      const amounts = await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, type.id));
+      if (amounts.length)
+        priced.push(
+          pricedByType(
+            tx,
+            type,
+            amounts.map((a) => a.gradeId),
+          ),
+        );
+    }
+    const waiting = priced.length && (await waitingForms(tx, institutionId, academicYearId, or(...priced)!));
+    if (waiting) return waiting;
+
     for (const t of types) {
-      const want = timing[t.id]!;
+      const want = timing[t.id];
       // a monthly type has months, a one-time type a term (the table's checks); the other one is ignored
-      const set =
-        t.chargeBasis === "monthly"
-          ? { monthMask: want.months ?? t.monthMask }
-          : { term: (want.term ?? t.term) as number | null };
+      const set = {
+        isActive: on[t.id],
+        ...(t.chargeBasis === "monthly"
+          ? { monthMask: want?.months ?? t.monthMask }
+          : { term: (want?.term ?? t.term) as number | null }),
+      };
       if (changed(t, set)) await tx.update(feeType).set(set).where(eq(feeType.id, t.id));
     }
     if (!add) return ok;
@@ -210,13 +321,37 @@ export async function saveTransport(actorId: string, input: TransportInput): Pro
     const own = await tx.select({ id: area.id }).from(area).where(eq(area.institutionId, institutionId));
     if (rates.some(([id]) => !own.some((a) => a.id === id)))
       return fail("area_mismatch", "An area belongs to another institution.");
+    const cleared = rates.filter(([, fee]) => fee === null).map(([id]) => id);
+    const gone = cleared.length
+      ? await tx
+          .select({ areaId: transportRate.areaId })
+          .from(transportRate)
+          .where(and(eq(transportRate.academicYearId, academicYearId), inArray(transportRate.areaId, cleared)))
+      : [];
+    if (gone.length) {
+      const priced = and(
+        eq(application.transportOptIn, true),
+        inArray(
+          application.areaId,
+          gone.map((r) => r.areaId),
+        ),
+      )!;
+      const waiting = await waitingForms(tx, institutionId, academicYearId, priced);
+      if (waiting) return waiting;
+    }
     if (newArea.name) {
       const mine = { institutionId, name: newArea.name };
       await tx.insert(area).values(mine).onConflictDoNothing();
       const [a] = await tx
-        .select({ id: area.id })
+        .select({ id: area.id, isActive: area.isActive })
         .from(area)
         .where(and(eq(area.institutionId, institutionId), eq(area.name, mine.name)));
+      // switching an area on again is the super admin's, in its section of screen 10 (stage 5, decision 9)
+      if (!a.isActive)
+        return fail(
+          "area_off",
+          `${mine.name} is switched off. It is switched on again in Masters, under Transport areas.`,
+        );
       rates.push([a.id, newArea.monthly]);
     }
     for (const [areaId, fee] of rates) {
@@ -260,7 +395,7 @@ export async function saveInstitution(
   input: InstitutionInput,
   files: InstitutionFiles = {},
 ): Promise<MasterResult> {
-  const { id, ...fields } = institutionInput.parse(input);
+  const { id, inUse, ...fields } = institutionInput.parse(input);
   if (id && !(await db().select({ id: institution.id }).from(institution).where(eq(institution.id, id))).length)
     return fail("not_found", "That institution no longer exists. Reload the page.");
   const institutionId = id ?? crypto.randomUUID();
@@ -290,7 +425,15 @@ export async function saveInstitution(
           "nomod_code",
           `${before.shortCode} takes payments online: its Nomod settings and webhook carry this short code. Change those first.`,
         );
-      await tx.update(institution).set(next).where(eq(institution.id, id));
+      if (inUse && before && !before.isActive && !(await readyForForms(tx, id)))
+        return fail(
+          "not_ready",
+          "Before it is switched on it needs a program with a grade, and tuition for that grade in a year that is open on the parent form.",
+        );
+      await tx
+        .update(institution)
+        .set({ ...next, isActive: inUse })
+        .where(eq(institution.id, id));
       // where the school is stands on the live map only, on no document
       if (before && changed(before, { ...next, mapLat: undefined, mapLng: undefined }))
         await refreshDocumentsIn(tx, inScope.institution(id));
@@ -300,10 +443,31 @@ export async function saveInstitution(
         receiptNoFormat: `${fields.shortCode}-T{T}-{YYYY}-{NNNN}`,
         creditNoteFormat: `${fields.shortCode}-CN-{YYYY}-{NNNN}`,
       };
-      await tx.insert(institution).values({ id: institutionId, ...next, ...formats });
+      // it starts switched off: nothing of it is offered until it has a program and fees (DR-31)
+      await tx.insert(institution).values({ id: institutionId, ...next, ...formats, isActive: false });
     }
     return ok;
   });
+}
+
+/** Whether a parent could apply to it: tuition, in a year open on the form, for a grade of a program, both on. */
+async function readyForForms(tx: Tx, institutionId: string) {
+  const [row] = await tx
+    .select({ id: tuitionRate.id })
+    .from(tuitionRate)
+    .innerJoin(grade, eq(grade.id, tuitionRate.gradeId))
+    .innerJoin(program, eq(program.id, grade.programId))
+    .innerJoin(academicYear, eq(academicYear.id, tuitionRate.academicYearId))
+    .where(
+      and(
+        eq(tuitionRate.institutionId, institutionId),
+        eq(grade.isActive, true),
+        eq(program.isActive, true),
+        eq(academicYear.openOnForm, true),
+      ),
+    )
+    .limit(1);
+  return !!row;
 }
 
 /** Every institution row is locked first, in one order, and read again after: two saves at once cannot both pass. */
@@ -341,7 +505,16 @@ export async function saveReceiptSettings(actorId: string, input: ReceiptSetting
  * "+ Program". The other institution's are never touched, whatever their names (ADR-048).
  */
 export async function savePrograms(actorId: string, input: ProgramsInput): Promise<MasterResult> {
-  const { institutionId, name, grade: gradeName, sequence, newGrade, newProgram } = programsInput.parse(input);
+  const {
+    institutionId,
+    name,
+    grade: gradeName,
+    sequence,
+    newGrade,
+    newProgram,
+    programOn,
+    gradeOn,
+  } = programsInput.parse(input);
   const added = Object.entries(newGrade).filter(([, g]) => g.name);
   if (added.some(([, g]) => g.sequence === null))
     return fail("sequence_required", "Enter the order for the new grade.");
@@ -349,7 +522,8 @@ export async function savePrograms(actorId: string, input: ProgramsInput): Promi
     const programs = await tx.select().from(program).where(eq(program.institutionId, institutionId));
     const grades = await tx.select().from(grade).where(eq(grade.institutionId, institutionId));
     const own = new Set([...programs, ...grades].map((r) => r.id));
-    if ([...Object.keys(name), ...Object.keys(gradeName), ...added.map(([p]) => p)].some((id) => !own.has(id)))
+    const posted = [name, gradeName, programOn, gradeOn].flatMap((r) => Object.keys(r));
+    if ([...posted, ...added.map(([p]) => p)].some((id) => !own.has(id)))
       return fail("not_found", "A program or grade belongs to another institution.");
     const renamed = programs.filter((p) => changed(p, { name: name[p.id] })).map((p) => p.id);
     const moved = grades
@@ -358,6 +532,11 @@ export async function savePrograms(actorId: string, input: ProgramsInput): Promi
     for (const id of renamed) await tx.update(program).set({ name: name[id] }).where(eq(program.id, id));
     for (const id of moved)
       await tx.update(grade).set({ name: gradeName[id], sequence: sequence[id] }).where(eq(grade.id, id));
+    // switched on or off is printed on no document, so it refreshes none
+    for (const p of programs.filter((p) => changed(p, { isActive: programOn[p.id] })))
+      await tx.update(program).set({ isActive: programOn[p.id] }).where(eq(program.id, p.id));
+    for (const g of grades.filter((g) => changed(g, { isActive: gradeOn[g.id] })))
+      await tx.update(grade).set({ isActive: gradeOn[g.id] }).where(eq(grade.id, g.id));
     for (const [programId, g] of added)
       await tx.insert(grade).values({ institutionId, programId, name: g.name!, sequence: g.sequence! });
     if (newProgram.name) await tx.insert(program).values({ institutionId, name: newProgram.name });
@@ -367,15 +546,58 @@ export async function savePrograms(actorId: string, input: ProgramsInput): Promi
   });
 }
 
-/** Screen 10's "Transport areas" of one institution: their names. An area is added with its price (`saveTransport`). */
+/**
+ * Screen 10's "Next grade" of one institution. Only what differs from what is kept is written and checked, so a grade
+ * switched off since it was picked does not stop the others being saved.
+ */
+export async function saveNextGrades(actorId: string, input: NextGradeInput): Promise<MasterResult> {
+  const { institutionId, next } = nextGradeInput.parse(input);
+  return withActor(actorId, "unlock", async (tx) => {
+    const grades = await tx
+      .select({
+        id: grade.id,
+        institutionId: grade.institutionId,
+        on: sql<boolean>`${grade.isActive} and ${program.isActive} and ${institution.isActive}`,
+      })
+      .from(grade)
+      .innerJoin(program, eq(program.id, grade.programId))
+      .innerJoin(institution, eq(institution.id, grade.institutionId));
+    const kept = await tx.select().from(nextGrade).where(eq(nextGrade.institutionId, institutionId));
+    const writes: (typeof nextGrade.$inferInsert)[] = [];
+    for (const [gradeId, value] of Object.entries(next)) {
+      if (!grades.some((g) => g.id === gradeId && g.institutionId === institutionId))
+        return fail("not_found", "A grade belongs to another institution.");
+      if (!value) continue;
+      const nextGradeId = value === "leaves" ? null : value;
+      if (kept.find((k) => k.gradeId === gradeId)?.nextGradeId === nextGradeId) continue;
+      if (nextGradeId === gradeId) return fail("same_grade", "A grade cannot be its own next grade.");
+      if (nextGradeId && !grades.some((g) => g.id === nextGradeId && g.on))
+        return fail(
+          "switched_off",
+          "That grade, its program or its institution is switched off. Choose another next grade.",
+        );
+      writes.push({ gradeId, institutionId, nextGradeId });
+    }
+    for (const row of writes)
+      await tx
+        .insert(nextGrade)
+        .values(row)
+        .onConflictDoUpdate({ target: nextGrade.gradeId, set: { nextGradeId: row.nextGradeId } });
+    return ok;
+  });
+}
+
+/** Screen 10's "Transport areas" of one institution: their names and whether each is in use. An area is added with its price (`saveTransport`). */
 export async function saveAreas(actorId: string, input: AreasInput): Promise<MasterResult> {
-  const { institutionId, name } = areasInput.parse(input);
+  const { institutionId, name, on } = areasInput.parse(input);
   return withActor(actorId, "unlock", async (tx) => {
     const areas = await tx.select().from(area).where(eq(area.institutionId, institutionId));
-    if (Object.keys(name).some((id) => !areas.some((a) => a.id === id)))
+    if ([...Object.keys(name), ...Object.keys(on)].some((id) => !areas.some((a) => a.id === id)))
       return fail("area_mismatch", "An area belongs to another institution.");
     const renamed = areas.filter((a) => changed(a, { name: name[a.id] })).map((a) => a.id);
     for (const id of renamed) await tx.update(area).set({ name: name[id] }).where(eq(area.id, id));
+    for (const a of areas.filter((a) => changed(a, { isActive: on[a.id] })))
+      await tx.update(area).set({ isActive: on[a.id] }).where(eq(area.id, a.id));
     if (renamed.length) await refreshDocumentsIn(tx, inScope.areas(renamed, institutionId));
     return ok;
   });
@@ -652,6 +874,45 @@ export async function saveStaffMembers(actorId: string, input: StaffMembersInput
       const [{ id: staffId }] = await tx.insert(staffMember).values({ fullName: newMember.name }).returning({ id: staffMember.id }); // prettier-ignore
       await tx.insert(staffEmployment).values({ staffId, institutionId });
     }
+    return ok;
+  });
+}
+
+/**
+ * "Copy this year's fees" (Y1, DR-09): the institution's current year's tuition, fee types with their amounts and months,
+ * and each area's bus price into its next year, which has none of them yet. Its grades and areas are the same rows.
+ */
+export async function copyYearFees(actorId: string, input: CopyYearFeesInput): Promise<MasterResult> {
+  const { institutionId } = copyYearFeesInput.parse(input);
+  return withActor(actorId, "copy_fees", async (tx) => {
+    // locked, so two copies at once cannot both find the next year empty
+    await tx
+      .select({ id: institution.id })
+      .from(institution)
+      .where(eq(institution.id, institutionId))
+      .for("no key update");
+    const { current, next } = currentAndNext(await yearsOf([institutionId], tx), today());
+    if (!current || !next) return fail("no_year", "There is no current year and next year to copy between.");
+    const fees = await yearFees(institutionId, tx);
+    if (fees.get(next.id)!.any) return fail("already_has_fees", `${formatYear(next.label)} already has fees.`);
+    if (!fees.get(current.id)!.any) return fail("no_fees", `${formatYear(current.label)} has no fees to copy.`);
+    const into = { academicYearId: next.id };
+
+    const tuition = await tx.select().from(tuitionRate).where(eq(tuitionRate.academicYearId, current.id));
+    if (tuition.length) await tx.insert(tuitionRate).values(tuition.map((t) => ({ ...t, id: undefined, ...into })));
+
+    const types = await tx.select().from(feeType).where(eq(feeType.academicYearId, current.id));
+    for (const { id: fromId, ...type } of types) {
+      const [{ id }] = await tx
+        .insert(feeType)
+        .values({ ...type, ...into, monthMask: moveMonths(type.monthMask, current, next) })
+        .returning({ id: feeType.id });
+      const amounts = await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, fromId));
+      if (amounts.length) await tx.insert(feeTypeAmount).values(amounts.map((a) => ({ ...a, feeTypeId: id })));
+    }
+
+    const zones = await tx.select().from(transportRate).where(eq(transportRate.academicYearId, current.id));
+    if (zones.length) await tx.insert(transportRate).values(zones.map((z) => ({ ...z, id: undefined, ...into })));
     return ok;
   });
 }

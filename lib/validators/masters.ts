@@ -51,6 +51,13 @@ const optText = z.preprocess(blank, z.string().trim().max(300).nullable()).defau
 /** Checkbox group: { [id]: "on" } from a form, or an id list from code. */
 const ids = z.union([z.record(id, z.literal("on")).transform((r) => Object.keys(r)), z.array(id)]).default([]);
 
+const tick = z.union([z.boolean(), z.enum(["", "on"]).transform((v) => v === "on")]);
+/**
+ * "In use" boxes by id: each posts "" from a hidden field and "on" over it when ticked, so a row the form did not show
+ * is left as it is.
+ */
+const inUse = z.record(id, tick).default({});
+
 export const feeTableInput = z.object({
   institutionId: id,
   academicYearId: id,
@@ -84,6 +91,7 @@ export const feeTypesInput = z
         }),
       )
       .default({}),
+    on: inUse,
     name: optName,
     chargeBasis: z.enum(["one_time", "monthly"]).default("one_time"),
     appliesTo: z.enum(["all_in_grade", "selected"]).default("all_in_grade"),
@@ -103,22 +111,25 @@ export const feeTypesInput = z
     if (d.gradeScope === "chosen" && !d.grades.length)
       ctx.addIssue({ code: "custom", path: ["grades"], message: "Tick the grades the new fee type applies to" });
   })
-  .transform(({ institutionId, academicYearId, timing, name, chargeBasis, appliesTo, gradeScope, grades, ...d }) => ({
-    institutionId,
-    academicYearId,
-    timing,
-    add: name
-      ? {
-          name,
-          chargeBasis,
-          appliesTo,
-          monthMask: chargeBasis === "monthly" ? (d.months ?? EVERY_MONTH) : EVERY_MONTH,
-          term: chargeBasis === "one_time" ? (d.term ?? 1) : null,
-          grades: gradeScope === "all" ? ("all" as const) : grades,
-          amount: d.amount!,
-        }
-      : null,
-  }));
+  .transform(
+    ({ institutionId, academicYearId, timing, on, name, chargeBasis, appliesTo, gradeScope, grades, ...d }) => ({
+      institutionId,
+      academicYearId,
+      timing,
+      on,
+      add: name
+        ? {
+            name,
+            chargeBasis,
+            appliesTo,
+            monthMask: chargeBasis === "monthly" ? (d.months ?? EVERY_MONTH) : EVERY_MONTH,
+            term: chargeBasis === "one_time" ? (d.term ?? 1) : null,
+            grades: gradeScope === "all" ? ("all" as const) : grades,
+            amount: d.amount!,
+          }
+        : null,
+    }),
+  );
 export type FeeTypesInput = z.output<typeof feeTypesInput>; // the workflow takes it parsed: the schema transforms
 
 export const transportInput = z.object({
@@ -163,6 +174,8 @@ export const institutionInput = z
     admissionNoStart: firstNumber,
     mapLat: degrees(90, "Latitude is a number from -90 to 90"),
     mapLng: degrees(180, "Longitude is a number from -180 to 180"),
+    /** Switched on or off; absent (a new institution, which starts off) changes nothing. */
+    inUse: tick.optional(),
   })
   .refine((i) => (i.mapLat === null) === (i.mapLng === null), {
     path: ["mapLat"],
@@ -223,11 +236,20 @@ export const programsInput = z.object({
     .record(id, z.object({ name: optName, sequence: z.preprocess(blank, sequence.nullable()).default(null) }))
     .default({}),
   newProgram: z.object({ name: optName }).default({ name: null }),
+  programOn: inUse,
+  gradeOn: inUse,
 });
 export type ProgramsInput = z.input<typeof programsInput>;
 
+/** One institution's next grades (screen 10): per grade a grade's id, "leaves", or "" for not set. */
+export const nextGradeInput = z.object({
+  institutionId: id,
+  next: z.record(id, z.union([z.literal(""), z.literal("leaves"), id])).default({}),
+});
+export type NextGradeInput = z.input<typeof nextGradeInput>;
+
 /** One institution's transport areas, by name (screen 10). */
-export const areasInput = z.object({ institutionId: id, name: z.record(id, name).default({}) });
+export const areasInput = z.object({ institutionId: id, name: z.record(id, name).default({}), on: inUse });
 export type AreasInput = z.input<typeof areasInput>;
 
 const label = z
@@ -310,6 +332,9 @@ export const staffMembersInput = z.object({
   newMember: z.object({ name: optName }).default({ name: null }),
 });
 export type StaffMembersInput = z.input<typeof staffMembersInput>;
+
+export const copyYearFeesInput = z.object({ institutionId: id });
+export type CopyYearFeesInput = z.input<typeof copyYearFeesInput>;
 
 export const copyFeesInput = z
   // the year is the receiving institution's; the source's is its own year of the same name

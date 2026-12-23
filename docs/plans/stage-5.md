@@ -215,19 +215,19 @@ then the live check.
 ### PR 1 · Masters for next year (`claude/s5-masters`)
 Migration `s5_masters`. Existing screens: screen 10 (Masters) and its fees page.
 
-- [ ] **1.1 Each grade's next grade** (A4; DR-11; Y2). Decision 1; gap 2. The Next grade box of screen 10 behind its switch: each grade
+- [x] **1.1 Each grade's next grade** (A4; DR-11; Y2). Decision 1; gap 2. The Next grade box of screen 10 behind its switch: each grade
   takes a grade at any institution, or "Leaves (Alumni)"; a grade at the other institution says "moves institution, keeps the
   admission number for life", as drawn; the migration fills today's (The test data). Year end and re-registration read it. Files: `lib/db/schema/masters.ts`, `lib/db/next-grade.ts` (new), `lib/workflows/masters.ts`, `lib/actions/masters.ts`,
   `lib/validators/masters.ts`, `app/(staff)/masters/(setup)/next-grade-section.tsx` (new), `app/(staff)/masters/(setup)/page.tsx`.
   Test: `tests/int/next-grade.test.ts` (new): KG-2 → GRADE-1 at the other institution, GRADE-9 → Leaves, a grade of a program switched
   off refused, one row per grade; `tests/e2e/masters.spec.ts`.
-- [ ] **1.2 This year's fees copied to next year** (DR-09; Y1). Gap 18. School years shows Fees (Set or –), Re-registration and the
+- [x] **1.2 This year's fees copied to next year** (DR-09; Y1). Gap 18. School years shows Fees (Set or –), Re-registration and the
   tags; "Start the fees of <next year>" with "Copy this year's fees" and "Start empty", super admin only, for each institution.
   `copyYearFees` beside `copyFees`, which stays the one-off copy between institutions. Files: `lib/workflows/masters.ts`,
   `lib/actions/masters.ts`, `lib/validators/masters.ts`, `components/CopyFees.tsx`, `app/(staff)/masters/(setup)/years-section.tsx`,
   `lib/db/years.ts`. Test: `tests/int/masters.test.ts`: tuition, fee types with their months and each area's price copied, the copies
   independent of the old year, a second copy refused, the other institution untouched; `tests/e2e/masters.spec.ts`.
-- [ ] **1.3 Switching off** (DR-31). Gap 17. Programs, grades, areas and fee types behind their switches; a new institution starts
+- [x] **1.3 Switching off** (DR-31). Gap 17. Programs, grades, areas and fee types behind their switches; a new institution starts
   off and is switched on once it has a program and fees; a tuition rate, a transport rate or a fee type's amount that prices waiting
   forms cannot be removed. The parent form and every choice read `is_active` as today. Files: `lib/workflows/masters.ts`, `lib/actions/masters.ts`, `lib/validators/masters.ts`,
   `app/(staff)/masters/(setup)/programs-section.tsx`, `app/(staff)/masters/(setup)/areas-section.tsx`,

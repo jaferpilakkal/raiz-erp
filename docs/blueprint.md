@@ -159,7 +159,7 @@ milestone plan of that portal starts from this table.
 | One current year, switched by hand | Next year must open while this one runs, and last year's debts must stay visible | each institution's own academic years, with their dates and its current year (ADR-048; done, stage 1 PR 2, with the year to choose on the parent form); a year to choose on the form, divisions, allocation and buses; old debts shown beside the new year | Year end |
 | Withdrawing any enrolment withdraws the student | Giving up next year's place would end this year | look at the child's other years first | Year end |
 | Alumni cannot be entered again | A child may come back | allow it, with the same number | Year end |
-| Fees can be copied between institutions, not between years | Next year starts from this year's fees | a copy to the next year | Year end |
+| Fees can be copied between institutions, not between years | Next year starts from this year's fees | a copy to the next year | Year end (done, stage 5 PR 1: `copyYearFees`, with each grade's next grade in `next_grade`) |
 | A sibling only has to be active today | A sibling who leaves in March would still give next year's discount | the sibling must have a place in that year | Year end |
 | No job runs by the clock | Reminder on the 28th, expiry emails, invitations in batches, 30-day positions, each institution's year end | one scheduled runner for all, safe to run twice | HR (done, M18: `lib/jobs`, a new portal adds its job there) |
 

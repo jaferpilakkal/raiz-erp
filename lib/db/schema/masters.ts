@@ -173,6 +173,27 @@ export const ownGrade = (
     foreignColumns: [grade.id, grade.programId, grade.institutionId],
   });
 
+/**
+ * Each grade's next grade (screen 10, A4), at any institution; empty is "Leaves (Alumni)", and no row is "Not set".
+ * Re-registration and the year end read it.
+ */
+export const nextGrade = pgTable(
+  "next_grade",
+  {
+    gradeId: uuid("grade_id").primaryKey(),
+    institutionId: uuid("institution_id").notNull(),
+    nextGradeId: uuid("next_grade_id").references(() => grade.id),
+  },
+  (t) => [
+    foreignKey({
+      name: "next_grade_grade_fk",
+      columns: [t.gradeId, t.institutionId],
+      foreignColumns: [grade.id, grade.institutionId],
+    }),
+    check("next_grade_not_itself", sql`${t.nextGradeId} <> ${t.gradeId}`),
+  ],
+);
+
 /** An institution's own transport area (ADR-048); its price is a year's (`transport_rate`). */
 export const area = pgTable(
   "area",

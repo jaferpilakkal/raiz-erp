@@ -7,10 +7,12 @@ import { authorize, may, type Action } from "@/lib/authz";
 import {
   areasInput,
   copyFeesInput,
+  copyYearFeesInput,
   feeTableInput,
   formToObject,
   institutionInput,
   feeTypesInput,
+  nextGradeInput,
   programsInput,
   receiptSettingsInput,
   staffAccessInput,
@@ -21,10 +23,12 @@ import {
 import {
   saveFeeTypes,
   copyFees,
+  copyYearFees,
   saveAcademicYears,
   saveAreas,
   saveFeeTable,
   saveInstitution,
+  saveNextGrades,
   savePrograms,
   saveReceiptSettings,
   saveStaffAccess,
@@ -88,8 +92,10 @@ export async function saveFeeTableAction(institutionId: string, academicYearId: 
 }
 
 export async function saveFeeTypesAction(institutionId: string, academicYearId: string, form: FormData) {
+  // a fee type's "In use" is the super admin's (stage 5, decision 9); its months and term stay the institution's
+  const switching = form instanceof FormData && [...form.keys()].some((k) => k.startsWith("on."));
   return guarded(
-    "institution.settings",
+    switching ? "masters.manage" : "institution.settings",
     feeTypesInput,
     { ...formToObject(form), institutionId, academicYearId },
     saveFeeTypes,
@@ -123,6 +129,11 @@ export async function copyFeesAction(
   );
 }
 
+export async function copyYearFeesAction(institutionId: string) {
+  // Super Admin only (Y1): unlike the copy from another institution, which an institution admin may run
+  return guarded("masters.manage", copyYearFeesInput, { institutionId }, copyYearFees);
+}
+
 const fileOf = (form: FormData, name: string) => {
   const f = form instanceof FormData ? form.get(name) : null;
   return f instanceof File && f.size > 0 ? f : null;
@@ -149,6 +160,10 @@ export async function saveReceiptSettingsAction(institutionId: string, form: For
 
 export async function saveProgramsAction(institutionId: string, form: FormData) {
   return guarded("masters.manage", programsInput, { ...formToObject(form), institutionId }, savePrograms);
+}
+
+export async function saveNextGradesAction(institutionId: string, form: FormData) {
+  return guarded("masters.manage", nextGradeInput, { ...formToObject(form), institutionId }, saveNextGrades);
 }
 
 export async function saveAreasAction(institutionId: string, form: FormData) {

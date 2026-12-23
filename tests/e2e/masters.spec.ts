@@ -76,6 +76,8 @@ test("each institution's years are its own box: first and last day, the parent f
       "Terms start",
       "Billed months",
       "Parent form",
+      "Fees",
+      "Re-registration",
       "Now",
     ]);
     await expect(row(box)).toContainText("1 Apr · 1 Sep · 1 Jan");
@@ -278,4 +280,58 @@ test("Copy fees from asks once in the app's dialog; cancel copies nothing", asyn
   await expect(again.getByRole("combobox", { name: "Copy fees from" })).toBeVisible();
   await again.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(copy.getByRole("alert")).toContainText("already has fees");
+});
+
+test("School years shows each year's fees; a next year that has them is not started again (Y1)", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RLC}`);
+  const box = section(page, /^Academic years · Raiz Learning Centre$/);
+  await expect(box.getByRole("columnheader", { name: "Fees", exact: true })).toBeVisible();
+  await expect(box.getByRole("columnheader", { name: "Re-registration" })).toBeVisible();
+  await expect(box.getByRole("row", { name: /^2027–2028/ })).toContainText("Set");
+  // the seed's next year already has its fees (or there is none after it), so there is nothing to start
+  await expect(box.getByRole("button", { name: /^Start the fees of/ })).toHaveCount(0);
+});
+
+test("the Next grade box: a grade's next is picked behind the switch; KG 2 moves to the other institution", async ({
+  page,
+}) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RZG}`);
+  const box = section(page, /^Next grade · Raiz Global$/);
+  await expect(box.getByRole("row", { name: /^KG 2/ })).toContainText("Grade 1 · Raiz Learning Centre");
+  await expect(box.getByRole("row", { name: /^KG 2/ })).toContainText("keeps the admission number for life");
+
+  const pick = async (label: string) => {
+    await unlock(page, box);
+    await box.getByLabel("Next year for Pre-KG").selectOption({ label });
+    await box.getByRole("button", { name: "Save" }).click();
+    await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  };
+  try {
+    await pick("Leaves (Alumni)");
+    await expect(box.getByRole("row", { name: /^Pre-KG/ })).toContainText("Leaves (Alumni)");
+  } finally {
+    await pick("KG 1");
+  }
+});
+
+test("a grade is switched off behind the programs switch and on again", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RLC}`);
+  const programs = section(page, /^Programs & grades · Raiz Learning Centre$/);
+  const inUse = async (on: boolean) => {
+    await unlock(page, programs);
+    await programs.getByLabel("Grade 9 in use").setChecked(on);
+    await programs.getByRole("button", { name: "Save" }).click();
+    await expect(programs.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  };
+  await inUse(false);
+  try {
+    await expect(programs.getByText("Not in use")).toHaveCount(1);
+  } finally {
+    await page.goto(`/masters?id=${RLC}`);
+    await inUse(true);
+  }
+  await expect(programs.getByText("Not in use")).toHaveCount(0);
 });

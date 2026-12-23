@@ -1,6 +1,6 @@
 // Each institution's own academic years (ADR-048) as the pages read them: the year an institution opens on, and every
 // institution's year of the name picked. The rules are lib/years.ts; `day` is today in the UAE.
-import { asc, inArray, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { billedMonths, bitsOf, monthAt } from "@/lib/fees/terms";
 import { openingYear, yearOn } from "@/lib/years";
@@ -25,6 +25,28 @@ export async function yearsOf(institutionIds: readonly string[] | null, q: Db | 
     .orderBy(asc(academicYear.startDate), asc(academicYear.institutionId));
 }
 export type InstitutionYear = Awaited<ReturnType<typeof yearsOf>>[number];
+
+/**
+ * What each of an institution's years has of the fees, by year id: `set` when every grade switched on has tuition in it
+ * (screen 10's "Fees: Set"), `any` when it has a tuition, fee type or bus price at all.
+ */
+export async function yearFees(institutionId: string, q: Db | Tx = db()) {
+  const own = sql`"academic_year"."id"`;
+  const grades = sql`select 1 from grade g join program p on p.id = g.program_id
+    where g.institution_id = "academic_year"."institution_id" and g.is_active and p.is_active`;
+  const rows = await q
+    .select({
+      id: academicYear.id,
+      set: sql<boolean>`exists (${grades}) and not exists (${grades}
+        and not exists (select 1 from tuition_rate t where t.grade_id = g.id and t.academic_year_id = ${own}))`,
+      any: sql<boolean>`exists (select 1 from tuition_rate t where t.academic_year_id = ${own})
+        or exists (select 1 from fee_type f where f.academic_year_id = ${own})
+        or exists (select 1 from transport_rate r where r.academic_year_id = ${own})`,
+    })
+    .from(academicYear)
+    .where(eq(academicYear.institutionId, institutionId));
+  return new Map(rows.map((r) => [r.id, r]));
+}
 
 /** One year of each institution: the one `pick` takes from its own. */
 const each = (years: InstitutionYear[], pick: (own: InstitutionYear[]) => InstitutionYear | null) =>

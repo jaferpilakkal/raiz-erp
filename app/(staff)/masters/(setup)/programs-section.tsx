@@ -1,6 +1,8 @@
 import { asc, eq } from "drizzle-orm";
+import { Fragment } from "react";
 import { AddRow } from "@/components/AddRow";
 import { LockSection } from "@/components/LockSection";
+import { InUse, Named } from "@/components/NameFields";
 import { Input } from "@/components/ui/input";
 import { Table } from "@/components/ui/table";
 import { saveProgramsAction } from "@/lib/actions/masters";
@@ -28,15 +30,27 @@ export async function ProgramsSection({ institution }: { institution: { id: stri
           rowId={(p) => p.id}
           empty="No program yet"
           columns={[
-            { key: "program", header: "Program", cell: (p) => <span className="font-semibold">{p.name}</span> },
+            {
+              key: "program",
+              header: "Program",
+              cell: (p) => (
+                <span className="font-semibold">
+                  <Named name={p.name} on={p.isActive} />
+                </span>
+              ),
+            },
             {
               key: "grades",
               header: "Grades, in order",
               cell: (p) =>
                 grades
                   .filter((g) => g.programId === p.id)
-                  .map((g) => formatGrade(g.name))
-                  .join(", "),
+                  .map((g, i) => (
+                    <Fragment key={g.id}>
+                      {i > 0 && ", "}
+                      <Named name={formatGrade(g.name)} on={g.isActive} />
+                    </Fragment>
+                  )),
             },
           ]}
         />
@@ -54,13 +68,20 @@ export async function ProgramsSection({ institution }: { institution: { id: stri
                 header: "Program",
                 cell: (p) => <Input name={`name.${p.id}`} defaultValue={p.name} aria-label="Program" required />,
               },
+              {
+                key: "active",
+                header: "In use",
+                cell: (p) => (
+                  <InUse name={`programOn.${p.id}`} defaultChecked={p.isActive} aria-label={`${p.name} in use`} />
+                ),
+              },
             ]}
             after={
               <AddRow
                 label="Add program"
-                colSpan={1}
+                colSpan={2}
                 cells={
-                  <td>
+                  <td colSpan={2}>
                     <Input name="newProgram.name" aria-label="New program" />
                   </td>
                 }
@@ -94,11 +115,22 @@ export async function ProgramsSection({ institution }: { institution: { id: stri
                     />
                   ),
                 },
+                {
+                  key: "active",
+                  header: "In use",
+                  cell: (g) => (
+                    <InUse
+                      name={`gradeOn.${g.id}`}
+                      defaultChecked={g.isActive}
+                      aria-label={`${formatGrade(g.name)} in use`}
+                    />
+                  ),
+                },
               ]}
               after={
                 <AddRow
                   label="Add grade"
-                  colSpan={2}
+                  colSpan={3}
                   cells={
                     <>
                       <td>
@@ -113,6 +145,7 @@ export async function ProgramsSection({ institution }: { institution: { id: stri
                           className="w-20"
                         />
                       </td>
+                      <td />
                     </>
                   }
                 />

@@ -98,6 +98,10 @@ describe("an institution admin's settings are their own institution's", () => {
     expect(code(await masters.saveAreasAction(RLC, form()))).toBe("forbidden");
     const fields = { name: "X", shortCode: "XX", admissionNoFormat: "{YYYY}-{NNN}", admissionNoStart: "1" };
     expect(code(await masters.saveInstitutionAction(RLC, form(fields)))).toBe("forbidden");
+    // stage 5, decision 9: a fee type's "In use" and next year's fees are the Super Admin's
+    const type = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    expect(code(await masters.saveFeeTypesAction(RLC, YEAR, form({ [`on.${type}`]: "" })))).toBe("forbidden");
+    expect(code(await masters.copyYearFeesAction(RLC))).toBe("forbidden");
   });
 
   it("the lock switches follow: their own institution's open, the other's and the shared ones stay locked", async () => {

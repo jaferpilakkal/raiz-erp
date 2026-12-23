@@ -1,6 +1,6 @@
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -17,6 +17,7 @@ import { Help, Hint } from "@/components/ui/help";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MonthTicks, NewFeeTypeFields, TermField } from "@/components/FeeTiming";
+import { InUse, Named } from "@/components/NameFields";
 import { copyFeesAction, saveFeeTableAction, saveFeeTypesAction, saveTransportAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -120,18 +121,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
   const [grades, types, tuition, areas, rates] = await Promise.all([
     db()
-      .select({ id: grade.id, name: grade.name })
+      .select({ id: grade.id, name: grade.name, on: sql<boolean>`${grade.isActive} and ${program.isActive}` })
       .from(grade)
       .innerJoin(program, eq(program.id, grade.programId))
-      .where(and(eq(grade.institutionId, inst.id), eq(grade.isActive, true)))
+      .where(eq(grade.institutionId, inst.id))
       .orderBy(asc(program.name), asc(grade.sequence)),
     db().select().from(feeType).where(scope(feeType)).orderBy(asc(feeType.sortOrder)),
     db().select().from(tuitionRate).where(scope(tuitionRate)),
-    db()
-      .select()
-      .from(area)
-      .where(and(eq(area.institutionId, inst.id), eq(area.isActive, true)))
-      .orderBy(asc(area.name)),
+    db().select().from(area).where(eq(area.institutionId, inst.id)).orderBy(asc(area.name)),
     db().select().from(transportRate).where(scope(transportRate)),
   ]);
   const amounts = types.length
@@ -164,6 +161,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <>
           {t.appliesTo === "new_admissions" ? "new only" : charged(t, year).toLowerCase()}
           {t.appliesTo === "selected" && ", selected"}
+          {!t.isActive && ", not in use"}
         </>
       ),
       type: "numeric" as const,
@@ -282,7 +280,11 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 {
                   key: "grade",
                   header: "Grade",
-                  cell: (g) => <span className="font-semibold whitespace-nowrap">{formatGrade(g.name)}</span>,
+                  cell: (g) => (
+                    <span className="font-semibold whitespace-nowrap">
+                      <Named name={formatGrade(g.name)} on={g.on} />
+                    </span>
+                  ),
                 },
                 ...feeColumns(
                   (typeId, g) => {
@@ -310,7 +312,11 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 {
                   key: "grade",
                   header: "Grade",
-                  cell: (g) => <span className="font-semibold whitespace-nowrap">{formatGrade(g.name)}</span>,
+                  cell: (g) => (
+                    <span className="font-semibold whitespace-nowrap">
+                      <Named name={formatGrade(g.name)} on={g.on} />
+                    </span>
+                  ),
                 },
                 ...feeColumns(
                   (typeId, g) => {
@@ -354,7 +360,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             rows={[
               ...types.map((t) => ({
                 id: t.id,
-                name: t.name,
+                name: <Named name={t.name} on={t.isActive} />,
                 charged: charged(t, year),
                 applies: <>{APPLIES[t.appliesTo]}</>,
               })),
@@ -416,10 +422,22 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                       ),
                   },
                   { key: "applies", header: "Applies to", cell: (t) => APPLIES[t.appliesTo] },
+                  // switching a fee type off or on is the super admin's (stage 5, decision 9); the others see its tag
+                  ...(may(user, "masters.manage")
+                    ? [
+                        {
+                          key: "active",
+                          header: "In use",
+                          cell: (t: (typeof types)[number]) => (
+                            <InUse name={`on.${t.id}`} defaultChecked={t.isActive} aria-label={`${t.name} in use`} />
+                          ),
+                        },
+                      ]
+                    : []),
                 ]}
               />
             )}
-            <NewFeeTypeFields year={year} grades={grades} />
+            <NewFeeTypeFields year={year} grades={grades.filter((g) => g.on)} />
           </div>
         }
       />
@@ -437,7 +455,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               rowId={(a) => a.id}
               empty={null}
               columns={[
-                { key: "area", header: "Area", cell: (a) => a.name },
+                { key: "area", header: "Area", cell: (a) => <Named name={a.name} on={a.isActive} /> },
                 { key: "month", header: "Per month", type: "money", cell: (a) => rateOf(a.id)! },
                 {
                   key: "year",
@@ -458,7 +476,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             rowId={(a) => a.id}
             empty={null}
             columns={[
-              { key: "area", header: "Area", cell: (a) => a.name },
+              { key: "area", header: "Area", cell: (a) => <Named name={a.name} on={a.isActive} /> },
               {
                 key: "month",
                 header: "Per month (AED)",

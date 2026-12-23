@@ -122,10 +122,30 @@ export async function divisionScreen(
   if ((!inst && !allInstitutions) || !years.length) return empty;
   const grades = inst
     ? await db()
-        .select({ id: grade.id, name: grade.name })
+        .select({ id: grade.id, name: grade.name, on: sql<boolean>`${grade.isActive} and ${program.isActive}` })
         .from(grade)
         .innerJoin(program, eq(program.id, grade.programId))
-        .where(and(eq(grade.institutionId, inst.id), eq(grade.isActive, true)))
+        .where(
+          and(
+            eq(grade.institutionId, inst.id),
+            // one switched off is still listed while it has children these years: their classes are still looked after
+            or(
+              and(eq(grade.isActive, true), eq(program.isActive, true)),
+              inArray(
+                grade.id,
+                db()
+                  .select({ id: enrolment.gradeId })
+                  .from(enrolment)
+                  .where(
+                    and(
+                      inArray(enrolment.academicYearId, yearIds),
+                      inArray(enrolment.status, ["approved", "enrolled"]),
+                    ),
+                  ),
+              ),
+            ),
+          ),
+        )
         .orderBy(asc(program.name), asc(grade.sequence))
     : [];
   const allGrades = allInstitutions || pick.gradeId === "all";

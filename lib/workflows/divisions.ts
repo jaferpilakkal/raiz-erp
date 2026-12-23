@@ -3,7 +3,7 @@ import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { teacherOfCentre } from "@/lib/db/hr/staff";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
-import { academicYear, division, enrolment, grade, student } from "@/lib/db/schema";
+import { academicYear, division, enrolment, grade, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import {
   allocateInput,
@@ -144,7 +144,15 @@ export async function createDivision(actorId: string, input: NewDivisionInput): 
     const [g] = await tx
       .select({ programId: grade.programId })
       .from(grade)
-      .where(and(eq(grade.id, d.gradeId), eq(grade.institutionId, d.institutionId), eq(grade.isActive, true)));
+      .innerJoin(program, eq(program.id, grade.programId))
+      .where(
+        and(
+          eq(grade.id, d.gradeId),
+          eq(grade.institutionId, d.institutionId),
+          eq(grade.isActive, true),
+          eq(program.isActive, true),
+        ),
+      );
     if (!g) return fail("grade_not_run", "This institution does not run that grade.");
     if (d.classTeacherId) {
       const no = await canName(tx, d, d.classTeacherId);

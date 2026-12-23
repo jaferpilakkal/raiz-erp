@@ -377,12 +377,12 @@ export async function saveStudentSection<S extends RecordSection>(
       return fail("invalid", message, { [areaId !== undefined ? "areaId" : "pickupPoint"]: message });
     }
     if (school && !e.transport && !areaId) return fail("invalid", NO_AREA, { areaId: NO_AREA });
-    // an area of this institution's own list (ADR-048), or the one the child already has
+    // an area in use of this institution's own list (ADR-048), or the one the child already has
     if (areaId && areaId !== e.areaId) {
       const [own] = await tx
         .select({ id: area.id })
         .from(area)
-        .where(and(eq(area.id, areaId), eq(area.institutionId, e.institutionId)));
+        .where(and(eq(area.id, areaId), eq(area.institutionId, e.institutionId), eq(area.isActive, true)));
       if (!own) return fail("invalid", NO_AREA, { areaId: NO_AREA });
     }
     const p = (k: string) => parent![`${relation}${k}`] ?? null;

@@ -60,7 +60,12 @@ export async function circularChoices(
       .select({ id: grade.id, name: grade.name })
       .from(grade)
       .innerJoin(program, eq(program.id, grade.programId))
-      .where(and(eq(grade.institutionId, institutionId), or(eq(grade.isActive, true), inArray(grade.id, kept.grades))))
+      .where(
+        and(
+          eq(grade.institutionId, institutionId),
+          or(and(eq(grade.isActive, true), eq(program.isActive, true)), inArray(grade.id, kept.grades)),
+        ),
+      )
       .orderBy(asc(program.name), asc(grade.sequence)),
     q
       .select({ id: division.id, gradeId: division.gradeId, grade: grade.name, name: division.name })

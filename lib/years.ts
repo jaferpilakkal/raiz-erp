@@ -35,6 +35,16 @@ export const yearAfter = <Y extends YearDates>(years: readonly Y[], y: YearDates
   inOrder(years).find((n) => n.startDate > y.endDate) ?? null;
 
 /**
+ * One institution's current year (the one that contains the day, and the last one once all are over) and the one after
+ * it; before the first year and between two there is no current one, and the next is the one to come.
+ */
+export function currentAndNext<Y extends YearDates>(years: readonly Y[], day: string) {
+  const now = yearOn(years, day);
+  const current = now && now.startDate <= day ? now : null;
+  return { current, next: current ? yearAfter(years, current) : now };
+}
+
+/**
  * The year one institution's pages open on: the day's, or the next one while the day's has no children in Raiz (until
  * April 2027 they are still in the sheet).
  */

@@ -215,7 +215,7 @@ then the live check.
 ### PR 1 · Masters for next year (`claude/s5-masters`)
 Migration `s5_masters`. Existing screens: screen 10 (Masters) and its fees page.
 
-- [ ] **1.1 Each grade's next grade** (A4; DR-11; Y2). Decision 1; gap 2. The Next grade box of screen 10 behind its switch: each grade
+- [x] **1.1 Each grade's next grade** (A4; DR-11; Y2). Decision 1; gap 2. The Next grade box of screen 10 behind its switch: each grade
   takes a grade at any institution, or "Leaves (Alumni)"; a grade at the other institution says "moves institution, keeps the
   admission number for life", as drawn; the migration fills today's (The test data). Year end and re-registration read it. Files: `lib/db/schema/masters.ts`, `lib/db/next-grade.ts` (new), `lib/workflows/masters.ts`, `lib/actions/masters.ts`,
   `lib/validators/masters.ts`, `app/(staff)/masters/(setup)/next-grade-section.tsx` (new), `app/(staff)/masters/(setup)/page.tsx`.

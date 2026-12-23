@@ -123,6 +123,7 @@ const SECTIONS: Record<
       institution: "masters.manage",
       receipts: "institution.settings", // screen 10's Receipts box (saveReceiptSettingsAction)
       programs: "masters.manage",
+      next_grade: "masters.manage",
       areas: "masters.manage",
       years: "masters.manage",
       staff_members: "institution.settings",
@@ -137,6 +138,7 @@ const SECTIONS: Record<
 /** The masters sections whose record id is an institution: the switch is checked against that institution. */
 const INSTITUTION_SECTIONS = new Set([
   "programs",
+  "next_grade",
   "areas",
   "years",
   "receipts",

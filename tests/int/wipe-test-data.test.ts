@@ -85,6 +85,7 @@ const KEPT = [
   "institution",
   "academic_year",
   "grade",
+  "next_grade",
   "area",
   "tuition_rate",
   "transport_rate",

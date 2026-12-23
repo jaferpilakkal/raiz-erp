@@ -7,7 +7,7 @@ disable with `is_active` rather than deletes for masters, `ON DELETE RESTRICT` b
 
 ## 1. The shape in one picture
 ```
-institution ──< program ──< grade (its own programs and grades)
+institution ──< program ──< grade (its own programs and grades) ──? next_grade (→ any grade, or Leaves)
    │  │  │
    ├─────< area (its own places)
    ├─────< academic_year (its own years; every (inst, year) below is a pair of one institution)
@@ -64,6 +64,9 @@ change_log  ← trigger on every audited table
   `is_active`.
   UNIQUE (program_id, name), UNIQUE (program_id, sequence), UNIQUE (id, program_id, institution_id) — the last one exists only so
   other tables can reference `(grade_id, program_id, institution_id)` together (`<table>_grade_fk`).
+- **next_grade** (stage 5, `s5_masters`; screen 10): `grade_id` PK (one per grade), `institution_id` (the grade's:
+  `next_grade_grade_fk`), `next_grade_id` → any institution's grade, or null for "Leaves (Alumni)"; CHECK not itself. No row is
+  "Not set". Written only by `lib/workflows/masters.ts`; re-registration and the year end read it.
 - **area**: `id`, `institution_id`, `name` (`Baniyas`), `is_active`. UNIQUE (institution_id, name). Transport rates and forms name
   it with their institution (`<table>_area_fk`), enrolments included (`enrolment_area_fk`).
 - **transport_rate**: `id`, `institution_id`, `academic_year_id`, `area_id`, `monthly_fee` int ≥ 0.

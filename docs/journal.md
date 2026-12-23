@@ -18,10 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 1: Masters for next year, branch `claude/s5-masters` (23 Dec)
+- **Asked**: `docs/workflow.md` §11 step 6, stage 5's plan (`docs/plans/stage-5.md`, PR 1, tasks 1.1 to 1.3), in `main` since #364.
+- **Branch**: from `main` at `4b96955f`, by PC run `pc-20261223T1314Z` (23 Dec 17:14 UAE), on the PC with no Docker: integration tests and e2e on GitHub (`gh workflow run ci.yml --ref claude/s5-masters`, then the PR).
+- **Commit 1, task 1.1** (each grade's next grade): table `next_grade` (one row per grade, the grade tied to its institution, a next grade at any institution or empty for Leaves, never itself; audited, RLS on, nothing granted), migration `20261223153340_s5_masters.sql` filling today's by name (adds rows only), `saveNextGrades` with its action and the unlock's `next_grade`, `lib/db/next-grade.ts`, the Next grade box on screen 10 behind its switch, `tests/int/next-grade.test.ts`, a step in `tests/e2e/masters.spec.ts`, the guard test's owner and the wipe's kept list. Written by a worker; checked by the run: `pnpm typecheck` clean, `pnpm lint` 0 errors, unit 1661 of 1663 passed (one letter test timed out, passed when run again).
+
 ### The owner's answers Q41 A and Q42 B, and the hourly call of the invitations, branch `claude/s4-hourly` (23 Dec)
 - **Asked**: the owner, in PC run `pc-20261223T1214Z`'s own session at 16:16 UAE, word for word: "1. q41 A" and "2. q42 B". Q41 A lets [#355](https://github.com/jaferpilakkal/raiz-erp/pull/355) be merged (stage 4, task 3.4, written by cloud run `cloud-20261223T0035Z`; its commits `77bd9d8c` and `e683275b`, CI `check` and `e2e` green).
 - **Codex round 1** (asked by the run at 16:17 UAE, since Codex had never reviewed #355): one P1, that `docs/status.md` still recorded Q41 as open, so the change to GitHub's automation had no yes from the owner. Settled by this commit: the records of both answers.
 - **Commit**: `main` brought in; `docs/status.md` (Q41 and Q42 answered, word for word), `docs/plans/stage-5.md` (Q42 B in the questions, task 7.1 and a new gap 23: while the child owes, no download for the parent and no mail; the daily run mails the certificate once nothing is owed, since the child is then no longer shown; decision 8 with the hourly call), `docs/remaining-portals.md` §1.2, §8 and §10.6. No code changed by it.
+- **Merged**: Codex without a finding on `ae7ef239` (16:29 UAE); merged by Auto-merge as `4b96955f` at 16:46 UAE. **After merge** (PC run `pc-20261223T1314Z`): smoke test green (run `51335941851`); no migration, so no `db-push`; no screen changed, so no live check.
 
 ### Stage 5's plan: re-registration and year end, branch `claude/stage-5-plan` (23 Dec)
 - **Asked**: `docs/workflow.md` §11 step 6, the next stage once stage 4 is built and live. Docs only.

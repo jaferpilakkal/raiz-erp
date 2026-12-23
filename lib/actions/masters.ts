@@ -11,6 +11,7 @@ import {
   formToObject,
   institutionInput,
   feeTypesInput,
+  nextGradeInput,
   programsInput,
   receiptSettingsInput,
   staffAccessInput,
@@ -25,6 +26,7 @@ import {
   saveAreas,
   saveFeeTable,
   saveInstitution,
+  saveNextGrades,
   savePrograms,
   saveReceiptSettings,
   saveStaffAccess,
@@ -149,6 +151,10 @@ export async function saveReceiptSettingsAction(institutionId: string, form: For
 
 export async function saveProgramsAction(institutionId: string, form: FormData) {
   return guarded("masters.manage", programsInput, { ...formToObject(form), institutionId }, savePrograms);
+}
+
+export async function saveNextGradesAction(institutionId: string, form: FormData) {
+  return guarded("masters.manage", nextGradeInput, { ...formToObject(form), institutionId }, saveNextGrades);
 }
 
 export async function saveAreasAction(institutionId: string, form: FormData) {

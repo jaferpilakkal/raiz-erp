@@ -226,6 +226,13 @@ export const programsInput = z.object({
 });
 export type ProgramsInput = z.input<typeof programsInput>;
 
+/** One institution's next grades (screen 10): per grade a grade's id, "leaves", or "" for not set. */
+export const nextGradeInput = z.object({
+  institutionId: id,
+  next: z.record(id, z.union([z.literal(""), z.literal("leaves"), id])).default({}),
+});
+export type NextGradeInput = z.input<typeof nextGradeInput>;
+
 /** One institution's transport areas, by name (screen 10). */
 export const areasInput = z.object({ institutionId: id, name: z.record(id, name).default({}) });
 export type AreasInput = z.input<typeof areasInput>;

@@ -290,6 +290,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
   const OWNERS: Record<string, string[]> = {
     staff_access: ["lib/workflows/masters.ts", "lib/workflows/inviteStaff.ts", "lib/workflows/hr/start.ts"],
     division: ["lib/workflows/divisions.ts", "lib/workflows/hr/start.ts"],
+    next_grade: ["lib/workflows/masters.ts"],
   };
   /** What a file at `path` may not write. */
   const violations = (path: string, src: string) =>

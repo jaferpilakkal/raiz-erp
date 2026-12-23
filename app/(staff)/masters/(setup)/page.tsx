@@ -35,6 +35,7 @@ import { bitsOf, monthName, termOf, type FeeYear } from "@/lib/fees/terms";
 import { formatIban, formatPhone, formatTrn } from "@/lib/format";
 import { AreasSection } from "./areas-section";
 import { LocationFields } from "./location-fields";
+import { NextGradeSection } from "./next-grade-section";
 import { ProgramsSection } from "./programs-section";
 import { YearsSection } from "./years-section";
 
@@ -370,6 +371,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
       {shared && sel && (
         <>
           <ProgramsSection key={`${sel.id}-programs`} institution={sel} />
+          <NextGradeSection key={`${sel.id}-next-grade`} institution={sel} />
           <YearsSection key={`${sel.id}-years`} institution={sel} />
           <AreasSection key={`${sel.id}-areas`} institution={sel} />
         </>

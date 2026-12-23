@@ -279,3 +279,26 @@ test("Copy fees from asks once in the app's dialog; cancel copies nothing", asyn
   await again.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(copy.getByRole("alert")).toContainText("already has fees");
 });
+
+test("the Next grade box: a grade's next is picked behind the switch; KG 2 moves to the other institution", async ({
+  page,
+}) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RZG}`);
+  const box = section(page, /^Next grade · Raiz Global$/);
+  await expect(box.getByRole("row", { name: /^KG 2/ })).toContainText("Grade 1 · Raiz Learning Centre");
+  await expect(box.getByRole("row", { name: /^KG 2/ })).toContainText("keeps the admission number for life");
+
+  const pick = async (label: string) => {
+    await unlock(page, box);
+    await box.getByLabel("Next year for Pre-KG").selectOption({ label });
+    await box.getByRole("button", { name: "Save" }).click();
+    await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  };
+  try {
+    await pick("Leaves (Alumni)");
+    await expect(box.getByRole("row", { name: /^Pre-KG/ })).toContainText("Leaves (Alumni)");
+  } finally {
+    await pick("KG 1");
+  }
+});

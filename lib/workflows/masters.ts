@@ -16,6 +16,7 @@ import {
   feeTypeAmount,
   grade,
   institution,
+  nextGrade,
   program,
   staffAccess,
   staffEmployment,
@@ -38,6 +39,7 @@ import {
   copyFeesInput,
   feeTableInput,
   institutionInput,
+  nextGradeInput,
   programsInput,
   receiptSettingsInput,
   staffMembersInput,
@@ -48,6 +50,7 @@ import {
   type FeeTableInput,
   type InstitutionInput,
   type FeeTypesInput,
+  type NextGradeInput,
   type ProgramsInput,
   type ReceiptSettingsInput,
   type StaffAccessInput,
@@ -363,6 +366,43 @@ export async function savePrograms(actorId: string, input: ProgramsInput): Promi
     if (newProgram.name) await tx.insert(program).values({ institutionId, name: newProgram.name });
     if (renamed.length || moved.length)
       await refreshDocumentsIn(tx, or(inScope.programs(renamed), inScope.grades(moved))!);
+    return ok;
+  });
+}
+
+/**
+ * Screen 10's "Next grade" of one institution. Only what differs from what is kept is written and checked, so a grade
+ * switched off since it was picked does not stop the others being saved.
+ */
+export async function saveNextGrades(actorId: string, input: NextGradeInput): Promise<MasterResult> {
+  const { institutionId, next } = nextGradeInput.parse(input);
+  return withActor(actorId, "unlock", async (tx) => {
+    const grades = await tx
+      .select({
+        id: grade.id,
+        institutionId: grade.institutionId,
+        on: sql<boolean>`${grade.isActive} and ${program.isActive}`,
+      })
+      .from(grade)
+      .innerJoin(program, eq(program.id, grade.programId));
+    const kept = await tx.select().from(nextGrade).where(eq(nextGrade.institutionId, institutionId));
+    const writes: (typeof nextGrade.$inferInsert)[] = [];
+    for (const [gradeId, value] of Object.entries(next)) {
+      if (!grades.some((g) => g.id === gradeId && g.institutionId === institutionId))
+        return fail("not_found", "A grade belongs to another institution.");
+      if (!value) continue;
+      const nextGradeId = value === "leaves" ? null : value;
+      if (kept.find((k) => k.gradeId === gradeId)?.nextGradeId === nextGradeId) continue;
+      if (nextGradeId === gradeId) return fail("same_grade", "A grade cannot be its own next grade.");
+      if (nextGradeId && !grades.some((g) => g.id === nextGradeId && g.on))
+        return fail("switched_off", "That grade or its program is switched off. Choose another next grade.");
+      writes.push({ gradeId, institutionId, nextGradeId });
+    }
+    for (const row of writes)
+      await tx
+        .insert(nextGrade)
+        .values(row)
+        .onConflictDoUpdate({ target: nextGrade.gradeId, set: { nextGradeId: row.nextGradeId } });
     return ok;
   });
 }

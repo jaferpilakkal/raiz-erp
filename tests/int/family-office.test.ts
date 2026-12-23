@@ -114,7 +114,7 @@ beforeAll(async () => {
   a = await admitted("first");
   b = await admitted("second", { fatherMobile: "+971 50 000 0202" });
   // the first family was invited and chose a password
-  await claimInvitation(a.familyId);
+  await claimInvitation(a.familyId, address("first"));
   const [u] = await db().execute<{ id: string }>(
     sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${`family-${a.familyId}@parents.raiz.invalid`}, 'authenticated', 'authenticated') returning id`,
   );
@@ -260,7 +260,7 @@ describe("Add a child", () => {
     officer(RLC);
     expect(await add(a.familyId, a.admissionNo)).toMatchObject({ error: { code: "already" } });
     expect(await add(a.familyId, "RZ-0000-000")).toMatchObject({ error: { code: "not_found" } });
-    await claimInvitation(b.familyId);
+    await claimInvitation(b.familyId, address("second"));
     const before = await letters(b.studentId);
     const mine = await letters(a.studentId);
     expect(await add(a.familyId, b.admissionNo)).toMatchObject({ ok: true });

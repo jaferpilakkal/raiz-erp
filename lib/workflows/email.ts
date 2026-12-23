@@ -276,7 +276,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
   if (!to.length) return { state: "no_address" };
 
   const plain = message(job.kind, p.facts);
-  const token = p.login && (await claimInvitation(p.login.familyId));
+  const token = p.login && (await claimInvitation(p.login.familyId, p.login.email));
   const invited = token ? message(job.kind, { ...p.facts, link: linkTo(token) }) : plain;
   // the invitation to take back when it does not arrive: one claimed here, or the one this mail is
   const claimed = token

@@ -141,10 +141,10 @@ beforeAll(async () => {
   await f.confirm(approved);
   expect(code(await approveApplication(OFFICER, approved))).toBe("ok"); // a student, an enrolment, a plan, a letter
   // and the family's login, with its link and the sign-in a chosen password makes
-  const [{ familyId }] = await db().execute<{ familyId: string }>(
-    sql`select family_id as "familyId" from student where created_from_application_id = ${approved}`,
+  const [{ familyId, email }] = await db().execute<{ familyId: string; email: string }>(
+    sql`select f.id as "familyId", f.login_email as email from student s join family f on f.id = s.family_id where s.created_from_application_id = ${approved}`,
   );
-  await claimInvitation(familyId);
+  expect(await claimInvitation(familyId, email)).not.toBeNull();
   await db().insert(familyRequest).values({ familyId, about: "contacts", ask: "WIPE", askedBy: OFFICER });
   [{ id: signIn }] = await db().execute<{ id: string }>(
     sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${`family-${familyId}@parents.raiz.invalid`}, 'authenticated', 'authenticated') returning id`,

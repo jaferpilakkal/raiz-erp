@@ -142,11 +142,18 @@ export async function askNewPassword(email: string) {
 }
 
 /**
- * The invitation that goes with a mail, claimed before it is sent, so two approvals at once invite once: the link's
- * token, or null when the family has been invited already.
+ * The invitation that goes with a mail to `email`, claimed before it is sent, so two approvals at once invite once: the
+ * link's token, or null when the family has been invited already, or when its login email is another by now. The family's
+ * row is held: a change of the email waits, and then ends the link.
  */
-export async function claimInvitation(familyId: string) {
+export async function claimInvitation(familyId: string, email: string) {
   return withActor(null, REASON, async (tx) => {
+    const [same] = await tx
+      .select({ id: family.id })
+      .from(family)
+      .where(and(eq(family.id, familyId), eq(family.loginEmail, email)))
+      .for("share");
+    if (!same) return null;
     const [claimed] = await tx
       .insert(familyLogin)
       .values({ familyId, invitedAt: sql`now()` })

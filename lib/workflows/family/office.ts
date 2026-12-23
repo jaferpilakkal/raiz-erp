@@ -53,7 +53,7 @@ export async function saveLoginEmail(
   });
   if (!saved.ok) return saved;
   if (saved.userId) await endSessions(saved.userId);
-  const token = saved.moved && emailOn() ? await claimInvitation(familyId) : null;
+  const token = saved.moved && emailOn() ? await claimInvitation(familyId, address) : null;
   return { ok: true, invite: token ? { kind: "family_invite", familyId, token } : null };
 }
 

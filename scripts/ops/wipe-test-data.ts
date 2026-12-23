@@ -43,6 +43,7 @@ import {
   family,
   familyLink,
   familyLogin,
+  familyRequest,
   feeChangeNote,
   feePlan,
   guardian,
@@ -90,6 +91,7 @@ export type Counts = {
   families: number;
   guardians: number;
   familyLogins: number;
+  familyRequests: number;
   enrolments: number;
   feePlans: number;
   documents: number;
@@ -122,6 +124,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from family)::int as families,
     (select count(*) from guardian)::int as guardians,
     (select count(*) from family_login)::int as "familyLogins",
+    (select count(*) from family_request)::int as "familyRequests",
     (select count(*) from enrolment)::int as enrolments,
     (select count(*) from fee_plan)::int as "feePlans",
     (select count(*) from document)::int as documents,
@@ -200,6 +203,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["report_card", "report_card_no_delete"],
     ["division_timetable", "division_timetable_no_delete"],
     ["circular", "circular_no_delete"],
+    ["family_request", "family_request_no_delete"],
     ["bus_place", "bus_place_no_delete"],
     ["transport_note", "transport_note_no_change"],
     ["transport_request", "transport_request_no_delete"],
@@ -237,6 +241,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     circularRead,
     circularAudience,
     circular, // named by the two before it
+    familyRequest, // names its family and a student
     busPlace, // names its enrolment, deleted below, and its route
     transportNote,
     transportRequest, // names its enrolment and area
@@ -333,7 +338,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 }
 
 const show = (c: Counts) =>
-  `${c.applications} applications, ${c.students} students, ${c.families} families, ${c.guardians} guardians, ${c.familyLogins} family logins, ${c.enrolments} enrolments, ` +
+  `${c.applications} applications, ${c.students} students, ${c.families} families, ${c.guardians} guardians, ${c.familyLogins} family logins, ${c.familyRequests} family requests, ${c.enrolments} enrolments, ` +
   `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.buses} buses, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */

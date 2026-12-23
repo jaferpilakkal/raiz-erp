@@ -76,6 +76,8 @@ export const ACTIONS = [
   "student.health",
   // the Transportation portal (stage 3, decision 14)
   "transport.manage",
+  // Families, for the office (stage 4, decision 10)
+  "family.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -93,6 +95,7 @@ const officer: Action[] = [
   "sibling.search",
   "student.unlock.details",
   "student.health",
+  "family.manage",
   "document.read",
   "fee.read",
   "fee.collect",

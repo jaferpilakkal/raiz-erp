@@ -321,6 +321,13 @@ Added by engineering (12 Nov 2026):
   home and email are kept once: saved on one child's page, they are changed for every brother and sister, at both institutions, and the
   saving institution's children get new cards and letters (Q17). A later form is the family's newest word; a blank on it clears nothing. Which office
   may change them once a child has moved to the other institution: `docs/blueprint.md` §5.
+- **Families** (stage 4 PR 3; P11), in Admission's menu for the admission officer and the institution admin: every family their office holds, once,
+  with both institutions together. Three tabs: Requests, All families, No login yet. A family's record shows its login, whom the mails address, when it last signed in, its children
+  and the emails sent to it. "Send a new invitation" ends the one before. The login email is behind the switch, there only (a student's page shows it): saving another one signs the old address out and
+  invites the new one. "Add a child" moves in a brother or sister whose form gave another email. "Invite all" queues every family without a login; about 40 invitations go out an hour.
+- **What a family asks to change** (P3, P11): Contacts (phones, emails, home), or one child's Health, in its own words, one waiting request about each. The office types the new values and presses "Save and answer":
+  they are saved as from the student's page, for every child, and the family is told by email; or it declines with a reason, which the family reads. A Health request closes when its child leaves, a
+  Contacts request when the family has no child left.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

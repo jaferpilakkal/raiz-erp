@@ -1,0 +1,24 @@
+name: Invitations
+
+# "Invite all" (stage 4, decision 6): every hour, asks the site to send the next batch of queued invitations. Nothing
+# happens until the repository secret CRON_SECRET holds the value Vercel has (scripts/ops/cron-secret.mjs).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest # ADR-032: it holds a production secret
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      # as the smoke test: the repository variable once the client's domain is live, else the project's own address
+      PROD_URL: ${{ vars.PROD_URL || 'https://raiz-erp-six.vercel.app' }}
+    steps:
+      - name: Send the next batch
+        if: env.CRON_SECRET != ''
+        run: |
+          curl --fail --silent --show-error --max-time 300 -H "Authorization: Bearer $CRON_SECRET" \
+            "$PROD_URL/api/cron?job=invitations"

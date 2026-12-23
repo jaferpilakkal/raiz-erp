@@ -162,6 +162,7 @@ const written = async (studentId: string) => ({
 });
 const versions = async (studentId: string) => ({
   version: String((await studentRow(studentId)).version),
+  familyId: (await familyRow(studentId)).id,
   familyVersion: String((await familyRow(studentId)).version),
 });
 const father = async (studentId: string, mobile: string) =>

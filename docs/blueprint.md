@@ -48,7 +48,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Salaries, advances, appraisals, warnings | HR | Accounts (posts them), My page | New |
 | Admission form | Admission | — | Built (`application`) |
 | Student: the person, one admission number for life; health | Admission officer and admins | Every portal | Built; health is four fields, changed by the officer and the admins (stage 2 PR 5) |
-| Family: one login per email (the student's email, Q12), one set of phone numbers and one address | Admission officer and admins, either institution, by the rule under §5 | Fee collection, Transportation, Teachers, Parents | Built (stage 4 PR 1): `family` above the children, with the login email, the parents and the home; its login comes with PR 2 and its page with PR 3 |
+| Family: one login per email (the student's email, Q12), one set of phone numbers and one address | Admission officer and admins, either institution, by the rule under §5 | Fee collection, Transportation, Teachers, Parents | Built (stage 4 PRs 1 to 3): `family` above the children, with the login email, the parents and the home; its login; its record and what it asks to change, in Admission's Families |
 | Enrolment: year, grade, division, status | Admission | Every portal | Built |
 | Divisions and class teachers, per school year | Admission (coordinator) | Teachers, Parents | Built |
 | Re-registration answers | The parent, or the office for them | Admission, Transportation | New |

@@ -34,6 +34,7 @@ import {
   Undo2,
   UserRound,
   Users,
+  UsersRound,
   UserX,
   Wallet,
 } from "lucide-react";
@@ -47,6 +48,7 @@ export const NAV_ICONS = {
   allocation: ListChecks,
   divisions: Rows3,
   students: GraduationCap,
+  families: UsersRound,
   "fee-accounts": Wallet,
   payments: Receipt,
   "refund-requests": Undo2,

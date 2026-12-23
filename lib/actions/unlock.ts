@@ -8,6 +8,7 @@ import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
 import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
 import { inCollectionScope } from "@/lib/db/collection";
+import { childrenOf, holdersOf } from "@/lib/db/families";
 import { enrolmentScope, familyChildren, officeHolds } from "@/lib/db/students";
 import { circularInstitution } from "@/lib/db/teachers/circulars";
 import { busInstitutionFor, routeInstitution } from "@/lib/db/transport/scope";
@@ -110,6 +111,11 @@ const SECTIONS: Record<
     },
   },
   bus_route: { scope: (id) => routeInstitution(id), sections: { route: "transport.manage" } },
+  // a family's login email (lib/actions/families.ts); the record is the family, checked where the office holds it
+  family: {
+    scope: async (id, _section, user) => (await holdersOf(user, await childrenOf(id)))[0] ?? null,
+    sections: { login: "family.manage" },
+  },
   // the masters pages (lib/actions/masters.ts)
   masters: {
     scope: null,

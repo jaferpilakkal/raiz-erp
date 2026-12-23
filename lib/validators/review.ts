@@ -45,26 +45,30 @@ export const photoInput = z.strictObject({
 /** The form's documents behind the switch (screen 5): the staged files' tokens; the workflow joins and stores them. */
 export const documentsInput = z.strictObject({ version, doc: documentsSave });
 
+/** Screen 5's Student section; screen 12's is the same without the Email, which is the family's (stage 4, task 3.2). */
+const studentPick = {
+  studentName: true,
+  dob: true,
+  gender: true,
+  nationalityState: true,
+  emiratesId: true,
+  emiratesIdValidTo: true,
+  mobile: true,
+  whatsapp: true,
+} as const;
+const emiratesDates = (d: { emiratesId?: string | null; emiratesIdValidTo?: string | null }, ctx: z.RefinementCtx) => {
+  if (d.emiratesId && !d.emiratesIdValidTo)
+    ctx.addIssue({ code: "custom", path: ["emiratesIdValidTo"], message: "Enter the Emirates ID valid to date" });
+};
+export const recordStudent = f.pick(studentPick).extend({ version }).strict().superRefine(emiratesDates);
+
 /** The four locked sections of the form; each saves only its own fields, with the rules the parent's form used. */
 export const sectionInputs = {
   student: f
-    .pick({
-      studentName: true,
-      dob: true,
-      gender: true,
-      nationalityState: true,
-      emiratesId: true,
-      emiratesIdValidTo: true,
-      email: true,
-      mobile: true,
-      whatsapp: true,
-    })
+    .pick({ ...studentPick, email: true })
     .extend({ version })
     .strict()
-    .superRefine((d, ctx) => {
-      if (d.emiratesId && !d.emiratesIdValidTo)
-        ctx.addIssue({ code: "custom", path: ["emiratesIdValidTo"], message: "Enter the Emirates ID valid to date" });
-    }),
+    .superRefine(emiratesDates),
   father: f
     .pick({ fatherName: true, fatherProfession: true, fatherMobile: true, fatherWhatsapp: true, fatherEmail: true })
     .extend({ version })

@@ -245,7 +245,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "bus_position",
   ];
   // one family above the children: only its own workflows write it (stage 4, task 1.3)
-  const FAMILY = ["family", "guardian", "family_login", "family_link"];
+  const FAMILY = ["family", "guardian", "family_login", "family_link", "family_request"];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member", "lib/workflows/masters.ts staff_employment"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);

@@ -142,7 +142,7 @@ describe("the student record's actions: authorize against the enrolment's instit
       await actions.saveRecordAction(
         e.id,
         "father",
-        fd({ version: String(s.version), familyVersion: "1", fatherName: "Crafted" }),
+        fd({ version: String(s.version), familyId: s.familyId, familyVersion: "1", fatherName: "Crafted" }),
       ),
     ).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await actions.savePhotoAction(e.id, await photoForm())).toMatchObject({
@@ -168,7 +168,7 @@ describe("the student record's actions: authorize against the enrolment's instit
       await actions.saveRecordAction(
         e.id,
         "father",
-        fd({ version: String(s.version), familyVersion: "1", fatherName: "New Father" }),
+        fd({ version: String(s.version), familyId: s.familyId, familyVersion: "1", fatherName: "New Father" }),
       ),
     ).toEqual({ ok: true });
     expect(await actions.savePhotoAction(e.id, await photoForm())).toEqual({ ok: true });
@@ -196,19 +196,20 @@ describe("what is the family's, saved from one child's page (DR-05, DR-42)", () 
     )[0]!;
   const versionsOf = async (studentId: string) => ({
     version: String((await studentRow(studentId)).version),
+    familyId: (await familyRow(studentId)).id,
     familyVersion: String((await familyRow(studentId)).version),
   });
-  /** The Student section as the page posts it. */
-  const studentForm = async (studentId: string, email: string) => {
+  /** The Student section as the page posts it: the Email is shown there, not posted. */
+  const studentForm = async (studentId: string, over: Record<string, string> = {}) => {
     const s = await studentRow(studentId);
     return fd({
-      ...(await versionsOf(studentId)),
+      version: String(s.version),
       studentName: s.fullName,
       dob: s.dob,
       gender: s.gender,
       nationalityState: s.nationalityState!,
       mobile: s.mobile!,
-      email,
+      ...over,
     });
   };
 
@@ -261,26 +262,22 @@ describe("what is the family's, saved from one child's page (DR-05, DR-42)", () 
     expect(await versions(there.id)).toEqual(others);
   });
 
-  it("keeps the Student section's email on the family, in small letters; another family's is refused", async () => {
+  it("shows the family's email in the Student section and takes none there (stage 4, task 3.2)", async () => {
     const email = `${TAG}-login@example.com`;
     const mine = await approved({ email });
     const sibling = await approved({ email });
-    const stranger = await approved();
     session.user = as("admission_officer", RLC);
-    const typed = `${TAG}-New.Login@Example.com`;
-    expect(await actions.saveRecordAction(mine.id, "student", await studentForm(mine.studentId, typed))).toEqual({
-      ok: true,
-    });
-    expect((await familyRow(mine.studentId)).loginEmail).toBe(typed.toLowerCase());
-    expect((await studentRecord(sibling.id))!.record.email).toBe(typed.toLowerCase());
-
+    expect((await studentRecord(sibling.id))!.record.email).toBe(email.toLowerCase());
     const written = async () => [await studentRow(mine.studentId), await familyRow(mine.studentId)];
     const before = await written();
-    const taken = (await familyRow(stranger.studentId)).loginEmail!;
-    expect(await actions.saveRecordAction(mine.id, "student", await studentForm(mine.studentId, taken))).toMatchObject({
+    const posted = await studentForm(mine.studentId, { email: `${TAG}-other@example.com` });
+    expect(await actions.saveRecordAction(mine.id, "student", posted)).toMatchObject({
       ok: false,
-      error: { code: "invalid", fields: { email: expect.any(String) } },
+      error: { code: "invalid" },
     });
     expect(await written()).toEqual(before);
+    // the section itself saves, and leaves the family's record alone
+    expect(await actions.saveRecordAction(mine.id, "student", await studentForm(mine.studentId))).toEqual({ ok: true });
+    expect(await familyRow(mine.studentId)).toEqual(before[1]);
   });
 });

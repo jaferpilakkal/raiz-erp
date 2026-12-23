@@ -96,6 +96,15 @@ export async function markNewHome(tx: Tx, children: SQL) {
     );
 }
 
+/** The family a child leaves empty frees its address and closes its login; nothing is deleted. */
+export async function emptyFamily(tx: Tx, familyId: string) {
+  await tx
+    .update(family)
+    .set({ loginEmail: null, version: sql`${family.version} + 1` })
+    .where(and(eq(family.id, familyId), sql`${family.loginEmail} is not null`));
+  await closeLogin(tx, familyId);
+}
+
 /**
  * Approval's half (gap 1): the family with the form's email, else a re-registered only child's own, else a new one. The
  * form is the family's newest word: what it says replaces, a blank never clears. `owner` is the locked student of a
@@ -139,14 +148,7 @@ export async function joinFamily(tx: Tx, a: typeof application.$inferSelect, own
     if (rows.length) await tx.insert(guardian).values(rows);
     return { familyId, changed: false };
   }
-  // the family a child leaves empty frees its address and closes its login; nothing is deleted
-  if (alone && target.id !== owner.familyId) {
-    await tx
-      .update(family)
-      .set({ loginEmail: null, version: sql`${family.version} + 1` })
-      .where(and(eq(family.id, owner.familyId), sql`${family.loginEmail} is not null`));
-    await closeLogin(tx, owner.familyId);
-  }
+  if (alone && target.id !== owner.familyId) await emptyFamily(tx, owner.familyId);
   // its own parents and those the form names: one the child had in another family may be a stranger to these children
   const changed = await saveFamily(tx, target.id, {
     ...fresh,

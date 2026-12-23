@@ -239,23 +239,23 @@ Migration `s4_login`.
 ### PR 3 · Families, for the office (`claude/s4-families`)
 Migration `s4_families`.
 
-- [ ] **3.1 Families** (DR-42; P11). Requests, All families and No login yet, both institutions together, each family once; Families
+- [x] **3.1 Families** (DR-42; P11). Requests, All families and No login yet, both institutions together, each family once; Families
   in Admission's menu with the number of requests. Decision 10. Files: `app/(staff)/families/page.tsx` (new), `lib/db/families.ts`
   (new), `lib/authz/index.ts`, `lib/portals/index.ts`. Test: `tests/int/families.test.ts` (new): who sees which family by the rule;
   `lib/portals/__tests__/portals.test.ts`.
-- [ ] **3.2 A family's record** (C4; P11). Login, first contact (gap 3), last signed in, children with class and institution; Send a
+- [x] **3.2 A family's record** (C4; P11). Login, first contact (gap 3), last signed in, children with class and institution; Send a
   new invitation (gap 6); Add a child (gap 4); the login email behind the lock, which invites the new address and ends the old one;
   the student section's Email then only shows it (1.4). Files: `app/(staff)/families/[id]/page.tsx` (new), `components/RecordSections.tsx`, `lib/workflows/family/office.ts` (new), `lib/actions/families.ts` (new),
   `lib/actions/unlock.ts`, `lib/db/schema/audit.ts`. Test: `tests/int/family-office.test.ts` (new): the old email can no longer sign
   in and later mail goes to the new one (decision 7); a child added, and the family it left closed.
-- [ ] **3.3 The family on mail records** (DR-71; P11). `email_send.family_id` on every mail to a family; Emails sent reads it. Files:
+- [x] **3.3 The family on mail records** (DR-71; P11). `email_send.family_id` on every mail to a family; Emails sent reads it. Files:
   `lib/db/schema/email.ts`, `lib/workflows/email.ts`, `lib/db/email.ts`. Test: `tests/int/email.test.ts`: each kind that goes to a
   family names it.
-- [ ] **3.4 Invite all** (P11). Decision 6; about 40 an hour. Files: `lib/workflows/family/invitations.ts` (new), `lib/jobs/index.ts`,
+- [x] **3.4 Invite all** (P11). Decision 6; about 40 an hour. Files: `lib/workflows/family/invitations.ts` (new), `lib/jobs/index.ts`,
   `app/api/cron/route.ts`, `.github/workflows/invitations.yml` (new), `scripts/ops/cron-secret.mjs`. Test:
   `tests/int/family-invitations.test.ts` (new): 40 sent and the rest kept; a run twice sends once; a refusal stops the batch;
   `lib/jobs/__tests__/jobs.test.ts`.
-- [ ] **3.5 What families ask, and the answer** (A14; DR-42; P3, P11). `family_request`: Contacts, or Health of one child; its text;
+- [x] **3.5 What families ask, and the answer** (A14; DR-42; P3, P11). `family_request`: Contacts, or Health of one child; its text;
   answered, declined with a reason, or taken back (gap 7). Save and answer saves through 1.4, so a phone is changed for every child
   and the cards follow Q17; a new home tells the transport coordinator. `askChange` and `takeBackChange` for the parent, with tests
   and no screen until PR 4. Email kind `family_answered`. A waiting request is in the office's bell (remaining-portals §1.6) and

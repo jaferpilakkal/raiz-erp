@@ -1,6 +1,6 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha, frozenPlan, ten } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
@@ -14,6 +14,7 @@ import {
   busPlace,
   busRoute,
   division,
+  familyRequest,
   document,
   enrolment,
   feeChangeNote,
@@ -50,6 +51,9 @@ vi.mock("@/lib/workflows/collection/transport", async (orig) => {
 const { moveForLeaving } = await import("@/lib/workflows/collection/transport");
 
 // M13 task 7, decision 10: a withdrawal unticks the months after the effective month in its own transaction.
+const { askChange } = await import("@/lib/workflows/family/requests");
+const { familyOf } = await import("./family");
+
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m13wd-${Date.now()}`;
 const TODAY = "2027-11-15";
@@ -121,7 +125,12 @@ const planVersion = async (id: string) =>
       .from(feePlan)
       .where(eq(feePlan.id, (await enrol(id)).feePlanId))
   )[0]!.version;
-const notes = (id: string) => db().select().from(feeChangeNote).where(eq(feeChangeNote.enrolmentId, id));
+const notes = (id: string) =>
+  db()
+    .select()
+    .from(feeChangeNote)
+    .where(eq(feeChangeNote.enrolmentId, id))
+    .orderBy(asc(feeChangeNote.createdAt), asc(feeChangeNote.id));
 const pay = (enrolmentId: string, amount: number, receivedOn: string) =>
   collectPayment(
     COLLECTOR,
@@ -598,5 +607,33 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
     await db().update(feePlanLine).set(unticked).where(eq(feePlanLine.id, was.id));
     expect(await back(id, "2027-12-01")).toEqual({ ok: true });
     expect(await bus_(id)).toMatchObject(unticked);
+  });
+});
+
+describe("what the family had asked to change (stage 4, gap 7)", () => {
+  it("Health is closed when its child leaves; Contacts only when the family has no child left", async () => {
+    const [first, second] = [await pupil("R1"), await pupil("R2")];
+    const [a, b] = [await enrol(first), await enrol(second)];
+    const familyId = await familyOf(a.studentId);
+    await db().update(student).set({ familyId }).where(eq(student.id, b.studentId));
+    const asks = [
+      await askChange(ADMIN_ID, { familyId, about: "contacts", ask: "A new number" }),
+      await askChange(ADMIN_ID, { familyId, about: "health", studentId: a.studentId, ask: "An inhaler" }),
+    ];
+    expect(asks).toEqual([{ ok: true }, { ok: true }]);
+    const outcomes = async () =>
+      (
+        await db()
+          .select({ about: familyRequest.about, outcome: familyRequest.outcome })
+          .from(familyRequest)
+          .where(eq(familyRequest.familyId, familyId))
+      )
+        .map((r) => `${r.about} ${r.outcome ?? "waits"}`)
+        .sort();
+
+    expect((await withdraw(first, "2027-11-15")).ok).toBe(true);
+    expect(await outcomes()).toEqual(["contacts waits", "health closed"]);
+    expect((await withdraw(second, "2027-11-15")).ok).toBe(true);
+    expect(await outcomes()).toEqual(["contacts closed", "health closed"]);
   });
 });

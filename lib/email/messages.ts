@@ -13,13 +13,15 @@ export type MailFacts = {
   phone?: string | null;
   /** form_received: the form's reference number. */
   reference?: string;
-  /** approved, family_invite, family_password: the family's first contact, for "Dear …" (gap 3). */
+  /** approved, family_invite, family_password, family_answered: the family's first contact, for "Dear …" (gap 3). */
   contact?: string | null;
   /** approved: the grade and the school year ("2027 to 2028"). */
   grade?: string;
   years?: string;
   /** family_invite, family_password, and approved when it carries the invitation: the link to choose a password. */
   link?: string;
+  /** family_answered: what was asked to change; health names the child in `student`, `note` why it was declined. */
+  about?: "contacts" | "health";
   /** needs_info: the officer's note to the parent; cancelled: what the credit note says it reverses. */
   note?: string;
   /** allocated: "Grade 3 3-A" (`formatClass`). */
@@ -43,7 +45,7 @@ export type MailFacts = {
   from?: string;
   until?: string;
   half?: boolean;
-  /** leave_answered, transport_answered: said yes. */
+  /** leave_answered, transport_answered, family_answered: said yes. */
   approved?: boolean;
   /** transport_answered: what was asked, and its months in words; a start names its area. */
   asks?: "start" | "stop" | "skip";
@@ -160,6 +162,19 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
       f.note ? `Reason: ${f.note}` : "",
     ],
   }),
+  family_answered: (f) => {
+    const what = f.about === "health" ? `the health details of ${f.student}` : "your contact details";
+    return {
+      subject: f.approved ? "Your change request is done" : "Your change request was declined",
+      lines: [
+        dear(f),
+        f.approved
+          ? `${f.institution} has answered your request and saved the change to ${what}.`
+          : `${f.institution} declined your request to change ${what}.`,
+        f.note ? `Reason: ${f.note}` : "",
+      ],
+    };
+  },
   transport_answered: (f) => ({
     subject: `Transport request ${f.approved ? "accepted" : "declined"} · ${f.student}`,
     lines: f.approved
@@ -176,6 +191,28 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
         ],
   }),
 };
+
+/** A family's mail in a few words, for "Emails sent" on its record (P11). */
+export function mailWords(
+  kind: EmailKind,
+  { student, receiptNo, creditNoteNo }: { student?: string | null; receiptNo?: string; creditNoteNo?: string },
+) {
+  const words: Partial<Record<EmailKind, string>> = {
+    approved: `Admission letter for ${student}`,
+    allocated: `Division allocated for ${student}`,
+    receipt: `Receipt ${receiptNo} for ${student}`,
+    refund: `Refund ${creditNoteNo} for ${student}`,
+    cancelled: `Receipt cancelled for ${student}`,
+    fee_reminder: `Fee reminder for ${student}`,
+    absence: `${student} was recorded as absent`,
+    leave_answered: `Leave request for ${student} answered`,
+    transport_answered: `Transport request for ${student} answered`,
+    family_invite: "Invitation to sign in",
+    family_password: "Link to choose a new password",
+    family_answered: "Change request answered",
+  };
+  return words[kind] ?? kind;
+}
 
 /** Each address once, as first written; empty ones dropped (plan M15 decision 2). */
 export function uniqueAddresses(list: (string | null | undefined)[]) {

@@ -361,9 +361,10 @@ describe("a new area or pick-up point takes the verification off", () => {
     );
     const save = async (areaId: string) => {
       const { studentId } = await enrolmentOf(id);
-      const [{ version, familyVersion }] = await db().select({ version: student.version, familyVersion: family.version }).from(student).innerJoin(family, eq(family.id, student.familyId)).where(eq(student.id, studentId)); // prettier-ignore
+      const [{ version, familyId, familyVersion }] = await db().select({ version: student.version, familyId: family.id, familyVersion: family.version }).from(student).innerJoin(family, eq(family.id, student.familyId)).where(eq(student.id, studentId)); // prettier-ignore
       const posted = {
         version,
+        familyId,
         familyVersion,
         previousSchool: "NIL",
         completedClass: "NIL",

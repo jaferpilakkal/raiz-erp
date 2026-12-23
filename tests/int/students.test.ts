@@ -60,7 +60,7 @@ import {
 import { cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
 import { addBus, addRoute, cleanSchools, clock, coordinator, nextYear, rider, school } from "./riders";
 import { placeStudent } from "@/lib/workflows/transport/places";
-import { familyOf } from "./family";
+import { familyOf, newFamily } from "./family";
 
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
@@ -371,8 +371,8 @@ describe("the parts of the student's page the office reads (T12)", () => {
     // the child is at the other institution now: the first one's office still corrects its record (T13, Q18)
     as(OFFICER, "admission_officer");
     const row = await studentRow(e.studentId);
-    const { version, familyVersion } = row;
-    const father = posted({ version, familyVersion, fatherName: "Fictional Father Corrected" });
+    const { version, familyId, familyVersion } = row;
+    const father = posted({ version, familyId, familyVersion, fatherName: "Fictional Father Corrected" });
     expect(await saveRecordAction(e.id, "father", father)).toEqual({ ok: true });
   });
 });
@@ -393,25 +393,24 @@ describe("the student record behind the switch (screen 12)", () => {
   const studentSection = (s: Awaited<ReturnType<typeof studentRow>>, over: Record<string, unknown> = {}) =>
     recordInputs.student.parse({
       version: s.version,
-      familyVersion: s.familyVersion,
       studentName: s.fullName,
       dob: s.dob,
       gender: s.gender,
       nationalityState: s.nationalityState,
       emiratesId: s.emiratesId ?? "",
       emiratesIdValidTo: s.emiratesIdValidTo ?? "",
-      email: s.email,
       mobile: s.mobile,
       whatsapp: s.whatsapp ?? "",
       ...over,
     });
   const parent = <R extends "father" | "mother">(
-    s: { version: number; familyVersion: number },
+    s: { version: number; familyId: string; familyVersion: number },
     relation: R,
     name: string,
   ) =>
     recordInputs[relation].parse({
       version: s.version,
+      familyId: s.familyId,
       familyVersion: s.familyVersion,
       [`${relation}Name`]: name,
     }) as RecordSave[R];
@@ -451,6 +450,7 @@ describe("the student record behind the switch (screen 12)", () => {
     const before = await kinds(e.id);
     const father = recordInputs.father.parse({
       version: s.version,
+      familyId: s.familyId,
       familyVersion: s.familyVersion,
       fatherName: "Fictional Father",
       fatherMobile: "+971 50 111 2222",
@@ -472,6 +472,7 @@ describe("the student record behind the switch (screen 12)", () => {
     const s = await studentRow(e.studentId);
     const school = recordInputs.school.parse({
       version: s.version,
+      familyId: s.familyId,
       familyVersion: s.familyVersion,
       previousSchool: "Fictional Primary",
       completedClass: "GRADE-6",
@@ -491,6 +492,7 @@ describe("the student record behind the switch (screen 12)", () => {
     const s = await studentRow(e.studentId);
     const school = recordInputs.school.parse({
       version: s.version,
+      familyId: s.familyId,
       familyVersion: s.familyVersion,
       previousSchool: "NIL",
       completedClass: "NIL",
@@ -501,9 +503,10 @@ describe("the student record behind the switch (screen 12)", () => {
       ok: false,
       error: { code: "invalid", fields: { areaId: "Choose an area from the list." } },
     });
-    const { version, familyVersion } = s;
+    const { version, familyId, familyVersion } = s;
     const father = recordInputs.father.parse({
       version,
+      familyId,
       familyVersion,
       fatherName: "",
       fatherMobile: "+971 50 111 1111",
@@ -536,14 +539,34 @@ describe("the student record behind the switch (screen 12)", () => {
     expect(code(await saveStudentSection(OFFICER, e.id, "father", parent(opened, "father", "Older words")))).toBe(
       "stale",
     );
-    const email = studentSection(opened, { email: `${TAG}-older@example.com` });
-    expect(code(await saveStudentSection(OFFICER, e.id, "student", email))).toBe("stale");
+    // the Student section keeps no email of the family's any more: it is changed on the family's record
+    expect(() => studentSection(opened, { email: `${TAG}-older@example.com` })).toThrow();
     expect(await now()).toEqual(before);
 
     const own = studentSection(opened, { studentName: `${TAG} Own words` });
     expect(await saveStudentSection(OFFICER, e.id, "student", own)).toEqual({ ok: true });
     const reloaded = await studentRow(e.studentId);
     expect(await saveStudentSection(OFFICER, e.id, "father", parent(reloaded, "father", "Newer words"))).toEqual({
+      ok: true,
+    });
+  });
+
+  it("refuses a page opened before the child changed family, though both families are at one version", async () => {
+    const e = await enrolledEnrolment();
+    const opened = await studentRow(e.studentId);
+    const other = await newFamily({ version: opened.familyVersion });
+    await db().insert(guardian).values({ familyId: other, relation: "father", fullName: "Fictional Stranger" });
+    // as Add a child and an approval move a child
+    await db().update(student).set({ familyId: other }).where(eq(student.id, e.studentId));
+    const theirs = () => db().select().from(guardian).where(eq(guardian.familyId, other));
+    const before = await theirs();
+    for (const section of ["father", "mother"] as const)
+      expect(code(await saveStudentSection(OFFICER, e.id, section, parent(opened, section, "Older words")))).toBe(
+        "stale",
+      );
+    expect(await theirs()).toEqual(before);
+    const reloaded = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "father", parent(reloaded, "father", "Their Father"))).toEqual({
       ok: true,
     });
   });
@@ -609,6 +632,7 @@ describe("Health behind its own switch (T12, stage 2 task 5.1)", () => {
     });
     const school = {
       version: s.version,
+      familyId: s.familyId,
       familyVersion: s.familyVersion,
       previousSchool: "Fictional Primary",
       completedClass: "GRADE-6",
@@ -811,6 +835,7 @@ describe("a child with the bus on the student's page", () => {
   /** The school section as the page posts it for a child with the bus: no area, no pick-up point. */
   const posts = async (enrolmentId: string, villaDetails: string) => ({
     version: (await studentOf(enrolmentId)).version,
+    familyId: (await studentOf(enrolmentId)).familyId,
     familyVersion: (await studentOf(enrolmentId)).familyVersion,
     previousSchool: "NIL",
     completedClass: "NIL",

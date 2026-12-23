@@ -309,6 +309,7 @@ describe("the letter keeps its fees after the family's first payment (P2.11, M13
     const [s] = await db().select().from(student).where(eq(student.id, e.studentId));
     const father = recordInputs.father.parse({
       version: s.version,
+      familyId: s.familyId,
       familyVersion: await familyVersion(s.familyId),
       fatherName: "Fictional Father Renamed",
     });
@@ -673,6 +674,7 @@ describe("only the institution that changed, only years that are not over (DR-32
 
     const father = recordInputs.father.parse({
       version: s.version,
+      familyId: s.familyId,
       familyVersion: await familyVersion(s.familyId),
       fatherName: "Fictional Father",
     });

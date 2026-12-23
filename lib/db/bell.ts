@@ -4,11 +4,13 @@ import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { may, type Action, type AuthUser } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { today } from "@/lib/db/applications";
+import { waitingChanges } from "@/lib/db/families";
 import { db } from "@/lib/db/client";
 import { appraisalsOf, appraisalsToFill } from "@/lib/db/hr/appraisals";
 import { needsOf } from "@/lib/db/hr/needs";
 import { advancesToPay } from "@/lib/db/hr/salaries";
 import { itsPerson } from "@/lib/db/hr/staff";
+import { ABOUT } from "@/lib/families/labels";
 import { myCirculars } from "@/lib/db/teachers/circulars";
 import { myClasses } from "@/lib/db/teachers/classes";
 import { officeNeeds, waitingRequests } from "@/lib/db/teachers/needs";
@@ -154,6 +156,15 @@ const ofTransport = async (institutionId: string, day: string): Promise<Item[]> 
     href,
   }));
 
+/** The office's: each change a family asked for that they may answer. A login without the right costs no query. */
+const ofFamilies = async (user: AuthUser): Promise<Item[]> =>
+  (await waitingChanges(user)).map((r) => ({
+    key: `family:${r.id}`,
+    at: r.askedAt,
+    text: `${ABOUT[r.about]} change asked by ${r.contact ? `${r.contact}’s family` : "a family"}`,
+    href: `/families?answer=${r.id}`,
+  }));
+
 const toPayOut = async (institutionId: string): Promise<Item[]> =>
   (await advancesToPay(db(), institutionId)).map((a) => ({
     key: `advance:${a.id}`,
@@ -189,6 +200,7 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
     user.employmentId ? own(user.employmentId, since) : [],
     may(user, "appraisal.fill") ? toFillIn(user) : [],
     ofTeacher(user, since, day),
+    ofFamilies(user),
     ...hr.map((id) => ofHr(id, since, day)),
     ...books.map(toPayOut),
     ...academics.map((id) => ofAcademics(user, id, day)),

@@ -8,6 +8,7 @@ import { collectionList, type CollectionFilters } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
 import {
   answerMail,
+  changeAnswerMail,
   enrolmentMail,
   familyMail,
   formMail,
@@ -49,6 +50,8 @@ export type EmailJob =
   | { kind: "transport_answered"; requestId: string; months?: number }
   /** The token of the link the mail carries: in memory only, never stored or logged. */
   | { kind: "family_invite" | "family_password"; familyId: string; token: string }
+  /** `institutionId`: the one the parent is told answered. */
+  | { kind: "family_answered"; requestId: string; institutionId: string }
   | { kind: "salary_slip"; lineId: string }
   | { kind: "staff_expiry"; institutionId: string; lines: string[] };
 
@@ -96,6 +99,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
         to: e.to,
         applicationId: job.applicationId,
         enrolmentId: e.enrolmentId,
+        familyId: e.familyId,
         login: e.email ? { familyId: e.familyId, email: e.email } : undefined,
         documents: [letter],
         facts: {
@@ -116,6 +120,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
       return {
         to: e.to,
         enrolmentId: e.enrolmentId,
+        familyId: e.familyId,
         documents: [],
         facts:
           job.kind === "allocated"
@@ -140,6 +145,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
       return {
         to: e.to,
         enrolmentId: e.enrolmentId,
+        familyId: e.familyId,
         documents,
         facts: {
           student: e.student,
@@ -175,6 +181,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
       return {
         to: e.to,
         enrolmentId: e.enrolmentId,
+        familyId: e.familyId,
         documents: [],
         facts: { ...facts, from: job.day, half: job.half },
       };
@@ -189,6 +196,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
       return {
         to: r.to,
         enrolmentId: r.enrolmentId,
+        familyId: r.familyId,
         documents: [],
         facts: {
           student: r.student,
@@ -213,6 +221,10 @@ async function plan(job: EmailJob): Promise<Plan | null> {
           facts: { institution: f.institution, phone: f.phone, contact: f.contact, link: linkTo(job.token) },
         }
       );
+    }
+    case "family_answered": {
+      const r = await changeAnswerMail(job.requestId, job.institutionId);
+      return r && { ...r, documents: [] };
     }
     case "salary_slip": {
       const s = await slipMail(job.lineId);
@@ -266,7 +278,14 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
   const plain = message(job.kind, p.facts);
   const token = p.login && (await claimInvitation(p.login.familyId));
   const invited = token ? message(job.kind, { ...p.facts, link: linkTo(token) }) : plain;
+  // the invitation to take back when it does not arrive: one claimed here, or the one this mail is
+  const claimed = token
+    ? { familyId: p.login!.familyId, token, to: p.login!.email }
+    : job.kind === "family_invite"
+      ? { ...job, to: to[0]! }
+      : null;
   const toLogin = (address: string) => address.toLowerCase() === p.login?.email.toLowerCase();
+  const arrived = (address: string) => attempts.some((a) => !a.error && a.to.toLowerCase() === address.toLowerCase());
   const deliver = async (attachments?: File[]) =>
     (await withMailbox(async (send) => {
       const attempts: Attempt[] = [];
@@ -319,7 +338,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
       );
     }
   } finally {
-    if (token && !attempts.some((a) => !a.error && toLogin(a.to))) await undoInvitation(p.login!.familyId, token);
+    if (claimed && !arrived(claimed.to)) await undoInvitation(claimed.familyId, claimed.token);
   }
 
   const sentAt = new Date(); // one moment for the attempt: the screens read its rows together

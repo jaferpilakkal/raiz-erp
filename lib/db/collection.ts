@@ -22,7 +22,7 @@ import {
 } from "@/lib/fees/terms";
 import { db, type Db, type Tx } from "./client";
 import { paymentsLog } from "./payments";
-import { engineDiscount, feeYearColumns, keptYear, keptYearColumns, loadPlan, planLineColumns } from "./fee-plan";
+import { engineDiscount, feeYearColumns, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
 import {
   academicYear,
@@ -96,14 +96,56 @@ async function paidByTerm(enrolmentIds: string[], q: Db | Tx = db()) {
  * not its term has come, less what is held.
  */
 export async function leftBalance(enrolmentId: string, q: Db | Tx = db()): Promise<number> {
-  const [e] = await q.select().from(enrolment).where(eq(enrolment.id, enrolmentId));
-  if (!e) return 0;
-  const facts = { ...e, admissionType: e.admissionType ?? "new", areaId: "" } as const; // a frozen plan has its own
-  const { rows, input } = await loadPlan(q, facts, { structure: false });
-  // as studentFees: a plan with no tuition has nothing owed
-  const total = input && rows.some((r) => r.kind === "tuition") ? computeFeePlan(input).totals.year : 0;
-  const [t1, t2, t3] = (await paidByTerm([e.id], q)).get(e.id) ?? [0, 0, 0];
-  return total - (t1 + t2 + t3);
+  return (await leftBalances([enrolmentId], q)).get(enrolmentId) ?? 0;
+}
+
+/** `leftBalance` of many years at once, in a fixed number of queries. An approved plan is frozen: its rows alone. */
+export async function leftBalances(enrolmentIds: string[], q: Db | Tx = db()) {
+  const out = new Map<string, number>();
+  if (!enrolmentIds.length) return out;
+  // one at a time: `q` may be a transaction
+  const plans = await q
+    .select({
+      id: enrolment.id,
+      feePlanId: enrolment.feePlanId,
+      admissionType: feePlan.admissionType,
+      frozenAt: feePlan.frozenAt,
+      ...keptYearColumns,
+    })
+    .from(enrolment)
+    .innerJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
+    .where(inArray(enrolment.id, enrolmentIds));
+  const planIds = plans.map((p) => p.feePlanId);
+  const lines = await q
+    .select(planLineColumns)
+    .from(feePlanLine)
+    .leftJoin(area, eq(area.id, feePlanLine.areaId))
+    .where(inArray(feePlanLine.feePlanId, planIds))
+    .orderBy(asc(feePlanLine.sortOrder));
+  const discounts = await q.select().from(discount).where(inArray(discount.feePlanId, planIds));
+  const paid = await paidByTerm(enrolmentIds, q);
+  for (const p of plans) {
+    const rows = lines.filter((l) => l.feePlanId === p.feePlanId);
+    // as studentFees: a plan with no tuition has nothing owed
+    const total =
+      p.frozenAt && rows.some((r) => r.kind === "tuition")
+        ? computeFeePlan(
+            feeInput(
+              {
+                frozen: true,
+                year: keptYear(p),
+                admissionType: p.admissionType,
+                rows,
+                discounts: discounts.filter((d) => d.feePlanId === p.feePlanId).map(engineDiscount),
+              },
+              null,
+            ),
+          ).totals.year
+        : 0;
+    const [t1, t2, t3] = paid.get(p.id) ?? [0, 0, 0];
+    out.set(p.id, total - (t1 + t2 + t3));
+  }
+  return out;
 }
 
 const father = alias(guardian, "father");

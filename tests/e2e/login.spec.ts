@@ -62,6 +62,7 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
           ["Dashboard", "/dashboard/admission"],
           ["Submissions", "/submissions"],
           ["Students", "/students"],
+          ["Families", "/families"],
         ],
       },
       {
@@ -158,6 +159,7 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
           ["Dashboard", "/dashboard/admission"],
           ["Submissions", "/submissions"],
           ["Students", "/students"],
+          ["Families", "/families"],
           ["My page", "/my"],
         ],
       },

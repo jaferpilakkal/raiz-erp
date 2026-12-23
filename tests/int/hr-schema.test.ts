@@ -83,6 +83,7 @@ const WITH_ITS_OWNER = [
   "bell_read <- user_profile",
   "circular_read <- user_profile",
   "discount <- fee_plan",
+  "family_circular_read <- family",
   "family_login <- auth.users (emptied)",
   "fee_plan_line <- fee_plan",
   "staff_access <- user_profile",

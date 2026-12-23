@@ -12,7 +12,7 @@ import type { AddRouteInput, RemoveRouteInput, SaveRouteInput } from "@/lib/vali
 import { seatsTaken } from "@/lib/transport/places";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 import { lockBuses } from "./lock";
-import { full, nextPosition, note } from "./places";
+import { full, nextPosition, note, onlyLeavers } from "./places";
 
 const NOT_THERE = fail("not_found", "This route is not available to you.");
 const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
@@ -85,8 +85,11 @@ export async function saveRoute(actor: AuthUser, input: SaveRouteInput): Promise
       // whoever has a place on it, today or later; the buses are locked, so nobody joins meanwhile
       const all = await placesOnBuses([...new Set([now.busId, busId])], tx);
       const riders = all.filter((p) => p.routeId === routeId && p.lastDay >= today());
-      const kept = riders.find((p) => gone.includes(p.areaId));
+      const under = riders.filter((p) => gone.includes(p.areaId));
+      const [kept] = under;
       if (kept) {
+        const leaving = await onlyLeavers(tx, under, "the area");
+        if (leaving) return leaving;
         const [a] = await tx.select({ name: area.name }).from(area).where(eq(area.id, kept.areaId));
         return fail("area_in_use", `A student from ${a!.name} rides on this route. Move them to another route first.`);
       }
@@ -131,7 +134,11 @@ export async function removeRoute(actor: AuthUser, { routeId }: RemoveRouteInput
     const now = await lockRoute(tx, routeId);
     if (!now) return STALE;
     const riders = (await placesOnBuses([now.busId], tx)).filter((p) => p.routeId === routeId && p.lastDay >= today());
-    if (riders.length) return fail("has_students", "This route has students. Move them to another route first.");
+    if (riders.length)
+      return (
+        (await onlyLeavers(tx, riders, "the route")) ??
+        fail("has_students", "This route has students. Move them to another route first.")
+      );
     await tx.update(busRoute).set({ removedAt: new Date(), removedBy: actor.id }).where(eq(busRoute.id, routeId));
     return done;
   });

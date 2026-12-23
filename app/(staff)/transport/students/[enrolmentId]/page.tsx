@@ -55,9 +55,11 @@ export default async function StudentTransportPage({
   if (!data) notFound();
   const { child, place, uses, activity } = data;
   const here = `/transport/students/${enrolmentId}`;
-  const canPlace = manage && uses && !place && !child.unbilled && !!child.areaId;
+  // one who is leaving is still shown on the bus, and nothing is saved for them
+  const open = child.status === "approved" || child.status === "enrolled";
+  const canPlace = manage && open && uses && !place && !child.unbilled && !!child.areaId;
   const canChange = manage && usesOn(child, today()) && !child.unbilled;
-  const canVerify = manage && uses && child.pinLat !== null && !child.pinVerifiedAt;
+  const canVerify = manage && open && uses && child.pinLat !== null && !child.pinVerifiedAt;
   const header = buttonVariants({ variant: "secondary" });
 
   return (
@@ -96,7 +98,7 @@ export default async function StudentTransportPage({
       <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
         <Transport
           data={data}
-          manage={manage}
+          manage={manage && open}
           placeHref={canPlace ? `${here}?place=1` : null}
           verifyHref={canVerify ? `${here}?dialog=pin` : null}
         />

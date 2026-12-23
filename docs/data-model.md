@@ -154,6 +154,7 @@ change_log  ← trigger on every audited table
   another institution's or year's class, and a CHECK any row on a teachers' circular; UNIQUE NULLS NOT DISTINCT
   (circular_id, grade_id, division_id). `circular_read` (PK circular_id, user_id; `read_at`) is what "New" is worked out
   from; it goes with the login and is not audited, as `bell_read`. All three: RLS; the first two audited.
+- **family_circular_read** (stage 4 PR 7, `s4_reads`; written only by `lib/workflows/family/reads.ts`): what a family has opened, for its "New": PK (circular_id, family_id), `read_at`. It goes with the family; RLS; not audited.
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
@@ -924,7 +925,7 @@ Every table but `bus_position` is audited; all have RLS on with no policy. Only 
   or is cancelled when it had not begun; never deleted. It counts while the child is Approved or Enrolled, uses transport and has not
   passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41).
 - **transport_note**: what happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only. `follows`: a new area, a
-  new point or a stop, which next year takes over, or has to look at when its form is approved later.
+  new point or a stop, which next year takes over, or has to look at when its form is approved later. `created_by` is a staff member's or a parent's sign-in, without a foreign key (stage 4, `s4_reads`): a parent has no `user_profile`.
 - **transport_request** (`s3_requests`): a parent's request. `enrolment_id`, `institution_id`, `academic_year_id` (the enrolment's),
   `kind` (`start`, `stop`, `skip`), `area_id` (of that institution) and `pickup_point` for a start and only then, `months` (a mask > 0 in
   the months of the plan's year: to ride, to skip, or that come off from the first one on), `note` (the parent's words, or null),

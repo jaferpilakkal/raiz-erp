@@ -9,6 +9,7 @@ import {
   division,
   divisionTimetable,
   enrolment,
+  familyCircularRead,
   familyLogin,
   familyRequest,
   feePlan,
@@ -185,6 +186,7 @@ export function portal(tag: string) {
         .from(circular)
         .where(sql`${circular.title} like ${`${tag}%`}`);
       await tx.delete(circularRead).where(inArray(circularRead.circularId, posted));
+      await tx.delete(familyCircularRead).where(inArray(familyCircularRead.circularId, posted)); // no cascade here: the role above skips it
       await tx.delete(circularAudience).where(inArray(circularAudience.circularId, posted));
       await tx.delete(circular).where(sql`${circular.title} like ${`${tag}%`}`);
     });

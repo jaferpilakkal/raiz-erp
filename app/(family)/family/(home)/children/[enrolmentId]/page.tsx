@@ -86,6 +86,14 @@ export default async function ChildPage({
   ]
     .filter(Boolean)
     .join(", ");
+  const see = (value: string, page: "leave" | "transport", label: string) => (
+    <span className="flex flex-wrap items-center gap-x-3">
+      {value}
+      <Link href={`/family/${page}?child=${y.enrolmentId}`} aria-label={label} className={PARENT_LINK}>
+        See
+      </Link>
+    </span>
+  );
   const parent = (p: Child["father"]) => p && [p.name, p.mobile && formatPhone(p.mobile)].filter(Boolean).join(", ");
 
   return (
@@ -120,8 +128,8 @@ export default async function ChildPage({
             inline
             items={[
               { label: "Class teacher", value: teacher },
-              { label: "Days away this year", value: String(school.away) },
-              { label: "Bus", value: school.bus ?? "Does not use the bus" },
+              { label: "Days away this year", value: see(String(school.away), "leave", "See the days away") },
+              { label: "Bus", value: see(school.bus ?? "Does not use the bus", "transport", "See the bus") },
             ]}
           />
         </Section>

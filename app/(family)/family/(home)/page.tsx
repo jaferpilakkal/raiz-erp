@@ -62,9 +62,18 @@ export default async function FamilyHomePage() {
             </li>
           )}
           {away.map(({ year }) => (
-            <li key={year.enrolmentId} className="grid gap-1 py-3">
-              <Badge role="danger">{firstName(year.name)} was away today</Badge>
-              <span className="text-sm text-muted-foreground">No leave was asked for</span>
+            <li key={year.enrolmentId} className="flex items-center justify-between gap-4 py-3">
+              <span className="grid justify-items-start gap-1">
+                <Badge role="danger">{firstName(year.name)} was away today</Badge>
+                <span className="text-sm text-muted-foreground">No leave was asked for</span>
+              </span>
+              <Link
+                href={`/family/leave?child=${year.enrolmentId}`}
+                aria-label={`See the leave of ${firstName(year.name)}`}
+                className={PARENT_LINK}
+              >
+                See
+              </Link>
             </li>
           ))}
         </ul>
@@ -138,23 +147,16 @@ export default async function FamilyHomePage() {
           <ul className="grid divide-y divide-border" data-testid="family-circulars">
             {home.circulars.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-4 py-3">
-                <span className="grid min-w-0">
+                <span className="grid min-w-0 justify-items-start">
                   <strong className="font-semibold">{c.title}</strong>
                   <span className="text-sm text-muted-foreground">
                     {SENDER[c.sender]}, for {c.for}
                   </span>
+                  {c.fresh && <Badge role="warning">New</Badge>}
                 </span>
-                {c.fileName && (
-                  <a
-                    href={`/api/family/files/circular/${c.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Open the file of ${c.title}`}
-                    className={PARENT_LINK}
-                  >
-                    Open
-                  </a>
-                )}
+                <Link href={`/family/circulars/${c.id}`} aria-label={`Open ${c.title}`} className={PARENT_LINK}>
+                  Open
+                </Link>
               </li>
             ))}
           </ul>

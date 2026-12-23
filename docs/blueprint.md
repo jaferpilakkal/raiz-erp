@@ -56,8 +56,8 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Built (stage 3, PRs 2 to 4): area, point and last day on the year, months on the fee plan's transport lines, the place in `bus_place` (ADR-056), a parent's request in `transport_request` (PR 6; sent from the Parents portal, stage 4); the pick-up pin on the year, verified by the coordinator (PR 7; placed from the Parents portal); what waits on Transportation's dashboard and bell, and the Bus line on the student's pages (PR 8) |
 | Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | Buses and routes built (stage 3, PR 1), children's places on them (PR 3); positions with its PR 8 |
 | Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments: stage 4 PR 6 (ADR-060) |
-| Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents | New |
-| Circulars | Whoever posts them | Parents, teachers | New |
+| Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents |Built (stage 2); for parents: stage 4 PRs 4 and 7 |
+| Circulars | Whoever posts them | Parents, teachers |Built (stage 2); for parents: stage 4 PR 7 |
 | The books | Accounts | — | Built, in `main` since 14 Dec 2026 (ADR-042) |
 | Documents (letters, cards, receipts, certificates), each with versions | The portal whose step creates it | Every portal | Built pipeline |
 | Stock, uniform and book distribution | Store | — | Later |

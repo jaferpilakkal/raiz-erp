@@ -1,5 +1,5 @@
 // Places on the buses as every screen and every save of Transportation reads them (stage 3, decisions 4 and 5).
-import { and, asc, eq, gte, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
 import { openingYears } from "@/lib/db/years";
@@ -28,16 +28,24 @@ const columns = {
   trip: busRoute.trip,
 };
 
-// what makes a place count: not cancelled, on a live route, of a child who uses transport and has not left the school
+// what makes a place count: not cancelled, on a live route, of a child who uses transport and has not left the school.
+// A withdrawal dated ahead is not left until its day has passed (stage 4, gap 20); the place ends on that day itself.
 const onItsRoute = and(eq(busRoute.id, busPlace.routeId), isNull(busRoute.removedAt));
 const kept = and(
   isNull(busPlace.cancelledAt),
   eq(enrolment.transportOptIn, true),
   sql`${busPlace.firstDay} <= ${lastDay}::date`,
 );
-const counted = and(kept, inArray(enrolment.status, ["approved", "enrolled"]));
+const counted = () =>
+  and(
+    kept,
+    or(
+      inArray(enrolment.status, ["approved", "enrolled"]),
+      and(inArray(enrolment.status, ["withdrawn", "completed"]), gte(enrolment.statusEffectiveDate, today())),
+    ),
+  );
 
-const places = (q: Db | Tx, where: SQL, which = counted) =>
+const places = (q: Db | Tx, where: SQL, which = counted()) =>
   q
     .select(columns)
     .from(busPlace)
@@ -56,7 +64,7 @@ export const placedFrom = (day: string) =>
     .innerJoin(busRoute, onItsRoute)
     .innerJoin(enrolment, eq(enrolment.id, busPlace.enrolmentId))
     .innerJoin(academicYear, eq(academicYear.id, busPlace.academicYearId))
-    .where(and(counted, gte(lastDay, day)));
+    .where(and(counted(), gte(lastDay, day)));
 
 /** Of every institution that uses these buses, on both trips, of all years. */
 export const placesOnBuses = async (busIds: string[], q: Db | Tx = db()) =>

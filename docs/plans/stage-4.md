@@ -141,6 +141,7 @@ Production holds fictional data only.
     (Completed, Withdrawn), which stage 5's year end sets for every child.
 20. **A withdrawal dated ahead** (decided while building PR 4): the parent's pages follow the day: until it the child is shown at school, with the class, the bus, new circulars and the month's fees; from the day after, "Left on".
     Nothing new can be asked from the moment the office saves it (leave, transport, a change), as the functions of stages 2 and 3 already refuse by the status.
+    The bus follows it everywhere since PR 7: the seat, the lists, the printed list. A route, a bus or an area held only by such a child is removed after the day. The class teacher's lists and the Bus line on the student's page still drop the child at once: stage 5.
 21. **A payment for several children that waits** (P12; decided while building PR 6): the drawing offers "For a student" and "Pay it back". A payment Raiz asked for with more than one child also offers "For the children it was paid for", since the whole of it
     seldom fits one child. Each gets the part that was asked, or none does.
 22. **An overpaid term** (decided while building PR 6): a parent is never asked for more than the year still owes in all. Where one term holds too much and another lacks, Fee accounts shows what the second lacks until the office carries the money over; the parent's Fees shows
@@ -340,21 +341,21 @@ Migration `s4_online`.
 ### PR 7 · Leave, transport and circulars (`claude/s4-requests`)
 Migration `s4_reads` (New until opened, 7.4, needs a mark of its own: decision 8).
 
-- [ ] **7.1 Absences and leave** (P6). A tab for each child; Ask for leave (full days or a half day, from, to, reason, a doctor's note
+- [x] **7.1 Absences and leave** (P6). A tab for each child; Ask for leave (full days or a half day, from, to, reason, a doctor's note
   under 2 MB) through `askLeave`; Requests with Take back; Days away with and without approved leave (gaps 13 and 14). Files:
   `app/(family)/family/leave/page.tsx` (new), `lib/db/family/absences.ts` (new), `lib/actions/family.ts` (new). Test:
   `tests/int/family-leave.test.ts` (new): a request for days that have passed; weekends and holidays not counted; another
   family's child refused; `tests/e2e/family.spec.ts`.
-- [ ] **7.2 Transport** (P7). The child's bus, route, pick-up point, pin (Move the pin, `placePin`) and months; Ask for a change: stop,
+- [x] **7.2 Transport** (P7). The child's bus, route, pick-up point, pin (Move the pin, `placePin`) and months; Ask for a change: stop,
   skip months, or start (area at its price, pick-up point, from), each with the fee it changes, from `transportChange`; What you
   asked for with Take back. Gap 12. Files: `app/(family)/family/transport/page.tsx` (new), `lib/db/family/transport.ts` (new),
   `components/transport/Map.tsx`. Test: `tests/int/family-transport.test.ts` (new): the figure the parent is shown equals what the
   coordinator's Accept shows; `tests/e2e/family.spec.ts`.
-- [ ] **7.3 The bus on the map** (P7). Gap 11. A child withdrawn with a date ahead keeps the seat to that day on the bus's lists too (gap 20; found while building PR 4:
+- [x] **7.3 The bus on the map** (P7). Gap 11. A child withdrawn with a date ahead keeps the seat to that day on the bus's lists too (gap 20; found while building PR 4:
   they drop the child when the withdrawal is saved). Files: `lib/db/transport/positions.ts`, `lib/db/transport/places.ts`, `app/(family)/family/transport/page.tsx`. Test:
   `tests/int/transport-positions.test.ts`: nothing outside the bus's times; another bus never; the line under the map with the last
   position's time and the hours; "No position right now".
-- [ ] **7.4 Circulars** (P8). From and Child, the list with New, a circular with its file or link (remaining-portals §1.7), the file
+- [x] **7.4 Circulars** (P8). From and Child, the list with New, a circular with its file or link (remaining-portals §1.7), the file
   through decision 12's route. Files: `app/(family)/family/circulars/page.tsx` (new), `app/(family)/family/circulars/[id]/page.tsx`
   (new), `lib/db/teachers/circulars.ts`, `lib/db/family/reads.ts` (new), `app/api/family/files/[kind]/[id]/route.ts`. Test: `tests/int/family-circulars.test.ts` (new): a grade's circular reaches that grade's families
   only; New until opened; withdrawn ones gone.
@@ -382,7 +383,8 @@ stage is written down, and the live site shows the office's two screens; the par
 
 ## What stays out
 - **Stage 5, Re-registration and year end:** the yearly answer for each child (P0, P9), the leaving certificate (P10), DR-06, DR-09,
-  DR-10, DR-11, DR-18's other half, DR-31, DR-43, DR-49, DR-63, DR-71's status dates.
+  DR-10, DR-11, DR-18's other half, DR-31, DR-43, DR-49, DR-63, DR-71's status dates; and a withdrawal dated ahead in the class teacher's lists and on the staff's
+  student page, which drop the child when it is saved, not on the day (gap 20).
 - **Not in Raiz** (P0): complaints, lesson updates, marks, writing to a teacher.
 - **Later** (`docs/deferred-items.md`): sign-in by phone with a code (blueprint D7), WhatsApp messages to families.
 - **From the owner**, before families pay online: the two settings above.

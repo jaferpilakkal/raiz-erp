@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { clearNumbers, fillForm, landed, PASSWORD, RUN, savePayment, sendForm, signIn } from "./helpers";
 
@@ -18,6 +18,7 @@ const STUDENT = `Family Noor ${RUN}`;
 const FIRST = "First-pass-12345";
 const SECOND = "Second-pass-12345";
 const PHONE = { width: 375, height: 812 };
+const CIRCULAR = `Sports day ${RUN}`;
 let staffId = "";
 let trn: string | null = null; // Raiz Learning Centre's own, put back after the run
 
@@ -100,6 +101,8 @@ test.afterAll(async () => {
       const pays = tx`select id from payment where enrolment_id in ${tx(ids)}`;
       await tx`delete from document_print where document_id in (select id from document where payment_id in (${pays}))`;
       await tx`delete from document where payment_id in (${pays})`;
+      await tx`delete from leave_request where enrolment_id in ${tx(ids)}`;
+      await tx`delete from transport_request where enrolment_id in ${tx(ids)}`;
       await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
       await tx`delete from payment where enrolment_id in ${tx(ids)}`;
     }
@@ -108,12 +111,14 @@ test.afterAll(async () => {
     const families = (await tx`select id from family where login_email = ${EMAIL}`).map((r) => r.id as string);
     if (families.length) {
       const users = await tx`select user_id from family_login where family_id in ${tx(families)}`;
+      await tx`delete from family_circular_read where family_id in ${tx(families)}`;
       await tx`delete from email_send where family_id in ${tx(families)}`;
       await tx`delete from family_link where family_id in ${tx(families)}`;
       await tx`delete from family_login where family_id in ${tx(families)}`;
       for (const u of users) if (u.user_id) await tx`delete from auth.users where id = ${u.user_id}`;
     }
     if (families.length) await tx`delete from family_request where family_id in ${tx(families)}`;
+    await tx`delete from circular where title = ${CIRCULAR}`;
     await tx`delete from staff_access where user_id = ${staffId}`;
     await tx`delete from user_profile where user_id = ${staffId}`;
     await tx`delete from auth.users where id = ${staffId}`;
@@ -332,4 +337,97 @@ test("invited with the letter, chooses a password, signs in and out, forgets it;
   await expect(landed(parent)).toBeVisible();
   await parent.goto("/family");
   await expect(parent).toHaveURL(/\/family\/sign-in$/);
+});
+
+// Stage 4, tasks 7.1, 7.2 and 7.4: the family of the test above, its child now in a class.
+test("asks for leave and takes it back, asks for transport, opens a circular", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const parent = await phone(browser, "requests");
+  await familySignIn(parent, SECOND);
+  await expect(parent).toHaveURL(/\/family$/);
+  const [child] = await sql<{ year: string; from: string }[]>`select e.academic_year_id as year,
+      (select d::date::text from generate_series(y.start_date, y.start_date + 6, interval '1 day') d
+        where extract(isodow from d) < 6 order by d limit 1) as from
+    from enrolment e join application a on a.id = e.application_id join academic_year y on y.id = e.academic_year_id
+    where a.student_name = ${STUDENT}`;
+  const menu = parent.getByRole("navigation", { name: "Menu" });
+  const tall = async (target: Locator) => expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const fine = async () => {
+    expect(await violations(parent)).toEqual([]);
+    expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  };
+
+  await menu.getByRole("link", { name: "Leave" }).click();
+  await expect(parent.getByRole("heading", { name: "Leave", level: 1 })).toBeVisible();
+  await fine();
+  await parent.getByRole("link", { name: "Ask for leave" }).click();
+  const leave = parent.getByRole("dialog", { name: "Ask for leave" });
+  await expect(leave).toBeVisible();
+  await fine();
+  await tall(leave.getByRole("link", { name: "Cancel" }));
+  // half a day is one date
+  await leave.getByLabel("Half day").check();
+  await expect(leave.locator('input[name="to"]')).toBeHidden();
+  await leave.getByLabel("Full days").check();
+  await expect(leave.locator('input[name="to"]')).toBeAttached();
+  await leave.locator('input[name="from"]').fill(child!.from);
+  await leave.getByLabel("Reason").fill("Family travel");
+  await leave.getByRole("button", { name: "Send" }).click();
+  const requests = parent.getByTestId("leave-requests");
+  await expect(requests).toContainText("Family travel");
+  await expect(requests).toContainText("Waiting");
+  await tall(requests.getByRole("button", { name: "Take back" }));
+  await requests.getByRole("button", { name: "Take back" }).click();
+  await expect(requests).toContainText("Taken back");
+
+  await menu.getByRole("link", { name: "Transport" }).click();
+  await expect(parent.getByTestId("child-bus")).toContainText("Not on a bus yet");
+  await fine();
+  await parent.getByRole("link", { name: "Start transport" }).click();
+  const start = parent.getByRole("dialog", { name: /^Start transport for / });
+  // the area the form named is chosen already; another choice is read again from the server
+  await expect(start.getByRole("status")).toContainText("is added to your fees");
+  const before = await start.getByRole("status").textContent();
+  await start.getByLabel("Pick-up and drop point").fill("Villa 12");
+  await start.getByLabel("From").selectOption({ index: 1 });
+  await expect(start.getByRole("status")).not.toHaveText(before!);
+  await expect(start.getByLabel("Pick-up and drop point")).toHaveValue("Villa 12");
+  await fine();
+  await start.getByRole("button", { name: "Send" }).click();
+  const transport = parent.getByTestId("transport-requests");
+  await expect(transport).toContainText("Start transport");
+  await expect(transport).toContainText("Waiting");
+  await parent.getByRole("link", { name: "Place the pin" }).click();
+  const pin = parent.getByRole("dialog", { name: "Place the pin" });
+  await expect(pin).toBeVisible();
+  expect(await overflow(parent)).toBeLessThanOrEqual(0);
+  // nothing in the window is wider than the window
+  expect(await pin.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await tall(pin.getByRole("button", { name: "Place the pin at the centre of the map" }));
+  // by keyboard: move the map with its own keys, then the button under it
+  const map = pin.getByRole("region", { name: "Map with the pick-up pin" });
+  await expect(map).toHaveClass(/leaflet-container/);
+  await map.focus();
+  await parent.keyboard.press("ArrowRight");
+  await pin.getByRole("button", { name: "Place the pin at the centre of the map" }).press("Enter");
+  await expect(pin.getByRole("status")).toHaveText("The pin is placed.");
+  await pin.getByRole("button", { name: "Save pin" }).press("Enter");
+  await expect(parent.getByTestId("child-bus")).toContainText("On the map, not verified by the school yet");
+  await transport.getByRole("button", { name: "Take back" }).click();
+  await expect(transport).toContainText("Taken back");
+
+  await sql`insert into circular (institution_id, academic_year_id, readers, sender, title, text, posted_by)
+    values (${RLC}, ${child!.year}, 'parents', 'academic', ${CIRCULAR}, 'Gates open at 7:30.', ${staffId})`;
+  await menu.getByRole("link", { name: "Circulars" }).click();
+  const row = parent.getByTestId("family-circulars").getByRole("listitem").filter({ hasText: CIRCULAR });
+  await expect(row).toContainText("New");
+  await fine();
+  await row.getByRole("link", { name: `Open ${CIRCULAR}` }).click();
+  await expect(parent.getByRole("heading", { name: CIRCULAR })).toBeVisible();
+  await expect(parent.getByText("Gates open at 7:30.")).toBeVisible();
+  await fine();
+  // opened: no longer new
+  await expect.poll(async () => (await sql`select 1 from family_circular_read r join circular c on c.id = r.circular_id where c.title = ${CIRCULAR}`).length).toBe(1); // prettier-ignore
+  await menu.getByRole("link", { name: "Circulars" }).click();
+  await expect(row).not.toContainText("New");
 });

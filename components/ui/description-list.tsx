@@ -24,7 +24,8 @@ export function DescriptionList({
           className={inline ? "grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr] sm:gap-4" : "flex flex-col gap-1"}
         >
           <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-sm">{value == null || value === "" ? <Empty /> : value}</dd>
+          {/* a long email wraps inside its column rather than running under the next one (live check, 23 Dec 2026) */}
+          <dd className="min-w-0 text-sm wrap-anywhere">{value == null || value === "" ? <Empty /> : value}</dd>
         </div>
       ))}
     </dl>

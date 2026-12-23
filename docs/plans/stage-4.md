@@ -21,7 +21,8 @@ number, an address or a health note. The office keeps one record per family; a c
    whose forms give the same email join one family, their father and mother are kept once on it, and the home address (villa) moves
    from the child to the family. No real data is there yet. Deleting or rewriting data is always the owner's to allow
    (workflow §3), so it is answered in a Claude session, as Q37 was. It blocks PR 1's `db-push`, and so its merge; nothing can be
-   built before PR 1 is merged, since every later PR reads the family. **I recommend yes.**
+   built before PR 1 is merged, since every later PR reads the family. **I recommend yes.** **Answered A** (the owner, 23 Dec 2026
+   06:12 UAE, in a Claude session): yes.
 
 Everything else is settled by the drawing, the list and the owner's answers. The small gaps are decided below; the owner may
 overrule any of them. The five most worth a look: gaps 1, 4, 8, 11 and 15.

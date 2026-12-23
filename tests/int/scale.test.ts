@@ -60,6 +60,9 @@ beforeAll(async () => {
         application_id, admission_type, admission_date, fee_plan_id, status)
       select stu, ${YEAR}, ${RLC}, ${JUNIOR}, ${g7}, app, 'new', '2026-11-18', plan, 'approved' from scale`);
   });
+  // a thousand rows at once, planned with the statistics of a nearly empty table, made the submissions list take 1.5 s in CI;
+  // in use Postgres refreshes them as rows arrive
+  await db().execute(sql`analyze application, student, enrolment, fee_plan, fee_plan_line, discount`);
 }, 60_000);
 
 afterAll(async () => {

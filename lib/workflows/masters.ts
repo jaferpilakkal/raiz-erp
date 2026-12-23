@@ -6,6 +6,7 @@ import { today } from "@/lib/db/applications";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
 import { feeYearColumns, keptYear, keptYearColumns } from "@/lib/db/fee-plan";
+import { yearFees, yearsOf } from "@/lib/db/years";
 import { hrStarted, standing } from "@/lib/db/hr/start";
 import {
   academicYear,
@@ -33,10 +34,11 @@ import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
 import { bitsOf, EVERY_MONTH, monthAt, monthOf, moveMonths, termMonthsOf, type FeeYear } from "@/lib/fees/terms";
 import { formatGrade, formatMonth, formatYear } from "@/lib/format";
-import { MAX_YEAR_MONTHS, monthsIn, overlap } from "@/lib/years";
+import { currentAndNext, MAX_YEAR_MONTHS, monthsIn, overlap } from "@/lib/years";
 import {
   areasInput,
   copyFeesInput,
+  copyYearFeesInput,
   feeTableInput,
   institutionInput,
   nextGradeInput,
@@ -47,6 +49,7 @@ import {
   yearsInput,
   type AreasInput,
   type CopyFeesInput,
+  type CopyYearFeesInput,
   type FeeTableInput,
   type InstitutionInput,
   type FeeTypesInput,
@@ -692,6 +695,41 @@ export async function saveStaffMembers(actorId: string, input: StaffMembersInput
       const [{ id: staffId }] = await tx.insert(staffMember).values({ fullName: newMember.name }).returning({ id: staffMember.id }); // prettier-ignore
       await tx.insert(staffEmployment).values({ staffId, institutionId });
     }
+    return ok;
+  });
+}
+
+/**
+ * "Copy this year's fees" (Y1, DR-09): the institution's current year's tuition, fee types with their amounts and months,
+ * and each area's bus price into its next year, which has none of them yet. Its grades and areas are the same rows.
+ */
+export async function copyYearFees(actorId: string, input: CopyYearFeesInput): Promise<MasterResult> {
+  const { institutionId } = copyYearFeesInput.parse(input);
+  return withActor(actorId, "copy_fees", async (tx) => {
+    // locked, so two copies at once cannot both find the next year empty
+    await tx.select({ id: institution.id }).from(institution).where(eq(institution.id, institutionId)).for("update");
+    const { current, next } = currentAndNext(await yearsOf([institutionId], tx), today());
+    if (!current || !next) return fail("no_year", "There is no current year and next year to copy between.");
+    const fees = await yearFees(institutionId, tx);
+    if (fees.get(next.id)!.any) return fail("already_has_fees", `${formatYear(next.label)} already has fees.`);
+    if (!fees.get(current.id)!.any) return fail("no_fees", `${formatYear(current.label)} has no fees to copy.`);
+    const into = { academicYearId: next.id };
+
+    const tuition = await tx.select().from(tuitionRate).where(eq(tuitionRate.academicYearId, current.id));
+    if (tuition.length) await tx.insert(tuitionRate).values(tuition.map((t) => ({ ...t, id: undefined, ...into })));
+
+    const types = await tx.select().from(feeType).where(eq(feeType.academicYearId, current.id));
+    for (const { id: fromId, ...type } of types) {
+      const [{ id }] = await tx
+        .insert(feeType)
+        .values({ ...type, ...into, monthMask: moveMonths(type.monthMask, current, next) })
+        .returning({ id: feeType.id });
+      const amounts = await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, fromId));
+      if (amounts.length) await tx.insert(feeTypeAmount).values(amounts.map((a) => ({ ...a, feeTypeId: id })));
+    }
+
+    const zones = await tx.select().from(transportRate).where(eq(transportRate.academicYearId, current.id));
+    if (zones.length) await tx.insert(transportRate).values(zones.map((z) => ({ ...z, id: undefined, ...into })));
     return ok;
   });
 }

@@ -221,7 +221,7 @@ Migration `s5_masters`. Existing screens: screen 10 (Masters) and its fees page.
   `lib/validators/masters.ts`, `app/(staff)/masters/(setup)/next-grade-section.tsx` (new), `app/(staff)/masters/(setup)/page.tsx`.
   Test: `tests/int/next-grade.test.ts` (new): KG-2 → GRADE-1 at the other institution, GRADE-9 → Leaves, a grade of a program switched
   off refused, one row per grade; `tests/e2e/masters.spec.ts`.
-- [ ] **1.2 This year's fees copied to next year** (DR-09; Y1). Gap 18. School years shows Fees (Set or –), Re-registration and the
+- [x] **1.2 This year's fees copied to next year** (DR-09; Y1). Gap 18. School years shows Fees (Set or –), Re-registration and the
   tags; "Start the fees of <next year>" with "Copy this year's fees" and "Start empty", super admin only, for each institution.
   `copyYearFees` beside `copyFees`, which stays the one-off copy between institutions. Files: `lib/workflows/masters.ts`,
   `lib/actions/masters.ts`, `lib/validators/masters.ts`, `components/CopyFees.tsx`, `app/(staff)/masters/(setup)/years-section.tsx`,

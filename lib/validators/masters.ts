@@ -318,6 +318,9 @@ export const staffMembersInput = z.object({
 });
 export type StaffMembersInput = z.input<typeof staffMembersInput>;
 
+export const copyYearFeesInput = z.object({ institutionId: id });
+export type CopyYearFeesInput = z.input<typeof copyYearFeesInput>;
+
 export const copyFeesInput = z
   // the year is the receiving institution's; the source's is its own year of the same name
   .object({ fromInstitutionId: id, toInstitutionId: id, academicYearId: id })

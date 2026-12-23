@@ -7,6 +7,7 @@ import { authorize, may, type Action } from "@/lib/authz";
 import {
   areasInput,
   copyFeesInput,
+  copyYearFeesInput,
   feeTableInput,
   formToObject,
   institutionInput,
@@ -22,6 +23,7 @@ import {
 import {
   saveFeeTypes,
   copyFees,
+  copyYearFees,
   saveAcademicYears,
   saveAreas,
   saveFeeTable,
@@ -123,6 +125,11 @@ export async function copyFeesAction(
     copyFees,
     (d) => [d.toInstitutionId, d.fromInstitutionId],
   );
+}
+
+export async function copyYearFeesAction(institutionId: string) {
+  // Super Admin only (Y1): unlike the copy from another institution, which an institution admin may run
+  return guarded("masters.manage", copyYearFeesInput, { institutionId }, copyYearFees);
 }
 
 const fileOf = (form: FormData, name: string) => {

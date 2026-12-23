@@ -280,6 +280,17 @@ test("Copy fees from asks once in the app's dialog; cancel copies nothing", asyn
   await expect(copy.getByRole("alert")).toContainText("already has fees");
 });
 
+test("School years shows each year's fees; a next year that has them is not started again (Y1)", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RLC}`);
+  const box = section(page, /^Academic years · Raiz Learning Centre$/);
+  await expect(box.getByRole("columnheader", { name: "Fees", exact: true })).toBeVisible();
+  await expect(box.getByRole("columnheader", { name: "Re-registration" })).toBeVisible();
+  await expect(box.getByRole("row", { name: /^2027–2028/ })).toContainText("Set");
+  // the seed's next year already has its fees (or there is none after it), so there is nothing to start
+  await expect(box.getByRole("button", { name: /^Start the fees of/ })).toHaveCount(0);
+});
+
 test("the Next grade box: a grade's next is picked behind the switch; KG 2 moves to the other institution", async ({
   page,
 }) => {

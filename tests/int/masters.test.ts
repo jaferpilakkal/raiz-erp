@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { loadAuthUser, visibleInstitutions } from "@/lib/auth/profile";
 import { db } from "@/lib/db/client";
 import { loadFeeStructure, loadTransport } from "@/lib/db/fee-structure";
+import { today } from "@/lib/db/applications";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import {
   academicYear,
@@ -29,6 +30,7 @@ import { EVERY_MONTH, monthAt } from "@/lib/fees/terms";
 import {
   saveFeeTypes,
   copyFees,
+  copyYearFees,
   saveAcademicYears,
   saveFeeTable,
   saveAreas,
@@ -376,6 +378,105 @@ describe("copy from another centre", () => {
   it("refuses to copy into a centre that already has fees for the year", async () => {
     const r = await copyFees(ADMIN, { fromInstitutionId: RZG, toInstitutionId: RLC, academicYearId: YEAR });
     expect(r).toMatchObject({ ok: false, error: { code: "already_has_fees" } });
+  });
+});
+
+describe("this year's fees copied to next year (Y1, DR-09)", () => {
+  const places: string[] = [];
+  const place = async (name: string) => {
+    const { id } = await testBooks(name, null);
+    places.push(id);
+    return id;
+  };
+  afterAll(async () => {
+    await withActor(ADMIN, "cleanup", async (tx) => {
+      const types = tx.select({ id: feeType.id }).from(feeType).where(inArray(feeType.institutionId, places));
+      await tx.delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, types));
+      for (const t of [feeType, tuitionRate, transportRate]) await tx.delete(t).where(inArray(t.institutionId, places));
+    });
+    await cleanBooks(places);
+  });
+  /** The April-to-March year that contains today (`ahead` 0), or one after it. */
+  const aprilToMarch = (ahead: number) => {
+    const day = today();
+    const from = Number(day.slice(0, 4)) - (day.slice(5, 7) < "04" ? 1 : 0) + ahead;
+    return { label: `${from}-${from + 1}`, startDate: `${from}-04-01`, endDate: `${from + 1}-03-31` };
+  };
+  const feesOf = async (institutionId: string, academicYearId: string) => {
+    const at = (t: typeof tuitionRate | typeof feeType | typeof transportRate) =>
+      and(eq(t.institutionId, institutionId), eq(t.academicYearId, academicYearId));
+    const types = await db().select().from(feeType).where(at(feeType)).orderBy(feeType.sortOrder);
+    const amounts = await db()
+      .select()
+      .from(feeTypeAmount)
+      .where(inArray(feeTypeAmount.feeTypeId, types.map((t) => t.id).concat(YEAR)));
+    return {
+      tuition: (await db().select().from(tuitionRate).where(at(tuitionRate)))
+        .map((t) => [t.gradeId, t.annualNew, t.annualRereg])
+        .sort(),
+      types: types.map((t) => ({
+        name: t.name,
+        basis: t.chargeBasis,
+        months: t.monthMask,
+        term: t.term,
+        amounts: amounts
+          .filter((a) => a.feeTypeId === t.id)
+          .map((a) => [a.gradeId, a.amount])
+          .sort(),
+      })),
+      areas: (await db().select().from(transportRate).where(at(transportRate)))
+        .map((r) => [r.areaId, r.monthlyFee])
+        .sort(),
+    };
+  };
+  const others = () =>
+    Promise.all(
+      [tuitionRate, feeType, transportRate].map((t) =>
+        db().select().from(t).where(eq(t.institutionId, RLC)).orderBy(t.id),
+      ),
+    );
+
+  it("copies tuition, fee types with amounts and months, and bus prices, once, and only its own", async () => {
+    const id = await place("NXT");
+    const [now, next] = [await yearAt(id, aprilToMarch(0)), await yearAt(id, aprilToMarch(1))];
+    const grades = [await gradeId("GRADE-3", id), await gradeId("GRADE-7", id)];
+    const zone = await areaId("Baniyas", id);
+    const fees = { institutionId: id, academicYearId: now };
+    const table = (annualNew: number) => ({
+      ...fees,
+      tuition: Object.fromEntries(grades.map((g) => [g, { annualNew, annualRereg: annualNew - 500 }])),
+    });
+    expect(await saveFeeTable(ADMIN, table(6500))).toEqual({ ok: true });
+    for (const type of [
+      { name: "Books", amount: "500", term: "2" },
+      { name: "Meals", amount: "40", chargeBasis: "monthly", months: "3" },
+    ])
+      expect(await saveFeeTypes(ADMIN, feeTypesInput.parse({ ...fees, ...type }))).toEqual({ ok: true });
+    expect(await saveTransport(ADMIN, { ...fees, monthly: { [zone]: 330 } })).toEqual({ ok: true });
+
+    const [mine, theirs] = [await feesOf(id, now), await others()];
+    expect(await copyYearFees(ADMIN, { institutionId: id })).toEqual({ ok: true });
+    expect(await feesOf(id, next)).toEqual(mine);
+    expect(mine.tuition).toHaveLength(2);
+    expect(mine.types.map((t) => [t.name, t.months, t.term])).toEqual([
+      ["Books", EVERY_MONTH, 2],
+      ["Meals", 3, null],
+    ]);
+    expect(await others()).toEqual(theirs);
+
+    // the copies are their own rows: a change to next year's leaves this year's as it was
+    expect(await saveFeeTable(ADMIN, { ...table(7000), academicYearId: next })).toEqual({ ok: true });
+    expect(await feesOf(id, now)).toEqual(mine);
+    expect(await copyYearFees(ADMIN, { institutionId: id })).toMatchObject({
+      ok: false,
+      error: { code: "already_has_fees" },
+    });
+  });
+
+  it("is refused when there is no next year", async () => {
+    const id = await place("NXN");
+    await yearAt(id, aprilToMarch(0));
+    expect(await copyYearFees(ADMIN, { institutionId: id })).toMatchObject({ ok: false, error: { code: "no_year" } });
   });
 });
 

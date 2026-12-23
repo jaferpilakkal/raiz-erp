@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
-import { check, integer, pgEnum, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, pgEnum, pgSchema, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+
+const authUsers = pgSchema("auth").table("users", { id: uuid("id").primaryKey() });
 
 export const guardianRelation = pgEnum("guardian_relation", ["father", "mother"]);
 
@@ -38,4 +40,40 @@ export const guardian = pgTable(
     email: text("email"),
   },
   (t) => [unique("guardian_family_relation").on(t.familyId, t.relation)],
+);
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
+/** A family's login (ADR-059): its Supabase sign-in, under an address of ours, and what became of it. */
+export const familyLogin = pgTable("family_login", {
+  familyId: uuid("family_id")
+    .primaryKey()
+    .references(() => family.id),
+  /** Null until the family first chooses a password. */
+  userId: uuid("user_id")
+    .unique("family_login_user")
+    .references(() => authUsers.id, { onDelete: "set null" }),
+  invitedAt: at("invited_at"),
+  passwordSetAt: at("password_set_at"),
+  lastSignedInAt: at("last_signed_in_at"),
+  closedAt: at("closed_at"),
+});
+
+export const familyLinkKind = pgEnum("family_link_kind", ["invite", "password"]);
+
+/** One mailed link: only the hash of its token is kept. It works once, until `until`. */
+export const familyLink = pgTable(
+  "family_link",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    familyId: uuid("family_id")
+      .notNull()
+      .references(() => familyLogin.familyId),
+    kind: familyLinkKind("kind").notNull(),
+    tokenHash: text("token_hash").notNull().unique("family_link_token_hash"),
+    until: at("until").notNull(),
+    usedAt: at("used_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("family_link_family").on(t.familyId)],
 );

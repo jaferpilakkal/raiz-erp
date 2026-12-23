@@ -2,6 +2,7 @@
 // 8 Dec 2026, PR 5). Reads only: `lib/workflows/email.ts` is the one writer of `email_send`.
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
+import { firstContact } from "@/lib/auth/family";
 import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { db } from "./client";
@@ -10,6 +11,7 @@ import { slipsOf } from "./hr/salaries";
 import { today } from "./applications";
 import { itsPerson, notLeft } from "./hr/staff";
 import {
+  academicYear,
   application,
   area,
   division,
@@ -57,7 +59,7 @@ export async function formMail(applicationId: string) {
 
 /**
  * A student's year, by itself or by the form it came from: the name, the class and the addresses on file, the
- * student's own (the form's required Email ID) and the mother's (Q33).
+ * student's own (the form's required Email ID) and the mother's (Q33). With it, what the admission mail says.
  */
 export async function enrolmentMail(of: { enrolmentId: string } | { applicationId: string }) {
   const [e] = await db()
@@ -72,20 +74,47 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
       phone: institution.phone,
       grade: grade.name,
       division: division.name,
+      startDate: academicYear.startDate,
+      endDate: academicYear.endDate,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
     .innerJoin(family, eq(family.id, student.familyId))
     .innerJoin(institution, eq(institution.id, enrolment.institutionId))
     .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .leftJoin(division, eq(division.id, enrolment.divisionId))
     .where("enrolmentId" in of ? eq(enrolment.id, of.enrolmentId) : eq(enrolment.applicationId, of.applicationId));
   if (!e) return null;
-  const [mother] = await db()
-    .select({ email: guardian.email })
+  const parents = await parentsOf(e.familyId);
+  const [from, until] = [e.startDate.slice(0, 4), e.endDate.slice(0, 4)];
+  return {
+    ...e,
+    to: [e.email, parents.find((p) => p.relation === "mother")?.email ?? null],
+    contact: firstContact(parents),
+    years: from === until ? from : `${from} to ${until}`,
+  };
+}
+
+const parentsOf = (familyId: string) =>
+  db()
+    .select({ relation: guardian.relation, fullName: guardian.fullName, email: guardian.email })
     .from(guardian)
-    .where(and(eq(guardian.familyId, e.familyId), eq(guardian.relation, "mother")));
-  return { ...e, to: [e.email, mother?.email] };
+    .where(eq(guardian.familyId, familyId));
+
+/** A mail about the login alone: to the login email, from the institution of the family's newest year. */
+export async function familyMail(familyId: string) {
+  const [f] = await db()
+    .select({ email: family.loginEmail, institution: institution.name, phone: institution.phone })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(eq(student.familyId, familyId))
+    .orderBy(desc(academicYear.startDate), desc(enrolment.admissionDate))
+    .limit(1);
+  return f && { ...f, contact: firstContact(await parentsOf(familyId)) };
 }
 
 /** The addresses on file for many students at once, as `enrolmentMail` (F1's reminder, F2's and the Letter tab's line). */

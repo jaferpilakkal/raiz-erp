@@ -33,6 +33,8 @@ overrule any of them. The five most worth a look: gaps 1, 4, 8, 11 and 15.
    and payment link do not show (gap 15).
 2. **The hourly run's secret on GitHub**, for the invitations sent 40 an hour at launch (decision 6): `scripts/ops/cron-secret.mjs`
    sets it without showing it, as it set Vercel's. Until then the daily run sends one batch a day.
+3. **Supabase's limit on sign-ins raised**, before the families are invited: it counts by address, and all parents and staff reach it from the app's server
+   (`docs/runbooks/go-live.md` B2; found while building PR 2).
 
 ## What you will notice, in order
 
@@ -219,17 +221,17 @@ Migration `s4_family`. **Q40 must be yes before its `db-push`.** Existing screen
 ### PR 2 · The parent's login (`claude/s4-login`)
 Migration `s4_login`.
 
-- [ ] **2.1 Two logins, one email** (B6; DR-29). Decisions 2 and 3; `family_login` (the family, its sign-in, invited, password set,
+- [x] **2.1 Two logins, one email** (B6; DR-29). Decisions 2 and 3; `family_login` (the family, its sign-in, invited, password set,
   last signed in, closed) and `family_link` (the token's hash, its kind, until, used). Files: `lib/db/schema/family.ts`,
   `lib/auth/family.ts` (new), `lib/auth/index.ts`, `lib/auth/profile.ts`, `lib/workflows/family/login.ts` (new). Test:
   `tests/int/family-login.test.ts` (new): a staff member and a family with one email sign in apart; a family's session opens no staff
   page and a staff session no family page; a leaver's staff login ends and her family login stays.
-- [ ] **2.2 Sign in, choose a password, forgot password** (B6; P1). At least 12 characters; a used or old link says so and offers
+- [x] **2.2 Sign in, choose a password, forgot password** (B6; P1). At least 12 characters; a used or old link says so and offers
   "Forgot password". Files: `app/(family)/family/sign-in/page.tsx` (new), `app/(family)/family/choose-password/page.tsx` (new),
   `app/(family)/family/forgot-password/page.tsx` (new), `lib/actions/family-auth.ts` (new), `lib/validators/family.ts` (new),
   `proxy.ts`. Test: `tests/int/family-login.test.ts`: a link works once; `tests/e2e/family.spec.ts` (new): invited, chooses a
   password, signs out, signs in, forgets it.
-- [ ] **2.3 The invitation with the admission letter** (C4; P1, P9). One mail, the letter and the invitation, when the family has no
+- [x] **2.3 The invitation with the admission letter** (C4; P1, P9). One mail, the letter and the invitation, when the family has no
   login; a family with one gets the letter only; a sibling joining by email gets no invitation. Decision 7 (`family_invite`,
   `family_password`). Files: `lib/workflows/approve.ts`, `lib/workflows/email.ts`, `lib/email/messages.ts`, `lib/db/schema/email.ts`.
   Test: `tests/int/email.test.ts`, `tests/int/approve.test.ts`.

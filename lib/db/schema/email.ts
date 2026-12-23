@@ -2,12 +2,14 @@ import { sql } from "drizzle-orm";
 import { check, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { application, enrolment } from "./admission";
 import { document } from "./documents";
+import { family } from "./family";
 import { salaryLine } from "./hr";
 import { institution } from "./masters";
 
 /**
  * What a mail is about (the owner, 8 Dec 2026; ADR-041): every step that writes to the parents, one to staff, HR's two
- * (M18), a child's absence and answered leave request (stage 2), and an answered transport request (stage 3).
+ * (M18), a child's absence and answered leave request (stage 2), an answered transport request (stage 3), and a family's
+ * login (stage 4).
  */
 export const emailKind = pgEnum("email_kind", [
   "form_received",
@@ -25,6 +27,8 @@ export const emailKind = pgEnum("email_kind", [
   "absence",
   "leave_answered",
   "transport_answered",
+  "family_invite",
+  "family_password",
 ]);
 export const emailStatus = pgEnum("email_status", ["sent", "failed"]);
 
@@ -44,6 +48,8 @@ export const emailSend = pgTable(
     salaryLineId: uuid("salary_line_id").references(() => salaryLine.id),
     /** Whose HR the daily mail about staff documents went to. */
     institutionId: uuid("institution_id").references(() => institution.id),
+    /** The family a mail went to; only a family's own two kinds must name it. */
+    familyId: uuid("family_id").references(() => family.id),
     toAddress: text("to_address").notNull(),
     status: emailStatus("status").notNull(),
     error: text("error"),
@@ -60,11 +66,13 @@ export const emailSend = pgTable(
         and (${t.applicationId} is not null) = (${t.kind} in ('form_received', 'needs_info', 'rejected', 'approved'))
         and (${t.enrolmentId} is not null) = (${t.kind}::text in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'refund_requested', 'absence', 'leave_answered', 'transport_answered'))
         and (${t.salaryLineId} is not null) = (${t.kind} = 'salary_slip')
-        and (${t.institutionId} is not null) = (${t.kind} = 'staff_expiry')`,
+        and (${t.institutionId} is not null) = (${t.kind} = 'staff_expiry')
+        and (${t.familyId} is not null or ${t.kind}::text not in ('family_invite', 'family_password'))`,
     ),
     check("email_send_error", sql`(${t.status} = 'failed') = (${t.error} is not null)`),
     index("email_send_document_sent").on(t.documentId, t.sentAt),
     index("email_send_enrolment_sent").on(t.enrolmentId, t.sentAt),
     index("email_send_application_sent").on(t.applicationId, t.sentAt),
+    index("email_send_family_sent").on(t.familyId, t.sentAt),
   ],
 );

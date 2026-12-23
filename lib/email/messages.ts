@@ -1,7 +1,7 @@
 // What each mail says (ADR-029, widened 8 Dec 2026): the student's name, the step, and the one figure or note that
 // step needs. Nothing else about the family goes into a mail; documents are attached, never linked.
 import type { emailKind } from "@/lib/db/schema";
-import { formatDate, formatMoney, formatPhone } from "@/lib/format";
+import { formatClass, formatDate, formatMoney, formatPhone } from "@/lib/format";
 
 export type EmailKind = (typeof emailKind.enumValues)[number];
 
@@ -13,6 +13,13 @@ export type MailFacts = {
   phone?: string | null;
   /** form_received: the form's reference number. */
   reference?: string;
+  /** approved, family_invite, family_password: the family's first contact, for "Dear …" (gap 3). */
+  contact?: string | null;
+  /** approved: the grade and the school year ("2027 to 2028"). */
+  grade?: string;
+  years?: string;
+  /** family_invite, family_password, and approved when it carries the invitation: the link to choose a password. */
+  link?: string;
   /** needs_info: the officer's note to the parent; cancelled: what the credit note says it reverses. */
   note?: string;
   /** allocated: "Grade 3 3-A" (`formatClass`). */
@@ -48,6 +55,13 @@ export type MailFacts = {
 const daysOf = ({ from = "", until = from, half }: MailFacts) =>
   from === until ? `${half ? "half of " : ""}${formatDate(from)}` : `${formatDate(from)} to ${formatDate(until)}`;
 
+const dear = ({ contact }: MailFacts) => (contact ? `Dear ${contact},` : "");
+const invitation = (link: string) => [
+  "You can follow the year, the fees and the bus in your Raiz login. Choose a password to start:",
+  link,
+  "The link works once, for 7 days.",
+];
+
 const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string[] }> = {
   // the one mail a stranger can set off (the public form), to an address they typed: it carries the reference the
   // system made and nothing that was typed, so the school's mailbox cannot be made to pass a message on
@@ -74,8 +88,22 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
     ],
   }),
   approved: (f) => ({
-    subject: `Admission letter · ${f.student}`,
-    lines: [`The admission of ${f.student} is approved. The admission letter is attached.`],
+    subject: `${f.student} is admitted to ${f.institution}`,
+    lines: [
+      dear(f),
+      `${f.student} is admitted to ${formatClass(f.grade ?? "")} for ${f.years}. The admission letter is attached.`,
+      ...(f.link ? invitation(f.link) : []),
+    ],
+  }),
+  family_invite: (f) => ({ subject: "Your Raiz login", lines: [dear(f), ...invitation(f.link ?? "")] }),
+  family_password: (f) => ({
+    subject: "Choose a new password for Raiz",
+    lines: [
+      dear(f),
+      "Someone asked for a new password for your Raiz login. Choose one here:",
+      f.link ?? "",
+      "The link works once, for one hour. If you did not ask for it, you can ignore this mail.",
+    ],
   }),
   allocated: (f) => ({
     subject: `Division allocated · ${f.student}`,

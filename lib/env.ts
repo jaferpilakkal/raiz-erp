@@ -40,3 +40,12 @@ let cached: Env | undefined;
 export function env(): Env {
   return (cached ??= parseEnv(process.env));
 }
+
+/**
+ * The address the links in mails point to, never taken from a request's headers. Vercel sets the variable itself, so it
+ * is none of the settings above that somebody fills in; without it a built app still never mails a link to localhost.
+ */
+export function siteUrl() {
+  if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
+  return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "app.raizlearning.ae"}`;
+}

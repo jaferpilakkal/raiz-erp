@@ -1818,3 +1818,27 @@ made by Raiz, shown once and stored as its sha-256 hash on the bus; a new one en
 
 **Consequences.** Whoever has a bus's code can say where that bus is, and nothing more; a new code ends it. No Traccar server
 is run or paid for.
+
+## ADR-059 — A family signs in under an address of Raiz's own, and its links are Raiz's own
+Date: 23 Dec 2026 · Status: accepted · Decided by the run that built stage 4's PR 2, on the owner's Q2 and Q12 (18 Dec 2026)
+
+**Context.** A parent who also works at Raiz has two logins, one as staff and one as parent, even with one email (Q2). The family's login is the
+email of the admission form (Q12). Supabase Auth keeps one sign-in for each email, and its own links last a day at most, while an invitation goes
+out with an admission letter that a family may open days later.
+
+**Decision.**
+1. A family's sign-in in Supabase is made under `family-<family id>@parents.raiz.invalid`, an address nobody has, never shown and never mailed. The parent types their own
+   email; the server finds the family by it and signs in under that address. Staff sign in as before.
+2. Neither login opens the other's pages: `loadAuthUser` knows only staff profiles, `getFamily` only family logins. One browser holds one of the two at a time.
+3. The links of an invitation (7 days) and of a new password (1 hour) are Raiz's own: a random token kept only as its hash, used once, ended by the next one, by a changed login email and
+   by a chosen password. Opening the page uses nothing up, so a mail scanner cannot spend it; only saving the password does.
+4. The invitation goes to the login email alone. The mother's own address gets the letter without it: whoever holds the link chooses the password.
+
+**Consequences.** Changing the login email needs nothing in Supabase: Raiz lets go of the sign-in, so whoever had the old address is out at once, session and password, and the
+new address is invited and chooses its own. No family mail goes through Supabase's templates or limits. A staff password reset for such an address
+goes nowhere. The links need the site's address, which Vercel gives the app itself (`VERCEL_PROJECT_PRODUCTION_URL`); it is never read from the request.
+Supabase counts sign-ins by the address that calls it, which is the server's for every parent and every member of staff: its limit is raised before the families are
+invited (go-live runbook), and Raiz's own limits stand in front of it: 10 tries for an email in 10 minutes, and 50 for a connection, as for the form.
+
+**Alternatives.** One Supabase user with two roles: a leaver's staff login could not end without the parent's (DR-29). A second Supabase project for parents: two of
+everything, for one table. Supabase's own invitations: a day at most, and one per email.

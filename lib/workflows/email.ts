@@ -9,6 +9,7 @@ import { latestDocument } from "@/lib/db/documents";
 import {
   answerMail,
   enrolmentMail,
+  familyMail,
   formMail,
   hrMail,
   parentAddresses,
@@ -22,11 +23,13 @@ import type { LetterSnapshot } from "@/lib/documents/letter";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
 import { slipFileName } from "@/lib/documents/slip";
 import { emailOn, withMailbox } from "@/lib/email/mailer";
+import { siteUrl } from "@/lib/env";
 import { message, uniqueAddresses, type MailFacts } from "@/lib/email/messages";
 import { monthName } from "@/lib/fees/terms";
 import { formatClass, formatMoney, formatMonth } from "@/lib/format";
 import { monthWords } from "@/lib/transport/months";
 import { recordPrints } from "./collection/print";
+import { claimInvitation, undoInvitation } from "./family/login";
 
 // loaded when a mail is built: a static import pulls react-pdf into scripts/ops (tsx runs them as CommonJS, and
 // @react-pdf/hyphenate has only an "import" export), which broke the nightly retention step (10 Dec 2026)
@@ -44,6 +47,8 @@ export type EmailJob =
   | { kind: "leave_answered"; requestId: string }
   /** `months`: those an accepted one really changed, where a month passed while it waited. */
   | { kind: "transport_answered"; requestId: string; months?: number }
+  /** The token of the link the mail carries: in memory only, never stored or logged. */
+  | { kind: "family_invite" | "family_password"; familyId: string; token: string }
   | { kind: "salary_slip"; lineId: string }
   | { kind: "staff_expiry"; institutionId: string; lines: string[] };
 
@@ -60,6 +65,9 @@ type Plan = {
   enrolmentId?: string;
   salaryLineId?: string;
   institutionId?: string;
+  familyId?: string;
+  /** approved: whose login may be invited with the letter, and the address the invitation goes to. */
+  login?: { familyId: string; email: string };
   documents: Doc[];
   /** Attached to a mail that has no `documents`. */
   files?: File[];
@@ -88,8 +96,16 @@ async function plan(job: EmailJob): Promise<Plan | null> {
         to: e.to,
         applicationId: job.applicationId,
         enrolmentId: e.enrolmentId,
+        login: e.email ? { familyId: e.familyId, email: e.email } : undefined,
         documents: [letter],
-        facts: { student: e.student, institution: e.institution, phone: e.phone },
+        facts: {
+          student: e.student,
+          institution: e.institution,
+          phone: e.phone,
+          contact: e.contact,
+          grade: e.grade,
+          years: e.years,
+        },
       };
     }
     case "allocated":
@@ -186,6 +202,18 @@ async function plan(job: EmailJob): Promise<Plan | null> {
         },
       };
     }
+    case "family_invite":
+    case "family_password": {
+      const f = await familyMail(job.familyId);
+      return (
+        f && {
+          to: [f.email],
+          familyId: job.familyId,
+          documents: [],
+          facts: { institution: f.institution, phone: f.phone, contact: f.contact, link: linkTo(job.token) },
+        }
+      );
+    }
     case "salary_slip": {
       const s = await slipMail(job.lineId);
       if (!s) return null;
@@ -212,6 +240,8 @@ async function plan(job: EmailJob): Promise<Plan | null> {
   }
 }
 
+const linkTo = (token: string) => `${siteUrl()}/family/choose-password?token=${token}`;
+
 type Attempt = { to: string; error: string | null };
 class NotDelivered extends Error {
   constructor(readonly attempts: Attempt[]) {
@@ -223,7 +253,8 @@ class NotDelivered extends Error {
  * Sends one mail to each address on file and records each attempt. Never called inside another transaction. A
  * money document goes through the print record (`via = 'email'`): the first email of a receipt is its original and
  * every later print says COPY (P2.9); when no address took it, the print is taken back, so the original is still to
- * come. `by` is null only for the mail a parent's own form sets off.
+ * come. The admission letter's mail also invites a family that has no login: claimed before it is sent, taken back
+ * when it did not reach the login email. `by` is null for the mails no member of staff sets off.
  */
 export async function sendEmail(job: EmailJob, by: { id: string } | null): Promise<SendOutcome> {
   if (!emailOn()) return { state: "off" };
@@ -232,50 +263,63 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
   const to = uniqueAddresses(p.to);
   if (!to.length) return { state: "no_address" };
 
-  const { subject, text } = message(job.kind, p.facts);
+  const plain = message(job.kind, p.facts);
+  const token = p.login && (await claimInvitation(p.login.familyId, p.login.email));
+  const invited = token ? message(job.kind, { ...p.facts, link: linkTo(token) }) : plain;
+  const toLogin = (address: string) => address.toLowerCase() === p.login?.email.toLowerCase();
   const deliver = async (attachments?: File[]) =>
     (await withMailbox(async (send) => {
       const attempts: Attempt[] = [];
       for (const address of to)
         attempts.push({
           to: address,
-          error: await send({ to: address, fromName: p.facts.institution, subject, text, attachments }),
+          // the invitation is the login email's alone: a copy to another address carries the letter only
+          error: await send({
+            to: address,
+            fromName: p.facts.institution,
+            ...(toLogin(address) ? invited : plain),
+            attachments,
+          }),
         });
       return attempts;
     })) ?? [];
 
-  let attempts: Attempt[];
-  const { letterFileName, letterPdf, MONEY_KINDS, moneyPdf } = await pdfs();
-  const money = p.documents.filter((d) => MONEY_KINDS.includes(d.kind));
-  if (money.length) {
-    if (!by) throw new Error("A money document is mailed by a member of staff");
-    attempts = await recordPrints(
-      by.id,
-      money.map((d) => d.id),
-      "email",
-      async (copies, tx: Tx) => {
-        const files = await Promise.all(money.map((d, i) => moneyPdf(d, copies[i]!, tx)));
-        const done = await deliver(files.map((f) => ({ filename: f.name, content: f.pdf })));
-        if (done.every((a) => a.error)) throw new NotDelivered(done);
-        return done;
-      },
-    ).catch((e: unknown) => {
-      if (e instanceof NotDelivered) return e.attempts;
-      throw e;
-    });
-  } else {
-    const letter = p.documents[0];
-    const snap = letter?.snapshot as LetterSnapshot | undefined;
-    attempts = await deliver(
-      letter && snap
-        ? [
-            {
-              filename: letterFileName(snap, letter.version),
-              content: await letterPdf(snap, letter.templateVersion),
-            },
-          ]
-        : p.files,
-    );
+  let attempts: Attempt[] = [];
+  try {
+    const { letterFileName, letterPdf, MONEY_KINDS, moneyPdf } = await pdfs();
+    const money = p.documents.filter((d) => MONEY_KINDS.includes(d.kind));
+    if (money.length) {
+      if (!by) throw new Error("A money document is mailed by a member of staff");
+      attempts = await recordPrints(
+        by.id,
+        money.map((d) => d.id),
+        "email",
+        async (copies, tx: Tx) => {
+          const files = await Promise.all(money.map((d, i) => moneyPdf(d, copies[i]!, tx)));
+          const done = await deliver(files.map((f) => ({ filename: f.name, content: f.pdf })));
+          if (done.every((a) => a.error)) throw new NotDelivered(done);
+          return done;
+        },
+      ).catch((e: unknown) => {
+        if (e instanceof NotDelivered) return e.attempts;
+        throw e;
+      });
+    } else {
+      const letter = p.documents[0];
+      const snap = letter?.snapshot as LetterSnapshot | undefined;
+      attempts = await deliver(
+        letter && snap
+          ? [
+              {
+                filename: letterFileName(snap, letter.version),
+                content: await letterPdf(snap, letter.templateVersion),
+              },
+            ]
+          : p.files,
+      );
+    }
+  } finally {
+    if (token && !attempts.some((a) => !a.error && toLogin(a.to))) await undoInvitation(p.login!.familyId, token);
   }
 
   const sentAt = new Date(); // one moment for the attempt: the screens read its rows together
@@ -288,6 +332,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
         enrolmentId: p.enrolmentId,
         salaryLineId: p.salaryLineId,
         institutionId: p.institutionId,
+        familyId: p.familyId,
         toAddress: a.to,
         status: a.error ? ("failed" as const) : ("sent" as const),
         error: a.error,

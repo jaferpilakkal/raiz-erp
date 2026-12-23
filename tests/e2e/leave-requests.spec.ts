@@ -83,6 +83,8 @@ test.afterAll(() =>
     await tx`delete from enrolment where student_id in (${pupils})`;
     await tx`delete from student where full_name in (${AWAY}, ${ILL})`;
     await tx`delete from guardian where family_id not in (select family_id from student)`;
+    await tx`delete from family_link where family_id not in (select family_id from student)`;
+    await tx`delete from family_login where family_id not in (select family_id from student)`;
     await tx`delete from family where id not in (select family_id from student)`;
     await tx`delete from division where name = ${DIVISION}`;
     await tx`delete from staff_employment where staff_id in (${staff})`;

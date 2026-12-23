@@ -96,6 +96,9 @@ describe("message (ADR-029: the mail says little)", () => {
     reference: "REF-7K2M",
     note: "Please bring the passport copy",
     className: "Grade 3 3-A",
+    contact: "Imran Example",
+    grade: "GRADE-2",
+    years: "2027 to 2028",
     receiptNo: "RLC-T1-2027-0001",
     creditNoteNo: "RLC-CN-2027-0004",
     amount: 1200,
@@ -114,6 +117,8 @@ describe("message (ADR-029: the mail says little)", () => {
     form_received: "REF-7K2M",
     salary_slip: "Oct 2027",
     staff_expiry: "Staff documents",
+    family_invite: "Raiz login",
+    family_password: "new password",
   };
   const text = (kind: (typeof emailKind.enumValues)[number]) => {
     const m = message(kind, facts);
@@ -129,6 +134,21 @@ describe("message (ADR-029: the mail says little)", () => {
     expect(message(kind, { ...facts, phone: null }).text.endsWith("\nRaiz Learning Centre")).toBe(true);
     expect(`${m.subject}${m.text}`).not.toMatch(/https?:|www\./);
     expect(`${m.subject}${m.text}`).not.toContain("undefined");
+  });
+
+  it("the login's mails, word for word (P1): the invitation only with a link", () => {
+    const link = "https://erp.example/family/choose-password?token=fictional";
+    const invite = `You can follow the year, the fees and the bus in your Raiz login. Choose a password to start:\n${link}\nThe link works once, for 7 days.`; // prettier-ignore
+    const admitted = "Dear Imran Example,\nAisha Example is admitted to Grade 2 for 2027 to 2028. The admission letter is attached."; // prettier-ignore
+    const foot = "\n\nRaiz Learning Centre\n+971 2 555 0102";
+    expect(message("approved", facts)).toEqual({ subject: "Aisha Example is admitted to Raiz Learning Centre", text: admitted + foot }); // prettier-ignore
+    expect(message("approved", { ...facts, link }).text).toBe(`${admitted}\n${invite}${foot}`);
+    expect(message("approved", { ...facts, contact: null }).text).not.toContain("Dear");
+    expect(message("family_invite", { ...facts, link }).text).toBe(`Dear Imran Example,\n${invite}${foot}`);
+    expect(message("family_password", { ...facts, link })).toEqual({
+      subject: "Choose a new password for Raiz",
+      text: `Dear Imran Example,\nSomeone asked for a new password for your Raiz login. Choose one here:\n${link}\nThe link works once, for one hour. If you did not ask for it, you can ignore this mail.${foot}`,
+    });
   });
 
   it("each kind carries only what it names", () => {

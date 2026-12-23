@@ -32,6 +32,21 @@ describe("Sentry events carry no form data (architecture §9)", () => {
     });
   });
 
+  it("drops a family link's token and what its pages post (ADR-059)", () => {
+    const event = {
+      request: {
+        url: "https://erp.example/family/choose-password?token=abc_-123",
+        query_string: "token=abc_-123",
+        data: "password=Secret-pass-123",
+        headers: { referer: "https://erp.example/family/choose-password?token=abc_-123" },
+      },
+      contexts: { nextjs: { request_path: "/family/choose-password?token=abc_-123" } },
+      breadcrumbs: [{ data: { url: "/family/choose-password?token=abc_-123", "http.query": "?token=abc_-123" } }],
+    };
+    expect(JSON.stringify(scrubEvent(event))).not.toMatch(/abc_-123|Secret-pass/);
+    expect(event.request.url).toBe("https://erp.example/family/choose-password");
+  });
+
   it("leaves other events as they are", () => {
     const plain = { message: "x" } as { message: string; exception?: undefined };
     expect(scrubEvent(plain)).toEqual({ message: "x" });

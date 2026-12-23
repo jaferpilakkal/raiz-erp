@@ -346,7 +346,8 @@ Migration `s4_reads` (New until opened, 7.4, needs a mark of its own: decision 8
   asked for with Take back. Gap 12. Files: `app/(family)/family/transport/page.tsx` (new), `lib/db/family/transport.ts` (new),
   `components/transport/Map.tsx`. Test: `tests/int/family-transport.test.ts` (new): the figure the parent is shown equals what the
   coordinator's Accept shows; `tests/e2e/family.spec.ts`.
-- [ ] **7.3 The bus on the map** (P7). Gap 11. Files: `lib/db/transport/positions.ts`, `app/(family)/family/transport/page.tsx`. Test:
+- [ ] **7.3 The bus on the map** (P7). Gap 11. A child withdrawn with a date ahead keeps the seat to that day on the bus's lists too (gap 20; found while building PR 4:
+  they drop the child when the withdrawal is saved). Files: `lib/db/transport/positions.ts`, `lib/db/transport/places.ts`, `app/(family)/family/transport/page.tsx`. Test:
   `tests/int/transport-positions.test.ts`: nothing outside the bus's times; another bus never; the line under the map with the last
   position's time and the hours; "No position right now".
 - [ ] **7.4 Circulars** (P8). From and Child, the list with New, a circular with its file or link (remaining-portals §1.7), the file

@@ -21,6 +21,7 @@ const WHY: Record<NonNullable<ToMatch["why"]>, string> = {
   not_ours: "The link was not made by Raiz",
   not_ready: "No receipt could be made: check the TRN and the receipt numbers",
   twice: "A second charge on a payment already taken: check it in Nomod first",
+  no_charge: "Nomod names no single charge for it: check it in Nomod first",
 };
 
 const HREF = "/fee-collection/payments?tab=match";

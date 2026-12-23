@@ -159,11 +159,14 @@ describe("asking for a payment", () => {
     c.body.reference_id = "somebody-else";
     expect(await checkPayment(id)).toEqual([]);
     c.body.reference_id = reference;
-    // no charge is named: the webhook will name it
+    // no charge is named: no receipt yet, the webhook will name it
+    expect(await checkPayment(id)).toEqual([]);
+    expect(await online(id)).toMatchObject({ status: "waiting" });
+    c.charges = [{ id: `ch_${id}`, amount: Number(c.body.amount), status: "succeeded" }];
     expect(await checkPayment(id)).toHaveLength(2);
-    expect(await online(id)).toMatchObject({ status: "paid", chargeId: null });
+    expect(await online(id)).toMatchObject({ status: "paid", chargeId: `ch_${id}` });
     const made = await receiptsMade(id);
-    expect(made.map((x) => x.reference)).toEqual([c.id, c.id]);
+    expect(made.map((x) => x.reference)).toEqual([`ch_${id}`, `ch_${id}`]);
     await sound();
   });
 });

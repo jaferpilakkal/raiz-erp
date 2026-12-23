@@ -207,8 +207,8 @@ export default async function FamiliesPage({
             className="flex flex-col items-start gap-3 text-sm"
           >
             <p>
-              {invite === 1 ? "1 family gets" : `${invite} families get`} an invitation by email. About 40 go out an
-              hour.
+              {invite === 1 ? "1 family gets" : `${invite} families get`} an invitation by email. They go out about 40
+              at a time.
             </p>
           </ActionForm>
         </Dialog>

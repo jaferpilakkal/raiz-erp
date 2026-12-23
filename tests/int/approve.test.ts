@@ -1,5 +1,5 @@
 import "./setup";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { suggestAdmissionNo } from "@/lib/db/review";
@@ -15,6 +15,7 @@ import {
   family,
   feePlan,
   feePlanLine,
+  familyRequest,
   feeTypeAmount,
   guardian,
   student,
@@ -24,6 +25,9 @@ import {
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { aprilYear } from "@/tests/factories";
 import { joinFamily } from "@/lib/workflows/family/family";
+import { answerRequest } from "@/lib/workflows/family/requests";
+import { waitingChanges } from "@/lib/db/families";
+import { authUserFor } from "./users";
 import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
 import { confirmApplication, lockAdmissionNo, setSiblingVerdict } from "@/lib/workflows/review";
@@ -792,6 +796,79 @@ describe("approval joins or makes the family", () => {
     expect(joined.id).toBe(reached);
     expect((await parentsOf(reached)).map((p) => p[1])).toEqual(["Fictional Father"]);
     expect((await parentsOf(left)).map((p) => p[1])).toEqual(["Their Mother"]);
+  });
+
+  it("a waiting request follows a re-registered child to the other family; an emptied family's contacts close", async () => {
+    const office = authUserFor(OFFICER, "admission_officer", RLC);
+    const made: string[] = [];
+    const pupil = (name: string, familyId: string) =>
+      existingPupil({ fullName: `${TAG} ${name}`, dob: "2015-03-04", familyId });
+    const family = async (name: string) => {
+      const id = await newFamily({ loginEmail: mail(name).toLowerCase() });
+      made.push(id);
+      return id;
+    };
+    const ask = async (familyId: string, studentId: string | null) => {
+      const about = studentId ? ("health" as const) : ("contacts" as const);
+      const [r] = await db().insert(familyRequest).values({ familyId, studentId, about, ask: "Please", askedBy: OFFICER }).returning(); // prettier-ignore
+      return r!.id;
+    };
+    const request = async (id: string) => (await db().select().from(familyRequest).where(eq(familyRequest.id, id)))[0]!;
+    const moves = async (child: Awaited<ReturnType<typeof existingPupil>>, to: string) => {
+      const id = await f.submit({
+        admissionType: "re_registration",
+        claimedAdmissionNo: child.admissionNo,
+        studentName: child.fullName,
+        email: mail(to),
+      });
+      await f.confirm(id, child.admissionNo);
+      expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+      return (await db().select().from(student).where(eq(student.id, child.id)))[0]!.familyId;
+    };
+    /** Listed by the child's name, and answered by the office in the family the child is in now. */
+    const answeredThere = async (id: string, familyId: string, child: { id: string; fullName: string }) => {
+      expect(await request(id)).toMatchObject({ familyId, outcome: null });
+      expect((await waitingChanges(office)).find((r) => r.id === id)?.children).toEqual([child.fullName]);
+      const [s] = await db().select().from(student).where(eq(student.id, child.id));
+      expect(
+        await answerRequest(office, {
+          requestId: id,
+          about: "health",
+          studentVersion: s!.version,
+          healthConditions: null,
+          healthAllergies: "Peanuts",
+          healthMedication: null,
+          healthNotes: null,
+        }),
+      ).toMatchObject({ ok: true });
+    };
+
+    // to a family that is there already, leaving nobody behind: the health request goes, the contacts one is closed
+    const lone = await family("ask-lone");
+    const there = await family("ask-there");
+    await pupil("Ask host", there);
+    const only = await pupil("Ask only", lone);
+    const [health, contacts] = [await ask(lone, only.id), await ask(lone, null)];
+    expect(await moves(only, "ask-there")).toBe(there);
+    expect(await request(contacts)).toMatchObject({ familyId: lone, outcome: "closed", answeredBy: OFFICER });
+    expect((await familyRow(lone)).loginEmail).toBeNull();
+    await answeredThere(health, there, only);
+
+    // to a new family, a brother staying: the family's contacts still wait
+    const shared = await family("ask-shared");
+    await pupil("Ask elder", shared);
+    const younger = await pupil("Ask younger", shared);
+    const [theirs, kept] = [await ask(shared, younger.id), await ask(shared, null)];
+    const own = await moves(younger, "ask-new");
+    made.push(own);
+    expect(own).not.toBe(shared);
+    expect(await request(kept)).toMatchObject({ familyId: shared, outcome: null });
+    await answeredThere(theirs, own, younger);
+
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.delete(familyRequest).where(inArray(familyRequest.familyId, made));
+    });
   });
 
   it("two approvals at once with one new email make one family", async () => {

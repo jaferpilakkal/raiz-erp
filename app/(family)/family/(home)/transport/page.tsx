@@ -185,7 +185,13 @@ export default async function TransportPage({
       )}
       {ask && (
         <Dialog
-          title={ask.kinds.every((k) => k === "start") ? `Start transport for ${name}` : "Ask for a change"}
+          title={
+            ask.kind === "start" && ask.kinds.length === 1
+              ? `Start transport for ${name}`
+              : ask.kind === "stop"
+                ? `Stop transport for ${name}`
+                : "Ask for a change"
+          }
           closeHref={here}
           closeButton={false}
         >

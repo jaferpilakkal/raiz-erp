@@ -1,6 +1,7 @@
 import "./setup";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { leftBalance } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { familyHome } from "@/lib/db/family/home";
 import { familyCirculars } from "@/lib/db/family/reads";
@@ -125,11 +126,48 @@ describe("the list", () => {
   });
 
   it("stops for a child who has left, and its file for another grade is not there", async () => {
-    await p.withdraw(left, "2026-12-01");
+    await p.withdraw(left, "2026-12-01"); // before any of these was posted
     expect(await mine(left)).toEqual([]);
     const get = (id: string) =>
       files.GET(new Request("http://localhost"), { params: Promise.resolve({ kind: "circular", id }) });
     expect((await get(posted.whole!)).status).toBe(307);
     expect((await get(posted["other grade"]!)).status).toBe(404);
+  });
+
+  it("keeps what was posted up to the day a child left, for their own family, while the login is open", async () => {
+    const gone = await p.admit(`debt.${TAG}@example.com`.toLowerCase());
+    const user = await p.signIn(gone.familyId);
+    const on = (day: string) => ({ postedAt: new Date(`${day}T12:00:00+04:00`), fileName: "c.pdf", path: `${gone.at}/${crypto.randomUUID()}.pdf` }); // prettier-ignore
+    await post("before", gone, on("2027-09-30"));
+    await post("on", gone, on("2027-10-01"));
+    await post("after", gone, on("2027-10-02"));
+    await p.withdraw(gone, "2027-10-01");
+    const family = { familyId: gone.familyId };
+    const titles = async () =>
+      (await familyCirculars(family, "2027-11-01"))
+        .flatMap((c) => (c.title.startsWith(TAG) ? [c.title.slice(TAG.length + 1)] : []))
+        .filter((title) => ["before", "on", "after"].includes(title));
+    expect(await titles()).toEqual(["on", "before"]);
+    expect((await familyHome({ ...family, name: null }, "2027-11-01")).circulars.map((c) => c.id)).toContain(posted.on);
+
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-11-01T08:00:00+04:00") });
+    try {
+      auth.userId = user;
+      const get = (id: string) =>
+        files.GET(new Request("http://localhost"), { params: Promise.resolve({ kind: "circular", id }) });
+      expect((await get(posted.on!)).status).toBe(307);
+      expect((await get(posted.after!)).status).toBe(404);
+      expect(await readFamilyCircularAction(posted.before!)).toEqual({ ok: true });
+      // a family with nobody at that institution never
+      const elsewhere = await p.atGlobal(`far.${TAG}@example.com`.toLowerCase());
+      auth.userId = await p.signIn(elsewhere.familyId);
+      expect((await get(posted.on!)).status).toBe(404);
+      expect((await mine(elsewhere)).map((c) => c.title)).not.toContain("on");
+    } finally {
+      vi.useRealTimers();
+    }
+    // paid up: nothing keeps the child, and the closed login reads nothing
+    await p.pay(gone, await leftBalance(gone.enrolmentId));
+    expect(await familyCirculars(family, "2027-11-01")).toEqual([]);
   });
 });

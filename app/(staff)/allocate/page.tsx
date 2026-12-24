@@ -24,7 +24,7 @@ import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
 import { authorize, may } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
-import { formatAdmissionType, formatGrade, formatSeats, formatYears, isFull } from "@/lib/format";
+import { formatAdmissionType, formatGrade, formatSeats, formatYear, formatYears, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 
@@ -36,16 +36,19 @@ import { InstitutionName } from "@/components/ui/institution-name";
 export default async function AllocatePage({
   searchParams,
 }: {
-  searchParams: Promise<{ allocated?: string; grade?: string; q?: string }>;
+  searchParams: Promise<{ allocated?: string; grade?: string; q?: string; year?: string }>;
 }) {
   const user = await requireUser();
   if (!may(user, "enrolment.allocate")) notFound();
   const sp = await searchParams;
   const { allocated } = sp;
-  const [{ institutions, years, rows: queue }, done] = await Promise.all([
-    allocationQueue(user),
+  const [{ institutions, years, year, rows: queue }, done] = await Promise.all([
+    allocationQueue(user, { year: typeof sp.year === "string" ? sp.year : undefined }),
     typeof allocated === "string" ? allocatedStudent(user, allocated) : null,
   ]);
+  // a year picked stays in the page's links; it is the list's scope, not one of the filters applied
+  const picked = typeof sp.year === "string" && sp.year === year.value ? year.value : "";
+  const here = picked ? `/allocate?${new URLSearchParams({ year: picked })}` : "/allocate";
   // the filter narrows the rows already loaded: Grade and Find by name (a GET form, like the other lists)
   const gradeNames = [...new Set(queue.map((r) => r.grade))];
   const gradeFilter = typeof sp.grade === "string" && gradeNames.includes(sp.grade) ? sp.grade : "";
@@ -88,9 +91,21 @@ export default async function AllocatePage({
         <FilterBar
           label="Filter allocation"
           applied={applied}
-          clearHref={applied.length ? "/allocate" : undefined}
+          clearHref={applied.length ? here : undefined}
           align="end"
         >
+          {year.names.length > 0 && (
+            <Field label="School year">
+              <Select className="w-auto" name="year" defaultValue={year.value}>
+                {year.differ && <option value="">Current</option>}
+                {year.names.map((y) => (
+                  <option key={y} value={y}>
+                    {formatYear(y)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Field label="Grade" className="w-44">
             <Select name="grade" defaultValue={gradeFilter}>
               <option value="">All grades</option>
@@ -109,7 +124,7 @@ export default async function AllocatePage({
       {!gradeFilter && rows.length > 0 && (
         <p className="text-sm text-muted-foreground">Choose a grade to allocate several at once</p>
       )}
-      <ScrollBox data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
+      <ScrollBox data-testid="allocate" className="min-w-0 overflow-x-auto xl:overflow-visible">
         <Table
           showCount
           label="Approved students waiting for a division"
@@ -123,7 +138,12 @@ export default async function AllocatePage({
           }
           bulk={
             bulkOn ? (
-              <BulkAllocate id="allocate-many" institutionId={bulkGrade.institutionId} gradeId={bulkGrade.gradeId}>
+              <BulkAllocate
+                id="allocate-many"
+                institutionId={bulkGrade.institutionId}
+                gradeId={bulkGrade.gradeId}
+                year={picked}
+              >
                 <label className="flex items-center gap-2">
                   <span>Move selected to</span>
                   <Select className="w-auto" name="divisionId" required defaultValue="">
@@ -145,7 +165,7 @@ export default async function AllocatePage({
               what="students"
               none="No approved students are waiting for a division."
               applied={queue.length ? applied : []}
-              clearHref="/allocate"
+              clearHref={here}
             />
           }
           columns={[
@@ -215,11 +235,11 @@ export default async function AllocatePage({
               type: "actions",
               cell: (r) =>
                 r.divisions.length ? (
-                  <AllocateAction id={`allocate-${r.id}`} enrolmentId={r.id} action={allocateOneAction} />
+                  <AllocateAction id={`allocate-${r.id}`} enrolmentId={r.id} year={picked} action={allocateOneAction} />
                 ) : (
                   <Link
                     prefetch={false}
-                    href={`/divisions?${new URLSearchParams({ institution: r.institutionId, grade: r.gradeId })}`}
+                    href={`/divisions?${new URLSearchParams({ institution: r.institutionId, grade: r.gradeId, ...(picked && { year: picked }) })}`}
                     className={buttonVariants({ variant: "link" })}
                   >
                     Create a division
@@ -231,7 +251,7 @@ export default async function AllocatePage({
         />
       </ScrollBox>
       {done && (
-        <Dialog title="Allocated" closeHref="/allocate">
+        <Dialog title="Allocated" closeHref={here}>
           <p className="font-semibold">{done.name}</p>
           <MetaList>
             {done.admissionNo}

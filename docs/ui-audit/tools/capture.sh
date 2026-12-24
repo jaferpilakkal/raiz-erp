@@ -152,5 +152,47 @@ from sent x where i <= 7 on conflict do nothing;
 SQL
 fi
 
+# next year's classes and buses (Y7, Y8): the children of the fullest grade in one class of this year, three classes of
+# next year, and next year's place, copied from this year's, for those of them who were not asked; one has a class
+# already, one keeps a place on a bus
+$DB <<'SQL' >/dev/null
+create temp table k as
+select e.grade_id, e.program_id, e.academic_year_id as year, n.id as next, g.next_grade_id as up, ng.program_id as up_program,
+  gen_random_uuid() as id, gen_random_uuid() as next_id
+from enrolment e join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028'
+join academic_year n on n.institution_id = e.institution_id and n.label = '2028-2029'
+join next_grade g on g.grade_id = e.grade_id join grade ng on ng.id = g.next_grade_id and ng.institution_id = e.institution_id
+where e.status in ('approved', 'enrolled') and e.institution_id = '22222222-2222-4222-8222-222222222222'
+group by 1, 2, 3, 4, 5, 6 order by count(*) desc limit 1;
+insert into division (id, institution_id, academic_year_id, program_id, grade_id, name, capacity)
+select id, '22222222-2222-4222-8222-222222222222'::uuid, year, program_id, grade_id, 'K', 25 from k
+union all select next_id, '22222222-2222-4222-8222-222222222222', next, up_program, up, 'K', 25 from k
+union all select gen_random_uuid(), '22222222-2222-4222-8222-222222222222', next, up_program, up, 'L', 25 from k
+union all select gen_random_uuid(), '22222222-2222-4222-8222-222222222222', next, program_id, grade_id, 'K', 25 from k;
+update enrolment e set status = 'enrolled', division_id = k.id from k
+where e.grade_id = k.grade_id and e.academic_year_id = k.year and e.status in ('approved', 'enrolled');
+create temp table goes as
+select e.id as place, e.student_id, e.fee_plan_id as was_plan, gen_random_uuid() as plan, gen_random_uuid() as new_place,
+  k.next, k.up, k.up_program, k.next_id, row_number() over (order by e.id) as i
+from k join enrolment e on e.division_id = k.id
+where not exists (select 1 from re_registration r where r.student_id = e.student_id);
+insert into fee_plan select (jsonb_populate_record(p, jsonb_build_object('id', x.plan, 'academic_year_id', x.next,
+  'grade_id', x.up, 'admission_type', 're_registration', 'months_from', '2028-04-01'))).*
+from goes x join fee_plan p on p.id = x.was_plan;
+insert into fee_plan_line select (jsonb_populate_record(l, jsonb_build_object('id', gen_random_uuid(), 'fee_plan_id', x.plan))).*
+from goes x join fee_plan_line l on l.fee_plan_id = x.was_plan and l.kind in ('tuition', 'transport');
+insert into enrolment select (jsonb_populate_record(e, jsonb_build_object('id', x.new_place, 'academic_year_id', x.next,
+  'grade_id', x.up, 'program_id', x.up_program, 'admission_type', 're_registration', 'admission_date', '2028-04-01',
+  'application_id', null, 'fee_plan_id', x.plan, 'status', case when i = 1 then 'enrolled' else 'approved' end,
+  'division_id', case when i = 1 then x.next_id end))).*
+from goes x join enrolment e on e.id = x.place;
+insert into bus_place (enrolment_id, institution_id, academic_year_id, route_id, area_id, position, first_day, added_by)
+select e.id, e.institution_id, e.academic_year_id, r.route_id, e.area_id, 1, '2028-04-01', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+from goes x join enrolment e on e.id = x.new_place and e.transport_opt_in join bus_route_area r on r.area_id = e.area_id
+join bus_route b on b.id = r.route_id and b.removed_at is null order by x.i limit 1;
+SQL
+MOVE=$(q "select a.id || ' ' || b.id from division a join academic_year t on t.id = a.academic_year_id and t.label = '2027-2028' join next_grade g on g.grade_id = a.grade_id join division b on b.grade_id = g.next_grade_id and b.name = 'K' join academic_year n on n.id = b.academic_year_id and n.label = '2028-2029' where a.name = 'K' limit 1")
+export MOVE_FROM=${MOVE% *} MOVE_TO=${MOVE#* }
+
 node docs/ui-audit/tools/shots.mjs "$OUT" --after
 node docs/ui-audit/tools/shots.mjs "$OUT-375" --375 --after

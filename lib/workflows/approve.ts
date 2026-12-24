@@ -16,7 +16,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { joinFamily, lockFamily, lockFamilyEmail, saveContacts } from "./family/family";
 import { childMoved } from "./family/requests";
 import { freezePlan, syncSiblingDiscount } from "./fees";
-import { checkNextYear } from "./transport/next-year";
+import { checkNextYear, keepPlace } from "./transport/next-year";
 import { pinForNextYear } from "./transport/pin";
 import { lockAdmissionNo, lockForm } from "./form";
 import { letterWaits } from "./reregistration";
@@ -201,6 +201,7 @@ export async function approveApplication(
       .returning({ id: application.id });
     if (!moved.length) throw new Error("approveApplication: the locked form changed status");
     await siblingsFollow(tx, actorId, studentId, a.academicYearId, true);
+    if (owner) await keepPlace(tx, { id: actorId }, enrolmentId); // the buses are locked last
     if (answer) await letterWaits(tx, id, !!opts.bulk);
     return { ok: true, studentId };
   });

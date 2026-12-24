@@ -89,13 +89,14 @@ async function write(
  * letter's new version, if one was written.
  */
 export async function refreshDocuments(tx: Tx, enrolmentId: string, reason: RefreshReason = "change") {
-  // one refresh per enrolment at a time: two saves must not both write version n + 1
+  // one refresh per enrolment at a time: two saves must not both write version n + 1. Not "for update": an approval locks
+  // a bus after it (`keepPlace`), and whoever holds that bus may be writing a note, whose foreign key holds the enrolment
   const [year] = await tx
     .select({ endDate: academicYear.endDate })
     .from(enrolment)
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .where(eq(enrolment.id, enrolmentId))
-    .for("update", { of: enrolment });
+    .for("no key update", { of: enrolment });
   const closed = year!.endDate < today();
   const later = reason === "photo" || reason === "return" ? reason : "change";
   const lastLetter = await latestDocument(tx, enrolmentId, "admission_letter");

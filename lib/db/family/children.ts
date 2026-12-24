@@ -65,9 +65,17 @@ export async function familyYears(familyId: string, day = today()) {
   }));
   const balances = await leftBalances(years.filter((y) => !isOpen(y)).map((y) => y.enrolmentId));
   const shown = new Set(years.filter((y) => keeps(y, balances, day)).map((y) => y.studentId));
+  // next year's class of a child at school this year shows from its first day (stage 5, Y7)
+  const tooEarly = (y: (typeof years)[number]) =>
+    y.startDate > day && years.some((o) => o.studentId === y.studentId && o.startDate < y.startDate && isLive(o, day));
   return years
     .filter((y) => shown.has(y.studentId))
-    .map((y) => ({ ...y, live: isLive(y, day), balance: balances.get(y.enrolmentId) ?? 0 }));
+    .map((y) => ({
+      ...y,
+      ...(tooEarly(y) && { divisionId: null, divisionName: null }),
+      live: isLive(y, day),
+      balance: balances.get(y.enrolmentId) ?? 0,
+    }));
 }
 export type FamilyYear = Awaited<ReturnType<typeof familyYears>>[number];
 
@@ -75,6 +83,10 @@ const yearsOfRequest = cache(familyYears);
 
 /** `familyYears` of the signed-in family, read once for a request. */
 export const familyScope = (family: { familyId: string }, day = today()) => yearsOfRequest(family.familyId, day);
+
+/** Whether the family may open this kind of document of the year: the cards name the class, so they show with it. */
+export const opensDocument = (y: Pick<FamilyYear, "divisionId">, kind: string) =>
+  (kind !== "id_card" && kind !== "ot_card") || y.divisionId !== null;
 
 /** One of them; null for another family's year, an unknown id and a malformed one alike. */
 export const familyYear = async (family: { familyId: string }, enrolmentId: string, day = today()) =>

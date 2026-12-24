@@ -334,6 +334,17 @@ if (AFTER) {
   const y2 = await session("coordinator@raiz.test");
   await cap(y2.page, "26-re-registration", "/re-registration/grades");
   if (E.MOVES_UP) await cap(y2.page, "27-re-registration-stays", `/re-registration/grades?stays=${E.MOVES_UP}`);
+  // Y7 and Y8: next year's classes and buses
+  const nextYear = `/divisions?institution=${rlc}&grade=all&year=2028-2029`;
+  await cap(y2.page, "26a-divisions-next-year", nextYear);
+  if (E.MOVE_FROM)
+    await cap(y2.page, "26b-move-class", `${nextYear}&move=1&from=${E.MOVE_FROM}&to=${E.MOVE_TO}`);
+  await cap(y2.page, "26c-allocate-next-year", "/allocate?year=2028-2029");
+  const y8 = await session("transport.lc@raiz.test");
+  const riders = `/transport/students?institution=${rlc}`;
+  await cap(y8.page, "74a-transport-next-year", `${riders}&year=2028-2029`);
+  await cap(y8.page, "74b-transport-next-year-kept", `${riders}&year=2028-2029&tab=kept`);
+  await cap(y8.page, "74c-transport-this-year", riders);
   const y1 = await session("admin.lc@raiz.test");
   await cap(y1.page, "45c-masters-years-admin", `/masters?id=${rlc}`);
   await cap(y1.page, "45d-masters-rereg-window", `/masters?id=${rlc}&rereg=1`);

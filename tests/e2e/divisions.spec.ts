@@ -168,3 +168,127 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   expect(await kpi(page, "kpi-approved")).toBe(approvedBefore - 2);
   await expect(page.getByTestId("kpi-enrolled")).toHaveCount(0); // Admission's figure; the count itself: divisions.test.ts
 });
+
+// Y7 (stage 5): a class of this year goes to one of next year's at once.
+test.describe("classes for next year", () => {
+  // the seed ends at 2027–2028, so next year is this spec's own, gone again with everything of it
+  const sql = postgres(process.env.DATABASE_URL!);
+  let year: string;
+  test.beforeAll(async () => {
+    const [made] = await sql`insert into academic_year (institution_id, label, start_date, end_date, term_months)
+      values (${RLC}, '2028-2029', '2028-04-01', '2029-03-31', '{7,480,3584}') returning id`;
+    year = made!.id;
+  });
+  test.afterAll(async () => {
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      const places = tx`select id from enrolment where academic_year_id = ${year}`;
+      await tx`delete from change_log where row_id in (${places}
+        union select id from fee_plan where academic_year_id = ${year}
+        union select id from division where academic_year_id = ${year}
+        union select id from document where enrolment_id in (${places}))`;
+      await tx`delete from email_send where enrolment_id in (${places})`;
+      await tx`delete from document where enrolment_id in (${places})`;
+      for (const table of ["enrolment", "fee_plan", "division"])
+        await tx`delete from ${tx(table)} where academic_year_id = ${year}`;
+      await tx`delete from academic_year where id = ${year}`;
+    });
+    await sql.end();
+  });
+
+  test("a coordinator moves a whole class: the child approved for next year goes, the other is counted", async ({
+    page,
+    browser,
+  }) => {
+    const names = [await submitForm(browser, "NextClass", "A"), await submitForm(browser, "NextClass", "B")];
+    const from = `Now${RUN}`;
+    const to = `Next${RUN}`;
+    await signIn(page, "officer.lc@raiz.test");
+    for (const name of names) {
+      await confirmFromList(page, name);
+      await page.getByRole("button", { name: "Approve" }).click();
+      await expect(page.getByTestId("review-status")).toHaveText("Approved");
+    }
+    await signOut(page);
+
+    const form = page.getByTestId("new-division");
+    const create = async (grade: string, division: string) => {
+      await page.getByLabel("Grade", { exact: true }).selectOption({ label: grade });
+      await expect(page.getByTestId("divisions")).toContainText(`${grade} divisions`);
+      await form.getByRole("button", { name: `New division in ${grade}`, expanded: false }).click();
+      await form.getByLabel("Division").fill(division);
+      await form.getByLabel("Capacity").fill("25");
+      await form.getByRole("button", { name: "Create division" }).click();
+      await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible();
+    };
+
+    // this year's class of the two
+    await signIn(page, "coordinator@raiz.test");
+    await page.goto("/divisions");
+    await expect(page.getByRole("link", { name: "Move a whole class" })).toHaveCount(0); // this year's page
+    await create("Grade 3", from);
+    const queue = page.getByTestId("queue");
+    for (const name of names) await page.getByLabel(`Select ${name}`).check();
+    await queue.locator('select[name="divisionId"]').selectOption({ label: from });
+    await queue.getByRole("button", { name: "Allocate" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `Allocated 2 to ${from}.` })).toBeVisible();
+
+    // the first child's place of next year, approved: their place of this year again, a grade up
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`; // re-registration's own journey is its spec's
+      const [was] = await tx`select e.id, e.fee_plan_id from enrolment e join student s on s.id = e.student_id
+        where s.full_name = ${names[0]!}`;
+      const [grade] = await tx`select id, program_id from grade where institution_id = ${RLC} and name = 'GRADE-4'`;
+      const [plan] = await tx`insert into fee_plan
+        select (jsonb_populate_record(p, jsonb_build_object('id', gen_random_uuid(), 'academic_year_id', ${year}::uuid,
+          'grade_id', ${grade!.id}::uuid, 'admission_type', 're_registration', 'months_from', '2028-04-01'))).*
+        from fee_plan p where p.id = ${was!.fee_plan_id} returning id`;
+      await tx`insert into enrolment
+        select (jsonb_populate_record(e, jsonb_build_object('id', gen_random_uuid(), 'academic_year_id', ${year}::uuid,
+          'grade_id', ${grade!.id}::uuid, 'program_id', ${grade!.program_id}::uuid, 'fee_plan_id', ${plan!.id}::uuid,
+          'application_id', null, 'admission_type', 're_registration', 'admission_date', '2028-04-01',
+          'status', 'approved', 'division_id', null, 'allocated_by', null, 'allocated_at', null))).*
+        from enrolment e where e.id = ${was!.id}`;
+    });
+
+    // Allocation has the year too: the child waits under it until a class is given
+    await page.goto("/allocate");
+    await page.getByRole("combobox", { name: "School year" }).selectOption({ label: "2028–2029" });
+    await page.waitForURL(/year=2028-2029/);
+    await expect(page.getByTestId("allocate")).toContainText(names[0]!);
+    await expect(page.getByTestId("allocate")).not.toContainText(names[1]!);
+
+    await page.goto("/divisions");
+    await page.getByLabel("School year").selectOption({ label: "2028–2029" });
+    await page.waitForURL(/year=2028-2029/);
+    await page.getByRole("link", { name: "Move a whole class" }).click();
+    const dialog = page.getByRole("dialog", { name: "Move a whole class" });
+    await dialog.getByLabel("From, this year").selectOption({ label: `Grade 3 ${from}` });
+    await expect(dialog).toContainText("Next year has no division for this class yet.");
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    await create("Grade 4", to);
+    await page.getByRole("link", { name: "Move a whole class" }).click();
+    await dialog.getByLabel("From, this year").selectOption({ label: `Grade 3 ${from}` });
+    await page.waitForURL(/from=/);
+    await dialog.getByLabel("To, next year").selectOption({ label: `Grade 4 ${to}, 0 of 25` });
+    await expect(dialog).toContainText("Of 2 children");
+    await expect(dialog.getByRole("row").filter({ hasText: "they move now" })).toContainText("1");
+    await expect(dialog.getByRole("row").filter({ hasText: "Not answered yet" })).toContainText("1");
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // the counts are what the window is for: none is off to the side on a phone
+    await expect(dialog.getByRole("cell", { name: "1", exact: true }).first()).toBeInViewport({ ratio: 0.9 });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await dialog.getByRole("button", { name: "Move 1 child" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `Allocated 1 to ${to}.` })).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("divisions").getByRole("row").filter({ hasText: to })).toContainText(
+      `Grade 3 ${from}`,
+    );
+    await page.getByRole("link", { name: to, exact: true }).click();
+    await expect(page.getByTestId("capacity")).toHaveText("1 of 25 allocated");
+    await expect(page.getByTestId("roll")).toContainText(names[0]!);
+  });
+});

@@ -1,13 +1,17 @@
-import { and, asc, countDistinct, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, isNull, lt, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { cameFrom, countMoves, moveOf, type MovingChild } from "@/lib/applications/class-move";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { authorize, type AuthUser } from "@/lib/authz";
 import type { CardSnapshot } from "@/lib/documents/cards";
+import { formatClass } from "@/lib/format";
 import { today } from "./applications";
+import { classWaits } from "./class-shown";
 import { db } from "./client";
 import { latestDocument } from "./documents";
 import { classTeacherOf } from "./hr/staff";
+import { placesOf, reregYears, waitingForm, type Next } from "./reregistration";
 import {
   academicYear,
   division,
@@ -20,7 +24,7 @@ import {
   staffMember,
   student,
 } from "./schema";
-import { namesOf, openingYears } from "./years";
+import { openingYears, pickYears } from "./years";
 
 /** The institution a division belongs to: what every division action authorizes against. Null when unknown. */
 export const divisionInstitution = async (id: string) =>
@@ -86,14 +90,47 @@ export async function rollOf(divisionId: string) {
   }));
 }
 
+const wasPlace = alias(enrolment, "was_place");
+const wasYear = alias(academicYear, "was_year");
+
+/** Y7's From: where the children of each of these classes were the year before, by class; one that nobody came to is left out. */
+async function fromOf(divisionIds: string[]) {
+  if (!divisionIds.length) return new Map<string, string>();
+  const rows = await db()
+    .selectDistinctOn([enrolment.id], {
+      divisionId: enrolment.divisionId,
+      grade: grade.name,
+      division: division.name,
+      stays: sql<boolean>`${wasPlace.gradeId} = ${enrolment.gradeId}`,
+    })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .innerJoin(
+      wasPlace,
+      and(eq(wasPlace.studentId, enrolment.studentId), inArray(wasPlace.status, ["approved", "enrolled", "completed"])),
+    )
+    .innerJoin(wasYear, and(eq(wasYear.id, wasPlace.academicYearId), lt(wasYear.startDate, academicYear.startDate)))
+    .innerJoin(grade, eq(grade.id, wasPlace.gradeId))
+    .leftJoin(division, eq(division.id, wasPlace.divisionId))
+    .where(and(inArray(enrolment.divisionId, divisionIds), eq(enrolment.status, "enrolled")))
+    .orderBy(enrolment.id, desc(wasYear.startDate));
+  return new Map(
+    [...Map.groupBy(rows, (r) => r.divisionId!)].flatMap(([id, own]) => {
+      const from = cameFrom(own);
+      return from ? [[id, from] as const] : [];
+    }),
+  );
+}
+
 /**
- * Screen 8: what one user may see for each institution's own current year: one institution's grade, or every division of the user's
- * institutions ("all", owner, 7 Dec 2026). Picks outside the user's scope fall back to their first institution, grade
- * and division, so a crafted id shows nothing of another centre. The queue and a new division need one grade.
+ * Screen 8: what one user may see of a school year (each institution's own current one until another is picked, Y7): one
+ * institution's grade, or every division of the user's institutions ("all", owner, 7 Dec 2026). Picks outside the user's
+ * scope fall back to their first institution, grade and division, so a crafted id shows nothing of another centre. The
+ * queue and a new division need one grade.
  */
 export async function divisionScreen(
   user: AuthUser,
-  pick: { institutionId?: string; gradeId?: string; divisionId?: string },
+  pick: { institutionId?: string; gradeId?: string; divisionId?: string; year?: string },
 ) {
   const institutions = await visibleInstitutions(user, "division.manage");
   const allInstitutions = pick.institutionId === "all" && institutions.length > 1;
@@ -101,12 +138,15 @@ export async function divisionScreen(
     ? null
     : (institutions.find((i) => i.id === pick.institutionId) ?? institutions[0] ?? null);
   const scope = inst ? [inst.id] : institutions.map((i) => i.id);
-  const current = await openingYears(scope, today());
-  const years = namesOf(current);
-  const yearIds = current.map((y) => y.id);
+  const year = await pickYears(user, "division.manage", { institutionId: inst?.id, year: pick.year }, today());
+  const { labels: years, yearIds } = year;
   const empty = {
     institutions,
     years,
+    year,
+    /** The year after this one is on the page: its classes show where their children come from (Y7). */
+    from: null,
+    movesClasses: false,
     allInstitutions,
     allGrades: allInstitutions,
     institution: inst,
@@ -212,7 +252,7 @@ export async function divisionScreen(
   const sel = divisions.find((d) => d.id === pick.divisionId) ?? unlisted ?? divisions[0] ?? null;
   // the record's teachers are its own institution's; with one institution chosen, also the new division's
   const teachersOf = sel?.institutionId ?? inst?.id;
-  const [teachers, roll] = await Promise.all([
+  const [teachers, roll, from, movesClasses] = await Promise.all([
     teachersOf
       ? db()
           .select({
@@ -227,10 +267,18 @@ export async function divisionScreen(
           .orderBy(asc(staffMember.fullName))
       : [],
     sel ? rollOf(sel.id) : [],
+    year.coming ? fromOf(divisions.map((d) => d.id)) : null,
+    // next year's page of one institution, for whoever allocates there, moves whole classes (Y7)
+    inst && year.coming && authorize(user, "enrolment.allocate", { institutionId: inst.id }).ok
+      ? reregYears(inst.id).then(({ next }) => next?.id === yearIds[0])
+      : false,
   ]);
   return {
     institutions,
     years,
+    year,
+    from,
+    movesClasses,
     allInstitutions,
     allGrades,
     institution: inst,
@@ -247,16 +295,119 @@ export async function divisionScreen(
 }
 
 /**
- * Every approved student of the user's institutions still waiting for a division this year, across all grades, each
- * with the divisions of their own grade and year (owner, 23 Nov 2026: allocate from one list, not grade by grade).
+ * "Move a whole class" (Y7): a class of this year (`fromId`) whose children go to one of next year's (`toId`). The classes
+ * offered are the institution's own and those of a grade that moves up to it (KG 2 of Raiz Global, whose children are
+ * only counted here), and for one of them next year's classes its children can go to: of the next grade, or the same one
+ * for those who stay. Null without a next year. `moving` are the places to allocate, the approved ones without a class.
  */
-export async function allocationQueue(user: AuthUser) {
+export async function classMove(
+  user: AuthUser,
+  pick: { institutionId: string; fromId?: string; toId?: string },
+  day = today(),
+) {
+  if (!authorize(user, "enrolment.allocate", { institutionId: pick.institutionId }).ok) return null;
+  const { next } = await reregYears(pick.institutionId, day);
+  if (!next) return null;
+  const goesHere = (n: Next | null | undefined) => n?.institutionId === pick.institutionId && n.year?.id === next.id;
+  const children = (await Promise.all((await openingYears(null, day)).map((y) => placesOf(y))))
+    .flat()
+    .filter((p) => p.divisionId && (goesHere(p.again) || goesHere(p.up)));
+  const classes = Map.groupBy(children, (p) => p.divisionId!);
+  const from = pick.fromId ? classes.get(pick.fromId) : undefined;
+  const goals = from ? [from[0]!.up, from[0]!.again].flatMap((n) => (n && goesHere(n) ? n.gradeId : [])) : [];
+  const targets = goals.length
+    ? await db()
+        .select({
+          id: division.id,
+          name: division.name,
+          gradeId: grade.id,
+          grade: grade.name,
+          capacity: division.capacity,
+          allocated: seated,
+        })
+        .from(division)
+        .innerJoin(grade, eq(grade.id, division.gradeId))
+        .where(and(eq(division.academicYearId, next.id), inArray(grade.id, goals), isNull(division.removedAt)))
+        .orderBy(desc(grade.sequence), asc(division.name))
+    : [];
+  const to = targets.find((t) => t.id === pick.toId);
+  const placed =
+    from && to
+      ? await db()
+          .select({
+            id: enrolment.id,
+            studentId: enrolment.studentId,
+            gradeId: enrolment.gradeId,
+            grade: grade.name,
+            divisionId: enrolment.divisionId,
+          })
+          .from(enrolment)
+          .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+          .where(
+            and(
+              eq(enrolment.academicYearId, next.id),
+              inArray(enrolment.status, ["approved", "enrolled"]),
+              inArray(
+                enrolment.studentId,
+                from.map((p) => p.studentId),
+              ),
+            ),
+          )
+      : [];
+  const moves: (MovingChild & { place?: (typeof placed)[number] })[] = (from ?? []).map((p) => ({
+    gradeId: p.gradeId,
+    grade: p.grade,
+    next: p.next,
+    answer: p.answer,
+    waits: !!waitingForm(p),
+    place: placed.find((e) => e.studentId === p.studentId),
+  }));
+  return {
+    next,
+    /** This year's classes, the institution's own first; another institution's is named with it. */
+    classes: [...classes]
+      .map(([id, [p]]) => ({
+        id,
+        own: goesHere(p!.again),
+        label: formatClass(p!.grade, p!.division),
+        institution: p!.again.institution,
+      }))
+      .sort((a, b) => Number(b.own) - Number(a.own)),
+    fromId: from ? pick.fromId! : null,
+    targets,
+    to: to ?? null,
+    total: moves.length,
+    lines: to ? countMoves(moves, to) : [],
+    moving: to ? moves.filter((m) => moveOf(m, to).why === "moves").map((m) => m.place!.id) : [],
+  };
+}
+export type ClassMove = NonNullable<Awaited<ReturnType<typeof classMove>>>;
+
+/**
+ * Of these children, just given a class, those whose parents are told of it by mail: a class of next year shows to the
+ * parents of a child at Raiz this year from its first day (Y7), so no mail names it before.
+ */
+export async function toldOfClass(enrolmentIds: string[], day = today()) {
+  const rows = await db()
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(and(inArray(enrolment.id, enrolmentIds), classWaits(day)));
+  const later = new Set(rows.map((r) => r.id));
+  return enrolmentIds.filter((id) => !later.has(id));
+}
+
+/**
+ * Every approved student of the user's institutions still waiting for a division in the year picked (each institution's
+ * current one until then), across all grades, each with the divisions of their own grade and year (owner, 23 Nov 2026:
+ * allocate from one list, not grade by grade).
+ */
+export async function allocationQueue(user: AuthUser, pick: { year?: string } = {}) {
   const institutions = await visibleInstitutions(user, "enrolment.allocate");
   const ids = institutions.map((i) => i.id);
-  const current = await openingYears(ids, today());
-  const years = namesOf(current);
-  const yearIds = current.map((y) => y.id);
-  if (!years.length) return { institutions, years, rows: [] };
+  const year = await pickYears(user, "enrolment.allocate", pick, today());
+  const { labels: years, yearIds } = year;
+  if (!years.length) return { institutions, years, year, rows: [] };
   const [rows, divisions] = await Promise.all([
     db()
       .select({
@@ -303,6 +454,7 @@ export async function allocationQueue(user: AuthUser) {
   return {
     institutions,
     years,
+    year,
     rows: rows.map((r) => ({
       ...r,
       divisions: divisions.filter((d) => d.institutionId === r.institutionId && d.gradeId === r.gradeId),

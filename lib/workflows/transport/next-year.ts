@@ -1,5 +1,6 @@
 // Next year follows this year's change of area, point, route and stop (C1, DR-18; stage 3, task 4.9, gaps 9 and 10), in
 // the same transaction: if next year cannot be saved, neither is this year. A skip never follows, nor does Add student.
+// And at the approval of next year this year's place goes on by itself when nothing changed (stage 5, Y8, gap 20).
 import { and, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -11,9 +12,11 @@ import { placesOf, routesFor } from "@/lib/db/transport/places";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf } from "@/lib/fees/terms";
 import type { BusChange } from "@/lib/transport/change";
+import { startDay } from "@/lib/transport/places";
 import { recordPlanChange } from "@/lib/workflows/collection/fees";
 import { setTransport } from "@/lib/workflows/collection/transport";
 import { fail, type Refusal } from "@/lib/workflows/books/run";
+import { lockBusesOf } from "./lock";
 import { endPlaces, nextPosition, note } from "./places";
 
 const NO_REASON = fail("reason_needed", "Give a reason: next year's fees change.");
@@ -157,12 +160,8 @@ export async function followNextYear(
   return save(change, facts, () => followPlace(tx, actor, n, to, o.reason));
 }
 
-/**
- * At an approval: this year changed after the new form was sent, and the form answers otherwise. Transportation gets
- * "check next year's transport" (gap 9). Holds this year's enrolment, as a change does, so that neither misses the other.
- */
-export async function checkNextYear(tx: Tx, enrolmentId: string, sentAt: Date) {
-  const n = (await transportChild(enrolmentId, tx))!;
+/** The child's place before this one, held as a change of it holds it, so that an approval and a change see each other. */
+async function holdYearBefore(tx: Tx, n: TransportChild) {
   const [before] = await tx
     .select({ id: enrolment.id })
     .from(enrolment)
@@ -177,23 +176,65 @@ export async function checkNextYear(tx: Tx, enrolmentId: string, sentAt: Date) {
     .orderBy(desc(academicYear.startDate))
     .limit(1)
     .for("no key update", { of: enrolment });
-  if (!before) return;
+  return before && transportChild(before.id, tx);
+}
+
+/**
+ * At an approval: this year changed after the new form was sent, and the form answers otherwise. Transportation gets
+ * "check next year's transport" (gap 9).
+ */
+export async function checkNextYear(tx: Tx, enrolmentId: string, sentAt: Date) {
+  const n = (await transportChild(enrolmentId, tx))!;
+  const c = await holdYearBefore(tx, n);
+  if (!c) return;
   const [changed] = await tx
     .select({ id: transportNote.id })
     .from(transportNote)
     .where(
-      and(
-        eq(transportNote.enrolmentId, before.id),
-        eq(transportNote.follows, true),
-        gt(transportNote.createdAt, sentAt),
-      ),
+      and(eq(transportNote.enrolmentId, c.id), eq(transportNote.follows, true), gt(transportNote.createdAt, sentAt)),
     )
     .limit(1);
   if (!changed) return;
-  const c = (await transportChild(before.id, tx))!;
   const stopped = !c.uses || c.until !== null;
   const other = stopped
     ? n.uses
     : c.areaName !== n.areaName || (n.uses && (c.pickupPoint ?? "") !== (n.pickupPoint ?? ""));
   if (other) await tx.update(enrolment).set(look()).where(eq(enrolment.id, n.id));
+}
+
+/**
+ * At an approval (stage 5, Y8, gap 20): a child who rides to the end of this year, from the area next year's place has too,
+ * keeps the route and the place in its order from next year's first billed day, if the trip has a seat then. Whoever does
+ * not is "Not assigned", for the coordinator to place. The caller has locked the child's places; the buses come last.
+ */
+export async function keepPlace(tx: Tx, actor: { id: string }, enrolmentId: string) {
+  const n = (await transportChild(enrolmentId, tx))!;
+  if (!n.uses || !n.areaId || n.unbilled) return;
+  const c = await holdYearBefore(tx, n);
+  if (!c?.uses || c.areaId !== n.areaId) return;
+  const last = async () => (await placesOf([c.id], tx)).at(-1);
+  const ridden = await last();
+  if (!ridden) return;
+  const locked = await lockBusesOf(tx, [c.id, n.id], []);
+  const was = await last(); // read again under the lock: the order, and the route's bus, may have moved meanwhile
+  if (!was || !locked.includes(was.busId) || was.lastDay !== c.endDate || was.areaId !== n.areaId) return;
+  const from = startDay(n.year, n.ticks, today());
+  const route = (
+    await routesFor({ institutionId: n.institutionId, areaId: n.areaId, from, to: n.endDate, except: n.id }, tx)
+  ).find((r) => r.id === was.routeId);
+  if (!route || route.taken >= route.seats) return;
+  await tx.insert(busPlace).values({
+    enrolmentId: n.id,
+    institutionId: n.institutionId,
+    academicYearId: n.academicYearId,
+    routeId: route.id,
+    areaId: n.areaId,
+    pickupPoint: n.pickupPoint,
+    pinLat: n.pinLat,
+    pinLng: n.pinLng,
+    position: was.position,
+    firstDay: from,
+    addedBy: actor.id,
+  });
+  await note(tx, actor, [n.id], `Keeps the place on the ${route.name} route`);
 }

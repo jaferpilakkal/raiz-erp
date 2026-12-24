@@ -12,7 +12,7 @@ import { studentRemarksOf } from "@/lib/db/teachers/student";
 import { busLine } from "@/lib/db/transport/places";
 import { formatYear } from "@/lib/format";
 import { lastLeft } from "@/lib/years";
-import { familyScope, isOpen } from "./children";
+import { familyScope, isOpen, opensDocument } from "./children";
 import { familyOwed } from "./fees";
 import { leftOwed } from "./home";
 
@@ -63,7 +63,7 @@ export async function childPage({ familyId }: { familyId: string }, enrolmentId:
       y.live && y.divisionId ? timetableOf(y.divisionId) : null,
       Promise.all(
         FAMILY_DOCUMENTS.map(async ([kind, label]) => {
-          const d = await latestDocument(db(), enrolmentId, kind);
+          const d = opensDocument(y, kind) ? await latestDocument(db(), enrolmentId, kind) : null;
           return d && { id: d.id, label };
         }),
       ).then((rows) => rows.filter((r) => r !== null)),

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getFamily } from "@/lib/auth/family";
 import { db } from "@/lib/db/client";
 import { documentWithScope, latestDocument } from "@/lib/db/documents";
-import { familyYear } from "@/lib/db/family/children";
+import { familyYear, opensDocument } from "@/lib/db/family/children";
 import { MONEY_KINDS } from "@/lib/documents/read";
 import { headNotAllowed, letterOrCardPdf, moneyResponse, pdfResponse } from "@/lib/documents/response";
 
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const d = z.uuid().safeParse(id).success ? await documentWithScope(id) : null;
   const year = d && (await familyYear(family, d.doc.enrolmentId));
   if (year && MONEY_KINDS.includes(d.doc.kind)) return moneyResponse(req, family, d.doc);
-  const latest = year && (await latestDocument(db(), year.enrolmentId, d.doc.kind));
+  const latest = year && opensDocument(year, d.doc.kind) && (await latestDocument(db(), year.enrolmentId, d.doc.kind));
   const file = latest && latest.id === d.doc.id ? await letterOrCardPdf(latest) : null;
   return file
     ? pdfResponse(file.pdf, file.name, req.nextUrl.searchParams.has("download"))

@@ -23,6 +23,10 @@ const LIVE_BUS = `Live ${RUN}`;
 const LIVE_PLATE = `E2M ${RUN}`;
 /** A grey map square, one pixel stretched. */
 const SQUARE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGO4fv36fwAH2wOTcn0y6gAAAABJRU5ErkJggg==", "base64"); // prettier-ignore
+// and next year's (Y8)
+const NEXT = `Next ${RUN}`;
+const NEXT_PLATE = `E2N ${RUN}`;
+let nextYearId: string | undefined;
 const RLC = "22222222-2222-4222-8222-222222222222"; // the seed's Raiz Learning Centre
 const COORDINATOR = "88888888-8888-4888-8888-888888888888";
 
@@ -30,7 +34,18 @@ test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`; // never deleted
-    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE}, ${LIVE_PLATE})`;
+    // the seed has no 2028-2029: everything of it is this spec's, and goes before the riders are tidied
+    if (nextYearId) {
+      const places = tx`select id from enrolment where academic_year_id = ${nextYearId}`;
+      const plans = tx`select id from fee_plan where academic_year_id = ${nextYearId}`;
+      await tx`delete from transport_note where enrolment_id in (${places})`;
+      await tx`delete from bus_place where academic_year_id = ${nextYearId}`;
+      await tx`delete from fee_plan_line where fee_plan_id in (${plans})`;
+      await tx`delete from enrolment where academic_year_id = ${nextYearId}`;
+      await tx`delete from fee_plan where academic_year_id = ${nextYearId}`;
+      await tx`delete from academic_year where id = ${nextYearId}`;
+    }
+    const bus = tx`select id from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE}, ${LIVE_PLATE}, ${NEXT_PLATE})`;
     const riders = tx`select e.id from enrolment e join student s on s.id = e.student_id
       where s.full_name like ${`E2E ${RUN} Ride %`}`;
     await tx`delete from transport_note where enrolment_id in (${riders})`;
@@ -53,7 +68,7 @@ test.afterAll(async () => {
     await tx`delete from bus_position where bus_id in (${bus})`;
     await tx`delete from bus_institution where bus_id in (${bus})`;
     await tx`update institution set map_lat = null, map_lng = null where id = ${RLC}`;
-    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE}, ${LIVE_PLATE})`;
+    await tx`delete from bus where plate in (${PLATE}, ${RIDE_PLATE}, ${LIST_PLATE}, ${ASK_PLATE}, ${LIVE_PLATE}, ${NEXT_PLATE})`;
   });
   await sql.end();
 });
@@ -525,4 +540,74 @@ test("a bus's phone is registered and the bus shows on the live map", async ({ p
   expect(await map.evaluate((el) => (el as unknown as { kept?: boolean }).kept)).toBe(true);
   expect(await on(school)).toEqual(zoomed);
   await phone.close();
+});
+
+// Task 6.2 (Y8): a child approved for next year, who had no bus this year, is placed; this year's list does not change.
+test("a coordinator places a student on next year's bus", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const name = await submitForm(browser, "Ride", "G");
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  await signOut(page);
+
+  const sql = postgres(process.env.DATABASE_URL!);
+  await sql.begin(async (tx) => {
+    const [year] = await tx`insert into academic_year (institution_id, label, start_date, end_date, term_months)
+      values (${RLC}, '2028-2029', '2028-04-01', '2029-03-31', '{7,480,3584}') returning id`;
+    nextYearId = year!.id;
+    // as a re-registration's approval leaves it: a frozen plan that bills the bus in every month of the year (4071)
+    const [plan] = await tx`insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type,
+        frozen_at, months_from, term_months)
+      select e.institution_id, ${year!.id}, e.grade_id, 're_registration', now(), '2028-04-01', '{7,480,3584}'
+      from enrolment e join student s on s.id = e.student_id where s.full_name = ${name} returning id`;
+    await tx`insert into fee_plan_line (fee_plan_id, kind, area_id, label, charge_basis, amount, standard_amount,
+        month_mask)
+      select ${plan!.id}, 'transport', id, 'Transportation fee', 'monthly', 350, 350, 4071
+      from area where institution_id = ${RLC} and name = 'Baniyas'`;
+    await tx`insert into enrolment (student_id, institution_id, academic_year_id, grade_id, program_id, admission_type,
+        admission_date, fee_plan_id, status, transport_opt_in, area_id, pickup_point)
+      select e.student_id, e.institution_id, ${year!.id}, e.grade_id, e.program_id, 're_registration', '2028-04-01',
+        ${plan!.id}, 'approved', true, a.id, 'Villa 8, behind the clinic'
+      from enrolment e join student s on s.id = e.student_id
+        join area a on a.institution_id = e.institution_id and a.name = 'Baniyas'
+      where s.full_name = ${name}`;
+    const [bus] = await tx`insert into bus (number, plate, seats, added_by)
+      values (${NEXT}, ${NEXT_PLATE}, 30, ${COORDINATOR}) returning id`;
+    await tx`insert into bus_institution (bus_id, institution_id) values (${bus!.id}, ${RLC})`;
+    const [route] = await tx`insert into bus_route (institution_id, bus_id, name, added_by)
+      values (${RLC}, ${bus!.id}, ${NEXT}, ${COORDINATOR}) returning id`;
+    await tx`insert into bus_route_area (route_id, institution_id, area_id)
+      select ${route!.id}, ${RLC}, id from area where institution_id = ${RLC} and name = 'Baniyas'`;
+  });
+  await sql.end();
+
+  await signIn(page, "transport.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Students" }).click();
+  const list = page.getByTestId("transport-students");
+  const row = list.getByRole("row").filter({ hasText: name });
+  await expect(page.getByLabel("School year")).toBeVisible();
+  await expect(row).toHaveCount(0); // no bus this year
+  await page.getByLabel("School year").selectOption({ label: "2028–2029" });
+  await page.waitForURL(/year=2028-2029/);
+  await expect(row).toContainText("Had no bus this year");
+  await row.getByRole("link", { name: `Place ${name}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Route").selectOption({ label: `${NEXT}, ${NEXT}, 0 of 30 seats` });
+  await dialog.getByRole("button", { name: "Place" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await page.getByRole("link", { name: /^Keeps the place/ }).click();
+  await expect(row).toContainText(`${NEXT}, ${NEXT}`);
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.reload();
+  await expect(row).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  await page.getByLabel("School year").selectOption({ label: "2027–2028" });
+  await page.waitForURL(/year=2027-2028/);
+  await expect(page.getByRole("link", { name: "Add student" })).toBeVisible();
+  await expect(row).toHaveCount(0);
 });

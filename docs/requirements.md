@@ -423,6 +423,22 @@ Added by engineering (12 Nov 2026):
   verified by hand with nobody chosen is taken off too when a brother or sister gives up and no other one has a place. *Next
   year's place given up alone* is the answer "Not coming back" with the withdrawal's reason. *A place given up before its year's first
   day* owes no one-time fees but the registration fee; a return charges them again.
+- **Next year's classes and buses** (stage 5 PR 6; year-end drawing Y7, Y8). *School year*: Divisions, Allocation and Transportation's
+  Students open on this year and take another one from a picker; the menu's numbers stay this year's. *From*, on next year's Divisions: the
+  classes its children were in the year before, the largest first, and how many stay in the grade; nothing for a child new to Raiz. *Move a
+  whole class* (academic coordinator, institution admin, on next year's page): a class of this year and one of next year, neither chosen for
+  you (Q20 A); the window counts every child of the class once, by reason, and moves those whose place is approved for that grade and who
+  have no class yet. The classes offered are the institution's own and, by their name and counts only, those of the other institution whose
+  children come here (KG 2); next year's are of the next grade, or of the same one for the children who stay. The others wait under
+  Allocation for that year once approved. The cards are made with the class, and more children than places warns, as every allocation does.
+  *Who sees next year's class, and when*: the class teacher and the parents from the year's first day; until then a child at Raiz this year
+  shows this year's class, the new cards are not on the parent's pages, a receipt or refund paper of next year names the grade alone, and no "Division allocated" mail goes out for it, then or later
+  (Y7's rule; a child new to Raiz is mailed at once, as since 8 Dec 2026). *A bus place goes on by itself* when next year's place is
+  approved: the same route and the same place in its order, from next year's first billed day, when the child rides to this year's last day,
+  the area is the same, transport is still wanted and billed, and the trip has a seat on every day of the year; an order changed on this
+  year's list later does not move next year's. Otherwise the child is Not assigned, with the reason: New student, New at the institution,
+  Had no bus this year, Stopped this year, New area, This year's route changed, This year's trip is full, or No place yet. Every billed
+  month of the new year is billed at its own price; a month skipped this year is not skipped again.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

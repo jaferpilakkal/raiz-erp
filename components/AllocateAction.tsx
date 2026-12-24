@@ -13,10 +13,13 @@ import type { ActionResult } from "@/lib/actions/auth";
 export function AllocateAction({
   id,
   enrolmentId,
+  year,
   action,
 }: {
   id: string;
   enrolmentId: string;
+  /** The school year picked on the list: the action comes back to it. */
+  year?: string;
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
 }) {
   // the toast is raised when the action returns: a success revalidates the page and removes this row
@@ -46,6 +49,7 @@ export function AllocateAction({
   return (
     <form id={id} action={run} className="flex flex-wrap items-center justify-end gap-2">
       <input type="hidden" name={`enrolment.${enrolmentId}`} value="on" />
+      {year && <input type="hidden" name="year" value={year} />}
       {/* invisible, not unmounted: the column keeps its width, and nothing can focus or press it */}
       <Button variant="primary" size="sm" pending={pending} className={chosen ? "" : "invisible"}>
         Allocate

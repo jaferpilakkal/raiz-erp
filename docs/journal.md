@@ -46,7 +46,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   callers hold. Fixed: a reminder sent from the old year's own list ("Open that year" leads there) named no year and could ask for more than that year still owes; the new browser
   test counted a list inside each line and signed out behind the phone's Menu. **Kept**: the line says what that year's Pending tab says, also where one of its terms holds what another lacks
   (Fee accounts' own rule: it is carried or refunded there); with next year picked the running year is an earlier one, as gap 21 has it.
-- **After it**: the audit of the finished stage (workflow §2 Plan), then the "milestone done" message to the owner, with the two points that status names for it.
+- **Commit 1** (`47bc05e2`, pushed 00:43 UAE on 25 Dec). **PR** [#374](https://github.com/jaferpilakkal/raiz-erp/pull/374), opened as a draft at once, so that CI's integration tests ran while the
+  stage was audited.
+- **CI, run `51663783782`** (commit 1): 139 of 141 integration files green at the first run. The two failures were the new tests' own fixtures: a child put in two places of one year, which the database
+  refuses, and an old year given to a child another test reads.
+- **The audit of the finished stage** (`docs/audits/agreed-2026-12.md` → Stage 5, line by line), by two readers who built none of it: 2 of 2 lines and 10 of 10 items built as said; the count 21 tasks,
+  13 screens, no miss once nine names in the plan were corrected; six things had no test and have one; of 252 drawn fields eight differed and are corrected, the one that mattered being the coordinator's
+  note, which the office never saw. Both read the corrections again.
+- **After it**: the "milestone done" message to the owner, with the two points that status names for it.
 
 ### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 7 (tasks 7.1 to 7.4), after PR 6 is live. Migration `s5_certificate`.

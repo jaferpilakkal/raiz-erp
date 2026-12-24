@@ -299,7 +299,7 @@ describe("what earlier years still owe (DR-10, Y11)", () => {
 
   beforeAll(async () => {
     expect(await lines(ADMIN)).toEqual([]); // the stack holds no other old debt
-    await owedBefore(await enrolmentOf("A 1"), RLC, 540); // gone with their students at the end of the file
+    await owedBefore(await enrolmentOf("A 3"), RLC, 540); // gone with their students at the end of the file
     await owedBefore(await enrolmentOf("D 1"), RZG, 700);
     await owedBefore(await enrolmentOf("A 2"), RZG, 300); // at Raiz Learning Centre now, the debt is not
   });

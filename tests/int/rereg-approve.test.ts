@@ -80,6 +80,7 @@ describe("Approve n chosen (Y6)", () => {
     expect(await listed(form)).toMatchObject({ flags: [] });
     expect((await approveMany(OFFICER, [form])).approved).toBe(1);
     expect((await y.nextPlace(c))!).toMatchObject({ institutionId: RLC, gradeId: await gradeId("GRADE-1", RLC) });
+    expect((await view(form)).result!.totals.year).toBe(1400); // the re-registration rate there, no registration fee
     expect((await person(c)).admissionNo).toBe(was.admissionNo);
     expect((await y.place(c)).status).toBe("approved");
   });

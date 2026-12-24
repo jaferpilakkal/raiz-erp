@@ -132,6 +132,7 @@ test("a parent re-registers a child and then answers that they are not coming ba
   await card.getByRole("link", { name: `${FIRST} is not coming back` }).click();
   const leaving = parent.getByRole("dialog", { name: `${FIRST} is not coming back?` });
   await leaving.getByLabel("Reason").fill("We are moving to another city.");
+  await expect(leaving).toContainText("Fees and documents stay open until nothing is owed.");
   await fits(parent);
   await leaving.getByRole("button", { name: "Send" }).click();
   await expect(leaving).toBeHidden();

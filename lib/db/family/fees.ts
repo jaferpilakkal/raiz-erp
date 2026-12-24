@@ -61,7 +61,8 @@ export async function familyOwed(
 /**
  * P4: a table for each institution, the two headline figures (their sums) and the payments of every year in scope. A
  * row is the year Home shows of a child, and any other with something due now, earlier or over with a balance, or to
- * come and already paid into. A year that is over says which it is (stage 5, Y11).
+ * come and already paid into. With two years on the page, or one that is over, every row says which it is, and what is
+ * left of earlier years alone comes first (stage 5, Y11).
  */
 export async function familyFees(family: { familyId: string }, day = today()) {
   const years = await familyScope(family, day);
@@ -73,9 +74,10 @@ export async function familyFees(family: { familyId: string }, day = today()) {
     const card = cards.find((c) => c.studentId === y.studentId && c.institutionId === y.institutionId);
     const past = !y.live || (!!card && y.startDate < card.startDate);
     return y === card || o.toMonth > 0 || o.pending > 0 || (past ? o.total !== o.paid : o.paid > 0)
-      ? [{ y, card: y === card, month: o.toMonth, pending: o.pending, paid: o.paid, total: o.total }]
+      ? [{ y, month: o.toMonth, pending: o.pending, paid: o.paid, total: o.total }]
       : [];
   });
+  const oneYear = new Set(rows.map((r) => r.y.yearLabel)).size === 1 && rows.every((r) => r.y.endDate >= day);
   const tables = [...Map.groupBy(rows, (r) => r.y.institutionId).values()]
     .map((own) => {
       const main = yearOn(
@@ -91,18 +93,18 @@ export async function familyFees(family: { familyId: string }, day = today()) {
         over: main.endDate < day,
         rows: own
           .sort((a, b) => a.y.name.localeCompare(b.y.name) || b.y.startDate.localeCompare(a.y.startDate))
-          .map(({ y, card, ...figures }) => ({
+          .map(({ y, ...figures }) => ({
             enrolmentId: y.enrolmentId,
             name: firstName(y.name),
             grade: y.gradeName,
-            // a year that is not the one the table is about says which it is
-            yearLabel: card && y.yearLabel === main.yearLabel && main.endDate >= day ? null : y.yearLabel,
+            yearLabel: oneYear ? null : y.yearLabel,
             lastYear: y.endDate < day && y.endDate >= yearAgo,
             ...figures,
           })),
       };
     })
-    .sort((a, b) => a.rows[0]!.name.localeCompare(b.rows[0]!.name)); // by the first child's name, as Home's cards are
+    // then by the first child's name, as Home's cards are
+    .sort((a, b) => Number(b.over) - Number(a.over) || a.rows[0]!.name.localeCompare(b.rows[0]!.name));
   return {
     tables,
     pending: sum(rows.map((r) => r.pending)),

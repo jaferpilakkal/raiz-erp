@@ -503,13 +503,13 @@ export function ReRegisterForm({
         )}
       </Section>
 
-      <Section title="When a change counts">
+      <Section title="What a change does, and when">
         <DescriptionList
           inline
           items={[
             { label: "Phone, email, health, photo, Emirates ID", value: "The day the office approves it" },
             {
-              label: "Home, transport, pick-up point",
+              label: "Home area, address, transport, pick-up point",
               value: page.begun
                 ? "The day after the office approves it"
                 : `${formatDate(page.year.startDate)}. Until then this year's bus, fees and OT card stay`,
@@ -519,7 +519,8 @@ export function ReRegisterForm({
               : [
                   {
                     label: "Moving house before then",
-                    value: "Ask for a change on your child's page, as during the year",
+                    value:
+                      "Ask for a change on your child's page, as during the year. Next year follows by itself, also when the bus is stopped",
                   },
                 ]),
           ]}

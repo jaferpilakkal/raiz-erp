@@ -4,7 +4,7 @@ import "./setup";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
-import { studentFees } from "@/lib/db/collection";
+import { leftBalance, studentFees } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { application, discount, enrolment, family, feeChangeNote, feePlanLine, student } from "@/lib/db/schema";
@@ -142,23 +142,32 @@ describe("the 10% of next year (C2)", () => {
     for (const c of [elder, younger]) await y.approve(await y.answer(c, "Fisher"));
     const e = (await y.nextPlace(younger))!;
     const fees = ((await letter(e.id)).snapshot as LetterSnapshot).fees;
-    await insertPayment({
-      enrolmentId: e.id,
-      institutionId: e.institutionId,
-      academicYearId: e.academicYearId,
-      amount: 100,
-      receivedOn: "2026-12-01",
-      mode: "pos",
-      reference: "POS-1",
-      receiptNo: `${TAG}-next`,
-      beforeVatFils: 0,
-      vatFils: 10_000,
-      createdBy: OFFICER,
-    });
+    const pay = (amount: number, no: string) =>
+      insertPayment({
+        enrolmentId: e.id,
+        institutionId: e.institutionId,
+        academicYearId: e.academicYearId,
+        amount,
+        receivedOn: "2026-12-01",
+        mode: "pos",
+        reference: "POS-1",
+        receiptNo: `${TAG}-${no}`,
+        beforeVatFils: 0,
+        vatFils: amount * 100,
+        createdBy: OFFICER,
+      });
+    await pay(100, "next");
     await y.status((await y.nextPlace(elder))!.id, "withdrawn", AUTUMN);
     expect(await costs(e)).toBe(1400);
     expect(await notes(e.id)).toHaveLength(1);
     expect(((await letter(e.id)).snapshot as LetterSnapshot).fees).toEqual(fees);
+    // the year paid in full, then the discount comes back: the difference is overpaid, like any other
+    await pay(1300, "rest");
+    expect(await leftBalance(e.id)).toBe(0);
+    await y.status((await y.nextPlace(elder))!.id, "approved", AUTUMN);
+    expect(await costs(e)).toBe(1310);
+    expect(await notes(e.id)).toHaveLength(2);
+    expect(await leftBalance(e.id)).toBe(-90);
   });
 
   it("counts a brother at the other institution (Q22)", async () => {

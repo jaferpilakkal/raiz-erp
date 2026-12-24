@@ -438,15 +438,13 @@ describe("the night of the last day (Y9)", () => {
     expect(await askedFor(little, "2022-04-01")).toEqual({ fees: [1000, 1000], online: [1000, 1000], mail: 1000 });
     expect(await askedFor(silent, "2022-04-01")).toEqual({ fees: [1000, 1000], online: [1000, 1000], mail: 1000 });
     const { tables } = await familyFees({ familyId: little.familyId }, "2022-04-01");
-    expect(tables).toHaveLength(2);
-    expect(tables.find((t) => t.institutionId === RZG)).toMatchObject({
+    // what is left of the old year first
+    expect(tables.map((t) => t.institutionId)).toEqual([RZG, RLC]);
+    expect(tables[0]).toMatchObject({
       over: true,
       rows: [{ enrolmentId: little.enrolmentId, yearLabel: "2021-2022", lastYear: true, pending: 1000 }],
     });
-    expect(tables.find((t) => t.institutionId === RLC)).toMatchObject({
-      over: false,
-      rows: [{ yearLabel: null, lastYear: false }],
-    });
+    expect(tables[1]).toMatchObject({ over: false, rows: [{ yearLabel: "2022-2023", lastYear: false }] });
   });
 
   it("Fee accounts opens on the new year from its first day, with the old one's debts on top (Y11)", async () => {

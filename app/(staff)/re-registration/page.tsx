@@ -124,6 +124,8 @@ export default async function ReRegistrationPage({
         <>
           {studentName(r)}
           {r.staysAt && <span className={sub}>Stays in {formatGrade(r.grade)}</span>}
+          {/* what the coordinator wrote for the office (Y2) */}
+          {r.staysNote && <span className={sub}>{r.staysNote}</span>}
         </>
       ),
     },

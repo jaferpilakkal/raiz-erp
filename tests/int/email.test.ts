@@ -793,15 +793,17 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
   it("asks for what the student still owes that institution for earlier years, except by one term (DR-10)", async () => {
     const owing = await pupil("F3");
     const old = await owedBefore(owing, RZG, 540);
-    const elsewhere = await owedBefore(owing, RLC, 900); // the other institution asks for its own
-    made.push(old, elsewhere);
-    const job = async (over: object) => (await feeReminders(SUPER, { yearIds: YEARS, ...over }, [owing], TODAY))[0]!.job; // prettier-ignore
+    const moved = await pupil("F4");
+    made.push(old, await owedBefore(moved, RLC, 900));
+    const job = async (over: object, id = owing) => (await feeReminders(SUPER, { yearIds: YEARS, ...over }, [id], TODAY))[0]!.job; // prettier-ignore
 
     expect(await job({})).toMatchObject({
       enrolmentId: owing,
       amount: 7760 + 540,
       lines: ["Term 1: AED 3,840", "Term 2: AED 3,920", "Still owed for 2025 to 2026: AED 540"],
     });
+    // what is owed to the other institution is its own to ask for
+    expect(await job({}, moved)).toMatchObject({ amount: 7760, lines: ["Term 1: AED 3,840", "Term 2: AED 3,920"] });
     expect(await job({ term: 2 })).toMatchObject({ amount: 3920, lines: ["Term 2: AED 3,920"] });
     const { rows } = await collectionList(SUPER, { yearIds: YEARS, month: "2027-06" }, TODAY);
     const toJune = rows.find((r) => r.id === owing)!.pending;

@@ -106,11 +106,13 @@ describe("the parent's Fees", () => {
     const { tables } = await familyFees(family, DAY);
     expect(tables.map((t) => t.institutionName)).toEqual(["Raiz Learning Centre", "Raiz Global"]);
     expect(tables[0]!.rows.map((r) => [r.enrolmentId, r.yearLabel])).toEqual([
-      [aisha.enrolmentId, null],
-      [bilal.enrolmentId, null],
+      [aisha.enrolmentId, "2027-2028"], // two years on the page: every row says which
+      [bilal.enrolmentId, "2027-2028"],
       [lastYear, "2025-2026"],
-      [omar.enrolmentId, null],
+      [omar.enrolmentId, "2027-2028"],
     ]);
+    const one = await familyFees({ familyId: theirs.familyId }, DAY);
+    expect(one.tables.map((t) => t.rows.map((r) => r.yearLabel))).toEqual([[null]]);
     expect(tables[1]!.rows.map((r) => r.enrolmentId)).toEqual([zayd.enrolmentId]);
   });
 
@@ -121,7 +123,7 @@ describe("the parent's Fees", () => {
     expect(await old(DAY)).toMatchObject({ yearLabel: "2025-2026", lastYear: false });
     // the year that runs is no earlier one, on its last day too
     const [now] = (await familyFees(family, "2028-03-31")).tables;
-    expect(now).toMatchObject({ over: false, rows: [{ yearLabel: null, lastYear: false }, {}, {}, {}] });
+    expect(now).toMatchObject({ over: false, rows: [{ yearLabel: "2027-2028", lastYear: false }, {}, {}, {}] });
   });
 
   it("gives each child Fee accounts' own figures for the same day", async () => {
@@ -240,7 +242,10 @@ describe("the parent's Fees", () => {
   });
 
   it("never moves money paid too much in the old year into the new one: it waits to be refunded", async () => {
-    const thisYear = async () => (await rowsOf()).find((r) => r.enrolmentId === bilal.enrolmentId);
+    const thisYear = async () => {
+      const { month, pending, paid, total } = (await rowsOf()).find((r) => r.enrolmentId === bilal.enrolmentId)!;
+      return { month, pending, paid, total };
+    };
     const before = await thisYear();
     await p.pay({ ...bilal, enrolmentId: lastYear }, 2_300, 3); // Term 3 is 2,040
     expect(await leftBalance(lastYear)).toBe(-2_300);

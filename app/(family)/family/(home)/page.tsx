@@ -187,13 +187,13 @@ export default async function FamilyHomePage({
       {leaving && (
         <Dialog title={`${firstName(leaving.name)} is not coming back?`} closeHref="/family" closeButton={false}>
           <DialogForm action={notComingAction.bind(null, leaving.enrolmentId)} submit="Send" closeHref="/family">
+            <Field label="Reason" required hint="Printed on the leaving certificate">
+              <Textarea name="reason" rows={2} maxLength={300} required />
+            </Field>
             <p className="text-sm">
               {firstName(leaving.name)} stays at school until {formatDate(leaving.endDate)}. Fees and documents stay
               open until nothing is owed. If you change your mind before {formatDate(leaving.endDate)}, call the office.
             </p>
-            <Field label="Reason" required hint="Printed on the leaving certificate">
-              <Textarea name="reason" rows={2} maxLength={300} required />
-            </Field>
           </DialogForm>
         </Dialog>
       )}

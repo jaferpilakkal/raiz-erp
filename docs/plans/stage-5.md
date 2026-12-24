@@ -284,7 +284,7 @@ Migration `s5_rereg`. New screens: Academics' Re-registration (Y2); School years
   and last day, how many are asked and who finishes), and the row's "Change dates" until the last day; refused while a grade asked has
   no next grade or no fees next year; on the first day the year is ticked open to the parent form, the mails queue and each family's
   bell rings; this year's lists, classes and buses stay as they are. Files: `lib/workflows/reregistration.ts`,
-  `app/(staff)/masters/(setup)/years-section.tsx`, `components/YearsFields.tsx`, `lib/jobs/index.ts`,
+  `app/(staff)/masters/(setup)/years-section.tsx`, `components/ReregWindow.tsx` (new), `lib/jobs/index.ts`,
   `lib/workflows/email.ts`, `lib/email/messages.ts`. Test: `tests/int/rereg-open.test.ts` (new): refused for KG 2 without GRADE-1's
   fees at the other institution; on the first day the tick, 40 mails a run, one per family, none twice; a child who owes asked all the same (Y0); the dates changed
   until the last day; this year's lists unchanged.
@@ -297,7 +297,7 @@ Migration `s5_answer` (it only adds: Y4 asks Allergies and Medication apart, and
   Grade 3" with the letter, or "Please call the school"; the bell item; the opening's mail as drawn. Files:
   `lib/db/family/home.ts`, `app/(family)/family/(home)/page.tsx`, `lib/db/family/bell.ts`, `lib/workflows/reregistration.ts`,
   `lib/actions/reregistration.ts`, `lib/email/messages.ts`. Test: `tests/int/family-rereg.test.ts` (new): only children asked, both
-  institutions on one card, an answer changed until approved, after the last day refused; `tests/e2e/family.spec.ts`.
+  institutions on one card, an answer changed until approved, after the last day refused; `tests/e2e/family-rereg.spec.ts` (new).
 - [x] **4.2 Re-registering one child** (DR-49, DR-71; Y4, Y12). Gaps 7 to 9; decisions 3 and 11. The page filled in from the record:
   Contacts, Home, Transport, Health, Emirates ID and photo, each with Change; the window "Change: Home and Transport" with the area,
   the address, Transport yes or no and the pick-up and drop point, then the pin placed on the map, which the transport coordinator
@@ -312,7 +312,7 @@ Migration `s5_answer` (it only adds: Y4 asks Allergies and Medication apart, and
   `components/ReRegisterForm.tsx` (new), `lib/workflows/reregistration.ts`, `lib/validators/reregistration.ts`,
   `lib/applications/to-student.ts`, `lib/workflows/transport/pin.ts`. Test: `tests/int/rereg-answer.test.ts` (new): the form's figures equal the fee engine's for the
   next grade, the home and the pin held and this year's untouched, KG 2's form at the other institution, "Changed" right;
-  `tests/e2e/family.spec.ts`.
+  `tests/e2e/family-rereg.spec.ts`.
 
 ### PR 5 · The office: who has answered, and approving (`claude/s5-office`)
 No migration. New screens: Admission's Re-registration (Y5); Submissions gains the year's two tabs (Y6).
@@ -344,16 +344,16 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
   Files: `lib/db/applications.ts`, `app/(staff)/submissions/page.tsx`, `lib/workflows/approve.ts`, `lib/workflows/review.ts`,
   `lib/workflows/reregistration.ts`, `lib/workflows/email.ts`, `lib/workflows/transport/pin.ts`. Test:
   `tests/int/rereg-approve.test.ts` (new): many at once, the number kept across the institutions, this year untouched, the sibling
-  checked against next year, a child who owes this year approved all the same (Y0); `tests/int/approve.test.ts`; `tests/e2e/re-registration.spec.ts`.
+  checked against next year, a child who owes this year approved all the same (Y0); `tests/int/approve.test.ts`; `tests/e2e/rereg-approve.spec.ts` (new).
 - [x] **5.3 The discount follows the sibling** (C2; DR-18, DR-06; Y6, Y12). Withdrawing next year's place of a brother or sister takes
   the 10% off the other child's plan of that year; a re-registration approved later gives it back; before that plan's first payment
   the plan and the letter change, after it the change goes through Fee collection with a fee note written by the system, and an
   overpayment is handled like any other (§10.4 item 8). Withdrawing next year's place only records the answer as Not coming back
   (gap 4). A place given up before its year's first day also loses its one-time fees, all but the registration fee (Q43 A, gap 25):
   `untickAfter` removes those lines where it unticks every month, marks them as it marks the months (`unticked_mask`), and a return in
-  the same year puts them back. Files: `lib/workflows/fees.ts`, `lib/workflows/students.ts`,
+  the same year puts them back. Files: `lib/workflows/siblings.ts` (new), `lib/workflows/students.ts`,
   `lib/workflows/approve.ts`, `lib/workflows/reregistration.ts`. Test: `tests/int/sibling-follows.test.ts` (new): lost, gained, order of approval either way, both
-  institutions, after a payment a fee note; `tests/int/student-actions.test.ts`: the one-time fees off, the registration fee kept, what was
+  institutions, after a payment a fee note; there and in `tests/int/withdrawal.test.ts`: the one-time fees off, the registration fee kept, what was
   paid overpaid, back on a return, and none off for a place given up once its year has begun.
 
 ### PR 6 · Classes and buses for next year (`claude/s5-classes`)
@@ -364,13 +364,13 @@ No migration. Existing screens: Divisions (Y7), Transportation's Students (Y8).
   parent see the new class from the year's first day. Allocation gets the year too (blueprint §5.1: "a year to choose on the form,
   divisions, allocation and buses"), so a child approved later for next year waits there, as Y7 says. Files:
   `app/(staff)/divisions/page.tsx`, `app/(staff)/allocate/page.tsx`, `lib/db/divisions.ts`, `lib/workflows/divisions.ts`,
-  `lib/actions/divisions.ts`, `components/MoveClass.tsx` (new). Test: `tests/int/divisions.test.ts`: a whole class moved, the others
-  counted and left, cards made, next year's approved child under Allocation for that year; `tests/int/division-moves.test.ts`; `tests/e2e/divisions.spec.ts`.
+  `lib/actions/divisions.ts`, `components/MoveClass.tsx` (new). Test: `tests/int/class-moves.test.ts` (new): a whole class moved, the others
+  counted and left, cards made, next year's approved child under Allocation for that year; `tests/e2e/divisions.spec.ts`.
 - [x] **6.2 Buses for next year** (Y8). Gap 20. Transportation's Students for a year: Not assigned and Keeps the place, the Why column,
   Place; the place carried over at approval; a new area or a child new at the institution Not assigned; every billed month of next
   year billed at next year's price, none skipped again; a child who leaves or has not answered has no place; this year's lists, the
   printed list and the map unchanged until the first day. Files: `lib/db/transport/students.ts`,
-  `app/(staff)/transport/students/page.tsx`, `lib/workflows/transport/next-year.ts`, `lib/workflows/transport/places.ts`,
+  `app/(staff)/transport/students/page.tsx`, `lib/workflows/transport/next-year.ts`, `lib/transport/next-year.ts` (new),
   `lib/workflows/approve.ts`. Test:
   `tests/int/transport-next-year.test.ts`: kept on the same route and position, a full trip Not assigned, next year's price;
   `tests/e2e/transport.spec.ts`.
@@ -386,7 +386,7 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   `lib/documents/pdf/certificate.tsx` (new), `lib/documents/refresh.ts`, `lib/documents/response.ts`, `lib/db/family/child.ts`,
   `lib/workflows/students.ts`, `lib/workflows/email.ts`, `lib/db/schema/email.ts` (the check that ties a mail to its document),
   `lib/email/messages.ts`, `lib/jobs/index.ts`, `scripts/ops/wipe-test-data.ts`. Test: `tests/int/certificate.test.ts` (new):
-  one on withdrawal, none on giving up next year only (the year end's, 7.2), none on moving up, the number gap-free per institution, a new version keeps it;
+  one on withdrawal, none on giving up next year only (the year end's, 7.2), none on moving up (in `tests/int/year-end.test.ts`), the number gap-free per institution, a new version keeps it;
   while the child owes: no download on the parent's page and no mail, the staff's copy still served; the debt paid: the daily run mails it once, a second run does not.
 - [x] **7.2 The night of the last day** (DR-43, DR-63, DR-71, DR-49; Y0, Y9). Decisions 5 and 12; gaps 14 to 16. Per institution, once:
   every place of the year Approved or Enrolled is completed; children not coming back, and those finishing, with no later place
@@ -409,8 +409,8 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
 - [x] **7.4 Coming back later** (DR-63; Y10). On the student's page of a child who has left in an earlier year, "Re-register" opens
   the re-registration page for a year open to the form, the grade chosen by the office; approval keeps the number and history and
   makes the child Active. A same-year return stays the status change of screen 12 (C3, stage 1). Files: `app/(staff)/students/page.tsx`,
-  `components/RecordSections.tsx`, `lib/workflows/reregistration.ts`. Test: `tests/int/rereg-approve.test.ts`: an alumnus back after
-  a year with the same number; `tests/e2e/students.spec.ts`.
+  `lib/workflows/reregistration.ts`. Test: `tests/int/year-end.test.ts`: an alumnus back after
+  a year with the same number; `tests/e2e/re-registration.spec.ts`.
 
 ### PR 8 · Fees over two years (`claude/s5-old-debts`)
 No migration. Existing screens: Fee accounts and the fee dashboard (Y11); the parent's Fees (Y11).

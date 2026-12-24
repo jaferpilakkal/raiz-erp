@@ -73,6 +73,10 @@ test("the officer answers for a parent who calls", async ({ page, browser }) => 
   // open, as the daily run leaves it
   await sql`update academic_year set rereg_opens = '2026-12-01', rereg_closes = '2028-03-31', rereg_opened_at = now()
     where id = ${year}`;
+  // and marked to stay by the coordinator, with a note for the office (Y2)
+  await sql`insert into re_registration (student_id, enrolment_id, academic_year_id, institution_id, stays_by, stays_at, stays_note)
+    select e.student_id, e.id, ${year}, e.institution_id, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', now(), 'Agreed with the father.'
+    from enrolment e join application a on a.id = e.application_id where a.student_name = ${name}`;
 
   await page.goto("/re-registration");
   await expect(page.getByRole("heading", { name: "Re-registration", level: 1 })).toBeVisible();
@@ -83,6 +87,8 @@ test("the officer answers for a parent who calls", async ({ page, browser }) => 
   await page.waitForURL(/q=/);
   const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Fictional Father");
+  await expect(row).toContainText("Stays in Grade 3");
+  await expect(row).toContainText("Agreed with the father.");
 
   await row.getByRole("link", { name: "Answer for the parent" }).click();
   const dialog = page.getByRole("dialog", { name: `Answer for ${name}` });
@@ -117,6 +123,21 @@ test("the officer answers for a parent who calls", async ({ page, browser }) => 
   await signOut(page);
   await signIn(page, "coordinator@raiz.test");
   expect((await page.goto("/re-registration"))?.status()).toBe(404);
+});
+
+// Y10 (stage 5): a child who left in an earlier year (the seed's Leo, withdrawn in January 2026) may come back.
+test("the officer opens Re-register for a child who has left, and chooses the grade and the year", async ({ page }) => {
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto("/students?year=2025-2026&status=withdrawn&q=Leo");
+  await page.getByRole("link", { name: "Leo Fernandes", exact: true }).click();
+  await page.getByRole("link", { name: "Re-register", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Leo Fernandes", level: 1 })).toBeVisible();
+  await expect(page.getByText("Choose the grade and year to re-register them in.")).toBeVisible();
+  await page.getByLabel("Grade and year").selectOption({ label: "Grade 5, 2027–2028, Raiz Learning Centre" });
+  await expect(page.getByRole("button", { name: "Re-register Leo" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Grade 5, 2027–2028");
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
 // Y9 (stage 5): the institution admin sees what the night of the last day does.

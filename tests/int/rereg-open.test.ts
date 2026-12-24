@@ -8,6 +8,7 @@ import type { Role } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { familyBell } from "@/lib/db/family/bell";
+import { openingOf } from "@/lib/db/reregistration";
 import {
   academicYear,
   emailSend,
@@ -208,6 +209,13 @@ describe("opening re-registration", () => {
       await db().insert(nextGrade).values(kept!);
     }
     expect(await yearRow(RLC)).toMatchObject({ reregOpens: null });
+  });
+
+  it("names in its window the grade whose fees are at the other institution (Y1)", async () => {
+    expect((await openingOf(RZG, DAY))!.elsewhere).toEqual([
+      { grade: "KG 2", next: "Grade 1 at Raiz Learning Centre" },
+    ]);
+    expect((await openingOf(RLC, DAY))!.elsewhere).toEqual([]);
   });
 
   it("is refused for a first day past, a last day before it or one after this school year", async () => {

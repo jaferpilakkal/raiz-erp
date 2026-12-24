@@ -64,6 +64,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   **Round 2** (13:01 UAE, on `bffcbd5e`): one finding, the sentence of the window was kept in the tab's storage until the answer was sent,
   which the standards forbid for a staff screen. Fixed in commit 5: it passes in memory and is taken once. CI and e2e were green on commits
   3 and 4.
+  CI on commit 5 (run `51554779857`) failed one test of 1,702, `divisions.test.ts`, which compared audit rows it had read without an order;
+  it reads them in order now (commit 6). **Round 3** was refused at 13:23 UAE: Codex had reached its usage limit.
 - **The PC's disk** fell from 10.7 GB free at 11:14 UAE to 0.8 GB at 12:42 UAE; this run's own folder is 1 GB of it, the page file has grown to
   18 GB, and the rest is not the project's. So PR 6 is not started here.
 

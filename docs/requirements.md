@@ -384,6 +384,22 @@ Added by engineering (12 Nov 2026):
   the office. The bell carries the question until each child has an answer, however long the window (its other items leave after 60 days). *The queue*: 40 mails in all a run (the daily run and the
   hourly call), the invitations first, since a family without a login cannot answer; the first refusal of the mailbox ends that kind's mails for the run (an address refused for
   good must not keep the others from going). After the last day neither the mail nor the bell asks any more.
+- **The parent's answer** (stage 5 PR 4; DR-49, DR-71; year-end drawing Y3, Y4, Y12). *On Home*, from the first day: each child asked, with
+  this year's class and next year's grade, Re-register or Not coming back (with a reason). An answer that was sent says "Sent, waiting for the
+  school" and can be changed until the school approves it, at the latest on the last day; then "Re-registered: Grade 3" with the letter. After
+  the last day, and when the office has rejected the form, "Please call the school". *Not coming back* changes nothing else until the year end;
+  a form that waited is rejected with that reason. *The page of one child* is filled in from the record: Contacts (each parent on record and
+  the login email), Home, Transport, Health (Conditions, Allergies, Medication), the Emirates ID and the photo, each with Change; next year's
+  fees for the next grade at the re-registration rate, with the sibling discount when it was given this year. The Emirates ID's number is not
+  shown (a new card has the same one; it is asked only when there is none on record). *Re-register* makes an ordinary admission form at the
+  institution the child goes to (KG 2: Raiz Learning Centre), of type re-registration, with the child's own admission number and next year's
+  first day as the admission date, so nobody types them; answering again changes the form that waits and keeps what the office corrected on
+  it. A new address and its pick-up pin are held on the re-registration and touch nothing of this year. Where the sent form differs from the
+  record is kept for the office ("Changed"). The child's own mobile and WhatsApp, which the page does not show, follow a parent's number when they were that
+  parent's. Refused: another family's login email, an area of another institution, a second open form with the child's number. *The office*
+  (admission officer, institution admin; the asking institution's) opens the same page for a parent who calls, also after the last day, and
+  says who said so and how. *A mark set or taken off while the form waits* moves the form to that grade, institution and year; at another
+  institution the area is the one of the same name, and fees the office had changed start again from that institution's.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

@@ -367,6 +367,8 @@ describe("which portal a page is shown in", () => {
   it("a page of one portal is in it, a form's pages under Submissions, the longest link wins", () => {
     expect(key("/accounts/money/book", admin)).toBe("accounts");
     expect(key("/applications/abc/fees", admin)).toBe("admission");
+    expect(key("/re-registration/abc", admin, "academics")).toBe("admission");
+    expect(key("/re-registration/grades", admin, "admission")).toBe("academics");
     expect(key("/fee-collection/x/collect", admin)).toBe("fees");
     expect(key("/masters/fees", admin)).toBe("settings");
     expect(currentLink("/masters/fees", admin.find((p) => p.key === "settings")!.links)).toBe("/masters/fees");

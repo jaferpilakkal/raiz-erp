@@ -6,6 +6,7 @@ import { termsLabel } from "@/lib/db/payments";
 import { leaveRequest } from "@/lib/db/schema";
 import { absencesOf } from "@/lib/db/teachers/absences";
 import { classTeachers } from "@/lib/db/teachers/class";
+import { familyQuestions } from "@/lib/db/reregistration";
 import { firstName } from "@/lib/families/labels";
 import { formatClock, formatYear } from "@/lib/format";
 import { cardsOf, familyScope, type FamilyYear } from "./children";
@@ -78,7 +79,13 @@ export async function familyHome(family: { familyId: string; name: string | null
     }),
   );
   const toPay = [...owed.values()].reduce((sum, o) => sum + o.toMonth, 0);
+  // next year's question, for the children this login shows
+  const questions = (await familyQuestions(family.familyId, day)).flatMap((q) => {
+    const year = years.find((y) => y.enrolmentId === q.enrolmentId);
+    return year ? [{ ...q, year }] : [];
+  });
   return {
+    questions,
     greeting: family.name ? `${greeting(now)}, ${firstName(family.name)}` : greeting(now),
     toPay: toPay > 0 ? { amount: toPay, by: lastDayOfMonth(day) } : null,
     cards,

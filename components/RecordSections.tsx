@@ -112,6 +112,14 @@ export function HealthSection({
   );
 }
 
+/** The form's medical answer; allergies and medication are asked apart only when it re-registers a child (`studentId`). */
+type FormHealth = {
+  medicalInfo: string | null;
+  studentId: string | null;
+  healthAllergies: string | null;
+  healthMedication: string | null;
+};
+
 /**
  * The Student, Father, Mother and "Previous school, medical and residence" sections, each a record behind the switch.
  * `transport`: screen 5 asks it; the student record shows it (it would change a frozen fee plan, requirements §5; with
@@ -126,7 +134,7 @@ export function RecordSections({
   parentsClosed = closed,
   lead,
   ...record
-}: ({ transport: "asked"; r: RecordData & { medicalInfo: string | null } } | { transport: "shown"; r: RecordData }) & {
+}: ({ transport: "asked"; r: RecordData & FormHealth } | { transport: "shown"; r: RecordData }) & {
   areas: { id: string; name: string }[];
   save: (section: Section) => (data: FormData) => Promise<ActionResult>;
   unlock: (section: Section) => () => Promise<ActionResult>;
@@ -280,6 +288,13 @@ export function RecordSections({
               { label: "Transport", value: yesNo(r.transportOptIn) },
               { label: "Drop / pickup point", value: r.pickupPoint },
               ...(medical ? [{ label: "Medical information", value: medical.medicalInfo }] : []),
+              // asked apart when a child is re-registered (Y4)
+              ...(medical?.studentId
+                ? [
+                    { label: "Allergies", value: medical.healthAllergies },
+                    { label: "Medication", value: medical.healthMedication },
+                  ]
+                : []),
             ]}
           />
         }

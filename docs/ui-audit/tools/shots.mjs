@@ -182,16 +182,16 @@ const results = {};
 const ids = {};
 let cssSaved = false;
 
-async function session(email) {
+async function session(email, signIn = "/login") {
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on("dialog", (d) => d.accept());
   if (email) {
-    await page.goto(BASE + "/login");
+    await page.goto(BASE + signIn);
     await page.fill('input[name="email"]', email);
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
+    await page.waitForURL((u) => !u.pathname.startsWith(signIn), { timeout: 30000 });
   }
   return { ctx, page };
 }
@@ -337,6 +337,31 @@ if (AFTER) {
   const y1 = await session("admin.lc@raiz.test");
   await cap(y1.page, "45c-masters-years-admin", `/masters?id=${rlc}`);
   await cap(y1.page, "45d-masters-rereg-window", `/masters?id=${rlc}&rereg=1`);
+  // Y3 and Y4: the parent's question and the page of one child, then the answer sent by the last pass
+  if (E.FAMILY_EMAIL) {
+    const y3 = await session(E.FAMILY_EMAIL, "/family/sign-in");
+    const child = `/family/re-register/${E.MOVES_UP}`;
+    await cap(y3.page, "80-family-next-year", "/family");
+    await cap(y3.page, "81-family-not-coming", `/family?dialog=leaving&child=${E.MOVES_UP}`);
+    await cap(y3.page, "82-family-re-register", child);
+    await cap(y3.page, "83-family-re-register-home", child, async (page) => {
+      await page.getByRole("button", { name: "Change Home" }).click();
+      await page.getByLabel("Transport: yes").check(); // with the pick-up point, the map and next year's price
+      await page.getByRole("button", { name: "Place the pin at the centre of the map" }).click();
+      await page.getByRole("dialog").evaluate((d) => d.scrollTo(0, d.scrollHeight));
+      await page.waitForTimeout(1500); // the map's squares
+    });
+    await cap(y3.page, "85-family-re-register-id", child, (page) =>
+      page.getByRole("button", { name: "Change Emirates ID and photo" }).click(),
+    );
+    await cap(y1.page, "28-re-registration-office", `/re-registration/${E.MOVES_UP}`);
+    if (PHONE) {
+      await y3.page.goto(BASE + child);
+      await y3.page.getByRole("button", { name: /^Re-register / }).click();
+      await y3.page.waitForURL((u) => u.pathname === "/family", { timeout: 30000 });
+      await cap(y3.page, "84-family-next-year-sent", "/family");
+    }
+  }
   await browser.close();
   process.exit(0);
 }

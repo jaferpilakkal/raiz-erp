@@ -4,6 +4,7 @@ import { db } from "@/lib/db/client";
 import { application, changeLog, feePlan } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { purgeFormEmails } from "./email";
+import { letGoOfForms } from "./reregistration";
 
 export const RETENTION_MONTHS = 12;
 
@@ -79,6 +80,7 @@ async function purgeBatch(now: Date, batch: number) {
     // The only transaction the audit log lets delete its rows (migration m9b_retention).
     await tx.execute(sql`select set_config('app.retention_purge', 'on', true)`);
     const mails = await purgeFormEmails(tx, ids); // before the forms they name
+    await letGoOfForms(tx, ids);
     const gone = await tx
       .delete(application)
       .where(and(inArray(application.id, ids), due))

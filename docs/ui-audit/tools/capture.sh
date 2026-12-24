@@ -80,5 +80,46 @@ SQL
 MOVES_UP=$(q "select e.id from enrolment e join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028' where e.status in ('approved', 'enrolled') and e.institution_id = '22222222-2222-4222-8222-222222222222' and not exists (select 1 from re_registration r where r.enrolment_id = e.id) order by e.id limit 1")
 export MOVES_UP
 
+# the parent's side of it (Y3, Y4): this year's other fees next year too, the window open today, and a login, made as the
+# accountant's above, for the family of one child asked
+FAMILY=$(q "select f.id from enrolment e join student s on s.id = e.student_id join family f on f.id = s.family_id join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028' where e.id = '$MOVES_UP' and f.login_email is not null and exists (select 1 from guardian g where g.family_id = f.id)")
+if [ -n "$FAMILY" ]; then
+  $DB -v pw="$SEED_PASSWORD" -v family="$FAMILY" -v place="$MOVES_UP" <<'SQL' >/dev/null
+insert into fee_type (institution_id, academic_year_id, name, charge_basis, applies_to, sort_order, is_active, month_mask, term)
+select f.institution_id, n.id, f.name, f.charge_basis, f.applies_to, f.sort_order, f.is_active, f.month_mask, f.term
+from fee_type f join academic_year t on t.id = f.academic_year_id and t.label = '2027-2028'
+join academic_year n on n.institution_id = f.institution_id and n.label = '2028-2029' on conflict do nothing;
+insert into fee_type_amount (fee_type_id, grade_id, amount)
+select fn.id, a.grade_id, a.amount from fee_type_amount a join fee_type f on f.id = a.fee_type_id
+join academic_year t on t.id = f.academic_year_id and t.label = '2027-2028'
+join academic_year n on n.institution_id = f.institution_id and n.label = '2028-2029'
+join fee_type fn on fn.academic_year_id = n.id and fn.name = f.name on conflict do nothing;
+insert into transport_rate (institution_id, academic_year_id, area_id, monthly_fee)
+select r.institution_id, n.id, r.area_id, r.monthly_fee from transport_rate r
+join academic_year t on t.id = r.academic_year_id and t.label = '2027-2028'
+join academic_year n on n.institution_id = r.institution_id and n.label = '2028-2029' on conflict do nothing;
+update academic_year set rereg_opens = current_date - 1, rereg_closes = current_date + 30, rereg_opened_at = now() where label = '2028-2029';
+insert into re_registration (student_id, enrolment_id, academic_year_id, institution_id, asked_at)
+select e.student_id, e.id, n.id, n.institution_id, now() from enrolment e
+join academic_year n on n.institution_id = e.institution_id and n.label = '2028-2029' where e.id = :'place' on conflict do nothing;
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', 'acacacac-acac-4cac-8cac-acacacacacac', 'authenticated',
+        'authenticated', 'family-' || :'family' || '@parents.raiz.invalid', extensions.crypt(:'pw', extensions.gen_salt('bf')),
+        now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '') on conflict do nothing;
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), u.id, u.id::text, 'email',
+       jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), now(), now(), now()
+from auth.users u where u.id = 'acacacac-acac-4cac-8cac-acacacacacac'
+  and not exists (select 1 from auth.identities i where i.user_id = u.id);
+insert into family_login (family_id, user_id, invited_at, password_set_at)
+values (:'family', 'acacacac-acac-4cac-8cac-acacacacacac', now(), now())
+on conflict (family_id) do update set user_id = excluded.user_id, password_set_at = now(), closed_at = null;
+SQL
+  FAMILY_EMAIL=$(q "select login_email from family where id = '$FAMILY'")
+  export FAMILY_EMAIL
+fi
+
 node docs/ui-audit/tools/shots.mjs "$OUT" --after
 node docs/ui-audit/tools/shots.mjs "$OUT-375" --375 --after

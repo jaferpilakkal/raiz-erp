@@ -30,6 +30,7 @@ import {
   leaveRequest,
   onlinePayment,
   payment,
+  reRegistration,
   refund,
   reportCard,
   student,
@@ -474,6 +475,10 @@ const DOORS: Record<string, Door> = {
     not: "not found",
     ask: (t) => open(() => import("@/app/(family)/family/(home)/leave/page"), {}, { child: t.enrolmentId }),
   },
+  "page re-register/[enrolmentId]": {
+    not: "not found",
+    ask: (t) => open(() => import("@/app/(family)/family/(home)/re-register/[enrolmentId]/page"), { enrolmentId: t.enrolmentId }), // prettier-ignore
+  },
   "page transport": {
     not: "not found",
     ask: (t) => open(() => import("@/app/(family)/family/(home)/transport/page"), {}, { child: t.enrolmentId }),
@@ -526,6 +531,15 @@ const DOORS: Record<string, Door> = {
     not: "refused",
     ask: async (t) => (await parent()).placePinAction(t.enrolmentId, undefined, form({ lat: "24.4", lng: "54.4" })),
   },
+  reRegisterAction: {
+    not: "refused",
+    ask: async (t) =>
+      (await parent()).reRegisterAction(t.enrolmentId, undefined, form({ version: "0", email: "own@example.com", areaId: start.areaId!, villaDetails: "Villa 1" })), // prettier-ignore
+  },
+  notComingAction: {
+    not: "refused",
+    ask: async (t) => (await parent()).notComingAction(t.enrolmentId, undefined, form({ reason: "Moving" })),
+  },
   readFamilyCircularAction: { not: "refused", ask: async (t) => (await parent()).readFamilyCircularAction(t.news) },
   // it names no child: another family pays its own, and nothing is made for this one
   payAction: {
@@ -547,6 +561,7 @@ const trace = async (t: Things) => ({
   circulars: await db().select().from(familyCircularRead).where(eq(familyCircularRead.familyId, t.familyId)),
   bell: await db().select().from(familyBellRead).where(eq(familyBellRead.familyId, t.familyId)),
   paid: await db().select().from(onlinePayment).where(eq(onlinePayment.familyId, t.familyId)),
+  next: await db().select().from(reRegistration).where(eq(reRegistration.studentId, t.studentId)),
 });
 
 describe("the parent's doors (8.4)", () => {
@@ -590,8 +605,11 @@ describe("the parent's doors (8.4)", () => {
     }
     // it names no child, and with no Nomod key nothing is made: the answer is the workflow's, not the sign-in's
     expect(await DOORS.payAction!.ask(own)).toMatchObject({ ok: false, error: { code: expect.any(String) } });
+    // no window is open here (an answer that is taken: rereg-answer), so again the workflow's own words
+    for (const name of ["reRegisterAction", "notComingAction"])
+      expect(await DOORS[name]!.ask(own), name).toMatchObject({ ok: false, error: { code: "not_asked" } });
     await expect(DOORS.openFamilyBellItemAction!.ask(own)).rejects.toThrow(`redirect:/family/children/${own.enrolmentId}`); // prettier-ignore
-    const covered = [...writes, "payAction", "openFamilyBellItemAction"];
+    const covered = [...writes, "payAction", "reRegisterAction", "notComingAction", "openFamilyBellItemAction"];
     expect(Object.keys(DOORS).filter((name) => name.endsWith("Action") && !covered.includes(name))).toEqual([]);
   });
 

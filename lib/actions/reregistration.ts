@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { z } from "zod";
+import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
 import { formToObject } from "@/lib/validators/masters";
-import { staysInput, windowInput } from "@/lib/validators/reregistration";
-import { saveWindow, setStays, type ReregResult } from "@/lib/workflows/reregistration";
+import { readAnswer, saidSo, staysInput, windowInput } from "@/lib/validators/reregistration";
+import { reRegister, saveWindow, setStays, type ReregResult } from "@/lib/workflows/reregistration";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -69,4 +69,30 @@ export async function saveWindowAction(
     (d) => d.institutionId,
     saveWindow,
   );
+}
+
+/** Y4 for a parent who calls: the office sends the same page, and says who said so and how (Y5). */
+export async function reRegisterForParentAction(
+  enrolmentId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const scope = z.uuid().safeParse(enrolmentId).success ? await enrolmentScope(enrolmentId) : null;
+  if (!scope || !authorize(user, "rereg.manage", { institutionId: scope.institutionId }).ok) return NOT_FOUND;
+  const read = readAnswer(form, enrolmentId);
+  const who = saidSo.safeParse(form.get("saidSo") ?? undefined);
+  if (!read.ok || !who.success) {
+    const fields = {
+      ...(!read.ok && read.error.fields),
+      ...(!who.success && { saidSo: who.error.issues[0]!.message }),
+    };
+    return { ok: false, error: { code: "invalid", message: "Please check the highlighted fields.", fields } };
+  }
+  const photo = read.photo && Buffer.from(await read.photo.arrayBuffer());
+  const { input, emiratesId } = read;
+  const result = await reRegister({ userId: user.id, saidSo: who.data }, input, { photo, emiratesId });
+  if (!result.ok) return result;
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Sent for approval." };
 }

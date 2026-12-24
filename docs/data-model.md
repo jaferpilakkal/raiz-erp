@@ -67,6 +67,9 @@ change_log  ← trigger on every audited table
 - **next_grade** (stage 5, `s5_masters`; screen 10): `grade_id` PK (one per grade), `institution_id` (the grade's:
   `next_grade_grade_fk`), `next_grade_id` → any institution's grade, or null for "Leaves (Alumni)"; CHECK not itself. No row is
   "Not set". Written only by `lib/workflows/masters.ts`; re-registration and the year end read it.
+- **academic_year**, re-registration (stage 5 PR 3, `s5_rereg`; Y1): `rereg_opens`, `rereg_closes` (the first and the last day this
+  institution asks its parents about this year: both or none, in order), `rereg_opened_at` (when the first day was done, once: the year
+  ticked `open_on_form` and the parents asked; a tick taken off later stays off).
 - **area**: `id`, `institution_id`, `name` (`Baniyas`), `is_active`. UNIQUE (institution_id, name). Transport rates and forms name
   it with their institution (`<table>_area_fk`), enrolments included (`enrolment_area_fk`).
 - **transport_rate**: `id`, `institution_id`, `academic_year_id`, `area_id`, `monthly_fee` int ≥ 0.
@@ -198,6 +201,20 @@ within a grade and year ("7-a" is "7-A").
   trimmed, and CHECK father or mother name present (the form already required it; lock-switch saves now could clear it).
   M5 adds `fee_plan_id` UNIQUE, set by the first fee, discount or sibling change (ADR-017); until then the plan is
   the structure itself.
+  Stage 5 PR 3 (`s5_rereg`) adds `student_id` → student: the child a re-registration is for (an ordinary form, already filled in; null
+  on every other). `previous_school` and `completed_class` may be empty only with it (`application_previous_school`), and a child has
+  one waiting re-registration for a year (`application_open_rereg`, partial UNIQUE).
+- **re_registration** (stage 5 PR 3, `s5_rereg`; DR-49; `lib/db/schema/reregistration.ts`, written only by
+  `lib/workflows/reregistration.ts`): what is known of a child's next school year before there is a place in it. UNIQUE (`student_id`,
+  `academic_year_id`): one row for a child and the year re-registered for, with that year's `institution_id`
+  (`re_registration_year_fk`): for KG 2 Raiz Learning Centre's, though Raiz Global asks. `enrolment_id` → this year's place, whose
+  institution asks. The mark "Stays in the same grade": `stays_by`, `stays_at` (both or neither), `stays_note`. The question:
+  `asked_at` (null while only marked). The answer: `answer` enum (`re_register`, `not_coming_back`), `answered_by` (a family's sign-in or
+  a member of staff, so no foreign key), `answered_at` (all three or none), `reason` (exactly for not coming back), `said_so` (who said it
+  and how, when the office answered). `application_id` → the form it made, of the same institution and year, UNIQUE, always there for
+  `re_register`; `changed` (the sections that differ from the record); `held_address`, `held_pin_lat`, `held_pin_lng` (the new home and
+  its pin, waiting for the year's first day). The mails: `mail_queued_at`, `mailed_at`, `reminder_queued_at`, `reminded_at`. No row:
+  the child moves up and has not been asked. The answer's columns are filled from PR 4 on. Audited; RLS on, nothing granted; emptied by the wipe, with the years' windows.
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `health_conditions`, `health_allergies`, `health_medication`,
@@ -800,6 +817,7 @@ Three additive changes, each with a default that leaves every existing row's fig
   remove the audit copies too, once the form is gone. Audited; RLS on, no policy, nothing granted to `anon` or `authenticated`.
   `family_id` (`s4_login`; `s4_families`): every mail to a family names it, read by Emails sent on the family's record. The check `email_send_family` asks it of new rows only (`NOT VALID`): mails
   from before stage 4 name none. The kinds `family_invite`, `family_password` and `family_answered` came with them.
+  `rereg_open` and `rereg_reminder` (`s5_rereg`), about a family: which children, and that each is mailed once, is on `re_registration`.
   `month` (`s4_bell`; a CHECK: exactly for the kind `month_reminder`): the first day of the month the reminder of the 28th is about. One `sent` row for a family, month and address (`email_send_month_once`): the row is written before the mail goes and taken back when the mailbox refuses it.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan

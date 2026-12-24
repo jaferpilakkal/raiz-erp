@@ -161,6 +161,7 @@ milestone plan of that portal starts from this table.
 | Alumni cannot be entered again | A child may come back | allow it, with the same number | Year end (done, stage 5 PR 2) |
 | Fees can be copied between institutions, not between years | Next year starts from this year's fees | a copy to the next year | Year end (done, stage 5 PR 1: `copyYearFees`, with each grade's next grade in `next_grade`) |
 | A sibling only has to be active today | A sibling who leaves in March would still give next year's discount | the sibling must have a place in that year | Year end (done, stage 5 PR 2; the discount that follows by itself: PR 5) |
+| An admission form is filled in whole, and nothing says what a child does next year before there is a place | The parent only answers, and changes what is different; the coordinator marks who repeats | a record for a child and the year re-registered for (`re_registration`), the window on the asking institution's next year, the child on the form (`application.student_id`) | Year end (the record, the mark and the opening done, stage 5 PR 3; the answer: PR 4) |
 | No job runs by the clock | Reminder on the 28th, expiry emails, invitations in batches, 30-day positions, each institution's year end | one scheduled runner for all, safe to run twice | HR (done, M18: `lib/jobs`, a new portal adds its job there) |
 
 ## 6. Decisions to settle before they get expensive

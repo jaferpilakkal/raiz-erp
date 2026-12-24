@@ -6,6 +6,7 @@ import { endLeavers } from "@/lib/workflows/hr/leaving";
 import { sendQueued } from "@/lib/workflows/family/invitations";
 import { sendMonthReminders } from "@/lib/workflows/family/reminders";
 import { mailEndingPapers } from "@/lib/workflows/hr/expiry";
+import { openDue, sendOpenings } from "@/lib/workflows/reregistration";
 import { deleteOldPositions } from "@/lib/workflows/transport/positions";
 
 type Job = (today: string) => Promise<void>;
@@ -13,15 +14,22 @@ type Job = (today: string) => Promise<void>;
 export const REMINDERS: Record<string, Job> = {
   "month reminders": async (today) => void (await sendMonthReminders(today)),
 };
-/** The invitations "Invite all" queued: can also run by itself (`/api/cron?job=invitations`). */
+/**
+ * The one queue of mail, 40 in all a run (stage 5, decision 8): the invitations "Invite all" queued first, since a family
+ * without a login cannot answer, then re-registration's. It can also run by itself (`/api/cron?job=invitations`).
+ */
 export const INVITATIONS: Record<string, Job> = {
-  invitations: async () => void (await sendQueued()),
+  invitations: async () => {
+    const run = { left: 40 };
+    await sendQueued(run).finally(() => sendOpenings(run));
+  },
 };
 const JOBS: Record<string, Job> = {
   leavers: endLeavers,
   "staff documents": mailEndingPapers,
   "old bus positions": () => deleteOldPositions(),
   "online payments": () => askWaiting(),
+  "re-registration": openDue, // before the mails it queues
   ...INVITATIONS, // last: a slow mailbox keeps no other job from running
 };
 

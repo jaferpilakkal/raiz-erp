@@ -155,6 +155,7 @@ for (const [size, viewport] of [
         "/submissions/new",
         "/students",
         "/divisions",
+        "/re-registration/grades",
         "/allocate",
         "/masters",
         `/applications/${rlcApplication}`,

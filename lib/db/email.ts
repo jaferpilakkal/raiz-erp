@@ -5,11 +5,13 @@ import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
 import { firstContact } from "@/lib/auth/family";
 import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
+import { firstName } from "@/lib/families/labels";
 import { db } from "./client";
 import { keptYear, keptYearColumns } from "./fee-plan";
 import { slipsOf } from "./hr/salaries";
 import { today } from "./applications";
 import { itsPerson, notLeft } from "./hr/staff";
+import { askedChildren } from "./reregistration";
 import {
   academicYear,
   application,
@@ -18,12 +20,14 @@ import {
   emailSend,
   enrolment,
   family,
+  familyLogin,
   familyRequest,
   feePlan,
   grade,
   guardian,
   institution,
   leaveRequest,
+  reRegistration,
   refundRequest,
   salaryLine,
   salaryPaid,
@@ -88,14 +92,19 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
     .where("enrolmentId" in of ? eq(enrolment.id, of.enrolmentId) : eq(enrolment.applicationId, of.applicationId));
   if (!e) return null;
   const parents = await parentsOf(e.familyId);
-  const [from, until] = [e.startDate.slice(0, 4), e.endDate.slice(0, 4)];
   return {
     ...e,
     to: [e.email, parents.find((p) => p.relation === "mother")?.email ?? null],
     contact: firstContact(parents),
-    years: from === until ? from : `${from} to ${until}`,
+    years: yearWords(e),
   };
 }
+
+/** "2027 to 2028", as the mails name a school year. */
+const yearWords = (y: { startDate: string; endDate: string }) => {
+  const [from, until] = [y.startDate.slice(0, 4), y.endDate.slice(0, 4)];
+  return from === until ? from : `${from} to ${until}`;
+};
 
 const parentsOf = (familyId: string) =>
   db()
@@ -120,6 +129,39 @@ export async function familyMail(familyId: string) {
     )
     .limit(1);
   return f && { ...f, contact: firstContact(await parentsOf(familyId)) };
+}
+
+/**
+ * The question of re-registration to one family (Y3): the children of these rows who have still to answer, and may until
+ * their last day, the eldest first, whose institution signs it. Null when none is left to ask about.
+ */
+export async function reregMail(familyId: string, ids: string[]) {
+  const children = (await askedChildren(and(eq(student.familyId, familyId), inArray(reRegistration.id, ids))!)).filter(
+    (c) => !c.answer && !c.placed && c.closes! >= today(),
+  );
+  const [eldest] = children;
+  if (!eldest) return null;
+  const [[f], parents] = await Promise.all([
+    db()
+      .select({ email: family.loginEmail, userId: familyLogin.userId })
+      .from(family)
+      .leftJoin(familyLogin, eq(familyLogin.familyId, family.id))
+      .where(eq(family.id, familyId)),
+    parentsOf(familyId),
+  ]);
+  return {
+    to: [f!.email, parents.find((p) => p.relation === "mother")?.email ?? null],
+    hasLogin: !!f!.email && !!f!.userId, // signing in asks for the login email
+    facts: {
+      institution: eldest.institution,
+      phone: eldest.phone,
+      contact: firstContact(parents),
+      children: children.map((c) => firstName(c.name)),
+      // two institutions may ask until different days: the first of them holds for every child
+      until: children.map((c) => c.closes!).sort()[0]!,
+      years: yearWords(eldest),
+    },
+  };
 }
 
 /** The addresses on file for many students at once, as `enrolmentMail` (F1's reminder, F2's and the Letter tab's line). */

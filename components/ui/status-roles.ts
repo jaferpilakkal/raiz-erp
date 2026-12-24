@@ -31,6 +31,13 @@ export const FLAG_ROLE: Record<Flag, Role> = {
 /** Flags from most to least severe: the Flags cell names the first and counts the rest. */
 export const FLAG_ORDER: readonly Flag[] = ["emirates_id_expired", "duplicate", "sibling_to_verify", "photo_missing"];
 
+/** Where a child's re-registration stands (Y2). */
+export const REREG_ROLE = {
+  "Re-registered": "success",
+  "Not coming back": "neutral",
+  "Not answered": "warning",
+} as const;
+
 /** A term's state. `null` is not a badge: "Not due" is muted text, "—" is the empty mark. */
 export const TERM_ROLE: Record<TermState, Role | null> = {
   Paid: "success",

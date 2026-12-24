@@ -3,6 +3,7 @@ export * from "./access";
 export * from "./audit";
 export * from "./family";
 export * from "./admission";
+export * from "./reregistration";
 export * from "./documents";
 export * from "./collection";
 export * from "./email";

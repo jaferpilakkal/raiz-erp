@@ -44,6 +44,11 @@ export const academicYear = pgTable(
     endDate: date("end_date").notNull(),
     /** Offered on the parent form (screen 3). */
     openOnForm: boolean("open_on_form").notNull().default(false),
+    /** Re-registration for this year (Y1): the first and the last day this institution asks its parents. */
+    reregOpens: date("rereg_opens"),
+    reregCloses: date("rereg_closes"),
+    /** When the first day was done: the year ticked open to the parent form and the parents asked, once. */
+    reregOpenedAt: timestamp("rereg_opened_at", { withTimezone: true }),
     termMonths: integer("term_months").array().$type<TermMonths>().notNull(),
     /** The first receipt and credit-note number of the year (screen 10's Receipts box, ADR-027): a new year starts at 1. */
     receiptStart: integer("receipt_start").notNull().default(1),
@@ -54,6 +59,10 @@ export const academicYear = pgTable(
     check("academic_year_credit_note_start_range", sql`${t.creditNoteStart} between 1 and 999999`),
     unique("academic_year_institution_label").on(t.institutionId, t.label),
     unique("academic_year_id_institution").on(t.id, t.institutionId), // lets a row name (year, institution) together
+    check(
+      "academic_year_rereg",
+      sql`num_nonnulls(${t.reregOpens}, ${t.reregCloses}) in (0, 2) and ${t.reregOpens} <= ${t.reregCloses} and (${t.reregOpenedAt} is null or ${t.reregOpens} is not null)`,
+    ),
     check("academic_year_dates", sql`${t.startDate} < ${t.endDate}`),
     check("academic_year_term_months", termMonthsInOrder(t.termMonths)),
     check(

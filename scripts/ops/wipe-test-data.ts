@@ -9,6 +9,7 @@ import { inArray, isNotNull, sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
+  academicYear,
   actingClassTeacher,
   application,
   appraisal,
@@ -60,6 +61,7 @@ import {
   payLink,
   payment,
   receiptFlag,
+  reRegistration,
   refund,
   refundRequest,
   reportCard,
@@ -265,6 +267,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     busInstitution,
     busPosition, // names its bus; the phones' codes are on the buses
     bus,
+    reRegistration, // names its student, enrolment and form
     staffLeave, // the holidays stay, as HR's other lists
     staffWarning,
     receiptFlag,
@@ -298,6 +301,11 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each year's first number, which stays
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
+  // the years stay, their re-registration windows do not: one left open from a trial would mail the real families
+  await tx
+    .update(academicYear)
+    .set({ reregOpens: null, reregCloses: null, reregOpenedAt: null })
+    .where(isNotNull(academicYear.reregOpens));
   await tx.delete(enrolment).where(sql`true`);
   await tx.delete(guardian).where(sql`true`);
   await tx.delete(familyBellRead).where(sql`true`);

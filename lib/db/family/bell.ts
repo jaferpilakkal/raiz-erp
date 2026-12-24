@@ -8,13 +8,15 @@ import {
   familyBellRead,
   familyRequest,
   leaveRequest,
+  reRegistration,
   studentAbsence,
   transportRequest,
 } from "@/lib/db/schema";
+import { askedChildren } from "@/lib/db/reregistration";
 import { reportCardsOf } from "@/lib/db/teachers/class-files";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
-import { firstName } from "@/lib/families/labels";
-import { MONTH_NAMES } from "@/lib/format";
+import { andList, firstName } from "@/lib/families/labels";
+import { formatDate, MONTH_NAMES } from "@/lib/format";
 import { cardsOf, familyScope, type FamilyYear } from "./children";
 import { awayUnasked } from "./home";
 import { familyCirculars } from "./reads";
@@ -65,7 +67,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
 
   // each child once at each institution: remarks are the child's there, whichever year
   const pairs = [...new Map(years.map((y) => [`${y.studentId} ${y.institutionId}`, y])).values()];
-  const [absent, circulars, remarks, reports, leave, transport, changes, reminders, [read]] = await Promise.all([
+  const [absent, circulars, remarks, reports, leave, transport, changes, reminders, asked, [read]] = await Promise.all([
     away(cards, day),
     familyCirculars(family, day),
     Promise.all(
@@ -146,6 +148,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
           gt(emailSend.sentAt, since),
         ),
       ),
+    askedChildren(and(inArray(reRegistration.enrolmentId, ids), gt(reRegistration.askedAt, since))!),
     db().select({ to: familyBellRead.readTo }).from(familyBellRead).where(eq(familyBellRead.familyId, family.familyId)),
   ]);
 
@@ -196,6 +199,18 @@ export async function familyBell(family: { familyId: string }, now = new Date())
       at: sent[0]!.at,
       text: `Reminder: fees to pay by the end of ${MONTH_NAMES[Number(month.slice(5, 7)) - 1]}`,
       href: "/family/fees",
+    })),
+    // the question of next year (Y1, Y3): one for the children asked on a day, until each has an answer or the last day has passed
+    ...[
+      ...Map.groupBy(
+        asked.filter((c) => !c.answer && !c.placed && c.closes! >= day),
+        (c) => today(c.askedAt!),
+      ),
+    ].map(([on, children]) => ({
+      key: `rereg:${on}`,
+      at: children[0]!.askedAt!,
+      text: `Next school year: please answer for ${andList(children.map((c) => firstName(c.name)))} by ${formatDate(children.map((c) => c.closes!).sort()[0]!)}`,
+      href: "/family",
     })),
   ];
   return items

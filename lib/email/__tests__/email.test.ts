@@ -111,6 +111,7 @@ describe("message (ADR-029: the mail says little)", () => {
     asks: "start",
     months: "November to March",
     area: "Al Wathba",
+    children: ["Dana", "Omar"],
   };
   /** What the subject names where it is not the student. */
   const ABOUT: Partial<Record<(typeof emailKind.enumValues)[number], string>> = {
@@ -121,6 +122,8 @@ describe("message (ADR-029: the mail says little)", () => {
     family_password: "new password",
     family_answered: "change request",
     month_reminder: "Oct 2027 fees", // one mail for all the children, who are named in its lines
+    rereg_open: "coming back",
+    rereg_reminder: "coming back",
   };
   const text = (kind: (typeof emailKind.enumValues)[number]) => {
     const m = message(kind, facts);
@@ -136,6 +139,21 @@ describe("message (ADR-029: the mail says little)", () => {
     expect(message(kind, { ...facts, phone: null }).text.endsWith("\nRaiz Learning Centre")).toBe(true);
     expect(`${m.subject}${m.text}`).not.toMatch(/https?:|www\./);
     expect(`${m.subject}${m.text}`).not.toContain("undefined");
+  });
+
+  it("re-registration's two mails, word for word (Y3): the link only for a family with a login", () => {
+    const asked = { ...facts, children: ["Aisha", "Bilal"], years: "2028 to 2029", until: "2028-02-10" };
+    const link = "https://erp.example/family";
+    const words = "Dear Imran Example,\nRe-registration for 2028 to 2029 is open until 10 Feb 2028. Please answer for Aisha and Bilal. It takes two minutes: you only change what is different."; // prettier-ignore
+    const foot = "\n\nRaiz Learning Centre\n+971 2 555 0102";
+    expect(message("rereg_open", { ...asked, link })).toEqual({
+      subject: "Next school year: are Aisha and Bilal coming back?",
+      text: `${words}\nAnswer here, after signing in:\n${link}${foot}`,
+    });
+    expect(message("rereg_reminder", { ...asked, children: ["Aisha"] })).toEqual({
+      subject: "Reminder: is Aisha coming back next school year?",
+      text: `${words.replace("Aisha and Bilal", "Aisha")}\nTo answer, please contact the school office.${foot}`,
+    });
   });
 
   it("the login's mails, word for word (P1): the invitation only with a link", () => {

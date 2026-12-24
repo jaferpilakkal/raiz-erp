@@ -94,12 +94,16 @@ const NumberExample = ({
   </span>
 );
 
-export default async function InstitutionsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+export default async function InstitutionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string; rereg?: string }>;
+}) {
   // the layout checks too, but a layout can be skipped on client navigation; this page now signs image URLs
   const user = await requireUser();
   const shared = may(user, "masters.manage"); // a Super Admin: shared setup; an institution admin: read-only details
   if (!shared && !may(user, "institution.settings")) notFound();
-  const { id } = await searchParams;
+  const { id, rereg } = await searchParams;
   const mine = institutionsFor(user, "institution.settings"); // null: all
   const [insts, programs] = await Promise.all([
     db()
@@ -376,12 +380,13 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
         </div>
       </div>
       {/* the chosen institution's own (ADR-048); the keys give each institution's box a switch of its own */}
-      {shared && sel && (
+      {/* an institution admin reads the academic years only, for their row's re-registration (Y1) */}
+      {sel && (
         <>
-          <ProgramsSection key={`${sel.id}-programs`} institution={sel} />
-          <NextGradeSection key={`${sel.id}-next-grade`} institution={sel} />
-          <YearsSection key={`${sel.id}-years`} institution={sel} />
-          <AreasSection key={`${sel.id}-areas`} institution={sel} />
+          {shared && <ProgramsSection key={`${sel.id}-programs`} institution={sel} />}
+          {shared && <NextGradeSection key={`${sel.id}-next-grade`} institution={sel} />}
+          <YearsSection key={`${sel.id}-years`} institution={sel} user={user} shared={shared} asking={!!rereg} />
+          {shared && <AreasSection key={`${sel.id}-areas`} institution={sel} />}
         </>
       )}
     </>

@@ -24,9 +24,17 @@ export function yearOn<Y extends YearDates>(years: readonly Y[], day: string): Y
   return sorted.find((y) => day <= y.endDate) ?? sorted.at(-1) ?? null;
 }
 
+/** One institution's year that follows another's: the one with the day after `ended`, or the first one after it. */
+export const yearFollowing = <Y extends YearDates>(years: readonly Y[], ended: string): Y | null =>
+  inOrder(years).find((y) => y.endDate > ended) ?? null;
+
+/** The year before it, if the institution has one. */
+export const yearBefore = <Y extends YearDates>(years: readonly Y[], y: YearDates): Y | null =>
+  inOrder(years).findLast((o) => o.endDate < y.startDate) ?? null;
+
 /** A year's days as `yearOn` gives them out: from the day after the year before ended, so a day between two is in one. */
 export function spanOf(years: readonly YearDates[], y: YearDates): { from: string; to: string } {
-  const before = inOrder(years).findLast((o) => o.endDate < y.startDate);
+  const before = yearBefore(years, y);
   return { from: before ? nextDay(before.endDate) : y.startDate, to: y.endDate };
 }
 

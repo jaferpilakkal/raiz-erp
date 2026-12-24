@@ -366,6 +366,22 @@ Added by engineering (12 Nov 2026):
   or a fee type's amount that prices a waiting form (submitted or needing information) is not removed, nor that fee type switched off;
   the refusal names up to three of the forms. A grade switched off gets no new division (switch it on to add one); its existing classes
   stay on Divisions while it has children.
+- **Opening re-registration, and who stays** (stage 5 PR 3; A4, DR-11, DR-49; year-end drawing Y0 to Y3). *This year and the next* are the
+  year an institution's pages open on and the one after it. *Who stays* (Academics › Re-registration, the academic coordinator and the
+  institution admin): each child with a place this year, by class, with the grade they go to; "Stays" (with a note for the office) keeps
+  the child in the same grade, "Moves up" takes the mark off, until next year's place is approved; the fees follow the grade. A child
+  whose next grade is "Leaves" shows "Finishes" and is not asked, unless marked to stay. *Opening* (Masters › Academic years, on the next
+  year's row; the institution admin, who now sees that section read-only, and the super admin): a first and a last day, the last at the
+  latest this year's last day. Refused, with the grade's name, while a grade in use (or one a child is asked for) has no next grade, no
+  year to go to or no tuition in it. The first day is fixed once it has come, the last until it has passed. On the first day, by the
+  daily run or at once when it is today, the year is ticked open to the parent form (once: a tick taken off later stays off) and every
+  child with a place, no place for a later year and a next grade is asked; whoever is approved for this year later is asked by the next
+  run, until the last day. Debts never matter. A window that can no longer open (its fees were taken away) stays closed and fails the
+  daily run, so it is heard of. *The mail*: one for a family and all its children asked and not yet answered, to the login email and the mother's as every family mail,
+  signed by the eldest child's institution; with two last days it names the earlier. A family without a chosen password is asked to contact
+  the office. The bell carries the question until each child has an answer. *The queue*: 40 mails in all a run (the daily run and the
+  hourly call), the invitations first, since a family without a login cannot answer; the first refusal of the mailbox ends that kind's mails for the run (an address refused for
+  good must not keep the others from going). After the last day neither the mail nor the bell asks any more.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

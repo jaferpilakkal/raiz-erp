@@ -18,6 +18,9 @@ export async function yearsOf(institutionIds: readonly string[] | null, q: Db | 
       endDate: academicYear.endDate,
       termMonths: academicYear.termMonths,
       openOnForm: academicYear.openOnForm,
+      reregOpens: academicYear.reregOpens,
+      reregCloses: academicYear.reregCloses,
+      reregOpenedAt: academicYear.reregOpenedAt,
       hasChildren: sql<boolean>`exists (select 1 from enrolment e where e.academic_year_id = "academic_year"."id")`,
     })
     .from(academicYear)

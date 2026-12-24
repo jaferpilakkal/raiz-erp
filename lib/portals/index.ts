@@ -18,6 +18,7 @@ export type NavIcon =
   | "submissions"
   | "allocation"
   | "divisions"
+  | "re-registration"
   | "students"
   | "families"
   | "teachers"
@@ -148,6 +149,13 @@ const PORTALS: readonly PortalDef[] = [
         icon: "divisions",
         group: "Classes",
         when: (has) => has("division.manage"),
+      },
+      {
+        href: "/re-registration/grades",
+        label: "Re-registration",
+        icon: "re-registration",
+        group: "Classes",
+        when: (has) => has("rereg.stays"),
       },
       {
         href: "/students",

@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+import { confirmFromList, signIn, signOut, submitForm } from "./helpers";
+
+// Y2 (stage 5): the coordinator marks who stays in the same grade.
+const RLC = "22222222-2222-4222-8222-222222222222";
+
+// the seed ends at 2027–2028, so the year asked about is this spec's own, gone again with everything of it
+const sql = postgres(process.env.DATABASE_URL!);
+let year: string;
+test.beforeAll(async () => {
+  const [made] = await sql`insert into academic_year (institution_id, label, start_date, end_date, term_months)
+    values (${RLC}, '2028-2029', '2028-04-01', '2029-03-31', '{7,480,3584}') returning id`;
+  year = made!.id;
+});
+test.afterAll(async () => {
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    await tx`delete from re_registration where academic_year_id = ${year}`;
+    await tx`delete from academic_year where id = ${year}`;
+  });
+  await sql.end();
+});
+
+test("a coordinator marks a child to stay in the same grade, and moves them up again", async ({ page, browser }) => {
+  const name = await submitForm(browser, "Rereg", "A");
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  expect((await page.goto("/re-registration/grades"))?.status()).toBe(404);
+  await signOut(page);
+
+  await signIn(page, "coordinator@raiz.test");
+  await page.getByRole("link", { name: "Re-registration", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Re-registration", level: 1 })).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: name });
+  await expect(row).toContainText("Grade 4");
+  await expect(row).toContainText("Not answered");
+
+  await row.getByRole("link", { name: "Stays", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(`${name} stays in Grade 3?`);
+  await dialog.getByLabel("Note for the office").fill("Agreed with the father.");
+  await dialog.getByRole("button", { name: "Stays in Grade 3" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row).toContainText("Grade 3 again");
+  await expect(row).toContainText("Demo Academic Coordinator");
+  await expect(row).toContainText("Agreed with the father.");
+
+  await page.getByLabel("Show", { exact: true }).selectOption({ label: "Stays in the same grade" });
+  await page.waitForURL(/show=stays/);
+  await row.getByRole("button", { name: "Moves up" }).click();
+  await expect(row).toHaveCount(0);
+
+  await page.getByLabel("Show", { exact: true }).selectOption({ label: "All students" });
+  await page.waitForURL(/show=all/);
+  await expect(row).toContainText("Grade 4");
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.reload();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

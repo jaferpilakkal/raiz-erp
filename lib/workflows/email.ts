@@ -15,6 +15,7 @@ import {
   hrMail,
   parentAddresses,
   requestMail,
+  reregMail,
   slipMail,
   transportMail,
 } from "@/lib/db/email";
@@ -52,6 +53,8 @@ export type EmailJob =
   | { kind: "family_invite" | "family_password"; familyId: string; token: string }
   /** `institutionId`: the one the parent is told answered. */
   | { kind: "family_answered"; requestId: string; institutionId: string }
+  /** `ids`: the rows of `re_registration` it asks about, all of one family. */
+  | { kind: "rereg_open" | "rereg_reminder"; familyId: string; ids: string[] }
   | { kind: "salary_slip"; lineId: string }
   | { kind: "staff_expiry"; institutionId: string; lines: string[] };
 
@@ -225,6 +228,18 @@ async function plan(job: EmailJob): Promise<Plan | null> {
     case "family_answered": {
       const r = await changeAnswerMail(job.requestId, job.institutionId);
       return r && { ...r, documents: [] };
+    }
+    case "rereg_open":
+    case "rereg_reminder": {
+      const r = await reregMail(job.familyId, job.ids);
+      return (
+        r && {
+          to: r.to,
+          familyId: job.familyId,
+          documents: [],
+          facts: { ...r.facts, link: r.hasLogin ? `${siteUrl()}/family/sign-in` : undefined },
+        }
+      );
     }
     case "salary_slip": {
       const s = await slipMail(job.lineId);

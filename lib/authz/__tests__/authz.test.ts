@@ -82,6 +82,7 @@ describe("roles and the permission table", () => {
       "document.read",
       "enrolment.allocate",
       "leave.enter",
+      "rereg.stays",
       "student.unlock.details",
       "teachers.manage",
     ]);
@@ -263,8 +264,8 @@ describe("the menu's role line", () => {
   });
 });
 
-// The rights table of the Teachers portal (docs/plans/stage-2.md, T0): each later change adds its rows.
-describe("the Teachers portal's rights", () => {
+// The rights table of the Teachers portal (docs/plans/stage-2.md, T0) and what came after it: each later change adds its rows.
+describe("the Teachers portal's rights, and later ones", () => {
   const TABLE: [Action, Role[]][] = [
     ["teachers.manage", ["super_admin", "academic_coordinator", "institution_admin"]],
     ["leave.enter", ["super_admin", "academic_coordinator", "institution_admin", "hr"]],
@@ -275,6 +276,9 @@ describe("the Teachers portal's rights", () => {
     ["appraisal.fill", ["super_admin", "academic_coordinator", "hr"]], // not the institution admin
     ["student.unlock.details", ["super_admin", "admission_officer", "academic_coordinator", "institution_admin"]],
     ["hr.manage", ["super_admin", "hr"]],
+    // re-registration (stage 5, decision 9)
+    ["rereg.open", ["super_admin", "institution_admin"]],
+    ["rereg.stays", ["super_admin", "academic_coordinator", "institution_admin"]],
   ];
   it.each(TABLE)("%s is held by the roles of the table, each at its own institution", (action, roles) => {
     for (const role of ROLES) {

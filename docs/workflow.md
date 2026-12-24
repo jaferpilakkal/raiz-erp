@@ -354,7 +354,10 @@ itself.
 4. Approve (ADR-033): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit and
    nothing in the PR needs the owner (§3), and no problem a live check found (§2) is still unfixed. Otherwise ask.
    Auto-merge then merges.
-5. After the merge: CI on `main` and the smoke test must be green (red: stop). When the merge brought migrations,
+5. After the merge: CI on `main` and the smoke test must be green (red: stop). **One order is different** (the owner, 24 Dec
+   2026, Q45 A): a migration that only adds, whose dry run lists exactly the merged ones, may be pushed right after the merge, before
+   the smoke test, since the new code may need it (Q44: `/apply` answered 500 until the push); the smoke test must be green after it,
+   else stop. Any other migration waits for the green smoke test. When the merge brought migrations,
    push them to production yourself (the owner, 27 Nov 2026), through the `db-push` workflow only: a dry run
    (`gh workflow run db-push.yml --ref main -f confirm=ajuktuguejaucjmuqvfw -f apply=false`; in the cloud
    `gh api -X POST repos/jaferpilakkal/raiz-erp/actions/workflows/db-push.yml/dispatches -f ref=main

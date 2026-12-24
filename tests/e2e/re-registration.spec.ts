@@ -62,3 +62,59 @@ test("a coordinator marks a child to stay in the same grade, and moves them up a
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+// Y5 (stage 5): the office sees who has answered, and answers for a parent who calls.
+test("the officer answers for a parent who calls", async ({ page, browser }) => {
+  const name = await submitForm(browser, "Rereg", "Y5");
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  // open, as the daily run leaves it
+  await sql`update academic_year set rereg_opens = '2026-12-01', rereg_closes = '2028-03-31', rereg_opened_at = now()
+    where id = ${year}`;
+
+  await page.goto("/re-registration");
+  await expect(page.getByRole("heading", { name: "Re-registration", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Re-registration/ }).getByTestId("nav-count")).toHaveText(
+    /^\d+ waiting$/,
+  );
+  await page.getByLabel("Find").fill(name);
+  await page.waitForURL(/q=/);
+  const row = page.getByRole("row").filter({ hasText: name });
+  await expect(row).toContainText("Fictional Father");
+
+  await row.getByRole("link", { name: "Answer for the parent" }).click();
+  const dialog = page.getByRole("dialog", { name: `Answer for ${name}` });
+  await dialog.getByLabel("Not coming back").check();
+  await dialog.getByLabel("Who said so, and how").fill("The father, by phone");
+  await dialog.getByLabel("Reason").fill("Moving to another city.");
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row).toHaveCount(0);
+
+  await page
+    .getByRole("navigation", { name: "Answer" })
+    .getByRole("link", { name: /^Not coming back/ })
+    .click();
+  await expect(row).toContainText("Moving to another city.");
+  await expect(row).toContainText("The father, by phone");
+
+  await row.getByRole("link", { name: "Answer for the parent" }).click();
+  await dialog.getByLabel("Who said so, and how").fill("The mother, at the desk");
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/re-registration\/[0-9a-f-]+$/); // the sentence is not in the address
+  await expect(page.getByLabel("Who said so, and how")).toHaveValue("The mother, at the desk");
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const path of [page.url(), "/re-registration", "/re-registration?tab=not_coming_back"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signOut(page);
+  await signIn(page, "coordinator@raiz.test");
+  expect((await page.goto("/re-registration"))?.status()).toBe(404);
+});

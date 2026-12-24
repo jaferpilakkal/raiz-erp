@@ -311,7 +311,8 @@ Added by engineering (12 Nov 2026):
   allocated). No SMS or WhatsApp; no link back into the form.
 - Class teachers are names in a staff list maintained by the super admin; they have no login in Phase 1.
 - Division capacity warns when exceeded; it does not block (consistent with "one hard stop").
-- A verified sibling who later withdraws does not change an already approved (frozen) fee plan.
+- A verified sibling who leaves during a year does not change that year's approved (frozen) fee plan. The years still to begin follow
+  (the owner, Q7, 18 Dec 2026; stage 5 PR 5): see "The office, the answers and the sibling's discount" below.
 - Transport zones are priced per institution + year; if Raiz Global offers transport, its zones are entered separately.
 - Display timezone Asia/Dubai; admission date is a calendar date.
 - Change status (screen 12) is done by admission officers and the super admin; coordinators allocate divisions but do
@@ -400,6 +401,28 @@ Added by engineering (12 Nov 2026):
   (admission officer, institution admin; the asking institution's) opens the same page for a parent who calls, also after the last day, and
   says who said so and how. *A mark set or taken off while the form waits* moves the form to that grade, institution and year; at another
   institution the area is the one of the same name, and fees the office had changed start again from that institution's.
+- **The office, the answers and the sibling's discount** (stage 5 PR 5; C2, DR-18, DR-49; Q7, Q22, Q43 A; year-end drawing Y5, Y6).
+  *Who has answered* (admission officer, institution admin; Admission → Re-registration, with the number not answered beside it): the
+  asking institution's children under Not answered, Re-registered and Not coming back, and how many finish; class, and find by name,
+  admission number or a parent's mobile; Export of the open tab. *Remind all* mails each family with a child not answered, once a day at
+  most, in the one queue of 40 a run, and rings the parent's bell again; Raiz reminds nobody by itself. *Answer for the parent* until
+  next year's place is approved, also after the last day: who said so and how, for both answers, and for Not coming back the reason too
+  (the parent's own window asks it, and the leaving certificate prints it; the drawing's window shows the first only). *Submissions* has
+  a Year: with one picked the page lists that year's forms that wait, in two tabs, New families and Re-registration, the second with next
+  year's grade, what the parent changed, the sibling's discount and the year's fees. *Something to check* keeps an answer out of
+  "approve many": no photo on the form or the record, an Emirates ID that ended, a possible duplicate, this year changed since (a grade
+  corrected, or a next grade in Masters, so that the child goes elsewhere; or the child has left), or a sibling discount of this year with no brother or sister who has a place
+  or an answer waiting for next year. One whose brother's or sister's answer waits is approved after it: approving many takes them in that
+  order. *Approving an answer* writes on the record only the sections the parent changed (or the office, on the form), emptied ones too; the
+  child stays in the family they are in, and the login email moves only when the answer changed it; the home waits for the new year; the pin placed on the answer goes on next year's place, else this year's while neither the area
+  nor the point changed (still verified at the same institution). A name, date of birth or a parent's name is the record's: it is changed
+  on the student's page, not on the answer's form, and the admission number and type cannot be changed there. The letters of many wait in
+  the queue; one approved on its own page goes at once. *The 10%* of a year follows the brother or sister: given when the later one is
+  approved, taken off when a place whose year has not begun is given up and no other one has a place, given again on a return, at either
+  institution, always with a fee note by the system; before the first payment the letter is priced again. "Not eligible" stays so, and one
+  verified by hand with nobody chosen is taken off too when a brother or sister gives up and no other one has a place. *Next
+  year's place given up alone* is the answer "Not coming back" with the withdrawal's reason. *A place given up before its year's first
+  day* owes no one-time fees but the registration fee; a return charges them again.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

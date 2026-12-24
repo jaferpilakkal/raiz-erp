@@ -1,6 +1,6 @@
 import "./setup";
 import { rolesFor } from "./users";
-import { and, desc, eq, gt, inArray, isNull, max, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, max, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
@@ -74,7 +74,8 @@ const logsAfter = (id: number, table: string) =>
   db()
     .select()
     .from(changeLog)
-    .where(and(gt(changeLog.id, id), eq(changeLog.tableName, table)));
+    .where(and(gt(changeLog.id, id), eq(changeLog.tableName, table)))
+    .orderBy(asc(changeLog.id));
 /** A class teacher's name as Masters keeps it: a person, and where they are. */
 const member = async (id: string) =>
   (

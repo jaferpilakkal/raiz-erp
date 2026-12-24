@@ -202,15 +202,17 @@ export async function familyBell(family: { familyId: string }, now = new Date())
     })),
   ];
   // the question of next year (Y1, Y3): one for the children asked on a day, however long ago and however much is newer,
-  // until each has an answer or the last day has passed
+  // until each has an answer or the last day has passed. The office's reminder rings it again (Y5)
   const questions: Item[] = [
     ...Map.groupBy(
-      asked.filter((c) => !c.answer && !c.placed && c.closes! >= day),
-      (c) => today(c.askedAt!),
+      asked
+        .filter((c) => !c.answer && !c.placed && c.closes! >= day)
+        .map((c) => ({ ...c, at: c.remindedAt ?? c.askedAt! })),
+      (c) => today(c.at),
     ),
   ].map(([on, children]) => ({
     key: `rereg:${on}`,
-    at: children[0]!.askedAt!,
+    at: children[0]!.at,
     text: `Next school year: please answer for ${andList(children.map((c) => firstName(c.name)))} by ${formatDate(children.map((c) => c.closes!).sort()[0]!)}`,
     href: "/family",
   }));

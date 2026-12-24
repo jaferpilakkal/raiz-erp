@@ -3,10 +3,15 @@
 import { and, asc, eq, getTableColumns, gt, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { questionState, reregTable, withSibling, type ReregValues } from "@/lib/applications/rereg";
+import { matchesStudent } from "@/lib/applications/find";
+import { STATUS_LABEL } from "@/lib/applications/labels";
 import { saysNothing } from "@/lib/applications/to-student";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import type { AuthUser } from "@/lib/authz";
-import { formatClass, formatGrade, formatYear } from "@/lib/format";
+import { institutionsFor, type AuthUser } from "@/lib/authz";
+import type { ListExport } from "@/lib/export";
+import { andList } from "@/lib/families/labels";
+import { formatClass, formatDate, formatGrade, formatPhone, formatYear } from "@/lib/format";
+import { phoneDigits } from "@/lib/validators/application";
 import { openingYear, yearAfter, yearFollowing } from "@/lib/years";
 import { today } from "./applications";
 import { db, type Db, type Tx } from "./client";
@@ -30,7 +35,7 @@ import {
   tuitionRate,
   userProfile,
 } from "./schema";
-import { yearsOf, type InstitutionYear } from "./years";
+import { openingYears, yearsOf, type InstitutionYear } from "./years";
 
 const formGrade = alias(grade, "form_grade");
 
@@ -93,6 +98,7 @@ export async function placesOf(year: InstitutionYear, q: Db | Tx = db(), enrolme
       .select({
         enrolmentId: enrolment.id,
         studentId: student.id,
+        familyId: student.familyId,
         name: student.fullName,
         admissionNo: student.admissionNo,
         gradeId: enrolment.gradeId,
@@ -104,8 +110,11 @@ export async function placesOf(year: InstitutionYear, q: Db | Tx = db(), enrolme
         staysBy: userProfile.fullName,
         staysNote: reRegistration.staysNote,
         askedAt: reRegistration.askedAt,
+        remindedAt: reRegistration.remindedAt,
+        reminderQueuedAt: reRegistration.reminderQueuedAt,
         answer: reRegistration.answer,
         reason: reRegistration.reason,
+        saidSo: reRegistration.saidSo,
         applicationId: reRegistration.applicationId,
         formStatus: application.status,
         formInstitutionId: application.institutionId,
@@ -143,7 +152,8 @@ export const isAsked = (p: Place) => p.next !== null && !p.placed;
 
 /**
  * Why re-registration cannot open yet (gap 2), a sentence each, in the order of the grades: a grade in use, or one a
- * child is asked for, with no next grade, no year to go to or no fees in it.
+ * child is asked for, with no next grade, no year to go to, one that begins before this one has ended (a child is at
+ * one school at a time) or no fees in it.
  */
 export async function openingBlocks(year: InstitutionYear, places: Place[], q: Db | Tx = db()) {
   const step = [...(await steps(year, q)).values()];
@@ -166,9 +176,13 @@ export async function openingBlocks(year: InstitutionYear, places: Place[], q: D
     ...goals.flatMap((n) =>
       !n.year
         ? [`${n.institution} has no school year after ${formatYear(year.label)} yet.`]
-        : priced.some((t) => t.gradeId === n.gradeId && t.yearId === n.year!.id)
-          ? []
-          : [`${formatGrade(n.grade)} at ${n.institution} has no fees for ${formatYear(n.year.label)} yet.`],
+        : n.year.startDate <= year.endDate
+          ? [
+              `${formatYear(n.year.label)} at ${n.institution} begins on ${formatDate(n.year.startDate)}, before this school year ends on ${formatDate(year.endDate)}.`,
+            ]
+          : priced.some((t) => t.gradeId === n.gradeId && t.yearId === n.year!.id)
+            ? []
+            : [`${formatGrade(n.grade)} at ${n.institution} has no fees for ${formatYear(n.year.label)} yet.`],
     ),
   ];
   return [...new Set(why)];
@@ -189,6 +203,12 @@ export async function openingOf(institutionId: string, day = today()) {
 export type ShowStays = "all" | "stays";
 /** The class picker's value for children who have no class yet. */
 export const NO_CLASS = "none";
+const classOf = (p: Place) => p.divisionId ?? NO_CLASS;
+/** The class picker of a list of children: each class once, those without one last. */
+const classesOf = (places: Place[]) =>
+  [...new Map(places.map((p) => [classOf(p), p.divisionId ? formatClass(p.grade, p.division) : "No class yet"]))]
+    .map(([id, label]) => ({ id, label }))
+    .sort((a, b) => Number(a.id === NO_CLASS) - Number(b.id === NO_CLASS));
 
 /**
  * Y2, the coordinator's page: the children of one institution's year, a class at a time or all, with what next year is
@@ -203,19 +223,176 @@ export async function staysScreen(
   const inst = institutions.find((i) => i.id === pick.institutionId) ?? institutions[0] ?? null;
   const { now, next } = inst ? await reregYears(inst.id, day) : { now: null, next: null };
   const places = now && next ? await placesOf(now) : [];
-  const classes = [
-    ...new Map(
-      places.map((p) => [p.divisionId ?? NO_CLASS, p.divisionId ? formatClass(p.grade, p.division) : "No class yet"]),
-    ),
-  ]
-    .map(([id, label]) => ({ id, label }))
-    .sort((a, b) => Number(a.id === NO_CLASS) - Number(b.id === NO_CLASS));
+  const classes = classesOf(places);
   const classId = classes.find((c) => c.id === pick.classId)?.id ?? null;
   const show: ShowStays = pick.show === "stays" ? "stays" : "all";
-  const rows = places.filter(
-    (p) => (!classId || (p.divisionId ?? NO_CLASS) === classId) && (show === "all" || p.staysAt),
-  );
+  const rows = places.filter((p) => (!classId || classOf(p) === classId) && (show === "all" || p.staysAt));
   return { institutions, institution: inst, now, next, classes, classId, show, rows };
+}
+
+/** Y5's three tabs, in their order. */
+export const ANSWER_TABS = {
+  not_answered: "Not answered",
+  re_registered: "Re-registered",
+  not_coming_back: "Not coming back",
+} as const;
+export type AnswerTab = keyof typeof ANSWER_TABS;
+
+/** Where each child of the year stands (Y5): by answer, and those who finish and are asked nothing. */
+export function answersOf(places: Place[]) {
+  const out: Record<AnswerTab | "finish", Place[]> = {
+    not_answered: [],
+    re_registered: [],
+    not_coming_back: [],
+    finish: [],
+  };
+  for (const p of places)
+    out[
+      p.placed || p.answer === "re_register"
+        ? "re_registered"
+        : p.answer === "not_coming_back"
+          ? "not_coming_back"
+          : p.next === null
+            ? "finish"
+            : "not_answered"
+    ].push(p);
+  return out;
+}
+
+/** What became of a sent answer: its form's status, until the place is there. */
+export const answerStatus = (p: Place) => (p.placed ? "approved" : (p.formStatus ?? "submitted"));
+
+/** Whether the office can answer for the parent (Y5), as `toAnswer` decides: until next year's place is approved. */
+export const canAnswer = (p: Place) => !p.placed && !!p.next?.year;
+
+export type AnswersPick = { institutionId?: string; tab?: AnswerTab; classId?: string; q?: string };
+
+/** Who the office calls: the parent the family is addressed as, with their mobile, else the other parent's. */
+async function contactsOf(places: Place[]) {
+  const ids = [...new Set(places.map((p) => p.familyId))];
+  const rows = ids.length ? await db().select().from(guardian).where(inArray(guardian.familyId, ids)) : [];
+  const families = Map.groupBy(rows, (g) => g.familyId);
+  return new Map(
+    ids.map((id) => {
+      const parents = (["father", "mother"] as const).flatMap(
+        (is) => families.get(id)?.filter((g) => g.relation === is) ?? [],
+      );
+      return [
+        id,
+        {
+          name: parents[0]?.fullName ?? null,
+          mobile: parents.find((g) => g.mobile)?.mobile ?? null,
+          mobiles: parents.flatMap((g) => g.mobile ?? []),
+        },
+      ];
+    }),
+  );
+}
+
+/**
+ * Y5, the office's page: who of an institution's year has answered. Raiz Global's list has KG 2 though their form goes
+ * to the other institution. A pick outside the user's scope falls back to their first institution. `window`: the next
+ * year whose re-registration it is; before its first day there is nothing to list.
+ */
+export async function answersScreen(user: AuthUser, pick: AnswersPick, day = today()) {
+  const institutions = await visibleInstitutions(user, "rereg.manage");
+  const inst = institutions.find((i) => i.id === pick.institutionId) ?? institutions[0] ?? null;
+  const { now, next: window } = inst ? await reregYears(inst.id, day) : { now: null, next: null };
+  const places = now && window?.reregOpenedAt ? await placesOf(now) : [];
+  const { finish, ...lists } = answersOf(places);
+  const tab: AnswerTab = pick.tab ?? "not_answered";
+  const classes = classesOf(lists[tab]);
+  const classId = classes.find((c) => c.id === pick.classId)?.id ?? null;
+  const contacts = await contactsOf(lists[tab]);
+  const q = pick.q?.trim() ?? "";
+  // a number as it is typed, with or without its code and spaces
+  const digits = phoneDigits(q).replace(/^971/, "");
+  const rows = lists[tab]
+    .map((p) => ({ ...p, parent: contacts.get(p.familyId)! }))
+    .filter(
+      (p) =>
+        (!classId || classOf(p) === classId) &&
+        (matchesStudent(q, p) || (/^\d{4,}$/.test(digits) && p.parent.mobiles.some((m) => m.includes(digits)))),
+    );
+  return {
+    institutions,
+    institution: inst,
+    now,
+    window,
+    /** Parents can still answer, so a reminder has a purpose. */
+    open: !!window?.reregOpenedAt && window.reregCloses! >= day,
+    counts: {
+      not_answered: lists.not_answered.length,
+      re_registered: lists.re_registered.length,
+      not_coming_back: lists.not_coming_back.length,
+    },
+    finish: { count: finish.length, grades: andList([...new Set(finish.map((p) => formatGrade(p.grade)))]) },
+    tab,
+    classes,
+    classId,
+    q,
+    rows,
+  };
+}
+export type AnswersScreen = Awaited<ReturnType<typeof answersScreen>>;
+export type AnswerRow = AnswersScreen["rows"][number];
+
+/** Y5's Export: the open tab as the screen shows it. Null while there is no list. */
+export async function answersExport(user: AuthUser, pick: AnswersPick, day = today()): Promise<ListExport | null> {
+  const s = await answersScreen(user, pick, day);
+  if (!s.institution || !s.window?.reregOpenedAt) return null;
+  const last = {
+    not_answered: { header: "Last reminder", cell: (r: AnswerRow) => r.remindedAt && formatDate(today(r.remindedAt)) },
+    re_registered: { header: "Form", cell: (r: AnswerRow) => STATUS_LABEL[answerStatus(r)] },
+    not_coming_back: { header: "Reason", cell: (r: AnswerRow) => r.reason },
+  }[s.tab];
+  return {
+    title: `Re-registration, ${ANSWER_TABS[s.tab].toLowerCase()}`,
+    filters: [
+      formatYear(s.window.label),
+      s.institution.name,
+      s.classId && s.classes.find((c) => c.id === s.classId)!.label,
+      s.q && `Search: ${s.q}`,
+    ].filter((x): x is string => !!x),
+    columns: ["Adm. no.", "Student", "Class", "Next year", "Parent", "Mobile", last.header],
+    rows: s.rows.map((r) => [
+      r.admissionNo,
+      r.name,
+      formatClass(r.grade, r.division),
+      r.next ? nextLabel(r) : null,
+      r.parent.name,
+      r.parent.mobile && formatPhone(r.parent.mobile),
+      last.cell(r),
+    ]),
+  };
+}
+
+/**
+ * The number beside Admission's Re-registration (Y5): the children the office's lists show as not answered, counted
+ * without reading the lists, since every page asks.
+ */
+export async function pendingAnswers(user: AuthUser, day = today()) {
+  const ids = institutionsFor(user, "rereg.manage");
+  if (ids?.length === 0) return 0;
+  const now = await openingYears(ids, day);
+  if (!now.length) return 0;
+  const [r] = await db().execute<{ n: number }>(sql`
+    select count(*)::int as n from enrolment e
+    join academic_year y on y.id = e.academic_year_id
+    join lateral (select n.rereg_opened_at from academic_year n
+      where n.institution_id = y.institution_id and n.start_date > y.end_date order by n.start_date limit 1) w
+      on w.rereg_opened_at is not null
+    left join re_registration r on r.enrolment_id = e.id
+    left join next_grade g on g.grade_id = e.grade_id
+    where e.academic_year_id in (${sql.join(
+      now.map((y) => sql`${y.id}::uuid`),
+      sql`, `,
+    )})
+      and e.status in ('approved', 'enrolled') and r.answer is null
+      and (r.stays_at is not null or g.grade_id is null or g.next_grade_id is not null)
+      and not exists (select 1 from enrolment later join academic_year l on l.id = later.academic_year_id
+        where later.student_id = e.student_id and later.status in ('approved', 'enrolled') and l.start_date > y.end_date)`);
+  return r!.n;
 }
 
 /** The asking institution's own next year, whose window the question belongs to: the form may be for another's (KG 2). */
@@ -236,6 +413,7 @@ export const askedChildren = (where: SQL, q: Db | Tx = db()) =>
       institution: institution.name,
       phone: institution.phone,
       askedAt: reRegistration.askedAt,
+      remindedAt: reRegistration.remindedAt,
       answer: reRegistration.answer,
       closes: asking.reregCloses,
       startDate: asking.startDate,
@@ -278,7 +456,7 @@ const formFits = (p: Place) =>
   waitingForm(p) !== null && p.formInstitutionId === p.next?.institutionId && p.formYearId === p.next?.year?.id;
 
 /** "Grade 3", or "Grade 2 again"; for a form that waits its own grade, which the office may have corrected. */
-const nextLabel = (p: Place) =>
+export const nextLabel = (p: Place) =>
   formFits(p) && p.formGradeId !== p.next!.gradeId
     ? formatGrade(p.formGrade!)
     : `${formatGrade(p.next!.grade)}${p.staysAt ? " again" : ""}`;

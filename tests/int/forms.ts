@@ -15,6 +15,7 @@ import {
   feeChangeNote,
   feePlan,
   grade,
+  reRegistration,
   student,
 } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
@@ -229,14 +230,20 @@ export function fixtures(tag: string) {
         await tx.delete(document).where(inArray(document.enrolmentId, enrolments));
         await tx.delete(feeChangeNote).where(inArray(feeChangeNote.enrolmentId, enrolments)); // F2's notes, insert-only
       });
-    if (forms.length) await db().delete(enrolment).where(inArray(enrolment.applicationId, forms));
-    if (students.length) await db().delete(enrolment).where(inArray(enrolment.studentId, students));
-    if (forms.length)
-      await db().update(application).set({ siblingStudentId: null }).where(inArray(application.id, forms));
     const pupils = [
       ...(forms.length ? [inArray(student.createdFromApplicationId, forms)] : []),
       ...(students.length ? [inArray(student.id, students)] : []),
     ];
+    // next year's place given up alone is an answer (stage 5, Y6)
+    const theirs = db()
+      .select({ id: student.id })
+      .from(student)
+      .where(or(...pupils));
+    await db().delete(reRegistration).where(inArray(reRegistration.studentId, theirs));
+    if (forms.length) await db().delete(enrolment).where(inArray(enrolment.applicationId, forms));
+    if (students.length) await db().delete(enrolment).where(inArray(enrolment.studentId, students));
+    if (forms.length)
+      await db().update(application).set({ siblingStudentId: null }).where(inArray(application.id, forms));
     await db()
       .delete(student)
       .where(or(...pupils));

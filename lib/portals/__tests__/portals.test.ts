@@ -108,7 +108,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
     ["an institution admin", login([at("institution_admin")])],
   ];
   it.each(admins)('%s has every portal\'s own links and no "From HR" line', (_who, user) => {
-    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students", "Families"]);
+    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Re-registration", "Students", "Families"]);
     expect(menu(user, "Academics")).toEqual(ACADEMICS);
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments", "Refund requests"]);
     expect(menu(user, "Accounts")).toEqual(ACCOUNTS);
@@ -119,7 +119,7 @@ describe("each portal's menu, and who sees which link (N4)", () => {
 
   it("an admission officer: Admission, and Fee collection without Refund requests", () => {
     const user = login([at("admission_officer")]);
-    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Students", "Families"]);
+    expect(menu(user, "Admission")).toEqual(["Dashboard", "Submissions", "Re-registration", "Students", "Families"]);
     expect(menu(user, "Fee collection")).toEqual(["Dashboard", "Fee accounts", "Payments"]);
   });
 
@@ -167,6 +167,8 @@ describe("nothing is lost and nothing is added", () => {
   // the one sidebar of before the portal menu, link for link (app/(staff)/layout.tsx until 21 Dec 2026)
   const BEFORE: [string, (has: (a: Action) => boolean) => boolean][] = [
     ["/submissions", (has) => has("application.review")],
+    // added since: who has answered (stage 5)
+    ["/re-registration", (has) => has("rereg.manage")],
     ["/allocate", (has) => has("enrolment.allocate")],
     ["/divisions", (has) => has("division.manage")],
     // added since: who stays in the same grade (stage 5)
@@ -367,6 +369,7 @@ describe("which portal a page is shown in", () => {
   it("a page of one portal is in it, a form's pages under Submissions, the longest link wins", () => {
     expect(key("/accounts/money/book", admin)).toBe("accounts");
     expect(key("/applications/abc/fees", admin)).toBe("admission");
+    expect(key("/re-registration", admin, "academics")).toBe("admission");
     expect(key("/re-registration/abc", admin, "academics")).toBe("admission");
     expect(key("/re-registration/grades", admin, "admission")).toBe("academics");
     expect(key("/fee-collection/x/collect", admin)).toBe("fees");

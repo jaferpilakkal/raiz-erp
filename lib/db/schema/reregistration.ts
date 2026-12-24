@@ -60,7 +60,7 @@ export const reRegistration = pgTable(
     heldAddress: text("held_address"),
     heldPinLat: doublePrecision("held_pin_lat"),
     heldPinLng: doublePrecision("held_pin_lng"),
-    /** The opening's mail: waits in the queue since, and went (or is being sent) at. */
+    /** The opening's mail: waits in the queue since, and went (or is being sent) at. Once the form is approved, the letter's. */
     mailQueuedAt: at("mail_queued_at"),
     mailedAt: at("mailed_at"),
     /** The office's reminder, the same way (Y5). */

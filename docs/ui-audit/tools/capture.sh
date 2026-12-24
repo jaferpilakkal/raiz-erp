@@ -119,6 +119,37 @@ on conflict (family_id) do update set user_id = excluded.user_id, password_set_a
 SQL
   FAMILY_EMAIL=$(q "select login_email from family where id = '$FAMILY'")
   export FAMILY_EMAIL
+  # what the office has to look at (Y5, Y6): five answers that wait, each a copy of the child's own form for the next
+  # grade, one child who does not come back, and a parent reminded
+  $DB <<'SQL' >/dev/null
+create temp table sent as
+select e.id as place, e.student_id, a.id as form, gen_random_uuid() as new_form, n.id as year, g.next_grade_id as grade,
+  ng.program_id as program, s.admission_no as no, row_number() over (order by e.id) as i
+from enrolment e join student s on s.id = e.student_id join application a on a.id = e.application_id
+join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028'
+join academic_year n on n.institution_id = e.institution_id and n.label = '2028-2029'
+join next_grade g on g.grade_id = e.grade_id join grade ng on ng.id = g.next_grade_id and ng.institution_id = e.institution_id
+where e.status in ('approved', 'enrolled') and e.institution_id = '22222222-2222-4222-8222-222222222222'
+  and not exists (select 1 from re_registration r where r.student_id = e.student_id);
+update student set photo_path = 'students/fictional/photo.jpg'
+where photo_path is null and id in (select student_id from sent where i in (1, 2, 4, 5));
+insert into application select (jsonb_populate_record(a, jsonb_build_object('id', x.new_form, 'reference', 'RZ-NEXT-' || x.i,
+  'academic_year_id', x.year, 'grade_id', x.grade, 'program_id', x.program, 'admission_type', 're_registration',
+  'status', 'submitted', 'student_id', x.student_id, 'fee_plan_id', null, 'admission_date', '2028-04-01', 'admission_no', x.no,
+  'claimed_admission_no', x.no, 'sibling_claimed', x.i = 4, 'sibling_verdict', null, 'sibling_student_id', null,
+  'sibling_verified_by', null, 'sibling_verified_at', null, 'photo_path', null, 'reviewed_by', null, 'decided_at', null,
+  'submitted_at', now()))).* from sent x join application a on a.id = x.form where x.i <= 5;
+insert into re_registration (student_id, enrolment_id, academic_year_id, institution_id, asked_at, answer, answered_by, answered_at,
+  application_id, changed, reason, said_so, reminded_at)
+select x.student_id, x.place, x.year, '22222222-2222-4222-8222-222222222222', now() - interval '2 days',
+  case when i <= 5 then 're_register' when i = 6 then 'not_coming_back' end::re_registration_answer,
+  case when i <= 6 then 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid end, case when i <= 6 then now() end,
+  case when i <= 5 then x.new_form end,
+  case when i = 1 then '{emirates_id}'::text[] when i = 4 then '{contacts,home}'::text[] when i <= 5 then '{}'::text[] end,
+  case when i = 6 then 'Moving to another city' end, case when i = 6 then 'The mother, by phone' end,
+  case when i = 7 then now() - interval '1 day' end
+from sent x where i <= 7 on conflict do nothing;
+SQL
 fi
 
 node docs/ui-audit/tools/shots.mjs "$OUT" --after

@@ -1,6 +1,6 @@
 // Screen 12: Change status and the student record. M8 brought the photo, which the ID card and the letter print.
 import { createHash } from "node:crypto";
-import { and, asc, eq, gt, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { studentsExport } from "@/lib/applications/export";
 import { renderList, type ExportFormat } from "@/lib/export";
@@ -9,7 +9,17 @@ import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { today } from "@/lib/db/applications";
 import { db, type Tx } from "@/lib/db/client";
-import { academicYear, area, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
+import {
+  academicYear,
+  area,
+  enrolment,
+  exportLog,
+  feePlan,
+  feePlanLine,
+  feeType,
+  guardian,
+  student,
+} from "@/lib/db/schema";
 import { keptYear, keptYearColumns } from "@/lib/db/fee-plan";
 import { familyChildren, officeHolds, type StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
@@ -31,6 +41,8 @@ import { recordPlanChange } from "./collection/fees";
 import { familyWouldChange, lockFamily, markNewHome, saveFamily } from "./family/family";
 import { atSchool, closeChangesOf } from "./family/requests";
 import { pgError } from "./form";
+import { placeGivenBack, placeGivenUp } from "./reregistration";
+import { lockPlacesOf, lockSiblings, siblingsFollow } from "./siblings";
 import { closeRequestsOf } from "./teachers/requests";
 import { backToSchool, leaveSchool } from "./transport/leaving";
 import { lockBusesOf, lockYears } from "./transport/lock";
@@ -115,11 +127,15 @@ async function lockPlan(tx: Tx, feePlanId: string) {
   return fp?.frozenAt ? keptYear(fp) : null;
 }
 
+/** The fee types of new admissions only: the registration fee, which a place given up still owes (Q43 A). */
+const newOnly = (tx: Tx) => tx.select({ id: feeType.id }).from(feeType).where(eq(feeType.appliesTo, "new_admissions"));
+
 /**
  * A withdrawal's fee effect (plan M13, decision 10): every monthly and tuition row of the frozen plan loses the months
  * after the effective date's month (that month is still charged; one-time rows stay), the plan's version moves, one
- * note says so, and the letter rule runs. The enrolment is locked by the status update; the plan is locked here, the
- * order collectPayment takes, before anything is written.
+ * note says so, and the letter rule runs. A place given up before its year's first day loses its one-time rows too, all
+ * but the registration fee (the owner, Q43 A), marked as the months are. The enrolment is locked by the status update;
+ * the plan is locked here, the order collectPayment takes, before anything is written.
  */
 async function untickAfter(
   tx: Tx,
@@ -133,6 +149,21 @@ async function untickAfter(
   const keep = monthsTo(date, year.startDate);
   // in the last billed month or later every month is still charged: nothing to untick, so no version, note or letter
   if (!(billedMonths(year.termMonths) & ~keep)) return;
+  const once =
+    date < year.startDate
+      ? await tx
+          .update(feePlanLine)
+          .set({ isRemoved: true, untickedMask: 0 })
+          .where(
+            and(
+              eq(feePlanLine.feePlanId, e.feePlanId),
+              eq(feePlanLine.chargeBasis, "one_time"),
+              eq(feePlanLine.isRemoved, false),
+              or(isNull(feePlanLine.feeTypeId), notInArray(feePlanLine.feeTypeId, newOnly(tx))),
+            ),
+          )
+          .returning({ id: feePlanLine.id })
+      : [];
   await tx
     .update(feePlanLine)
     .set({
@@ -147,14 +178,20 @@ async function untickAfter(
       ),
     );
   const month = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
-  const what = keep === 0 ? "all months unticked" : `months after ${month} unticked`;
+  const what = [
+    keep === 0 ? "all months unticked" : `months after ${month} unticked`,
+    once.length > 0 && "one-time fees taken off",
+  ]
+    .filter(Boolean)
+    .join(", ");
   await recordPlanChange(tx, actorId, e, `Withdrawn from ${formatDate(date)}: ${what}`, reason);
 }
 
 /**
  * A return's fee effect (C3, the owner's Q8): the months the withdrawal took off are charged again from the month of
- * return on, with each line's own figures; a month unticked by hand stays off. Payments, refunds and credit notes stay
- * as they are. Then as a withdrawal: the version, one note, and the letter, re-priced whatever was paid.
+ * return on, with each line's own figures; a month unticked by hand stays off. The one-time fees it took off are charged
+ * again whole. Payments, refunds and credit notes stay as they are. Then as a withdrawal: the version, one note, and
+ * the letter, re-priced whatever was paid.
  */
 async function tickFrom(
   tx: Tx,
@@ -167,6 +204,11 @@ async function tickFrom(
   if (!year) return;
   const { mask } = joinTicks(date, year);
   const off = and(eq(feePlanLine.feePlanId, e.feePlanId), isNotNull(feePlanLine.untickedMask));
+  const once = await tx
+    .update(feePlanLine)
+    .set({ isRemoved: false, untickedMask: null })
+    .where(and(off, eq(feePlanLine.chargeBasis, "one_time")))
+    .returning({ id: feePlanLine.id });
   const [{ taken, again }] = await tx
     .select({
       taken: sql<number>`coalesce(bit_or(${feePlanLine.untickedMask}), 0)::int`,
@@ -182,21 +224,17 @@ async function tickFrom(
     })
     .where(and(off, ne(feePlanLine.kind, "transport")));
   await backToSchool(tx, actorId, e, date); // the transport lines, once what was taken off has been read
-  if (!taken) return; // the withdrawal took nothing off: no version, note or letter
-  if (!again) {
+  if (!taken && !once.length) return; // the withdrawal took nothing off: no version, note or letter
+  if (!again && !once.length) {
     // back after the last month it took off: the fees stay, but a letter paid on still prices the months away
     await refreshDocuments(tx, e.id, "return");
     return;
   }
-  const first = monthName(bitsOf(again)[0]!, year.startDate);
-  await recordPlanChange(
-    tx,
-    actorId,
-    e,
-    `Back from ${formatDate(date)}: months from ${first} ticked again`,
-    reason,
-    "return",
-  );
+  const what = [
+    again && `months from ${monthName(bitsOf(again)[0]!, year.startDate)} ticked again`,
+    once.length > 0 && "one-time fees charged again",
+  ].filter(Boolean);
+  await recordPlanChange(tx, actorId, e, `Back from ${formatDate(date)}: ${what.join(", ")}`, reason, "return");
 }
 
 /** Why a day of return cannot be, or null: a child comes back between the day they left and the year's last day. */
@@ -237,7 +275,13 @@ function laterYears(tx: Tx, enrolmentId: string) {
   const own = alias(enrolment, "own");
   const ownYear = alias(academicYear, "own_year");
   return tx
-    .select({ id: enrolment.id, feePlanId: enrolment.feePlanId, label: academicYear.label })
+    .select({
+      id: enrolment.id,
+      feePlanId: enrolment.feePlanId,
+      label: academicYear.label,
+      yearId: academicYear.id,
+      startDate: academicYear.startDate,
+    })
     .from(enrolment)
     .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
     .innerJoin(own, and(eq(own.studentId, enrolment.studentId), eq(own.id, enrolmentId)))
@@ -265,7 +309,9 @@ async function leaveYear(
  * stale page cannot apply twice. Withdrawn unticks the plan's months after its date (a withdrawal refreshes the
  * letter) and withdraws the later years' places the same way, named in `alsoWithdrawn`. Approved is a withdrawn child
  * back in the same year (C3): the same enrolment, number and fee plan, its division given up and the months ticked from
- * its date. The person's status follows the years (`settleStudent`).
+ * its date. The person's status follows the years (`settleStudent`). Next year's place given up alone is the answer
+ * "Not coming back" (Y6), and the 10% of a brother or sister follows a place whose year has not begun, and one given
+ * back (C2).
  */
 export async function changeStatus(
   actorId: string,
@@ -274,15 +320,30 @@ export async function changeStatus(
   const { id, version, status: to, effectiveDate, reason } = input;
   const back = to === "approved";
   return withActor(actorId, "change_status", async (tx) => {
-    // the house's one order (stage 3, decision 8): the person, as an approval takes them; this year and the later ones;
-    // for a withdrawal their plans and then all their buses at once
-    await tx
-      .select({ id: student.id })
+    // the house's one order (stage 3, decision 8): the years' places, the person and the family, as an approval takes
+    // them; this year and the later ones, each with the brothers' and sisters' places whose 10% may follow; for a
+    // withdrawal their plans and then all their buses at once
+    const [own] = await tx
+      .select({ yearId: academicYear.id, startDate: academicYear.startDate })
+      .from(enrolment)
+      .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+      .where(eq(enrolment.id, id));
+    const years = own ? [own, ...(to === "withdrawn" ? await laterYears(tx, id) : [])] : [];
+    for (const y of years) await lockPlacesOf(tx, y.yearId);
+    const [child] = await tx
+      .select({ id: student.id, familyId: student.familyId })
       .from(student)
       .where(inArray(student.id, tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id))))
       .for("no key update");
-    const plans = (await lockYears(tx, id, () => true)) ?? []; // an unknown id is answered below
+    if (child) await lockFamily(tx, child.familyId);
+    // a sibling who leaves during a year changes nothing of it (requirements §5): only of the years still to begin
+    const follows = (y: { startDate: string }) => back || (to === "withdrawn" && y.startDate > effectiveDate);
+    if (own && follows(own)) await lockSiblings(tx, child!.id, own.yearId);
+    else await tx.select({ id: enrolment.id }).from(enrolment).where(eq(enrolment.id, id)).for("no key update");
     const later = to === "withdrawn" ? await laterYears(tx, id) : [];
+    const followed = own ? [own, ...later].filter(follows) : [];
+    for (const y of later.filter(follows)) await lockSiblings(tx, child!.id, y.yearId);
+    const plans = (await lockYears(tx, id, () => true)) ?? []; // an unknown id is answered below
     if (to === "withdrawn") {
       for (const planId of plans) await lockPlan(tx, planId);
       await lockBusesOf(tx, [id, ...later.map((l) => l.id)], []);
@@ -333,12 +394,16 @@ export async function changeStatus(
             ),
           );
       await settleStudent(tx, moved.studentId, effectiveDate, to === "withdrawn" ? "withdrawn" : null);
-      if (to === "approved") await tickFrom(tx, actorId, { id, ...moved }, effectiveDate, reason);
-      else {
+      if (to === "approved") {
+        await tickFrom(tx, actorId, { id, ...moved }, effectiveDate, reason);
+        await placeGivenBack(tx, actorId, id);
+      } else {
         // withdrawn or completed: the child has left
         for (const e of [{ id, ...moved }, ...later]) await leaveYear(tx, actorId, e, effectiveDate, to, reason);
         await closeChangesOf(tx, actorId, moved.studentId);
+        if (to === "withdrawn") await placeGivenUp(tx, actorId, id, reason!);
       }
+      for (const y of followed) await siblingsFollow(tx, actorId, moved.studentId, y.yearId, back);
       return { ok: true, ...(later.length > 0 && { alsoWithdrawn: later.map((l) => l.label) }) } as const;
     }
     const [cur] = await tx

@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { sameChild } from "@/lib/applications/admission-no";
 import { STATUS_LABEL } from "@/lib/applications/labels";
+import { recordOnly } from "@/lib/applications/rereg";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { Tx } from "@/lib/db/client";
 import { numberConflict, placedIn, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
@@ -11,7 +12,8 @@ import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/docum
 import type { ConfirmInput } from "@/lib/validators/review";
 import { PHOTO_ERROR, photoPathFor } from "./applications";
 import { syncSiblingDiscount } from "./fees";
-import { lockForm, pgError } from "./form";
+import { lockAdmissionNo, lockForm, pgError } from "./form";
+import { answerCorrected } from "./reregistration";
 import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES, type ApplicationStatus } from "./transitions";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
@@ -46,14 +48,6 @@ const fail = (code: ReviewError["code"], message = MESSAGE[code] ?? "", more: Pa
 const invalid = (field: string, message: string) => fail("invalid", message, { fields: { [field]: message } });
 const isOpen = (s: ApplicationStatus) => OPEN_STATUSES.includes(s);
 
-/**
- * Serialises everything that may give out one admission number (ADR-015). approveApplication (M5) must call this,
- * after locking the form row, before it creates a student; bulk approve must lock in a fixed order (sorted numbers).
- */
-export async function lockAdmissionNo(tx: Tx, no: string) {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admission_no:${no}`}))`);
-}
-
 /** An active grade of a program the institution runs, with its program; undefined when it is not one. */
 export async function gradeRun(tx: Tx, institutionId: string, gradeId: string) {
   const [g] = await tx
@@ -87,6 +81,11 @@ export async function confirmApplication(
     if (!a) return fail("not_found");
     if (!isOpen(a.status)) return fail("closed");
     if (a.version !== input.version) return fail("stale");
+    // an answer is of a child at Raiz, who keeps their number (stage 5, Y6)
+    if (a.studentId && input.admissionNo !== a.admissionNo)
+      return invalid("admissionNo", "This child is at Raiz already and keeps the admission number.");
+    if (a.studentId && input.admissionType !== a.admissionType)
+      return invalid("admissionType", "This child is at Raiz already, so this is a re-registration.");
 
     // a grade switched off since the form came in stays on it; only another one must be switched on
     const g =
@@ -182,6 +181,10 @@ export type SectionSave = { version: number } & Partial<Pick<typeof application.
 export async function saveApplicationSection(actorId: string, id: string, input: SectionSave): Promise<ReviewResult> {
   const { version, ...patch } = input;
   return withActor(actorId, "unlock", async (tx) => {
+    const [was] = await tx.select().from(application).where(eq(application.id, id));
+    // approval writes on the record only what the parent's page asks: the rest is the record's, and changed there
+    const kept = was?.studentId && isOpen(was.status) && recordOnly(was, patch);
+    if (kept) return invalid(kept, "This child is at Raiz already. Change this on the student's page.");
     if (patch.areaId) {
       // an area switched off stays on the forms that have it, and is not newly chosen
       const [off] = await tx
@@ -205,7 +208,10 @@ export async function saveApplicationSection(actorId: string, id: string, input:
           )
           .returning({ id: application.id }),
       );
-      if (saved.length) return OK;
+      if (saved.length) {
+        if (was!.studentId) await answerCorrected(tx, was!, patch);
+        return OK;
+      }
     } catch (e) {
       const { code, constraint } = pgError(e);
       if (constraint === "application_parent_named") return invalid("fatherName", "Enter the father or mother's name");

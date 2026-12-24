@@ -194,10 +194,10 @@ export async function bulkApproveAction(_prev: ActionResult | undefined, form: F
     const institutionId = owners.get(id);
     return institutionId !== undefined && authorize(user, "application.approve", { institutionId }).ok;
   });
-  const { approved, refused, ids } = await approveMany(user.id, allowed);
-  if (ids.length)
+  const { approved, refused, letters } = await approveMany(user.id, allowed);
+  if (letters.length)
     emailAfter(
-      ids.map((applicationId) => ({ kind: "approved" as const, applicationId })),
+      letters.map((applicationId) => ({ kind: "approved" as const, applicationId })),
       user,
     );
   if (approved) revalidateLists();

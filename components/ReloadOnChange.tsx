@@ -9,13 +9,15 @@ import { PendingBar } from "@/components/LinkPending";
  * or date reloads the page with the form's values as the query, the way `PickerForm` does (the owner, 9 Dec 2026). The
  * search box (`q`) lists what matches as it is typed, without a reload, so the box keeps its focus (the owner, 12 Dec
  * 2026). A new institution drops the grade, division or class picked under the old one; on the fee list a month drops
- * the term and a term the month (ADR-041: one or the other); a status drops the search, which looks in every status.
+ * the term and a term the month (ADR-041: one or the other); a status drops the search, which looks in every status; a
+ * year drops the tab and the status, which are not the same ones with and without it.
  */
 const DROPS: Record<string, string[]> = {
   institution: ["grade", "division", "class"],
   month: ["term"],
   term: ["month"],
   status: ["q"],
+  year: ["type", "status"],
 };
 export function ReloadOnChange({ children }: { children: ReactNode }) {
   const router = useRouter();

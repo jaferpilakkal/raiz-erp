@@ -185,12 +185,12 @@ describe("review", () => {
 
   it("Bulk approve sends a letter for each form approved, none for a form refused or out of scope", async () => {
     const ticked = fd({ [`approve.${FORM}`]: "on", [`approve.${FORM2}`]: "on" });
-    m.result = { approved: 1, refused: [{ name: "Fictional Child", message: "Refused." }], ids: [FORM] };
+    m.result = { approved: 1, refused: [{ name: "Fictional Child", message: "Refused." }], letters: [FORM] };
     expect((await review.bulkApproveAction(undefined, ticked)).ok).toBe(true);
     expect(scheduled()).toEqual([[[{ kind: "approved", applicationId: FORM }], USER]]);
     m.emailAfter.mockClear();
 
-    m.result = { approved: 0, refused: [{ name: "Fictional Child", message: "Refused." }], ids: [] };
+    m.result = { approved: 0, refused: [{ name: "Fictional Child", message: "Refused." }], letters: [] };
     await review.bulkApproveAction(undefined, ticked);
     expect((await review.bulkApproveAction(undefined, fd({}))).ok).toBe(false);
     expect(scheduled()).toEqual([]);

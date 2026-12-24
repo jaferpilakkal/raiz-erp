@@ -218,7 +218,9 @@ within a grade and year ("7-a" is "7-A").
   its pin, waiting for the year's first day). The mails: `mail_queued_at`, `mailed_at`, `reminder_queued_at`, `reminded_at`. No row:
   the child moves up and has not been asked. The answer's columns are filled from PR 4 on (`reRegister`, `notComing`). The pair of
   the row and its form (`re_registration_application_fk`) is checked when the save ends (`s5_answer`), since a mark moves both to
-  another institution's year; a purged form is let go of first (`letGoOfForms`). Audited; RLS on, nothing granted; emptied by the wipe, with the years' windows.
+  another institution's year; a purged form is let go of first (`letGoOfForms`). Once the form is approved among many (PR 5), the two
+  mail days are the letter's: it waits since `mail_queued_at` (`letterWaits`, `sendLetters`). Next year's place given up alone writes
+  `not_coming_back` with the withdrawal's reason, given back `re_register` again (`placeGivenUp`, `placeGivenBack`). Audited; RLS on, nothing granted; emptied by the wipe, with the years' windows.
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `health_conditions`, `health_allergies`, `health_medication`,
@@ -414,8 +416,13 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   nothing, and the same details change nothing. Then the documents of the family's children at the approving institution are refreshed
   (`inScope.family`), and a new home is marked for the transport coordinator on every year a child of the family rides. The audit log
   under the family's id is the note of what changed (reason `approve`). Bulk approve
-  (`approveMany`) runs one transaction per form in admission-number order and also refuses forms with open flags
-  (sibling to verify, Emirates ID expired, photo missing, possible duplicate).
+  (`approveMany`) runs one transaction per form, those that claim no sibling first, then in admission-number order, and also refuses forms with open flags
+  (sibling to verify, Emirates ID expired, photo missing, possible duplicate, this year changed).
+  **An answer** (stage 5 PR 5; `application.student_id` set) is approved the same way, of that child only: `recordFromAnswer` writes the
+  sections in `re_registration.changed` and any new file, `saveContacts` the family's (never `joinFamily`, never the home), and
+  `pinForNextYear` the pin. The office's corrections on screen 5 add their sections (`answerCorrected`); columns the parent's page does not
+  ask are refused there (`recordOnly`). The flags read the record's photo, the brother's or sister's waiting answer and whether this year changed: the grade the child
+  goes to now (`answerChecks`). After any approval `siblingsFollow` looks at the brothers' and sisters' places and waiting answers.
   Built 20 Nov 2026: "Photo missing" can be fixed before approval, because the form's photo is a field behind the
   switch on screen 5 (`saveApplicationPhoto`, `lib/workflows/review.ts`), for open forms only. It is re-encoded and
   stored as the public form stores it, the row updated under the form's lock (so approval waits) with reason
@@ -497,7 +504,10 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   the form's, at either institution (stage 5 PR 2, DR-06; before it, an `active` person), at any age; Verified
   with none chosen is a check by hand (`sibling_student_id` null). It stores the chosen student id, who verified and
   when. The 10% discount row is inserted/removed with the verdict (M5:
-  `syncSiblingDiscount`, called by the verdict and again by approval).
+  `syncSiblingDiscount`, called by the verdict and again by approval). It follows the sibling's place in a year (stage 5 PR 5;
+  `lib/workflows/siblings.ts`, called by an approval, a withdrawal, a return and an answer): `siblingsFollow`, one approval, withdrawal or return of a year at a time (`lockPlacesOf`, an advisory lock on the year's name), on
+  each brother's and sister's place of the year of that name, through `recordPlanChange` (version, fee note, letter), and on their answers
+  that wait (`settleAnswer`). A brother or sister is one of the family, or the one verified on a form of theirs (`siblingIds`).
 - Admission number (M4, ADR-015): `confirmApplication` locks the form, takes `pg_advisory_xact_lock(hashtext('admission_no:'
   || no))`, refuses a number on any student for a new admission and, for a re-registration, a student who already has an
   enrolment in the form's year; the partial unique index refuses a second open form. `approveApplication` takes the same

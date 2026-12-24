@@ -1,19 +1,29 @@
 // Re-registration (stage 5, DR-49): who stays in the same grade (Y2), opening it (Y1), the mails of the first day and
 // the parent's answer (Y3, Y4). This file is the one writer of `re_registration` (guard test).
-import { and, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
-import { changedSections, childNumber, questionState, type ReregValues } from "@/lib/applications/rereg";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, not, sql } from "drizzle-orm";
+import {
+  changedSections,
+  childNumber,
+  correctedSections,
+  questionState,
+  type ReregValues,
+} from "@/lib/applications/rereg";
 import { formFromStudent, loginEmail } from "@/lib/applications/to-student";
 import { supabaseAdmin } from "@/lib/auth/supabase";
+import type { AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import {
   answerFacts,
+  answersExport,
+  answersOf,
   isAsked,
   openingBlocks,
   placeNow,
   placesOf,
   reregYears,
   waitingForm,
+  type AnswersPick,
   type Next,
   type Place,
 } from "@/lib/db/reregistration";
@@ -23,6 +33,7 @@ import {
   application,
   area,
   enrolment,
+  exportLog,
   family,
   feePlan,
   grade,
@@ -32,16 +43,23 @@ import {
 import { withActor } from "@/lib/db/with-actor";
 import { yearsOf, type InstitutionYear } from "@/lib/db/years";
 import { emailOn } from "@/lib/email/mailer";
+import { renderList, type ExportFormat } from "@/lib/export";
 import { formatDate, formatYear } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
 import { documentParts } from "@/lib/validators/documents";
-import type { NotComingInput, ReRegisterInput, StaysInput, WindowInput } from "@/lib/validators/reregistration";
+import type {
+  NotComingInput,
+  RemindInput,
+  ReRegisterInput,
+  StaysInput,
+  WindowInput,
+} from "@/lib/validators/reregistration";
 import { yearBefore } from "@/lib/years";
 import { insertForm, PHOTO_ERROR, photoPathFor } from "./applications";
 import { sendEmail } from "./email";
 import { syncSiblingDiscount } from "./fees";
-import { lockForm, type Form } from "./form";
-import { lockAdmissionNo } from "./review";
+import { lockAdmissionNo, lockForm, type Form } from "./form";
+import { settleAnswer } from "./siblings";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 type Refusal = { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
@@ -304,68 +322,268 @@ export async function openDue(day = today()) {
 }
 
 const REASON = "rereg_mail";
+/** The form is approved, and the place it made still stands. */
+const letterDue = sql`exists (select 1 from enrolment e where e.application_id = ${reRegistration.applicationId}
+  and e.status in ('approved', 'enrolled'))`;
+/**
+ * What waits in the one queue of mail (stage 5, decision 8): since when, and when it went or is being sent. The
+ * opening's two days serve the letter once the child's form is approved among many (`letterWaits`): the question is
+ * answered by then.
+ */
+const QUEUE = {
+  rereg_open: { queued: "mailQueuedAt", went: "mailedAt", only: not(letterDue) },
+  rereg_reminder: { queued: "reminderQueuedAt", went: "remindedAt", only: sql`true` },
+  approved: { queued: "mailQueuedAt", went: "mailedAt", only: letterDue },
+} as const;
+type Queued = keyof typeof QUEUE;
+
 /** Waits to be sent, and no run is sending it: one that died between its claim and its send lets go after an hour. */
-const waits = sql`${reRegistration.mailQueuedAt} is not null and (${reRegistration.mailedAt} is null
-  or ${reRegistration.mailedAt} < ${reRegistration.mailQueuedAt} or ${reRegistration.mailedAt} < now() - interval '1 hour')`;
+const waits = (kind: Queued) => {
+  const q = QUEUE[kind];
+  const [queued, went] = [reRegistration[q.queued], reRegistration[q.went]];
+  return sql`(${queued} is not null and (${went} is null or ${went} < ${queued} or ${went} < now() - interval '1 hour')
+    and ${q.only})`;
+};
 
 /**
- * The family that has waited longest, with the children its mail names, claimed before it is sent. A run beside this one
- * passes the family it holds; no children: that run has just taken them.
+ * The family that has waited longest, with the children its mail names (a letter: the one child), claimed before it is
+ * sent. A run beside this one passes the family it holds; no children: that run has just taken them. `was`: when the
+ * same mail went before, for one that does not go now.
  */
-const claim = () =>
+const claim = (kind: Queued) =>
   withActor(null, REASON, async (tx) => {
+    const { queued, went } = QUEUE[kind];
     const waiting = sql`from ${reRegistration} join ${student} on ${student.id} = ${reRegistration.studentId}
-      where ${student.familyId} = ${family.id} and ${waits}`;
+      where ${student.familyId} = ${family.id} and ${waits(kind)}`;
     const [f] = await tx
       .select({ id: family.id })
       .from(family)
       .where(sql`exists (select 1 ${waiting})`)
-      .orderBy(sql`(select min(${reRegistration.mailQueuedAt}) ${waiting})`, family.id)
+      .orderBy(sql`(select min(${reRegistration[queued]}) ${waiting})`, family.id)
       .limit(1)
       .for("update", { skipLocked: true });
     if (!f) return null;
     const rows = await tx
-      .update(reRegistration)
-      .set({ mailedAt: sql`now()` })
+      .select({ id: reRegistration.id, applicationId: reRegistration.applicationId, was: reRegistration[went] })
+      .from(reRegistration)
       .where(
         and(
-          waits,
+          waits(kind),
           inArray(
             reRegistration.studentId,
             tx.select({ id: student.id }).from(student).where(eq(student.familyId, f.id)),
           ),
         ),
       )
-      .returning({ id: reRegistration.id });
-    return { familyId: f.id, ids: rows.map((r) => r.id) };
+      .orderBy(asc(reRegistration[queued]), asc(reRegistration.id))
+      .limit(kind === "approved" ? 1 : 100)
+      .for("update");
+    if (rows.length)
+      await tx
+        .update(reRegistration)
+        .set({ [went]: sql`now()` })
+        .where(
+          inArray(
+            reRegistration.id,
+            rows.map((r) => r.id),
+          ),
+        );
+    return { familyId: f.id, rows };
   });
-
-const settle = (ids: string[], set: { mailQueuedAt: SQL | null; mailedAt?: null }) =>
-  withActor(null, REASON, (tx) => tx.update(reRegistration).set(set).where(inArray(reRegistration.id, ids)));
+type Claimed = NonNullable<Awaited<ReturnType<typeof claim>>>;
 
 /**
- * Sends the opening's mails, one to a family for all its children, while the run has mails left (stage 5, decision 8).
- * The first one the mailbox refuses ends them for this run and waits at the back. Safe to run twice at once.
+ * What became of a claimed mail: it went, it waits again at the back, or there was nothing to send. A row whose form was
+ * approved meanwhile is the letter's by now (`letterWaits` has emptied one of its two days) and stays as it is.
  */
-export async function sendOpenings(run: { left: number }) {
+const settle = (kind: Queued, rows: Claimed["rows"], end: "sent" | "again" | "none") =>
+  withActor(null, REASON, async (tx) => {
+    const { queued, went } = QUEUE[kind];
+    for (const r of rows)
+      await tx
+        .update(reRegistration)
+        .set({ [queued]: end === "again" ? sql`now()` : null, ...(end !== "sent" && { [went]: r.was }) })
+        .where(and(eq(reRegistration.id, r.id), isNotNull(reRegistration[queued]), isNotNull(reRegistration[went])));
+  });
+
+/**
+ * Sends one kind of re-registration's mails, one to a family for all its children (a letter: one for each child), while
+ * the run has mails left. The first one the mailbox refuses ends them for this run and waits at the back. Safe to run
+ * twice at once.
+ */
+async function sendWaiting(kind: Queued, run: { left: number }) {
   let sent = 0;
   if (!emailOn()) return sent;
   while (run.left > 0) {
-    const next = await claim();
+    const next = await claim(kind);
     if (!next) break;
-    if (!next.ids.length) continue;
-    const r = await sendEmail({ kind: "rereg_open", ...next }, null);
-    if (r.state === "failed") {
-      await settle(next.ids, { mailQueuedAt: sql`now()`, mailedAt: null });
-      break;
-    }
-    // nobody to write to, every child answered since, or the last day passed: nothing waits, and nothing went
-    await settle(next.ids, r.state === "sent" ? { mailQueuedAt: null } : { mailQueuedAt: null, mailedAt: null });
+    const { familyId, rows } = next;
+    if (!rows.length) continue;
+    const r = await sendEmail(
+      kind === "approved"
+        ? { kind, applicationId: rows[0]!.applicationId! }
+        : { kind, familyId, ids: rows.map((x) => x.id) },
+      null,
+    );
+    // no mail: nobody to write to, every child answered since, or the last day passed
+    await settle(kind, rows, r.state === "failed" ? "again" : r.state === "sent" ? "sent" : "none");
+    if (r.state === "failed") break;
     if (r.state !== "sent") continue;
     sent++;
     run.left -= r.sent.length;
   }
   return sent;
+}
+/** The opening's question (Y1), the letters of "Approve n chosen" (Y6) and the office's reminders (Y5). */
+export const sendOpenings = (run: { left: number }) => sendWaiting("rereg_open", run);
+export const sendLetters = (run: { left: number }) => sendWaiting("approved", run);
+export const sendReminders = (run: { left: number }) => sendWaiting("rereg_reminder", run);
+
+/** An answer was approved: among many its letter waits for its turn in the queue, alone it goes at once. */
+export const letterWaits = (tx: Tx, applicationId: string, waiting: boolean) =>
+  tx
+    .update(reRegistration)
+    .set({ mailQueuedAt: waiting ? sql`now()` : null, ...(waiting && { mailedAt: null }) })
+    .where(eq(reRegistration.applicationId, applicationId));
+
+/**
+ * "Remind all" (Y5): every child of the institution's list whose parent was asked and has not answered. The mails take
+ * their turn in the queue, one to a family. One that waits already, or went today, is not sent again.
+ */
+export async function remindAll(actorId: string, { institutionId }: RemindInput, day = today()) {
+  return withActor(actorId, "rereg_remind", async (tx): Promise<ReregResult & { message?: string }> => {
+    const { now, next } = await reregYears(institutionId, day, tx);
+    const w = next && (await lockWindow(tx, next.id));
+    if (!now || !w?.openedAt) return fail("not_open", "Re-registration is not open.");
+    if (w.closes! < day)
+      return fail("closed", "The last day has passed, so parents can no longer answer. Call them and answer for them.");
+    const asked = answersOf(await placesOf(now, tx)).not_answered.filter((p) => p.askedAt);
+    const due = asked.filter((p) => !p.reminderQueuedAt && (!p.remindedAt || today(p.remindedAt) < day));
+    if (!due.length)
+      return fail("nobody", asked.length ? "They were all reminded today already." : "Nobody is left to remind.");
+    await tx
+      .update(reRegistration)
+      .set({ reminderQueuedAt: sql`now()` })
+      .where(
+        inArray(
+          reRegistration.id,
+          due.map((p) => p.rowId!),
+        ),
+      );
+    const n = due.length;
+    return { ok: true, message: `The parents of ${n} ${n === 1 ? "student" : "students"} will be reminded by email.` };
+  });
+}
+
+/** Y5's Export, recorded in export_log like every staff export (standards §1.6). */
+export async function exportAnswers(user: AuthUser, pick: AnswersPick, format: ExportFormat, day = today()) {
+  const list = await answersExport(user, pick, day);
+  if (!list) return null;
+  const file = await renderList(format, list);
+  await withActor(user.id, "export", (tx) =>
+    tx.insert(exportLog).values({
+      actorUserId: user.id,
+      what: "rereg_answers",
+      filters: { ...pick, format },
+      rowCount: list.rows.length,
+    }),
+  );
+  return file;
+}
+
+/**
+ * What the office corrects on an answer's form (screen 5) counts as changed, since approval writes nothing else on the
+ * record; a new address is held as the parent's own is.
+ */
+export async function answerCorrected(tx: Tx, was: Form, patch: Partial<Form>) {
+  const [r] = await tx
+    .select({ id: reRegistration.id, changed: reRegistration.changed, home: family.villaDetails })
+    .from(reRegistration)
+    .innerJoin(student, eq(student.id, reRegistration.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
+    .where(eq(reRegistration.applicationId, was.id));
+  if (!r) return;
+  const villa = patch.villaDetails;
+  await tx
+    .update(reRegistration)
+    .set({
+      changed: correctedSections(r.changed ?? [], was, patch),
+      ...(villa !== undefined && { heldAddress: villa === r.home ? null : villa }),
+    })
+    .where(eq(reRegistration.id, r.id));
+}
+
+/** The child's place that is given up or back, and the one of the year before it, if it stands and is not over. */
+async function twoPlaces(tx: Tx, enrolmentId: string) {
+  const places = () =>
+    tx
+      .select({ e: enrolment, start: academicYear.startDate })
+      .from(enrolment)
+      .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+      .$dynamic();
+  const [own] = await places().where(eq(enrolment.id, enrolmentId));
+  const [before] = await places()
+    .where(
+      and(
+        eq(enrolment.studentId, own!.e.studentId),
+        inArray(enrolment.status, ["approved", "enrolled"]),
+        lt(academicYear.startDate, own!.start),
+        gte(academicYear.endDate, today()),
+      ),
+    )
+    .orderBy(desc(academicYear.startDate))
+    .limit(1);
+  return { own: own!.e, before: before?.e };
+}
+
+/**
+ * Next year's place alone is withdrawn (Y6, gap 4): the answer is "Not coming back" with the withdrawal's reason, so the
+ * year end counts the child there. A child who leaves now has no other place standing, and nothing is recorded.
+ */
+export async function placeGivenUp(tx: Tx, actorId: string, enrolmentId: string, reason: string) {
+  const { own, before } = await twoPlaces(tx, enrolmentId);
+  if (!before) return;
+  const answer = {
+    answer: "not_coming_back" as const,
+    reason,
+    saidSo: null,
+    answeredBy: actorId,
+    answeredAt: sql`now()`,
+    mailQueuedAt: null, // the letter of a place that is gone
+  };
+  await tx
+    .insert(reRegistration)
+    .values({
+      ...answer,
+      studentId: own.studentId,
+      academicYearId: own.academicYearId,
+      institutionId: own.institutionId,
+      enrolmentId: before.id,
+    })
+    .onConflictDoUpdate({ target: [reRegistration.studentId, reRegistration.academicYearId], set: answer });
+}
+
+/** The same place given back: the child is re-registered again, by the form the place came from if an answer made it. */
+export async function placeGivenBack(tx: Tx, actorId: string, enrolmentId: string) {
+  const { own } = await twoPlaces(tx, enrolmentId);
+  const of = and(
+    eq(reRegistration.studentId, own.studentId),
+    eq(reRegistration.academicYearId, own.academicYearId),
+    eq(reRegistration.answer, "not_coming_back"),
+  );
+  const [r] = await tx.select({ applicationId: reRegistration.applicationId }).from(reRegistration).where(of);
+  if (!r) return;
+  const again = r.applicationId !== null && r.applicationId === own.applicationId;
+  await tx
+    .update(reRegistration)
+    .set({
+      answer: again ? "re_register" : null,
+      reason: null,
+      saidSo: null,
+      answeredBy: again ? actorId : null,
+      answeredAt: again ? sql`now()` : null,
+    })
+    .where(of);
 }
 
 /** Who answers: the family's own login or, with who said so and how, the office for a parent who calls (Y5). */
@@ -598,6 +816,8 @@ export async function reRegister(
           siblingClaimText: f.sibling !== null ? (f.siblingClaim ?? "Sibling discount given this year") : null,
         });
       }
+      // a brother or sister may have next year's place already
+      await settleAnswer(tx, (await lockForm(tx, id))!);
       await saveAnswer(tx, by, p, {
         answer: "re_register",
         reason: null,
@@ -606,6 +826,7 @@ export async function reRegister(
           pin: pin !== null,
           photo: !!(photoPath ?? f.form?.photoPath),
           emiratesId: !!(doc ?? f.form?.emiratesIdDocPath),
+          own: (f.child.mobile !== null && mobile !== f.child.mobile) || page.whatsapp !== f.child.whatsapp,
         }),
         heldAddress: v.villaDetails === f.family.villaDetails ? null : v.villaDetails,
         heldPinLat: pin?.lat ?? null,

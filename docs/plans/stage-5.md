@@ -317,7 +317,7 @@ Migration `s5_answer` (it only adds: Y4 asks Allergies and Medication apart, and
 ### PR 5 · The office: who has answered, and approving (`claude/s5-office`)
 No migration. New screens: Admission's Re-registration (Y5); Submissions gains the year's two tabs (Y6).
 
-- [ ] **5.1 Who has answered** (DR-49; Y5). Gaps 10 and 11. For the admission officer and the institution admin: open until, the four
+- [x] **5.1 Who has answered** (DR-49; Y5). Gaps 10 and 11. For the admission officer and the institution admin: open until, the four
   counts, the tabs Not answered, Re-registered and Not coming back, the class and find, the table with the parent's phone and the
   last reminder, Remind all n, Answer for the parent (Re-register or Not coming back, and for both "Who said so, and how", required;
   Re-register then opens the page of decision 11), Export as CSV, Excel and PDF; the menu's Re-registration carries the number not
@@ -327,7 +327,7 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
   `lib/email/messages.ts`. Test: `tests/int/rereg-office.test.ts` (new): the counts, a reminder only to those not answered, one per
   family, through the queue (decision 8), the export audited;
   `tests/e2e/re-registration.spec.ts`.
-- [ ] **5.2 Approving the answers** (C2; DR-06, DR-18; Y6, Y12). Submissions for a year: New families and Re-registration; Next year,
+- [x] **5.2 Approving the answers** (C2; DR-06, DR-18; Y6, Y12). Submissions for a year: New families and Re-registration; Next year,
   Changed, Sibling, Fees year; Approve n chosen, and one with something to check on its own page. Approving makes next year's place
   and fees at the re-registration rate, keeps the number (also KG 2 to Grade 1), emails the letter (many at once through the queue,
   decision 8), and puts the child on next year's lists, with the held pin on next year's place; this year's place, class, bus, pin and fees
@@ -345,7 +345,7 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
   `lib/workflows/reregistration.ts`, `lib/workflows/email.ts`, `lib/workflows/transport/pin.ts`. Test:
   `tests/int/rereg-approve.test.ts` (new): many at once, the number kept across the institutions, this year untouched, the sibling
   checked against next year, a child who owes this year approved all the same (Y0); `tests/int/approve.test.ts`; `tests/e2e/re-registration.spec.ts`.
-- [ ] **5.3 The discount follows the sibling** (C2; DR-18, DR-06; Y6, Y12). Withdrawing next year's place of a brother or sister takes
+- [x] **5.3 The discount follows the sibling** (C2; DR-18, DR-06; Y6, Y12). Withdrawing next year's place of a brother or sister takes
   the 10% off the other child's plan of that year; a re-registration approved later gives it back; before that plan's first payment
   the plan and the letter change, after it the change goes through Fee collection with a fee note written by the system, and an
   overpayment is handled like any other (§10.4 item 8). Withdrawing next year's place only records the answer as Not coming back

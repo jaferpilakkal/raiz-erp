@@ -1,4 +1,5 @@
 import type { application, guardian, student } from "@/lib/db/schema";
+import type { Changed } from "./rereg";
 
 type Form = typeof application.$inferSelect;
 
@@ -70,6 +71,43 @@ export const formFromStudent = (s: typeof student.$inferSelect, parents: (typeof
     ]),
   ),
 });
+
+/**
+ * What an approved answer writes on the record (stage 5, Y4 and Y6): only the sections it changed, as they are, emptied
+ * values too, so what the office saved since stays. The new home is not here: it waits for the new year. A file is
+ * always a new one.
+ */
+export function recordFromAnswer(a: Form, changed: readonly string[]) {
+  const has = (k: Changed) => changed.includes(k);
+  const files = {
+    photoPath: a.photoPath,
+    emiratesIdDocPath: a.emiratesIdDocPath,
+    sponsorEmiratesIdDocPath: a.sponsorEmiratesIdDocPath,
+    passportDocPath: a.passportDocPath,
+    otherDocPath: a.otherDocPath,
+  };
+  return {
+    student: {
+      ...present(files),
+      ...(has("contacts") && { mobile: a.mobile, whatsapp: a.whatsapp }),
+      ...(has("health") && {
+        healthConditions: saysNothing(a.medicalInfo) ? null : a.medicalInfo,
+        healthAllergies: a.healthAllergies,
+        healthMedication: a.healthMedication,
+      }),
+      ...(has("emirates_id") && { emiratesId: a.emiratesId, emiratesIdValidTo: a.emiratesIdValidTo }),
+    },
+    contacts: has("contacts")
+      ? {
+          // only one the answer changed: the office may have moved the family's login since
+          loginEmail: has("email") ? loginEmail(a.email) : undefined,
+          // a parent the form does not name was added to the record since, and nobody was asked about them
+          ...(a.fatherName && { father: { mobile: a.fatherMobile, whatsapp: a.fatherWhatsapp, email: a.fatherEmail } }),
+          ...(a.motherName && { mother: { mobile: a.motherMobile, whatsapp: a.motherWhatsapp, email: a.motherEmail } }),
+        }
+      : null,
+  };
+}
 
 /** The year's facts: they belong to the enrolment, not the person (Student ≠ Enrolment). */
 export const enrolmentFromForm = (a: Form) => ({

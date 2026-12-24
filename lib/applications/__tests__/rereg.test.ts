@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   changedSections,
+  changedWords,
   childNumber,
+  correctedSections,
   questionState,
+  recordOnly,
   reregTable,
   withSibling,
   type ReregValues,
@@ -32,6 +35,33 @@ const nothing = { pin: false, photo: false, emiratesId: false };
 const changed = (now: Partial<ReregValues>, over: Partial<ReregValues> = {}, sent = nothing) =>
   changedSections({ ...was, ...over }, { ...was, ...over, ...now }, sent);
 
+describe("what the office corrects on an answer's form (Y6)", () => {
+  const form = {
+    studentName: "Aisha",
+    fatherName: "Imran",
+    motherName: null,
+    email: "a@example.com",
+    medicalInfo: "NIL",
+  };
+  it("counts as changed, beside what the parent changed, in the drawing's order", () => {
+    expect(correctedSections(["photo"], form, { ...form, email: "b@example.com" })).toEqual([
+      "contacts",
+      "email",
+      "photo",
+    ]);
+    expect(correctedSections(["home"], form, { medicalInfo: "Asthma" })).toEqual(["home", "health"]);
+  });
+  it("is nothing when the section is saved as it stood, a blank written as NIL included", () => {
+    expect(correctedSections([], form, { ...form, medicalInfo: null, email: undefined })).toEqual([]);
+    expect(recordOnly({ previousSchool: null }, { previousSchool: "NIL" })).toBeUndefined();
+  });
+  it("is refused for what is the record's own: a name, or a number of a parent who is not on it", () => {
+    expect(recordOnly(form, { ...form, studentName: "Aisha R" })).toBe("studentName");
+    expect(recordOnly(form, { motherMobile: "+971500000009" })).toBe("motherMobile");
+    expect(recordOnly(form, { fatherMobile: "+971500000009", email: "b@example.com" })).toBeUndefined();
+  });
+});
+
 describe("changedSections", () => {
   it("says nothing changed when nothing did, however a blank health answer is written", () => {
     expect(changed({})).toEqual([]);
@@ -55,6 +85,14 @@ describe("changedSections", () => {
     expect(changed({ pickupPoint: "At the mosque" })).toEqual([]);
   });
 
+  it("a new login email is Contacts, and said apart, since only then is it written on the record", () => {
+    expect(changed({ email: "new@example.com" })).toEqual(["contacts", "email"]);
+    expect(changed({ fatherMobile: "+971500000109" })).toEqual(["contacts"]);
+    expect(changed({}, {}, { ...nothing, own: true } as typeof nothing)).toEqual(["contacts"]);
+    expect(changedWords(["contacts", "email", "home"])).toBe("Contacts, Home");
+    expect(changedWords([])).toBe("Nothing");
+  });
+
   it("a new Emirates ID date or file is Emirates ID, and a new photo is Photo", () => {
     expect(changed({ emiratesIdValidTo: "2031-03-03" })).toEqual(["emirates_id"]);
     expect(changed({}, {}, { pin: false, photo: true, emiratesId: true })).toEqual(["emirates_id", "photo"]);
@@ -73,7 +111,7 @@ describe("changedSections", () => {
         {},
         { pin: false, photo: true, emiratesId: false },
       ),
-    ).toEqual(["contacts", "home", "transport", "health", "emirates_id", "photo"]);
+    ).toEqual(["contacts", "email", "home", "transport", "health", "emirates_id", "photo"]);
   });
 });
 

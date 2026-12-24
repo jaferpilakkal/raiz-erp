@@ -18,6 +18,70 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 5: the office, branch `claude/s5-office` (24 Dec)
+- **Asked**: `docs/plans/stage-5.md` → PR 5 (tasks 5.1 to 5.3), after PR 4 is live.
+- **Branch**: from `main` at `a25eecef`, by PC run `pc-20261224T0338Z`, with the records of #370 only; no code yet.
+- **Noticed for the builder** while PR 4 was built (beside what task 5.2 lists):
+  1. The office's page (`app/(staff)/re-registration/[enrolmentId]`) exists without a link. It asks "Who said so, and how" itself; Y5's window asks it before "Re-register opens the same page", and what is typed there must not travel in the address.
+  2. Its `doneHref` is the page itself until the list is there; and `placed()` in `lib/portals/index.ts` shows it under Submissions until `/re-registration` is a link of Admission.
+  3. The form an answer makes carries its admission number and date already, so nothing is confirmed by hand; `computeFlags` still says "Photo missing" (a photo is on the form only when it is new) and "Sibling to verify", and either stops "Approve n chosen".
+  4. The coordinator's list says "Re-registered" also when the office has rejected the form; Home says "Please call the school" then.
+  5. Screen 5's last section shows Allergies and Medication for such a form, but its switch changes only the medical answer.
+  6. `notComing` takes `saidSo` already; only its action for the office is missing.
+- **Built** by PC run `pc-20261224T0714Z` (from 11:14 UAE; 3.7 GB free, no Docker: integration tests and e2e on GitHub). The run wrote
+  the core (approval, the sibling rule, withdrawal and return, the queue, the reads); three Sonnet workers side by side the office's page
+  (Y5), Submissions for a year (Y6) and the tests of the list and the mails, each diff read by the run. No migration.
+- **How the six points above were settled**: (1) the window asks who said so; for Re-register the sentence goes to the page
+  in memory, never in the address nor on the device (`docs/standards.md` §1.6). (2) `/re-registration` is a link of Admission with the number not answered. (3) an answer's
+  photo is the record's, and its sibling is read from next year's places and answers. (4) the office's list shows the form's status
+  (Rejected too) beside Re-registered. (5) what the office corrects on the form counts as changed; the record's own columns are refused
+  there. (6) the action is there.
+- **Decided by the run** (recorded in requirements, "The office, the answers and the sibling's discount"): the window asks the reason too for
+  Not coming back, since the record and the leaving certificate need it; with a year picked Submissions lists only what waits, in the
+  drawing's two tabs; the letters of many wait on `re_registration`'s own mail days, so no migration; a brother or sister whose answer
+  waits is approved first; two children who both had the 10% and whose eldest leaves are both "To check"; opening is refused while the next grade's year begins before this one has ended (the two
+  institutions' dates, task 5.2).
+- **Commit 1** (`7df9e39d`, 12:05 UAE): the three tasks; 1,709 unit tests green on the PC, typecheck and lint clean.
+- **Review** (`superpowers:code-reviewer`) of the whole change: nothing critical, seven important points and six small ones; authorization
+  and the SQL hold. Fixed in commit 2, each with a test where one is possible: an approval that waited while the elder gave up kept the 10%;
+  a parent added to the record after the answer lost their numbers; an older answer put the old login email back (the answer now says
+  apart whether it changed the email); a child who left this year could be approved among many (flag "This year changed"); the queued
+  letter of a place given up was still mailed; the opening's mail could take a letter's turn; the sibling check read every open form for
+  every row (now from the child's own siblings, timed at 1,000 answers in `scale.test.ts`); the office's verdict on a sibling of another
+  family, the order of "approve many", the child's own number corrected by the office, two locks taken out of order, and an answer sent
+  again. **Kept as the rule is written**: a discount verified by hand with nobody chosen goes too when a brother or sister gives up and no
+  other one has a place; the officer can give their own discount instead.
+- **Integration tests** (CI run `51542357469` on commit 1): 135 of 138 files green at the first run; the three failures were the tests' own
+  set-up (a receipt number used twice, a grade changed without its plan, a clean-up that did not know the answer a given-up place now
+  writes), fixed in commit 2.
+- **Pictures** (Captures on `shots/s5-office`, run `51542377570`, at 1440 and 375 px), compared with Y5 and Y6: the counts, tabs, columns,
+  the window and the ticked rows are as drawn. The dark tile of the drawing's "Not answered" stays out (the design system keeps it for
+  money owed); "10%" became the drawing's green mark. Its e2e run found four tests to correct (the menu's new link in two lists, two
+  look-ups), in commit 3.
+- **PR**: [#371](https://github.com/jaferpilakkal/raiz-erp/pull/371), opened 12:37 UAE on commit 3 (`44ff8dd5`). **Codex, round 1** (12:43 UAE): one
+  finding, a brother and sister of two families approved at the same moment would each miss the other's place and the 10%. Fixed in
+  commit 4: approvals, withdrawals and returns of one school year run one at a time (`lockPlacesOf`), with a test of the two at once.
+  **Round 2** (13:01 UAE, on `bffcbd5e`): one finding, the sentence of the window was kept in the tab's storage until the answer was sent,
+  which the standards forbid for a staff screen. Fixed in commit 5: it passes in memory and is taken once. CI and e2e were green on commits
+  3 and 4.
+  CI on commit 5 (run `51554779857`) failed one test of 1,702, `divisions.test.ts`, which compared audit rows it had read without an order;
+  it reads them in order now (commit 6). **Round 3** was refused at 13:23 UAE: Codex had reached its usage limit.
+  Asked again at 13:57 UAE, it answered. **Round 3** (14:01 UAE, on `b53f5e8d`, CI and e2e green): one finding, an answer that waits forgot
+  which child of another family its sibling was once that child gave up, so the 10% did not return with them. Fixed in commit 7 with its
+  test. Three rounds are the limit (workflow §10), so the owner is asked (Q46).
+- **Noticed for PR 6** (tasks 6.1 and 6.2) while this one was reviewed:
+  1. `divisionScreen` and `allocationQueue` read each institution's opening year (`openingYears`); `pickYears` (`lib/db/years.ts`) already
+     answers a year picker, with the names, the chosen one and the year ids, and `gradeDivisions` and the seat count take any year.
+  2. "Move a whole class" can count by `placesOf` of this year filtered on the class: approved for the target's grade (`placed`, and the
+     place's grade), not answered, stays, not coming back; then `allocateDivision` with the approved ones, which warns over capacity and
+     makes the cards. KG 2 of Raiz Global is moved by Raiz Learning Centre's coordinator, into a class of Grade 1.
+  3. The bus place that goes on at approval (gap 20) belongs at the end of `approveApplication`, after `siblingsFollow`: that one locks
+     brothers' and sisters' places, and buses come last in the house's order. `pinForNextYear` has put the pin on next year's place by then.
+  4. `transportStudents` lists the opening year's riders; next year's list needs a day in that year, and the reason (new at the
+     institution, new area, had no bus, new student) from this year's place.
+- **The PC's disk** fell from 10.7 GB free at 11:14 UAE to 0.8 GB at 12:42 UAE; this run's own folder is 1 GB of it, the page file has grown to
+  18 GB, and the rest is not the project's. So PR 6 is not started here.
+
 ### Stage 5, PR 4: the parent answers, branch `claude/s5-answer` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 4 (tasks 4.1 and 4.2). Built while PR 3 (#369) waits for Codex, whose usage limit was still reached at 08:19 UAE.
 - **Branch**: cut from `claude/s5-open` at `0e14e461`, by PC run `pc-20261224T0338Z` (from 07:38 UAE; 2.7 GB free, no Docker: integration tests and e2e on GitHub). Its pull request is opened once #369 is in `main`.
@@ -32,6 +96,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Commit 2** (`53d281ef`, pushed 09:19 UAE): the two above. **Pictures** again (run `51516693838`, browser tests 170 of 170): the Home and Transport window with the pick-up point, the map, its pin and next year's price, the Emirates ID and photo window, the office's page with the staff frame's buttons: as drawn, at both widths. **Commit 3** (`9fd43f56`): PR 3's last fix merged in; **commit 4** (`9ffcea7d`): records.
 - **PR** [#370](https://github.com/jaferpilakkal/raiz-erp/pull/370), opened 09:53 UAE. **Codex round 1** (09:57 UAE, `9ffcea7d`): no finding.
 - **Found by the run after that, before approving**: the coordinator's list still hid "Stays" and "Moves up" once a parent had answered, so the form that waits could follow a mark nobody could give (Y2 draws "Stays" beside "Re-registered"). **Commit 5**: `canMark`, by `setStays`'s own rules, asked by the page; in the browser test the coordinator marks the child between the parent's two answers; and the purge's clearing of a held home has its test.
+- **Codex round 2** (10:14 UAE, `528b562d`): no finding; `check` (7 min 11 s) and `e2e` (7 min 24 s) green. `approved` by the run, merged by Auto-merge as `a25eecef` at 10:27 UAE.
+- **After merge**: smoke test green (run `51527101707`), then `db-push`: dry run `51526803378` listing exactly `20261224035815_s5_answer.sql`, applied by `51527263158` at 10:32 UAE, then `51527450864` "Remote database is up to date". It waited for the smoke test although Q45 was answered by then: the migration also changes when a key is checked, so it is not one that only adds.
+- **Live check, 10:36 UAE: passed**, in the app's browser as the super admin, nothing saved: `/family` and `/family/re-register/<a child's place>` go to the parent's sign-in; the office's page of the same child is "Page not found" while no window is open; Academics › Re-registration as before; one form's page with its last section as before; Admission's dashboard (53 awaiting, 6 enrolled), Submissions, Zara Example Nair's record and fee page (AED 10,850, 3,990 paid), the parent form; the sign-in, the form's page and the fee page at 375 px, none wider than the window. Not seen there: the question and the page of one child, since production has no school year after 2027–2028 and no parent's login; the browser test and the pictures stand for them.
 - **For the pictures**: `capture.sh` gives next year this year's other fees, opens the window and makes a login for one family; `shots.mjs` photographs Y3, its window, Y4, its window and the office's page.
 
 ### Stage 5, PR 3: opening re-registration, and who stays, branch `claude/s5-open` (24 Dec)

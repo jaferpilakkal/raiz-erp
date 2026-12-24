@@ -65,6 +65,24 @@ export async function saveFamily(tx: Tx, familyId: string, change: Change) {
   return changed;
 }
 
+/**
+ * The contacts of an approved answer (stage 5, Y4): the login email if it changed that, and the numbers of each parent
+ * it names who is on record, as they were sent, emptied ones too. The caller has checked that the email is no other
+ * family's (`lockFamilyEmail`).
+ */
+export async function saveContacts(
+  tx: Tx,
+  familyId: string,
+  { loginEmail, ...numbers }: { loginEmail?: string } & Partial<Record<"father" | "mother", Partial<Parent>>>,
+) {
+  const onRecord = await tx.select({ is: guardian.relation }).from(guardian).where(eq(guardian.familyId, familyId));
+  return saveFamily(tx, familyId, {
+    loginEmail,
+    // a parent on record keeps the name: only the numbers are written
+    parents: Object.fromEntries(onRecord.map((g) => [g.is, numbers[g.is] as Parent | undefined])),
+  });
+}
+
 /** Gap 7: Transportation looks at the area of every year these children ride that is not over: a family's, or one child's. */
 export async function markNewHome(tx: Tx, children: SQL) {
   const day = today();

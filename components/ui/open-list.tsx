@@ -9,17 +9,18 @@ export function OpenList({
   action = "Open",
   testId,
 }: {
-  items: { what: string; note: ReactNode; href: string }[];
+  items: { what: ReactNode; note: ReactNode; href: string }[];
   action?: string;
   testId: string;
 }) {
   return (
-    <ul className="grid gap-3" data-testid={testId}>
-      {items.map((r) => (
-        <li key={r.href + r.what} className="flex items-center justify-between gap-2">
+    // no wider than its drawing's box, so the way there stays beside its line
+    <ul className="grid max-w-2xl gap-3" data-testid={testId}>
+      {items.map((r, i) => (
+        <li key={i} className="flex items-center justify-between gap-2">
           <span className="grid min-w-0 justify-items-start gap-1">
             <Badge role="warning">
-              {/* a list of classes, or a year's name on a phone, takes more than a line */}
+              {/* a list of classes, or a line on a phone, takes more than one */}
               <span className="whitespace-normal">{r.what}</span>
             </Badge>
             <span className="text-xs text-muted-foreground">{r.note}</span>

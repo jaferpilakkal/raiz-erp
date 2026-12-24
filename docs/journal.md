@@ -53,6 +53,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **The audit of the finished stage** (`docs/audits/agreed-2026-12.md` → Stage 5, line by line), by two readers who built none of it: 2 of 2 lines and 10 of 10 items built as said; the count 21 tasks,
   13 screens, no miss once nine names in the plan were corrected; six things had no test and have one; of 252 drawn fields eight differed and are corrected, the one that mattered being the coordinator's
   note, which the office never saw. Both read the corrections again.
+- **Commit 2** (`7f3ce29e`, pushed 00:56 UAE): what the audit found. **Codex, round 1**: no finding.
+- **Pictures** (Captures on `shots/s5-old-debts`, run `51663681802`, of commit 1; its browser tests: 178 green) beside Y11 at 1440 and 375 px: as drawn. On a wide screen "Open that year" stood some 800 px from its
+  line, on a phone the year broke in two, and below a Pending now of earlier years the dashboard said "Nobody owes a fee that is due": all three fixed in commit 3 (the lists are the year's own, and say so).
 - **After it**: the "milestone done" message to the owner, with the two points that status names for it.
 
 ### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)

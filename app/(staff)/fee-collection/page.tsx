@@ -31,7 +31,7 @@ const TABS: [PaymentFilter, string][] = [
 
 /** What an empty tab means, when no filter is the reason. */
 const NONE = {
-  pending: "Nobody owes a fee that is due.",
+  pending: "Nobody owes a fee of this year that is due.",
   paid: "Every student owes something that is due.",
   overpaid: "Nobody has paid more than their fees.",
   all: "No students in this year yet.",
@@ -203,7 +203,12 @@ export default async function FeeCollectionPage({
               testId="earlier-years"
               action="Open that year"
               items={earlier.map((y) => ({
-                what: `${y.students} ${y.students === 1 ? "student still owes" : "students still owe"} for ${formatYear(y.yearLabel)}`,
+                what: (
+                  <>
+                    {y.students} {y.students === 1 ? "student still owes" : "students still owe"} for{" "}
+                    <span className="whitespace-nowrap">{formatYear(y.yearLabel)}</span>
+                  </>
+                ),
                 note: (
                   <MetaList>
                     {multi && <InstitutionName name={y.institutionName} />}

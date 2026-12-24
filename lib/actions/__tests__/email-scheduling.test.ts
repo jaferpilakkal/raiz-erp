@@ -7,6 +7,8 @@ const m = vi.hoisted(() => ({
   emailAfter: vi.fn(),
   /** authorize's answer */
   allow: true,
+  /** the children whose class the parents are not told of yet */
+  later: [] as string[],
   /** what the step's workflow answers */
   result: { ok: true } as unknown,
 }));
@@ -53,7 +55,10 @@ vi.mock("@/lib/db/years", () => ({
   openingYears: async () => [{ id: id(0) }],
   pickYears: async () => ({ yearIds: [id(0)] }),
 }));
-vi.mock("@/lib/db/divisions", () => ({ divisionInstitution: async () => INST }));
+vi.mock("@/lib/db/divisions", () => ({
+  divisionInstitution: async () => INST,
+  toldOfClass: async (ids: string[]) => ids.filter((i) => !m.later.includes(i)),
+}));
 vi.mock("@/lib/documents/read", () => ({ readDocument: async () => null }));
 vi.mock("@/lib/workflows/applications", () => ({ submitApplication: workflow }));
 vi.mock("@/lib/workflows/review", () => ({ requestInfo: workflow, rejectApplication: workflow }));
@@ -100,6 +105,7 @@ const scheduled = () => m.emailAfter.mock.calls;
 beforeEach(() => {
   m.emailAfter.mockClear();
   m.allow = true;
+  m.later = [];
   m.result = { ok: true };
 });
 
@@ -215,6 +221,12 @@ describe("divisions", () => {
     m.emailAfter.mockClear();
     await redirected(divisions.allocateOneAction(undefined, fd({ divisionId: DIV, [`enrolment.${E1}`]: "on" })));
     expect(scheduled()).toEqual([[[{ kind: "allocated", enrolmentId: E1 }], BY]]);
+    m.emailAfter.mockClear();
+    // next year's class of a child at Raiz this year is named to nobody yet (stage 5, Y7)
+    m.later = [E1];
+    await divisions.allocateAction(undefined, ticked());
+    expect(scheduled()).toEqual([[[{ kind: "allocated", enrolmentId: E2 }], BY]]);
+    m.later = [];
     m.emailAfter.mockClear();
 
     m.result = refused;

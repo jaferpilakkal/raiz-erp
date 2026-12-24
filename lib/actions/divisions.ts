@@ -6,8 +6,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { openingYears } from "@/lib/db/years";
-import { divisionInstitution } from "@/lib/db/divisions";
+import { yearsOf } from "@/lib/db/years";
+import { divisionInstitution, toldOfClass } from "@/lib/db/divisions";
 import { emailAfter } from "@/lib/email/after";
 import { formToObject } from "@/lib/validators/masters";
 import { allocateInput, divisionInput, newDivisionInput, removeDivisionInput } from "@/lib/validators/divisions";
@@ -15,6 +15,7 @@ import { allocateDivision, createDivision, removeDivision, saveDivision } from "
 import { pgError } from "@/lib/workflows/form";
 import type { ActionResult } from "./auth";
 import { refreshDashboards } from "@/lib/portals/refresh";
+import { openingYear } from "@/lib/years";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
 const NOT_FOUND: ActionResult = {
@@ -59,7 +60,7 @@ async function guarded<S extends z.ZodType>(
   return result;
 }
 
-/** "+ New division" for the grade picked on screen 8, in the institution's current academic year. */
+/** "+ New division" for the grade picked on screen 8, in the school year picked there or else the current one. */
 export async function createDivisionAction(
   institutionId: string,
   gradeId: string,
@@ -68,11 +69,12 @@ export async function createDivisionAction(
 ): Promise<ActionResult> {
   return guarded(
     "division.manage",
-    newDivisionInput.omit({ academicYearId: true }),
+    newDivisionInput.partial({ academicYearId: true }),
     { ...formToObject(form), institutionId, gradeId },
     (d) => d.institutionId,
     async (actorId, data) => {
-      const [year] = await openingYears([institutionId], today());
+      const years = await yearsOf([institutionId]);
+      const year = data.academicYearId ? years.find((y) => y.id === data.academicYearId) : openingYear(years, today());
       return year
         ? createDivision(actorId, { ...data, academicYearId: year.id })
         : { ok: false, error: { code: "no_year", message: "This institution has no academic year yet." } };
@@ -95,10 +97,13 @@ export async function removeDivisionAction(id: string): Promise<ActionResult> {
   return guarded("division.manage", removeDivisionInput, { id }, (d) => divisionInstitution(d.id), removeDivision);
 }
 
-/** Every allocated student's parents are told the grade and division (the owner, 8 Dec 2026): all were allocated, or none. */
-const allocated = (enrolmentIds: string[], actorId: string) =>
+/**
+ * Every allocated student's parents are told the grade and division (the owner, 8 Dec 2026), but for next year's class of
+ * a child at Raiz this year (`toldOfClass`): all were allocated, or none.
+ */
+const allocated = async (enrolmentIds: string[], actorId: string) =>
   emailAfter(
-    enrolmentIds.map((enrolmentId) => ({ kind: "allocated" as const, enrolmentId })),
+    (await toldOfClass(enrolmentIds)).map((enrolmentId) => ({ kind: "allocated" as const, enrolmentId })),
     { id: actorId },
   );
 
@@ -111,7 +116,7 @@ export async function allocateAction(_prev: ActionResult | undefined, form: Form
     (d) => divisionInstitution(d.divisionId),
     async (actorId, data) => {
       const r = await allocateDivision(actorId, data);
-      if (r.ok) allocated(data.enrolment, actorId);
+      if (r.ok) await allocated(data.enrolment, actorId);
       return r.ok ? { ok: true, message: [r.message, r.warning].filter(Boolean).join(" ") } : r;
     },
   );
@@ -119,8 +124,8 @@ export async function allocateAction(_prev: ActionResult | undefined, form: Form
 
 /**
  * Allocate on the coordinator's list (/allocate), one student a row (owner, 24 Nov 2026): the row leaves the list, so
- * success opens the page's "Allocated" dialog for that student, with their ID and OT cards to print. A refusal stays
- * in the row.
+ * success opens the page's "Allocated" dialog for that student, with their ID and OT cards to print, on the school year
+ * the row was on. A refusal stays in the row.
  */
 export async function allocateOneAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   let enrolmentId = "";
@@ -132,10 +137,13 @@ export async function allocateOneAction(_prev: ActionResult | undefined, form: F
     async (actorId, data) => {
       [enrolmentId] = data.enrolment;
       const r = await allocateDivision(actorId, data);
-      if (r.ok) allocated(data.enrolment, actorId);
+      if (r.ok) await allocated(data.enrolment, actorId);
       return r;
     },
   );
   if (!result.ok) return result;
-  redirect(`/allocate?${new URLSearchParams({ allocated: enrolmentId })}`);
+  const year = form.get("year");
+  redirect(
+    `/allocate?${new URLSearchParams({ allocated: enrolmentId, ...(typeof year === "string" && year && { year }) })}`,
+  );
 }

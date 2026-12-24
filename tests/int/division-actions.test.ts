@@ -6,9 +6,10 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { allocatedStudent } from "@/lib/db/divisions";
-import { division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
+import { academicYear, division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
-import { fixtures, dropDivisions } from "./forms";
+import { yearAt } from "./books";
+import { fixtures, dropDivisions, YEAR_RZG } from "./forms";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -37,9 +38,11 @@ const fd = (o: Record<string, string>) => {
 
 const f = fixtures(TAG);
 const created: string[] = [];
+let nextYearId: string | undefined;
 afterAll(async () => {
   await f.cleanup(); // enrolments first: they reference the divisions
   if (created.length) await dropDivisions(created);
+  if (nextYearId) await db().delete(academicYear).where(eq(academicYear.id, nextYearId));
 });
 const gradeId = async (name: string) => (await db().select().from(grade).where(eq(grade.name, name)))[0].id;
 const named = async (name: string) =>
@@ -93,6 +96,21 @@ describe("divisions are managed only within the coordinator's own institutions",
     expect(await actions.saveDivisionAction(d.id, save)).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await actions.saveDivisionAction("not-a-uuid", save)).toMatchObject({ ok: false });
     expect((await named(`${TAG}-X`)).capacity).toBe(25);
+  });
+
+  it("makes the class in the school year picked, and refuses another institution's", async () => {
+    nextYearId = await yearAt(RLC, { label: "2028-2029", startDate: "2028-04-01", endDate: "2029-03-31" });
+    const g7 = await gradeId("GRADE-7");
+    const form = (academicYearId: string) => fd({ name: `${TAG}-N`, capacity: "25", academicYearId });
+    session.user = as("academic_coordinator", RLC);
+    expect(await actions.createDivisionAction(RLC, g7, undefined, form(YEAR_RZG))).toMatchObject({
+      ok: false,
+      error: { code: "no_year" },
+    });
+    expect((await actions.createDivisionAction(RLC, g7, undefined, form(nextYearId))).ok).toBe(true);
+    const d = await named(`${TAG}-N`);
+    created.push(d.id);
+    expect(d.academicYearId).toBe(nextYearId);
   });
 
   it("Remove division: another centre's coordinator and an officer get not_found; the centre's own removes it", async () => {

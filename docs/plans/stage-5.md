@@ -359,14 +359,14 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
 ### PR 6 · Classes and buses for next year (`claude/s5-classes`)
 No migration. Existing screens: Divisions (Y7), Transportation's Students (Y8).
 
-- [ ] **6.1 Classes for next year** (Y7). Gap 19. Divisions with the school year and grade pickers and the From column; Move a whole
+- [x] **6.1 Classes for next year** (Y7). Gap 19. Divisions with the school year and grade pickers and the From column; Move a whole
   class with its counts; the cards of next year made with the class; one class per teacher per year as today; the class teacher and the
   parent see the new class from the year's first day. Allocation gets the year too (blueprint §5.1: "a year to choose on the form,
   divisions, allocation and buses"), so a child approved later for next year waits there, as Y7 says. Files:
   `app/(staff)/divisions/page.tsx`, `app/(staff)/allocate/page.tsx`, `lib/db/divisions.ts`, `lib/workflows/divisions.ts`,
   `lib/actions/divisions.ts`, `components/MoveClass.tsx` (new). Test: `tests/int/divisions.test.ts`: a whole class moved, the others
   counted and left, cards made, next year's approved child under Allocation for that year; `tests/int/division-moves.test.ts`; `tests/e2e/divisions.spec.ts`.
-- [ ] **6.2 Buses for next year** (Y8). Gap 20. Transportation's Students for a year: Not assigned and Keeps the place, the Why column,
+- [x] **6.2 Buses for next year** (Y8). Gap 20. Transportation's Students for a year: Not assigned and Keeps the place, the Why column,
   Place; the place carried over at approval; a new area or a child new at the institution Not assigned; every billed month of next
   year billed at next year's price, none skipped again; a child who leaves or has not answered has no place; this year's lists, the
   printed list and the map unchanged until the first day. Files: `lib/db/transport/students.ts`,
@@ -402,7 +402,9 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   teacher), each with Open; the year and "Ends <day>"; the night's table with today's counts; "Also on 1 April, by itself"; for a
   waiting child "What happens now?": Re-register for the parent, or Not coming back with its reason (Alumni from the last day, with the
   certificate). Reached from Students (gap 13). Left by PR 4: `placeNow` reads the place of the year the pages open on, so once the
-  new year has begun `reRegister`, `notComing` and `answerPage` do not find a waiting child's old one (the `it.todo` of `rereg-answer.test.ts`). Files: `app/(staff)/students/year-end/page.tsx` (new), `app/(staff)/students/page.tsx`,
+  new year has begun `reRegister`, `notComing` and `answerPage` do not find a waiting child's old one (the `it.todo` of `rereg-answer.test.ts`).
+  Left by PR 6: a place approved once the year before is completed keeps no bus place by itself (`keepPlace` holds a year that is Approved or
+  Enrolled, and a completed year's place no longer counts), and Transportation's Why then says "Had no bus this year". Files: `app/(staff)/students/year-end/page.tsx` (new), `app/(staff)/students/page.tsx`,
   `lib/db/year-end.ts` (new), `lib/workflows/year-end.ts`, `lib/actions/reregistration.ts`. Test: `tests/int/year-end.test.ts`; `tests/e2e/re-registration.spec.ts`.
 - [ ] **7.4 Coming back later** (DR-63; Y10). On the student's page of a child who has left in an earlier year, "Re-register" opens
   the re-registration page for a year open to the form, the grade chosen by the office; approval keeps the number and history and

@@ -4,11 +4,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { enrolment, feeChangeNote, student } from "@/lib/db/schema";
 import { studentTransport } from "@/lib/db/transport/student";
+import { busTrips } from "@/lib/db/transport/bus-list";
+import { withActor } from "@/lib/db/with-actor";
+import { nextYearStudents } from "@/lib/db/transport/students";
+import { yearsOf } from "@/lib/db/years";
 import { approveApplication } from "@/lib/workflows/approve";
 import { confirmApplication } from "@/lib/workflows/review";
-import { placeStamp, placeStudent, savePlace } from "@/lib/workflows/transport/places";
+import { lockBuses } from "@/lib/workflows/transport/lock";
+import { note, placeStamp, placeStudent, savePlace } from "@/lib/workflows/transport/places";
 import { pupil, SUPER } from "./books";
-import { code, fixtures, row } from "./forms";
+import { code, fixtures, row, waiterFor } from "./forms";
 import {
   addBus,
   addRoute,
@@ -318,46 +323,47 @@ describe("when next year cannot be saved", () => {
   });
 });
 
-describe("a new form approved after this year's change (checkNextYear)", () => {
-  /** A re-registration for next year of this year's child, as the parent filled it in. */
-  async function send(now: string, areaId: string, pickupPoint: string) {
-    const [s] = await db()
-      .select({ no: student.admissionNo, name: student.fullName, dob: student.dob })
-      .from(student)
-      .innerJoin(enrolment, eq(enrolment.studentId, student.id))
-      .where(eq(enrolment.id, now));
-    const id = await f.submit({
-      institutionId: a.id,
-      year: "2028-2029",
-      admissionType: "re_registration",
-      claimedAdmissionNo: s!.no,
-      studentName: s!.name,
-      dob: s!.dob,
-      areaId,
-      transportOptIn: "yes",
-      pickupPoint,
-    });
-    return { id, no: s!.no };
-  }
-  async function approve({ id, no }: { id: string; no: string }) {
-    const form = await row(id);
-    const confirmed = {
-      version: form.version,
-      gradeId: form.gradeId,
-      admissionType: form.admissionType,
-      admissionNo: no,
-      admissionDate: "2028-04-01",
-    };
-    expect(code(await confirmApplication(SUPER, id, confirmed, "confirm"))).toBe("ok");
-    expect(code(await approveApplication(SUPER, id, { confirmLink: true }))).toBe("ok");
-    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
-    return e!;
-  }
-  const child = async () => {
-    clock("2027-10-10");
-    return rider(a.id, baniyas, { pickupPoint: "Old gate" });
+/** A re-registration for next year of this year's child, as the parent filled it in. */
+async function send(now: string, areaId: string, pickupPoint = "Old gate", transportOptIn = "yes") {
+  const [s] = await db()
+    .select({ no: student.admissionNo, name: student.fullName, dob: student.dob })
+    .from(student)
+    .innerJoin(enrolment, eq(enrolment.studentId, student.id))
+    .where(eq(enrolment.id, now));
+  const id = await f.submit({
+    institutionId: a.id,
+    year: "2028-2029",
+    admissionType: "re_registration",
+    claimedAdmissionNo: s!.no,
+    studentName: s!.name,
+    dob: s!.dob,
+    areaId,
+    transportOptIn,
+    pickupPoint,
+  });
+  return { id, no: s!.no };
+}
+async function approve({ id, no }: { id: string; no: string }) {
+  const form = await row(id);
+  const confirmed = {
+    version: form.version,
+    gradeId: form.gradeId,
+    admissionType: form.admissionType,
+    admissionNo: no,
+    admissionDate: "2028-04-01",
   };
+  expect(code(await confirmApplication(SUPER, id, confirmed, "confirm"))).toBe("ok");
+  expect(code(await approveApplication(SUPER, id, { confirmLink: true }))).toBe("ok");
+  const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+  return e!;
+}
+/** This year's child on the bus from Baniyas. */
+const child = async () => {
+  clock("2027-10-10");
+  return rider(a.id, baniyas, { pickupPoint: "Old gate" });
+};
 
+describe("a new form approved after this year's change (checkNextYear)", () => {
   it("gets the mark when the form, sent before the change, answers otherwise", async () => {
     const now = await child();
     const form = await send(now, baniyas, "Old gate");
@@ -384,5 +390,122 @@ describe("a new form approved after this year's change (checkNextYear)", () => {
     expect(code(await change(now))).toBe("ok");
     const form = await send(now, baniyas, "Old gate");
     expect(await approve(form)).toMatchObject({ transportCheck: null });
+  });
+});
+
+describe("a place goes on at the approval (Y8)", () => {
+  const listed = async (id: string) => {
+    const year = (await yearsOf([a.id])).find((y) => y.id === a.next)!;
+    return (await nextYearStudents(year)).find((c) => c.id === id);
+  };
+  const nextOf = async (now: string, areaId = baniyas, transport?: string) =>
+    (await approve(await send(now, areaId, "Old gate", transport))).id;
+  const notAssigned = async (later: string, why: unknown, was: string | null = null) => {
+    expect(await placeRows(later)).toEqual([]);
+    expect(await listed(later)).toMatchObject({ place: null, why, was, newFamily: false });
+  };
+
+  it("keeps the route and the number from next year's first day, at next year's price for every month", async () => {
+    const ahead = await child();
+    const now = await child();
+    const { busId, routeId } = await line([baniyas]);
+    await place(ahead, routeId);
+    await place(now, routeId);
+    const skipped = { enrolmentId: now, months: from(NOV) & ~(1 << DEC), reason: "Away", shown: -300 };
+    expect(code(await skipMonths(coordinator(a.id), skipped))).toBe("ok");
+    const [mine] = await placeRows(now);
+    // the form names the parents the list prints, so only who rides and in what order is compared
+    const riders = async () => (await busTrips(busId)).map((t) => t.rows.map((r) => [r.placeId, r.number]));
+    const before = [await placeRows(now), await riders()];
+
+    const later = await nextOf(now);
+    expect(await placeRows(later)).toMatchObject([
+      { routeId, position: mine!.position, areaId: baniyas, firstDay: "2028-04-01", lastDay: null, cancelledAt: null },
+    ]);
+    expect(await busLinesOf(later)).toEqual([{ areaId: baniyas, monthMask: ALL_MONTHS, amount: 350 }]);
+    expect((await notesOf(later))[0]!.summary).toMatch(/^Keeps the place on the .* route$/);
+    expect(await listed(later)).toMatchObject({ place: { routeId }, why: null, was: null, newFamily: false });
+    expect([await placeRows(now), await riders()]).toEqual(before);
+
+    // on the first day the new place is on the bus's list, this year's are gone
+    const [trip] = await busTrips(busId, "2028-04-01");
+    expect(trip!.rows.map((r) => r.enrolmentId)).toEqual([later]);
+  });
+
+  it("waits for a bus somebody holds, and lets them write a note about the child meanwhile", async () => {
+    const now = await child();
+    const { busId, routeId } = await line([baniyas]);
+    await place(now, routeId);
+    const form = await send(now, baniyas);
+    let approval!: ReturnType<typeof approve>;
+    await withActor(SUPER, "test", async (tx) => {
+      await lockBuses(tx, [busId]);
+      approval = approve(form);
+      expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull();
+      await note(tx, { id: SUPER }, [now], "Pick-up order 1, before it was 2");
+    });
+    expect(await placeRows((await approval).id)).toMatchObject([{ routeId }]);
+  });
+
+  it("gives no place when the trip is full on next year's days", async () => {
+    const now = await child();
+    const { routeId } = await line([baniyas], 1);
+    await place(now, routeId);
+    const other = await nextYear(await pupil(a.id), a, { areaId: baniyas });
+    await place(other, routeId);
+    await notAssigned(await nextOf(now), "This year's trip is full");
+  });
+
+  it("gives no place in another area, and names this year's", async () => {
+    const now = await child();
+    await place(now, (await line([baniyas, wathba])).routeId);
+    await notAssigned(await nextOf(now, wathba), "New area", "Baniyas");
+  });
+
+  it("says why for one without a bus to the year's end, or from the other institution", async () => {
+    clock("2027-10-10");
+    await notAssigned(await nextOf(await pupil(a.id)), "Had no bus this year");
+
+    const stopped = await child();
+    await place(stopped, (await line([baniyas])).routeId);
+    expect(code(await stop(stopped))).toBe("ok");
+    await notAssigned(await nextOf(stopped), "Stopped this year");
+
+    const moved = await rider(b.id, b.areas.Baniyas!);
+    await notAssigned(await nextOf(moved), expect.stringMatching(/^New at Example TNA/));
+  });
+
+  it("says New student, and whether the family is new", async () => {
+    clock("2027-10-10");
+    const brother = await pupil(a.id);
+    const email = `brother-${Date.now()}@example.com`;
+    await db().execute(sql`update family set login_email = ${email} where id =
+      (select s.family_id from student s join enrolment e on e.student_id = s.id where e.id = ${brother})`);
+    for (const [over, newFamily] of [
+      [{}, true],
+      [{ email }, false],
+    ] as const) {
+      const id = await f.submit({
+        institutionId: a.id,
+        year: "2028-2029",
+        areaId: baniyas,
+        transportOptIn: "yes",
+        pickupPoint: "Old gate",
+        ...over,
+      });
+      const later = await approve({ id, no: `NEW-${crypto.randomUUID().slice(0, 13).toUpperCase()}` });
+      expect(await listed(later.id)).toMatchObject({ place: null, why: "New student", was: null, newFamily });
+    }
+  });
+
+  it("lists neither one without transport nor one not approved for next year", async () => {
+    const without = await child();
+    const later = await nextOf(without, baniyas, "no");
+    const waiting = await child();
+    await send(waiting, baniyas);
+    expect(await listed(later)).toBeUndefined();
+    const year = (await yearsOf([a.id])).find((y) => y.id === a.next)!;
+    const [{ studentId }] = await db().select().from(enrolment).where(eq(enrolment.id, waiting));
+    expect((await nextYearStudents(year)).map((c) => c.studentId)).not.toContain(studentId);
   });
 });

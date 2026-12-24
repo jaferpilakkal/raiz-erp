@@ -965,7 +965,8 @@ Every table but `bus_position` is audited; all have RLS on with no policy. Only 
   coming places at the present area and point only, so a place left for a new point keeps its pin. One for each enrolment and day (exclusion constraint). `position` orders the trip of the
   route's bus over both institutions; the number shown is the rank by it among those seated that day. Replaced or given up it ends,
   or is cancelled when it had not begun; never deleted. It counts while the child is Approved or Enrolled, uses transport and has not
-  passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41).
+  passed `transport_until` (`lib/db/transport/places.ts`); seats are counted over dates, never by a year's id (DR-41). At the approval of
+  next year's place this year's goes on as a row of its own with the same `position` (`keepPlace`, stage 5 PR 6).
 - **transport_note**: what happened to a child's transport (R3's Activity): a sentence, the reason, who and when. Insert-only. `follows`: a new area, a
   new point or a stop, which next year takes over, or has to look at when its form is approved later. `created_by` is a staff member's or a parent's sign-in, without a foreign key (stage 4, `s4_reads`): a parent has no `user_profile`.
 - **transport_request** (`s3_requests`): a parent's request. `enrolment_id`, `institution_id`, `academic_year_id` (the enrolment's),

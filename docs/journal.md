@@ -18,6 +18,30 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 6: classes and buses for next year, branch `claude/s5-classes` (24 Dec)
+- **Asked**: `docs/plans/stage-5.md` → PR 6 (tasks 6.1 and 6.2). Built while PR 5 (#371) waited for Q46.
+- **Branch**: cut from `claude/s5-office` at `34f3be16`, which is `main`'s tree since its merge, by PC run `pc-20261224T1014Z` (from 14:14 UAE; 9 GB of
+  disk and 3.5 GB of memory free, no Docker: integration tests, e2e and pictures on GitHub).
+- **How**: the run wrote the core (the reads, the rules, the place that goes on, the parents' side); three Sonnet workers side by side the class
+  pages, Transportation's page and the integration tests, each diff read by the run. No migration.
+- **Task 6.1** (classes): `pickYears` on Divisions and Allocation; the From column (`fromOf`, `cameFrom`); "Move a whole class" (`classMove`,
+  `countMoves`) posts the places it counted to the same `allocateAction` as every allocation, so there is no second way to give a class.
+- **Task 6.2** (buses): `keepPlace` at the end of the approval, under the buses' locks; `nextYearStudents` with the reason, `whyNotPlaced`.
+- **Decided by the run** (recorded in requirements, "Next year's classes and buses"; the owner may overrule): no class is chosen in the window
+  (Q20 A); no "Division allocated" mail for next year's class of a child at Raiz this year, since Y7 lets the parents see it from the first
+  day (and a whole class at once would pass the 40 mails a run); the new cards show on the parent's page from that day too; KG 2 of Raiz Global is
+  offered to Raiz Learning Centre by name and counts, no child named; the menu's numbers stay this year's (stage 3 decided that for Transportation;
+  Y8 draws the number 4 beside Students); the columns keep screen 8's names, Allocated and Capacity (Y7 draws Students and Places); reasons the drawing does not show:
+  Stopped this year, This year's route changed, This year's trip is full, No place yet.
+- **Review** (`superpowers:code-reviewer`) of the whole change before its commit: scope, crafted ids, the counts, the parents' pages and the place
+  that goes on hold; nothing critical, two important points and five small ones, all settled in the same commit. A document refresh locked its
+  enrolment "for update", which since this PR an approval holds while it waits for a bus, and whoever has that bus writes a note about the child
+  whose foreign key waits in turn: a deadlock; it takes "no key update" now, with a test that holds the bus. One new test compared the parents
+  a form fills in. A rejected answer was counted as "Not answered yet" ("Form rejected" now); "Stays" follows the grade, not the mark; receipts and
+  refund papers named next year's class to parents before its first day (`lib/db/class-shown`); the other institution's class is offered only for the year
+  on the page; a child or family that left and comes back is not "new".
+- **With it**: the Students table scrolls in its own box up to 1280 px (it made the page too wide at 1024 px, seen in PR 5's live check).
+
 ### Stage 5, PR 5: the office, branch `claude/s5-office` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 5 (tasks 5.1 to 5.3), after PR 4 is live.
 - **Branch**: from `main` at `a25eecef`, by PC run `pc-20261224T0338Z`, with the records of #370 only; no code yet.
@@ -69,6 +93,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Asked again at 13:57 UAE, it answered. **Round 3** (14:01 UAE, on `b53f5e8d`, CI and e2e green): one finding, an answer that waits forgot
   which child of another family its sibling was once that child gave up, so the 10% did not return with them. Fixed in commit 7 with its
   test. Three rounds are the limit (workflow §10), so the owner is asked (Q46).
+- **Q46 A** (the owner, 14:58 UAE, on WhatsApp): up to two more rounds. CI and e2e green on commit 7 (`34f3be16`, run `51562385470`). **Codex,
+  round 4** (asked 15:06 UAE): no finding. `approved` by PC run `pc-20261224T1014Z`, merged by Auto-merge as `7b542064` at 15:12 UAE; the head
+  held `main`'s tip, so CI had passed this very tree and ran no second time.
+- **After merge**: smoke test green (run `51573230673`). No migration, so no `db-push`.
+- **Live check, 15:16 UAE: passed**, in the app's browser as the super admin, nothing saved, each screen photographed and looked at: Re-registration
+  at both institutions ("There is no school year after 2027–2028 yet"); Submissions with 2027–2028 picked shows New families 53 and
+  Re-registration 0 with their own filters, without a year its status tabs as before (53 submitted, 6 enrolled); one form; Admission's dashboard
+  (53 awaiting, 6 enrolled); Students (6); Zara Example Nair's record and fee page (AED 10,850, 3,990 paid); Fee accounts; at 375 px Submissions,
+  Re-registration, the form, Students and the fee page, none wider than the window; no console error. Not seen there: the office's list with
+  children and approving many, since production has no school year after 2027–2028; the browser tests and the pictures stand for them. One
+  older thing seen: at 1024 px the Students table made the page 56 px too wide (fixed in PR 6).
 - **Noticed for PR 6** (tasks 6.1 and 6.2) while this one was reviewed:
   1. `divisionScreen` and `allocationQueue` read each institution's opening year (`openingYears`); `pickYears` (`lib/db/years.ts`) already
      answers a year picker, with the names, the chosen one and the year ids, and `gradeDivisions` and the seat count take any year.

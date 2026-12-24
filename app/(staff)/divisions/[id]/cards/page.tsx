@@ -37,7 +37,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
     idCard ? qrUrl(idCard) : null,
     ot ? qrUrl(ot) : null,
   ]);
-  const back = `/divisions?${new URLSearchParams({ institution: s.institutionId, grade: s.gradeId, division: s.id })}`;
+  const back = `/divisions?${new URLSearchParams({ institution: s.institutionId, grade: s.gradeId, division: s.id, year: s.year })}`;
 
   return (
     <Page template="record" className="grid gap-5">

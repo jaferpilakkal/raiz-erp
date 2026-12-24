@@ -6,6 +6,7 @@ import {
   academicYear,
   application,
   discount,
+  division,
   document,
   enrolment,
   family,
@@ -88,13 +89,16 @@ export function nextYear(tag: string) {
     return c;
   }
   async function ask(c: Child, goes = RLC) {
-    await db().insert(reRegistration).values({
-      studentId: c.studentId,
-      enrolmentId: c.enrolmentId,
-      institutionId: goes,
-      academicYearId: next[goes]!,
-      askedAt: new Date(),
-    });
+    await db()
+      .insert(reRegistration)
+      .values({
+        studentId: c.studentId,
+        enrolmentId: c.enrolmentId,
+        institutionId: goes,
+        academicYearId: next[goes]!,
+        askedAt: new Date(),
+      })
+      .onConflictDoNothing(); // a test marks the row before the answer
   }
   /** The sibling discount of this year, which next year's answer claims again. */
   const discounted = async (c: Child) =>
@@ -179,9 +183,14 @@ export function nextYear(tag: string) {
     await db().delete(feeType).where(inArray(feeType.id, types));
     await db().delete(transportRate).where(inArray(transportRate.academicYearId, years));
     await db().delete(tuitionRate).where(inArray(tuitionRate.academicYearId, years));
+    // a division is never deleted by the app: with the triggers off
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.delete(division).where(inArray(division.academicYearId, years));
+    });
     await db().delete(academicYear).where(inArray(academicYear.id, years));
   }
 
-  return { p, next, baniyas, at, setup, cleanup, child, discounted, answer, approve, status, rowOf, place, nextPlace, formOf, familyRow }; // prettier-ignore
+  return { p, next, baniyas, at, setup, cleanup, child, ask, discounted, answer, approve, status, rowOf, place, nextPlace, formOf, familyRow }; // prettier-ignore
 }
 export { gradeId };

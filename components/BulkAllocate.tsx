@@ -12,11 +12,13 @@ export function BulkAllocate({
   id,
   institutionId,
   gradeId,
+  year,
   children,
 }: {
   id: string;
   institutionId: string;
   gradeId: string;
+  year?: string;
   children: ReactNode;
 }) {
   return (
@@ -28,7 +30,7 @@ export function BulkAllocate({
       toastLink={(form) => {
         const division = form.get("divisionId");
         if (typeof division !== "string" || !division) return undefined;
-        const q = new URLSearchParams({ institution: institutionId, grade: gradeId, division });
+        const q = new URLSearchParams({ institution: institutionId, grade: gradeId, division, ...(year && { year }) });
         return { href: `/divisions?${q}#division`, label: "Open division" };
       }}
     >

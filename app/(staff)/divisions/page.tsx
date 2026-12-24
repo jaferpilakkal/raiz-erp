@@ -16,6 +16,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Disclosure } from "@/components/Disclosure";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { MoveClass } from "@/components/MoveClass";
 import { PickerForm } from "@/components/PickerForm";
 import { PrintButton } from "@/components/PrintButton";
 import { RemoveDivision } from "@/components/RemoveDivision";
@@ -28,7 +29,7 @@ import { allocateAction, createDivisionAction, saveDivisionAction } from "@/lib/
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
-import { divisionScreen } from "@/lib/db/divisions";
+import { classMove, divisionScreen } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, formatYears, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
@@ -40,7 +41,8 @@ type Row = Awaited<ReturnType<typeof divisionScreen>>["divisions"][number];
 /**
  * Screen 8, step 3 (academic coordinator): divisions of one grade in the current year, the approved students waiting
  * for one, and the division record with its roll. Allocating makes the students Enrolled and writes their ID and OT
- * cards (screen 9). All institutions / All grades list every division, with no queue (owner, 7 Dec 2026).
+ * cards (screen 9). All institutions / All grades list every division, with no queue (owner, 7 Dec 2026). The school
+ * year is picked on top, and on next year's page a whole class of this year moves at once (Y7).
  */
 export default async function DivisionsPage({
   searchParams,
@@ -54,14 +56,21 @@ export default async function DivisionsPage({
     institutionId: one(sp.institution),
     gradeId: one(sp.grade),
     divisionId: one(sp.division),
+    year: one(sp.year),
   });
-  const { institution: inst, grade, division: d } = s;
-  const href = (divisionId: string) =>
-    `/divisions?${new URLSearchParams({
-      institution: inst?.id ?? "all",
-      grade: grade?.id ?? "all",
-      division: divisionId,
-    })}`;
+  const { institution: inst, grade, division: d, from } = s;
+  const scope = {
+    institution: inst?.id ?? "all",
+    grade: grade?.id ?? "all",
+    ...(s.year.value && { year: s.year.value }),
+  };
+  const href = (divisionId: string) => `/divisions?${new URLSearchParams({ ...scope, division: divisionId })}`;
+  const keep = { ...scope, ...(d && { division: d.id }) };
+  const here = `/divisions?${new URLSearchParams(keep)}`;
+  const move =
+    s.movesClasses && inst && one(sp.move)
+      ? await classMove(user, { institutionId: inst.id, fromId: one(sp.from), toId: one(sp.to) })
+      : null;
   const active = s.teachers.filter((t) => t.isActive);
   // the record keeps a teacher switched off since; the select must still offer them
   const recordTeachers = s.teachers.filter((t) => t.isActive || t.id === d?.classTeacherId);
@@ -81,6 +90,19 @@ export default async function DivisionsPage({
       <PageHeader
         title="Divisions"
         meta={s.years.length > 0 && <MetaList>{formatYears(s.years, { ay: true })}</MetaList>}
+        actions={
+          s.movesClasses && (
+            <Link
+              prefetch={false}
+              scroll={false}
+              href={`${here}&move=1`}
+              className={buttonVariants({ variant: "primary" })}
+            >
+              Move a whole class
+              <LinkPending />
+            </Link>
+          )
+        }
       />
       <PickerForm data-testid="pickers">
         <ScopeBar label="Scope">
@@ -99,6 +121,18 @@ export default async function DivisionsPage({
           {s.institutions.length === 1 && (
             <Field label="Institution">
               <span className="py-2 font-semibold">{inst?.name}</span>
+            </Field>
+          )}
+          {s.year.names.length > 0 && (
+            <Field label="School year">
+              <Select className="w-auto" name="year" defaultValue={s.year.value} aria-label="School year">
+                {s.year.differ && <option value="">Current</option>}
+                {s.year.names.map((y) => (
+                  <option key={y} value={y}>
+                    {formatYear(y)}
+                  </option>
+                ))}
+              </Select>
             </Field>
           )}
           {(s.grades.length > 0 || s.allInstitutions) && (
@@ -178,6 +212,8 @@ export default async function DivisionsPage({
                       { key: "teacher", header: "Class teacher", cell: (x) => x.teacher ?? <Empty /> },
                       { key: "allocated", header: "Allocated", type: "numeric", cell: (x) => x.allocated },
                       { key: "capacity", header: "Capacity", type: "numeric", cell: (x) => x.capacity },
+                      // next year's classes say where their children come from (Y7)
+                      ...(from ? [{ key: "from", header: "From", cell: (x: Row) => from.get(x.id) ?? <Empty /> }] : []),
                     ]}
                   />
                 </ScrollBox>
@@ -203,6 +239,8 @@ export default async function DivisionsPage({
                       submit="Create division"
                       primary
                     >
+                      {/* one institution is chosen here, so the year on the page is one of its own */}
+                      <input type="hidden" name="academicYearId" value={s.year.yearIds[0]} />
                       <Field label="Division" required>
                         <Input name="name" required maxLength={40} placeholder="A" className="w-20" />
                       </Field>
@@ -409,7 +447,7 @@ export default async function DivisionsPage({
                       key={d.id}
                       id={d.id}
                       name={d.name}
-                      backHref={`/divisions?${new URLSearchParams({ institution: inst?.id ?? "all", grade: grade?.id ?? "all" })}`}
+                      backHref={`/divisions?${new URLSearchParams(scope)}`}
                     />
                   </div>
                 </Section>
@@ -420,6 +458,8 @@ export default async function DivisionsPage({
           )}
         </div>
       )}
+
+      {move && <MoveClass m={move} closeHref={here} keep={keep} />}
     </Page>
   );
 }

@@ -97,7 +97,8 @@ export const yearNames = async (ids: string[]) =>
  * A list's year picker: the names of the shown institutions' years, newest first, and the years the list reads. Two
  * years of one name are picked together, each institution's own. Without a known name it opens on each institution's
  * opening year; while those have different names no name is chosen (`value` "") and the picker offers "Current".
- * `months` are the calendar months those years bill, "2027-04" first.
+ * `labels` are the names of the years read, `coming` says they all follow the opening one, and `months` are the
+ * calendar months they bill, "2027-04" first.
  */
 export async function pickYears(
   user: AuthUser,
@@ -113,11 +114,14 @@ export async function pickYears(
   const current = namesOf(open);
   const value = f.year && names.includes(f.year) ? f.year : current.length === 1 ? current[0]! : "";
   const picked = value ? years.filter((y) => y.label === value) : open;
+  const from = new Map(open.map((y) => [y.institutionId, y.startDate]));
   return {
     names,
     value,
     differ: current.length > 1,
     yearIds: picked.map((y) => y.id),
+    labels: namesOf(picked),
+    coming: picked.length > 0 && picked.every((y) => y.startDate > from.get(y.institutionId)!),
     months: [
       ...new Set(picked.flatMap((y) => bitsOf(billedMonths(y.termMonths)).map((b) => monthAt(b, y.startDate)))),
     ].sort(),

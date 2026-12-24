@@ -6,6 +6,7 @@ import type { CreditNoteFacts, RefundLetterFacts } from "@/lib/documents/refund"
 import type { ReceiptFacts } from "@/lib/documents/receipt";
 import { vatSplit } from "@/lib/fees/terms";
 import { computeFeePlan } from "@/lib/fees";
+import { printedDivision } from "./class-shown";
 import { db, type Db, type Tx } from "./client";
 import { feeYearColumns, loadPlan } from "./fee-plan";
 import {
@@ -88,7 +89,7 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
       s: student,
       e: enrolment,
       gradeName: grade.name,
-      divisionName: division.name,
+      divisionName: printedDivision(),
       yearLabel: academicYear.label,
       year: feeYearColumns,
       fatherName: father.fullName,
@@ -188,7 +189,7 @@ export async function refundFacts(
       s: student,
       e: enrolment,
       gradeName: grade.name,
-      divisionName: division.name,
+      divisionName: printedDivision(),
       yearLabel: academicYear.label,
       fatherName: father.fullName,
     })
@@ -254,7 +255,7 @@ export async function cancelFacts(exec: Db | Tx, paymentId: string, issuedOn: st
       i: institution,
       s: student,
       gradeName: grade.name,
-      divisionName: division.name,
+      divisionName: printedDivision(),
       yearLabel: academicYear.label,
       fatherName: father.fullName,
     })

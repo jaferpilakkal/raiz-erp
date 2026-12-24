@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { LinkPending } from "@/components/LinkPending";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
+import { NextYearStudents } from "@/components/transport/NextYearStudents";
 import { PlaceWindow } from "@/components/transport/PlaceWindow";
 import { routeText } from "@/components/transport/route-text";
 import { Badge } from "@/components/ui/badge";
@@ -18,8 +19,9 @@ import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { hrScope } from "@/lib/db/hr/scope";
+import { reregYears } from "@/lib/db/reregistration";
 import { transportStudents, type TransportStudent } from "@/lib/db/transport/students";
-import { formatClass, formatGrade } from "@/lib/format";
+import { formatClass, formatGrade, formatYear } from "@/lib/format";
 
 /** What each filter narrows by; `text` names the option. In the order of R2. */
 const FILTERS: {
@@ -57,6 +59,26 @@ export default async function TransportStudentsPage({
   const scope = await hrScope(user, param("institution"), ["transport.manage"]);
   if (!scope) notFound();
   const { all, one } = scope;
+  const { now, next } = await reregYears(one.id);
+  const nextChosen = !!next && param("year") === next.label;
+  // offered once there is a year after this one; this year's own value reads as no year
+  const yearField = now && next && (
+    <Field label="School year">
+      <Select
+        key={nextChosen ? next.label : now.label}
+        className="w-auto"
+        name="year"
+        defaultValue={nextChosen ? next.label : now.label}
+      >
+        {[next, now].map((y) => (
+          <option key={y.id} value={y.label}>
+            {formatYear(y.label)}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+  if (nextChosen) return <NextYearStudents all={all} one={one} next={next} yearField={yearField} param={param} />;
   const rows = await transportStudents(one.id);
   const unassigned = param("tab") === "unassigned";
 
@@ -125,6 +147,7 @@ export default async function TransportStudentsPage({
         <FilterBar label="Student filters" applied={applied} clearHref={clearHref}>
           <input type="hidden" name="institution" value={one.id} />
           {unassigned && <input type="hidden" name="tab" value="unassigned" />}
+          {yearField}
           {filters.map((f) => (
             <Field key={f.name} label={f.label}>
               <Select key={f.value} className="w-auto" name={f.name} defaultValue={f.value}>

@@ -216,7 +216,7 @@ export default async function StudentsPage({
       </ReloadOnChange>
 
       {/* min-w-0: a grid item grows to its table unless told it may shrink; from lg the header sticks to the page */}
-      <ScrollBox className="min-w-0 overflow-x-auto lg:overflow-visible" data-testid="students">
+      <ScrollBox className="min-w-0 overflow-x-auto xl:overflow-visible" data-testid="students">
         <Table
           showCount
           label="Students"

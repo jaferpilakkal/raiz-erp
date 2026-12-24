@@ -37,6 +37,7 @@ test("a coordinator marks a child to stay in the same grade, and moves them up a
   const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Grade 4");
   await expect(row).toContainText("Not answered");
+  await expect(row).toContainText("Grade 3, no class yet"); // all classes are shown, so each row names its own
 
   await row.getByRole("link", { name: "Stays", exact: true }).click();
   const dialog = page.getByRole("dialog");

@@ -23,7 +23,7 @@ import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { staysScreen, type Place } from "@/lib/db/reregistration";
-import { formatDate, formatGrade, formatYear } from "@/lib/format";
+import { formatClass, formatDate, formatGrade, formatYear } from "@/lib/format";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
@@ -147,6 +147,17 @@ export default async function StaysPage({
                 header: "Admission no.",
                 cell: (p) => <span className="whitespace-nowrap">{p.admissionNo}</span>,
               },
+              // with one class chosen the picker says it
+              ...(s.classId
+                ? []
+                : [
+                    {
+                      key: "class",
+                      header: "Class",
+                      cell: (p: Place) =>
+                        p.divisionId ? formatClass(p.grade, p.division) : `${formatGrade(p.grade)}, no class yet`,
+                    },
+                  ]),
               { key: "next", header: "Next year", cell: nextCell },
               {
                 key: "answer",
@@ -167,6 +178,7 @@ export default async function StaysPage({
                       key={p.enrolmentId}
                       action={setStaysAction.bind(null, p.enrolmentId, false)}
                       submit={p.up === null ? "Finishes" : "Moves up"}
+                      className="flex flex-wrap items-center justify-end gap-2 text-sm"
                     />
                   ) : (
                     <Link

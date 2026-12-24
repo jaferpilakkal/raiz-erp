@@ -31,8 +31,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Built** by PC run `pc-20261224T0714Z` (from 11:14 UAE; 3.7 GB free, no Docker: integration tests and e2e on GitHub). The run wrote
   the core (approval, the sibling rule, withdrawal and return, the queue, the reads); three Sonnet workers side by side the office's page
   (Y5), Submissions for a year (Y6) and the tests of the list and the mails, each diff read by the run. No migration.
-- **How the six points above were settled**: (1) the window asks who said so; for Re-register the sentence waits in the browser's own
-  storage for the page, never in the address. (2) `/re-registration` is a link of Admission with the number not answered. (3) an answer's
+- **How the six points above were settled**: (1) the window asks who said so; for Re-register the sentence goes to the page
+  in memory, never in the address nor on the device (`docs/standards.md` §1.6). (2) `/re-registration` is a link of Admission with the number not answered. (3) an answer's
   photo is the record's, and its sibling is read from next year's places and answers. (4) the office's list shows the form's status
   (Rejected too) beside Re-registered. (5) what the office corrects on the form counts as changed; the record's own columns are refused
   there. (6) the action is there.
@@ -61,6 +61,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#371](https://github.com/jaferpilakkal/raiz-erp/pull/371), opened 12:37 UAE on commit 3 (`44ff8dd5`). **Codex, round 1** (12:43 UAE): one
   finding, a brother and sister of two families approved at the same moment would each miss the other's place and the 10%. Fixed in
   commit 4: approvals, withdrawals and returns of one school year run one at a time (`lockPlacesOf`), with a test of the two at once.
+  **Round 2** (13:01 UAE, on `bffcbd5e`): one finding, the sentence of the window was kept in the tab's storage until the answer was sent,
+  which the standards forbid for a staff screen. Fixed in commit 5: it passes in memory and is taken once. CI and e2e were green on commits
+  3 and 4.
 - **The PC's disk** fell from 10.7 GB free at 11:14 UAE to 0.8 GB at 12:42 UAE; this run's own folder is 1 GB of it, the page file has grown to
   18 GB, and the rest is not the project's. So PR 6 is not started here.
 

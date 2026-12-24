@@ -9,8 +9,14 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
 import type { ActionResult } from "@/lib/actions/auth";
 
-/** Where "Who said so, and how" waits for the parent's page: kept in the browser, never in an address. */
-export const saidSoKey = (enrolmentId: string) => `rereg-said-so:${enrolmentId}`;
+/** "Who said so, and how" on its way to the page the window opens: never in an address, nor kept on the device. */
+let onItsWay: { enrolmentId: string; who: string } | null = null;
+/** Taken once, by the page of that child. */
+export function takeSaidSo(enrolmentId: string) {
+  const typed = onItsWay;
+  onItsWay = null;
+  return typed?.enrolmentId === enrolmentId ? typed.who : null;
+}
 
 /** Y5's window: the office answers for a parent who calls. `action` records "Not coming back". */
 export function AnswerForParent({
@@ -38,11 +44,7 @@ export function AnswerForParent({
           e.preventDefault();
           const who = String(new FormData(e.currentTarget).get("saidSo")).trim();
           if (!who) return setErrors({ saidSo: "Say who said so, and how" });
-          try {
-            sessionStorage.setItem(saidSoKey(enrolmentId), who);
-          } catch {
-            // no storage: the page asks for it again
-          }
+          onItsWay = { enrolmentId, who };
           router.push(`/re-registration/${enrolmentId}`);
         }}
         action={async (prev, form) => {

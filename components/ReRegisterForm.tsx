@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { saidSoKey } from "@/components/AnswerForParent";
+import { takeSaidSo } from "@/components/AnswerForParent";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { localPhone, PhoneInput } from "@/components/PhoneInput";
 import { MapView } from "@/components/transport/Map";
@@ -119,27 +119,17 @@ export function ReRegisterForm({
   const [open, setOpen] = useState<Win | null>(null);
   const [sent, setSent] = useState(0);
   const who = useRef<HTMLInputElement>(null);
-  // typed in Y5's window: read after mount, the server has no storage
+  // typed in Y5's window; a page opened any other way starts with an empty box
   useEffect(() => {
-    if (!office) return;
-    try {
-      const typed = sessionStorage.getItem(saidSoKey(page.enrolmentId));
-      if (typed) who.current!.value = typed;
-    } catch {
-      // no storage: the box starts empty
-    }
+    const typed = office && takeSaidSo(page.enrolmentId);
+    if (typed) who.current!.value = typed;
   }, [office, page.enrolmentId]);
 
   const [state, run, pending] = useActionState(async (prev: ActionResult | undefined, form: FormData) => {
     const result = await action(prev, form);
     if (result.ok) {
       toast(result.message ?? "Done.");
-      if (office)
-        try {
-          sessionStorage.removeItem(saidSoKey(page.enrolmentId));
-        } catch {
-          // no storage: nothing was kept
-        }
+
       // the files are stored now: the boxes start empty again
       setSent((n) => n + 1);
       setChosen({ photo: "", emiratesId: "" });

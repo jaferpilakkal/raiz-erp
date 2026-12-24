@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { lastLeft, monthsIn, openingYear, overlap, spanOf, yearAfter, yearOn } from "@/lib/years";
+import {
+  lastLeft,
+  monthsIn,
+  openingYear,
+  overlap,
+  spanOf,
+  yearAfter,
+  yearBefore,
+  yearFollowing,
+  yearOn,
+} from "@/lib/years";
 
 const y = (label: string, startDate: string, endDate: string, hasChildren = true) => ({
   label,
@@ -53,6 +63,18 @@ describe("the year a page opens on", () => {
     expect(openingYear([a, empty], "2027-05-01")).toBe(empty);
     expect(openingYear([], "2027-05-01")).toBeNull();
   });
+});
+
+it("finds the year that follows another's last day, never the last one there is", () => {
+  expect(yearFollowing([c, a, b], b.endDate)).toBe(c);
+  expect(yearFollowing([c, a], b.endDate)).toBe(c); // the first after a gap
+  expect(yearFollowing([a, b], b.endDate)).toBeNull();
+});
+
+it("finds the year before one, over a gap too", () => {
+  expect(yearBefore([c, a, b], c)).toBe(b);
+  expect(yearBefore([c, a], c)).toBe(a);
+  expect(yearBefore([a, b], a)).toBeNull();
 });
 
 it("finds the year after one, over a gap too", () => {

@@ -326,6 +326,8 @@ export const application = pgTable(
     programId: uuid("program_id").notNull(),
     gradeId: uuid("grade_id").notNull(),
     admissionType: admissionType("admission_type").notNull(),
+    /** The child it re-registers (stage 5, Y0); null for a form filled in whole. */
+    studentId: uuid("student_id").references(() => student.id),
     status: applicationStatus("status").notNull().default("submitted"),
     source: applicationSource("source").notNull(),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
@@ -354,8 +356,9 @@ export const application = pgTable(
     motherWhatsapp: text("mother_whatsapp"),
     motherEmail: text("mother_email"),
 
-    previousSchool: text("previous_school").notNull(),
-    completedClass: text("completed_class").notNull(),
+    /** Asked on every form but a child's re-registration (`studentId`). */
+    previousSchool: text("previous_school"),
+    completedClass: text("completed_class"),
     schoolCountry: text("school_country"),
     curriculum: text("curriculum"),
     medicalInfo: text("medical_info").notNull(),
@@ -398,6 +401,14 @@ export const application = pgTable(
     uniqueIndex("application_open_admission_no")
       .on(t.admissionNo)
       .where(sql`${t.status} in ('submitted', 'needs_info')`),
+    // one waiting re-registration for a child and a year
+    uniqueIndex("application_open_rereg")
+      .on(t.studentId, t.academicYearId)
+      .where(sql`${t.status} in ('submitted', 'needs_info')`),
+    check(
+      "application_previous_school",
+      sql`${t.studentId} is not null or num_nonnulls(${t.previousSchool}, ${t.completedClass}) = 2`,
+    ),
     index("application_inst_status_submitted").on(t.institutionId, t.status, t.submittedAt),
     index("application_name_dob").on(sql`lower(trim(${t.studentName}))`, t.dob),
     check("application_admission_no_normalised", normalised(t.admissionNo)),

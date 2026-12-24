@@ -43,7 +43,13 @@ const ACCOUNTS = [
   "Setup & categories",
 ];
 const HR = ["Dashboard", "Staff", "Leave", "Salaries", "Advances", "Appraisals", "Warnings", "HR setup"];
-const CLASSES = ["Dashboard", "Classes: Allocation", "Classes: Divisions", "Classes: Students"];
+const CLASSES = [
+  "Dashboard",
+  "Classes: Allocation",
+  "Classes: Divisions",
+  "Classes: Re-registration",
+  "Classes: Students",
+];
 // stage 2 (T1, the menu's N4)
 const ACADEMICS = [
   ...CLASSES,
@@ -163,6 +169,8 @@ describe("nothing is lost and nothing is added", () => {
     ["/submissions", (has) => has("application.review")],
     ["/allocate", (has) => has("enrolment.allocate")],
     ["/divisions", (has) => has("division.manage")],
+    // added since: who stays in the same grade (stage 5)
+    ["/re-registration/grades", (has) => has("rereg.stays")],
     ["/students", (has) => has("student.unlock.details")],
     // added since: Families (stage 4)
     ["/families", (has) => has("family.manage")],

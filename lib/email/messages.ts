@@ -1,7 +1,7 @@
 // What each mail says (ADR-029, widened 8 Dec 2026): the student's name, the step, and the one figure or note that
 // step needs. Nothing else about the family goes into a mail; documents are attached, never linked.
 import type { emailKind } from "@/lib/db/schema";
-import { firstName } from "@/lib/families/labels";
+import { andList, firstName } from "@/lib/families/labels";
 import { formatClass, formatDate, formatMoney, formatPhone } from "@/lib/format";
 
 export type EmailKind = (typeof emailKind.enumValues)[number];
@@ -16,10 +16,12 @@ export type MailFacts = {
   reference?: string;
   /** approved, family_invite, family_password, family_answered: the family's first contact, for "Dear …" (gap 3). */
   contact?: string | null;
-  /** approved: the grade and the school year ("2027 to 2028"). */
+  /** approved: the grade and the school year ("2027 to 2028"); rereg_open, rereg_reminder: the next one. */
   grade?: string;
   years?: string;
-  /** family_invite, family_password, and approved when it carries the invitation: the link to choose a password. */
+  /** rereg_open, rereg_reminder: the first names of the children asked about; `until` is the last day to answer. */
+  children?: string[];
+  /** family_invite, family_password, and approved when it carries the invitation: the link to choose a password; else to sign in. */
   link?: string;
   /** family_answered: what was asked to change; health names the child in `student`, `note` why it was declined. */
   about?: "contacts" | "health";
@@ -65,6 +67,13 @@ const invitation = (link: string) => [
   "You can follow the year, the fees and the bus in your Raiz login. Choose a password to start:",
   link,
   "The link works once, for 7 days.",
+];
+
+/** Y3: what is asked, until when, and where to answer. A family without a login is not sent to a page it cannot open. */
+const reregistration = (f: MailFacts) => [
+  dear(f),
+  `Re-registration for ${f.years} is open until ${formatDate(f.until ?? "")}. Please answer for ${andList(f.children ?? [])}. It takes two minutes: you only change what is different.`,
+  ...(f.link ? ["Answer here, after signing in:", f.link] : ["To answer, please contact the school office."]),
 ];
 
 const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string[] }> = {
@@ -178,6 +187,14 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
         : ["To pay, please contact the school office."]),
     ],
   }),
+  rereg_open: (f) => ({
+    subject: `Next school year: ${f.children?.length === 1 ? "is" : "are"} ${andList(f.children ?? [])} coming back?`,
+    lines: reregistration(f),
+  }),
+  rereg_reminder: (f) => ({
+    subject: `Reminder: ${f.children?.length === 1 ? "is" : "are"} ${andList(f.children ?? [])} coming back next school year?`,
+    lines: reregistration(f),
+  }),
   family_answered: (f) => {
     const what = f.about === "health" ? `the health details of ${f.student}` : "your contact details";
     return {
@@ -232,6 +249,8 @@ export function mailWords(
     family_password: "Link to choose a new password",
     family_answered: `Change request ${outcome}`,
     month_reminder: "Reminder of the fees to pay",
+    rereg_open: "Re-registration for next year is open",
+    rereg_reminder: "Reminder to answer for next year",
   };
   return words[kind] ?? kind;
 }

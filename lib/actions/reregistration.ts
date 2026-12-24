@@ -1,0 +1,72 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { authorize, type Action } from "@/lib/authz";
+import { enrolmentScope } from "@/lib/db/students";
+import { formToObject } from "@/lib/validators/masters";
+import { staysInput, windowInput } from "@/lib/validators/reregistration";
+import { saveWindow, setStays, type ReregResult } from "@/lib/workflows/reregistration";
+import type { ActionResult } from "./auth";
+
+// Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
+const NOT_FOUND: ActionResult = {
+  ok: false,
+  error: { code: "not_found", message: "This is not available to you." },
+};
+
+/** validate → authorize against the record's own institution → one workflow → typed result (ADR-003). */
+async function guarded<S extends z.ZodType>(
+  action: Action,
+  schema: S,
+  input: unknown,
+  institutionOf: (data: z.output<S>) => Promise<string | undefined> | string,
+  workflow: (actorId: string, data: z.output<S>) => Promise<ReregResult>,
+): Promise<ActionResult> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]!;
+    // a malformed id (only a crafted request sends one) is answered like an unknown one; a day that is none is told
+    return issue.path[0] === "enrolmentId" || issue.path[0] === "institutionId"
+      ? NOT_FOUND
+      : { ok: false, error: { code: "invalid", message: issue.message } };
+  }
+  const user = await requireUser();
+  const institutionId = await institutionOf(parsed.data);
+  if (!institutionId || !authorize(user, action, { institutionId }).ok) return NOT_FOUND;
+  const result = await workflow(user.id, parsed.data);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+/** Y2: "Stays in the same grade" (with the window's note) or "Moves up". */
+export async function setStaysAction(
+  enrolmentId: string,
+  stays: boolean,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded(
+    "rereg.stays",
+    staysInput,
+    { note: formToObject(form).note, enrolmentId, stays },
+    async (d) => (await enrolmentScope(d.enrolmentId))?.institutionId,
+    setStays,
+  );
+}
+
+/** Y1: opens re-registration for the institution's next year, or changes its days. */
+export async function saveWindowAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded(
+    "rereg.open",
+    windowInput,
+    { ...formToObject(form), institutionId },
+    (d) => d.institutionId,
+    saveWindow,
+  );
+}

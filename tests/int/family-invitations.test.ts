@@ -145,7 +145,7 @@ describe("Invite all", () => {
     expect(await sendQueued()).toBe(0);
     expect(await marked()).toBe(45);
     expect(await loginOf(made[0]!)).toMatchObject({ invitedAt: null });
-    expect(await sendQueued(2)).toBe(2);
+    expect(await sendQueued({ left: 2 })).toBe(2);
     expect(taken).toEqual([address(1), address(2)]);
     expect(await sendQueued()).toBe(40);
     // the refused one comes up again after the others, ends that run, and keeps its mark

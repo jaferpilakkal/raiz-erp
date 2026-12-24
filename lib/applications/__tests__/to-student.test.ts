@@ -21,6 +21,7 @@ const NOT_COPIED = [
   "source",
   "submittedAt",
   "submittedByUserId",
+  "studentId", // the child a re-registration is for (stage 5): there already
   "claimedAdmissionNo", // confirmed as admissionNo, which becomes the student's number
   "siblingClaimed",
   "siblingClaimText",

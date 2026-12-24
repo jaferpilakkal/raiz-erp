@@ -75,12 +75,11 @@ test("an institution admin opens Fees, Receipts and Class teachers of their inst
   await expect(page.getByTestId("staff-members-RLC")).toBeVisible();
   await expect(page.getByTestId("staff-members-RZG")).toHaveCount(0);
 
-  // its programs, years and areas are the Super Admin's
+  // its programs and areas are the Super Admin's; the years are read, for re-registration (Y1)
   await page.goto("/masters");
   await expect(page.getByRole("heading", { name: "Receipts", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^(Programs & grades|Academic years|Transport areas)/ })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("heading", { name: /^(Programs & grades|Transport areas)/ })).toHaveCount(0);
+  await expect(section(page, /^Academic years · Raiz Learning Centre$/).getByRole("switch")).toHaveCount(0);
 });
 
 test("a Super Admin gives a person officer in one institution and accountant in the other", async ({ page }) => {

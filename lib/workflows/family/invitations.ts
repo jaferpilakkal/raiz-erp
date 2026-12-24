@@ -75,10 +75,10 @@ const requeue = (familyId: string) =>
   );
 
 /**
- * Sends the queued invitations, `limit` at most. The first mail the mailbox refuses ends the run.
- * Safe to run twice at once.
+ * Sends the queued invitations while the run has mails left. The first one the mailbox refuses ends them for this run,
+ * not the mails after them: one address refused for good would keep those from ever going. Safe to run twice at once.
  */
-export async function sendQueued(limit = 40) {
+export async function sendQueued(run = { left: 40 }) {
   let sent = 0;
   if (!emailOn()) return sent;
   // nothing left to send: a password chosen since, a family emptied, an email gone
@@ -97,7 +97,7 @@ export async function sendQueued(limit = 40) {
         ),
       ),
   );
-  while (sent < limit) {
+  while (run.left > 0) {
     const next = await claim();
     if (!next) break;
     const r = await sendEmail({ kind: "family_invite", ...next }, null);
@@ -106,7 +106,10 @@ export async function sendQueued(limit = 40) {
       break;
     }
     if (r.state !== "sent") await undoInvitation(next.familyId, next.token);
-    else sent++;
+    else {
+      sent++;
+      run.left--;
+    }
     await unmark(next.familyId);
   }
   return sent;

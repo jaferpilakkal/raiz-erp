@@ -61,5 +61,24 @@ echo "approved=$APP_APPROVED enrolled=$ENROLLED division=$DIVISION paid=$PAID_EN
 
 node docs/ui-audit/tools/shots.mjs "$OUT"
 node docs/ui-audit/tools/shots.mjs "$OUT-375" --375
+# re-registration needs a next school year with its fees, which the seed has not; last, so no other picture shows it
+$DB <<'SQL' >/dev/null
+with y as (
+  insert into academic_year (institution_id, label, start_date, end_date, term_months)
+  select id, '2028-2029', '2028-04-01', '2029-03-31', '{7,480,3584}' from institution
+  where not exists (select 1 from academic_year where label = '2028-2029')
+  returning id, institution_id)
+insert into tuition_rate (institution_id, academic_year_id, program_id, grade_id, annual_new, annual_rereg)
+select g.institution_id, y.id, g.program_id, g.id, 6500, 6000 from grade g join y on y.institution_id = g.institution_id;
+insert into re_registration (student_id, enrolment_id, academic_year_id, institution_id, stays_by, stays_at, stays_note)
+select e.student_id, e.id, n.id, n.institution_id, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', now(), 'Agreed with the father on 5 January.'
+from enrolment e join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028'
+join academic_year n on n.institution_id = e.institution_id and n.label = '2028-2029'
+where e.status in ('approved', 'enrolled') and e.institution_id = '22222222-2222-4222-8222-222222222222'
+order by e.id limit 1 on conflict do nothing;
+SQL
+MOVES_UP=$(q "select e.id from enrolment e join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028' where e.status in ('approved', 'enrolled') and e.institution_id = '22222222-2222-4222-8222-222222222222' and not exists (select 1 from re_registration r where r.enrolment_id = e.id) order by e.id limit 1")
+export MOVES_UP
+
 node docs/ui-audit/tools/shots.mjs "$OUT" --after
 node docs/ui-audit/tools/shots.mjs "$OUT-375" --375 --after

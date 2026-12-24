@@ -57,7 +57,7 @@ import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
 import { cleanBooks, closeMonthOf, testBooks, yearAt, type TestBooks } from "./books";
-import { code, fixtures, gradeId, OFFICER, RLC, dropDivisions } from "./forms";
+import { code, fixtures, gradeId, OFFICER, RLC, YEAR, dropDivisions } from "./forms";
 import { cleanStaff, insertStaff, personOf, testStaff } from "./staff";
 import { clearNumbers } from "./money";
 import { cleanPlaces, rider } from "./riders";
@@ -383,6 +383,13 @@ beforeAll(async () => {
       askedBy: OFFICER,
     });
   });
+  // the child's re-registration row, and this year's window left open from a trial
+  await db().execute(sql`
+    insert into re_registration (student_id, enrolment_id, academic_year_id, institution_id)
+    select student_id, id, academic_year_id, institution_id from enrolment where id = ${enrolmentId}`);
+  await db().execute(sql`
+    update academic_year set rereg_opens = '2027-01-10', rereg_closes = '2027-02-10', rereg_opened_at = now()
+    where id = ${YEAR}`);
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
   await withActor(OFFICER, "test", async (tx) => {
@@ -423,6 +430,7 @@ afterAll(async () => {
       sql`delete from document_print where document_id in (select id from document where enrolment_id = ${enrolmentId})`,
     );
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from re_registration where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from student_remark where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from student_absence where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from report_card where enrolment_id = ${enrolmentId}`);
@@ -443,6 +451,8 @@ afterAll(async () => {
     await tx.execute(sql`delete from pay_link where token_hash = 'WIPE'`);
   });
   await db().execute(sql`delete from auth.users where id = ${signIn}`);
+  await db().execute(sql`update academic_year set rereg_opens = null, rereg_closes = null, rereg_opened_at = null
+    where id = ${YEAR}`);
   await f.cleanup();
   await setTrn(trn);
   await clearNumbers(RLC);
@@ -489,6 +499,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.bookEntries).toBeGreaterThanOrEqual(1);
     expect(before.staffRecords).toBeGreaterThanOrEqual(1);
     expect(before.buses).toBeGreaterThanOrEqual(1);
+    expect(await rows(db(), "re_registration")).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "bus_place")).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "bus_position")).toBeGreaterThanOrEqual(1);
     expect(await rows(db(), "transport_note")).toBeGreaterThanOrEqual(1);
@@ -566,10 +577,16 @@ describe("wiping the test data before go-live", () => {
           "bus_crew",
           "bus_institution",
           "bus_position",
+          "re_registration",
           "guardian",
           "family",
         ])
           expect(await rows(tx, t)).toBe(0);
+        // the year stays (`kept`), its re-registration window does not
+        const [window] = await tx.execute(
+          sql`select rereg_opens, rereg_closes, rereg_opened_at from academic_year where id = ${YEAR}`,
+        );
+        expect(window).toEqual({ rereg_opens: null, rereg_closes: null, rereg_opened_at: null });
         // the audit log keeps every earlier row and records each delete as the wipe's
         expect((await earlierAudit(tx))[0].n).toBe(audit);
         const mine = await tx

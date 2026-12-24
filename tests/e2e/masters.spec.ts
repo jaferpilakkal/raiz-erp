@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
 import sharp from "sharp";
 import { parentForm, signIn, unlock } from "./helpers";
 
@@ -334,4 +335,43 @@ test("a grade is switched off behind the programs switch and on again", async ({
     await inUse(true);
   }
   await expect(programs.getByText("Not in use")).toHaveCount(0);
+});
+
+test("the institution admin reads the academic years and opens re-registration from the next one (Y1)", async ({
+  page,
+}) => {
+  const sql = postgres(process.env.DATABASE_URL!);
+  const years = [crypto.randomUUID(), crypto.randomUUID()];
+  const day = (from: number) => new Date(Date.now() + from * 86_400_000).toISOString().slice(0, 10);
+  try {
+    for (const [i, institutionId] of [RLC, RZG].entries()) {
+      await sql`insert into academic_year (id, institution_id, label, start_date, end_date, term_months)
+        values (${years[i]!}, ${institutionId}, '2028-2029', '2028-04-01', '2029-03-31', '{7,480,3584}')`;
+      await sql`insert into tuition_rate (institution_id, academic_year_id, program_id, grade_id, annual_new, annual_rereg)
+        select institution_id, ${years[i]!}, program_id, id, 1000, 900 from grade where institution_id = ${institutionId}`;
+    }
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto(`/masters?id=${RLC}`);
+    const box = section(page, /^Academic years · Raiz Learning Centre$/);
+    await expect(box.getByRole("switch")).toHaveCount(0);
+    const row = box.getByRole("row", { name: /^2028–2029/ });
+    await row.getByRole("link", { name: "Open re-registration" }).click();
+
+    const dialog = page.getByRole("dialog", { name: /^Open re-registration for 2028/ });
+    await expect(dialog).toContainText("asked for");
+    await dialog.getByLabel("First day").fill(day(10));
+    await dialog.getByLabel("Last day").fill(day(5));
+    await dialog.getByRole("button", { name: "Open re-registration" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("The last day cannot be before the first.");
+
+    await dialog.getByLabel("Last day").fill(day(20));
+    await dialog.getByRole("button", { name: "Open re-registration" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toContainText(" to ");
+    await expect(row.getByRole("link", { name: "Change dates" })).toBeVisible();
+  } finally {
+    await sql`delete from tuition_rate where academic_year_id in ${sql(years)}`;
+    await sql`delete from academic_year where id in ${sql(years)}`;
+    await sql.end();
+  }
 });

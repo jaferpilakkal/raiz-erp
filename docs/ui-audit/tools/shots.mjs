@@ -329,6 +329,14 @@ if (AFTER) {
   const { page } = await session("admin@raiz.test");
   if (E.OVERPAID) await cap(page, "33-students-withdrawn", child("withdrawn"));
   if (E.OVERPAID) await cap(page, "64-refund-requests-waiting", "/fee-collection/refund-requests");
+  // Y1 and Y2 (stage 5), in the next school year capture.sh has added by now
+  const rlc = "22222222-2222-4222-8222-222222222222";
+  const y2 = await session("coordinator@raiz.test");
+  await cap(y2.page, "26-re-registration", "/re-registration/grades");
+  if (E.MOVES_UP) await cap(y2.page, "27-re-registration-stays", `/re-registration/grades?stays=${E.MOVES_UP}`);
+  const y1 = await session("admin.lc@raiz.test");
+  await cap(y1.page, "45c-masters-years-admin", `/masters?id=${rlc}`);
+  await cap(y1.page, "45d-masters-rereg-window", `/masters?id=${rlc}&rereg=1`);
   await browser.close();
   process.exit(0);
 }

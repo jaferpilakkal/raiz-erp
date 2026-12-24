@@ -269,7 +269,9 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
   later place is withdrawn in the same save, at either institution, with the same date and reason: its months come off, what was paid into
   them shows as overpaid, its bus place is freed and what was asked is closed; the answer names the year. A return brings back only the
   year it is made on; a later place is brought back on its own page the same way. A child who left, or became Alumni, and is
-  registered again keeps the admission number and becomes Active. The day the status last changed is kept.
+  registered again keeps the admission number and becomes Active. The day the status last changed is kept. A place given up before its
+  year starts also loses its one-time fees by itself, all but the registration fee, and what was paid for them shows as due back (the owner,
+  24 Dec 2026, Q43 A; built in stage 5 PR 5, until then the office takes them off by hand).
 - **A leaving day still to come**: until it, that day included, the child stays with the class teacher (the class list, the child's page,
   absences, remarks, report cards), on the bus and on the parent's pages; from the day after, not. The seat in the division is free at once.
 
@@ -366,6 +368,22 @@ Added by engineering (12 Nov 2026):
   or a fee type's amount that prices a waiting form (submitted or needing information) is not removed, nor that fee type switched off;
   the refusal names up to three of the forms. A grade switched off gets no new division (switch it on to add one); its existing classes
   stay on Divisions while it has children.
+- **Opening re-registration, and who stays** (stage 5 PR 3; A4, DR-11, DR-49; year-end drawing Y0 to Y3). *This year and the next* are the
+  year an institution's pages open on and the one after it. *Who stays* (Academics › Re-registration, the academic coordinator and the
+  institution admin): each child with a place this year, by class, with the grade they go to; "Stays" (with a note for the office) keeps
+  the child in the same grade, "Moves up" takes the mark off, until next year's place is approved; the fees follow the grade. A child
+  whose next grade is "Leaves" shows "Finishes" and is not asked, unless marked to stay. *Opening* (Masters › Academic years, on the next
+  year's row; the institution admin, who now sees that section read-only, and the super admin): a first and a last day, the last at the
+  latest this year's last day. Refused, with the grade's name, while a grade in use (or one a child is asked for) has no next grade, no
+  year to go to or no tuition in it. The first day is fixed once it has come, the last until it has passed. On the first day, by the
+  daily run or at once when it is today, the year is ticked open to the parent form (once: a tick taken off later stays off) and every
+  child with a place, no place for a later year and a next grade is asked; whoever is approved for this year later is asked by the next
+  run, until the last day. Debts never matter. A window that can no longer open (its fees were taken away) stays closed and fails the
+  daily run, so it is heard of. *The mail*: one for a family and all its children asked and not yet answered, to the login email and the mother's as every family mail,
+  signed by the eldest child's institution; with two last days it names the earlier. A family without a chosen password is asked to contact
+  the office. The bell carries the question until each child has an answer, however long the window (its other items leave after 60 days). *The queue*: 40 mails in all a run (the daily run and the
+  hourly call), the invitations first, since a family without a login cannot answer; the first refusal of the mailbox ends that kind's mails for the run (an address refused for
+  good must not keep the others from going). After the last day neither the mail nor the bell asks any more.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

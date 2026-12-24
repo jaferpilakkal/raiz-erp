@@ -9,6 +9,10 @@ vi.mock("@/lib/workflows/hr/expiry", () => ({ mailEndingPapers: vi.fn(async () =
 vi.mock("@/lib/workflows/transport/positions", () => ({ deleteOldPositions: vi.fn(async () => {}) }));
 vi.mock("@/lib/workflows/family/invitations", () => ({ sendQueued: vi.fn(async () => 0) }));
 vi.mock("@/lib/workflows/family/reminders", () => ({ sendMonthReminders: vi.fn(async () => 0) }));
+vi.mock("@/lib/workflows/reregistration", () => ({
+  openDue: vi.fn(async () => {}),
+  sendOpenings: vi.fn(async () => 0),
+}));
 const settings = vi.hoisted(() => ({ CRON_SECRET: undefined as string | undefined }));
 vi.mock("@/lib/env", () => ({ env: () => ({ ...settings, APP_TIMEZONE: "Asia/Dubai" }) }));
 const { runJobs } = await import("..");
@@ -20,6 +24,7 @@ const { mailEndingPapers } = await import("@/lib/workflows/hr/expiry");
 const { deleteOldPositions } = await import("@/lib/workflows/transport/positions");
 const { sendQueued } = await import("@/lib/workflows/family/invitations");
 const { sendMonthReminders } = await import("@/lib/workflows/family/reminders");
+const { openDue, sendOpenings } = await import("@/lib/workflows/reregistration");
 
 afterEach(() => vi.clearAllMocks());
 
@@ -48,6 +53,10 @@ describe("GET /api/cron", () => {
     settings.CRON_SECRET = "a-fictional-secret";
     expect((await call("Bearer a-fictional-secret")).status).toBe(200);
     expect(endLeavers).toHaveBeenCalledOnce();
+    // re-registration opens before the mails it queues go
+    expect(vi.mocked(openDue).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(sendOpenings).mock.invocationCallOrder[0]!,
+    );
     // what deletes, and what stays at 29 days, is tried against the database (tests/int/transport-positions.test.ts)
     expect(deleteOldPositions).toHaveBeenCalledExactlyOnceWith();
     vi.mocked(endLeavers).mockRejectedValueOnce(new Error("no"));
@@ -63,6 +72,17 @@ describe("GET /api/cron", () => {
     expect((await ask("invitations", "Bearer wrong")).status).toBe(401);
     expect((await ask("invitations")).status).toBe(200);
     expect(sendQueued).toHaveBeenCalledOnce();
+    // one run of 40 for both, the same object
+    expect(vi.mocked(sendOpenings).mock.calls[0]![0]).toBe(vi.mocked(sendQueued).mock.calls[0]![0]);
+    expect(openDue).not.toHaveBeenCalled();
+    // the opening's mails go even when the invitations failed, and the job is named
+    vi.mocked(sendOpenings).mockClear();
+    vi.mocked(sendQueued).mockRejectedValueOnce(new Error("no"));
+    const failed = await ask("invitations");
+    expect([failed.status, await failed.json()]).toEqual([500, { failed: ["invitations"] }]);
+    expect(sendOpenings).toHaveBeenCalledOnce();
+    vi.mocked(sendQueued).mockClear();
+    await ask("invitations");
     expect((await ask("leavers")).status).toBe(400);
     expect(endLeavers).not.toHaveBeenCalled();
     expect((await call("Bearer a-fictional-secret")).status).toBe(200);

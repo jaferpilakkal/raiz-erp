@@ -78,6 +78,9 @@ export const ACTIONS = [
   "transport.manage",
   // Families, for the office (stage 4, decision 10)
   "family.manage",
+  // re-registration (stage 5, decision 9)
+  "rereg.open", // the window of an institution's next year (Y1)
+  "rereg.stays", // who stays in the same grade (Y2)
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -114,6 +117,7 @@ const coordinator: Action[] = [
   "teachers.manage",
   "class.cover",
   "circular.post",
+  "rereg.stays",
 ];
 // refunds, never cancels a receipt (owner, 8 Dec 2026; before that read-only)
 const accountant: Action[] = ["fee.read", "fee.refund", "payment.log", "accounts.use", "hr.sheet"];

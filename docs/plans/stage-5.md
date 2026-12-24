@@ -32,6 +32,10 @@ certificate, and old debts stay in sight of the office and the parent.
    The note under the window stays the drawing's ("about 40 emails an hour, so a thousand take about a day"). Until the owner has
    saved the daily run's secret on GitHub too, the hourly call does nothing and the daily run sends 40 a day.
 
+3. **Q43: should the one-time fees of a place given up before its year starts come off by themselves? A, yes, all but the registration
+   fee; what was paid for them shows as due back** (the owner, 24 Dec 2026, 06:17 UAE, on WhatsApp, word for word: "Q43 A"). Built in
+   task 5.3 (gap 25).
+
 Everything else is settled by the drawing, the list and the owner's answers. The small gaps are decided below; the owner may overrule
 any of them. The five most worth a look: gaps 4, 7, 13, 14 and 17.
 
@@ -171,8 +175,9 @@ Production holds fictional data only.
     verified by hand as today; from PR 5 on, the discount also comes by itself when the later one is approved.
 25. **Leaving with a later place** (2.1; DR-06). The later place is withdrawn at whichever institution it is, and the answer names its year,
     since the page shows one year. A return in the same year brings back that year only; the later one is brought back on its own page.
-    Its one-time fees stay on it, as every withdrawal leaves them today (M13, decision 10), until the owner has answered Q43; and
-    since what an ended year still owes is due at once, the parent's Home, Fees and the reminder of the 28th ask for them then.
+    Its one-time fees stay on it, as every withdrawal leaves them today (M13, decision 10), until task 5.3 takes them off (Q43 A: a place
+    given up before its year's first day; all but a fee type of new admissions only, the registration fee); until then, since what an
+    ended year still owes is due at once, the parent's Home, Fees and the reminder of the 28th ask for them.
 
 ## Decided here (technical, recorded)
 1. **Tables.** `next_grade` (institution, grade → a grade at any institution, or empty for "Leaves"; one per grade) in
@@ -198,7 +203,8 @@ Production holds fictional data only.
    number from `certificate_counter` (institution, last number), taken in the same transaction (gap 22).
 7. **Email kinds** `rereg_open`, `rereg_reminder` and `leaving_certificate`, each about a family (`email_send.family_id`, stage 4).
 8. **One queue of mail, 40 a run** (remaining-portals §1.3): the invitations (stage 4, decision 6), the opening's mails, "Remind all"
-   and the letters of "Approve n chosen" take their turn in it, 40 in all a run, stopping at the first refusal of the mailbox; a letter
+   and the letters of "Approve n chosen" take their turn in it, 40 in all a run, each kind stopping at the first refusal of the mailbox (since PR 3's review: one address refused for good must not hold back
+   the kinds after it); a letter
    of an approval on its own page goes at once, as today. The run is the daily one, and the hourly call of PR #355 (Q41 A): a thousand
    families take about a day once its secret is saved on GitHub, and about 25 days until then.
 9. **Actions**: `rereg.open` (the institution admin, the super admin), `rereg.stays` (the academic coordinator, the institution admin),
@@ -261,20 +267,20 @@ Migration `s5_status`. Existing screens: the student's page (screen 12), the cla
 ### PR 3 · Opening, and who stays (`claude/s5-open`)
 Migration `s5_rereg`. New screens: Academics' Re-registration (Y2); School years gains the window (Y1).
 
-- [ ] **3.1 The re-registration record** (DR-49, DR-71; Y0). Decisions 1 to 3 and 7. `re_registration`, the window's two dates,
+- [x] **3.1 The re-registration record** (DR-49, DR-71; Y0). Decisions 1 to 3 and 7. `re_registration`, the window's two dates,
   `application.student_id` and its check, the email kinds; the rows of blueprint §5.1 for them. Files:
   `lib/db/schema/reregistration.ts` (new), `lib/db/schema/masters.ts`, `lib/db/schema/admission.ts`, `lib/db/schema/email.ts`,
   `lib/__tests__/guards.test.ts`, `scripts/ops/wipe-test-data.ts`, `docs/blueprint.md`, `supabase/seed.sql`. Test:
   `tests/int/rereg-schema.test.ts` (new): one row per child and year, a form without the two columns refused unless it names a child;
   `tests/int/wipe-test-data.test.ts`.
-- [ ] **3.2 Who stays in the same grade** (A4; DR-11, DR-49; Y2). Gaps 1 and 12. Academics' Re-registration: the year, the class, Show (All
+- [x] **3.2 Who stays in the same grade** (A4; DR-11, DR-49; Y2). Gaps 1 and 12. Academics' Re-registration: the year, the class, Show (All
   students, or those marked), each child's next year from the next grade, the answer, Stays and Moves up; the window with the note for
   the office. A child of a grade that leaves (GRADE-9 today) is listed with "Finishes" and is not asked until marked to stay; once
   marked, the child is asked for the same grade. Files: `app/(staff)/re-registration/grades/page.tsx` (new), `lib/db/reregistration.ts`
   (new), `lib/workflows/reregistration.ts` (new), `lib/actions/reregistration.ts` (new), `lib/validators/reregistration.ts` (new),
   `lib/portals/index.ts`, `lib/authz/index.ts`. Test: `tests/int/rereg-stays.test.ts` (new): marked, then the fees follow; refused
   after approval; a repeater of GRADE-9 asked; `tests/e2e/re-registration.spec.ts` (new).
-- [ ] **3.3 Opening re-registration** (DR-49; Y0, Y1). Gaps 2 and 3; decisions 2 and 8. The window on School years (institution, first
+- [x] **3.3 Opening re-registration** (DR-49; Y0, Y1). Gaps 2 and 3; decisions 2 and 8. The window on School years (institution, first
   and last day, how many are asked and who finishes), and the row's "Change dates" until the last day; refused while a grade asked has
   no next grade or no fees next year; on the first day the year is ticked open to the parent form, the mails queue and each family's
   bell rings; this year's lists, classes and buses stay as they are. Files: `lib/workflows/reregistration.ts`,
@@ -298,7 +304,10 @@ No migration. New screens: the question on the parent's Home (Y3), the re-regist
   verifies (C5): it waits with the held home and reaches next year's place at approval (gap 7), and the sentence of next year's price ("Transport becomes AED 480 a month from April 2028. This
   year's bus does not change."); the table "What a change does, and when"; next year's fees for the next grade at the
   re-registration rate with the three terms and no registration fee, "Nothing is paid now"; the sibling discount shown when given this
-  year; Re-register makes or updates the form, records the sections changed and holds the home. Files:
+  year; Re-register makes or updates the form, records the sections changed and holds the home. Left by PR 3, where no answer could
+  exist yet: `setStays` refuses a child who has answered, so here a mark set or taken off while the form waits moves the form to the
+  grade, institution and year it now is for, with its fees (Y2 draws "Stays" beside "Re-registered"); and the yearly clearing of
+  rejected forms (`lib/workflows/retention.ts`) first lets go of `re_registration.application_id`. Files:
   `app/(family)/family/(home)/re-register/[enrolmentId]/page.tsx` (new), `app/(staff)/re-registration/[enrolmentId]/page.tsx` (new),
   `components/ReRegisterForm.tsx` (new), `lib/workflows/reregistration.ts`, `lib/validators/reregistration.ts`,
   `lib/applications/to-student.ts`, `lib/workflows/transport/pin.ts`. Test: `tests/int/rereg-answer.test.ts` (new): the form's figures equal the fee engine's for the
@@ -322,7 +331,8 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
   Changed, Sibling, Fees year; Approve n chosen, and one with something to check on its own page. Approving makes next year's place
   and fees at the re-registration rate, keeps the number (also KG 2 to Grade 1), emails the letter (many at once through the queue,
   decision 8), and puts the child on next year's lists, with the held pin on next year's place; this year's place, class, bus, pin and fees
-  untouched; the held home not applied.
+  untouched; the held home not applied. The two institutions' years are of the same dates today; were they not, a year of the other
+  institution that has begun before this one ends would be asked for (gap 2) and refused at approval (`enrolment_no_overlap`): settle it here.
   Files: `lib/db/applications.ts`, `app/(staff)/submissions/page.tsx`, `lib/workflows/approve.ts`, `lib/workflows/review.ts`,
   `lib/workflows/reregistration.ts`, `lib/workflows/email.ts`, `lib/workflows/transport/pin.ts`. Test:
   `tests/int/rereg-approve.test.ts` (new): many at once, the number kept across the institutions, this year untouched, the sibling
@@ -331,9 +341,12 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
   the 10% off the other child's plan of that year; a re-registration approved later gives it back; before that plan's first payment
   the plan and the letter change, after it the change goes through Fee collection with a fee note written by the system, and an
   overpayment is handled like any other (§10.4 item 8). Withdrawing next year's place only records the answer as Not coming back
-  (gap 4). Files: `lib/workflows/fees.ts`, `lib/workflows/students.ts`,
+  (gap 4). A place given up before its year's first day also loses its one-time fees, all but the registration fee (Q43 A, gap 25):
+  `untickAfter` removes those lines where it unticks every month, marks them as it marks the months (`unticked_mask`), and a return in
+  the same year puts them back. Files: `lib/workflows/fees.ts`, `lib/workflows/students.ts`,
   `lib/workflows/approve.ts`, `lib/workflows/reregistration.ts`. Test: `tests/int/sibling-follows.test.ts` (new): lost, gained, order of approval either way, both
-  institutions, after a payment a fee note.
+  institutions, after a payment a fee note; `tests/int/student-actions.test.ts`: the one-time fees off, the registration fee kept, what was
+  paid overpaid, back on a return, and none off for a place given up once its year has begun.
 
 ### PR 6 · Classes and buses for next year (`claude/s5-classes`)
 No migration. Existing screens: Divisions (Y7), Transportation's Students (Y8).

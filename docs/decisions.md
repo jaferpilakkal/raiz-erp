@@ -1503,6 +1503,12 @@ and a project may have a hundred. The job stops sending after 240 seconds and th
 before it is sent, in a transaction that ends with the sending, so two runs at once send once; a run that dies in the middle
 of one sends that one again.
 
+**Added** (24 Dec 2026, stage 5 PR 3). One queue of mail for everything that goes to many families at once: 40 in all a run (the
+daily one and the hourly call of `?job=invitations`), so the invitations and re-registration's mails together never pass what the
+school's mailbox takes. The invitations go first. The first refusal ends that kind's mails for the run, not the ones after them: an address refused
+for good comes up again in every run, and would keep the others from ever going. A mail waits as a mark on its own
+record (`family_login.invite_queued_at`, `re_registration.mail_queued_at`), claimed before it is sent, not in a table of its own.
+
 ---
 
 ## ADR-048 — The two institutions are separate in everything

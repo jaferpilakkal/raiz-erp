@@ -185,6 +185,9 @@ each version keeps printing the logo, letterhead and photo it was made with.
 20 Nov 2026 (the PDFs in the brand): both `letter-1`/`card-1` (grey Helvetica) and `letter-2`/`card-2` (Poppins,
 purple and green) render, so older versions print as issued; an unknown template is refused.
 
+**Note, 25 Dec 2026 (stage 6, DR-61).** Since 8 Dec 2026 (ADR-041) the QR's payload is plain text lines (name, admission number, class, the parents'
+names and mobiles), and each card prints on its own card-size page.
+
 ---
 
 ## ADR-009 — Migrations: drizzle-kit generates, Supabase CLI applies, MCP tools only read
@@ -757,6 +760,9 @@ format is not compared, and a sheet's numbers come in as they are. `issued_numbe
 cancellation and a refund cannot share a credit-note number, which the two UNIQUEs on separate tables could not see.
 TRN and IBAN (15 digits; `AE` + 21 digits passing the ISO 13616 mod-97 check) are typed with spaces and stored
 without; the bank fields are optional; a receipt is refused while the TRN is empty (M12).
+
+**Note, 25 Dec 2026 (stage 6, DR-61).** The number is taken by one statement, `insert … on conflict do update set last = greatest(last + 1, first)
+returning`, which makes the row on first use and locks it the same way.
 
 **Alternatives.** A Postgres sequence (gaps on rollback); "highest existing + 1" as ADR-019 does for suggestions (two
 collectors could take the same number); one shared series (the owner wants one per institution).
@@ -1346,6 +1352,8 @@ learn for one accountant.
 engine's, and the trial balance is checked in CI on a fictional month. The outside accountant works from the reports and
 their Excel exports.
 
+**Note, 25 Dec 2026 (stage 6, DR-61).** Point 3: a salary month posts twice, its expense when HR finalizes it and the money leaving when it is Paid.
+
 ---
 
 ## ADR-043 — Accounts is built before go-live, on its own branch
@@ -1471,6 +1479,9 @@ next month, would count wrongly).
 **Consequences.** A past leave or holiday list corrected late moves money in the next month by itself; HR sees where each
 arrear comes from. Salary lines of finalized months must stay as they are, which the workflow enforces.
 
+**Note, 25 Dec 2026 (stage 6, DR-61).** Point 4 was built without a table of its own: what a slip or an appraisal prints is the `snapshot` on its
+row (`salary_line`, `appraisal`), which never changes. Point 1 was split in two tables by ADR-051.
+
 ---
 
 ## ADR-047 — One daily run by the clock, on Vercel
@@ -1508,6 +1519,8 @@ daily one and the hourly call of `?job=invitations`), so the invitations and re-
 school's mailbox takes. The invitations go first. The first refusal ends that kind's mails for the run, not the ones after them: an address refused
 for good comes up again in every run, and would keep the others from ever going. A mail waits as a mark on its own
 record (`family_login.invite_queued_at`, `re_registration.mail_queued_at`), claimed before it is sent, not in a table of its own.
+
+**Note, 25 Dec 2026 (stage 6, DR-61).** Point 4: the login is refused from the day after the last working day.
 
 ---
 
@@ -1557,6 +1570,8 @@ institution with it, so the database refuses the other's. Three points the drawi
 switch on screen 10, as before; Copy fees matches grades by program and grade name and brings a missing area along with its
 price; an institution's colour (ADR-044) is a column, `institution.tone`, purple unless set, with no control on the screen because
 none is drawn.
+
+**Note, 25 Dec 2026 (stage 6, DR-61).** An area has its "In use" switch on screen 10 since stage 5, PR 1.
 
 ## ADR-049 — Staff: a person with one employer at a time, one login, roles per institution
 **Status:** Accepted (the owner, 18 Dec 2026, following the client: one employer per person) · **Date:** 18 Dec 2026 ·

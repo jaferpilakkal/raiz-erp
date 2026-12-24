@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 6: the documents, branch `claude/s6-documents` (25 Dec)
+- **Asked**: `docs/audits/data-relations-2026-12.md` §11, the last stage: DR-61, the documents against the code. No code, no screen, no migration.
+- **Plan**: `docs/plans/stage-6.md`, three tasks, written and built by PC run `pc-20261224T2014Z` while stage 5's PR 8 (#374) waited for Codex's limit; cut from that branch, so it is merged after it.
+- **How**: a reader checked the audit's 69 statements of 18 December against today's code (25 put right by stages 1 to 5, 36 wrong, 8 records), then the whole data model and the map (31 more, 15 met on the way); a
+  worker replaced the words; the run read the whole diff; a third reader checked every new line against the code: all true, two numbers of the plan corrected.
+- **Records are not rewritten**: six dated notes under ADRs 008, 027, 042, 046, 047 and 048, one in M18's plan.
+- **Left on purpose**: DR-12, DR-47, DR-48 and DR-74, now in `docs/deferred-items.md` with what brings each back. With this all 82 items of the audit are built, closed or deferred.
+
 ### Stage 5, PR 8: fees over two years, branch `claude/s5-old-debts` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 8 (tasks 8.1 and 8.2), the last of the stage, after PR 7 is live. No migration.
 - **Branch**: from `main` at `d995fc10`, by PC run `pc-20261224T1414Z`, with the records of #373 only; no code yet.

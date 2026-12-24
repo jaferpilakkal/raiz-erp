@@ -56,6 +56,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Commit 2** (`7f3ce29e`, pushed 00:56 UAE): what the audit found. **Codex, round 1**: no finding.
 - **Pictures** (Captures on `shots/s5-old-debts`, run `51663681802`, of commit 1; its browser tests: 178 green) beside Y11 at 1440 and 375 px: as drawn. On a wide screen "Open that year" stood some 800 px from its
   line, on a phone the year broke in two, and below a Pending now of earlier years the dashboard said "Nobody owes a fee that is due": all three fixed in commit 3 (the lists are the year's own, and say so).
+- **Commit 3** (`754baef4`, pushed 01:02 UAE). CI run `51666513370`: `check` green, all 141 integration files; the pictures again (run `51666512728`, 179 browser tests green): as drawn at both widths.
+  `e2e` red twice at one step of `hr.spec.ts`, which this change does not touch: from the 25th of a month the HR dashboard has a link "Finalize the salaries of …", and the test, asking for any link with
+  "Finalize", clicked it while the dashboard was still on screen. It would have failed now and then on every pull request until 31 December. Commit 4 asks for the exact name.
+- **Codex, round 2**: refused at 01:03 UAE, its usage limit (as on 24 Dec, for four hours); it had passed commit 2. Asked again every 40 minutes or so.
 - **After it**: the "milestone done" message to the owner, with the two points that status names for it.
 
 ### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)

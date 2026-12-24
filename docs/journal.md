@@ -18,6 +18,48 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)
+- **Asked**: `docs/plans/stage-5.md` → PR 7 (tasks 7.1 to 7.4), after PR 6 is live. Migration `s5_certificate`.
+- **Branch**: from `main` at `fa0cdcc0`, by PC run `pc-20261224T1014Z`, with the records of #372 only; no code yet.
+- **Noticed for the builder** while PR 6 was reviewed:
+  1. Completing a year has most of its parts: `leaveYear(…, "completed")` in `lib/workflows/students.ts` closes the bus place and the waiting requests, and
+     `settleStudent(…, "alumni")` the person. Missing: `ENROLMENT_MOVES` lets only Enrolled become Completed (gap 16 completes an Approved one too).
+  2. The year end belongs in `JOBS` before "re-registration" and the mails, and takes `lockPlacesOf` of the year first, as every approval, withdrawal and
+     return does.
+  3. Once the old year is completed, `classWaits`, `familyYears`, `keepPlace` and `placesOf` no longer see it (they ask Approved or Enrolled): right for the
+     class, which shows then; `keepPlace` and Transportation's Why are in task 7.3's text.
+  4. "Move a whole class" is there only while the year has not begun; from the first day whoever has no class is under Allocation, as Y9's "Still open" says.
+  5. The held home is `re_registration.held_address`; nothing reads it back yet.
+- **Built** by PC run `pc-20261224T1414Z` (from 18:14 UAE; 1.6 GB of memory and 7.7 GB of disk free, no Docker: integration tests, e2e and pictures on
+  GitHub). The run wrote the core (schema, certificate, the night, the reads, the mail); three Sonnet workers side by side the screens (Y9, Y10, 7.4), the
+  certificate's integration tests and the year end's, each diff read by the run.
+- **Task 7.1**: kind `leaving_certificate` beside the letter, `certificate_counter`, `certifyLeaver` at the end of every withdrawal. One number for a place: leaving
+  again is a new version. Corrections come through the refresh every save of a student or a family already makes, also once the year is over, and only for who the
+  child is. The mail takes its turn in the queue before the reminders; a withdrawal's own goes at once. `email_send` is what makes it once, asked again under a lock.
+- **Task 7.2**: `closeYears` and `moveHomes` first in the daily run. Set by set for the many, one by one for those who leave, so a year of some hundred children
+  stays far inside the run's 300 seconds. The requests it closes have nobody as who answered, so the three checks of the request tables allow that for "closed" alone.
+- **Task 7.3**: the page, `decideLeaving`, and the waiting child in every read that let go of a completed year (the parent's pages, Home's question, the office's page, the
+  bus place). A later change of the family's home drops the held ones at once (`dropHeldHomes`), so no day has to be compared.
+- **Task 7.4**: the office's page with a grade and a year to choose (`comebacks`), `to` refused from a parent.
+- **Decided by the run** (recorded in requirements, "The year's end and the leaving certificate"; the owner may overrule): an extra row and line for an answer sent and
+  not approved yet, only when there are some (the drawing's four rows would not add up); the date beside the number is the day the child left; no certificate for a child who
+  never came; after the night only the institution admin and the super admin decide "Not coming back"; one who waits and is re-registered later, or comes back during a
+  year, is billed from that month (the drawing: "no new fees until you decide"); every window that asks the reason says that the certificate prints it.
+- **Review** (`superpowers:code-reviewer`) of the whole change before its commit: nothing critical; two important points and nine small ones. Fixed, with a test where one is
+  possible: two brothers whose answers both wait could no longer be approved among many after the night; the admission officer had no way to a child who waits ("Re-register" on the
+  student's page now); a later place given up before it begins could have printed and mailed an old leaving's certificate again; the year's last day is read again under
+  the lock; a withdrawal takes the child's earlier places first, as a family's payment does; a rejected form is told apart from one that waits; the activity
+  log names the certificate; two stale sentences. **Kept as the plan has it, and told to the owner**: a certificate's reason and last day cannot be corrected once the year is
+  over; and when re-registration was never opened, the night leaves every child waiting.
+- **On the PC**: lint, types and 1,725 unit tests; the full run took 12 minutes with two of them over their time limit (the lease script's and a 2 MB image), green alone.
+- **Commit 1** (`f9e067ae`, pushed 19:51 UAE). **PR** [#373](https://github.com/jaferpilakkal/raiz-erp/pull/373), opened 19:51 UAE. CI run `51618801259`: 134 of 141
+  integration files green at the first run; the failures were a missing guard on TRUNCATE for `certificate_counter` (in the migration now), the older tests that compared a withdrawal's whole answer,
+  which names the certificate's place since this PR, and two set-ups of the new tests. The browser tests ran green in the pictures' run (176).
+- **Codex, round 1** (`f9e067ae`): one finding. A child who waits and was never asked, because re-registration had not been opened, had no "Please call the school" on the
+  parent's Home. Fixed in commit 2 with its test.
+- **Pictures** (Captures on `shots/s5-year-end`, run `51618816835`) beside Y9 and Y10 at 1440 and 375 px: as drawn, and the table adds up. On a phone the line of the classes without a
+  teacher ran off the edge, and "What happens now?" and what the children become hid behind a sideways scroll: fixed in commit 2.
+
 ### Stage 5, PR 6: classes and buses for next year, branch `claude/s5-classes` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 6 (tasks 6.1 and 6.2). Built while PR 5 (#371) waited for Q46.
 - **Branch**: cut from `claude/s5-office` at `34f3be16`, which is `main`'s tree since its merge, by PC run `pc-20261224T1014Z` (from 14:14 UAE; 9 GB of
@@ -46,15 +88,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   refund papers named next year's class to parents before its first day (`lib/db/class-shown`); the other institution's class is offered only for the year
   on the page; a child or family that left and comes back is not "new".
 - **With it**: the Students table scrolls in its own box up to 1280 px (it made the page too wide at 1024 px, seen in PR 5's live check).
-- **Noticed for PR 7** (tasks 7.1 to 7.4) while this one was reviewed:
-  1. Completing a year has most of its parts: `leaveYear(…, "completed")` in `lib/workflows/students.ts` closes the bus place and the waiting requests, and
-     `settleStudent(…, "alumni")` the person. Missing: `ENROLMENT_MOVES` lets only Enrolled become Completed (gap 16 completes an Approved one too).
-  2. The year end belongs in `JOBS` before "re-registration" and the mails, and takes `lockPlacesOf` of the year first, as every approval, withdrawal and
-     return does.
-  3. Once the old year is completed, `classWaits`, `familyYears`, `keepPlace` and `placesOf` no longer see it (they ask Approved or Enrolled): right for the
-     class, which shows then; `keepPlace` and Transportation's Why are in task 7.3's text.
-  4. "Move a whole class" is there only while the year has not begun; from the first day whoever has no class is under Allocation, as Y9's "Still open" says.
-  5. The held home is `re_registration.held_address`; nothing reads it back yet.
+- **Commit 2** (`7461a415`, pushed 16:52 UAE): the two fixes and the notes for PR 7. Its hook took 44 minutes: the PC had 1 to 2 GB of memory free while another
+  project's tests ran. The pictures again (run `51588949504`): every count in sight at 375 px, Why on one line. `check` (9 min 51 s) and `e2e` green;
+  **Codex, round 2**: no finding. `approved` by the run, merged by Auto-merge as `fa0cdcc0` at 17:14 UAE; the head held `main`'s tip, so no second CI run.
+- **After merge**: smoke test green (run `51592744817`). No migration, so no `db-push`.
+- **Live check, 17:20 UAE: passed**, in the app's browser as the super admin, nothing saved, each screen photographed and looked at: Divisions with
+  School year (2027–2028 and 2026–2027), without From or "Move a whole class" on this year; 2026–2027 is empty; Allocation with the picker, nobody
+  waiting; Transportation's Students at both institutions as before (1 and 2 students), without the picker while there is no next year; Admission's dashboard
+  (53 awaiting, 6 enrolled), Submissions, one form, Students (6, now as wide as the window at 1024 px), Zara Example Nair's fee page (AED 10,850, 3,990 paid);
+  at 375 px Divisions, Allocation, Transportation's Students and Students, none wider than the window; no console error. Not seen there: next year's
+  classes, the window and next year's bus list, since production has no school year after 2027–2028; the pictures and the browser tests stand for them.
 
 ### Stage 5, PR 5: the office, branch `claude/s5-office` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 5 (tasks 5.1 to 5.3), after PR 4 is live.

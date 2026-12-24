@@ -16,7 +16,7 @@ const ENDED = fail("ended", "This request has already been answered.");
 const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see it.");
 const ONE_WAITS = "A request about this is waiting already.";
 
-const ended = (actorId: string, outcome: "answered" | "declined" | "closed" | "taken_back") => ({
+const ended = (actorId: string | null, outcome: "answered" | "declined" | "closed" | "taken_back") => ({
   outcome,
   answeredBy: actorId,
   answeredAt: sql`now()`,
@@ -174,7 +174,7 @@ export async function declineRequest(
 const waiting = isNull(familyRequest.outcome);
 
 /** A family with no child left has no contacts to change. */
-export async function closeContacts(tx: Tx, actorId: string, familyId: string) {
+export async function closeContacts(tx: Tx, actorId: string | null, familyId: string) {
   await tx
     .update(familyRequest)
     .set(ended(actorId, "closed"))
@@ -199,7 +199,7 @@ export async function childMoved(tx: Tx, actorId: string, studentId: string, fro
  * A child who left has no health left to change, and a family with no child at school no contacts: for the save that
  * takes the child out, beside the leave requests'.
  */
-export async function closeChangesOf(tx: Tx, actorId: string, studentId: string) {
+export async function closeChangesOf(tx: Tx, actorId: string | null, studentId: string) {
   if (await atSchool(tx, [studentId])) return;
   await tx
     .update(familyRequest)

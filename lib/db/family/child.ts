@@ -16,11 +16,12 @@ import { familyScope, isOpen, opensDocument } from "./children";
 import { familyOwed } from "./fees";
 import { leftOwed } from "./home";
 
-/** The documents a parent may open: a letter and the cards. */
+/** The documents a parent may open: a letter, the cards, and once the child has left the leaving certificate. */
 export const FAMILY_DOCUMENTS = [
   ["admission_letter", "Admission letter"],
   ["id_card", "ID card"],
   ["ot_card", "OT card"],
+  ["leaving_certificate", "Leaving certificate"],
 ] as const;
 
 /** Null for a year that is not this family's to see. */
@@ -115,8 +116,8 @@ async function schoolOf(y: Awaited<ReturnType<typeof familyScope>>[number], day:
   const [teachers, absences, bus] = await Promise.all([
     y.divisionId ? classTeachers(y.divisionId, day) : null,
     absencesOf(y.enrolmentId, y.institutionId, day),
-    // a withdrawal dated ahead still rides until its day
-    busLine({ id: y.enrolmentId, uses: y.transport, until: y.transportUntil, status: "enrolled" }),
+    // a withdrawal dated ahead still rides until its day; one who waits after the year's end has no bus to come
+    busLine({ id: y.enrolmentId, uses: y.transport && !y.waits, until: y.transportUntil, status: "enrolled" }),
   ]);
   return { teachers, away: absences.figures.away, bus };
 }

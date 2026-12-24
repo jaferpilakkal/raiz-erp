@@ -8,8 +8,10 @@ import { db, type Db, type Tx } from "@/lib/db/client";
 import { divisionCards, documentWithScope } from "@/lib/db/documents";
 import { enrolment, payment } from "@/lib/db/schema";
 import { qrPng, type CardSnapshot } from "./cards";
+import type { CertificateSnapshot } from "./certificate";
 import { LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
+import { CERTIFICATE_TEMPLATES, renderCertificatePdf } from "./pdf/certificate";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "./pdf/refund";
 import { renderReceiptPdf } from "./pdf/receipt";
 import { renderSlipsPdf } from "./pdf/slip";
@@ -158,6 +160,16 @@ export async function cardsPdf(cards: { snapshot: CardSnapshot; templateVersion:
 export function letterFileName(snap: LetterSnapshot, version: number) {
   const no = snap.sections.flatMap((x) => x.rows).find((r) => r.label === "Admission number")?.value ?? "";
   return `admission-letter-${no.replace(/[^A-Za-z0-9-]+/g, "-")}-v${version}.pdf`;
+}
+
+/** A leaving certificate and its file name: "leaving-certificate-RLC-TC-0007.pdf", a correction's with its version. */
+export async function certificateFile(snap: CertificateSnapshot, templateVersion: string, version: number) {
+  if (!CERTIFICATE_TEMPLATES.includes(templateVersion)) throw new Error(`No renderer for template ${templateVersion}`);
+  const no = snap.number.replace(/[^A-Za-z0-9-]+/g, "-");
+  return {
+    pdf: await renderCertificatePdf(snap, await image("institution-assets", snap.institution.logo)),
+    name: `leaving-certificate-${no}${version > 1 ? `-v${version}` : ""}.pdf`,
+  };
 }
 
 /** Salary slips (H8) of one institution's month, a page each. */

@@ -23,6 +23,7 @@ import { loadReview } from "../load";
 const btn = buttonVariants({ variant: "secondary" });
 const WHY = {
   approval: "on approval",
+  leaving: "on leaving", // the certificate's, never a letter's
   change: "after a change",
   allocation: "on allocation",
   photo: "new photo",

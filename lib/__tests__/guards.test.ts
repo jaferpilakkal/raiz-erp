@@ -291,7 +291,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     staff_access: ["lib/workflows/masters.ts", "lib/workflows/inviteStaff.ts", "lib/workflows/hr/start.ts"],
     division: ["lib/workflows/divisions.ts", "lib/workflows/hr/start.ts"],
     next_grade: ["lib/workflows/masters.ts"],
-    re_registration: ["lib/workflows/reregistration.ts"],
+    re_registration: ["lib/workflows/reregistration.ts", "lib/workflows/year-end.ts"],
+    certificate_counter: ["lib/documents/refresh.ts"],
   };
   /** What a file at `path` may not write. */
   const violations = (path: string, src: string) =>
@@ -369,7 +370,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     expect(violations("lib/workflows/collection/pay.ts", raw)).toEqual([]);
   });
   // `document` also holds the letter and the cards, which are Admission's (DR-59)
-  const ADMISSIONS = /["'`](?:admission_letter|id_card|ot_card)["'`]/;
+  const ADMISSIONS = /["'`](?:admission_letter|id_card|ot_card|leaving_certificate)["'`]/;
   it("collection's documents are the money ones: it names no letter and no card", () => {
     const files = tree.filter((f) => f.path.startsWith("lib/workflows/collection/"));
     expect(files.length).toBeGreaterThan(0);

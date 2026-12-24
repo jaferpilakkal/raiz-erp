@@ -378,7 +378,7 @@ No migration. Existing screens: Divisions (Y7), Transportation's Students (Y8).
 ### PR 7 · The year end and the leaving certificate (`claude/s5-year-end`)
 Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate (Y10).
 
-- [ ] **7.1 The leaving certificate** (DR-63; Y10, Y12). Decision 6; gaps 14, 22 and 23; Q42 B. Made by itself when a child leaves: withdrawn with
+- [x] **7.1 The leaving certificate** (DR-63; Y10, Y12). Decision 6; gaps 14, 22 and 23; Q42 B. Made by itself when a child leaves: withdrawn with
   no later place, not coming back, or finishing; never for moving up, also KG 2 to Grade 1. The drawn fields; numbered per institution;
   a correction a new version with the same number; on the student's page under Letter and cards (the office prints it); on the parent's
   page of a child who has left (P10) with a download, and emailed, only while the child owes nothing (Q42 B), and otherwise mailed
@@ -388,7 +388,7 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   `lib/email/messages.ts`, `lib/jobs/index.ts`, `scripts/ops/wipe-test-data.ts`. Test: `tests/int/certificate.test.ts` (new):
   one on withdrawal, none on giving up next year only (the year end's, 7.2), none on moving up, the number gap-free per institution, a new version keeps it;
   while the child owes: no download on the parent's page and no mail, the staff's copy still served; the debt paid: the daily run mails it once, a second run does not.
-- [ ] **7.2 The night of the last day** (DR-43, DR-63, DR-71, DR-49; Y0, Y9). Decisions 5 and 12; gaps 14 to 16. Per institution, once:
+- [x] **7.2 The night of the last day** (DR-43, DR-63, DR-71, DR-49; Y0, Y9). Decisions 5 and 12; gaps 14 to 16. Per institution, once:
   every place of the year Approved or Enrolled is completed; children not coming back, and those finishing, with no later place
   become Alumni from the last day, with the certificate; a child withdrawn during the year stays Withdrawn; a child nobody answered for
   waits, Active, and the parent's pages keep showing its old year until the institution admin decides (Y9); in the same run, the held
@@ -398,7 +398,7 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   a held home older than the family's last change not applied, of two brothers' homes the one approved last, also at the two institutions with different first days, no second certificate for a
   child withdrawn during the year,
   staff leave from zero and the new year current on the first day.
-- [ ] **7.3 The Year end page** (Y9). Gaps 13 and 15. Still open (not answered, approved with no class yet, a division without a class
+- [x] **7.3 The Year end page** (Y9). Gaps 13 and 15. Still open (not answered, approved with no class yet, a division without a class
   teacher), each with Open; the year and "Ends <day>"; the night's table with today's counts; "Also on 1 April, by itself"; for a
   waiting child "What happens now?": Re-register for the parent, or Not coming back with its reason (Alumni from the last day, with the
   certificate). Reached from Students (gap 13). Left by PR 4: `placeNow` reads the place of the year the pages open on, so once the
@@ -406,7 +406,7 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
   Left by PR 6: a place approved once the year before is completed keeps no bus place by itself (`keepPlace` holds a year that is Approved or
   Enrolled, and a completed year's place no longer counts), and Transportation's Why then says "Had no bus this year". Files: `app/(staff)/students/year-end/page.tsx` (new), `app/(staff)/students/page.tsx`,
   `lib/db/year-end.ts` (new), `lib/workflows/year-end.ts`, `lib/actions/reregistration.ts`. Test: `tests/int/year-end.test.ts`; `tests/e2e/re-registration.spec.ts`.
-- [ ] **7.4 Coming back later** (DR-63; Y10). On the student's page of a child who has left in an earlier year, "Re-register" opens
+- [x] **7.4 Coming back later** (DR-63; Y10). On the student's page of a child who has left in an earlier year, "Re-register" opens
   the re-registration page for a year open to the form, the grade chosen by the office; approval keeps the number and history and
   makes the child Active. A same-year return stays the status change of screen 12 (C3, stage 1). Files: `app/(staff)/students/page.tsx`,
   `components/RecordSections.tsx`, `lib/workflows/reregistration.ts`. Test: `tests/int/rereg-approve.test.ts`: an alumnus back after

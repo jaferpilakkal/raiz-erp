@@ -4,6 +4,7 @@ import { familyFromForm, guardiansFromForm, present } from "@/lib/applications/t
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { academicYear, application, enrolment, family, guardian, student } from "@/lib/db/schema";
+import { dropHeldHomes } from "@/lib/workflows/reregistration";
 import { closeLogin, restartLogin } from "./login";
 
 type Parent = Omit<typeof guardian.$inferInsert, "id" | "familyId" | "relation">;
@@ -46,8 +47,12 @@ export async function familyWouldChange(tx: Tx, f: typeof family.$inferSelect, c
   return own || writes.length > 0;
 }
 
-/** Writes what differs from the family's record, under its lock, and moves its version once; true when anything did. */
-export async function saveFamily(tx: Tx, familyId: string, change: Change) {
+/**
+ * Writes what differs from the family's record, under its lock, and moves its version once; true when anything did. A new
+ * home is the family's newest word, so one an answer holds for next year is given up (stage 5, gap 7), unless this is
+ * that home reaching the family (`held`).
+ */
+export async function saveFamily(tx: Tx, familyId: string, change: Change, { held = false } = {}) {
   const f = await lockFamily(tx, familyId);
   const { columns, own, writes } = await differences(tx, f, change);
   if (columns.loginEmail !== undefined && columns.loginEmail !== f.loginEmail) await restartLogin(tx, familyId);
@@ -57,6 +62,8 @@ export async function saveFamily(tx: Tx, familyId: string, change: Change) {
     else await tx.insert(guardian).values({ ...row, familyId, relation });
   }
   const changed = own || writes.length > 0;
+  if (!held && columns.villaDetails !== undefined && columns.villaDetails !== f.villaDetails)
+    await dropHeldHomes(tx, familyId);
   if (changed)
     await tx
       .update(family)

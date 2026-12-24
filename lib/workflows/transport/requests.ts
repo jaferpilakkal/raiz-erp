@@ -1,7 +1,7 @@
 // Parents' transport requests (R8; stage 3, decision 10): the only writer of `transport_request`. Accepting one runs the
 // coordinator's own change, in the same transaction that ends the request. Lock order: the child's enrolments and plans
 // first, then the request, then the buses.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
@@ -26,7 +26,7 @@ const ONE_A_DAY = {
   bus_place_one: "Someone else saved this since you opened it. Reload the page to see their changes.",
 };
 
-const ended = (actorId: string, outcome: "accepted" | "declined" | "closed" | "taken_back") => ({
+const ended = (actorId: string | null, outcome: "accepted" | "declined" | "closed" | "taken_back") => ({
   outcome,
   answeredBy: actorId,
   answeredAt: sql`now()`,
@@ -188,10 +188,10 @@ export async function declineRequest(actor: AuthUser, input: DeclineRequestInput
   });
 }
 
-/** A child who leaves has nothing left to answer: for the save that takes them out, which holds the enrolment. */
-export async function closeTransportRequestsOf(tx: Tx, actorId: string, enrolmentId: string) {
+/** A child who leaves has nothing left to answer: for the save that takes them out, as the leave requests'. */
+export async function closeTransportRequestsOf(tx: Tx, actorId: string | null, enrolmentIds: string[]) {
   await tx
     .update(transportRequest)
     .set(ended(actorId, "closed"))
-    .where(and(eq(transportRequest.enrolmentId, enrolmentId), isNull(transportRequest.outcome)));
+    .where(and(inArray(transportRequest.enrolmentId, enrolmentIds), isNull(transportRequest.outcome)));
 }

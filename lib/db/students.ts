@@ -9,8 +9,9 @@ import { escapeLike, LIST_CAP, today } from "./applications";
 import { leftBalance } from "./collection";
 import { engineDiscount, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { db, type Db, type Tx } from "./client";
-import { latestDocument } from "./documents";
+import { certified, latestDocument } from "./documents";
 import { isLive } from "./family/children";
+import { waiting } from "./reregistration";
 import { busLine } from "./transport/places";
 import {
   academicYear,
@@ -269,6 +270,8 @@ export async function studentRecord(enrolmentId: string) {
       institutionName: institution.name,
       gradeName: grade.name,
       divisionName: division.name,
+      certified,
+      waits: waiting,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
@@ -282,10 +285,11 @@ export async function studentRecord(enrolmentId: string) {
   if (!r) return null;
   const { e, s } = r;
   const children = await familyChildren(s.id);
-  const [guardians, idCard, otCard, balance, bus, child, parents] = await Promise.all([
+  const [guardians, idCard, otCard, certificate, balance, bus, child, parents] = await Promise.all([
     db().select().from(guardian).where(eq(guardian.familyId, s.familyId)),
     latestDocument(db(), e.id, "id_card"),
     latestDocument(db(), e.id, "ot_card"),
+    r.certified ? latestDocument(db(), e.id, "leaving_certificate") : null,
     e.status === "withdrawn" ? leftBalance(e.id) : null,
     // a withdrawal dated ahead keeps the line until the day (gap 20)
     busLine({
@@ -375,5 +379,9 @@ export async function studentRecord(enrolmentId: string) {
     klass: `${r.gradeName} · ${r.divisionName ?? "none"}`,
     /** The current ID and OT cards (Q21 A, 3 Dec 2026): set once the enrolment has a division. */
     cards: e.divisionId && idCard && otCard ? { id: idCard.id, ot: otCard.id } : null,
+    /** The leaving certificate, while the leaving it tells of stands (Y10). */
+    certificate: certificate?.id ?? null,
+    /** The year is over and nobody has said yet what happens now (Y9). */
+    waits: r.waits,
   };
 }

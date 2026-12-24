@@ -55,7 +55,7 @@ async function freeSeat(tx: Tx, enrolmentId: string, from: string, on = from) {
  * and the letter are the caller's.
  */
 export async function leaveSchool(tx: Tx, actorId: string, e: Leaver, date: string, status: "withdrawn" | "completed") {
-  await closeTransportRequestsOf(tx, actorId, e.id);
+  await closeTransportRequestsOf(tx, actorId, [e.id]);
   const year = await lockPlan(tx, e.feePlanId);
   if (year && status === "withdrawn") {
     const keep = monthsTo(date, year.startDate);

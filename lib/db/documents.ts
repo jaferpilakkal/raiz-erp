@@ -1,11 +1,13 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
+import type { CertificateFacts } from "@/lib/documents/certificate";
 import type { LetterFacts } from "@/lib/documents/letter";
 import type { CreditNoteFacts, RefundLetterFacts } from "@/lib/documents/refund";
 import type { ReceiptFacts } from "@/lib/documents/receipt";
 import { vatSplit } from "@/lib/fees/terms";
 import { computeFeePlan } from "@/lib/fees";
+import { yearWords } from "@/lib/format";
 import { printedDivision } from "./class-shown";
 import { db, type Db, type Tx } from "./client";
 import { feeYearColumns, loadPlan } from "./fee-plan";
@@ -324,6 +326,81 @@ export async function cardFacts(exec: Db | Tx, enrolmentId: string): Promise<Car
     .from(guardian)
     .where(eq(guardian.familyId, familyId));
   return { ...facts, guardians };
+}
+
+/**
+ * The row's place ended with the child leaving, and its certificate stands (Y10). One they came back to in the same year
+ * is open again, and moving up from it later leaves no reason on it.
+ */
+export const certified = sql<boolean>`(${enrolment}.status in ('withdrawn', 'completed') and ${enrolment}.status_reason is not null
+  and exists (select 1 from document c where c.enrolment_id = ${enrolment}.id and c.kind = 'leaving_certificate'))`;
+
+/**
+ * What the leaving certificate of a place that has ended prints (Y10). `joinedOn`: the first day the child could come in
+ * the stay this place ends, at this institution; a stay that ended with a leaving before is another one's.
+ */
+export async function certificateFacts(exec: Db | Tx, enrolmentId: string): Promise<CertificateFacts> {
+  const [r] = await exec
+    .select({
+      e: enrolment,
+      s: student,
+      institution: { name: institution.name, logoPath: institution.logoPath },
+      gradeName: grade.name,
+      divisionName: division.name,
+      year: { startDate: academicYear.startDate, endDate: academicYear.endDate },
+    })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .where(eq(enrolment.id, enrolmentId));
+  if (!r?.e.statusEffectiveDate || !r.e.statusReason) throw new Error("certificateFacts: the child has not left");
+  const places = await exec
+    .select({
+      admittedOn: enrolment.admissionDate,
+      startDate: academicYear.startDate,
+      endedOn: enrolment.statusEffectiveDate,
+      status: enrolment.status,
+      certified,
+    })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .where(
+      and(
+        eq(enrolment.studentId, r.s.id),
+        eq(enrolment.institutionId, r.e.institutionId),
+        lte(academicYear.startDate, r.year.startDate),
+      ),
+    )
+    .orderBy(desc(academicYear.startDate));
+  let first = places[0]!;
+  for (const p of places.slice(1)) {
+    if (p.status === "withdrawn" && p.endedOn! < p.startDate) continue; // given up before it began: never theirs
+    if (p.status === "withdrawn" || p.certified) break;
+    first = p;
+  }
+  const parents = await exec
+    .select({ relation: guardian.relation, name: guardian.fullName })
+    .from(guardian)
+    .where(eq(guardian.familyId, r.s.familyId));
+  const named = (relation: "father" | "mother") => parents.find((p) => p.relation === relation)?.name;
+  return {
+    institution: r.institution,
+    studentName: r.s.fullName,
+    admissionNo: r.s.admissionNo,
+    dob: r.s.dob,
+    nationality: r.s.nationalityState,
+    parent: named("father") ?? named("mother") ?? null,
+    // admitted in winter for April: the year's first day; during the year: that day
+    joinedOn: first.admittedOn && first.admittedOn > first.startDate ? first.admittedOn : first.startDate,
+    gradeName: r.gradeName,
+    divisionName: r.divisionName,
+    years: yearWords(r.year),
+    leftOn: r.e.statusEffectiveDate,
+    reason: r.e.statusReason,
+  };
 }
 
 /** The newest version of one kind of an enrolment's documents, or none. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   APPLICATION_MOVES,
   canMove,
+  choosableFrom,
   ENROLMENT_MOVES,
   fromsOf,
   OPEN_STATUSES,
@@ -22,6 +23,7 @@ const ALLOWED = {
   enrolment: [
     "approved>enrolled",
     "approved>withdrawn",
+    "approved>completed", // the night the year ends (stage 5, gap 16), never a status choice
     "enrolled>approved", // a grade correction only (ADR-023), never a status choice
     "enrolled>completed",
     "enrolled>withdrawn",
@@ -68,5 +70,9 @@ describe("Change status (screen 12)", () => {
     expect(statusChoices("enrolled")).toEqual(["completed", "withdrawn"]);
     expect(statusChoices("completed")).toEqual([]);
     expect(statusChoices("withdrawn")).toEqual(["approved"]);
+    // and the server takes no other: a child without a class is completed by the year's end alone
+    expect(choosableFrom("completed")).toEqual(["enrolled"]);
+    expect(choosableFrom("withdrawn").sort()).toEqual(["approved", "enrolled"]);
+    expect(choosableFrom("approved")).toEqual(["withdrawn"]);
   });
 });

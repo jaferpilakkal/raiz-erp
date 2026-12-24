@@ -69,7 +69,8 @@ change_log  ← trigger on every audited table
   "Not set". Written only by `lib/workflows/masters.ts`; re-registration and the year end read it.
 - **academic_year**, re-registration (stage 5 PR 3, `s5_rereg`; Y1): `rereg_opens`, `rereg_closes` (the first and the last day this
   institution asks its parents about this year: both or none, in order), `rereg_opened_at` (when the first day was done, once: the year
-  ticked `open_on_form` and the parents asked; a tick taken off later stays off).
+  ticked `open_on_form` and the parents asked; a tick taken off later stays off). `closed_at` (PR 7, `s5_certificate`): when the night
+  after its last day completed it, once (`closeYears`); emptied by the wipe with the window.
 - **area**: `id`, `institution_id`, `name` (`Baniyas`), `is_active`. UNIQUE (institution_id, name). Transport rates and forms name
   it with their institution (`<table>_area_fk`), enrolments included (`enrolment_area_fk`).
 - **transport_rate**: `id`, `institution_id`, `academic_year_id`, `area_id`, `monthly_fee` int ≥ 0.
@@ -133,7 +134,7 @@ change_log  ← trigger on every audited table
   `academic_year_id` (FK the three → enrolment), `from_date`, `to_date`, `half_day` (one day only), `reason`, `path` and
   `file_name` (both or neither, as a remark's), `asked_by`, `asked_at`, `outcome` enum `leave_request_outcome` (`approved`,
   `rejected`, `closed` when the child left, `taken_back`; null while it waits), `answer_reason` (a rejection's, and only
-  its), `answered_by`, `answered_at` (with `outcome`: all or none). It ends once (trigger `leave_request_answered_once`),
+  its), `answered_by`, `answered_at` (with `outcome`: all or none; nobody answered one the night of the year's last day closed, here, in `family_request` and in `transport_request`). It ends once (trigger `leave_request_answered_once`),
   never deleted (`leave_request_no_delete`, `_no_truncate`). Who may answer it is worked out from the child's class today.
 - **student_absence** (stage 2, `s2_absences`; `lib/db/schema/teachers.ts`, written only by
   `lib/workflows/teachers/absences.ts` and `requests.ts`): one child away on one day. `id`, `enrolment_id`,
@@ -207,7 +208,7 @@ within a grade and year ("7-a" is "7-A").
   Stage 5 PR 4 (`s5_answer`) adds `health_allergies` and `health_medication`: the re-registration page asks them apart (Y4), and there
   `medical_info` is the Conditions; both stay null on every other form.
 - **re_registration** (stage 5 PR 3, `s5_rereg`; DR-49; `lib/db/schema/reregistration.ts`, written only by
-  `lib/workflows/reregistration.ts`): what is known of a child's next school year before there is a place in it. UNIQUE (`student_id`,
+  `lib/workflows/reregistration.ts` and, for the held homes, `lib/workflows/year-end.ts`): what is known of a child's next school year before there is a place in it. UNIQUE (`student_id`,
   `academic_year_id`): one row for a child and the year re-registered for, with that year's `institution_id`
   (`re_registration_year_fk`): for KG 2 Raiz Learning Centre's, though Raiz Global asks. `enrolment_id` → this year's place, whose
   institution asks. The mark "Stays in the same grade": `stays_by`, `stays_at` (both or neither), `stays_note`. The question:
@@ -215,7 +216,8 @@ within a grade and year ("7-a" is "7-A").
   a member of staff, so no foreign key), `answered_at` (all three or none), `reason` (exactly for not coming back), `said_so` (who said it
   and how, when the office answered). `application_id` → the form it made, of the same institution and year, UNIQUE, always there for
   `re_register`; `changed` (the sections that differ from the record); `held_address`, `held_pin_lat`, `held_pin_lng` (the new home and
-  its pin, waiting for the year's first day). The mails: `mail_queued_at`, `mailed_at`, `reminder_queued_at`, `reminded_at`. No row:
+  its pin, waiting for the year's first day; emptied by any later change of the family's home, `dropHeldHomes`, and once it has
+  reached the family, `moveHomes`). The mails: `mail_queued_at`, `mailed_at`, `reminder_queued_at`, `reminded_at`. No row:
   the child moves up and has not been asked. The answer's columns are filled from PR 4 on (`reRegister`, `notComing`). The pair of
   the row and its form (`re_registration_application_fk`) is checked when the save ends (`s5_answer`), since a mark moves both to
   another institution's year; a purged form is let go of first (`letGoOfForms`). Once the form is approved among many (PR 5), the two
@@ -285,6 +287,8 @@ within a grade and year ("7-a" is "7-A").
   Built in M9a (migration `m9_enrolment_status`): `status_reason` text and `status_effective_date` date; CHECK
   `enrolment_withdrawn_reason` (Withdrawn has a reason) and `enrolment_status_dated` (Completed and Withdrawn have an
   effective date). The seed's withdrawn pupil has both.
+  Of a year the night has closed, a Completed enrolment has a `status_reason` exactly when the child left at its end (stage 5 PR 7):
+  one without it, of an Active child with no place after it, is a child who **waits** on the Year end page (`waiting`).
 
 ### Fees
 - **fee_plan**: `id`, `institution_id`, `academic_year_id`, `grade_id`, `admission_type`, `frozen_at` (null while
@@ -352,11 +356,20 @@ within a grade and year ("7-a" is "7-A").
   not on record is left out; a mobile as the screens show it). The template stays `card-3`: a card made before keeps
   the admission number as its QR until a printed detail changes and a new version is written.
 
+  Built in stage 5 PR 7 (`s5_certificate`, `lib/documents/certificate.ts`): kind `leaving_certificate`, reason `leaving` (Y10), template
+  `certificate-1`, for the place a child left from. Its snapshot holds the institution's name and logo, the number, the date and the nine
+  printed rows. Made by the leaving itself (`certifyLeaver`); leaving again in the same year after a return is a new version with the same
+  number and reason `leaving`; a correction of the name, the admission number, the date of birth, the nationality or the parent while the child
+  is away is one with reason `change`, also once the year is over, and nothing else of it ever moves (`correctCertificates`). It stands
+  (`certified`) while the place is ended with a reason. **certificate_counter**: `institution_id` PK, `last` int ≥ 1: the number of the
+  institution's last certificate (`RLC-TC-0007`), taken in the leaving's transaction, so gap-free; it never goes down (trigger). Audited; RLS on, nothing granted; emptied by
+  the wipe.
+
 ## 4. State machines (enforced in `lib/workflows/transitions.ts`, tested exhaustively)
 ```
 application:  submitted ─► needs_info ─► submitted        (info received, office action)
               submitted | needs_info ─► approved | rejected
-enrolment:    approved ─► enrolled (allocation only) | withdrawn
+enrolment:    approved ─► enrolled (allocation only) | withdrawn | completed (the night the year ends only)
               enrolled ─► completed | withdrawn
               enrolled ─► approved (a grade correction only, ADR-023)
               withdrawn ─► approved (back in the same year, on the same fees; a division is given again)
@@ -365,7 +378,7 @@ student:      active ─► withdrawn | alumni ;  withdrawn | alumni ─► acti
 Rules: `approved` and `enrolled` are reached only through `approveApplication` (or, from `enrolled`, a grade
 correction: `correctApplication`) and `allocateDivision`; "Change status" sets only one of them: `approved` for a withdrawn child who comes back in the same year. The student's own status is worked out from
 their years by one function (`settleStudent`; stage 5, DR-06, DR-63), in the transaction that changes a year: `active` while any year is
-Approved or Enrolled, `withdrawn` when the last open one is withdrawn, unchanged by a completed year (the year end decides, stage 5 PR 7),
+Approved or Enrolled, `withdrawn` when the last open one is withdrawn, unchanged by a completed year (the year end decides: `closeYears`, `decideLeaving`),
 and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn`.
 
 ## 5. Integrity rules the database enforces (not just the app)
@@ -459,7 +472,14 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   Withdrawn also withdraws every later year of the child that is Approved or Enrolled, at either institution, with the same day and reason
   (stage 5 PR 2, DR-06): each loses its months, its bus place and its waiting requests as this one does. Locked first, in the one order: the
   student, the years by first day, their plans, then their buses. The student's status follows (§4); Completed leaves the student Active (Alumni
-  comes with promotion). No document is refreshed: none prints the status.
+  comes with the year's end). No document is refreshed: none prints the status. A child who has left gets the leaving certificate in the same
+  save (`certifyLeaver`), for the place they were last at school in; none for next year's place alone given up, or for a child who never came.
+- `closeYears` (stage 5 PR 7, `lib/workflows/year-end.ts`; DR-43, DR-63), daily, before anything reads the new year: every institution's year
+  whose last day has passed and that is not closed (or has a place given back since), one transaction each. Under the year's places lock
+  (`lockPlacesOf`), the year, the students by id and their enrolments: every Approved or Enrolled place becomes Completed on the last day; leave,
+  transport and change requests still waiting are closed, with no person as who answered; a child not coming back, or in a grade that leaves, with no
+  later place becomes Alumni with the certificate; the others wait. `decideLeaving` does the same for one who waits; `moveHomes` gives a family the
+  home held on the answer approved last, on the first day of the year it is for.
   **Back in the same year** (PR 9 of stage 1, migration `s1_return`; C3, the owner's Q8): Withdrawn → Approved on the same
   enrolment, number and fee plan. The date is the day of return, from the day they left to the year's last day. The
   withdrawal keeps what it took off each line in `fee_plan_line.unticked_mask`; those months are ticked again from the month of
@@ -832,6 +852,8 @@ Three additive changes, each with a default that leaves every existing row's fig
   `family_id` (`s4_login`; `s4_families`): every mail to a family names it, read by Emails sent on the family's record. The check `email_send_family` asks it of new rows only (`NOT VALID`): mails
   from before stage 4 name none. The kinds `family_invite`, `family_password` and `family_answered` came with them.
   `rereg_open` and `rereg_reminder` (`s5_rereg`), about a family: which children, and that each is mailed once, is on `re_registration`.
+  `leaving_certificate` (`s5_certificate`) names the document, the enrolment and the family. It goes once for each leaving, only while the child owes
+  nothing (Q42 B): no `sent` row of that certificate since its last version with reason `leaving` (`certificatesToMail`), asked again under a lock.
   `month` (`s4_bell`; a CHECK: exactly for the kind `month_reminder`): the first day of the month the reminder of the 28th is about. One `sent` row for a family, month and address (`email_send_month_once`): the row is written before the mail goes and taken back when the mailbox refuses it.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan

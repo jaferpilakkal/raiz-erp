@@ -105,11 +105,14 @@ export function ReRegisterForm({
   action,
   doneHref,
   office = false,
+  to,
 }: {
   page: ReRegisterPage;
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   doneHref: string;
   office?: boolean;
+  /** The grade and year of a child who comes back (Y10), "<grade>.<year>". */
+  to?: string;
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(() => typedValues(page.values));
@@ -250,6 +253,7 @@ export function ReRegisterForm({
         ),
       )}
       <input type="hidden" name="version" value={page.version} />
+      {to && <input type="hidden" name="to" value={to} />}
       <input type="hidden" name="pinLat" value={pin?.lat ?? ""} />
       <input type="hidden" name="pinLng" value={pin?.lng ?? ""} />
 
@@ -408,9 +412,11 @@ export function ReRegisterForm({
                 {pin ? "The pin is placed." : page.pin ? "This is this year's pin." : "No pin yet."}
               </p>
               <p className="text-sm">
-                {area?.monthly != null
-                  ? `Transport becomes ${formatMoney(area.monthly)} a month from ${formatMonthName(page.year.startDate)}. This year's bus does not change.`
-                  : "This area has no transport price yet."}
+                {area?.monthly == null
+                  ? "This area has no transport price yet."
+                  : page.begun
+                    ? `Transport is ${formatMoney(area.monthly)} a month.`
+                    : `Transport becomes ${formatMoney(area.monthly)} a month from ${formatMonthName(page.year.startDate)}. This year's bus does not change.`}
               </p>
             </>
           )}
@@ -504,9 +510,18 @@ export function ReRegisterForm({
             { label: "Phone, email, health, photo, Emirates ID", value: "The day the office approves it" },
             {
               label: "Home, transport, pick-up point",
-              value: `${formatDate(page.year.startDate)}. Until then this year's bus, fees and OT card stay`,
+              value: page.begun
+                ? "The day after the office approves it"
+                : `${formatDate(page.year.startDate)}. Until then this year's bus, fees and OT card stay`,
             },
-            { label: "Moving house before then", value: "Ask for a change on your child's page, as during the year" },
+            ...(page.begun
+              ? []
+              : [
+                  {
+                    label: "Moving house before then",
+                    value: "Ask for a change on your child's page, as during the year",
+                  },
+                ]),
           ]}
         />
       </Section>

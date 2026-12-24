@@ -1,6 +1,6 @@
 // Every printed document rendered with fictional data (the wireframes' students), to look at a layout change. Skipped
 // unless DOC_SAMPLES names a folder: `DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts`
-// writes the letter, both card sheets, receipts (original, COPY, CANCELLED, two terms), the refund letter and credit
+// writes the letter, the leaving certificate, both card sheets, receipts (original, COPY, CANCELLED, two terms), the refund letter and credit
 // notes as PDFs. No database, no Storage: the images are the brand's logo and a drawn placeholder.
 import { it } from "vitest";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +12,9 @@ import { buildIdCard, buildOtCard, CARD_TEMPLATE, qrPng, type CardFacts } from "
 import { buildLetterSnapshot, LETTER_TEMPLATE, type LetterFacts } from "@/lib/documents/letter";
 import { buildReceiptSnapshot, type ReceiptFacts } from "@/lib/documents/receipt";
 import { buildCreditNoteSnapshot, buildRefundSnapshot } from "@/lib/documents/refund";
+import { buildCertificate } from "@/lib/documents/certificate";
 import { renderCardsPdf } from "@/lib/documents/pdf/cards";
+import { renderCertificatePdf } from "@/lib/documents/pdf/certificate";
 import { renderLetterPdf } from "@/lib/documents/pdf/letter";
 import { renderReceiptPdf } from "@/lib/documents/pdf/receipt";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "@/lib/documents/pdf/refund";
@@ -258,6 +260,21 @@ it.runIf(out)("renders every document with fictional data", async () => {
   const payslip = { ...slip, snapshot: { ...slip.snapshot, items: [...slip.snapshot.items] } };
   save("payslip", await renderSlipsPdf([payslip], { letterhead: null, logo }));
   save("payslip-letterhead", await renderSlipsPdf([payslip], { letterhead, logo }));
+  const leaver = {
+    institution: { name: lc.name, logoPath: "logo" },
+    studentName: "Meera Thomas",
+    admissionNo: "RZ-2027-031",
+    dob: "2020-02-04",
+    nationality: "Indian",
+    parent: "Anil Thomas",
+    joinedOn: "2027-04-01",
+    gradeName: "GRADE-2",
+    divisionName: "A",
+    years: "2027 to 2028",
+    leftOn: "2028-03-31",
+    reason: "Moving to another city",
+  };
+  save("leaving-certificate", await renderCertificatePdf(buildCertificate(leaver, "RLC-TC-0007"), logo));
   for (const [kind, build] of [
     ["id", buildIdCard],
     ["ot", buildOtCard],

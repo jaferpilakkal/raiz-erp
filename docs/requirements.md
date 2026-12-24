@@ -319,7 +319,7 @@ Added by engineering (12 Nov 2026):
   not change enrolment status (permission table in `lib/authz`, M0).
 - Change status (M9a): an Approved enrolment can be Withdrawn, an Enrolled one Completed or Withdrawn; the effective
   date is always asked, the reason only for Withdrawn. Withdrawing makes the student Withdrawn; Completed leaves the
-  student Active, and Alumni comes with promotion (owner decision, 18 Nov 2026). Completed is final for
+  student Active, and Alumni comes with the year's end (§4.10). Completed is final for
   that year; a Withdrawn one may come back (§4.10).
 - Student record (M9a): opening a student on screen 12 shows screen 5's sections (student with photo, father,
   mother, previous school · residence) behind the switch, for officers, coordinators and the super admin. Health (stage 2:
@@ -439,6 +439,30 @@ Added by engineering (12 Nov 2026):
   year's list later does not move next year's. Otherwise the child is Not assigned, with the reason: New student, New at the institution,
   Had no bus this year, Stopped this year, New area, This year's route changed, This year's trip is full, or No place yet. Every billed
   month of the new year is billed at its own price; a month skipped this year is not skipped again.
+- **The year's end and the leaving certificate** (stage 5 PR 7; DR-43, DR-49, DR-63, DR-71; Q42 B; year-end drawing Y0, Y9, Y10, Y12). *The night of the last
+  day*, for each institution on its own dates, by itself and once: every place of the year is Completed, one without a class too. A child with a
+  place for next year moves up; one not coming back, and one whose grade "Leaves", becomes Alumni from the last day with the certificate; one nobody
+  answered for, or whose answer the office has not approved yet or has rejected, stays Active and waits. Requests still waiting are closed. *Year end*
+  (institution admin, super admin; linked from Students in the year's last month and while a child waits): what is still open (not answered, answered and not
+  approved, approved without a class, next year's classes without a class teacher), what the night does with how many children, and after it the
+  children who wait, each with "What happens now?": Re-register for the parent (the office's page, for the year that has begun) or Not coming back with a
+  reason, which rejects an answer that waited. Until then the child has no class, bus or new fees, and the parent still sees the old year; the
+  parent's Home says "Please call the school". Only the institution admin and the super admin decide Not coming back then; the admission officer can still
+  re-register the child for the parent, by "Re-register" on the student's page. A child re-registered then has no fees before the month it is answered in. If
+  re-registration was never opened, every child of the year waits that way, one by one: it has to be opened in time. *A held home* reaches the family by itself on the first day of the year its answer is for, when the place still
+  stands: the answer approved last wins, at either institution, and any change of the home made after the answer was sent wins over it. Transportation
+  is asked to look at the brothers and sisters whose own answer did not say so. *The leaving certificate* is made by itself when a child leaves:
+  withdrawn (at once, also for a day still to come), not coming back, or finishing; never for moving up, for next year's place alone given up, or for a
+  child who never came. It prints Name, Admission number, Date of birth, Nationality, Parent (the father, else the mother), Joined (the first day at that
+  institution, of this stay), Last class, Left on and Reason (as the office or the parent wrote it), with the institution's own number (RLC-TC-0007); the date
+  beside the number is the day the child left. A correction on the student's page (name, date of birth, nationality, parent) makes a new version with the same number; a renamed class or
+  institution does not. The reason and the last day of a child withdrawn this year are put right by taking the withdrawal back and entering it again; once the
+  year is over they cannot be changed. A child back in the same year who leaves again gets a new version with the same number. The office prints it on the student's page. The
+  family gets its download and its email only while the child owes nothing for any year at either institution (money due back does not count): at once when
+  nothing is owed, else with the first run of the mail queue after the last payment; once for each leaving, never again for a correction. *Coming back
+  later*: on the page of a child who has left, once that year is over, "Re-register" opens the office's page with a choice of grade and year (the grades in
+  use with fees, in a year open to the form or the current one, at either institution); approved, the child is Active again under the same number, with
+  the old years kept. One who comes back during a year is billed from that month. *A bus place* goes on by itself also for a place approved after the year's end.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

@@ -280,6 +280,7 @@ describe("the Teachers portal's rights, and later ones", () => {
     ["rereg.open", ["super_admin", "institution_admin"]],
     ["rereg.stays", ["super_admin", "academic_coordinator", "institution_admin"]],
     ["rereg.manage", ["super_admin", "admission_officer", "institution_admin"]],
+    ["yearend.decide", ["super_admin", "institution_admin"]],
   ];
   it.each(TABLE)("%s is held by the roles of the table, each at its own institution", (action, roles) => {
     for (const role of ROLES) {

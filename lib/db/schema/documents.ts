@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { enrolment } from "./admission";
 import { payment, refund } from "./collection";
+import { institution } from "./masters";
 
 export const documentKind = pgEnum("document_kind", [
   "admission_letter",
@@ -21,6 +22,7 @@ export const documentKind = pgEnum("document_kind", [
   "receipt",
   "credit_note",
   "refund_letter",
+  "leaving_certificate",
 ]);
 export const documentReason = pgEnum("document_reason", [
   "approval",
@@ -31,6 +33,7 @@ export const documentReason = pgEnum("document_reason", [
   "refund",
   "cancellation",
   "return",
+  "leaving",
 ]);
 
 /**
@@ -63,10 +66,11 @@ export const document = pgTable(
       columns: [t.paymentId, t.enrolmentId],
       foreignColumns: [payment.id, payment.enrolmentId],
     }),
-    // versions exist only for the letter and the cards; a money document is version 1 and never superseded (ADR-026)
+    // versions exist only for the letter, the cards and the leaving certificate; a money document is version 1 and never
+    // superseded (ADR-026)
     uniqueIndex("document_enrolment_kind_version")
       .on(t.enrolmentId, t.kind, t.version)
-      .where(sql`${t.kind} in ('admission_letter', 'id_card', 'ot_card')`),
+      .where(sql`${t.kind} not in ('receipt', 'credit_note', 'refund_letter')`),
     foreignKey({
       name: "document_refund_fk",
       columns: [t.refundId, t.enrolmentId],
@@ -98,4 +102,16 @@ export const document = pgTable(
     ),
     check("document_version_positive", sql`${t.version} >= 1`),
   ],
+);
+
+/** The number of each institution's last leaving certificate (Y10, stage 5 gap 22): the next one adds one to it. */
+export const certificateCounter = pgTable(
+  "certificate_counter",
+  {
+    institutionId: uuid("institution_id")
+      .primaryKey()
+      .references(() => institution.id),
+    last: integer("last").notNull(),
+  },
+  (t) => [check("certificate_counter_last_positive", sql`${t.last} >= 1`)],
 );

@@ -489,9 +489,6 @@ describe("an answer that is refused writes nothing", () => {
     expect(await formsOf(c)).toMatchObject([{ source: "manual", submittedByUserId: OFFICER }]);
   });
 
-  // with the Year end page (stage 5, task 7.3)
-  it.todo("the office answers after the year has ended too (gap 6)");
-
   it("next year's place approved already", async () => {
     const c = await child("Lena");
     await ask(c);

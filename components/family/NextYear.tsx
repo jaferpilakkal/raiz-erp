@@ -113,7 +113,8 @@ export function NextYear({ questions }: { questions: Question[] }) {
               <div className="grid min-w-0 justify-items-start">
                 <strong className="font-semibold">{q.name}</strong>
                 <p className="text-sm text-muted-foreground">
-                  Now {q.now}, next year {q.next}
+                  Now {q.now}
+                  {q.next && `, next year ${q.next}`}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   <InstitutionName name={q.institution} tone={q.year.tone} />

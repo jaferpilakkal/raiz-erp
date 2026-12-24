@@ -52,11 +52,14 @@ export const formatDate = (iso: string) => {
 };
 
 const WEEKDAYS = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
-/** "2027-10-25" → "Monday 25 October 2027": the day under a dashboard's title. A fixed table, as `formatDate`. */
-export const formatDay = (iso: string) => {
+/** "2028-03-31" → "31 March 2028": a day as the leaving certificate prints it. */
+export const formatLongDate = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return `${WEEKDAYS[new Date(Date.UTC(y!, m! - 1, d)).getUTCDay()]} ${d} ${MONTH_NAMES[m! - 1]} ${y}`;
+  return `${d} ${MONTH_NAMES[m! - 1]} ${y}`;
 };
+/** "2027-10-25" → "Monday 25 October 2027": the day under a dashboard's title. A fixed table, as `formatDate`. */
+export const formatDay = (iso: string) =>
+  `${WEEKDAYS[new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()]} ${formatLongDate(iso)}`;
 
 /** "2027-10" → "Oct 2027". */
 export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
@@ -121,6 +124,12 @@ export function formatYear(label: string, opts: { ay?: boolean } = {}): string {
   const text = label.replace("-", "–");
   return opts.ay ? `AY ${text}` : text;
 }
+
+/** "2027 to 2028", as the mails and the leaving certificate name a school year. */
+export const yearWords = (y: { startDate: string; endDate: string }) => {
+  const [from, until] = [y.startDate.slice(0, 4), y.endDate.slice(0, 4)];
+  return from === until ? from : `${from} to ${until}`;
+};
 
 /** Several years by name: "2027–2028 and 2028–2029" (two institutions whose current years differ). */
 export const formatYears = (labels: readonly string[], opts: { ay?: boolean } = {}) =>

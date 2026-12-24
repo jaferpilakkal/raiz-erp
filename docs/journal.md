@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 5: the office, branch `claude/s5-office` (24 Dec)
+- **Asked**: `docs/plans/stage-5.md` → PR 5 (tasks 5.1 to 5.3), after PR 4 is live.
+- **Branch**: from `main` at `a25eecef`, by PC run `pc-20261224T0338Z`, with the records of #370 only; no code yet.
+- **Noticed for the builder** while PR 4 was built (beside what task 5.2 lists):
+  1. The office's page (`app/(staff)/re-registration/[enrolmentId]`) exists without a link. It asks "Who said so, and how" itself; Y5's window asks it before "Re-register opens the same page", and what is typed there must not travel in the address.
+  2. Its `doneHref` is the page itself until the list is there; and `placed()` in `lib/portals/index.ts` shows it under Submissions until `/re-registration` is a link of Admission.
+  3. The form an answer makes carries its admission number and date already, so nothing is confirmed by hand; `computeFlags` still says "Photo missing" (a photo is on the form only when it is new) and "Sibling to verify", and either stops "Approve n chosen".
+  4. The coordinator's list says "Re-registered" also when the office has rejected the form; Home says "Please call the school" then.
+  5. Screen 5's last section shows Allergies and Medication for such a form, but its switch changes only the medical answer.
+  6. `notComing` takes `saidSo` already; only its action for the office is missing.
+
 ### Stage 5, PR 4: the parent answers, branch `claude/s5-answer` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 4 (tasks 4.1 and 4.2). Built while PR 3 (#369) waits for Codex, whose usage limit was still reached at 08:19 UAE.
 - **Branch**: cut from `claude/s5-open` at `0e14e461`, by PC run `pc-20261224T0338Z` (from 07:38 UAE; 2.7 GB free, no Docker: integration tests and e2e on GitHub). Its pull request is opened once #369 is in `main`.
@@ -32,6 +43,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Commit 2** (`53d281ef`, pushed 09:19 UAE): the two above. **Pictures** again (run `51516693838`, browser tests 170 of 170): the Home and Transport window with the pick-up point, the map, its pin and next year's price, the Emirates ID and photo window, the office's page with the staff frame's buttons: as drawn, at both widths. **Commit 3** (`9fd43f56`): PR 3's last fix merged in; **commit 4** (`9ffcea7d`): records.
 - **PR** [#370](https://github.com/jaferpilakkal/raiz-erp/pull/370), opened 09:53 UAE. **Codex round 1** (09:57 UAE, `9ffcea7d`): no finding.
 - **Found by the run after that, before approving**: the coordinator's list still hid "Stays" and "Moves up" once a parent had answered, so the form that waits could follow a mark nobody could give (Y2 draws "Stays" beside "Re-registered"). **Commit 5**: `canMark`, by `setStays`'s own rules, asked by the page; in the browser test the coordinator marks the child between the parent's two answers; and the purge's clearing of a held home has its test.
+- **Codex round 2** (10:14 UAE, `528b562d`): no finding; `check` (7 min 11 s) and `e2e` (7 min 24 s) green. `approved` by the run, merged by Auto-merge as `a25eecef` at 10:27 UAE.
+- **After merge**: smoke test green (run `51527101707`), then `db-push`: dry run `51526803378` listing exactly `20261224035815_s5_answer.sql`, applied by `51527263158` at 10:32 UAE, then `51527450864` "Remote database is up to date". It waited for the smoke test although Q45 was answered by then: the migration also changes when a key is checked, so it is not one that only adds.
+- **Live check, 10:36 UAE: passed**, in the app's browser as the super admin, nothing saved: `/family` and `/family/re-register/<a child's place>` go to the parent's sign-in; the office's page of the same child is "Page not found" while no window is open; Academics › Re-registration as before; one form's page with its last section as before; Admission's dashboard (53 awaiting, 6 enrolled), Submissions, Zara Example Nair's record and fee page (AED 10,850, 3,990 paid), the parent form; the sign-in, the form's page and the fee page at 375 px, none wider than the window. Not seen there: the question and the page of one child, since production has no school year after 2027–2028 and no parent's login; the browser test and the pictures stand for them.
 - **For the pictures**: `capture.sh` gives next year this year's other fees, opens the window and makes a login for one family; `shots.mjs` photographs Y3, its window, Y4, its window and the office's page.
 
 ### Stage 5, PR 3: opening re-registration, and who stays, branch `claude/s5-open` (24 Dec)

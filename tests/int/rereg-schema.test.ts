@@ -19,7 +19,7 @@ const copy = (over: Partial<typeof application.$inferInsert>) => {
   copies.push(id);
   return db()
     .insert(application)
-    .values({ ...form, ...over, id });
+    .values({ ...form, reference: `S5RS-${id}`, ...over, id }); // a reference is one form's
 };
 const rows = () => db().select().from(reRegistration).where(eq(reRegistration.studentId, student));
 const set = (over: Partial<typeof reRegistration.$inferInsert>) =>

@@ -65,7 +65,8 @@ node docs/ui-audit/tools/shots.mjs "$OUT-375" --375
 $DB <<'SQL' >/dev/null
 with y as (
   insert into academic_year (institution_id, label, start_date, end_date, term_months)
-  select id, '2028-2029', '2028-04-01', '2029-03-31', '{7,480,3584}' from institution on conflict do nothing
+  select id, '2028-2029', '2028-04-01', '2029-03-31', '{7,480,3584}' from institution
+  where not exists (select 1 from academic_year where label = '2028-2029')
   returning id, institution_id)
 insert into tuition_rate (institution_id, academic_year_id, program_id, grade_id, annual_new, annual_rereg)
 select g.institution_id, y.id, g.program_id, g.id, 6500, 6000 from grade g join y on y.institution_id = g.institution_id;

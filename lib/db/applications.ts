@@ -111,11 +111,14 @@ export const duplicate = sql<boolean>`exists (
   and not coalesce(b.status = 'rejected' and b.student_id = "application"."student_id", false)
   and b.dob = "application"."dob" and lower(trim(b.student_name)) = lower(trim("application"."student_name")))`;
 
-/** A child's brothers and sisters, by id: of one family, or verified on a form of theirs (two logins are two families). */
+/**
+ * A child's brothers and sisters, by id: of one family, or named on a form of theirs (two logins are two families) by the
+ * office, which has not said "Not eligible".
+ */
 export const siblingIds = (child: SQL) => sql`
   select z.id from student x join student z on z.family_id = x.family_id and z.id <> x.id where x.id = ${child}
   union select w.sibling_student_id from enrolment v join application w on w.id = v.application_id
-    where v.student_id = ${child} and w.sibling_verdict = 'verified' and w.sibling_student_id is not null`;
+    where v.student_id = ${child} and w.sibling_verdict is distinct from 'not_eligible' and w.sibling_student_id is not null`;
 
 /**
  * What a form that answers for a child at Raiz is checked by, besides its own fields (stage 5, Y6); empty for any other

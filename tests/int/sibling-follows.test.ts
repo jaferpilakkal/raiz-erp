@@ -7,7 +7,7 @@ import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { application, discount, enrolment, family, feeChangeNote, feePlanLine } from "@/lib/db/schema";
+import { application, discount, enrolment, family, feeChangeNote, feePlanLine, student } from "@/lib/db/schema";
 import type { AuthUser } from "@/lib/authz";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { computeFeePlan } from "@/lib/fees";
@@ -111,8 +111,30 @@ describe("the 10% of next year (C2)", () => {
     await y.approve(await y.answer(elder, "Evans"));
     const form = await y.answer(younger, "Evans");
     await y.status((await y.nextPlace(elder))!.id, "withdrawn", AUTUMN);
-    expect(await formRow(form)).toMatchObject({ siblingVerdict: null, siblingStudentId: null });
+    expect(await formRow(form)).toMatchObject({ siblingVerdict: null, siblingStudentId: elder.studentId });
     expect((await approveMany(OFFICER, [form])).refused[0]!.message).toContain("Sibling to verify");
+  });
+
+  it("one the office verified on a waiting answer, of another family, is found again on their return", async () => {
+    const elder = await y.child("OwensElder", { house: "OwensOne", dob: "2014-01-01" });
+    const younger = await y.child("OwensYoung", { house: "OwensTwo", dob: "2016-06-06" });
+    await y.discounted(younger);
+    await y.approve(await y.answer(elder, "OwensOne"));
+    const form = await y.answer(younger, "OwensTwo");
+    const { setSiblingVerdict } = await import("@/lib/workflows/review");
+    const siblingAdmissionNo = (await db().select().from(student).where(eq(student.id, elder.studentId)))[0]!.admissionNo; // prettier-ignore
+    expect((await setSiblingVerdict(OFFICER, form, { verdict: "verified", siblingAdmissionNo })).ok).toBe(true);
+    const given = (await y.nextPlace(elder))!.id;
+    await y.status(given, "withdrawn", AUTUMN);
+    expect((await formRow(form)).siblingVerdict).toBeNull();
+    await y.status(given, "approved", AUTUMN);
+    expect(await formRow(form)).toMatchObject({ siblingVerdict: "verified", siblingStudentId: elder.studentId });
+    // and once more, after the younger was approved without it
+    await y.status(given, "withdrawn", AUTUMN);
+    await y.approve(form);
+    expect(await nextCosts(younger)).toBe(1400);
+    await y.status(given, "approved", AUTUMN);
+    expect(await nextCosts(younger)).toBe(1310);
   });
 
   it("after a payment it changes with a fee note, and the letter keeps its fees", async () => {

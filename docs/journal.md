@@ -66,6 +66,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   3 and 4.
   CI on commit 5 (run `51554779857`) failed one test of 1,702, `divisions.test.ts`, which compared audit rows it had read without an order;
   it reads them in order now (commit 6). **Round 3** was refused at 13:23 UAE: Codex had reached its usage limit.
+  Asked again at 13:57 UAE, it answered. **Round 3** (14:01 UAE, on `b53f5e8d`, CI and e2e green): one finding, an answer that waits forgot
+  which child of another family its sibling was once that child gave up, so the 10% did not return with them. Fixed in commit 7 with its
+  test. Three rounds are the limit (workflow §10), so the owner is asked (Q46).
+- **Noticed for PR 6** (tasks 6.1 and 6.2) while this one was reviewed:
+  1. `divisionScreen` and `allocationQueue` read each institution's opening year (`openingYears`); `pickYears` (`lib/db/years.ts`) already
+     answers a year picker, with the names, the chosen one and the year ids, and `gradeDivisions` and the seat count take any year.
+  2. "Move a whole class" can count by `placesOf` of this year filtered on the class: approved for the target's grade (`placed`, and the
+     place's grade), not answered, stays, not coming back; then `allocateDivision` with the approved ones, which warns over capacity and
+     makes the cards. KG 2 of Raiz Global is moved by Raiz Learning Centre's coordinator, into a class of Grade 1.
+  3. The bus place that goes on at approval (gap 20) belongs at the end of `approveApplication`, after `siblingsFollow`: that one locks
+     brothers' and sisters' places, and buses come last in the house's order. `pinForNextYear` has put the pin on next year's place by then.
+  4. `transportStudents` lists the opening year's riders; next year's list needs a day in that year, and the reason (new at the
+     institution, new area, had no bus, new student) from this year's place.
 - **The PC's disk** fell from 10.7 GB free at 11:14 UAE to 0.8 GB at 12:42 UAE; this run's own folder is 1 GB of it, the page file has grown to
   18 GB, and the rest is not the project's. So PR 6 is not started here.
 

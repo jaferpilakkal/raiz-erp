@@ -141,7 +141,8 @@ export async function settleAnswer(tx: Tx, a: Form, made = true, by?: string) {
             siblingVerifiedBy: staff,
             siblingVerifiedAt: new Date(),
           }
-        : { siblingVerdict: null, siblingStudentId: null, siblingVerifiedBy: null, siblingVerifiedAt: null },
+        : // whose brother or sister it is stays: of another family, nothing else says so when they come back
+          { siblingVerdict: null, siblingVerifiedBy: null, siblingVerifiedAt: null },
     )
     .where(eq(application.id, a.id));
   await syncSiblingDiscount(tx, staff, a, !!sib);

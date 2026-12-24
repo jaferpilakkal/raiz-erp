@@ -292,13 +292,13 @@ Migration `s5_rereg`. New screens: Academics' Re-registration (Y2); School years
 ### PR 4 · The parent answers (`claude/s5-answer`)
 Migration `s5_answer` (it only adds: Y4 asks Allergies and Medication apart, and a form had one medical answer). New screens: the question on the parent's Home (Y3), the re-registration page (Y4).
 
-- [ ] **4.1 The question on Home** (Y3, Y12). Gaps 4 to 6. At the top of Home from the first day to the last: each child asked, now
+- [x] **4.1 The question on Home** (Y3, Y12). Gaps 4 to 6. At the top of Home from the first day to the last: each child asked, now
   and next year, Re-register and Not coming back; the window with its reason; then "Sent, waiting for the school", "Re-registered:
   Grade 3" with the letter, or "Please call the school"; the bell item; the opening's mail as drawn. Files:
   `lib/db/family/home.ts`, `app/(family)/family/(home)/page.tsx`, `lib/db/family/bell.ts`, `lib/workflows/reregistration.ts`,
   `lib/actions/reregistration.ts`, `lib/email/messages.ts`. Test: `tests/int/family-rereg.test.ts` (new): only children asked, both
   institutions on one card, an answer changed until approved, after the last day refused; `tests/e2e/family.spec.ts`.
-- [ ] **4.2 Re-registering one child** (DR-49, DR-71; Y4, Y12). Gaps 7 to 9; decisions 3 and 11. The page filled in from the record:
+- [x] **4.2 Re-registering one child** (DR-49, DR-71; Y4, Y12). Gaps 7 to 9; decisions 3 and 11. The page filled in from the record:
   Contacts, Home, Transport, Health, Emirates ID and photo, each with Change; the window "Change: Home and Transport" with the area,
   the address, Transport yes or no and the pick-up and drop point, then the pin placed on the map, which the transport coordinator
   verifies (C5): it waits with the held home and reaches next year's place at approval (gap 7), and the sentence of next year's price ("Transport becomes AED 480 a month from April 2028. This

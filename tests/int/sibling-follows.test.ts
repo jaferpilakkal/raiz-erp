@@ -192,6 +192,20 @@ describe("the 10% of next year (C2)", () => {
     expect(await nextCosts(younger)).toBe(1400);
   });
 
+  it("is not missed when a brother of another family is approved at the same moment", async () => {
+    const elder = await y.child("NobleElder", { house: "NobleOne", dob: "2014-01-01" });
+    const younger = await y.child("NobleYoung", { house: "NobleTwo", dob: "2016-06-06" });
+    await y.discounted(younger);
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, younger.enrolmentId));
+    await db()
+      .update(application)
+      .set({ siblingVerdict: "verified", siblingStudentId: elder.studentId })
+      .where(eq(application.id, e!.applicationId!));
+    const forms = [await y.answer(elder, "NobleOne"), await y.answer(younger, "NobleTwo")];
+    await Promise.all(forms.map((id) => y.approve(id)));
+    expect(await nextCosts(younger)).toBe(1310);
+  });
+
   it("one checked by hand keeps it through its own approval, and loses it when a brother gives up", async () => {
     const { elder, younger } = await pair("Lewis");
     const form = await y.answer(younger, "Lewis");

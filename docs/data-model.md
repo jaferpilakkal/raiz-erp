@@ -505,7 +505,7 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   with none chosen is a check by hand (`sibling_student_id` null). It stores the chosen student id, who verified and
   when. The 10% discount row is inserted/removed with the verdict (M5:
   `syncSiblingDiscount`, called by the verdict and again by approval). It follows the sibling's place in a year (stage 5 PR 5;
-  `lib/workflows/siblings.ts`, called by an approval, a withdrawal, a return and an answer): `siblingsFollow` under the family's lock, on
+  `lib/workflows/siblings.ts`, called by an approval, a withdrawal, a return and an answer): `siblingsFollow`, one approval, withdrawal or return of a year at a time (`lockPlacesOf`, an advisory lock on the year's name), on
   each brother's and sister's place of the year of that name, through `recordPlanChange` (version, fee note, letter), and on their answers
   that wait (`settleAnswer`). A brother or sister is one of the family, or the one verified on a form of theirs (`siblingIds`).
 - Admission number (M4, ADR-015): `confirmApplication` locks the form, takes `pg_advisory_xact_lock(hashtext('admission_no:'

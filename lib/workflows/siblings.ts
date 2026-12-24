@@ -20,6 +20,16 @@ const sameName = (yearId: string) =>
   sql`${academicYear.label} = (select label from academic_year where id = ${yearId}::uuid)`;
 
 /**
+ * One approval, withdrawal or return at a time in the years of this name, at both institutions: brothers and sisters may
+ * be of two families, and of two approvals side by side neither would see the other's place. Taken before the number,
+ * the student and the family.
+ */
+export const lockPlacesOf = (tx: Tx, yearId: string) =>
+  tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext('places:' || (select label from academic_year where id = ${yearId}::uuid)))`,
+  );
+
+/**
  * A brother or sister with a place in that year, whose place came first; `approvedBy` is who gave it. `named`: one the
  * office verified on a form that has no place yet.
  */
@@ -140,7 +150,7 @@ export async function settleAnswer(tx: Tx, a: Form, made = true, by?: string) {
 /**
  * A child's place in a year was made or given back (`made`), or given up: the brothers' and sisters' places of that
  * year, and their answers that wait for it. The child's own place too: an approval that ran beside a brother's may have
- * missed it. The caller holds the family, so two of its children never settle at once.
+ * missed it. The caller holds the year's places (`lockPlacesOf`), so two brothers never settle at once.
  */
 export async function siblingsFollow(tx: Tx, actorId: string, studentId: string, yearId: string, made: boolean) {
   const places = await lockPlaces(tx, yearId, among(studentId));
@@ -159,7 +169,7 @@ export async function siblingsFollow(tx: Tx, actorId: string, studentId: string,
       ),
     )
     .orderBy(asc(application.id))
-    // one being approved now holds its form and waits for the family: its own approval settles it
+    // one being approved now holds its form and waits for this save: its own approval settles it
     .for("update", { of: application, skipLocked: true });
   for (const { a } of answers) await settleAnswer(tx, a, made, actorId);
 }

@@ -42,7 +42,7 @@ import { familyWouldChange, lockFamily, markNewHome, saveFamily } from "./family
 import { atSchool, closeChangesOf } from "./family/requests";
 import { pgError } from "./form";
 import { placeGivenBack, placeGivenUp } from "./reregistration";
-import { lockSiblings, siblingsFollow } from "./siblings";
+import { lockPlacesOf, lockSiblings, siblingsFollow } from "./siblings";
 import { closeRequestsOf } from "./teachers/requests";
 import { backToSchool, leaveSchool } from "./transport/leaving";
 import { lockBusesOf, lockYears } from "./transport/lock";
@@ -320,20 +320,22 @@ export async function changeStatus(
   const { id, version, status: to, effectiveDate, reason } = input;
   const back = to === "approved";
   return withActor(actorId, "change_status", async (tx) => {
-    // the house's one order (stage 3, decision 8): the person, as an approval takes them, and the family; this year and
-    // the later ones, each with the brothers' and sisters' places whose 10% may follow; for a withdrawal their plans and
-    // then all their buses at once
+    // the house's one order (stage 3, decision 8): the years' places, the person and the family, as an approval takes
+    // them; this year and the later ones, each with the brothers' and sisters' places whose 10% may follow; for a
+    // withdrawal their plans and then all their buses at once
+    const [own] = await tx
+      .select({ yearId: academicYear.id, startDate: academicYear.startDate })
+      .from(enrolment)
+      .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+      .where(eq(enrolment.id, id));
+    const years = own ? [own, ...(to === "withdrawn" ? await laterYears(tx, id) : [])] : [];
+    for (const y of years) await lockPlacesOf(tx, y.yearId);
     const [child] = await tx
       .select({ id: student.id, familyId: student.familyId })
       .from(student)
       .where(inArray(student.id, tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id))))
       .for("no key update");
     if (child) await lockFamily(tx, child.familyId);
-    const [own] = await tx
-      .select({ yearId: academicYear.id, startDate: academicYear.startDate })
-      .from(enrolment)
-      .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
-      .where(eq(enrolment.id, id));
     // a sibling who leaves during a year changes nothing of it (requirements §5): only of the years still to begin
     const follows = (y: { startDate: string }) => back || (to === "withdrawn" && y.startDate > effectiveDate);
     if (own && follows(own)) await lockSiblings(tx, child!.id, own.yearId);

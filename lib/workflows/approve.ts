@@ -20,7 +20,7 @@ import { checkNextYear } from "./transport/next-year";
 import { pinForNextYear } from "./transport/pin";
 import { lockAdmissionNo, lockForm } from "./form";
 import { letterWaits } from "./reregistration";
-import { siblingsFollow } from "./siblings";
+import { lockPlacesOf, siblingsFollow } from "./siblings";
 import { settleStudent } from "./students";
 import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES } from "./transitions";
 
@@ -86,6 +86,7 @@ export async function approveApplication(
       .where(eq(academicYear.id, a.academicYearId))
       .for("key share");
 
+    await lockPlacesOf(tx, a.academicYearId);
     // the admission number rule again, under the same lock confirm takes (ADR-015)
     await lockAdmissionNo(tx, no);
     const conflict = await numberConflict(tx, {
@@ -207,7 +208,7 @@ export async function approveApplication(
 
 /**
  * Bulk approve (screen 4, requirements §6 Q2): one transaction per form, so a refusal or an error stops only its own
- * row. Each transaction holds one form lock, then one number lock, so concurrent approvals cannot deadlock; admission
+ * row. Each transaction holds one form lock, the year's and one number's, so concurrent approvals cannot deadlock; admission
  * number order keeps the run predictable, the forms whose sibling claim is open last: the others' places give the 10%.
  * `letters`: the forms whose letter is still to be mailed; an answer's takes its turn in the queue. Callers authorize
  * every id.

@@ -58,6 +58,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the window and the ticked rows are as drawn. The dark tile of the drawing's "Not answered" stays out (the design system keeps it for
   money owed); "10%" became the drawing's green mark. Its e2e run found four tests to correct (the menu's new link in two lists, two
   look-ups), in commit 3.
+- **PR**: [#371](https://github.com/jaferpilakkal/raiz-erp/pull/371), opened 12:37 UAE on commit 3 (`44ff8dd5`). **Codex, round 1** (12:43 UAE): one
+  finding, a brother and sister of two families approved at the same moment would each miss the other's place and the 10%. Fixed in
+  commit 4: approvals, withdrawals and returns of one school year run one at a time (`lockPlacesOf`), with a test of the two at once.
+- **The PC's disk** fell from 10.7 GB free at 11:14 UAE to 0.8 GB at 12:42 UAE; this run's own folder is 1 GB of it, the page file has grown to
+  18 GB, and the rest is not the project's. So PR 6 is not started here.
 
 ### Stage 5, PR 4: the parent answers, branch `claude/s5-answer` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 4 (tasks 4.1 and 4.2). Built while PR 3 (#369) waits for Codex, whose usage limit was still reached at 08:19 UAE.

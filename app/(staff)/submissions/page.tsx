@@ -194,7 +194,7 @@ export default async function SubmissionsPage({
         r.flags.includes("sibling_to_verify") ? (
           <Badge role="warning">To check</Badge>
         ) : r.siblingVerdict === "verified" || (r.siblingClaimed && r.siblingVerdict === null && r.siblingWaits) ? (
-          `${SIBLING_DISCOUNT.percent}%`
+          <Badge role="success">{`${SIBLING_DISCOUNT.percent}%`}</Badge>
         ) : (
           <Empty />
         ),

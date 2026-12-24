@@ -130,7 +130,7 @@ test("an officer approves a year's answers, and one with something to check on i
   await answer(browser, CHECK);
 
   await office.goto("/submissions");
-  await office.getByLabel("Year", { exact: true }).selectOption({ label: "2028–2029" });
+  await office.getByRole("combobox", { name: "Year", exact: true }).selectOption({ label: "2028–2029" });
   await office.waitForURL(/year=2028-2029/);
   const tabs = office.getByRole("navigation", { name: "Forms" });
   await expect(tabs.getByRole("link", { name: /^Re-registration 2/ })).toHaveAttribute("aria-current", "page");

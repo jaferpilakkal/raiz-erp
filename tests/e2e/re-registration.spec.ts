@@ -76,7 +76,9 @@ test("the officer answers for a parent who calls", async ({ page, browser }) => 
 
   await page.goto("/re-registration");
   await expect(page.getByRole("heading", { name: "Re-registration", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Re-registration/ }).getByTestId("nav-count")).toHaveText(/^\d+$/);
+  await expect(page.getByRole("link", { name: /^Re-registration/ }).getByTestId("nav-count")).toHaveText(
+    /^\d+ waiting$/,
+  );
   await page.getByLabel("Find").fill(name);
   await page.waitForURL(/q=/);
   const row = page.getByRole("row").filter({ hasText: name });

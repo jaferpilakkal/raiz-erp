@@ -51,6 +51,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   family, the order of "approve many", the child's own number corrected by the office, two locks taken out of order, and an answer sent
   again. **Kept as the rule is written**: a discount verified by hand with nobody chosen goes too when a brother or sister gives up and no
   other one has a place; the officer can give their own discount instead.
+- **Integration tests** (CI run `51542357469` on commit 1): 135 of 138 files green at the first run; the three failures were the tests' own
+  set-up (a receipt number used twice, a grade changed without its plan, a clean-up that did not know the answer a given-up place now
+  writes), fixed in commit 2.
+- **Pictures** (Captures on `shots/s5-office`, run `51542377570`, at 1440 and 375 px), compared with Y5 and Y6: the counts, tabs, columns,
+  the window and the ticked rows are as drawn. The dark tile of the drawing's "Not answered" stays out (the design system keeps it for
+  money owed); "10%" became the drawing's green mark. Its e2e run found four tests to correct (the menu's new link in two lists, two
+  look-ups), in commit 3.
 
 ### Stage 5, PR 4: the parent answers, branch `claude/s5-answer` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 4 (tasks 4.1 and 4.2). Built while PR 3 (#369) waits for Codex, whose usage limit was still reached at 08:19 UAE.

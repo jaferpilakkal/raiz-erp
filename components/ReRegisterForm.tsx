@@ -34,6 +34,8 @@ type Pin = { lat: number; lng: number } | null;
 
 const PHONES = ["fatherMobile", "fatherWhatsapp", "motherMobile", "motherWhatsapp"] as const;
 const PARENTS = ["father", "mother"] as const;
+// the parent's 44 px; inside the staff frame its own 36 px, as the admission form does
+const big = "in-data-[density=dense]:min-h-9 in-data-[density=dense]:text-sm";
 const fileBox = "w-full min-w-0 file:min-h-11";
 
 /** The page's values as its controls hold them: text, a phone without its code, transport as "yes" or "no". */
@@ -82,10 +84,10 @@ function Window({
       <h2 className="mb-3 text-lg font-semibold">{title}</h2>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">{children}</div>
       <div className="mt-6 flex justify-end gap-2 border-t pt-4">
-        <Button type="button" variant="secondary" size="lg" onClick={() => dialog.current?.close()}>
+        <Button type="button" variant="secondary" size="lg" className={big} onClick={() => dialog.current?.close()}>
           Cancel
         </Button>
-        <Button type="button" size="lg" onClick={onSave}>
+        <Button type="button" size="lg" className={big} onClick={onSave}>
           Save
         </Button>
       </div>
@@ -192,7 +194,14 @@ export function ReRegisterForm({
         ),
     );
   const changeButton = (win: Win, what: string) => (
-    <Button type="button" variant="secondary" size="lg" aria-label={`Change ${what}`} onClick={() => change(win)}>
+    <Button
+      type="button"
+      variant="secondary"
+      size="lg"
+      className={big}
+      aria-label={`Change ${what}`}
+      onClick={() => change(win)}
+    >
       Change
     </Button>
   );
@@ -499,7 +508,7 @@ export function ReRegisterForm({
           <Input name="saidSo" required maxLength={300} />
         </Field>
       )}
-      <Button size="lg" pending={pending} className="w-full sm:w-auto sm:justify-self-start">
+      <Button size="lg" pending={pending} className={`w-full sm:w-auto sm:justify-self-start ${big}`}>
         {page.state === "sent" ? "Send the changes" : `Re-register ${firstName(page.name)}`}
       </Button>
     </form>

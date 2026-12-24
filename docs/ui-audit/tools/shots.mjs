@@ -344,8 +344,15 @@ if (AFTER) {
     await cap(y3.page, "80-family-next-year", "/family");
     await cap(y3.page, "81-family-not-coming", `/family?dialog=leaving&child=${E.MOVES_UP}`);
     await cap(y3.page, "82-family-re-register", child);
-    await cap(y3.page, "83-family-re-register-home", child, (page) =>
-      page.getByRole("button", { name: "Change Home" }).click(),
+    await cap(y3.page, "83-family-re-register-home", child, async (page) => {
+      await page.getByRole("button", { name: "Change Home" }).click();
+      await page.getByLabel("Transport: yes").check(); // with the pick-up point, the map and next year's price
+      await page.getByRole("button", { name: "Place the pin at the centre of the map" }).click();
+      await page.getByRole("dialog").evaluate((d) => d.scrollTo(0, d.scrollHeight));
+      await page.waitForTimeout(1500); // the map's squares
+    });
+    await cap(y3.page, "85-family-re-register-id", child, (page) =>
+      page.getByRole("button", { name: "Change Emirates ID and photo" }).click(),
     );
     await cap(y1.page, "28-re-registration-office", `/re-registration/${E.MOVES_UP}`);
     if (PHONE) {

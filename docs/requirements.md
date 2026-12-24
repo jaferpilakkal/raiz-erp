@@ -410,17 +410,17 @@ Added by engineering (12 Nov 2026):
   (the parent's own window asks it, and the leaving certificate prints it; the drawing's window shows the first only). *Submissions* has
   a Year: with one picked the page lists that year's forms that wait, in two tabs, New families and Re-registration, the second with next
   year's grade, what the parent changed, the sibling's discount and the year's fees. *Something to check* keeps an answer out of
-  "approve many": no photo on the form or the record, an Emirates ID that ended, a possible duplicate, a grade the child no longer goes to
-  (this year's, or a next grade in Masters, corrected since), or a sibling discount of this year with no brother or sister who has a place
+  "approve many": no photo on the form or the record, an Emirates ID that ended, a possible duplicate, this year changed since (a grade
+  corrected, or a next grade in Masters, so that the child goes elsewhere; or the child has left), or a sibling discount of this year with no brother or sister who has a place
   or an answer waiting for next year. One whose brother's or sister's answer waits is approved after it: approving many takes them in that
   order. *Approving an answer* writes on the record only the sections the parent changed (or the office, on the form), emptied ones too; the
-  child stays in the family they are in, and a new login email moves the family's; the home waits for the new year, though next year's
-  letter prints it as the pick-up point; the pin placed on the answer goes on next year's place, else this year's while neither the area
+  child stays in the family they are in, and the login email moves only when the answer changed it; the home waits for the new year; the pin placed on the answer goes on next year's place, else this year's while neither the area
   nor the point changed (still verified at the same institution). A name, date of birth or a parent's name is the record's: it is changed
   on the student's page, not on the answer's form, and the admission number and type cannot be changed there. The letters of many wait in
   the queue; one approved on its own page goes at once. *The 10%* of a year follows the brother or sister: given when the later one is
   approved, taken off when a place whose year has not begun is given up and no other one has a place, given again on a return, at either
-  institution, always with a fee note by the system; before the first payment the letter is priced again. "Not eligible" stays so. *Next
+  institution, always with a fee note by the system; before the first payment the letter is priced again. "Not eligible" stays so, and one
+  verified by hand with nobody chosen is taken off too when a brother or sister gives up and no other one has a place. *Next
   year's place given up alone* is the answer "Not coming back" with the withdrawal's reason. *A place given up before its year's first
   day* owes no one-time fees but the registration fee; a return charges them again.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record

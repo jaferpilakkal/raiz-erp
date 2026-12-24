@@ -1,6 +1,6 @@
 // Stage 5 task 5.2 (Y6): approving what the parents answered, one and many at once.
 import "./setup";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listApplications } from "@/lib/db/applications";
 import type { AuthUser } from "@/lib/authz";
@@ -12,7 +12,7 @@ import { approveApplication, approveMany } from "@/lib/workflows/approve";
 import { confirmApplication, saveApplicationSection } from "@/lib/workflows/review";
 import type { Child } from "./family-portal";
 import { code, gradeId, OFFICER, RLC, row as formRow, RZG, view } from "./forms";
-import { nextYear, START } from "./next-year";
+import { AUTUMN, nextYear, START } from "./next-year";
 import { rolesFor } from "./users";
 
 const TAG = `s5apr-${Date.now()}`;
@@ -87,15 +87,27 @@ describe("Approve n chosen (Y6)", () => {
   it("one with something to check is refused among many, and approved on its own page", async () => {
     const c = await y.child("Checked");
     const form = await y.answer(c, "Checked");
-    // the grade of this year was corrected after the answer: the child goes to Grade 7 now, the form says 8
-    await db().update(enrolment).set({ gradeId: await gradeId("GRADE-6") }).where(eq(enrolment.id, c.enrolmentId)); // prettier-ignore
+    // the grade of this year was corrected after the answer (with its plan, as `correctApplication` does): the child goes
+    // to Grade 7 now, the form says 8
+    const six = await gradeId("GRADE-6");
+    await db().execute(sql`with p as (update fee_plan set grade_id = ${six} where id = ${(await y.place(c)).feePlanId})
+      update enrolment set grade_id = ${six} where id = ${c.enrolmentId}`);
     await db().update(student).set({ photoPath: null }).where(eq(student.id, c.studentId));
-    expect((await listed(form)).flags).toEqual(["photo_missing", "grade_moved"]);
+    expect((await listed(form)).flags).toEqual(["photo_missing", "place_moved"]);
     const { approved, refused } = await approveMany(OFFICER, [form]);
     expect(approved).toBe(0);
-    expect(refused[0]!.message).toBe("Photo missing, Grade to check. Open the form to approve it.");
+    expect(refused[0]!.message).toBe("Photo missing, This year changed. Open the form to approve it.");
     await y.approve(form);
     expect((await y.nextPlace(c))!.status).toBe("approved");
+  });
+
+  it("a child who left this year after the answer is not approved among many", async () => {
+    const c = await y.child("Gone");
+    const form = await y.answer(c, "Gone");
+    await y.status(c.enrolmentId, "withdrawn", AUTUMN);
+    expect((await listed(form)).flags).toEqual(["place_moved"]);
+    expect((await approveMany(OFFICER, [form])).approved).toBe(0);
+    expect((await person(c)).status).toBe("withdrawn");
   });
 });
 
@@ -122,6 +134,25 @@ describe("what an approved answer writes on the record (gap 7)", () => {
     expect((await person(bela)).familyId).toBe(bela.familyId);
     expect((await person(ziad)).familyId).toBe(bela.familyId);
     expect((await y.familyRow(bela)).loginEmail).toBe(y.at("Moved"));
+  });
+
+  it("leaves the login the office moved since, and a parent added since, when only a number changed", async () => {
+    const c = await y.child("Nadia", { motherName: "" });
+    const form = await y.answer(c, "Nadia", { fatherMobile: "+971 50 000 0333" });
+    expect((await y.rowOf(c)).changed).toEqual(["contacts"]);
+    await db()
+      .update(family)
+      .set({ loginEmail: y.at("Office") })
+      .where(eq(family.id, c.familyId));
+    const mother = { fullName: "Fictional Mother", mobile: "+971500000444" };
+    await db()
+      .insert(guardian)
+      .values({ familyId: c.familyId, relation: "mother", ...mother });
+    await y.approve(form);
+    expect((await y.familyRow(c)).loginEmail).toBe(y.at("Office"));
+    expect((await father(c)).mobile).toBe("+971500000333");
+    const [kept] = (await db().select().from(guardian).where(eq(guardian.familyId, c.familyId))).filter((g) => g.relation === "mother"); // prettier-ignore
+    expect(kept).toMatchObject(mother);
   });
 
   it("refuses an email that became another family's meanwhile, with nothing written", async () => {

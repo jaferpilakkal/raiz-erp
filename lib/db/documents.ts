@@ -21,7 +21,6 @@ import {
   payment,
   program,
   refund,
-  reRegistration,
   student,
   termEntry,
 } from "./schema";
@@ -39,17 +38,10 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
     .where(eq(enrolment.id, enrolmentId));
   if (!r) throw new Error("letterFacts: no such enrolment");
   const { e, s, f, i } = r;
-  const [[year], [zone], guardians, [held]] = await Promise.all([
+  const [[year], [zone], guardians] = await Promise.all([
     exec.select({ label: academicYear.label }).from(academicYear).where(eq(academicYear.id, e.academicYearId)),
     e.areaId ? exec.select({ name: area.name }).from(area).where(eq(area.id, e.areaId)) : Promise.resolve([]),
     exec.select().from(guardian).where(eq(guardian.familyId, s.familyId)),
-    // the new home of a re-registered child, which the family's record gets on that year's first day (Y4)
-    e.applicationId
-      ? exec
-          .select({ address: reRegistration.heldAddress })
-          .from(reRegistration)
-          .where(eq(reRegistration.applicationId, e.applicationId))
-      : Promise.resolve([]),
   ]);
   const p = await loadPlan(
     exec,
@@ -79,7 +71,7 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
     admissionNo: s.admissionNo,
     gradeName: r.gradeName,
     admissionType: e.admissionType,
-    student: { ...s, email: f.loginEmail, villaDetails: held?.address ?? f.villaDetails },
+    student: { ...s, email: f.loginEmail, villaDetails: f.villaDetails },
     guardians,
     transport: { optIn: e.transportOptIn, areaId: e.areaId, areaName: zone?.name ?? null, pickupPoint: e.pickupPoint },
     fees: computeFeePlan(p.input),

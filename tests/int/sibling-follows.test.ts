@@ -1,19 +1,19 @@
 // Stage 5 task 5.3 (C2; Q7, Q22, Q43): next year's 10% follows the brother or sister, whichever is approved first and
 // at either institution, and a place given up before its year began loses its one-time fees.
 import "./setup";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { discount, enrolment, feeChangeNote, feePlanLine } from "@/lib/db/schema";
+import { application, discount, enrolment, family, feeChangeNote, feePlanLine } from "@/lib/db/schema";
 import type { AuthUser } from "@/lib/authz";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { computeFeePlan } from "@/lib/fees";
 import { approveMany } from "@/lib/workflows/approve";
 import type { Child } from "./family-portal";
-import { gradeId, OFFICER, RLC, row as formRow, RZG } from "./forms";
+import { gradeId, OFFICER, RLC, row as formRow, RZG, waiterFor } from "./forms";
 import { insertPayment } from "./money";
 import { AUTUMN, nextYear } from "./next-year";
 import { rolesFor } from "./users";
@@ -128,7 +128,7 @@ describe("the 10% of next year (C2)", () => {
       receivedOn: "2026-12-01",
       mode: "pos",
       reference: "POS-1",
-      receiptNo: `${TAG}-1`,
+      receiptNo: `${TAG}-next`,
       beforeVatFils: 0,
       vatFils: 10_000,
       createdBy: OFFICER,
@@ -171,6 +171,57 @@ describe("the 10% of next year (C2)", () => {
     expect(await has((await y.place(younger)).feePlanId)).toBe(1);
     // who leaves now has answered nothing new
     expect((await y.rowOf(elder)).answer).toBe("re_register");
+  });
+
+  it("follows a brother of another family whom the office verified this year", async () => {
+    const elder = await y.child("KingElder", { house: "KingOne", dob: "2014-01-01" });
+    const younger = await y.child("KingYoung", { house: "KingTwo", dob: "2016-06-06" });
+    await y.discounted(younger);
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, younger.enrolmentId));
+    await db()
+      .update(application)
+      .set({ siblingVerdict: "verified", siblingStudentId: elder.studentId })
+      .where(eq(application.id, e!.applicationId!));
+    for (const [c, house] of [
+      [elder, "KingOne"],
+      [younger, "KingTwo"],
+    ] as const)
+      await y.approve(await y.answer(c, house));
+    expect(await nextCosts(younger)).toBe(1310);
+    await y.status((await y.nextPlace(elder))!.id, "withdrawn", AUTUMN);
+    expect(await nextCosts(younger)).toBe(1400);
+  });
+
+  it("one checked by hand keeps it through its own approval, and loses it when a brother gives up", async () => {
+    const { elder, younger } = await pair("Lewis");
+    const form = await y.answer(younger, "Lewis");
+    const { setSiblingVerdict } = await import("@/lib/workflows/review");
+    expect((await setSiblingVerdict(OFFICER, form, { verdict: "verified", siblingAdmissionNo: null })).ok).toBe(true);
+    await y.approve(form);
+    expect(await nextCosts(younger)).toBe(1310);
+    await y.approve(await y.answer(elder, "Lewis"));
+    await y.status((await y.nextPlace(elder))!.id, "withdrawn", AUTUMN);
+    expect(await nextCosts(younger)).toBe(1400);
+  });
+
+  it("is not kept by an approval that waited while the elder gave up", async () => {
+    const { elder, younger } = await pair("Mason");
+    await y.approve(await y.answer(elder, "Mason"));
+    const form = await y.answer(younger, "Mason");
+    const given = (await y.nextPlace(elder))!;
+    let approval: Promise<unknown> | undefined;
+    await db().transaction(async (tx) => {
+      // as the withdrawal holds it: the approval has read the elder's place and waits for the family
+      await tx.select().from(family).where(eq(family.id, elder.familyId)).for("no key update");
+      approval = y.approve(form);
+      expect(await waiterFor(sql`locktype in ('transactionid', 'tuple')`)).not.toBeNull();
+      await tx
+        .update(enrolment)
+        .set({ status: "withdrawn", statusReason: "Moving", statusEffectiveDate: AUTUMN })
+        .where(eq(enrolment.id, given.id));
+    });
+    await approval;
+    expect(await nextCosts(younger)).toBe(1400);
   });
 
   it("one the office said is not eligible never gets it", async () => {
@@ -225,8 +276,9 @@ describe("a place given up before its year begins (Q43 A, gap 25)", () => {
       .where(
         and(eq(feePlanLine.feePlanId, plan), eq(feePlanLine.chargeBasis, "one_time"), eq(feePlanLine.isRemoved, false)),
       ) // prettier-ignore
-      .orderBy(asc(feePlanLine.sortOrder))
+      .orderBy(desc(feePlanLine.sortOrder)) // not the registration fee, which a withdrawal never takes off
       .limit(1);
+    expect(books!.label).not.toContain("Registration");
     await db().update(feePlanLine).set({ isRemoved: true }).where(eq(feePlanLine.id, books!.id));
     await y.status(c.enrolmentId, "withdrawn", "2027-02-01");
     await y.status(c.enrolmentId, "approved", "2027-03-01");

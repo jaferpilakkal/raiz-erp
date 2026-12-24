@@ -25,7 +25,7 @@ export const FLAG_ROLE: Record<Flag, Role> = {
   emirates_id_expired: "danger",
   duplicate: "danger",
   sibling_to_verify: "warning",
-  grade_moved: "warning",
+  place_moved: "warning",
   photo_missing: "neutral",
 };
 
@@ -33,7 +33,7 @@ export const FLAG_ROLE: Record<Flag, Role> = {
 export const FLAG_ORDER: readonly Flag[] = [
   "emirates_id_expired",
   "duplicate",
-  "grade_moved",
+  "place_moved",
   "sibling_to_verify",
   "photo_missing",
 ];

@@ -417,11 +417,11 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   (`inScope.family`), and a new home is marked for the transport coordinator on every year a child of the family rides. The audit log
   under the family's id is the note of what changed (reason `approve`). Bulk approve
   (`approveMany`) runs one transaction per form, those that claim no sibling first, then in admission-number order, and also refuses forms with open flags
-  (sibling to verify, Emirates ID expired, photo missing, possible duplicate, grade to check).
+  (sibling to verify, Emirates ID expired, photo missing, possible duplicate, this year changed).
   **An answer** (stage 5 PR 5; `application.student_id` set) is approved the same way, of that child only: `recordFromAnswer` writes the
   sections in `re_registration.changed` and any new file, `saveContacts` the family's (never `joinFamily`, never the home), and
   `pinForNextYear` the pin. The office's corrections on screen 5 add their sections (`answerCorrected`); columns the parent's page does not
-  ask are refused there (`recordOnly`). The flags read the record's photo, the brother's or sister's waiting answer and the grade the child
+  ask are refused there (`recordOnly`). The flags read the record's photo, the brother's or sister's waiting answer and whether this year changed: the grade the child
   goes to now (`answerChecks`). After any approval `siblingsFollow` looks at the brothers' and sisters' places and waiting answers.
   Built 20 Nov 2026: "Photo missing" can be fixed before approval, because the form's photo is a field behind the
   switch on screen 5 (`saveApplicationPhoto`, `lib/workflows/review.ts`), for open forms only. It is re-encoded and
@@ -507,7 +507,7 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   `syncSiblingDiscount`, called by the verdict and again by approval). It follows the sibling's place in a year (stage 5 PR 5;
   `lib/workflows/siblings.ts`, called by an approval, a withdrawal, a return and an answer): `siblingsFollow` under the family's lock, on
   each brother's and sister's place of the year of that name, through `recordPlanChange` (version, fee note, letter), and on their answers
-  that wait (`settleAnswer`). A brother or sister is one of the family, or the one verified on a form of theirs (`isSibling`).
+  that wait (`settleAnswer`). A brother or sister is one of the family, or the one verified on a form of theirs (`siblingIds`).
 - Admission number (M4, ADR-015): `confirmApplication` locks the form, takes `pg_advisory_xact_lock(hashtext('admission_no:'
   || no))`, refuses a number on any student for a new admission and, for a re-registration, a student who already has an
   enrolment in the form's year; the partial unique index refuses a second open form. `approveApplication` takes the same

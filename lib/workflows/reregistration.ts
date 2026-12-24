@@ -1,6 +1,6 @@
 // Re-registration (stage 5, DR-49): who stays in the same grade (Y2), opening it (Y1), the mails of the first day and
 // the parent's answer (Y3, Y4). This file is the one writer of `re_registration` (guard test).
-import { and, asc, desc, eq, gte, inArray, lt, ne, not, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, not, sql } from "drizzle-orm";
 import {
   changedSections,
   childNumber,
@@ -322,7 +322,9 @@ export async function openDue(day = today()) {
 }
 
 const REASON = "rereg_mail";
-const letterDue = sql`exists (select 1 from application a where a.id = ${reRegistration.applicationId} and a.status = 'approved')`;
+/** The form is approved, and the place it made still stands. */
+const letterDue = sql`exists (select 1 from enrolment e where e.application_id = ${reRegistration.applicationId}
+  and e.status in ('approved', 'enrolled'))`;
 /**
  * What waits in the one queue of mail (stage 5, decision 8): since when, and when it went or is being sent. The
  * opening's two days serve the letter once the child's form is approved among many (`letterWaits`): the question is
@@ -390,7 +392,10 @@ const claim = (kind: Queued) =>
   });
 type Claimed = NonNullable<Awaited<ReturnType<typeof claim>>>;
 
-/** What became of a claimed mail: it went, it waits again at the back, or there was nothing to send. */
+/**
+ * What became of a claimed mail: it went, it waits again at the back, or there was nothing to send. A row whose form was
+ * approved meanwhile is the letter's by now (`letterWaits` has emptied one of its two days) and stays as it is.
+ */
 const settle = (kind: Queued, rows: Claimed["rows"], end: "sent" | "again" | "none") =>
   withActor(null, REASON, async (tx) => {
     const { queued, went } = QUEUE[kind];
@@ -398,7 +403,7 @@ const settle = (kind: Queued, rows: Claimed["rows"], end: "sent" | "again" | "no
       await tx
         .update(reRegistration)
         .set({ [queued]: end === "again" ? sql`now()` : null, ...(end !== "sent" && { [went]: r.was }) })
-        .where(eq(reRegistration.id, r.id));
+        .where(and(eq(reRegistration.id, r.id), isNotNull(reRegistration[queued]), isNotNull(reRegistration[went])));
   });
 
 /**
@@ -810,9 +815,9 @@ export async function reRegister(
           siblingClaimed: f.sibling !== null,
           siblingClaimText: f.sibling !== null ? (f.siblingClaim ?? "Sibling discount given this year") : null,
         });
-        // a brother or sister may have next year's place already
-        await settleAnswer(tx, (await lockForm(tx, id))!);
       }
+      // a brother or sister may have next year's place already
+      await settleAnswer(tx, (await lockForm(tx, id))!);
       await saveAnswer(tx, by, p, {
         answer: "re_register",
         reason: null,
@@ -821,6 +826,7 @@ export async function reRegister(
           pin: pin !== null,
           photo: !!(photoPath ?? f.form?.photoPath),
           emiratesId: !!(doc ?? f.form?.emiratesIdDocPath),
+          own: (f.child.mobile !== null && mobile !== f.child.mobile) || page.whatsapp !== f.child.whatsapp,
         }),
         heldAddress: v.villaDetails === f.family.villaDetails ? null : v.villaDetails,
         heldPinLat: pin?.lat ?? null,

@@ -39,9 +39,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Decided by the run** (recorded in requirements, "The office, the answers and the sibling's discount"): the window asks the reason too for
   Not coming back, since the record and the leaving certificate need it; with a year picked Submissions lists only what waits, in the
   drawing's two tabs; the letters of many wait on `re_registration`'s own mail days, so no migration; a brother or sister whose answer
-  waits is approved first; two children who both had the 10% and whose eldest leaves are both "To check"; next year's letter prints the
-  held address as the pick-up point; opening is refused while the next grade's year begins before this one has ended (the two
+  waits is approved first; two children who both had the 10% and whose eldest leaves are both "To check"; opening is refused while the next grade's year begins before this one has ended (the two
   institutions' dates, task 5.2).
+- **Commit 1** (`7df9e39d`, 12:05 UAE): the three tasks; 1,709 unit tests green on the PC, typecheck and lint clean.
+- **Review** (`superpowers:code-reviewer`) of the whole change: nothing critical, seven important points and six small ones; authorization
+  and the SQL hold. Fixed in commit 2, each with a test where one is possible: an approval that waited while the elder gave up kept the 10%;
+  a parent added to the record after the answer lost their numbers; an older answer put the old login email back (the answer now says
+  apart whether it changed the email); a child who left this year could be approved among many (flag "This year changed"); the queued
+  letter of a place given up was still mailed; the opening's mail could take a letter's turn; the sibling check read every open form for
+  every row (now from the child's own siblings, timed at 1,000 answers in `scale.test.ts`); the office's verdict on a sibling of another
+  family, the order of "approve many", the child's own number corrected by the office, two locks taken out of order, and an answer sent
+  again. **Kept as the rule is written**: a discount verified by hand with nobody chosen goes too when a brother or sister gives up and no
+  other one has a place; the officer can give their own discount instead.
 
 ### Stage 5, PR 4: the parent answers, branch `claude/s5-answer` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 4 (tasks 4.1 and 4.2). Built while PR 3 (#369) waits for Codex, whose usage limit was still reached at 08:19 UAE.

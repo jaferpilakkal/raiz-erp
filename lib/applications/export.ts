@@ -8,7 +8,7 @@ import type { ListExport } from "@/lib/export";
 import { formatAdmissionType, formatClass, formatYear, formatYears } from "@/lib/format";
 import { FLAG_LABEL } from "./flags";
 import { SIBLING_FILTER_LABEL, siblingLabel, STATUS_LABEL, STUDENT_STATUS_LABEL, transportLabel } from "./labels";
-import { CHANGED, type Changed } from "./rereg";
+import { changedWords } from "./rereg";
 
 const HEADER = [
   "Reference",
@@ -57,9 +57,7 @@ export async function applicationsExport(user: AuthUser, f: Filters): Promise<Li
       transportLabel(r),
       STATUS_LABEL[r.listStatus],
       r.flags.map((x) => FLAG_LABEL[x]).join("; "),
-      ...(totals
-        ? [r.changed && (r.changed.map((c) => CHANGED[c as Changed]).join(", ") || "Nothing"), totals.get(r.id) ?? null]
-        : []),
+      ...(totals ? [r.changed && changedWords(r.changed), totals.get(r.id) ?? null] : []),
     ]),
   };
 }

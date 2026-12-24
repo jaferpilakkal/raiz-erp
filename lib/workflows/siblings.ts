@@ -2,7 +2,7 @@
 // given back, the other children's discount of that year is looked at again, at either institution.
 import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { changeSummary } from "@/lib/applications/fee-plan";
-import { isSibling } from "@/lib/db/applications";
+import { siblingIds } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { academicYear, application, discount, enrolment, feePlan, student } from "@/lib/db/schema";
@@ -19,8 +19,11 @@ const PLACED = ["approved", "enrolled"] as const;
 const sameName = (yearId: string) =>
   sql`${academicYear.label} = (select label from academic_year where id = ${yearId}::uuid)`;
 
-/** A brother or sister with a place in that year, whose place came first; `approvedBy` is who gave it. */
-async function siblingPlaced(tx: Tx, studentId: string, yearId: string) {
+/**
+ * A brother or sister with a place in that year, whose place came first; `approvedBy` is who gave it. `named`: one the
+ * office verified on a form that has no place yet.
+ */
+async function siblingPlaced(tx: Tx, studentId: string, yearId: string, named?: string | null) {
   const [s] = await tx
     .select({ id: student.id, name: student.fullName, approvedBy: enrolment.approvedBy })
     .from(enrolment)
@@ -30,7 +33,7 @@ async function siblingPlaced(tx: Tx, studentId: string, yearId: string) {
       and(
         inArray(enrolment.status, [...PLACED]),
         sameName(yearId),
-        isSibling(sql`${studentId}::uuid`, sql`${student.id}`),
+        sql`(${student.id} in (${siblingIds(sql`${studentId}::uuid`)}) or ${student.id} = ${named ?? null}::uuid)`,
       ),
     )
     .orderBy(asc(enrolment.approvedAt), asc(enrolment.id))
@@ -58,16 +61,25 @@ const lockPlaces = (tx: Tx, yearId: string, who: SQL) =>
     .for("no key update", { of: enrolment });
 type Placed = Awaited<ReturnType<typeof lockPlaces>>[number];
 
-/** For a save that goes on to lock buses: the brothers' and sisters' places come first (stage 3, decision 8). */
-export const lockSiblings = (tx: Tx, studentId: string, yearId: string) =>
-  lockPlaces(tx, yearId, isSibling(sql`${enrolment.studentId}`, sql`${studentId}::uuid`));
+/** The children a place of this one matters to: itself, its family, and one whose form it was verified on. */
+const among = (studentId: string) => {
+  const me = sql`${studentId}::uuid`;
+  return sql`(${enrolment.studentId} = ${me} or ${me} in (${siblingIds(sql`${enrolment.studentId}`)}))`;
+};
+
+/**
+ * For a save that goes on to lock the child's places and buses: the child's own place of that year and the brothers'
+ * and sisters' in one go, by id, as an allocation of several children takes them.
+ */
+export const lockSiblings = (tx: Tx, studentId: string, yearId: string) => lockPlaces(tx, yearId, among(studentId));
 
 /**
  * One child's 10% in a year they have a place in, once a brother's or sister's place was made (`made`: on, when the form
  * claimed it and nobody said "Not eligible") or given up (off, when no other one has a place). The system's own fee note
- * says why, and the letter follows the house's rule: it is priced again until the first payment.
+ * says why, and the letter follows the house's rule: it is priced again until the first payment. `own`: the place just
+ * made; the sibling its form names may have given up while its approval waited for the family.
  */
-async function settlePlace(tx: Tx, actorId: string, e: Placed, made: boolean) {
+async function settlePlace(tx: Tx, actorId: string, e: Placed, made: boolean, own: boolean) {
   await tx.select({ id: feePlan.id }).from(feePlan).where(eq(feePlan.id, e.feePlanId)).for("update");
   const read = () =>
     loadPlan(tx, { ...e, admissionType: "new", transportOptIn: false, areaId: "" }, { structure: false });
@@ -75,12 +87,14 @@ async function settlePlace(tx: Tx, actorId: string, e: Placed, made: boolean) {
   if (!before.plan?.frozenAt) return;
   const has = before.discounts.some((d) => d.kind === "sibling");
   const sib = await siblingPlaced(tx, e.studentId, e.academicYearId);
-  if (has === made || made !== !!sib) return;
+  const [a] = e.applicationId ? await tx.select().from(application).where(eq(application.id, e.applicationId)) : [];
+  // the office verified it once, or the child had it the year before and answered (Y4)
+  const claimed = a && (a.siblingVerdict === "verified" || (a.studentId && a.siblingClaimed && !a.siblingVerdict));
+  const given = made && !has && sib && claimed;
+  // one checked by hand names nobody, so its own approval never takes it off
+  const lost = has && !sib && (!made || (own && a?.siblingStudentId));
+  if (!given && !lost) return;
   if (sib) {
-    const [a] = e.applicationId ? await tx.select().from(application).where(eq(application.id, e.applicationId)) : [];
-    // the office verified it once, or the child had it the year before and answered (Y4)
-    const claimed = a && (a.siblingVerdict === "verified" || (a.studentId && a.siblingClaimed && !a.siblingVerdict));
-    if (!claimed) return;
     await tx.insert(discount).values({
       feePlanId: e.feePlanId,
       kind: "sibling",
@@ -104,7 +118,7 @@ async function settlePlace(tx: Tx, actorId: string, e: Placed, made: boolean) {
  */
 export async function settleAnswer(tx: Tx, a: Form, made = true, by?: string) {
   if (!a.studentId || !a.siblingClaimed || a.siblingVerdict !== (made ? null : "verified")) return;
-  const sib = await siblingPlaced(tx, a.studentId, a.academicYearId);
+  const sib = await siblingPlaced(tx, a.studentId, a.academicYearId, a.siblingStudentId);
   const staff = by ?? sib?.approvedBy;
   if (!staff || made !== !!sib) return;
   await tx
@@ -129,13 +143,8 @@ export async function settleAnswer(tx: Tx, a: Form, made = true, by?: string) {
  * missed it. The caller holds the family, so two of its children never settle at once.
  */
 export async function siblingsFollow(tx: Tx, actorId: string, studentId: string, yearId: string, made: boolean) {
-  const me = sql`${studentId}::uuid`;
-  const places = await lockPlaces(
-    tx,
-    yearId,
-    sql`(${enrolment.studentId} = ${me} or ${isSibling(sql`${enrolment.studentId}`, me)})`,
-  );
-  for (const e of places) await settlePlace(tx, actorId, e, made);
+  const places = await lockPlaces(tx, yearId, among(studentId));
+  for (const e of places) await settlePlace(tx, actorId, e, made, e.studentId === studentId);
   const answers = await tx
     .select({ a: application })
     .from(application)
@@ -146,7 +155,7 @@ export async function siblingsFollow(tx: Tx, actorId: string, studentId: string,
         eq(application.siblingClaimed, true),
         inArray(application.status, [...OPEN_STATUSES]),
         sameName(yearId),
-        isSibling(sql`${application.studentId}`, me),
+        sql`(${studentId}::uuid in (${siblingIds(sql`${application.studentId}`)}) or ${application.siblingStudentId} = ${studentId}::uuid)`,
       ),
     )
     .orderBy(asc(application.id))

@@ -134,8 +134,8 @@ export async function approveApplication(
           .where(eq(reRegistration.applicationId, id))
       : [];
     const answer = a.studentId ? recordFromAnswer(a, sent?.changed ?? []) : null;
-    if (answer?.contacts) {
-      const { loginEmail } = answer.contacts;
+    const loginEmail = answer?.contacts?.loginEmail;
+    if (loginEmail) {
       await lockFamilyEmail(tx, loginEmail);
       const [taken] = await tx
         .select({ id: family.id })
@@ -208,7 +208,7 @@ export async function approveApplication(
 /**
  * Bulk approve (screen 4, requirements §6 Q2): one transaction per form, so a refusal or an error stops only its own
  * row. Each transaction holds one form lock, then one number lock, so concurrent approvals cannot deadlock; admission
- * number order keeps the run predictable, after the forms that claim no sibling: their place gives the others the 10%.
+ * number order keeps the run predictable, the forms whose sibling claim is open last: the others' places give the 10%.
  * `letters`: the forms whose letter is still to be mailed; an answer's takes its turn in the queue. Callers authorize
  * every id.
  */
@@ -218,7 +218,10 @@ export async function approveMany(actorId: string, ids: string[]) {
         .select({ id: application.id, name: application.studentName, answers: isNotNull(application.studentId) })
         .from(application)
         .where(inArray(application.id, ids))
-        .orderBy(asc(application.siblingClaimed), asc(application.admissionNo))
+        .orderBy(
+          sql`${application.siblingClaimed} and ${application.siblingVerdict} is null`,
+          asc(application.admissionNo),
+        )
     : [];
   const done: typeof rows = [];
   const refused: { name: string; message: string }[] = [];

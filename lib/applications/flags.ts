@@ -1,11 +1,11 @@
-export type Flag = "sibling_to_verify" | "emirates_id_expired" | "photo_missing" | "duplicate" | "grade_moved";
+export type Flag = "sibling_to_verify" | "emirates_id_expired" | "photo_missing" | "duplicate" | "place_moved";
 
 export const FLAG_LABEL: Record<Flag, string> = {
   sibling_to_verify: "Sibling to verify",
   emirates_id_expired: "Emirates ID expired",
   photo_missing: "Photo missing",
   duplicate: "Possible duplicate",
-  grade_moved: "Grade to check",
+  place_moved: "This year changed",
 };
 
 export type FlagInput = {
@@ -17,7 +17,7 @@ export type FlagInput = {
   /** What the record says of a child whose parent has answered for next year (`answerChecks`). */
   recordPhoto: string | null;
   siblingWaits: boolean;
-  gradeMoved: boolean;
+  placeMoved: boolean;
 };
 
 /** Flags are computed on every read, never stored, so they cannot go stale. `today` is a YYYY-MM-DD calendar date. */
@@ -27,6 +27,6 @@ export function computeFlags(a: FlagInput, today: string): Flag[] {
   if (a.emiratesIdValidTo !== null && a.emiratesIdValidTo < today) flags.push("emirates_id_expired");
   if (!(a.photoPath ?? a.recordPhoto)) flags.push("photo_missing");
   if (a.duplicate) flags.push("duplicate");
-  if (a.gradeMoved) flags.push("grade_moved");
+  if (a.placeMoved) flags.push("place_moved");
   return flags;
 }

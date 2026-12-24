@@ -7,7 +7,7 @@ const clean: CheckInput = {
   duplicate: false,
   photoPath: "applications/x/photo.jpg",
   recordPhoto: null,
-  gradeMoved: false,
+  placeMoved: false,
   siblingClaimed: false,
   siblingVerdict: null,
 };
@@ -39,9 +39,9 @@ describe("checks panel (requirements §4.4): computed on read, they warn and nev
       "sibling",
     ]);
   });
-  it("an answer has the photo of the record, and warns once the child goes to another grade", () => {
+  it("an answer has the photo of the record, and warns once this year changed", () => {
     expect(warnings({ ...clean, photoPath: null, recordPhoto: "students/x/photo.jpg" })).toEqual([]);
-    expect(computeChecks({ ...clean, gradeMoved: true }).at(-1)).toMatchObject({ key: "grade", ok: false });
+    expect(computeChecks({ ...clean, placeMoved: true }).at(-1)).toMatchObject({ key: "place", ok: false });
   });
   it("a decided sibling claim no longer warns", () => {
     expect(computeChecks({ ...clean, siblingClaimed: true, siblingVerdict: "verified" })[3]).toMatchObject({

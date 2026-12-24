@@ -34,11 +34,16 @@ export const CHANGED = {
   emirates_id: "Emirates ID",
   photo: "Photo",
 } as const;
-export type Changed = keyof typeof CHANGED;
+/** A section, or within Contacts the login email itself: an answer that kept it never writes it on the record. */
+export type Changed = keyof typeof CHANGED | "email";
+const ORDER: Changed[] = ["contacts", "email", "home", "transport", "health", "emirates_id", "photo"];
+/** "Contacts, Home", or "Nothing". */
+export const changedWords = (changed: readonly string[]) =>
+  changed.flatMap((c) => (c in CHANGED ? [CHANGED[c as keyof typeof CHANGED]] : [])).join(", ") || "Nothing";
 
 /** The columns of an answer's form that the page of Y4 asks, by their section; the other ones are copied from the record. */
 const ANSWERED: Record<string, Changed> = {
-  email: "contacts",
+  email: "email",
   mobile: "contacts",
   whatsapp: "contacts",
   fatherMobile: "contacts",
@@ -74,7 +79,8 @@ export const recordOnly = (was: Row, patch: Row) =>
 /** The sections of an answer once the office has corrected it: approval writes only these on the record. */
 export function correctedSections(changed: readonly string[], was: Row, patch: Row): Changed[] {
   const now = new Set([...changed, ...moved(was, patch).map((k) => ANSWERED[k])]);
-  return (Object.keys(CHANGED) as Changed[]).filter((k) => now.has(k));
+  if (now.has("email")) now.add("contacts");
+  return ORDER.filter((k) => now.has(k));
 }
 
 const CONTACTS = [
@@ -91,15 +97,19 @@ const HEALTH = ["healthConditions", "healthAllergies", "healthMedication"] as co
 const said = (v: string | null) => v?.trim() ?? "";
 const health = (v: string | null) => (saysNothing(v) ? "" : said(v));
 
-/** Where what is sent differs from the record (gap 9); `sent` names the files and the pin that came with it. */
+/**
+ * Where what is sent differs from the record (gap 9); `sent` names the files and the pin that came with it, and `own`
+ * that the form has another number of the child's own than the record, which the page does not show.
+ */
 export function changedSections(
   was: ReregValues,
   now: ReregValues,
-  sent: { pin: boolean; photo: boolean; emiratesId: boolean },
+  sent: { pin: boolean; photo: boolean; emiratesId: boolean; own?: boolean },
 ): Changed[] {
   const point = (v: ReregValues) => said(v.pickupPoint) || said(v.villaDetails);
   const differs: Record<Changed, boolean> = {
-    contacts: CONTACTS.some((k) => said(was[k]) !== said(now[k])),
+    contacts: !!sent.own || CONTACTS.some((k) => said(was[k]) !== said(now[k])),
+    email: said(was.email) !== said(now.email),
     home: was.areaId !== now.areaId || said(was.villaDetails) !== said(now.villaDetails),
     transport:
       was.transportOptIn !== now.transportOptIn || (now.transportOptIn && (sent.pin || point(was) !== point(now))),
@@ -108,7 +118,7 @@ export function changedSections(
       sent.emiratesId || was.emiratesId !== now.emiratesId || was.emiratesIdValidTo !== now.emiratesIdValidTo,
     photo: sent.photo,
   };
-  return (Object.keys(CHANGED) as Changed[]).filter((k) => differs[k]);
+  return ORDER.filter((k) => differs[k]);
 }
 
 /** The child's own number is often a parent's, which the page does not show: it follows that parent's new one. */

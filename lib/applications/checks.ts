@@ -7,12 +7,12 @@ export type CheckInput = {
   photoPath: string | null;
   /** The photo the record has, for a child whose parent has answered for next year. */
   recordPhoto: string | null;
-  gradeMoved: boolean;
+  placeMoved: boolean;
   siblingClaimed: boolean;
   siblingVerdict: "verified" | "not_eligible" | null;
 };
 export type Check = {
-  key: "emirates_id" | "duplicate" | "photo" | "sibling" | "grade";
+  key: "emirates_id" | "duplicate" | "photo" | "sibling" | "place";
   label: string;
   ok: boolean;
   value: string;
@@ -52,9 +52,9 @@ export function computeChecks(a: CheckInput): Check[] {
               ? "To verify"
               : "No claim",
     },
-    // only of an answer, and only when it is so: the grade was right when the parent sent it
-    ...(a.gradeMoved
-      ? [{ key: "grade" as const, label: "Grade the child goes to", ok: false, value: "Changed since" }]
+    // only of an answer, and only when it is so: they were right when the parent sent it
+    ...(a.placeMoved
+      ? [{ key: "place" as const, label: "This year's place and grade", ok: false, value: "Changed since" }]
       : []),
   ];
 }

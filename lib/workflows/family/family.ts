@@ -66,19 +66,20 @@ export async function saveFamily(tx: Tx, familyId: string, change: Change) {
 }
 
 /**
- * The contacts of an approved answer (stage 5, Y4): the login email, and the numbers of each parent on record as they
- * were sent, emptied ones too. The caller has checked that the email is no other family's (`lockFamilyEmail`).
+ * The contacts of an approved answer (stage 5, Y4): the login email if it changed that, and the numbers of each parent
+ * it names who is on record, as they were sent, emptied ones too. The caller has checked that the email is no other
+ * family's (`lockFamilyEmail`).
  */
 export async function saveContacts(
   tx: Tx,
   familyId: string,
-  { loginEmail, ...numbers }: { loginEmail: string } & Record<"father" | "mother", Partial<Parent>>,
+  { loginEmail, ...numbers }: { loginEmail?: string } & Partial<Record<"father" | "mother", Partial<Parent>>>,
 ) {
   const onRecord = await tx.select({ is: guardian.relation }).from(guardian).where(eq(guardian.familyId, familyId));
   return saveFamily(tx, familyId, {
     loginEmail,
     // a parent on record keeps the name: only the numbers are written
-    parents: Object.fromEntries(onRecord.map((g) => [g.is, numbers[g.is] as Parent])),
+    parents: Object.fromEntries(onRecord.map((g) => [g.is, numbers[g.is] as Parent | undefined])),
   });
 }
 

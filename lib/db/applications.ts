@@ -111,31 +111,36 @@ export const duplicate = sql<boolean>`exists (
   and not coalesce(b.status = 'rejected' and b.student_id = "application"."student_id", false)
   and b.dob = "application"."dob" and lower(trim(b.student_name)) = lower(trim("application"."student_name")))`;
 
-/** Whether `other` is a brother or sister of `child`: of one family, or verified on a form of theirs (two logins are two families). */
-export const isSibling = (child: SQL, other: SQL) => sql`(${other} <> ${child} and (
-  exists (select 1 from student x join student z on z.family_id = x.family_id where x.id = ${child} and z.id = ${other})
-  or exists (select 1 from enrolment v join application w on w.id = v.application_id
-    where v.student_id = ${child} and w.sibling_verdict = 'verified' and w.sibling_student_id = ${other})))`;
+/** A child's brothers and sisters, by id: of one family, or verified on a form of theirs (two logins are two families). */
+export const siblingIds = (child: SQL) => sql`
+  select z.id from student x join student z on z.family_id = x.family_id and z.id <> x.id where x.id = ${child}
+  union select w.sibling_student_id from enrolment v join application w on w.id = v.application_id
+    where v.student_id = ${child} and w.sibling_verdict = 'verified' and w.sibling_student_id is not null`;
 
 /**
  * What a form that answers for a child at Raiz is checked by, besides its own fields (stage 5, Y6); empty for any other
- * form. `recordPhoto`: the photo the child has. `siblingWaits`: a brother's or sister's own answer waits for a year of
- * the same name, and does not hang on a sibling itself. `gradeMoved`: it is not for the grade the child goes to now,
- * this year's or the next one corrected since. Written out qualified, as `listStatus` is.
+ * form. `recordPhoto`: the photo the child has. `siblingWaits`: the discount it claims is not decided, and a brother's
+ * or sister's own answer waits for a year of the same name, which does not hang on a sibling itself. `placeMoved`: this
+ * year changed since, so that the child goes to another grade (this year's or the next one corrected) or has left.
+ * Written out qualified, as `listStatus` is.
  */
 export const answerChecks = {
   recordPhoto: sql<string | null>`(select s.photo_path from student s where s.id = "application"."student_id")`,
-  siblingWaits: sql<boolean>`exists (
-    select 1 from application b join academic_year theirs on theirs.id = b.academic_year_id
-    where b.status in ('submitted', 'needs_info') and (not b.sibling_claimed or b.sibling_verdict is not null)
-      and theirs.label = (select ours.label from academic_year ours where ours.id = "application"."academic_year_id")
-      and ${isSibling(sql`"application"."student_id"`, sql`b.student_id`)})`,
-  gradeMoved: sql<boolean>`("application"."status" in ('submitted', 'needs_info') and exists (
+  siblingWaits: sql<boolean>`("application"."student_id" is not null and "application"."sibling_claimed"
+    and "application"."sibling_verdict" is null and exists (
+    select 1 from (${siblingIds(sql`"application"."student_id"`)}) as sib (id)
+    join application b on b.student_id = sib.id and b.status in ('submitted', 'needs_info')
+      and (not b.sibling_claimed or b.sibling_verdict is not null)
+    join academic_year theirs on theirs.id = b.academic_year_id
+    join re_registration r on r.application_id = b.id
+    join enrolment e on e.id = r.enrolment_id and e.status in ('approved', 'enrolled')
+    where theirs.label = (select ours.label from academic_year ours where ours.id = "application"."academic_year_id")))`,
+  placeMoved: sql<boolean>`("application"."status" in ('submitted', 'needs_info') and exists (
     select 1 from re_registration r join enrolment e on e.id = r.enrolment_id
     left join next_grade n on n.grade_id = e.grade_id
-    where r.application_id = "application"."id"
-      and case when r.stays_at is null then n.next_grade_id else e.grade_id end
-        is distinct from "application"."grade_id"))`,
+    where r.application_id = "application"."id" and (e.status not in ('approved', 'enrolled')
+      or case when r.stays_at is null then n.next_grade_id else e.grade_id end
+        is distinct from "application"."grade_id")))`,
 };
 
 const row = {

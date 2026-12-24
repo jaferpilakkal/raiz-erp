@@ -321,25 +321,27 @@ export async function changeStatus(
   const back = to === "approved";
   return withActor(actorId, "change_status", async (tx) => {
     // the house's one order (stage 3, decision 8): the person, as an approval takes them, and the family; this year and
-    // the later ones, and the brothers' and sisters' whose 10% may follow; for a withdrawal their plans and then all
-    // their buses at once
+    // the later ones, each with the brothers' and sisters' places whose 10% may follow; for a withdrawal their plans and
+    // then all their buses at once
     const [child] = await tx
       .select({ id: student.id, familyId: student.familyId })
       .from(student)
       .where(inArray(student.id, tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id))))
       .for("no key update");
     if (child) await lockFamily(tx, child.familyId);
-    const plans = (await lockYears(tx, id, () => true)) ?? []; // an unknown id is answered below
-    const later = to === "withdrawn" ? await laterYears(tx, id) : [];
     const [own] = await tx
       .select({ yearId: academicYear.id, startDate: academicYear.startDate })
       .from(enrolment)
       .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
       .where(eq(enrolment.id, id));
     // a sibling who leaves during a year changes nothing of it (requirements §5): only of the years still to begin
-    const followed =
-      own && to !== "completed" ? [own, ...later].filter((y) => back || y.startDate > effectiveDate) : [];
-    for (const y of followed) await lockSiblings(tx, child!.id, y.yearId);
+    const follows = (y: { startDate: string }) => back || (to === "withdrawn" && y.startDate > effectiveDate);
+    if (own && follows(own)) await lockSiblings(tx, child!.id, own.yearId);
+    else await tx.select({ id: enrolment.id }).from(enrolment).where(eq(enrolment.id, id)).for("no key update");
+    const later = to === "withdrawn" ? await laterYears(tx, id) : [];
+    const followed = own ? [own, ...later].filter(follows) : [];
+    for (const y of later.filter(follows)) await lockSiblings(tx, child!.id, y.yearId);
+    const plans = (await lockYears(tx, id, () => true)) ?? []; // an unknown id is answered below
     if (to === "withdrawn") {
       for (const planId of plans) await lockPlan(tx, planId);
       await lockBusesOf(tx, [id, ...later.map((l) => l.id)], []);

@@ -99,9 +99,11 @@ export function recordFromAnswer(a: Form, changed: readonly string[]) {
     },
     contacts: has("contacts")
       ? {
-          loginEmail: loginEmail(a.email),
-          father: { mobile: a.fatherMobile, whatsapp: a.fatherWhatsapp, email: a.fatherEmail },
-          mother: { mobile: a.motherMobile, whatsapp: a.motherWhatsapp, email: a.motherEmail },
+          // only one the answer changed: the office may have moved the family's login since
+          loginEmail: has("email") ? loginEmail(a.email) : undefined,
+          // a parent the form does not name was added to the record since, and nobody was asked about them
+          ...(a.fatherName && { father: { mobile: a.fatherMobile, whatsapp: a.fatherWhatsapp, email: a.fatherEmail } }),
+          ...(a.motherName && { mother: { mobile: a.motherMobile, whatsapp: a.motherWhatsapp, email: a.motherEmail } }),
         }
       : null,
   };

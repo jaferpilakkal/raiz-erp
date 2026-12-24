@@ -54,7 +54,7 @@ describe("an approved answer writes only what the parent changed (stage 5, Y6)",
         photoPath: "applications/x/new.jpg",
         email: " New@Example.com",
       },
-      ["health", "contacts"],
+      ["health", "contacts", "email"],
     );
     expect(student).toMatchObject({
       healthConditions: null,
@@ -62,6 +62,10 @@ describe("an approved answer writes only what the parent changed (stage 5, Y6)",
       photoPath: "applications/x/new.jpg",
     });
     expect(student).not.toHaveProperty("emiratesId");
+    // a number alone never writes the login email, nor a parent the form does not name
+    const { contacts: numbers } = recordFromAnswer({ ...sent, motherName: null }, ["contacts"]);
+    expect(numbers!.loginEmail).toBeUndefined();
+    expect(numbers).not.toHaveProperty("mother");
     expect(contacts).toMatchObject({ loginEmail: "new@example.com", father: { mobile: form.fatherMobile } });
   });
 });

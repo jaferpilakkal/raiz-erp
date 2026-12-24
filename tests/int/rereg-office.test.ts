@@ -549,5 +549,16 @@ describe("the export, the opening and the office's answer", () => {
     expect(await sendLetters({ left: 40 })).toBe(1);
     expect(taken.map((m) => m.to)).toContain(at("lina"));
     expect((await rowOf(lina)).mailQueuedAt).toBeNull();
+
+    // a place given up while its letter waits: nobody is written to
+    await db().update(reRegistration).set({ mailQueuedAt: new Date() }).where(eq(reRegistration.studentId, lina.studentId)); // prettier-ignore
+    await db()
+      .update(enrolment)
+      .set({ status: "withdrawn", statusReason: "Moving", statusEffectiveDate: DAY })
+      .where(eq(enrolment.applicationId, id));
+    taken.length = 0;
+    expect(await sendLetters({ left: 40 })).toBe(0);
+    expect(await sendOpenings({ left: 40 })).toBe(0);
+    expect(taken).toEqual([]);
   });
 });

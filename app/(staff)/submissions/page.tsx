@@ -16,7 +16,7 @@ import { FLAG_LABEL } from "@/lib/applications/flags";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
-import { CHANGED, type Changed } from "@/lib/applications/rereg";
+import { changedWords } from "@/lib/applications/rereg";
 import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyList } from "@/components/ui/empty-state";
@@ -185,7 +185,7 @@ export default async function SubmissionsPage({
     {
       key: "changed",
       header: "Changed",
-      cell: (r) => (r.changed ? r.changed.map((c) => CHANGED[c as Changed]).join(", ") || "Nothing" : <Empty />),
+      cell: (r) => (r.changed ? changedWords(r.changed) : <Empty />),
     },
     {
       key: "sibling",

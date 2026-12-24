@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   changedSections,
+  changedWords,
   childNumber,
   correctedSections,
   questionState,
@@ -43,7 +44,11 @@ describe("what the office corrects on an answer's form (Y6)", () => {
     medicalInfo: "NIL",
   };
   it("counts as changed, beside what the parent changed, in the drawing's order", () => {
-    expect(correctedSections(["photo"], form, { ...form, email: "b@example.com" })).toEqual(["contacts", "photo"]);
+    expect(correctedSections(["photo"], form, { ...form, email: "b@example.com" })).toEqual([
+      "contacts",
+      "email",
+      "photo",
+    ]);
     expect(correctedSections(["home"], form, { medicalInfo: "Asthma" })).toEqual(["home", "health"]);
   });
   it("is nothing when the section is saved as it stood, a blank written as NIL included", () => {
@@ -80,6 +85,14 @@ describe("changedSections", () => {
     expect(changed({ pickupPoint: "At the mosque" })).toEqual([]);
   });
 
+  it("a new login email is Contacts, and said apart, since only then is it written on the record", () => {
+    expect(changed({ email: "new@example.com" })).toEqual(["contacts", "email"]);
+    expect(changed({ fatherMobile: "+971500000109" })).toEqual(["contacts"]);
+    expect(changed({}, {}, { ...nothing, own: true } as typeof nothing)).toEqual(["contacts"]);
+    expect(changedWords(["contacts", "email", "home"])).toBe("Contacts, Home");
+    expect(changedWords([])).toBe("Nothing");
+  });
+
   it("a new Emirates ID date or file is Emirates ID, and a new photo is Photo", () => {
     expect(changed({ emiratesIdValidTo: "2031-03-03" })).toEqual(["emirates_id"]);
     expect(changed({}, {}, { pin: false, photo: true, emiratesId: true })).toEqual(["emirates_id", "photo"]);
@@ -98,7 +111,7 @@ describe("changedSections", () => {
         {},
         { pin: false, photo: true, emiratesId: false },
       ),
-    ).toEqual(["contacts", "home", "transport", "health", "emirates_id", "photo"]);
+    ).toEqual(["contacts", "email", "home", "transport", "health", "emirates_id", "photo"]);
   });
 });
 

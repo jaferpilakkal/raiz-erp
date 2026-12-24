@@ -269,7 +269,9 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
   later place is withdrawn in the same save, at either institution, with the same date and reason: its months come off, what was paid into
   them shows as overpaid, its bus place is freed and what was asked is closed; the answer names the year. A return brings back only the
   year it is made on; a later place is brought back on its own page the same way. A child who left, or became Alumni, and is
-  registered again keeps the admission number and becomes Active. The day the status last changed is kept.
+  registered again keeps the admission number and becomes Active. The day the status last changed is kept. A place given up before its
+  year starts also loses its one-time fees by itself, all but the registration fee, and what was paid for them shows as due back (the owner,
+  24 Dec 2026, Q43 A; built in stage 5 PR 5, until then the office takes them off by hand).
 - **A leaving day still to come**: until it, that day included, the child stays with the class teacher (the class list, the child's page,
   absences, remarks, report cards), on the bus and on the parent's pages; from the day after, not. The seat in the division is free at once.
 

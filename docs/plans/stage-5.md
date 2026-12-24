@@ -32,6 +32,10 @@ certificate, and old debts stay in sight of the office and the parent.
    The note under the window stays the drawing's ("about 40 emails an hour, so a thousand take about a day"). Until the owner has
    saved the daily run's secret on GitHub too, the hourly call does nothing and the daily run sends 40 a day.
 
+3. **Q43: should the one-time fees of a place given up before its year starts come off by themselves? A, yes, all but the registration
+   fee; what was paid for them shows as due back** (the owner, 24 Dec 2026, 06:17 UAE, on WhatsApp, word for word: "Q43 A"). Built in
+   task 5.3 (gap 25).
+
 Everything else is settled by the drawing, the list and the owner's answers. The small gaps are decided below; the owner may overrule
 any of them. The five most worth a look: gaps 4, 7, 13, 14 and 17.
 
@@ -171,8 +175,9 @@ Production holds fictional data only.
     verified by hand as today; from PR 5 on, the discount also comes by itself when the later one is approved.
 25. **Leaving with a later place** (2.1; DR-06). The later place is withdrawn at whichever institution it is, and the answer names its year,
     since the page shows one year. A return in the same year brings back that year only; the later one is brought back on its own page.
-    Its one-time fees stay on it, as every withdrawal leaves them today (M13, decision 10), until the owner has answered Q43; and
-    since what an ended year still owes is due at once, the parent's Home, Fees and the reminder of the 28th ask for them then.
+    Its one-time fees stay on it, as every withdrawal leaves them today (M13, decision 10), until task 5.3 takes them off (Q43 A: a place
+    given up before its year's first day; all but a fee type of new admissions only, the registration fee); until then, since what an
+    ended year still owes is due at once, the parent's Home, Fees and the reminder of the 28th ask for them.
 
 ## Decided here (technical, recorded)
 1. **Tables.** `next_grade` (institution, grade → a grade at any institution, or empty for "Leaves"; one per grade) in
@@ -336,9 +341,12 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
   the 10% off the other child's plan of that year; a re-registration approved later gives it back; before that plan's first payment
   the plan and the letter change, after it the change goes through Fee collection with a fee note written by the system, and an
   overpayment is handled like any other (§10.4 item 8). Withdrawing next year's place only records the answer as Not coming back
-  (gap 4). Files: `lib/workflows/fees.ts`, `lib/workflows/students.ts`,
+  (gap 4). A place given up before its year's first day also loses its one-time fees, all but the registration fee (Q43 A, gap 25):
+  `untickAfter` removes those lines where it unticks every month, marks them as it marks the months (`unticked_mask`), and a return in
+  the same year puts them back. Files: `lib/workflows/fees.ts`, `lib/workflows/students.ts`,
   `lib/workflows/approve.ts`, `lib/workflows/reregistration.ts`. Test: `tests/int/sibling-follows.test.ts` (new): lost, gained, order of approval either way, both
-  institutions, after a payment a fee note.
+  institutions, after a payment a fee note; `tests/int/student-actions.test.ts`: the one-time fees off, the registration fee kept, what was
+  paid overpaid, back on a return, and none off for a place given up once its year has begun.
 
 ### PR 6 · Classes and buses for next year (`claude/s5-classes`)
 No migration. Existing screens: Divisions (Y7), Transportation's Students (Y8).

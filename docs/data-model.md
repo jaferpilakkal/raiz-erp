@@ -204,6 +204,8 @@ within a grade and year ("7-a" is "7-A").
   Stage 5 PR 3 (`s5_rereg`) adds `student_id` → student: the child a re-registration is for (an ordinary form, already filled in; null
   on every other). `previous_school` and `completed_class` may be empty only with it (`application_previous_school`), and a child has
   one waiting re-registration for a year (`application_open_rereg`, partial UNIQUE).
+  Stage 5 PR 4 (`s5_answer`) adds `health_allergies` and `health_medication`: the re-registration page asks them apart (Y4), and there
+  `medical_info` is the Conditions; both stay null on every other form.
 - **re_registration** (stage 5 PR 3, `s5_rereg`; DR-49; `lib/db/schema/reregistration.ts`, written only by
   `lib/workflows/reregistration.ts`): what is known of a child's next school year before there is a place in it. UNIQUE (`student_id`,
   `academic_year_id`): one row for a child and the year re-registered for, with that year's `institution_id`
@@ -214,7 +216,9 @@ within a grade and year ("7-a" is "7-A").
   and how, when the office answered). `application_id` → the form it made, of the same institution and year, UNIQUE, always there for
   `re_register`; `changed` (the sections that differ from the record); `held_address`, `held_pin_lat`, `held_pin_lng` (the new home and
   its pin, waiting for the year's first day). The mails: `mail_queued_at`, `mailed_at`, `reminder_queued_at`, `reminded_at`. No row:
-  the child moves up and has not been asked. The answer's columns are filled from PR 4 on. Audited; RLS on, nothing granted; emptied by the wipe, with the years' windows.
+  the child moves up and has not been asked. The answer's columns are filled from PR 4 on (`reRegister`, `notComing`). The pair of
+  the row and its form (`re_registration_application_fk`) is checked when the save ends (`s5_answer`), since a mark moves both to
+  another institution's year; a purged form is let go of first (`letGoOfForms`). Audited; RLS on, nothing granted; emptied by the wipe, with the years' windows.
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `health_conditions`, `health_allergies`, `health_medication`,

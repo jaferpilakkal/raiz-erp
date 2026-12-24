@@ -81,6 +81,7 @@ export const ACTIONS = [
   // re-registration (stage 5, decision 9)
   "rereg.open", // the window of an institution's next year (Y1)
   "rereg.stays", // who stays in the same grade (Y2)
+  "rereg.manage", // answers for a parent who calls (Y5)
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -106,6 +107,7 @@ const officer: Action[] = [
   "fee.carry",
   "refund.request",
   "payment.log",
+  "rereg.manage",
 ];
 const coordinator: Action[] = [
   "division.manage",

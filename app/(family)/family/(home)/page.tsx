@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DialogForm } from "@/components/books/DialogForm";
+import { Dialog } from "@/components/Dialog";
+import { NextYear } from "@/components/family/NextYear";
 import { ChildPhoto, PARENT_LINK } from "@/components/family/parts";
 import { SENDER } from "@/components/teachers/circulars";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/input";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
+import { notComingAction } from "@/lib/actions/family";
 import { requireFamily } from "@/lib/auth/family";
 import { familyHome } from "@/lib/db/family/home";
 import { paysOnline } from "@/lib/db/online";
@@ -30,10 +36,19 @@ const classLine = ({ year, teachers }: Card) =>
     : "Class not given yet";
 
 /** P2, and P10 for a child who has left. */
-export default async function FamilyHomePage() {
+export default async function FamilyHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[]>>;
+}) {
+  const sp = await searchParams;
   const family = await requireFamily();
   const home = await familyHome(family);
   const away = home.cards.filter((c) => c.away);
+  const leaving =
+    sp.dialog === "leaving"
+      ? home.questions.find((q) => q.enrolmentId === sp.child && (q.state === "ask" || (q.state === "sent" && q.open)))
+      : undefined;
   // "Pay now" where paying online is open (gap 15); else the figures are only there to see
   const online = await paysOnline(home.cards.map((c) => c.year.institutionId));
   const toFees = (institutionIds: string[]) => (institutionIds.some((id) => online.has(id)) ? "Pay now" : "See");
@@ -43,6 +58,7 @@ export default async function FamilyHomePage() {
       <h1 className="justify-self-start rounded-lg bg-brand-yellow px-3 py-1 text-base font-semibold text-brand-deep">
         {home.greeting}
       </h1>
+      <NextYear questions={home.questions} />
       {(home.toPay || away.length > 0) && (
         <ul className="grid divide-y divide-border border-y border-border" data-testid="family-needs">
           {home.toPay && (
@@ -167,6 +183,19 @@ export default async function FamilyHomePage() {
             ))}
           </ul>
         </Section>
+      )}
+      {leaving && (
+        <Dialog title={`${firstName(leaving.name)} is not coming back?`} closeHref="/family" closeButton={false}>
+          <DialogForm action={notComingAction.bind(null, leaving.enrolmentId)} submit="Send" closeHref="/family">
+            <p className="text-sm">
+              {firstName(leaving.name)} stays at school until {formatDate(leaving.endDate)}. Fees and documents stay
+              open until nothing is owed. If you change your mind before {formatDate(leaving.endDate)}, call the office.
+            </p>
+            <Field label="Reason" required>
+              <Textarea name="reason" rows={2} maxLength={300} required />
+            </Field>
+          </DialogForm>
+        </Dialog>
       )}
     </>
   );

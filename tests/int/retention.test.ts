@@ -2,7 +2,17 @@ import "./setup";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
-import { application, changeLog, discount, emailSend, feePlan, feePlanLine } from "@/lib/db/schema";
+import {
+  application,
+  changeLog,
+  discount,
+  emailSend,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  reRegistration,
+  student,
+} from "@/lib/db/schema";
 import { useTransport } from "@/lib/email/mailer";
 import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -10,7 +20,7 @@ import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { sendEmail } from "@/lib/workflows/email";
 import { purgeRejected, retentionCutoff } from "@/lib/workflows/retention";
 import { rejectApplication } from "@/lib/workflows/review";
-import { code, fixtures, OFFICER, row, view } from "./forms";
+import { code, fixtures, OFFICER, OLD_YEAR, RLC, row, view, YEAR } from "./forms";
 
 // Retention (requirements §6 Q10, Q20; docs/plans/M9.md § M9b task 4): rejected forms go 12 months after rejection,
 // with their photo, their documents (ADR-038), their fee plan and every audit copy; nothing else does.
@@ -238,6 +248,45 @@ describe("purgeRejected", () => {
         await tx.update(changeLog).set({ reason: "x" }).where(eq(changeLog.tableName, "application"));
       }),
     ).rejects.toThrow();
+  });
+
+  // stage 5: the re-registration's row outlives the form it made
+  it("purges a re-registration's rejected form and keeps its row without it", async () => {
+    const answered = async (answer: "re_register" | "not_coming_back") => {
+      const no = await f.elder(OLD_YEAR);
+      const [s] = await db().select().from(student).where(eq(student.admissionNo, no));
+      const [e] = await db().select().from(enrolment).where(eq(enrolment.studentId, s!.id));
+      const id = await f.submit();
+      expect(code(await rejectApplication(OFFICER, id, { reason: "Test" }))).toBe("ok");
+      await decidedAt(id, monthsBefore(13));
+      const [made] = await db()
+        .insert(reRegistration)
+        .values({
+          studentId: s!.id,
+          enrolmentId: e!.id,
+          institutionId: RLC,
+          academicYearId: YEAR,
+          applicationId: id,
+          answer,
+          reason: answer === "not_coming_back" ? "Moving away" : null,
+          answeredBy: OFFICER,
+          answeredAt: new Date(),
+        })
+        .returning({ id: reRegistration.id });
+      return { id, row: made!.id };
+    };
+    const rows = [await answered("not_coming_back"), await answered("re_register")];
+    const ids = rows.map((r) => r.row);
+    try {
+      expect((await purgeRejected(NOW)).purged).toBe(2);
+      for (const r of rows) expect(await row(r.id)).toBeUndefined();
+      const kept = async (id: string) => (await db().select().from(reRegistration).where(eq(reRegistration.id, id)))[0];
+      expect(await kept(ids[0]!)).toMatchObject({ applicationId: null, answer: "not_coming_back" });
+      // the office rejected it: without its form there is no "Re-register" to keep
+      expect(await kept(ids[1]!)).toMatchObject({ applicationId: null, answer: null, answeredBy: null });
+    } finally {
+      await db().delete(reRegistration).where(inArray(reRegistration.id, ids));
+    }
   });
 
   // DR-37: the purge's switch used to open every form's, plan's and mail's copies, whatever the form had become

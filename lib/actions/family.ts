@@ -9,11 +9,13 @@ import { familyYear, isOpen } from "@/lib/db/family/children";
 import { familyCirculars } from "@/lib/db/family/reads";
 import { familyTransport } from "@/lib/db/family/transport";
 import { askChangeInput } from "@/lib/validators/families";
+import { notComingInput, readAnswer } from "@/lib/validators/reregistration";
 import { askLeaveInput } from "@/lib/validators/teachers";
 import { pinInput } from "@/lib/validators/transport-places";
 import { askTransportInput } from "@/lib/validators/transport-requests";
 import { readFamilyCircular } from "@/lib/workflows/family/reads";
 import { askChange, takeBackChange } from "@/lib/workflows/family/requests";
+import { notComing, reRegister } from "@/lib/workflows/reregistration";
 import { chosenFile } from "@/lib/workflows/teachers/files";
 import { askLeave, takeBackRequest } from "@/lib/workflows/teachers/requests";
 import { placePin } from "@/lib/workflows/transport/pin";
@@ -156,4 +158,32 @@ export async function readFamilyCircularAction(circularId: string): Promise<Acti
   await readFamilyCircular(user.userId, user.familyId, circularId);
   revalidatePath("/family", "layout");
   return { ok: true };
+}
+
+/** "Re-register" (Y4): the page as the parent leaves it, changed or not. */
+export async function reRegisterAction(
+  enrolmentId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const at = await atSchool(enrolmentId);
+  if (!at.ok) return at;
+  const read = readAnswer(form, at.year.enrolmentId);
+  if (!read.ok) return read;
+  const photo = read.photo && Buffer.from(await read.photo.arrayBuffer());
+  const { emiratesId } = read;
+  return sent(await reRegister({ userId: at.user.userId }, read.input, { photo, emiratesId }), "Sent to the school.");
+}
+
+/** "Not coming back" (Y3), with the reason. */
+export async function notComingAction(
+  enrolmentId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const at = await atSchool(enrolmentId);
+  if (!at.ok) return at;
+  const parsed = notComingInput.safeParse({ enrolmentId: at.year.enrolmentId, reason: form.get("reason") });
+  if (!parsed.success) return refuse("invalid", parsed.error.issues[0]!.message);
+  return sent(await notComing({ userId: at.user.userId }, parsed.data), "Sent to the school.");
 }

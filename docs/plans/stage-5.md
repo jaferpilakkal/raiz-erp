@@ -290,7 +290,7 @@ Migration `s5_rereg`. New screens: Academics' Re-registration (Y2); School years
   until the last day; this year's lists unchanged.
 
 ### PR 4 · The parent answers (`claude/s5-answer`)
-No migration. New screens: the question on the parent's Home (Y3), the re-registration page (Y4).
+Migration `s5_answer` (it only adds: Y4 asks Allergies and Medication apart, and a form had one medical answer). New screens: the question on the parent's Home (Y3), the re-registration page (Y4).
 
 - [ ] **4.1 The question on Home** (Y3, Y12). Gaps 4 to 6. At the top of Home from the first day to the last: each child asked, now
   and next year, Re-register and Not coming back; the window with its reason; then "Sent, waiting for the school", "Re-registered:
@@ -332,7 +332,15 @@ No migration. New screens: Admission's Re-registration (Y5); Submissions gains t
   and fees at the re-registration rate, keeps the number (also KG 2 to Grade 1), emails the letter (many at once through the queue,
   decision 8), and puts the child on next year's lists, with the held pin on next year's place; this year's place, class, bus, pin and fees
   untouched; the held home not applied. The two institutions' years are of the same dates today; were they not, a year of the other
-  institution that has begun before this one ends would be asked for (gap 2) and refused at approval (`enrolment_no_overlap`): settle it here.
+  institution that has begun before this one ends would be asked for (gap 2) and refused at approval (`enrolment_no_overlap`; since PR 4 already
+  when the parent answers, by `numberConflict`): settle it here.
+  Left by PR 4, for a form with `studentId`: `joinFamily` keeps the child in their own family whatever its email says (a new email
+  would otherwise part brothers and sisters) and does not write the home; approval
+  writes only the sections named in `re_registration.changed`, and those as they are, emptied values too (the form copies every
+  value, so today a number or an allergy the office saved after the answer would go back to the old one, and `keepWhereBlank`
+  keeps an emptied one); a form whose grade is not the one the child goes to now (this year's grade corrected, or a next grade
+  changed in Masters, after the answer) has something to check and is not approved among many; the flags "Photo missing" and "Sibling to verify" are answered from the record and next year's
+  places, or nothing could be approved many at once; the pin of this year goes on when neither the area nor the point changed.
   Files: `lib/db/applications.ts`, `app/(staff)/submissions/page.tsx`, `lib/workflows/approve.ts`, `lib/workflows/review.ts`,
   `lib/workflows/reregistration.ts`, `lib/workflows/email.ts`, `lib/workflows/transport/pin.ts`. Test:
   `tests/int/rereg-approve.test.ts` (new): many at once, the number kept across the institutions, this year untouched, the sibling
@@ -393,7 +401,8 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
 - [ ] **7.3 The Year end page** (Y9). Gaps 13 and 15. Still open (not answered, approved with no class yet, a division without a class
   teacher), each with Open; the year and "Ends <day>"; the night's table with today's counts; "Also on 1 April, by itself"; for a
   waiting child "What happens now?": Re-register for the parent, or Not coming back with its reason (Alumni from the last day, with the
-  certificate). Reached from Students (gap 13). Files: `app/(staff)/students/year-end/page.tsx` (new), `app/(staff)/students/page.tsx`,
+  certificate). Reached from Students (gap 13). Left by PR 4: `placeNow` reads the place of the year the pages open on, so once the
+  new year has begun `reRegister`, `notComing` and `answerPage` do not find a waiting child's old one (the `it.todo` of `rereg-answer.test.ts`). Files: `app/(staff)/students/year-end/page.tsx` (new), `app/(staff)/students/page.tsx`,
   `lib/db/year-end.ts` (new), `lib/workflows/year-end.ts`, `lib/actions/reregistration.ts`. Test: `tests/int/year-end.test.ts`; `tests/e2e/re-registration.spec.ts`.
 - [ ] **7.4 Coming back later** (DR-63; Y10). On the student's page of a child who has left in an earlier year, "Re-register" opens
   the re-registration page for a year open to the form, the grade chosen by the office; approval keeps the number and history and

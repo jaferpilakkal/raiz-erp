@@ -1,4 +1,4 @@
-import type { application } from "@/lib/db/schema";
+import type { application, guardian, student } from "@/lib/db/schema";
 
 type Form = typeof application.$inferSelect;
 
@@ -23,6 +23,8 @@ export const studentFromForm = (a: Form) => ({
   schoolCountry: a.schoolCountry,
   curriculum: a.curriculum,
   healthConditions: a.medicalInfo, // the form's one answer; the office sorts the rest into the other three (stage 2)
+  healthAllergies: a.healthAllergies, // these two are asked only when a child is re-registered
+  healthMedication: a.healthMedication,
 });
 
 /** A login email as it is stored and compared: trimmed, in small letters. */
@@ -48,6 +50,26 @@ export const guardiansFromForm = (a: Form) =>
         ]
       : [];
   });
+
+/**
+ * The other way round (stage 5, Y4): what an answer's form says of the child and the parents without asking, from the
+ * record. What the re-registration page shows is sent with it, and the previous school is not asked again.
+ */
+export const formFromStudent = (s: typeof student.$inferSelect, parents: (typeof guardian.$inferSelect)[]) => ({
+  studentId: s.id,
+  studentName: s.fullName,
+  dob: s.dob,
+  gender: s.gender,
+  nationalityState: s.nationalityState ?? "", // a pupil from before the system has none; every form has asked it
+  claimedAdmissionNo: s.admissionNo,
+  admissionNo: s.admissionNo,
+  ...Object.fromEntries(
+    parents.flatMap((g) => [
+      [`${g.relation}Name`, g.fullName],
+      [`${g.relation}Profession`, g.profession],
+    ]),
+  ),
+});
 
 /** The year's facts: they belong to the enrolment, not the person (Student ≠ Enrolment). */
 export const enrolmentFromForm = (a: Form) => ({

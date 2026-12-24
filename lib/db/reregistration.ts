@@ -1,26 +1,38 @@
 // Re-registration (stage 5, DR-49), read: each child with a place in an institution's year, what the next year is for
 // them, and what the opening needs. `lib/workflows/reregistration.ts` writes it.
-import { and, asc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gt, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { questionState, reregTable, withSibling, type ReregValues } from "@/lib/applications/rereg";
+import { saysNothing } from "@/lib/applications/to-student";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import type { AuthUser } from "@/lib/authz";
 import { formatClass, formatGrade, formatYear } from "@/lib/format";
 import { openingYear, yearAfter, yearFollowing } from "@/lib/years";
 import { today } from "./applications";
 import { db, type Db, type Tx } from "./client";
+import { latestDocument } from "./documents";
+import { loadPlan } from "./fee-plan";
 import { nextGrades } from "./next-grade";
 import {
   academicYear,
+  application,
+  area,
+  discount,
   division,
   enrolment,
+  family,
   grade,
+  guardian,
   institution,
   reRegistration,
   student,
+  transportRate,
   tuitionRate,
   userProfile,
 } from "./schema";
 import { yearsOf, type InstitutionYear } from "./years";
+
+const formGrade = alias(grade, "form_grade");
 
 /** A place that has not ended. */
 const OPEN = ["approved", "enrolled"] as const;
@@ -93,6 +105,13 @@ export async function placesOf(year: InstitutionYear, q: Db | Tx = db(), enrolme
         staysNote: reRegistration.staysNote,
         askedAt: reRegistration.askedAt,
         answer: reRegistration.answer,
+        reason: reRegistration.reason,
+        applicationId: reRegistration.applicationId,
+        formStatus: application.status,
+        formInstitutionId: application.institutionId,
+        formYearId: application.academicYearId,
+        formGradeId: application.gradeId,
+        formGrade: formGrade.name,
         placed: placedAfter(year.endDate),
       })
       .from(enrolment)
@@ -101,6 +120,8 @@ export async function placesOf(year: InstitutionYear, q: Db | Tx = db(), enrolme
       .leftJoin(division, eq(division.id, enrolment.divisionId))
       .leftJoin(reRegistration, eq(reRegistration.enrolmentId, enrolment.id))
       .leftJoin(userProfile, eq(userProfile.userId, reRegistration.staysBy))
+      .leftJoin(application, eq(application.id, reRegistration.applicationId))
+      .leftJoin(formGrade, eq(formGrade.id, application.gradeId))
       .where(
         and(
           eq(enrolment.academicYearId, year.id),
@@ -237,3 +258,260 @@ export const askedChildren = (where: SQL, q: Db | Tx = db()) =>
     )
     .where(and(isNotNull(reRegistration.askedAt), inArray(enrolment.status, [...OPEN]), where))
     .orderBy(asc(student.dob), asc(student.fullName), asc(reRegistration.id));
+
+/** The form an answer made, while the school has not decided it. */
+export const waitingForm = (p: Pick<Place, "applicationId" | "formStatus">) =>
+  p.formStatus === "submitted" || p.formStatus === "needs_info" ? p.applicationId : null;
+
+/**
+ * Whether the form that waits is for the institution and the year the child goes to now: a grade corrected, or a next
+ * grade changed in Masters, after the answer may send them elsewhere.
+ */
+const formFits = (p: Place) =>
+  waitingForm(p) !== null && p.formInstitutionId === p.next?.institutionId && p.formYearId === p.next?.year?.id;
+
+/** "Grade 3", or "Grade 2 again"; for a form that waits its own grade, which the office may have corrected. */
+const nextLabel = (p: Place) =>
+  formFits(p) && p.formGradeId !== p.next!.gradeId
+    ? formatGrade(p.formGrade!)
+    : `${formatGrade(p.next!.grade)}${p.staysAt ? " again" : ""}`;
+
+/** One child's place of this year with what next year is for them, and the window they are asked in; null without one. */
+export async function placeNow(enrolmentId: string, day = today(), q: Db | Tx = db()) {
+  const [e] = await q
+    .select({ institutionId: enrolment.institutionId })
+    .from(enrolment)
+    .where(eq(enrolment.id, enrolmentId));
+  if (!e) return null;
+  const { now, next: window } = await reregYears(e.institutionId, day, q);
+  if (!now || !window) return null;
+  const [place] = await placesOf(now, q, enrolmentId);
+  return place ? { now, window, place } : null;
+}
+
+/** The child's place after this year, once it is approved: where they go, and the letter that says so. */
+async function placeAfter(studentId: string, ended: string) {
+  const [e] = await db()
+    .select({ id: enrolment.id, grade: grade.name })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .where(
+      and(eq(enrolment.studentId, studentId), inArray(enrolment.status, [...OPEN]), gt(academicYear.startDate, ended)),
+    )
+    .orderBy(asc(academicYear.startDate))
+    .limit(1);
+  return e && { grade: e.grade, letterId: (await latestDocument(db(), e.id, "admission_letter"))?.id ?? null };
+}
+
+/** The question on a family's Home (Y3): each child asked, the eldest first, and where their answer stands on `day`. */
+export async function familyQuestions(familyId: string, day = today()) {
+  const asked = await askedChildren(eq(student.familyId, familyId));
+  const found = await Promise.all(
+    asked.map(async (c) => {
+      const at = await placeNow(c.enrolmentId, day);
+      // another year has begun, or a mark taken off since lets them finish
+      if (!at || (!at.place.next && !at.place.placed)) return [];
+      const { place: p, now } = at;
+      const later = p.placed ? await placeAfter(p.studentId, now.endDate) : undefined;
+      return [
+        {
+          enrolmentId: p.enrolmentId,
+          name: p.name,
+          institution: c.institution,
+          phone: c.phone,
+          now: formatClass(p.grade, p.division),
+          next: later ? formatGrade(later.grade) : nextLabel(p),
+          letterId: later?.letterId ?? null,
+          closes: c.closes!,
+          endDate: now.endDate,
+          ...questionState({ answer: p.answer, formStatus: p.formStatus, placed: p.placed, closes: c.closes! }, day),
+        },
+      ];
+    }),
+  );
+  return found.flat();
+}
+export type FamilyQuestion = Awaited<ReturnType<typeof familyQuestions>>[number];
+
+/**
+ * What an answer starts from (Y4): the child and the parents on record, the page's values as they are today (`record`)
+ * and as they stand on the form that waits, if one does (`values`), and the areas of the institution the child goes to.
+ */
+export async function answerFacts(p: Place, q: Db | Tx = db()) {
+  const goal = p.next!;
+  const [[r], areas] = await Promise.all([
+    q
+      .select({
+        child: getTableColumns(student),
+        family: { id: family.id, loginEmail: family.loginEmail, villaDetails: family.villaDetails },
+        institutionId: enrolment.institutionId,
+        areaId: enrolment.areaId,
+        areaName: area.name,
+        transportOptIn: enrolment.transportOptIn,
+        transportUntil: enrolment.transportUntil,
+        pickupPoint: enrolment.pickupPoint,
+        pinLat: enrolment.pinLat,
+        pinLng: enrolment.pinLng,
+        heldPinLat: reRegistration.heldPinLat,
+        heldPinLng: reRegistration.heldPinLng,
+        sibling: discount.id,
+        siblingClaim: sql<
+          string | null
+        >`(select coalesce(sib.full_name || ', ' || sib.admission_no, a.sibling_claim_text)
+          from application a left join student sib on sib.id = a.sibling_student_id where a.id = ${enrolment.applicationId})`,
+      })
+      .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
+      .innerJoin(family, eq(family.id, student.familyId))
+      .leftJoin(area, eq(area.id, enrolment.areaId))
+      .leftJoin(reRegistration, eq(reRegistration.enrolmentId, enrolment.id))
+      .leftJoin(discount, and(eq(discount.feePlanId, enrolment.feePlanId), eq(discount.kind, "sibling")))
+      .where(eq(enrolment.id, p.enrolmentId)),
+    q
+      .select({ id: area.id, name: area.name, isActive: area.isActive, monthly: transportRate.monthlyFee })
+      .from(area)
+      .leftJoin(transportRate, and(eq(transportRate.areaId, area.id), eq(transportRate.academicYearId, goal.year!.id)))
+      .where(eq(area.institutionId, goal.institutionId))
+      .orderBy(asc(sql`lower(${area.name})`)),
+  ]);
+  const { child } = r!;
+  const formId = waitingForm(p);
+  const [parents, [form]] = await Promise.all([
+    q.select().from(guardian).where(eq(guardian.familyId, r!.family.id)),
+    formId ? q.select().from(application).where(eq(application.id, formId)) : [],
+  ]);
+  const of = (relation: "father" | "mother") => parents.find((g) => g.relation === relation);
+  // each institution has its own areas: at another one it is the area of the same name
+  const at =
+    goal.institutionId === r!.institutionId
+      ? areas.find((a) => a.id === r!.areaId)
+      : areas.find((a) => a.isActive && a.name === r!.areaName);
+  const record: ReregValues = {
+    email: r!.family.loginEmail ?? "",
+    fatherMobile: of("father")?.mobile ?? null,
+    fatherWhatsapp: of("father")?.whatsapp ?? null,
+    fatherEmail: of("father")?.email ?? null,
+    motherMobile: of("mother")?.mobile ?? null,
+    motherWhatsapp: of("mother")?.whatsapp ?? null,
+    motherEmail: of("mother")?.email ?? null,
+    areaId: at?.id ?? "",
+    villaDetails: r!.family.villaDetails ?? "",
+    // a bus stopped this year is not taken up again by itself (Q6)
+    transportOptIn: r!.transportOptIn && !r!.transportUntil,
+    pickupPoint: r!.pickupPoint,
+    healthConditions: child.healthConditions,
+    healthAllergies: child.healthAllergies,
+    healthMedication: child.healthMedication,
+    emiratesId: child.emiratesId,
+    emiratesIdValidTo: child.emiratesIdValidTo,
+  };
+  const values: ReregValues = form
+    ? {
+        email: form.email,
+        fatherMobile: form.fatherMobile,
+        fatherWhatsapp: form.fatherWhatsapp,
+        fatherEmail: form.fatherEmail,
+        motherMobile: form.motherMobile,
+        motherWhatsapp: form.motherWhatsapp,
+        motherEmail: form.motherEmail,
+        areaId: formFits(p) ? form.areaId : record.areaId,
+        villaDetails: form.villaDetails,
+        transportOptIn: form.transportOptIn,
+        pickupPoint: form.pickupPoint,
+        healthConditions: saysNothing(form.medicalInfo) ? null : form.medicalInfo,
+        healthAllergies: form.healthAllergies,
+        healthMedication: form.healthMedication,
+        emiratesId: form.emiratesId,
+        emiratesIdValidTo: form.emiratesIdValidTo,
+      }
+    : record;
+  return { ...r!, parents, areas, form: form ?? null, fits: formFits(p), record, values };
+}
+
+/** When a file was stored: what "Photo: added April 2027" says. */
+const storedAt = async (bucket: string, path: string | null) => {
+  if (!path) return null;
+  const [o] = await db().execute<{ at: string }>(
+    sql`select created_at::text as at from storage.objects where bucket_id = ${bucket} and name = ${path}`,
+  );
+  return o ? today(new Date(o.at)) : null;
+};
+
+/**
+ * Y4, for one child of this year, as the family and the office see it: what Raiz has, what was sent already, and next
+ * year's fees. Null when the child has no place this year or is not to be asked. The caller has checked whose child it is.
+ */
+export async function answerPage(enrolmentId: string, day = today()) {
+  const at = await placeNow(enrolmentId, day);
+  if (!at || !at.place.next?.year || at.place.placed || !at.window.reregOpenedAt) return null;
+  const { place: p, now, window } = at;
+  const goal = p.next!;
+  const year = goal.year!;
+  const f = await answerFacts(p);
+  const priced = f.areas.flatMap((a) => (a.monthly === null ? [] : [{ id: a.id, area: a.name, monthly: a.monthly }]));
+  const form = f.fits ? f.form! : null;
+  const plan = await loadPlan(db(), {
+    feePlanId: form?.feePlanId ?? null,
+    institutionId: goal.institutionId,
+    academicYearId: year.id,
+    gradeId: form?.gradeId ?? goal.gradeId,
+    admissionType: "re_registration",
+    // with any area's transport, so that its months are the plan's; each area's own price is put in below
+    transportOptIn: priced.length > 0,
+    areaId: priced[0]?.id ?? "",
+    admissionDate: form?.admissionDate ?? year.startDate,
+  });
+  const discounted = f.sibling !== null && f.form?.siblingVerdict !== "not_eligible";
+  const input = plan.input && (discounted ? withSibling(plan.input) : plan.input);
+  const [photoAdded, [map]] = await Promise.all([
+    storedAt("photos", f.form?.photoPath ?? f.child.photoPath),
+    db()
+      .select({ lat: institution.mapLat, lng: institution.mapLng })
+      .from(institution)
+      .where(eq(institution.id, goal.institutionId)),
+  ]);
+  const pin = (lat: number | null, lng: number | null) => (lat !== null && lng !== null ? { lat, lng } : null);
+  const school = pin(map!.lat, map!.lng);
+  const named = (relation: "father" | "mother") => f.parents.find((g) => g.relation === relation)?.fullName ?? null;
+  return {
+    enrolmentId,
+    familyId: f.family.id,
+    name: p.name,
+    now: formatClass(p.grade, p.division),
+    next: nextLabel(p),
+    /** Of the form that waits, 0 without one: an answer from an older page is refused. */
+    version: f.form?.version ?? 0,
+    institution: goal.institution,
+    /** The institution that asks: this year's. */
+    askedBy: now.institutionId,
+    year: { label: year.label, startDate: year.startDate, endDate: year.endDate },
+    closes: window.reregCloses!,
+    asked: p.askedAt !== null,
+    ...questionState(
+      { answer: p.answer, formStatus: p.formStatus, placed: p.placed, closes: window.reregCloses! },
+      day,
+    ),
+    father: named("father"),
+    mother: named("mother"),
+    /** Without the Emirates ID's number: a parent's page never reads one, and a new card has the same. */
+    values: { ...f.values, emiratesId: null },
+    hasEmiratesId: f.values.emiratesId !== null,
+    photoAdded,
+    emiratesIdSent: !!f.form?.emiratesIdDocPath,
+    pin: pin(f.pinLat, f.pinLng),
+    /** Placed for next year on the form that waits. */
+    heldPin: f.form ? pin(f.heldPinLat, f.heldPinLng) : null,
+    school: school && { ...school, label: "School" },
+    areas: f.areas
+      .filter((a) => a.isActive || a.id === f.values.areaId)
+      .map((a) => ({ id: a.id, name: a.name, monthly: a.monthly })),
+    /** Next year's fees without transport (`none`, also for an area with no price), and with it by area. */
+    fees: input && {
+      none: reregTable(input, null),
+      byArea: Object.fromEntries(priced.map(({ id, ...t }) => [id, reregTable(input, t)])),
+    },
+    sibling: input?.discounts?.find((d) => d.kind === "sibling")?.percent ?? null,
+  };
+}
+export type AnswerPage = NonNullable<Awaited<ReturnType<typeof answerPage>>>;

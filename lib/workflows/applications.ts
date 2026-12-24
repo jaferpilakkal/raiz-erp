@@ -6,12 +6,14 @@ import { newReference } from "@/lib/applications/reference";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { AuthUser } from "@/lib/authz";
 import { today, type Filters } from "@/lib/db/applications";
+import type { Tx } from "@/lib/db/client";
 import { formYears } from "@/lib/db/years";
 import { application, area, exportLog, grade, institution, program } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
 import type { ApplicationInput } from "@/lib/validators/application";
 import type { DocumentKey, DocumentParts } from "@/lib/validators/documents";
+import { pgError } from "./form";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 type SubmitError = {
@@ -41,6 +43,21 @@ const fail = (code: SubmitError["code"], message: string, field?: SubmitError["f
   ok: false,
   error: { code, message, field },
 });
+
+/** Stores a form under a new reference: one that is taken already gives way to another. */
+export async function insertForm(tx: Tx, values: Omit<typeof application.$inferInsert, "reference">): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    const reference = newReference();
+    try {
+      // savepoint: a reference collision must not abort the whole transaction
+      await tx.transaction((sp) => sp.insert(application).values({ ...values, reference }));
+      return reference;
+    } catch (e) {
+      const { code, constraint } = pgError(e);
+      if (code !== "23505" || !constraint.includes("reference") || attempt >= 4) throw e;
+    }
+  }
+}
 
 /**
  * Stores one submitted form, with its photo (re-encoded, then uploaded to the private bucket) when one was sent, and
@@ -115,30 +132,16 @@ export async function submitApplication(
         stored = true;
       }
 
-      for (let attempt = 0; ; attempt++) {
-        const reference = newReference();
-        try {
-          // savepoint: a reference collision must not abort the whole transaction
-          await tx.transaction((sp) =>
-            sp.insert(application).values({
-              ...input,
-              id,
-              reference,
-              academicYearId: year.id,
-              source,
-              submittedByUserId: actorId,
-              photoPath,
-              ...docColumns(joined.docs),
-            }),
-          );
-          return { ok: true, id, reference };
-        } catch (e) {
-          const err = e as { code?: string; cause?: { code?: string; constraint_name?: string } };
-          const code = err.code ?? err.cause?.code;
-          const collision = code === "23505" && String(err.cause?.constraint_name ?? "").includes("reference");
-          if (!collision || attempt >= 4) throw e;
-        }
-      }
+      const reference = await insertForm(tx, {
+        ...input,
+        id,
+        academicYearId: year.id,
+        source,
+        submittedByUserId: actorId,
+        photoPath,
+        ...docColumns(joined.docs),
+      });
+      return { ok: true, id, reference };
     });
     if (!result.ok) await removeStored();
     else await dropParts(joined.docs);

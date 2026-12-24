@@ -412,8 +412,12 @@ export function landing(portals: readonly Portal[]): string {
 }
 
 const under = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
-// a form is opened from Submissions, so its pages are part of it
-const placed = (path: string) => path.replace(/^\/applications(?=\/)/, "/submissions");
+// a form is opened from Submissions, so its pages are part of it; so is the office's answer for a parent, which makes one
+// (Academics' own page is /re-registration/grades)
+const placed = (path: string) =>
+  path
+    .replace(/^\/applications(?=\/)/, "/submissions")
+    .replace(/^\/re-registration\/(?!grades(\/|$))/, "/submissions/");
 
 // a class opened by whoever covers it, not by its teacher, is looked at from Divisions
 const covered = (at: string, links: readonly NavLink[]) =>

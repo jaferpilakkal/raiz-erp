@@ -186,7 +186,9 @@ describe("where paying online is not open", () => {
     signedIn.family = { ...family, userId: OFFICER, email };
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${DAY}T08:00:00Z`) });
     try {
-      const home = renderToStaticMarkup(createElement("div", null, await HomePage()));
+      const home = renderToStaticMarkup(
+        createElement("div", null, await HomePage({ searchParams: Promise.resolve({}) })),
+      );
       expect(home).toContain("See the fees to pay");
       expect(home).not.toContain("Pay now");
       const fees = renderToStaticMarkup(await FeesPage({ searchParams: Promise.resolve({}) }));

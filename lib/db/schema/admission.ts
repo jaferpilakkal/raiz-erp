@@ -362,6 +362,9 @@ export const application = pgTable(
     schoolCountry: text("school_country"),
     curriculum: text("curriculum"),
     medicalInfo: text("medical_info").notNull(),
+    /** Asked apart only when a child is re-registered (Y4), where `medicalInfo` is the Conditions; else null. */
+    healthAllergies: text("health_allergies"),
+    healthMedication: text("health_medication"),
 
     areaId: uuid("area_id").notNull(),
     villaDetails: text("villa_details").notNull(),

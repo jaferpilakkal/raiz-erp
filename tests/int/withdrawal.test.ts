@@ -214,7 +214,7 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
     const id = await pupil("W1");
     const before = await rowsOf(id);
     const v = await planVersion(id);
-    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true, certificate: id });
     const after = await rowsOf(id);
     for (const l of after) {
       const was = before.find((b) => b.id === l.id)!;
@@ -249,7 +249,7 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
 
     const late = await pupil("W3");
     const was = { masks: await masks(late), v: await planVersion(late) };
-    expect(await withdraw(late, "2028-05-01")).toEqual({ ok: true });
+    expect(await withdraw(late, "2028-05-01")).toEqual({ ok: true, certificate: late });
     expect(await masks(late)).toEqual(was.masks);
     expect(await planVersion(late)).toBe(was.v); // nothing changed: no version, no note
     expect(await notes(late)).toEqual([]);
@@ -274,7 +274,7 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
   it("a term paid ahead shows Overpaid once its months are unticked", async () => {
     const id = await pupil("W5");
     expect(await pay(id, 3317 + 3622, "2027-04-10")).toMatchObject({ ok: true });
-    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true, certificate: id });
     const f = (await studentFees(COLLECTOR, id, "2028-01-10"))!;
     expect(f.terms[1]!.state).toBe("Overpaid"); // December's share is no longer owed
     expect(f.terms[1]!.paid).toBeGreaterThan(f.terms[1]!.total);
@@ -284,7 +284,7 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
   it("a term paid ahead that the withdrawal empties shows Overpaid, before it is due too (Codex on #68)", async () => {
     const id = await pupil("W7");
     expect(await pay(id, 9655, "2027-04-10")).toMatchObject({ ok: true }); // the whole year
-    expect(await withdraw(id, "2027-12-15")).toEqual({ ok: true }); // January to March unticked
+    expect(await withdraw(id, "2027-12-15")).toEqual({ ok: true, certificate: id }); // January to March unticked
     const f = (await studentFees(COLLECTOR, id, "2027-12-20"))!;
     expect([f.terms[2]!.total, f.terms[2]!.paid > 0, f.terms[2]!.state]).toEqual([0, true, "Overpaid"]);
     await assertMoneyHeld(id);
@@ -295,13 +295,13 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
     const owes = await pupil("W8");
     expect(await balance(owes)).toBeNull(); // not withdrawn: nothing to settle
     expect(await pay(owes, 1000, "2027-04-10")).toMatchObject({ ok: true });
-    expect(await withdraw(owes, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(owes, "2027-11-15")).toEqual({ ok: true, certificate: owes });
     const charged = (await studentFees(COLLECTOR, owes, TODAY))!.terms.reduce((n, t) => n + t.total, 0);
     expect(await balance(owes)).toBe(charged - 1000);
 
     const paidAll = await pupil("W9");
     expect(await pay(paidAll, 9655, "2027-04-10")).toMatchObject({ ok: true }); // the whole year
-    expect(await withdraw(paidAll, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(paidAll, "2027-11-15")).toEqual({ ok: true, certificate: paidAll });
     expect(await balance(paidAll)).toBe(charged - 9655);
     const ask = { enrolmentId: paidAll, term: 3, amount: 100, reason: "Family moved abroad" };
     expect(await requestRefund(COLLECTOR, refundRequestInput.parse(ask))).toMatchObject({ ok: true });
@@ -353,7 +353,7 @@ describe("back in the same year (C3; the owner, 18 Dec 2026, Q8)", () => {
     const year = was.terms.reduce((n, t) => n + t.total, 0);
     expect(await pay(id, year, "2027-04-10")).toMatchObject({ ok: true });
 
-    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true, certificate: id });
     expect((await terms(id))[2]!.total).toBe(0);
     const accountant: AuthUser = { ...COLLECTOR, ...rolesFor("accountant", [RLC]) };
     const refunded = refundInput("2027-11-16").parse({
@@ -393,11 +393,11 @@ describe("back in the same year (C3; the owner, 18 Dec 2026, Q8)", () => {
   it("back in the month they left, every month is charged again; leaving a second time takes off only what is on", async () => {
     const id = await pupil("B2");
     const was = await masks(id);
-    expect(await withdraw(id, "2027-10-04")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-10-04")).toEqual({ ok: true, certificate: id });
     expect(await back(id, "2027-10-25")).toEqual({ ok: true });
     expect(await masks(id)).toEqual(was);
 
-    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true, certificate: id });
     expect(await back(id, "2028-03-01")).toEqual({ ok: true }); // December to February are not charged
     const gone = DEC_TO_MAR & ~MAR;
     for (const l of await rowsOf(id))
@@ -418,7 +418,7 @@ describe("back in the same year (C3; the owner, 18 Dec 2026, Q8)", () => {
       .where(and(eq(feePlanLine.feePlanId, (await enrol(id)).feePlanId), ne(feePlanLine.chargeBasis, "one_time")));
     await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
     expect(await pay(id, 1000, "2027-04-10")).toMatchObject({ ok: true });
-    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true, certificate: id });
     const left = { masks: await masks(id), v: await planVersion(id) };
 
     expect(await back(id, "2028-03-10")).toEqual({ ok: true });
@@ -438,7 +438,7 @@ describe("back in the same year (C3; the owner, 18 Dec 2026, Q8)", () => {
       ok: false,
       error: { code: "not_allowed", message: "An Enrolled student cannot move to Approved." },
     });
-    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-10-20")).toEqual({ ok: true, certificate: id });
     const left = { e: await enrol(id), masks: await masks(id) };
     const early = "They left on 20 Oct 2027. Choose that day or a later one.";
     expect(await back(id, "2027-10-19")).toMatchObject({
@@ -482,7 +482,7 @@ describe("transport after a return (DR-07, decision 3)", () => {
     const home = await areaId("Baniyas");
     const rides = { areaId: home, transportOptIn: true, transportUntil: null };
     await withActor(ADMIN_ID, "test", (tx) => tx.update(enrolment).set(rides).where(eq(enrolment.id, id)));
-    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true, certificate: id });
     expect(await enrol(id)).toMatchObject(rides);
     const e = await enrol(id);
     expect(
@@ -545,7 +545,7 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
     const id = await rides("T1", ["2027-04-01", "2028-01-01"]);
     await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
     const v = await planVersion(id);
-    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true, certificate: id });
     expect(await days(id)).toEqual([
       ["2027-04-01", "2027-11-15", false],
       ["2028-01-01", null, true],
@@ -578,7 +578,7 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
   it("in the year's last month no fee moves, and the place still ends", async () => {
     const id = await rides("T2");
     const was = { masks: await masks(id), v: await planVersion(id) };
-    expect(await withdraw(id, "2028-03-10")).toEqual({ ok: true });
+    expect(await withdraw(id, "2028-03-10")).toEqual({ ok: true, certificate: id });
     expect(await days(id)).toEqual([["2027-04-01", "2028-03-10", false]]);
     expect({ masks: await masks(id), v: await planVersion(id) }).toEqual(was);
     expect(await notes(id)).toEqual([]);
@@ -593,11 +593,11 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
     expect(await notesOf(done)).toEqual([]);
 
     const waiting = await rides("T4", []);
-    expect(await withdraw(waiting, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(waiting, "2027-11-15")).toEqual({ ok: true, certificate: waiting });
     expect((await notesOf(waiting)).map((n) => n.summary)).toEqual(["Left the school"]);
 
     const walks = await pupil("T5");
-    expect(await withdraw(walks, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(walks, "2027-11-15")).toEqual({ ok: true, certificate: walks });
     expect(await back(walks, "2027-12-01")).toEqual({ ok: true });
     expect(await notesOf(walks)).toEqual([]);
   });
@@ -606,7 +606,7 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
     const id = await pupil("T6");
     const was = await bus_(id);
     vi.mocked(moveForLeaving).mockImplementationOnce(async () => {});
-    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
+    expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true, certificate: id });
     expect(await bus_(id)).toEqual(was);
     vi.mocked(moveForLeaving).mockImplementationOnce(async () => {});
     const unticked = { monthMask: ten(1), untickedMask: ten(0b1111000000) };

@@ -364,7 +364,7 @@ describe("a child's years apart (DR-06, DR-63, DR-71)", () => {
       askedBy: SUPER,
     });
 
-    expect(await change(now, "withdrawn")).toEqual({ ok: true, alsoWithdrawn: ["2028-2029"] });
+    expect(await change(now, "withdrawn")).toEqual({ ok: true, alsoWithdrawn: ["2028-2029"], certificate: now });
     expect(await enrolmentRow(later)).toMatchObject({
       status: "withdrawn",
       statusReason: "Family moved abroad",
@@ -407,7 +407,7 @@ describe("a child's years apart (DR-06, DR-63, DR-71)", () => {
       expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull();
       await tx.insert(enrolment).values(place!);
     });
-    expect(await leaving).toEqual({ ok: true, alsoWithdrawn: ["2028-2029"] });
+    expect(await leaving).toEqual({ ok: true, alsoWithdrawn: ["2028-2029"], certificate: now });
     expect((await enrolmentRow(later)).status).toBe("withdrawn");
   });
 

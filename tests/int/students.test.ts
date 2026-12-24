@@ -661,7 +661,7 @@ describe("Health behind its own switch (T12, stage 2 task 5.1)", () => {
         effectiveDate: "2027-05-01",
         reason: "Fictional move",
       }),
-    ).toEqual({ ok: true });
+    ).toEqual({ ok: true, certificate: e.id });
     const s = await studentRow(e.studentId);
     for (const [id, role] of [
       [OFFICER, "admission_officer"],

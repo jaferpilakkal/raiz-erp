@@ -619,15 +619,32 @@ async function placeAfter(studentId: string, ended: string) {
   return e && { grade: e.grade, letterId: (await latestDocument(db(), e.id, "admission_letter"))?.id ?? null };
 }
 
-/** The question on a family's Home (Y3): each child asked, the eldest first, and where their answer stands on `day`. */
+/**
+ * The question on a family's Home (Y3): each child asked, the eldest first, and where their answer stands on `day`. After
+ * the year's end also a child who waits and was never asked: their parent is told to call the school.
+ */
 export async function familyQuestions(familyId: string, day = today()) {
-  const asked = await askedChildren(eq(student.familyId, familyId));
+  const mine = eq(student.familyId, familyId);
+  const [asked, waits] = await Promise.all([
+    askedChildren(mine),
+    db()
+      .select({ enrolmentId: enrolment.id, institution: institution.name, phone: institution.phone })
+      .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
+      .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+      .where(and(mine, waiting))
+      .orderBy(asc(student.dob), asc(student.fullName)),
+  ]);
+  const unasked = waits
+    .filter((w) => !asked.some((a) => a.enrolmentId === w.enrolmentId))
+    .map((w) => ({ ...w, closes: null }));
   const found = await Promise.all(
-    asked.map(async (c) => {
+    [...asked, ...unasked].map(async (c) => {
       const at = await placeNow(c.enrolmentId, day);
       // another year has begun, or a mark taken off since lets them finish
-      if (!at || (!at.place.next && !at.place.placed)) return [];
+      if (!at || (!at.waits && !at.place.next && !at.place.placed)) return [];
       const { place: p, now } = at;
+      const closes = c.closes ?? now.endDate;
       const later = p.placed ? await placeAfter(p.studentId, now.endDate) : undefined;
       return [
         {
@@ -636,11 +653,12 @@ export async function familyQuestions(familyId: string, day = today()) {
           institution: c.institution,
           phone: c.phone,
           now: formatClass(p.grade, p.division),
-          next: later ? formatGrade(later.grade) : nextLabel(p),
+          /** Null for one who waits while their grade has no next one. */
+          next: later ? formatGrade(later.grade) : p.next ? nextLabel(p) : null,
           letterId: later?.letterId ?? null,
-          closes: c.closes!,
+          closes,
           endDate: now.endDate,
-          ...questionState({ answer: p.answer, formStatus: p.formStatus, placed: p.placed, closes: c.closes! }, day),
+          ...questionState({ answer: p.answer, formStatus: p.formStatus, placed: p.placed, closes }, day),
         },
       ];
     }),

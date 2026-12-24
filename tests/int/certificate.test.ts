@@ -24,7 +24,10 @@ import { OFFICER, RLC, RZG } from "./forms";
 import { AUTUMN, nextYear } from "./next-year";
 
 const auth = vi.hoisted(() => ({ familyId: "", staff: null as unknown }));
-vi.mock("@/lib/auth/family", () => ({ getFamily: async () => ({ familyId: auth.familyId }) }));
+vi.mock("@/lib/auth/family", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/family")>()),
+  getFamily: async () => ({ familyId: auth.familyId }),
+}));
 vi.mock("@/lib/auth", () => ({ getUser: async () => auth.staff }));
 // no Storage key in CI: every image is missing, and the pages print without it
 vi.mock("@/lib/auth/supabase", async (real) => ({

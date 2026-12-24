@@ -39,6 +39,8 @@ END $$;
 --> statement-breakpoint
 CREATE TRIGGER certificate_counter_guard BEFORE UPDATE OR DELETE ON public.certificate_counter FOR EACH ROW EXECUTE FUNCTION public.certificate_counter_guard();
 --> statement-breakpoint
+CREATE TRIGGER certificate_counter_no_truncate BEFORE TRUNCATE ON public.certificate_counter FOR EACH STATEMENT EXECUTE FUNCTION public.money_no_truncate();
+--> statement-breakpoint
 REVOKE EXECUTE ON FUNCTION public.certificate_counter_guard() FROM PUBLIC, anon, authenticated;
 --> statement-breakpoint
 CREATE TRIGGER audit_certificate_counter AFTER INSERT OR UPDATE OR DELETE ON public.certificate_counter FOR EACH ROW EXECUTE FUNCTION public.audit_row();

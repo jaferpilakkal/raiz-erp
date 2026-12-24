@@ -82,7 +82,7 @@ describe("a year from September to June", () => {
     const id = await pupil(place, undefined, year);
     const [{ version }] = await db().select().from(enrolment).where(eq(enrolment.id, id));
     const left = { id, version, status: "withdrawn" as const, effectiveDate: "2028-02-10", reason: "Moved away" };
-    expect(await changeStatus(SUPER, left)).toEqual({ ok: true });
+    expect(await changeStatus(SUPER, left)).toEqual({ ok: true, certificate: id });
     const fees = (await studentFees(ADMIN, id, "2028-02-10"))!;
     expect(fees.terms.map((t) => t.total)).toEqual([2700, 2400, 0]);
     expect(fees.lines[0]!.figures).toEqual([675, 675, 675, 675, 1200, 1200, null, null, null, null]);

@@ -84,6 +84,17 @@ export default async function YearEndPage({
         ].filter((r) => !!r)
       : [];
 
+  const decide = (id: string) => (
+    <Link
+      prefetch={false}
+      scroll={false}
+      href={`${here}&decide=${id}`}
+      className={buttonVariants({ variant: "secondary" })}
+    >
+      What happens now?
+    </Link>
+  );
+
   const nightRows = [
     {
       children: "With a place for next year",
@@ -204,18 +215,16 @@ export default async function YearEndPage({
                   key: "action",
                   header: "",
                   type: "actions",
-                  cell: (c) => (
-                    <Link
-                      prefetch={false}
-                      scroll={false}
-                      href={`${here}&decide=${c.enrolmentId}`}
-                      className={buttonVariants({ variant: "secondary" })}
-                    >
-                      What happens now?
-                    </Link>
-                  ),
+                  cell: (c) => <div className="flex justify-end max-sm:hidden">{decide(c.enrolmentId)}</div>,
                 },
               ]}
+              rowAfter={(c) => (
+                <tr className="border-b border-border sm:hidden">
+                  <td colSpan={5} className="px-3 py-2">
+                    {decide(c.enrolmentId)}
+                  </td>
+                </tr>
+              )}
             />
           </ScrollBox>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -231,9 +240,12 @@ export default async function YearEndPage({
             {open.length ? (
               <ul className="grid gap-3" data-testid="still-open">
                 {open.map((r) => (
-                  <li key={r.what} className="flex flex-wrap items-center justify-between gap-2">
+                  <li key={r.what} className="flex items-center justify-between gap-2">
                     <span className="grid min-w-0 justify-items-start gap-1">
-                      <Badge role="warning">{r.what}</Badge>
+                      <Badge role="warning">
+                        {/* the classes without a teacher may be many */}
+                        <span className="whitespace-normal">{r.what}</span>
+                      </Badge>
                       <span className="text-xs text-muted-foreground">{r.note}</span>
                     </span>
                     <Link prefetch={false} href={r.href} className={buttonVariants({ variant: "secondary" })}>
@@ -254,9 +266,18 @@ export default async function YearEndPage({
                 rowId={(r) => r.children}
                 empty={null}
                 columns={[
-                  { key: "children", header: "Children", cell: (r) => r.children },
+                  {
+                    key: "children",
+                    header: "Children",
+                    cell: (r) => <span className="inline-block whitespace-normal">{r.children}</span>,
+                  },
                   { key: "today", header: "Today", type: "numeric", cell: (r) => r.today },
-                  { key: "becomes", header: "What they become", cell: (r) => r.becomes },
+                  {
+                    key: "becomes",
+                    header: "What they become",
+                    // the sentence is the point of the row: on a phone it wraps instead of hiding behind a scroll
+                    cell: (r) => <span className="inline-block min-w-32 whitespace-normal">{r.becomes}</span>,
+                  },
                 ]}
                 totals={{ children: "All", today: s.all }}
               />

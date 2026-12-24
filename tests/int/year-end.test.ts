@@ -263,7 +263,7 @@ afterAll(async () => {
 }, 60_000);
 
 // This year's children. Each name says what becomes of them.
-let moves: Kid, quits: Kid, nine: Kid, little: Kid, silent: Kid, sent: Kid, drop: Kid, gone: Kid;
+let moves: Kid, quits: Kid, nine: Kid, little: Kid, silent: Kid, never: Kid, sent: Kid, drop: Kid, gone: Kid;
 let gave: Kid, rider: Kid, mover: Kid, brother: Kid, changed: Kid, first: Kid, second: Kid;
 let sentForm: string, dropForm: string, riderForm: string;
 const busRows = () => db().select().from(busPlace).where(eq(busPlace.enrolmentId, rider.enrolmentId));
@@ -276,6 +276,7 @@ describe("the night of the last day (Y9)", () => {
     nine = await admit("Nine", { grade: "GRADE-9" });
     little = await admit("Little", { at: RZG, grade: "KG-2", dob: "2016-05-01" });
     silent = await admit("Silent");
+    never = await admit("Never"); // re-registration never asked them
     sent = await admit("Sent");
     drop = await admit("Drop");
     gone = await admit("Gone");
@@ -444,7 +445,8 @@ describe("the night of the last day (Y9)", () => {
   });
 
   it("the new year is the current one, and staff leave counts from zero (decision 12)", async () => {
-    expect((await openingYears([RLC, RZG], "2022-04-01")).map((y) => y.id).sort()).toEqual([years[RLC]!.y2, years[RZG]!.y2].sort()); // prettier-ignore
+    // Raiz Global's has no child yet, so its pages open on the one after it (`openingYear`)
+    expect((await openingYears([RLC], "2022-04-01")).map((y) => y.id)).toEqual([years[RLC]!.y2]);
     expect((await reregYears(RLC, "2022-04-01")).now!.id).toBe(years[RLC]!.y2);
     const lastWeek = { from: "2022-03-28", to: "2022-03-31", half: false, decision: "unpaid" as const };
     expect(leaveTotals([lastWeek], schoolYear("2022-04-01"), [])).toEqual({ off: 0, paid: 0, unpaid: 0, open: 0 });
@@ -477,6 +479,11 @@ describe("a child who waits after the year's end (Y9, gap 15)", () => {
     expect(await familyQuestions(silent.familyId, "2022-04-05")).toMatchObject([
       { enrolmentId: silent.enrolmentId, state: "call", open: false },
     ]);
+    // also one whose parent was never asked (Codex on #373); a child who has a place or left has no question
+    expect(await familyQuestions(never.familyId, "2022-04-05")).toMatchObject([
+      { enrolmentId: never.enrolmentId, state: "call", open: false },
+    ]);
+    for (const c of [moves, quits]) expect(await familyQuestions(c.familyId, "2022-04-05")).toEqual([]);
     const parent = { userId: SUPER }; // no `saidSo`: the family's own login
     expect(code(await reRegister(parent, inputOf(silent), {}, "2022-04-05"))).toBe("closed");
     expect(code(await notComing(parent, { enrolmentId: silent.enrolmentId, reason: "Moving" }, "2022-04-05"))).toBe("closed"); // prettier-ignore

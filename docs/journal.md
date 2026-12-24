@@ -52,6 +52,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   log names the certificate; two stale sentences. **Kept as the plan has it, and told to the owner**: a certificate's reason and last day cannot be corrected once the year is
   over; and when re-registration was never opened, the night leaves every child waiting.
 - **On the PC**: lint, types and 1,725 unit tests; the full run took 12 minutes with two of them over their time limit (the lease script's and a 2 MB image), green alone.
+- **Commit 1** (`f9e067ae`, pushed 19:51 UAE). **PR** [#373](https://github.com/jaferpilakkal/raiz-erp/pull/373), opened 19:51 UAE. CI run `51618801259`: 134 of 141
+  integration files green at the first run; the failures were a missing guard on TRUNCATE for `certificate_counter` (in the migration now), the older tests that compared a withdrawal's whole answer,
+  which names the certificate's place since this PR, and two set-ups of the new tests. The browser tests ran green in the pictures' run (176).
+- **Codex, round 1** (`f9e067ae`): one finding. A child who waits and was never asked, because re-registration had not been opened, had no "Please call the school" on the
+  parent's Home. Fixed in commit 2 with its test.
+- **Pictures** (Captures on `shots/s5-year-end`, run `51618816835`) beside Y9 and Y10 at 1440 and 375 px: as drawn, and the table adds up. On a phone the line of the classes without a
+  teacher ran off the edge, and "What happens now?" and what the children become hid behind a sideways scroll: fixed in commit 2.
 
 ### Stage 5, PR 6: classes and buses for next year, branch `claude/s5-classes` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 6 (tasks 6.1 and 6.2). Built while PR 5 (#371) waited for Q46.

@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)
+- **Asked**: `docs/plans/stage-5.md` → PR 7 (tasks 7.1 to 7.4), after PR 6 is live. Migration `s5_certificate`.
+- **Branch**: from `main` at `fa0cdcc0`, by PC run `pc-20261224T1014Z`, with the records of #372 only; no code yet.
+- **Noticed for the builder** while PR 6 was reviewed:
+  1. Completing a year has most of its parts: `leaveYear(…, "completed")` in `lib/workflows/students.ts` closes the bus place and the waiting requests, and
+     `settleStudent(…, "alumni")` the person. Missing: `ENROLMENT_MOVES` lets only Enrolled become Completed (gap 16 completes an Approved one too).
+  2. The year end belongs in `JOBS` before "re-registration" and the mails, and takes `lockPlacesOf` of the year first, as every approval, withdrawal and
+     return does.
+  3. Once the old year is completed, `classWaits`, `familyYears`, `keepPlace` and `placesOf` no longer see it (they ask Approved or Enrolled): right for the
+     class, which shows then; `keepPlace` and Transportation's Why are in task 7.3's text.
+  4. "Move a whole class" is there only while the year has not begun; from the first day whoever has no class is under Allocation, as Y9's "Still open" says.
+  5. The held home is `re_registration.held_address`; nothing reads it back yet.
+
 ### Stage 5, PR 6: classes and buses for next year, branch `claude/s5-classes` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 6 (tasks 6.1 and 6.2). Built while PR 5 (#371) waited for Q46.
 - **Branch**: cut from `claude/s5-office` at `34f3be16`, which is `main`'s tree since its merge, by PC run `pc-20261224T1014Z` (from 14:14 UAE; 9 GB of
@@ -46,15 +59,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   refund papers named next year's class to parents before its first day (`lib/db/class-shown`); the other institution's class is offered only for the year
   on the page; a child or family that left and comes back is not "new".
 - **With it**: the Students table scrolls in its own box up to 1280 px (it made the page too wide at 1024 px, seen in PR 5's live check).
-- **Noticed for PR 7** (tasks 7.1 to 7.4) while this one was reviewed:
-  1. Completing a year has most of its parts: `leaveYear(…, "completed")` in `lib/workflows/students.ts` closes the bus place and the waiting requests, and
-     `settleStudent(…, "alumni")` the person. Missing: `ENROLMENT_MOVES` lets only Enrolled become Completed (gap 16 completes an Approved one too).
-  2. The year end belongs in `JOBS` before "re-registration" and the mails, and takes `lockPlacesOf` of the year first, as every approval, withdrawal and
-     return does.
-  3. Once the old year is completed, `classWaits`, `familyYears`, `keepPlace` and `placesOf` no longer see it (they ask Approved or Enrolled): right for the
-     class, which shows then; `keepPlace` and Transportation's Why are in task 7.3's text.
-  4. "Move a whole class" is there only while the year has not begun; from the first day whoever has no class is under Allocation, as Y9's "Still open" says.
-  5. The held home is `re_registration.held_address`; nothing reads it back yet.
+- **Commit 2** (`7461a415`, pushed 16:52 UAE): the two fixes and the notes for PR 7. Its hook took 44 minutes: the PC had 1 to 2 GB of memory free while another
+  project's tests ran. The pictures again (run `51588949504`): every count in sight at 375 px, Why on one line. `check` (9 min 51 s) and `e2e` green;
+  **Codex, round 2**: no finding. `approved` by the run, merged by Auto-merge as `fa0cdcc0` at 17:14 UAE; the head held `main`'s tip, so no second CI run.
+- **After merge**: smoke test green (run `51592744817`). No migration, so no `db-push`.
+- **Live check, 17:20 UAE: passed**, in the app's browser as the super admin, nothing saved, each screen photographed and looked at: Divisions with
+  School year (2027–2028 and 2026–2027), without From or "Move a whole class" on this year; 2026–2027 is empty; Allocation with the picker, nobody
+  waiting; Transportation's Students at both institutions as before (1 and 2 students), without the picker while there is no next year; Admission's dashboard
+  (53 awaiting, 6 enrolled), Submissions, one form, Students (6, now as wide as the window at 1024 px), Zara Example Nair's fee page (AED 10,850, 3,990 paid);
+  at 375 px Divisions, Allocation, Transportation's Students and Students, none wider than the window; no console error. Not seen there: next year's
+  classes, the window and next year's bus list, since production has no school year after 2027–2028; the pictures and the browser tests stand for them.
 
 ### Stage 5, PR 5: the office, branch `claude/s5-office` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 5 (tasks 5.1 to 5.3), after PR 4 is live.

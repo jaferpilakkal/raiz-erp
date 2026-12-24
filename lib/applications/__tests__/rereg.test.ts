@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   changedSections,
   childNumber,
+  correctedSections,
   questionState,
+  recordOnly,
   reregTable,
   withSibling,
   type ReregValues,
@@ -31,6 +33,29 @@ const was: ReregValues = {
 const nothing = { pin: false, photo: false, emiratesId: false };
 const changed = (now: Partial<ReregValues>, over: Partial<ReregValues> = {}, sent = nothing) =>
   changedSections({ ...was, ...over }, { ...was, ...over, ...now }, sent);
+
+describe("what the office corrects on an answer's form (Y6)", () => {
+  const form = {
+    studentName: "Aisha",
+    fatherName: "Imran",
+    motherName: null,
+    email: "a@example.com",
+    medicalInfo: "NIL",
+  };
+  it("counts as changed, beside what the parent changed, in the drawing's order", () => {
+    expect(correctedSections(["photo"], form, { ...form, email: "b@example.com" })).toEqual(["contacts", "photo"]);
+    expect(correctedSections(["home"], form, { medicalInfo: "Asthma" })).toEqual(["home", "health"]);
+  });
+  it("is nothing when the section is saved as it stood, a blank written as NIL included", () => {
+    expect(correctedSections([], form, { ...form, medicalInfo: null, email: undefined })).toEqual([]);
+    expect(recordOnly({ previousSchool: null }, { previousSchool: "NIL" })).toBeUndefined();
+  });
+  it("is refused for what is the record's own: a name, or a number of a parent who is not on it", () => {
+    expect(recordOnly(form, { ...form, studentName: "Aisha R" })).toBe("studentName");
+    expect(recordOnly(form, { motherMobile: "+971500000009" })).toBe("motherMobile");
+    expect(recordOnly(form, { fatherMobile: "+971500000009", email: "b@example.com" })).toBeUndefined();
+  });
+});
 
 describe("changedSections", () => {
   it("says nothing changed when nothing did, however a blank health answer is written", () => {

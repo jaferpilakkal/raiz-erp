@@ -56,7 +56,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   // a re-registration whose number is on a student who does not look like this child is linked only after a tick
   const owner =
     canApprove && r.admissionType === "re_registration" && r.admissionNo ? await numberOwner(r.admissionNo) : null;
-  const askLink = owner !== null && !sameChild(owner, { fullName: r.studentName, dob: r.dob });
+  const askLink = owner !== null && !r.studentId && !sameChild(owner, { fullName: r.studentName, dob: r.dob });
   const officer = v.discounts.find((d) => d.kind === "officer");
   const sibling =
     r.siblingVerdict === "verified"

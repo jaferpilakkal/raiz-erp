@@ -1,24 +1,26 @@
 import * as Sentry from "@sentry/nextjs";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { sameChild } from "@/lib/applications/admission-no";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import { computeFlags, FLAG_LABEL } from "@/lib/applications/flags";
 import { STATUS_LABEL } from "@/lib/applications/labels";
-import { enrolmentFromForm, keepWhereBlank, studentFromForm } from "@/lib/applications/to-student";
-import { duplicate, today } from "@/lib/db/applications";
+import { enrolmentFromForm, keepWhereBlank, recordFromAnswer, studentFromForm } from "@/lib/applications/to-student";
+import { answerChecks, duplicate, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { numberConflict, placedIn, type NumberConflict } from "@/lib/db/review";
-import { academicYear, application, enrolment, student } from "@/lib/db/schema";
+import { academicYear, application, enrolment, family, reRegistration, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
-import { joinFamily } from "./family/family";
+import { joinFamily, lockFamily, lockFamilyEmail, saveContacts } from "./family/family";
 import { childMoved } from "./family/requests";
 import { freezePlan, syncSiblingDiscount } from "./fees";
 import { checkNextYear } from "./transport/next-year";
-import { lockForm } from "./form";
-import { lockAdmissionNo } from "./review";
+import { pinForNextYear } from "./transport/pin";
+import { lockAdmissionNo, lockForm } from "./form";
+import { letterWaits } from "./reregistration";
+import { siblingsFollow } from "./siblings";
 import { settleStudent } from "./students";
 import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES } from "./transitions";
 
@@ -30,6 +32,8 @@ type ApproveError = {
     | "flags"
     | NumberConflict["code"]
     | "sibling_changed"
+    | "sibling_first"
+    | "email_taken"
     | "confirm_link"
     | "no_fee_structure"
     | "stale";
@@ -42,7 +46,9 @@ const fail = (code: ApproveError["code"], message: string) => ({ ok: false, erro
  * Approve (data-model §6, ADR-007): the only way a student, their family, an enrolment and a frozen fee plan come
  * into being, all in one transaction or not at all. Every check runs before the first write, so a refusal writes
  * nothing. `seen` is the plan the officer looked at (screen 6): approval refuses fees that changed since. `bulk`
- * (screen 4) also refuses forms with open flags or a number that looks like another child's.
+ * (screen 4) also refuses forms with open flags or a number that looks like another child's, and lets the letters of
+ * the answers take their turn in the queue. An answer (Y6) is approved the same way, of the child it was sent for, and
+ * writes on the record only what the parent changed; this year's place and the family's home stay as they are.
  */
 export async function approveApplication(
   actorId: string,
@@ -61,10 +67,16 @@ export async function approveApplication(
     if (!no || !a.admissionDate)
       return fail("not_confirmed", "Confirm the admission number and date on the Details tab first.");
     if (opts.bulk) {
-      const [{ dup }] = await tx.select({ dup: duplicate }).from(application).where(eq(application.id, id));
-      const flags = computeFlags({ ...a, duplicate: dup }, today());
+      const [seen] = await tx
+        .select({ duplicate, ...answerChecks })
+        .from(application)
+        .where(eq(application.id, id));
+      const flags = computeFlags({ ...a, ...seen! }, today());
       if (flags.length)
         return fail("flags", `${flags.map((f) => FLAG_LABEL[f]).join(", ")}. Open the form to approve it.`);
+      // the brother's or sister's place gives the 10% (`siblingsFollow`), so the letter prints it
+      if (a.siblingClaimed && a.siblingVerdict === null)
+        return fail("sibling_first", "Approve the brother's or sister's form first, for the sibling discount.");
     }
 
     // a save of the year's days or months waits for this approval, and this one for it: the plan keeps the year's months
@@ -101,12 +113,37 @@ export async function approveApplication(
     // a re-registration links the student who holds the number; one that looks like another child is never silent.
     // The message names the student only: their date of birth is more than the sibling search may show (data-model §8).
     const [owner] = await tx.select().from(student).where(eq(student.admissionNo, no)).for("update");
-    if (owner && !sameChild(owner, { fullName: a.studentName, dob: a.dob }) && (opts.bulk || !opts.confirmLink))
+    if (a.studentId && owner?.id !== a.studentId)
+      return fail("confirm_link", `${no} is not the admission number of the child this form was sent for.`);
+    if (
+      owner &&
+      !a.studentId &&
+      !sameChild(owner, { fullName: a.studentName, dob: a.dob }) &&
+      (opts.bulk || !opts.confirmLink)
+    )
       return fail(
         "confirm_link",
         `${no} belongs to ${owner.fullName}, whose name or date of birth differs from this form. ` +
           (opts.bulk ? "Open the form to approve it." : 'Tick "Same child" to link this form to that student.'),
       );
+    // the sections an answer changed, which are all it writes on the record
+    const [sent] = a.studentId
+      ? await tx
+          .select({ changed: reRegistration.changed })
+          .from(reRegistration)
+          .where(eq(reRegistration.applicationId, id))
+      : [];
+    const answer = a.studentId ? recordFromAnswer(a, sent?.changed ?? []) : null;
+    if (answer?.contacts) {
+      const { loginEmail } = answer.contacts;
+      await lockFamilyEmail(tx, loginEmail);
+      const [taken] = await tx
+        .select({ id: family.id })
+        .from(family)
+        .where(and(eq(family.loginEmail, loginEmail), ne(family.id, owner!.familyId)));
+      if (taken)
+        return fail("email_taken", "The new email is another family's login now. Correct it on the Details tab first.");
+    }
     const p = await loadPlan(tx, a);
     if (!p.input)
       return fail("no_fee_structure", "There are no fees for this grade and year yet. Set them up in Masters → Fees.");
@@ -117,8 +154,14 @@ export async function approveApplication(
 
     // every check passed: from here on everything is written, or nothing.
     // A blank on a re-registration form keeps what the student already has (no photo this year keeps last year's).
-    const person = owner ? keepWhereBlank(studentFromForm(a), owner) : studentFromForm(a);
-    const { familyId, changed } = await joinFamily(tx, a, owner);
+    const person = answer?.student ?? (owner ? keepWhereBlank(studentFromForm(a), owner) : studentFromForm(a));
+    // an answer keeps the child in the family they are in, whatever its email, and its home waits for the new year
+    const { familyId, changed } = answer
+      ? {
+          familyId: (await lockFamily(tx, owner!.familyId)).id,
+          changed: !!answer.contacts && (await saveContacts(tx, owner!.familyId, answer.contacts)),
+        }
+      : await joinFamily(tx, a, owner);
     const [{ id: studentId }] = owner
       ? await tx
           .update(student)
@@ -127,7 +170,7 @@ export async function approveApplication(
           .returning({ id: student.id })
       : await tx
           .insert(student)
-          .values({ ...person, familyId, admissionNo: no, createdFromApplicationId: a.id })
+          .values({ ...studentFromForm(a), familyId, admissionNo: no, createdFromApplicationId: a.id })
           .returning({ id: student.id });
     if (owner && owner.familyId !== familyId) await childMoved(tx, actorId, studentId, owner.familyId, familyId);
     await syncSiblingDiscount(tx, actorId, a, a.siblingVerdict === "verified");
@@ -136,6 +179,7 @@ export async function approveApplication(
       .insert(enrolment)
       .values({
         ...enrolmentFromForm(a),
+        ...(answer && (await pinForNextYear(tx, id))),
         studentId,
         feePlanId,
         status: "approved",
@@ -155,6 +199,8 @@ export async function approveApplication(
       .where(and(eq(application.id, id), inArray(application.status, fromsOf(APPLICATION_MOVES, "approved"))))
       .returning({ id: application.id });
     if (!moved.length) throw new Error("approveApplication: the locked form changed status");
+    await siblingsFollow(tx, actorId, studentId, a.academicYearId, true);
+    if (answer) await letterWaits(tx, id, !!opts.bulk);
     return { ok: true, studentId };
   });
 }
@@ -162,27 +208,29 @@ export async function approveApplication(
 /**
  * Bulk approve (screen 4, requirements §6 Q2): one transaction per form, so a refusal or an error stops only its own
  * row. Each transaction holds one form lock, then one number lock, so concurrent approvals cannot deadlock; admission
- * number order keeps the run predictable. Callers authorize every id.
+ * number order keeps the run predictable, after the forms that claim no sibling: their place gives the others the 10%.
+ * `letters`: the forms whose letter is still to be mailed; an answer's takes its turn in the queue. Callers authorize
+ * every id.
  */
 export async function approveMany(actorId: string, ids: string[]) {
   const rows = ids.length
     ? await db()
-        .select({ id: application.id, name: application.studentName })
+        .select({ id: application.id, name: application.studentName, answers: isNotNull(application.studentId) })
         .from(application)
         .where(inArray(application.id, ids))
-        .orderBy(asc(application.admissionNo))
+        .orderBy(asc(application.siblingClaimed), asc(application.admissionNo))
     : [];
-  const done: string[] = [];
+  const done: typeof rows = [];
   const refused: { name: string; message: string }[] = [];
   for (const r of rows) {
     try {
       const res = await approveApplication(actorId, r.id, { bulk: true });
-      if (res.ok) done.push(r.id);
+      if (res.ok) done.push(r);
       else refused.push({ name: r.name, message: res.error.message });
     } catch (e) {
       Sentry.captureException(e); // beforeSend drops the failed query's params (lib/sentry.ts)
       refused.push({ name: r.name, message: "Could not be approved just now. Try again." });
     }
   }
-  return { approved: done.length, refused, ids: done };
+  return { approved: done.length, refused, letters: done.filter((r) => !r.answers).map((r) => r.id) };
 }

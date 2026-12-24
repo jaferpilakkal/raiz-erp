@@ -28,6 +28,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   4. The coordinator's list says "Re-registered" also when the office has rejected the form; Home says "Please call the school" then.
   5. Screen 5's last section shows Allergies and Medication for such a form, but its switch changes only the medical answer.
   6. `notComing` takes `saidSo` already; only its action for the office is missing.
+- **Built** by PC run `pc-20261224T0714Z` (from 11:14 UAE; 3.7 GB free, no Docker: integration tests and e2e on GitHub). The run wrote
+  the core (approval, the sibling rule, withdrawal and return, the queue, the reads); three Sonnet workers side by side the office's page
+  (Y5), Submissions for a year (Y6) and the tests of the list and the mails, each diff read by the run. No migration.
+- **How the six points above were settled**: (1) the window asks who said so; for Re-register the sentence waits in the browser's own
+  storage for the page, never in the address. (2) `/re-registration` is a link of Admission with the number not answered. (3) an answer's
+  photo is the record's, and its sibling is read from next year's places and answers. (4) the office's list shows the form's status
+  (Rejected too) beside Re-registered. (5) what the office corrects on the form counts as changed; the record's own columns are refused
+  there. (6) the action is there.
+- **Decided by the run** (recorded in requirements, "The office, the answers and the sibling's discount"): the window asks the reason too for
+  Not coming back, since the record and the leaving certificate need it; with a year picked Submissions lists only what waits, in the
+  drawing's two tabs; the letters of many wait on `re_registration`'s own mail days, so no migration; a brother or sister whose answer
+  waits is approved first; two children who both had the 10% and whose eldest leaves are both "To check"; next year's letter prints the
+  held address as the pick-up point; opening is refused while the next grade's year begins before this one has ended (the two
+  institutions' dates, task 5.2).
 
 ### Stage 5, PR 4: the parent answers, branch `claude/s5-answer` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 4 (tasks 4.1 and 4.2). Built while PR 3 (#369) waits for Codex, whose usage limit was still reached at 08:19 UAE.

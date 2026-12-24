@@ -12,6 +12,8 @@ vi.mock("@/lib/workflows/family/reminders", () => ({ sendMonthReminders: vi.fn(a
 vi.mock("@/lib/workflows/reregistration", () => ({
   openDue: vi.fn(async () => {}),
   sendOpenings: vi.fn(async () => 0),
+  sendLetters: vi.fn(async () => 0),
+  sendReminders: vi.fn(async () => 0),
 }));
 const settings = vi.hoisted(() => ({ CRON_SECRET: undefined as string | undefined }));
 vi.mock("@/lib/env", () => ({ env: () => ({ ...settings, APP_TIMEZONE: "Asia/Dubai" }) }));
@@ -24,7 +26,7 @@ const { mailEndingPapers } = await import("@/lib/workflows/hr/expiry");
 const { deleteOldPositions } = await import("@/lib/workflows/transport/positions");
 const { sendQueued } = await import("@/lib/workflows/family/invitations");
 const { sendMonthReminders } = await import("@/lib/workflows/family/reminders");
-const { openDue, sendOpenings } = await import("@/lib/workflows/reregistration");
+const { openDue, sendLetters, sendOpenings, sendReminders } = await import("@/lib/workflows/reregistration");
 
 afterEach(() => vi.clearAllMocks());
 
@@ -72,8 +74,9 @@ describe("GET /api/cron", () => {
     expect((await ask("invitations", "Bearer wrong")).status).toBe(401);
     expect((await ask("invitations")).status).toBe(200);
     expect(sendQueued).toHaveBeenCalledOnce();
-    // one run of 40 for both, the same object
-    expect(vi.mocked(sendOpenings).mock.calls[0]![0]).toBe(vi.mocked(sendQueued).mock.calls[0]![0]);
+    // one run of 40 for all of them, the same object
+    for (const send of [sendOpenings, sendLetters, sendReminders])
+      expect(vi.mocked(send).mock.calls[0]![0]).toBe(vi.mocked(sendQueued).mock.calls[0]![0]);
     expect(openDue).not.toHaveBeenCalled();
     // the opening's mails go even when the invitations failed, and the job is named
     vi.mocked(sendOpenings).mockClear();

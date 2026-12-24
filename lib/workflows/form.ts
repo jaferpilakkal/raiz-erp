@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
 import { application } from "@/lib/db/schema";
 
@@ -8,6 +8,14 @@ export async function lockForm(tx: Tx, id: string) {
   return a;
 }
 export type Form = NonNullable<Awaited<ReturnType<typeof lockForm>>>;
+
+/**
+ * Serialises everything that may give out one admission number (ADR-015). approveApplication (M5) must call this,
+ * after locking the form row, before it creates a student; bulk approve must lock in a fixed order (sorted numbers).
+ */
+export async function lockAdmissionNo(tx: Tx, no: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admission_no:${no}`}))`);
+}
 
 /** Postgres error code and constraint, through postgres.js and drizzle's wrapper. */
 export function pgError(e: unknown) {

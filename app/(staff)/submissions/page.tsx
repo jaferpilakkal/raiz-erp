@@ -16,6 +16,7 @@ import { FLAG_LABEL } from "@/lib/applications/flags";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
+import { CHANGED, type Changed } from "@/lib/applications/rereg";
 import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyList } from "@/components/ui/empty-state";
@@ -27,8 +28,18 @@ import { SIBLING_FILTER_LABEL, siblingLabel, STATUS_LABEL } from "@/lib/applicat
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import { LIST_CAP, listApplications, statusCounts, STATUS_TABS, type ApplicationRow } from "@/lib/db/applications";
-import { formatAdmissionType, formatGrade } from "@/lib/format";
+import {
+  LIST_CAP,
+  listApplications,
+  statusCounts,
+  STATUS_TABS,
+  submissionYears,
+  waitingByType,
+  type ApplicationRow,
+} from "@/lib/db/applications";
+import { yearTotals } from "@/lib/db/fee-plan";
+import { SIBLING_DISCOUNT } from "@/lib/fees";
+import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -72,19 +83,26 @@ export default async function SubmissionsPage({
   const f = parseFilters(sp);
   // the tab that was open: a search looks in all of them, and the tab is back once the box is empty
   const tab = parseFilters({ ...sp, q: undefined }).status ?? "all";
-  const [institutions, rows, counts] = await Promise.all([
+  // with a year picked its two tabs stand for the status tabs, and open on the re-registrations while any waits
+  const waiting = f.year ? await waitingByType(user, f) : null;
+  const type = waiting ? (f.type ?? (waiting.re_registration ? "re_registration" : "new")) : f.type;
+  const [institutions, years, rows, counts] = await Promise.all([
     visibleInstitutions(user, "application.review"),
-    listApplications(user, f),
-    statusCounts(user, { ...f, q: undefined }), // what each tab holds: opening one ends the search
+    submissionYears(user),
+    listApplications(user, { ...f, type }),
+    f.year ? null : statusCounts(user, { ...f, q: undefined }), // what each tab holds: opening one ends the search
   ]);
+  const answers = !!f.year && type === "re_registration";
+  const totals = answers ? await yearTotals(rows) : null;
   const multi = institutions.length > 1;
   const canApprove = may(user, "application.approve");
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string | undefined> = {
-      status: tab, // no status would be Submitted: "All" is carried as itself
+      year: f.year,
+      status: f.year ? undefined : tab, // no status would be Submitted: "All" is carried as itself
       institution: f.institutionId,
-      type: f.type,
+      type,
       sibling: f.sibling,
       q: f.q,
       ...over,
@@ -94,12 +112,12 @@ export default async function SubmissionsPage({
   };
   const applied = [
     f.institutionId && institutions.find((i) => i.id === f.institutionId)?.name,
-    f.type && formatAdmissionType(f.type),
+    !f.year && f.type && formatAdmissionType(f.type),
     f.sibling && f.sibling !== "any" && `Sibling: ${SIBLING_FILTER_LABEL[f.sibling]}`,
     f.q && `Search: ${f.q}`,
   ].filter((x): x is string => !!x);
   const clearHref = applied.length
-    ? `/submissions?${qs({ institution: undefined, type: undefined, sibling: undefined, q: undefined })}`
+    ? `/submissions?${qs({ institution: undefined, type: f.year ? type : undefined, sibling: undefined, q: undefined })}`
     : undefined;
   const columns: Column<ApplicationRow>[] = [
     { key: "adm", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty /> },
@@ -145,12 +163,56 @@ export default async function SubmissionsPage({
     },
     { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} withoutSibling /> },
   ];
+  // Y6's columns for a year's re-registrations; the flags say why a row cannot be ticked
+  const answerColumns: Column<ApplicationRow>[] = [
+    {
+      key: "student",
+      header: "Student",
+      cell: (r) => (
+        <>
+          <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
+            {r.studentName}
+            <LinkPending />
+          </Link>
+          <span className="block text-xs text-muted-foreground">
+            {r.admissionNo ?? r.claimedAdmissionNo}
+            {r.fromInstitution && `, from ${r.fromInstitution}`}
+          </span>
+        </>
+      ),
+    },
+    { key: "grade", header: "Next year", type: "date", cell: (r) => formatGrade(r.gradeName) },
+    {
+      key: "changed",
+      header: "Changed",
+      cell: (r) => (r.changed ? r.changed.map((c) => CHANGED[c as Changed]).join(", ") || "Nothing" : <Empty />),
+    },
+    {
+      key: "sibling",
+      header: "Sibling",
+      cell: (r) =>
+        r.flags.includes("sibling_to_verify") ? (
+          <Badge role="warning">To check</Badge>
+        ) : r.siblingVerdict === "verified" || (r.siblingClaimed && r.siblingVerdict === null && r.siblingWaits) ? (
+          `${SIBLING_DISCOUNT.percent}%`
+        ) : (
+          <Empty />
+        ),
+    },
+    { key: "fees", header: "Fees, year", type: "money", cell: (r) => totals?.get(r.id) ?? <Empty /> },
+    { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} withoutSibling /> },
+  ];
+  const none = !f.year
+    ? NONE[tab]
+    : answers
+      ? `No re-registration is waiting for ${formatYear(f.year)}.`
+      : `No new family's form is waiting for ${formatYear(f.year)}.`;
   const added = isReference(sp.added) ? sp.added : null;
   return (
     <Page template="list" className="grid gap-4">
       <PageHeader
         title="Submissions"
-        count={rows.length}
+        count={waiting ? waiting.new + waiting.re_registration : rows.length}
         actions={
           <>
             <ExportMenu href={`/api/submissions/export?${qs({})}`} />
@@ -169,18 +231,49 @@ export default async function SubmissionsPage({
           </p>
         </Alert>
       )}
-      <Tabs
-        label="Status"
-        items={STATUS_TABS.map((t) => ({
-          href: `/submissions?${qs({ status: t, q: undefined })}`,
-          label: TAB_LABEL[t],
-          count: counts[t],
-          current: t === (f.q ? "all" : tab),
-        }))}
-      />
+      {waiting ? (
+        <Tabs
+          label="Forms"
+          items={(
+            [
+              ["new", "New families"],
+              ["re_registration", "Re-registration"],
+            ] as const
+          ).map(([t, label]) => ({
+            href: `/submissions?${qs({ type: t, sibling: undefined, q: undefined })}`,
+            label,
+            count: waiting[t],
+            current: t === type,
+          }))}
+        />
+      ) : (
+        <Tabs
+          label="Status"
+          items={STATUS_TABS.map((t) => ({
+            href: `/submissions?${qs({ status: t, q: undefined })}`,
+            label: TAB_LABEL[t],
+            count: counts![t],
+            current: t === (f.q ? "all" : tab),
+          }))}
+        />
+      )}
       <ReloadOnChange>
         <FilterBar label="Filter submissions" applied={applied} clearHref={clearHref} align="end">
-          <input type="hidden" name="status" value={tab} />
+          {f.year ? (
+            f.type && <input type="hidden" name="type" value={f.type} />
+          ) : (
+            <input type="hidden" name="status" value={tab} />
+          )}
+          <Field label="Year" className="w-44">
+            <Select name="year" defaultValue={f.year ?? ""}>
+              <option value="">All years</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {formatYear(y)}
+                </option>
+              ))}
+            </Select>
+          </Field>
           {multi && (
             <Field label="Institution" className="w-48">
               <Select name="institution" defaultValue={f.institutionId ?? ""}>
@@ -193,13 +286,15 @@ export default async function SubmissionsPage({
               </Select>
             </Field>
           )}
-          <Field label="Type" className="w-44">
-            <Select name="type" defaultValue={f.type ?? ""}>
-              <option value="">All types</option>
-              <option value="new">New</option>
-              <option value="re_registration">Re-registration</option>
-            </Select>
-          </Field>
+          {!f.year && (
+            <Field label="Type" className="w-44">
+              <Select name="type" defaultValue={f.type ?? ""}>
+                <option value="">All types</option>
+                <option value="new">New</option>
+                <option value="re_registration">Re-registration</option>
+              </Select>
+            </Field>
+          )}
           <Field label="Sibling" className="w-48">
             <Select name="sibling" defaultValue={f.sibling ?? ""}>
               <option value="">Any</option>
@@ -233,8 +328,8 @@ export default async function SubmissionsPage({
               : undefined
           }
           bulk={<ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />}
-          columns={columns}
-          empty={<EmptyList what="forms" none={NONE[tab]} applied={applied} clearHref={clearHref} />}
+          columns={answers ? answerColumns : columns}
+          empty={<EmptyList what="forms" none={none} applied={applied} clearHref={clearHref} />}
         />
       </ScrollBox>
       {rows.length === LIST_CAP && (

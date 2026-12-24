@@ -6,8 +6,15 @@ import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
 import { formToObject } from "@/lib/validators/masters";
-import { readAnswer, saidSo, staysInput, windowInput } from "@/lib/validators/reregistration";
-import { reRegister, saveWindow, setStays, type ReregResult } from "@/lib/workflows/reregistration";
+import {
+  notComingInput,
+  readAnswer,
+  remindInput,
+  saidSo,
+  staysInput,
+  windowInput,
+} from "@/lib/validators/reregistration";
+import { notComing, remindAll, reRegister, saveWindow, setStays } from "@/lib/workflows/reregistration";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -22,7 +29,7 @@ async function guarded<S extends z.ZodType>(
   schema: S,
   input: unknown,
   institutionOf: (data: z.output<S>) => Promise<string | undefined> | string,
-  workflow: (actorId: string, data: z.output<S>) => Promise<ReregResult>,
+  workflow: (actorId: string, data: z.output<S>) => Promise<ActionResult>,
 ): Promise<ActionResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) {
@@ -30,7 +37,15 @@ async function guarded<S extends z.ZodType>(
     // a malformed id (only a crafted request sends one) is answered like an unknown one; a day that is none is told
     return issue.path[0] === "enrolmentId" || issue.path[0] === "institutionId"
       ? NOT_FOUND
-      : { ok: false, error: { code: "invalid", message: issue.message } };
+      : {
+          ok: false,
+          error: {
+            code: "invalid",
+            message: issue.message,
+            // reversed, so that a field's first message is the one kept
+            fields: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message]).reverse()),
+          },
+        };
   }
   const user = await requireUser();
   const institutionId = await institutionOf(parsed.data);
@@ -68,6 +83,29 @@ export async function saveWindowAction(
     { ...formToObject(form), institutionId },
     (d) => d.institutionId,
     saveWindow,
+  );
+}
+
+/** Y5: "Remind all" of one institution's list. */
+export async function remindAllAction(institutionId: string): Promise<ActionResult> {
+  return guarded("rereg.manage", remindInput, { institutionId }, (d) => d.institutionId, remindAll);
+}
+
+/** "Not coming back" for a parent who calls, with who said so and how (Y5). */
+export async function notComingForParentAction(
+  enrolmentId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded(
+    "rereg.manage",
+    notComingInput.extend({ saidSo }),
+    { ...formToObject(form), enrolmentId },
+    async (d) => (await enrolmentScope(d.enrolmentId))?.institutionId,
+    async (userId, d) => {
+      const result = await notComing({ userId, saidSo: d.saidSo }, d);
+      return result.ok ? { ok: true, message: "Saved." } : result;
+    },
   );
 }
 

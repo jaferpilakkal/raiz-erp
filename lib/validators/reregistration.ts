@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AnswersPick, AnswerTab } from "@/lib/db/reregistration";
 import { applicationFields, blank, day } from "./application";
 import { partTokens } from "./documents";
 import { formToObject } from "./masters";
@@ -22,6 +23,23 @@ export type StaysInput = z.output<typeof staysInput>;
 /** Y1: the first and the last day of re-registration for an institution's next year. */
 export const windowInput = z.object({ institutionId: z.uuid(), opens: day, closes: day });
 export type WindowInput = z.output<typeof windowInput>;
+
+const answerTab = z.enum(["not_answered", "re_registered", "not_coming_back"] satisfies AnswerTab[]);
+
+/** Y5's query string, read the same way by the page and its export. */
+export function parseAnswersPick(sp: Record<string, string | string[] | undefined>): AnswersPick {
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  return {
+    institutionId: one(sp.institution),
+    tab: answerTab.safeParse(sp.tab).data,
+    classId: one(sp.class),
+    q: one(sp.q),
+  };
+}
+
+/** Y5: "Remind all" of one institution's list. */
+export const remindInput = z.object({ institutionId: z.uuid() });
+export type RemindInput = z.output<typeof remindInput>;
 
 const f = applicationFields.shape;
 const health = recordInputs.health.shape;

@@ -43,7 +43,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     gradeChoices(r.institutionId),
     activeAreas(r.institutionId),
     suggestAdmissionNo(r.academicYearId, r.institutionId),
-    signedUrl("photos", r.photoPath),
+    signedUrl("photos", r.photoPath ?? r.recordPhoto), // an answer without a new one keeps the child's
   ]);
   const docs = documentUrls("application", r.id, r);
   const conflict =
@@ -79,7 +79,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const ownerNote = owner && (
     <span className="text-xs" data-testid="number-owner">
       On student: {owner.fullName}{" "}
-      {!sameChild(owner, { fullName: r.studentName, dob: r.dob }) && <Badge role="warning">Not this child?</Badge>}
+      {/* an answer is of the student it was sent for, whatever was corrected on the record since */}
+      {!r.studentId && !sameChild(owner, { fullName: r.studentName, dob: r.dob }) && (
+        <Badge role="warning">Not this child?</Badge>
+      )}
     </span>
   );
 

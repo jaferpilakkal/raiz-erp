@@ -36,6 +36,47 @@ export const CHANGED = {
 } as const;
 export type Changed = keyof typeof CHANGED;
 
+/** The columns of an answer's form that the page of Y4 asks, by their section; the other ones are copied from the record. */
+const ANSWERED: Record<string, Changed> = {
+  email: "contacts",
+  mobile: "contacts",
+  whatsapp: "contacts",
+  fatherMobile: "contacts",
+  fatherWhatsapp: "contacts",
+  fatherEmail: "contacts",
+  motherMobile: "contacts",
+  motherWhatsapp: "contacts",
+  motherEmail: "contacts",
+  areaId: "home",
+  villaDetails: "home",
+  transportOptIn: "transport",
+  pickupPoint: "transport",
+  medicalInfo: "health",
+  healthAllergies: "health",
+  healthMedication: "health",
+  emiratesId: "emirates_id",
+  emiratesIdValidTo: "emirates_id",
+};
+type Row = Record<string, unknown>;
+/** The columns a save of the office moves; one left out of it is not, nor is the NIL a section writes for a blank. */
+const moved = (was: Row, patch: Row) => {
+  const value = (v: unknown) => (v == null || (typeof v === "string" && saysNothing(v)) ? null : v);
+  return Object.keys(patch).filter((k) => patch[k] !== undefined && value(patch[k]) !== value(was[k]));
+};
+
+/** The first column of a save that is the record's own, on an answer's form: also a number of a parent it does not name. */
+export const recordOnly = (was: Row, patch: Row) =>
+  moved(was, patch).find(
+    (k) =>
+      !(k in ANSWERED) || (/^(father|mother)/.test(k) && !was[`${k.startsWith("father") ? "father" : "mother"}Name`]),
+  );
+
+/** The sections of an answer once the office has corrected it: approval writes only these on the record. */
+export function correctedSections(changed: readonly string[], was: Row, patch: Row): Changed[] {
+  const now = new Set([...changed, ...moved(was, patch).map((k) => ANSWERED[k])]);
+  return (Object.keys(CHANGED) as Changed[]).filter((k) => now.has(k));
+}
+
 const CONTACTS = [
   "email",
   "fatherMobile",

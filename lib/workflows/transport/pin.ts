@@ -1,10 +1,12 @@
 // The pick-up pin (C5, DR-57; stage 3, task 7.1): the parent places it, the coordinator verifies it. The live pin is the
 // enrolment's; a place keeps a copy, so one left behind by a new pick-up point still has the pin it had (decision 4).
 // That a new area or point takes the verification off is the database's (`enrolment_pin_unverify`), whoever writes it.
-import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, gte, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { busPlace, enrolment } from "@/lib/db/schema";
+import type { Tx } from "@/lib/db/client";
+import { application, area, busPlace, enrolment, family, reRegistration, student } from "@/lib/db/schema";
 import { pinStamp, transportChild, usesOn } from "@/lib/db/transport/child";
 import { listDay } from "@/lib/transport/places";
 import type { PinInput, VerifyPinInput } from "@/lib/validators/transport-places";
@@ -48,6 +50,38 @@ export async function placePin(actorId: string, { enrolmentId, lat, lng }: PinIn
     await note(tx, { id: actorId }, [enrolmentId], "Pick-up pin placed by the parent");
     return done;
   });
+}
+
+/**
+ * The pin of next year's place when an answer is approved (stage 5, gap 7): the one the parent placed on the answer,
+ * else this year's while neither the area nor the point changed, still verified at the institution that verified it.
+ */
+export async function pinForNextYear(tx: Tx, applicationId: string) {
+  const there = alias(area, "there");
+  const [r] = await tx
+    .select({
+      rides: application.transportOptIn,
+      point: application.pickupPoint,
+      held: { lat: reRegistration.heldPinLat, lng: reRegistration.heldPinLng, at: reRegistration.answeredAt },
+      now: getTableColumns(enrolment),
+      home: family.villaDetails,
+      sameArea: sql<boolean>`${area.name} = ${there.name}`,
+      sameSchool: sql<boolean>`${enrolment.institutionId} = ${application.institutionId}`,
+    })
+    .from(reRegistration)
+    .innerJoin(application, eq(application.id, reRegistration.applicationId))
+    .innerJoin(there, eq(there.id, application.areaId))
+    .innerJoin(enrolment, eq(enrolment.id, reRegistration.enrolmentId))
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(family, eq(family.id, student.familyId))
+    .leftJoin(area, eq(area.id, enrolment.areaId))
+    .where(eq(reRegistration.applicationId, applicationId));
+  if (!r?.rides) return {};
+  if (r.held.lat !== null) return { pinLat: r.held.lat, pinLng: r.held.lng, pinPlacedAt: r.held.at };
+  const { pinLat, pinLng, pinPlacedAt, pinVerifiedAt, pinVerifiedBy } = r.now;
+  const said = (v: string | null) => v?.trim() ?? "";
+  if (pinLat === null || !r.sameArea || said(r.point) !== said(r.now.pickupPoint ?? r.home)) return {};
+  return { pinLat, pinLng, pinPlacedAt, ...(r.sameSchool && { pinVerifiedAt, pinVerifiedBy }) };
 }
 
 /** Verify (R3): the pin the coordinator saw, and no other. */

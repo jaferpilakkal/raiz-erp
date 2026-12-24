@@ -25,11 +25,18 @@ export const FLAG_ROLE: Record<Flag, Role> = {
   emirates_id_expired: "danger",
   duplicate: "danger",
   sibling_to_verify: "warning",
+  grade_moved: "warning",
   photo_missing: "neutral",
 };
 
 /** Flags from most to least severe: the Flags cell names the first and counts the rest. */
-export const FLAG_ORDER: readonly Flag[] = ["emirates_id_expired", "duplicate", "sibling_to_verify", "photo_missing"];
+export const FLAG_ORDER: readonly Flag[] = [
+  "emirates_id_expired",
+  "duplicate",
+  "grade_moved",
+  "sibling_to_verify",
+  "photo_missing",
+];
 
 /** Where a child's re-registration stands (Y2). */
 export const REREG_ROLE = {

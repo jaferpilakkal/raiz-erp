@@ -31,7 +31,8 @@ import { waitingChanges } from "@/lib/db/families";
 import { authUserFor } from "./users";
 import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
-import { confirmApplication, lockAdmissionNo, setSiblingVerdict } from "@/lib/workflows/review";
+import { lockAdmissionNo } from "@/lib/workflows/form";
+import { confirmApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import {
   areaId,
   broken,

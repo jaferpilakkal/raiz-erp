@@ -26,6 +26,7 @@ export default async function OfficeReRegisterPage({ params }: { params: Promise
     <Page template="form" className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <PageHeader
         title={page.name}
+        breadcrumb={[{ label: "Re-registration", href: "/re-registration" }, { label: page.name }]}
         meta={
           <MetaList>
             {`${page.next}, ${formatYear(page.year.label)}`}
@@ -36,7 +37,7 @@ export default async function OfficeReRegisterPage({ params }: { params: Promise
       <ReRegisterForm
         page={shown}
         action={reRegisterForParentAction.bind(null, enrolmentId)}
-        doneHref={`/re-registration/${enrolmentId}`}
+        doneHref="/re-registration"
         office
       />
     </Page>

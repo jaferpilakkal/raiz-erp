@@ -26,4 +26,13 @@ describe("parseFilters (Submissions): opens on Submitted (the owner, 9 Dec 2026)
     });
     expect(parseFilters({ status: "approved", q: "  " })).toEqual({ status: "approved" });
   });
+  it("a year takes the place of the status; a name that is none is ignored", () => {
+    expect(parseFilters({ year: "2028-2029", status: "approved", type: "new", q: "Noor" })).toEqual({
+      year: "2028-2029",
+      type: "new",
+      q: "Noor",
+    });
+    expect(parseFilters({ year: "2028" })).toEqual({ status: "submitted" });
+    expect(parseFilters({ year: "" })).toEqual({ status: "submitted" });
+  });
 });

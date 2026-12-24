@@ -6,6 +6,8 @@ const clean: CheckInput = {
   yearEnd: "2028-03-31", // the year runs 1 April – 31 March (M10)
   duplicate: false,
   photoPath: "applications/x/photo.jpg",
+  recordPhoto: null,
+  gradeMoved: false,
   siblingClaimed: false,
   siblingVerdict: null,
 };
@@ -36,6 +38,10 @@ describe("checks panel (requirements §4.4): computed on read, they warn and nev
       "photo",
       "sibling",
     ]);
+  });
+  it("an answer has the photo of the record, and warns once the child goes to another grade", () => {
+    expect(warnings({ ...clean, photoPath: null, recordPhoto: "students/x/photo.jpg" })).toEqual([]);
+    expect(computeChecks({ ...clean, gradeMoved: true }).at(-1)).toMatchObject({ key: "grade", ok: false });
   });
   it("a decided sibling claim no longer warns", () => {
     expect(computeChecks({ ...clean, siblingClaimed: true, siblingVerdict: "verified" })[3]).toMatchObject({

@@ -5,6 +5,7 @@ import {
   familyFromForm,
   guardiansFromForm,
   keepWhereBlank,
+  recordFromAnswer,
   studentFromForm,
 } from "@/lib/applications/to-student";
 import { application } from "@/lib/db/schema";
@@ -37,6 +38,33 @@ const NOT_COPIED = [
   "decidedAt",
   "version",
 ];
+
+describe("an approved answer writes only what the parent changed (stage 5, Y6)", () => {
+  const sent = { ...form, photoPath: null, emiratesIdDocPath: null, sponsorEmiratesIdDocPath: null, passportDocPath: null, otherDocPath: null } as typeof form; // prettier-ignore
+  it("nothing changed: nothing is written, whatever the form copied", () => {
+    expect(recordFromAnswer(sent, [])).toEqual({ student: {}, contacts: null });
+    expect(recordFromAnswer(sent, ["home", "transport"])).toEqual({ student: {}, contacts: null });
+  });
+  it("a changed section is written as it is, emptied answers too, and a new file always", () => {
+    const { student, contacts } = recordFromAnswer(
+      {
+        ...sent,
+        medicalInfo: "NIL",
+        healthAllergies: null,
+        photoPath: "applications/x/new.jpg",
+        email: " New@Example.com",
+      },
+      ["health", "contacts"],
+    );
+    expect(student).toMatchObject({
+      healthConditions: null,
+      healthAllergies: null,
+      photoPath: "applications/x/new.jpg",
+    });
+    expect(student).not.toHaveProperty("emiratesId");
+    expect(contacts).toMatchObject({ loginEmail: "new@example.com", father: { mobile: form.fatherMobile } });
+  });
+});
 
 describe("approved form → student, family, guardians, enrolment (ADR-007)", () => {
   it("every form field is copied somewhere, or is listed as a workflow column", () => {

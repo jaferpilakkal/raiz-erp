@@ -7,6 +7,9 @@ const base = {
   emiratesIdValidTo: "2030-01-01",
   photoPath: "applications/x/photo.jpg",
   duplicate: false,
+  recordPhoto: null,
+  siblingWaits: false,
+  gradeMoved: false,
 };
 const today = "2027-03-01";
 
@@ -29,10 +32,16 @@ describe("computeFlags", () => {
       "duplicate",
     ]);
   });
+  it("reads an answer's photo and sibling from the record, and flags a grade corrected since (Y6)", () => {
+    const answer = { ...base, photoPath: null, recordPhoto: "students/x/photo.jpg", siblingClaimed: true };
+    expect(computeFlags({ ...answer, siblingWaits: true }, today)).toEqual([]);
+    expect(computeFlags({ ...answer, gradeMoved: true }, today)).toEqual(["sibling_to_verify", "grade_moved"]);
+  });
   it("has a label for every flag", () => {
     expect(Object.keys(FLAG_LABEL).sort()).toEqual([
       "duplicate",
       "emirates_id_expired",
+      "grade_moved",
       "photo_missing",
       "sibling_to_verify",
     ]);

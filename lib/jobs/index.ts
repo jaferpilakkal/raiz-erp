@@ -6,7 +6,7 @@ import { endLeavers } from "@/lib/workflows/hr/leaving";
 import { sendQueued } from "@/lib/workflows/family/invitations";
 import { sendMonthReminders } from "@/lib/workflows/family/reminders";
 import { mailEndingPapers } from "@/lib/workflows/hr/expiry";
-import { openDue, sendOpenings } from "@/lib/workflows/reregistration";
+import { openDue, sendLetters, sendOpenings, sendReminders } from "@/lib/workflows/reregistration";
 import { deleteOldPositions } from "@/lib/workflows/transport/positions";
 
 type Job = (today: string) => Promise<void>;
@@ -16,12 +16,17 @@ export const REMINDERS: Record<string, Job> = {
 };
 /**
  * The one queue of mail, 40 in all a run (stage 5, decision 8): the invitations "Invite all" queued first, since a family
- * without a login cannot answer, then re-registration's. It can also run by itself (`/api/cron?job=invitations`).
+ * without a login cannot answer, then re-registration's: the question, the letters of what was approved among many, the
+ * reminders. One that fails keeps none of the others from its turn. It can also run by itself
+ * (`/api/cron?job=invitations`).
  */
 export const INVITATIONS: Record<string, Job> = {
   invitations: async () => {
     const run = { left: 40 };
-    await sendQueued(run).finally(() => sendOpenings(run));
+    const failed: unknown[] = [];
+    for (const send of [sendQueued, sendOpenings, sendLetters, sendReminders])
+      await send(run).catch((e: unknown) => failed.push(e));
+    if (failed.length) throw failed[0];
   },
 };
 const JOBS: Record<string, Job> = {

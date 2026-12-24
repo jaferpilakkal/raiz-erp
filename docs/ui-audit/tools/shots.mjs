@@ -355,6 +355,15 @@ if (AFTER) {
       page.getByRole("button", { name: "Change Emirates ID and photo" }).click(),
     );
     await cap(y1.page, "28-re-registration-office", `/re-registration/${E.MOVES_UP}`);
+    // Y5 and Y6: who has answered, the window, and the answers that wait for approval
+    await cap(y1.page, "29a-rereg-not-answered", "/re-registration");
+    await cap(y1.page, "29b-rereg-answer-window", `/re-registration?answer=${E.MOVES_UP}`);
+    await cap(y1.page, "29c-rereg-re-registered", "/re-registration?tab=re_registered");
+    await cap(y1.page, "29d-rereg-not-coming", "/re-registration?tab=not_coming_back");
+    await cap(y1.page, "29e-submissions-year", "/submissions?year=2028-2029");
+    await cap(y1.page, "29f-submissions-year-chosen", "/submissions?year=2028-2029&type=re_registration", (page) =>
+      page.getByRole("checkbox", { name: "Select every form that can be approved" }).check(),
+    );
     if (PHONE) {
       await y3.page.goto(BASE + child);
       await y3.page.getByRole("button", { name: /^Re-register / }).click();

@@ -1,5 +1,6 @@
 import { asc, eq, getTableColumns } from "drizzle-orm";
 import { feeInput, withRemoved, type Live, type PlanRow } from "@/lib/applications/fee-plan";
+import { withSibling } from "@/lib/applications/rereg";
 import { computeFeePlan } from "@/lib/fees";
 import { joinTicks, type FeeYear } from "@/lib/fees/terms";
 import { db, type Db, type Tx } from "./client";
@@ -92,6 +93,47 @@ export async function loadPlan(exec: Exec, f: PlanFacts, opts: { structure?: boo
         )
       : null;
   return { plan: plan ?? null, year, rows, discounts, live, input };
+}
+
+/**
+ * The year's total each form's letter would print, by application id; null without a fee structure. Forms with no saved
+ * plan that are priced alike are loaded once, so a long list stays at a few queries.
+ * shortcut: a form with a plan of its own is read by itself; read them together if a list of hundreds gets slow.
+ */
+export async function yearTotals(
+  rows: (PlanFacts & {
+    id: string;
+    siblingClaimed: boolean;
+    siblingVerdict: "verified" | "not_eligible" | null;
+    siblingWaits: boolean;
+  })[],
+) {
+  const loaded = new Map<string, ReturnType<typeof loadPlan>>();
+  const load = (r: PlanFacts) => {
+    const key =
+      r.feePlanId ??
+      JSON.stringify([
+        r.institutionId,
+        r.academicYearId,
+        r.gradeId,
+        r.admissionType,
+        r.transportOptIn && r.areaId,
+        r.admissionDate,
+      ]);
+    if (!loaded.has(key)) loaded.set(key, loadPlan(db(), r));
+    return loaded.get(key)!;
+  };
+  return new Map(
+    await Promise.all(
+      rows.map(async (r) => {
+        const { input } = await load(r);
+        // the list shows the 10% that waits on a brother's or sister's own answer, so the total has it
+        const waits = r.siblingWaits && r.siblingClaimed && r.siblingVerdict === null;
+        const total = input ? computeFeePlan(waits ? withSibling(input) : input).totals.year : null;
+        return [r.id, total] as const;
+      }),
+    ),
+  );
 }
 
 /** Screen 6: the plan as the engine computes it, every line for the switch (removed ones too), and what can be added. */

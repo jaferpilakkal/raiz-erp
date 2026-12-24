@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import type { FormEventHandler, ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { buttonVariants } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/actions/auth";
@@ -14,6 +14,7 @@ export function DialogForm({
   closeHref,
   children,
   danger = false,
+  onSubmit,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
@@ -21,6 +22,8 @@ export function DialogForm({
   children: ReactNode;
   /** The button refuses something: drawn in red. */
   danger?: boolean;
+  /** As `ActionForm`'s: `preventDefault()` holds the action back. */
+  onSubmit?: FormEventHandler<HTMLFormElement>;
 }) {
   const router = useRouter();
   return (
@@ -29,6 +32,7 @@ export function DialogForm({
       primary={!danger}
       danger={danger}
       keeps
+      onSubmit={onSubmit}
       action={async (prev, form) => {
         const r = await action(prev, form);
         if (r.ok) router.replace(closeHref, { scroll: false });

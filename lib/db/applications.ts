@@ -4,8 +4,8 @@ import { institutionsForAny, type Action, type AuthUser } from "@/lib/authz";
 import { env } from "@/lib/env";
 import { db } from "./client";
 import type { ApplicationStatus, EnrolmentStatus } from "@/lib/workflows/transitions";
-import { application, area, grade, institution, transportRate } from "./schema";
-import { openingYears, yearsFromOpening } from "./years";
+import { academicYear, application, area, grade, institution, reRegistration, transportRate } from "./schema";
+import { openingYears, yearNames, yearsFromOpening } from "./years";
 
 export const STATUS_TABS = ["all", "submitted", "needs_info", "approved", "enrolled", "rejected"] as const;
 export type StatusTab = (typeof STATUS_TABS)[number];
@@ -16,6 +16,8 @@ export type Filters = {
   type?: "new" | "re_registration";
   sibling?: (typeof SIBLING_FILTERS)[number];
   q?: string;
+  /** A school year by its name: only its forms that still wait (Y6), whatever `status` says. */
+  year?: string;
 };
 
 /** Calendar date in the display timezone (Asia/Dubai), YYYY-MM-DD. */
@@ -56,7 +58,15 @@ export function where(
   const c: (SQL | undefined)[] = [scopeOf(user, action), years];
   if (f.institutionId) c.push(eq(application.institutionId, f.institutionId));
   if (f.type) c.push(eq(application.admissionType, f.type));
-  if (f.status && f.status !== "all") c.push(sql`${listStatus} = ${f.status}`);
+  if (f.year)
+    c.push(
+      inArray(application.status, ["submitted", "needs_info"]),
+      inArray(
+        application.academicYearId,
+        db().select({ id: academicYear.id }).from(academicYear).where(eq(academicYear.label, f.year)),
+      ),
+    );
+  else if (f.status && f.status !== "all") c.push(sql`${listStatus} = ${f.status}`);
   if (f.sibling === "none") c.push(eq(application.siblingClaimed, false));
   if (f.sibling === "claimed") c.push(and(eq(application.siblingClaimed, true), isNull(application.siblingVerdict)));
   if (f.sibling === "verified" || f.sibling === "not_eligible") c.push(eq(application.siblingVerdict, f.sibling));
@@ -90,14 +100,43 @@ async function onSubmissions(user: AuthUser, action: Action | readonly Action[])
 
 /**
  * Same name + date of birth on another form for the same time, any institution (requirements §6 Q15): each institution
- * has its own years, so their dates are compared. Written out qualified, as `listStatus` is.
+ * has its own years, so their dates are compared. An answer the same child's parent took back is none. Written out
+ * qualified, as `listStatus` is.
  */
 export const duplicate = sql<boolean>`exists (
   select 1 from application b
   join academic_year theirs on theirs.id = b.academic_year_id
   join academic_year ours on ours.id = "application"."academic_year_id"
   where b.id <> "application"."id" and theirs.start_date <= ours.end_date and ours.start_date <= theirs.end_date
+  and not coalesce(b.status = 'rejected' and b.student_id = "application"."student_id", false)
   and b.dob = "application"."dob" and lower(trim(b.student_name)) = lower(trim("application"."student_name")))`;
+
+/** Whether `other` is a brother or sister of `child`: of one family, or verified on a form of theirs (two logins are two families). */
+export const isSibling = (child: SQL, other: SQL) => sql`(${other} <> ${child} and (
+  exists (select 1 from student x join student z on z.family_id = x.family_id where x.id = ${child} and z.id = ${other})
+  or exists (select 1 from enrolment v join application w on w.id = v.application_id
+    where v.student_id = ${child} and w.sibling_verdict = 'verified' and w.sibling_student_id = ${other})))`;
+
+/**
+ * What a form that answers for a child at Raiz is checked by, besides its own fields (stage 5, Y6); empty for any other
+ * form. `recordPhoto`: the photo the child has. `siblingWaits`: a brother's or sister's own answer waits for a year of
+ * the same name, and does not hang on a sibling itself. `gradeMoved`: it is not for the grade the child goes to now,
+ * this year's or the next one corrected since. Written out qualified, as `listStatus` is.
+ */
+export const answerChecks = {
+  recordPhoto: sql<string | null>`(select s.photo_path from student s where s.id = "application"."student_id")`,
+  siblingWaits: sql<boolean>`exists (
+    select 1 from application b join academic_year theirs on theirs.id = b.academic_year_id
+    where b.status in ('submitted', 'needs_info') and (not b.sibling_claimed or b.sibling_verdict is not null)
+      and theirs.label = (select ours.label from academic_year ours where ours.id = "application"."academic_year_id")
+      and ${isSibling(sql`"application"."student_id"`, sql`b.student_id`)})`,
+  gradeMoved: sql<boolean>`("application"."status" in ('submitted', 'needs_info') and exists (
+    select 1 from re_registration r join enrolment e on e.id = r.enrolment_id
+    left join next_grade n on n.grade_id = e.grade_id
+    where r.application_id = "application"."id"
+      and case when r.stays_at is null then n.next_grade_id else e.grade_id end
+        is distinct from "application"."grade_id"))`,
+};
 
 const row = {
   id: application.id,
@@ -120,6 +159,20 @@ const row = {
   emiratesIdValidTo: application.emiratesIdValidTo,
   photoPath: application.photoPath,
   duplicate,
+  ...answerChecks,
+  // an answer for a child at Raiz (Y6): what the parent changed, and this year's institution when it is another
+  studentId: application.studentId,
+  changed: sql<string[] | null>`(select r.changed from re_registration r
+    where r.application_id = "application"."id")`.mapWith(reRegistration.changed),
+  fromInstitution: sql<string | null>`(select i.name from re_registration r
+    join enrolment e on e.id = r.enrolment_id join institution i on i.id = e.institution_id
+    where r.application_id = "application"."id" and i.id <> "application"."institution_id")`,
+  // what pricing the form needs (`yearTotals`)
+  feePlanId: application.feePlanId,
+  academicYearId: application.academicYearId,
+  gradeId: application.gradeId,
+  areaId: application.areaId,
+  admissionDate: application.admissionDate,
 };
 
 function base() {
@@ -165,6 +218,22 @@ export async function listApplications(
   const rows = await (opts.limit === null ? q : q.limit(opts.limit ?? LIST_CAP));
   const t = today();
   return rows.map((r) => ({ ...r, flags: computeFlags(r, t) as Flag[] }));
+}
+
+/** The years Submissions can be narrowed to, by name, oldest first. */
+export const submissionYears = async (user: AuthUser) =>
+  yearNames(await yearsFromOpening(institutionsForAny(user, ["application.review"]), today()));
+
+/** How many forms of `f.year` wait, by admission type: the two tabs of a year. */
+export async function waitingByType(user: AuthUser, f: Pick<Filters, "year" | "institutionId">) {
+  const out = { new: 0, re_registration: 0 };
+  const rows = await db()
+    .select({ type: application.admissionType, n: count() })
+    .from(application)
+    .where(where(user, sql`true`, { year: f.year, institutionId: f.institutionId }))
+    .groupBy(application.admissionType);
+  for (const r of rows) out[r.type] = r.n;
+  return out;
 }
 
 /** The counts of no forms at all: what `statusCounts` starts from, and what a dashboard without admissions holds. */

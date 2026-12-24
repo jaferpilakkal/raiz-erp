@@ -30,6 +30,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
      class, which shows then; `keepPlace` and Transportation's Why are in task 7.3's text.
   4. "Move a whole class" is there only while the year has not begun; from the first day whoever has no class is under Allocation, as Y9's "Still open" says.
   5. The held home is `re_registration.held_address`; nothing reads it back yet.
+- **Built** by PC run `pc-20261224T1414Z` (from 18:14 UAE; 1.6 GB of memory and 7.7 GB of disk free, no Docker: integration tests, e2e and pictures on
+  GitHub). The run wrote the core (schema, certificate, the night, the reads, the mail); three Sonnet workers side by side the screens (Y9, Y10, 7.4), the
+  certificate's integration tests and the year end's, each diff read by the run.
+- **Task 7.1**: kind `leaving_certificate` beside the letter, `certificate_counter`, `certifyLeaver` at the end of every withdrawal. One number for a place: leaving
+  again is a new version. Corrections come through the refresh every save of a student or a family already makes, also once the year is over, and only for who the
+  child is. The mail takes its turn in the queue before the reminders; a withdrawal's own goes at once. `email_send` is what makes it once, asked again under a lock.
+- **Task 7.2**: `closeYears` and `moveHomes` first in the daily run. Set by set for the many, one by one for those who leave, so a year of some hundred children
+  stays far inside the run's 300 seconds. The requests it closes have nobody as who answered, so the three checks of the request tables allow that for "closed" alone.
+- **Task 7.3**: the page, `decideLeaving`, and the waiting child in every read that let go of a completed year (the parent's pages, Home's question, the office's page, the
+  bus place). A later change of the family's home drops the held ones at once (`dropHeldHomes`), so no day has to be compared.
+- **Task 7.4**: the office's page with a grade and a year to choose (`comebacks`), `to` refused from a parent.
+- **Decided by the run** (recorded in requirements, "The year's end and the leaving certificate"; the owner may overrule): an extra row and line for an answer sent and
+  not approved yet, only when there are some (the drawing's four rows would not add up); the date beside the number is the day the child left; no certificate for a child who
+  never came; after the night only the institution admin and the super admin decide "Not coming back"; one who waits and is re-registered later, or comes back during a
+  year, is billed from that month (the drawing: "no new fees until you decide"); every window that asks the reason says that the certificate prints it.
+- **Review** (`superpowers:code-reviewer`) of the whole change before its commit: nothing critical; two important points and nine small ones. Fixed, with a test where one is
+  possible: two brothers whose answers both wait could no longer be approved among many after the night; the admission officer had no way to a child who waits ("Re-register" on the
+  student's page now); a later place given up before it begins could have printed and mailed an old leaving's certificate again; the year's last day is read again under
+  the lock; a withdrawal takes the child's earlier places first, as a family's payment does; a rejected form is told apart from one that waits; the activity
+  log names the certificate; two stale sentences. **Kept as the plan has it, and told to the owner**: a certificate's reason and last day cannot be corrected once the year is
+  over; and when re-registration was never opened, the night leaves every child waiting.
+- **On the PC**: lint, types and 1,725 unit tests; the full run took 12 minutes with two of them over their time limit (the lease script's and a 2 MB image), green alone.
 
 ### Stage 5, PR 6: classes and buses for next year, branch `claude/s5-classes` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 6 (tasks 6.1 and 6.2). Built while PR 5 (#371) waited for Q46.

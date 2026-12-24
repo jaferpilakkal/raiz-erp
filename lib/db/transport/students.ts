@@ -9,7 +9,7 @@ import { openingYears, type InstitutionYear } from "@/lib/db/years";
 import { whyNotPlaced } from "@/lib/transport/next-year";
 import { listDay } from "@/lib/transport/places";
 import { listedOn, transportChildren, usesOn } from "./child";
-import { placeOn, placesOf, routesFor } from "./places";
+import { placeOn, placesOf, riddenOf, routesFor } from "./places";
 
 /**
  * The children with the place each has on the day the lists show, or takes up later; null is "Not assigned". Of the year
@@ -67,7 +67,7 @@ export async function nextYearStudents(next: InstitutionYear, now = today()) {
       .where(and(before(next), inArray(mine.id, ids))),
   ]);
   const ofFamily = new Set(known.map((k) => k.id));
-  const places = await placesOf(earlier.map((c) => c.id));
+  const places = await riddenOf(earlier.map((c) => c.id));
   const rows = children.map((n) => {
     const c = earlier
       .filter((o) => o.studentId === n.studentId)

@@ -194,5 +194,17 @@ SQL
 MOVE=$(q "select a.id || ' ' || b.id from division a join academic_year t on t.id = a.academic_year_id and t.label = '2027-2028' join next_grade g on g.grade_id = a.grade_id join division b on b.grade_id = g.next_grade_id and b.name = 'K' join academic_year n on n.id = b.academic_year_id and n.label = '2028-2029' where a.name = 'K' limit 1")
 export MOVE_FROM=${MOVE% *} MOVE_TO=${MOVE#* }
 
+# the year's end (Y9, Y10): one child whose year is completed with nobody answering, as the morning after leaves them, and
+# one the e2e suite withdrew, who has the leaving certificate
+WAITS=$(q "select e.id from enrolment e join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028' where e.status in ('approved', 'enrolled') and e.institution_id = '22222222-2222-4222-8222-222222222222' and e.id <> '$MOVES_UP' and not exists (select 1 from re_registration r where r.enrolment_id = e.id and r.answer is not null) and not exists (select 1 from enrolment o where o.student_id = e.student_id and o.id <> e.id and o.status in ('approved', 'enrolled')) order by e.id limit 1")
+if [ -n "$WAITS" ]; then
+  $DB -v place="$WAITS" <<'SQL' >/dev/null
+update enrolment set status = 'completed', status_effective_date = '2028-03-31', status_reason = null where id = :'place';
+update academic_year set closed_at = now() where label = '2027-2028';
+SQL
+fi
+LEFT=$(q "select d.enrolment_id from document d join enrolment e on e.id = d.enrolment_id where d.kind = 'leaving_certificate' and e.status = 'withdrawn' order by d.generated_at desc limit 1")
+export WAITS LEFT
+
 node docs/ui-audit/tools/shots.mjs "$OUT" --after
 node docs/ui-audit/tools/shots.mjs "$OUT-375" --375 --after

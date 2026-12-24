@@ -74,8 +74,13 @@ export async function yearsFromOpening(institutionIds: readonly string[] | null,
  * institution's current year as well, so a child who joins once the form has closed can still be entered, and the one
  * its pages open on while the current one has no children yet.
  */
-export async function formYears(institutionIds: readonly string[] | null, manual: boolean, day: string) {
-  const years = await yearsOf(institutionIds);
+export async function formYears(
+  institutionIds: readonly string[] | null,
+  manual: boolean,
+  day: string,
+  q: Db | Tx = db(),
+) {
+  const years = await yearsOf(institutionIds, q);
   const also = manual ? [...opening(years, day), ...each(years, (own) => yearOn(own, day))] : [];
   return years.filter((y) => y.openOnForm || also.includes(y));
 }

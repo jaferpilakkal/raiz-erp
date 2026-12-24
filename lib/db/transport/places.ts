@@ -75,6 +75,13 @@ export type BusPlace = Awaited<ReturnType<typeof placesOnBuses>>[number];
 export const placesOf = async (enrolmentIds: string[], q: Db | Tx = db()) =>
   enrolmentIds.length ? places(q, inArray(busPlace.enrolmentId, enrolmentIds)) : [];
 
+/**
+ * Of these enrolments, whatever became of the year: `placesOf` lets go of one that is over the day after, and next year
+ * still asks what the child rode in it (stage 5, Y8).
+ */
+export const riddenOf = async (enrolmentIds: string[], q: Db | Tx = db()) =>
+  enrolmentIds.length ? places(q, inArray(busPlace.enrolmentId, enrolmentIds), kept) : [];
+
 export const onTrip = <P extends { busId: string; trip: number }>(all: P[], t: { busId: string; trip: number }) =>
   all.filter((p) => p.busId === t.busId && p.trip === t.trip);
 

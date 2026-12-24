@@ -62,7 +62,7 @@ export function AnswerForParent({
           <Input name="saidSo" required maxLength={300} />
         </Field>
         {leaving ? (
-          <Field label="Reason" required error={errors.reason}>
+          <Field label="Reason" required hint="Printed on the leaving certificate" error={errors.reason}>
             <Textarea name="reason" required maxLength={300} rows={2} />
           </Field>
         ) : (

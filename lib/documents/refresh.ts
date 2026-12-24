@@ -1,11 +1,27 @@
 // Document versions (ADR-008, data-model §6 refreshDocuments): rebuild the snapshots, write a version only when a hash
 // moved. Runs inside the caller's transaction, so a document is never out of step with the change that caused it.
-import { and, asc, eq, exists, gte, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, type Tx } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
-import { cardFacts, latestDocument, letterFacts } from "@/lib/db/documents";
-import { academicYear, document, enrolment, feePlanLine, payment, student } from "@/lib/db/schema";
+import { cardFacts, certificateFacts, certified, latestDocument, letterFacts } from "@/lib/db/documents";
+import {
+  academicYear,
+  certificateCounter,
+  document,
+  enrolment,
+  feePlanLine,
+  institution,
+  payment,
+  student,
+} from "@/lib/db/schema";
 import { buildIdCard, buildOtCard, CARD_TEMPLATE } from "./cards";
+import {
+  buildCertificate,
+  CERTIFICATE_TEMPLATE,
+  certificateNumber,
+  correctCertificate,
+  type CertificateSnapshot,
+} from "./certificate";
 import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 
 type Kind = (typeof document.kind.enumValues)[number];
@@ -59,8 +75,8 @@ async function write(
   snapshot: object,
   template: string,
   why: {
-    first: "approval" | "allocation";
-    later: "change" | "photo" | "return";
+    first: "approval" | "allocation" | "leaving";
+    later: "change" | "photo" | "return" | "leaving";
     /** The enrolment's year is over: what was printed stays as it is (DR-32). */
     closed: boolean;
   },
@@ -128,7 +144,7 @@ export async function refreshDocuments(tx: Tx, enrolmentId: string, reason: Refr
 
 /**
  * After a change to something documents print (masters names, a student's photo or details): refresh every enrolment
- * in scope, of a year that is not over, that already has a document. shortcut: one enrolment at a time (a few queries each); fine for a few hundred
+ * in scope, of a year that is not over, that already has a document, and correct the certificates of those who left. shortcut: one enrolment at a time (a few queries each); fine for a few hundred
  * students, batch it if a save gets slow.
  */
 export async function refreshDocumentsIn(tx: Tx, scope: SQL, reason: RefreshReason = "change") {
@@ -140,6 +156,76 @@ export async function refreshDocumentsIn(tx: Tx, scope: SQL, reason: RefreshReas
     .where(and(scope, exists(hasDocument)))
     .orderBy(asc(academicYear.startDate), asc(enrolment.id)); // the order Transportation locks a child's years in
   for (const r of rows) await refreshDocuments(tx, r.id, reason);
+  await correctCertificates(tx, scope);
+}
+
+/** The next number of an institution's certificates (gap 22), in the caller's transaction: a rollback gives it back. */
+async function takeCertificateNumber(tx: Tx, institutionId: string) {
+  const [c] = await tx
+    .insert(certificateCounter)
+    .values({ institutionId, last: 1 })
+    .onConflictDoUpdate({
+      target: certificateCounter.institutionId,
+      set: { last: sql`${certificateCounter.last} + 1` },
+    })
+    .returning({ last: certificateCounter.last });
+  return c!.last;
+}
+
+/**
+ * The leaving certificate of a place that has ended with the child leaving (Y10), born with the next number of its
+ * institution. A child who came back in the same year and leaves again gets a new version with the same number. The
+ * caller holds the student.
+ */
+export async function certifyPlace(tx: Tx, enrolmentId: string) {
+  const [at] = await tx
+    .select({ institutionId: institution.id, shortCode: institution.shortCode })
+    .from(enrolment)
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .where(eq(enrolment.id, enrolmentId))
+    .for("no key update", { of: enrolment });
+  const last = await latestDocument(tx, enrolmentId, "leaving_certificate");
+  const facts = await certificateFacts(tx, enrolmentId);
+  const number = last
+    ? (last.snapshot as CertificateSnapshot).number
+    : certificateNumber(at!.shortCode, await takeCertificateNumber(tx, at!.institutionId));
+  const why = { first: "leaving", later: "leaving", closed: false } as const;
+  await write(tx, enrolmentId, "leaving_certificate", last, buildCertificate(facts, number), CERTIFICATE_TEMPLATE, why);
+}
+
+/**
+ * A correction of a child who has left (Y10): their certificate gets a new version, also once its year is over, which is
+ * when most are made. Only who the child is moves; a renamed class or institution leaves it as printed (DR-32).
+ */
+async function correctCertificates(tx: Tx, scope: SQL) {
+  const rows = await tx
+    .select({
+      enrolmentId: enrolment.id,
+      last: document,
+      studentName: student.fullName,
+      admissionNo: student.admissionNo,
+      dob: student.dob,
+      nationality: student.nationalityState,
+      parent: sql<string | null>`(select g.full_name from guardian g where g.family_id = ${student.familyId}
+        order by g.relation = 'father' desc limit 1)`,
+    })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(
+      document,
+      and(
+        eq(document.enrolmentId, enrolment.id),
+        eq(document.kind, "leaving_certificate"),
+        sql`${document.version} = (select max(d.version) from document d where d.enrolment_id = ${enrolment.id} and d.kind = ${document.kind})`,
+      ),
+    )
+    .where(and(scope, certified, ne(student.status, "active")))
+    .orderBy(asc(enrolment.id));
+  for (const { enrolmentId, last, ...now } of rows) {
+    const why = { first: "leaving", later: "change", closed: false } as const;
+    const snapshot = correctCertificate(last.snapshot as CertificateSnapshot, now);
+    await write(tx, enrolmentId, "leaving_certificate", last, snapshot, last.templateVersion, why);
+  }
 }
 
 export const inScope = {

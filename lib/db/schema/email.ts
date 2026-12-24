@@ -9,7 +9,8 @@ import { institution } from "./masters";
 /**
  * What a mail is about (the owner, 8 Dec 2026; ADR-041): every step that writes to the parents, one to staff, HR's two
  * (M18), a child's absence and answered leave request (stage 2), an answered transport request (stage 3), a family's
- * login and the reminder of the 28th (stage 4), and the question of re-registration with its reminder (stage 5).
+ * login and the reminder of the 28th (stage 4), the question of re-registration with its reminder, and the leaving
+ * certificate (stage 5).
  */
 export const emailKind = pgEnum("email_kind", [
   "form_received",
@@ -33,6 +34,7 @@ export const emailKind = pgEnum("email_kind", [
   "month_reminder",
   "rereg_open",
   "rereg_reminder",
+  "leaving_certificate",
 ]);
 export const emailStatus = pgEnum("email_status", ["sent", "failed"]);
 
@@ -68,16 +70,16 @@ export const emailSend = pgTable(
     // a new enum value in the transaction that adds it
     check(
       "email_send_subject",
-      sql`(${t.documentId} is not null) = (${t.kind} in ('approved', 'receipt', 'refund', 'cancelled'))
+      sql`(${t.documentId} is not null) = (${t.kind}::text in ('approved', 'receipt', 'refund', 'cancelled', 'leaving_certificate'))
         and (${t.applicationId} is not null) = (${t.kind} in ('form_received', 'needs_info', 'rejected', 'approved'))
-        and (${t.enrolmentId} is not null) = (${t.kind}::text in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'refund_requested', 'absence', 'leave_answered', 'transport_answered'))
+        and (${t.enrolmentId} is not null) = (${t.kind}::text in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'refund_requested', 'absence', 'leave_answered', 'transport_answered', 'leaving_certificate'))
         and (${t.salaryLineId} is not null) = (${t.kind} = 'salary_slip')
         and (${t.institutionId} is not null) = (${t.kind} = 'staff_expiry')`,
     ),
     // NOT VALID in the migration (drizzle cannot say it): mails from before stage 4 name no family and stay as they are
     check(
       "email_send_family",
-      sql`${t.familyId} is not null or ${t.kind}::text not in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'absence', 'leave_answered', 'transport_answered', 'family_invite', 'family_password', 'family_answered', 'month_reminder', 'rereg_open', 'rereg_reminder')`,
+      sql`${t.familyId} is not null or ${t.kind}::text not in ('approved', 'allocated', 'receipt', 'refund', 'cancelled', 'fee_reminder', 'absence', 'leave_answered', 'transport_answered', 'family_invite', 'family_password', 'family_answered', 'month_reminder', 'rereg_open', 'rereg_reminder', 'leaving_certificate')`,
     ),
     check("email_send_month", sql`(${t.month} is not null) = (${t.kind}::text = 'month_reminder')`),
     // one reminder a month to each address of a family; `month` is filled for that kind alone, and an index cannot

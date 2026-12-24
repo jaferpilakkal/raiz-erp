@@ -137,7 +137,11 @@ export const familyRequest = pgTable(
       .where(sql`${t.outcome} is null and ${t.about} = 'health'`),
     check("family_request_child", sql`(${t.about} = 'health') = (${t.studentId} is not null)`),
     check("family_request_ask", sql`trim(${t.ask}) <> '' and char_length(${t.ask}) <= 1000`),
-    check("family_request_answered", sql`num_nonnulls(${t.outcome}, ${t.answeredBy}, ${t.answeredAt}) in (0, 3)`),
+    // the night a school year ends closes what still waits, and nobody did it
+    check(
+      "family_request_answered",
+      sql`num_nonnulls(${t.outcome}, ${t.answeredBy}, ${t.answeredAt}) = any (case when ${t.outcome} = 'closed' then array[2, 3] else array[0, 3] end) and (${t.outcome} is null) = (${t.answeredAt} is null)`,
+    ),
     check(
       "family_request_answer_reason",
       sql`(${t.outcome} is not distinct from 'declined') = (coalesce(trim(${t.answerReason}), '') <> '')`,

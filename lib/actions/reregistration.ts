@@ -5,8 +5,10 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
+import { emailAfter } from "@/lib/email/after";
 import { formToObject } from "@/lib/validators/masters";
 import {
+  leaveInput,
   notComingInput,
   readAnswer,
   remindInput,
@@ -15,6 +17,7 @@ import {
   windowInput,
 } from "@/lib/validators/reregistration";
 import { notComing, remindAll, reRegister, saveWindow, setStays } from "@/lib/workflows/reregistration";
+import { decideLeaving } from "@/lib/workflows/year-end";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -105,6 +108,27 @@ export async function notComingForParentAction(
     async (userId, d) => {
       const result = await notComing({ userId, saidSo: d.saidSo }, d);
       return result.ok ? { ok: true, message: "Saved." } : result;
+    },
+  );
+}
+
+/** Y9: "Not coming back" for a child who waits after the year's end. */
+export async function decideLeavingAction(
+  enrolmentId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded(
+    "yearend.decide",
+    leaveInput,
+    { ...formToObject(form), enrolmentId },
+    async (d) => (await enrolmentScope(d.enrolmentId))?.institutionId,
+    async (userId, d) => {
+      const result = await decideLeaving(userId, d);
+      if (!result.ok) return result;
+      if (result.certificate)
+        emailAfter({ kind: "leaving_certificate", enrolmentId: result.certificate }, { id: userId });
+      return { ok: true, message: "Saved." };
     },
   );
 }

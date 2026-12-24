@@ -348,6 +348,15 @@ if (AFTER) {
   const y1 = await session("admin.lc@raiz.test");
   await cap(y1.page, "45c-masters-years-admin", `/masters?id=${rlc}`);
   await cap(y1.page, "45d-masters-rereg-window", `/masters?id=${rlc}&rereg=1`);
+  // Y9 and Y10: what the night does, a child who waits after it, and one who has left
+  await cap(y1.page, "30c-year-end", "/students/year-end");
+  if (E.WAITS) {
+    await cap(y1.page, "30d-year-end-decide", `/students/year-end?institution=${rlc}&decide=${E.WAITS}`, (page) =>
+      page.getByRole("radio", { name: "Not coming back" }).check(),
+    );
+    await cap(y1.page, "30e-re-register-waiting", `/re-registration/${E.WAITS}`);
+  }
+  if (E.LEFT) await cap(y1.page, "33a-students-left", `/students?status=withdrawn&open=${E.LEFT}`);
   // Y3 and Y4: the parent's question and the page of one child, then the answer sent by the last pass
   if (E.FAMILY_EMAIL) {
     const y3 = await session(E.FAMILY_EMAIL, "/family/sign-in");

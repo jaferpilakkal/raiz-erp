@@ -15,7 +15,8 @@ export const APPLICATION_MOVES: Record<ApplicationStatus, readonly ApplicationSt
   rejected: [],
 };
 export const ENROLMENT_MOVES: Record<EnrolmentStatus, readonly EnrolmentStatus[]> = {
-  approved: ["enrolled", "withdrawn"],
+  // completed without a class: only by the night the year ends (stage 5, gap 16)
+  approved: ["enrolled", "completed", "withdrawn"],
   // back to approved only from a grade correction (correctApplication, ADR-023): its division belongs to the old grade
   enrolled: ["approved", "completed", "withdrawn"],
   completed: [],
@@ -39,7 +40,13 @@ export const fromsOf = <S extends string>(moves: Record<S, readonly S[]>, to: S)
 /**
  * Change status (screen 12): the enrolment moves a person makes. `enrolled` comes only from allocation; `approved` is
  * chosen only for a child who left and comes back, else it comes from approval or a grade correction (data-model §4);
- * Alumni comes with promotion (owner decision, 18 Nov 2026).
+ * Alumni comes with the year's end (Y9), which also completes a place without a class.
  */
 export const statusChoices = (from: EnrolmentStatus) =>
-  ENROLMENT_MOVES[from].filter((to) => to !== "enrolled" && (to !== "approved" || from === "withdrawn"));
+  ENROLMENT_MOVES[from].filter(
+    (to) =>
+      to !== "enrolled" && (to !== "approved" || from === "withdrawn") && (to !== "completed" || from === "enrolled"),
+  );
+/** The states a person may move to `to` from: the `WHERE status IN (…)` of Change status. */
+export const choosableFrom = (to: EnrolmentStatus) =>
+  (Object.keys(ENROLMENT_MOVES) as EnrolmentStatus[]).filter((from) => statusChoices(from).includes(to));

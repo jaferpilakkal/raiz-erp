@@ -118,3 +118,22 @@ test("the officer answers for a parent who calls", async ({ page, browser }) => 
   await signIn(page, "coordinator@raiz.test");
   expect((await page.goto("/re-registration"))?.status()).toBe(404);
 });
+
+// Y9 (stage 5): the institution admin sees what the night of the last day does.
+test("the institution admin opens Year end, and the officer cannot", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.goto("/students/year-end");
+  await expect(page.getByRole("heading", { name: "Year end", level: 1 })).toBeVisible();
+  const rows = page.getByRole("table", { name: "Children on the night" }).getByRole("row");
+  await expect(rows.filter({ hasText: "Not answered" })).toBeVisible();
+  const counts = await rows.locator("td:nth-child(2)").allInnerTexts();
+  const all = Number(counts.pop());
+  expect(counts.reduce((sum, n) => sum + Number(n), 0)).toBe(all);
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signOut(page);
+
+  await signIn(page, "officer.lc@raiz.test");
+  expect((await page.goto("/students/year-end"))?.status()).toBe(404);
+});

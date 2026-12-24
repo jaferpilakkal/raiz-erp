@@ -3,17 +3,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { recordPrint, type Printer } from "@/lib/workflows/collection/print";
 import { cardNumber, type CardSnapshot } from "./cards";
+import type { CertificateSnapshot } from "./certificate";
 import type { LetterSnapshot } from "./letter";
-import { cardsPdf, letterFileName, letterPdf, moneyPdf } from "./read";
+import { cardsPdf, certificateFile, letterFileName, letterPdf, moneyPdf } from "./read";
 
 type Doc = { kind: string; snapshot: unknown; templateVersion: string; version: number };
 
-/** The letter, or one ID or OT card on its own page; null for any other kind. */
+/** The letter, one ID or OT card on its own page, or the leaving certificate; null for any other kind. */
 export async function letterOrCardPdf(doc: Doc): Promise<{ pdf: Buffer; name: string } | null> {
   if (doc.kind === "admission_letter") {
     const snap = doc.snapshot as LetterSnapshot;
     return { pdf: await letterPdf(snap, doc.templateVersion), name: letterFileName(snap, doc.version) };
   }
+  if (doc.kind === "leaving_certificate")
+    return certificateFile(doc.snapshot as CertificateSnapshot, doc.templateVersion, doc.version);
   if (doc.kind !== "id_card" && doc.kind !== "ot_card") return null;
   const snapshot = doc.snapshot as CardSnapshot;
   const label = `${doc.kind === "id_card" ? "ID" : "OT"} card ${cardNumber(snapshot)}`; // never the names and mobiles the QR has

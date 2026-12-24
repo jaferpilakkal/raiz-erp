@@ -8,11 +8,13 @@ import type { Tx } from "@/lib/db/client";
 import { loadTransport } from "@/lib/db/fee-structure";
 import { academicYear, area, busPlace, busRoute, enrolment, transportNote } from "@/lib/db/schema";
 import { nextYearOf, transportChild, usesOn, type TransportChild } from "@/lib/db/transport/child";
-import { placesOf, routesFor } from "@/lib/db/transport/places";
+import { placesOf, riddenOf, routesFor } from "@/lib/db/transport/places";
+import { yearsOf } from "@/lib/db/years";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { billedMonths, bitsOf } from "@/lib/fees/terms";
 import type { BusChange } from "@/lib/transport/change";
 import { startDay } from "@/lib/transport/places";
+import { yearBefore } from "@/lib/years";
 import { recordPlanChange } from "@/lib/workflows/collection/fees";
 import { setTransport } from "@/lib/workflows/collection/transport";
 import { fail, type Refusal } from "@/lib/workflows/books/run";
@@ -160,7 +162,10 @@ export async function followNextYear(
   return save(change, facts, () => followPlace(tx, actor, n, to, o.reason));
 }
 
-/** The child's place before this one, held as a change of it holds it, so that an approval and a change see each other. */
+/**
+ * The child's place before this one, held as a change of it holds it, so that an approval and a change see each other:
+ * one still open, or completed by the night of its last day.
+ */
 async function holdYearBefore(tx: Tx, n: TransportChild) {
   const [before] = await tx
     .select({ id: enrolment.id })
@@ -170,7 +175,7 @@ async function holdYearBefore(tx: Tx, n: TransportChild) {
       and(
         eq(enrolment.studentId, n.studentId),
         lt(academicYear.startDate, n.startDate),
-        inArray(enrolment.status, ["approved", "enrolled"]),
+        inArray(enrolment.status, ["approved", "enrolled", "completed"]),
       ),
     )
     .orderBy(desc(academicYear.startDate))
@@ -212,7 +217,9 @@ export async function keepPlace(tx: Tx, actor: { id: string }, enrolmentId: stri
   if (!n.uses || !n.areaId || n.unbilled) return;
   const c = await holdYearBefore(tx, n);
   if (!c?.uses || c.areaId !== n.areaId) return;
-  const last = async () => (await placesOf([c.id], tx)).at(-1);
+  // a year that is over counts while it is the one just before: a child back after a longer time starts anew
+  if (c.status === "completed" && yearBefore(await yearsOf([n.institutionId], tx), n)?.id !== c.academicYearId) return;
+  const last = async () => (await riddenOf([c.id], tx)).at(-1);
   const ridden = await last();
   if (!ridden) return;
   const locked = await lockBusesOf(tx, [c.id, n.id], []);

@@ -42,12 +42,13 @@ const DOCUMENT_NAME: Record<string, string> = {
   receipt: "Receipt",
   credit_note: "Credit note",
   refund_letter: "Refund letter",
+  leaving_certificate: "Leaving certificate",
 };
 
-/** A document's Activity log title: the letter and cards have versions; a money document never does (ADR-026). */
+/** A document's Activity log title: the letter, the cards and the leaving certificate have versions; a money document never does (ADR-026). */
 export function documentTitle(kind: unknown, version: unknown): string {
   const name = DOCUMENT_NAME[String(kind)] ?? "Document";
-  return ["admission_letter", "id_card", "ot_card"].includes(String(kind))
+  return ["admission_letter", "id_card", "ot_card", "leaving_certificate"].includes(String(kind))
     ? `${name} v${version} generated`
     : `${name} generated`;
 }

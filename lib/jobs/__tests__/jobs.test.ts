@@ -15,6 +15,8 @@ vi.mock("@/lib/workflows/reregistration", () => ({
   sendLetters: vi.fn(async () => 0),
   sendReminders: vi.fn(async () => 0),
 }));
+vi.mock("@/lib/workflows/year-end", () => ({ closeYears: vi.fn(async () => {}), moveHomes: vi.fn(async () => {}) }));
+vi.mock("@/lib/workflows/certificates", () => ({ sendCertificates: vi.fn(async () => {}) }));
 const settings = vi.hoisted(() => ({ CRON_SECRET: undefined as string | undefined }));
 vi.mock("@/lib/env", () => ({ env: () => ({ ...settings, APP_TIMEZONE: "Asia/Dubai" }) }));
 const { runJobs } = await import("..");
@@ -27,6 +29,9 @@ const { deleteOldPositions } = await import("@/lib/workflows/transport/positions
 const { sendQueued } = await import("@/lib/workflows/family/invitations");
 const { sendMonthReminders } = await import("@/lib/workflows/family/reminders");
 const { openDue, sendLetters, sendOpenings, sendReminders } = await import("@/lib/workflows/reregistration");
+
+const { closeYears, moveHomes } = await import("@/lib/workflows/year-end");
+const { sendCertificates } = await import("@/lib/workflows/certificates");
 
 afterEach(() => vi.clearAllMocks());
 
@@ -55,10 +60,12 @@ describe("GET /api/cron", () => {
     settings.CRON_SECRET = "a-fictional-secret";
     expect((await call("Bearer a-fictional-secret")).status).toBe(200);
     expect(endLeavers).toHaveBeenCalledOnce();
-    // re-registration opens before the mails it queues go
-    expect(vi.mocked(openDue).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(sendOpenings).mock.invocationCallOrder[0]!,
+    // the old year is completed and the new year's homes are in before anything reads the new year; re-registration
+    // opens before the mails it queues go, and the certificates the night made go with them
+    const order = [closeYears, moveHomes, openDue, sendOpenings, sendCertificates].map(
+      (job) => vi.mocked<(...args: never[]) => unknown>(job).mock.invocationCallOrder[0]!,
     );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     // what deletes, and what stays at 29 days, is tried against the database (tests/int/transport-positions.test.ts)
     expect(deleteOldPositions).toHaveBeenCalledExactlyOnceWith();
     vi.mocked(endLeavers).mockRejectedValueOnce(new Error("no"));
@@ -75,7 +82,7 @@ describe("GET /api/cron", () => {
     expect((await ask("invitations")).status).toBe(200);
     expect(sendQueued).toHaveBeenCalledOnce();
     // one run of 40 for all of them, the same object
-    for (const send of [sendOpenings, sendLetters, sendReminders])
+    for (const send of [sendOpenings, sendLetters, sendCertificates, sendReminders])
       expect(vi.mocked(send).mock.calls[0]![0]).toBe(vi.mocked(sendQueued).mock.calls[0]![0]);
     expect(openDue).not.toHaveBeenCalled();
     // the opening's mails go even when the invitations failed, and the job is named

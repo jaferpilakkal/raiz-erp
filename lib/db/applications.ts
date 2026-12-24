@@ -136,12 +136,19 @@ export const answerChecks = {
       and (not b.sibling_claimed or b.sibling_verdict is not null)
     join academic_year theirs on theirs.id = b.academic_year_id
     join re_registration r on r.application_id = b.id
-    join enrolment e on e.id = r.enrolment_id and e.status in ('approved', 'enrolled')
+    -- completed without a reason: by the night, while the answer waited (stage 5, Y9)
+    join enrolment e on e.id = r.enrolment_id and (e.status in ('approved', 'enrolled')
+      or (e.status = 'completed' and e.status_reason is null))
     where theirs.label = (select ours.label from academic_year ours where ours.id = "application"."academic_year_id")))`,
   placeMoved: sql<boolean>`("application"."status" in ('submitted', 'needs_info') and exists (
     select 1 from re_registration r join enrolment e on e.id = r.enrolment_id
+    join academic_year y on y.id = e.academic_year_id
     left join next_grade n on n.grade_id = e.grade_id
-    where r.application_id = "application"."id" and (e.status not in ('approved', 'enrolled')
+    where r.application_id = "application"."id"
+      -- an answer given once that year was over is of a child who waited or comes back: nothing moved since
+      and (r.answered_at at time zone 'Asia/Dubai')::date <= y.end_date
+      -- completed without a reason: by the night, while the answer waited
+      and (e.status = 'withdrawn' or (e.status = 'completed' and e.status_reason is not null)
       or case when r.stays_at is null then n.next_grade_id else e.grade_id end
         is distinct from "application"."grade_id")))`,
 };

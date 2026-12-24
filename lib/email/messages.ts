@@ -14,7 +14,7 @@ export type MailFacts = {
   phone?: string | null;
   /** form_received: the form's reference number. */
   reference?: string;
-  /** approved, family_invite, family_password, family_answered: the family's first contact, for "Dear …" (gap 3). */
+  /** approved, family_invite, family_password, family_answered, leaving_certificate: the family's first contact, for "Dear …" (gap 3). */
   contact?: string | null;
   /** approved: the grade and the school year ("2027 to 2028"); rereg_open, rereg_reminder: the next one. */
   grade?: string;
@@ -46,7 +46,7 @@ export type MailFacts = {
   month?: string;
   /** month_reminder: paying online is open at one of the institutions it asks for (gap 15). */
   online?: boolean;
-  /** absence, leave_answered: the day or days ("2027-10-25"). leave_answered carries the reason of a rejection in `note`. */
+  /** absence, leave_answered: the day or days ("2027-10-25"); leaving_certificate: the last day. leave_answered carries the reason of a rejection in `note`. */
   from?: string;
   until?: string;
   half?: boolean;
@@ -195,6 +195,14 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
     subject: `Reminder: ${f.children?.length === 1 ? "is" : "are"} ${andList(f.children ?? [])} coming back next school year?`,
     lines: reregistration(f),
   }),
+  leaving_certificate: (f) => ({
+    subject: `Leaving certificate · ${f.student}`,
+    lines: [
+      dear(f),
+      // a leaving may be recorded ahead, so no "has left"
+      `The leaving certificate of ${firstName(f.student ?? "")} is attached. The last day at ${f.institution} is ${formatDate(f.from ?? "")}.`,
+    ],
+  }),
   family_answered: (f) => {
     const what = f.about === "health" ? `the health details of ${f.student}` : "your contact details";
     return {
@@ -251,6 +259,7 @@ export function mailWords(
     month_reminder: "Reminder of the fees to pay",
     rereg_open: "Re-registration for next year is open",
     rereg_reminder: "Reminder to answer for next year",
+    leaving_certificate: `Leaving certificate of ${student}`,
   };
   return words[kind] ?? kind;
 }

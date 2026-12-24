@@ -39,6 +39,8 @@ import { classChoices, enrolmentScope, studentRecord, studentsList } from "@/lib
 import { absencesOf } from "@/lib/db/teachers/absences";
 import { reportCardsOf } from "@/lib/db/teachers/class-files";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
+import { canComeBack } from "@/lib/db/reregistration";
+import { yearEndNear } from "@/lib/db/year-end";
 import { pickYears } from "@/lib/db/years";
 import { signedUrl } from "@/lib/documents/read";
 import { DocumentsSection, documentUrls } from "@/components/DocumentsSection";
@@ -125,11 +127,12 @@ export default async function StudentsPage({
       ? studentRecord(openId!)
       : null;
   };
-  const [institutions, rows, classes, opened] = await Promise.all([
+  const [institutions, rows, classes, opened, yearEnd] = await Promise.all([
     visibleInstitutions(user, "student.unlock.details"),
     studentsList(user, { ...f, yearIds: years.yearIds }),
     classChoices(user, years.yearIds, "student.unlock.details"),
     openStudent(),
+    yearEndNear(user),
   ]);
   const multi = institutions.length > 1;
   type Row = (typeof rows)[number];
@@ -156,7 +159,16 @@ export default async function StudentsPage({
       <PageHeader
         title="Students"
         count={rows.length}
-        actions={<ExportMenu href={`/api/students/export?${qs({})}`} />}
+        actions={
+          <>
+            {yearEnd && (
+              <Link href="/students/year-end" className={buttonVariants({ variant: "secondary" })}>
+                Year end
+              </Link>
+            )}
+            <ExportMenu href={`/api/students/export?${qs({})}`} />
+          </>
+        }
       />
       <ReloadOnChange>
         <FilterBar label="Student filters" applied={applied} clearHref={clearHref}>
@@ -305,6 +317,7 @@ export default async function StudentsPage({
           o={opened}
           canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok}
           canHealth={authorize(user, "student.health", opened.enrolment).ok}
+          canReRegister={authorize(user, "rereg.manage", opened.enrolment).ok}
           canMove={authorize(user, "enrolment.allocate", opened.enrolment).ok && opened.enrolment.status === "enrolled"}
           transportLink={
             authorize(user, "transport.manage", opened.enrolment).ok
@@ -324,6 +337,7 @@ async function Opened({
   canChange,
   canMove,
   canHealth,
+  canReRegister,
   transportLink,
 }: {
   o: NonNullable<Awaited<ReturnType<typeof studentRecord>>>;
@@ -332,18 +346,21 @@ async function Opened({
   canMove: boolean;
   /** Who keeps Health (T12); everyone who opens the record reads it. */
   canHealth: boolean;
+  /** Who answers re-registration for a parent: a child who waits (Y9) or has left (Y10) may get "Re-register". */
+  canReRegister: boolean;
   transportLink: string | null;
 }) {
   const id = o.enrolment.id;
   const { studentId, institutionId, endedOn } = o.enrolment;
   const day = today();
-  const [areas, photo, divisions, absences, remarks, reportCards] = await Promise.all([
+  const [areas, photo, divisions, absences, remarks, reportCards, comesBack] = await Promise.all([
     activeAreas(institutionId),
     signedUrl("photos", o.student.photoPath),
     canMove ? gradeDivisions(o.enrolment) : [],
     absencesOf(id, institutionId, endedOn && endedOn < day ? endedOn : day), // an approved leave may run past the leaving
     studentRemarksOf(studentId, institutionId), // this institution's only, never the other's (ADR-048)
     reportCardsOf(id),
+    canReRegister && (o.waits || canComeBack(id)), // also for a parent who calls after the year's end (gap 6)
   ]);
   const docs = documentUrls("enrolment", id, o.student);
   const choices = statusChoices(o.enrolment.status);
@@ -405,6 +422,18 @@ async function Opened({
               <PrintButton href={`/api/documents/${o.cards.ot}`} label="Print OT card" variant="secondary" />
             </>
           )}
+          {o.certificate && (
+            <PrintButton
+              href={`/api/documents/${o.certificate}`}
+              label="Print leaving certificate"
+              variant="secondary"
+            />
+          )}
+          {comesBack && (
+            <Link href={`/re-registration/${id}`} className={buttonVariants({ variant: "secondary" })}>
+              Re-register
+            </Link>
+          )}
           {canChange && choices.length > 0 && (
             <a href="#change-status" className={buttonVariants({ variant: "secondary" })}>
               Change status
@@ -444,7 +473,12 @@ async function Opened({
                   <Field label={o.enrolment.status === "withdrawn" ? "Day of return" : "Effective date"} required>
                     <DateField name="effectiveDate" defaultValue={today()} required />
                   </Field>
-                  <Field label="Reason">
+                  <Field
+                    label="Reason"
+                    hint={
+                      choices.includes("withdrawn") ? "For Withdrawn: printed on the leaving certificate" : undefined
+                    }
+                  >
                     <Textarea name="reason" rows={2} />
                   </Field>
                 </div>

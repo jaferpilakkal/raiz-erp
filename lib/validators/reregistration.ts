@@ -58,6 +58,11 @@ export const saidSo = z
 export const reRegisterInput = z
   .object({
     enrolmentId,
+    /** The grade and year of a child who left and comes back (Y10), "<grade>.<year>": the office's alone. */
+    to: z
+      .string()
+      .regex(/^[0-9a-f-]{36}\.[0-9a-f-]{36}$/)
+      .optional(),
     /** The waiting form's when the page was opened, 0 without one. */
     version: z.coerce.number().int().min(0).max(2_147_483_647),
     email: f.email,
@@ -90,6 +95,17 @@ export const reRegisterInput = z
     pin: d.transportOptIn && pinLat !== undefined && pinLng !== undefined ? { lat: pinLat, lng: pinLng } : null,
   }));
 export type ReRegisterInput = z.output<typeof reRegisterInput>;
+
+/** Y9: what the institution admin decides for a child who waits after the year's end. */
+export const leaveInput = z.object({
+  enrolmentId,
+  reason: z
+    .string({ error: "Write the reason" })
+    .trim()
+    .min(1, "Write the reason")
+    .max(300, "Keep the reason under 300 characters"),
+});
+export type LeaveInput = z.output<typeof leaveInput>;
 
 /** Y3: "Zayd is not coming back?" */
 export const notComingInput = z.object({

@@ -6,6 +6,7 @@ import { firstContact } from "@/lib/auth/family";
 import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { firstName } from "@/lib/families/labels";
+import { yearWords } from "@/lib/format";
 import { db } from "./client";
 import { keptYear, keptYearColumns } from "./fee-plan";
 import { slipsOf } from "./hr/salaries";
@@ -81,6 +82,7 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
       division: division.name,
       startDate: academicYear.startDate,
       endDate: academicYear.endDate,
+      endedOn: enrolment.statusEffectiveDate,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
@@ -99,12 +101,6 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
     years: yearWords(e),
   };
 }
-
-/** "2027 to 2028", as the mails name a school year. */
-const yearWords = (y: { startDate: string; endDate: string }) => {
-  const [from, until] = [y.startDate.slice(0, 4), y.endDate.slice(0, 4)];
-  return from === until ? from : `${from} to ${until}`;
-};
 
 const parentsOf = (familyId: string) =>
   db()

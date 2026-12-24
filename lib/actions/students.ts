@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
+import { emailAfter } from "@/lib/email/after";
 import { formatYears } from "@/lib/format";
 import { documentsSave } from "@/lib/validators/documents";
 import { formToObject } from "@/lib/validators/masters";
@@ -58,6 +59,8 @@ export async function changeStatusAction(_prev: ActionResult | undefined, form: 
   return guarded("enrolment.changeStatus", input.id, changeStatusInput, input, async (actorId, _id, data) => {
     const r = await changeStatus(actorId, data);
     if (!r.ok) return r;
+    // goes only to a family that owes nothing (Q42 B); the daily run mails the others once they have paid
+    if (r.certificate) emailAfter({ kind: "leaving_certificate", enrolmentId: r.certificate }, { id: actorId });
     const years = r.alsoWithdrawn;
     if (!years) return { ok: true, message: "Status updated." };
     const places = years.length > 1 ? "places for" : "place for";

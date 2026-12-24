@@ -388,8 +388,12 @@ beforeAll(async () => {
     insert into re_registration (student_id, enrolment_id, academic_year_id, institution_id)
     select student_id, id, academic_year_id, institution_id from enrolment where id = ${enrolmentId}`);
   await db().execute(sql`
-    update academic_year set rereg_opens = '2027-01-10', rereg_closes = '2027-02-10', rereg_opened_at = now()
+    update academic_year set rereg_opens = '2027-01-10', rereg_closes = '2027-02-10', rereg_opened_at = now(),
+      closed_at = now()
     where id = ${YEAR}`);
+  // the numbers of the leaving certificates made on test data
+  await db().execute(sql`insert into certificate_counter (institution_id, last) values (${RLC}, 1)
+    on conflict (institution_id) do nothing`);
   // a month whose VAT was paid
   await closeMonthOf(accounts, "2027-05");
   await withActor(OFFICER, "test", async (tx) => {
@@ -451,8 +455,8 @@ afterAll(async () => {
     await tx.execute(sql`delete from pay_link where token_hash = 'WIPE'`);
   });
   await db().execute(sql`delete from auth.users where id = ${signIn}`);
-  await db().execute(sql`update academic_year set rereg_opens = null, rereg_closes = null, rereg_opened_at = null
-    where id = ${YEAR}`);
+  await db().execute(sql`update academic_year set rereg_opens = null, rereg_closes = null, rereg_opened_at = null,
+    closed_at = null where id = ${YEAR}`);
   await f.cleanup();
   await setTrn(trn);
   await clearNumbers(RLC);
@@ -578,15 +582,16 @@ describe("wiping the test data before go-live", () => {
           "bus_institution",
           "bus_position",
           "re_registration",
+          "certificate_counter",
           "guardian",
           "family",
         ])
           expect(await rows(tx, t)).toBe(0);
-        // the year stays (`kept`), its re-registration window does not
+        // the year stays (`kept`), its re-registration window and the mark of its last night do not
         const [window] = await tx.execute(
-          sql`select rereg_opens, rereg_closes, rereg_opened_at from academic_year where id = ${YEAR}`,
+          sql`select rereg_opens, rereg_closes, rereg_opened_at, closed_at from academic_year where id = ${YEAR}`,
         );
-        expect(window).toEqual({ rereg_opens: null, rereg_closes: null, rereg_opened_at: null });
+        expect(window).toEqual({ rereg_opens: null, rereg_closes: null, rereg_opened_at: null, closed_at: null });
         // the audit log keeps every earlier row and records each delete as the wipe's
         expect((await earlierAudit(tx))[0].n).toBe(audit);
         const mine = await tx
@@ -609,14 +614,14 @@ describe("wiping the test data before go-live", () => {
         const guards = await tx.execute<{ on: string }>(
           sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
             'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard',
-            'book_party_guard', 'number_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
+            'book_party_guard', 'number_counter_guard', 'certificate_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
             'acting_class_teacher_no_delete', 'teacher_remark_no_delete', 'student_remark_no_delete',
             'student_absence_no_delete', 'leave_request_no_delete',
             'report_card_no_delete', 'division_timetable_no_delete', 'bus_no_delete', 'bus_institution_no_delete',
             'bus_crew_no_delete', 'bus_crew_turn_no_delete', 'bus_route_no_delete', 'bus_place_no_delete',
             'transport_note_no_change', 'transport_request_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(31).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(32).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

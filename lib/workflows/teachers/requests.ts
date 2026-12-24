@@ -1,6 +1,6 @@
 // Parents' leave requests (T8; stage 2, decision 7): the only writer of `leave_request`. Everything here locks the
 // child's enrolment first and the request after it, the order `changeStatus` takes them in.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { nextDay } from "@/lib/books/dates";
 import { today } from "@/lib/db/applications";
@@ -70,7 +70,7 @@ export async function askLeave(actorId: string, input: AskLeaveInput, file: Rema
   });
 }
 
-const ended = (actorId: string, outcome: "approved" | "rejected" | "closed" | "taken_back") => ({
+const ended = (actorId: string | null, outcome: "approved" | "rejected" | "closed" | "taken_back") => ({
   outcome,
   answeredBy: actorId,
   answeredAt: sql`now()`,
@@ -142,10 +142,13 @@ export async function answerRequest(actor: AuthUser, input: AnswerRequestInput):
   });
 }
 
-/** A child who leaves has nothing left to answer (gap 17): for the save that takes them out, which holds the enrolment. */
-export async function closeRequestsOf(tx: Tx, actorId: string, enrolmentId: string) {
+/**
+ * A child who leaves has nothing left to answer (gap 17): for the save that takes them out, which holds the enrolments.
+ * No actor: the night their year ends.
+ */
+export async function closeRequestsOf(tx: Tx, actorId: string | null, enrolmentIds: string[]) {
   await tx
     .update(leaveRequest)
     .set(ended(actorId, "closed"))
-    .where(and(eq(leaveRequest.enrolmentId, enrolmentId), isNull(leaveRequest.outcome)));
+    .where(and(inArray(leaveRequest.enrolmentId, enrolmentIds), isNull(leaveRequest.outcome)));
 }

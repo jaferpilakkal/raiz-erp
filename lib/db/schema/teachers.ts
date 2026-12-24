@@ -182,7 +182,11 @@ export const leaveRequest = pgTable(
       sql`${t.path} like ${t.institutionId}::text || '/%' and ${t.path} ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg)$'`,
     ),
     check("leave_request_file", sql`(${t.path} is null) = (${t.fileName} is null)`),
-    check("leave_request_answered", sql`num_nonnulls(${t.outcome}, ${t.answeredBy}, ${t.answeredAt}) in (0, 3)`),
+    // the night a school year ends closes what still waits, and nobody did it
+    check(
+      "leave_request_answered",
+      sql`num_nonnulls(${t.outcome}, ${t.answeredBy}, ${t.answeredAt}) = any (case when ${t.outcome} = 'closed' then array[2, 3] else array[0, 3] end) and (${t.outcome} is null) = (${t.answeredAt} is null)`,
+    ),
     check(
       "leave_request_answer_reason",
       sql`(${t.outcome} is not distinct from 'rejected') = (coalesce(trim(${t.answerReason}), '') <> '')`,

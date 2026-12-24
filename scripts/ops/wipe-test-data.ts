@@ -5,7 +5,7 @@
 // Flags: [--confirm <project ref>] (required for a Supabase project) [--wipe <the number of applications counted>]
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { inArray, isNotNull, sql } from "drizzle-orm";
+import { inArray, isNotNull, or, sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
@@ -29,6 +29,7 @@ import {
   busPosition,
   busRoute,
   busRouteArea,
+  certificateCounter,
   circular,
   circularAudience,
   circularRead,
@@ -149,7 +150,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from staff_employment where joined_on is not null)::int as "staffRecords",
     (select count(*) from bus)::int as buses,
     (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files', 'teachers', 'transport'))::int as files,
-    (select count(*) from number_counter)::int as counters`);
+    ((select count(*) from number_counter) + (select count(*) from certificate_counter))::int as counters`);
   return c;
 }
 
@@ -230,6 +231,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["staff_warning", "staff_warning_no_delete"],
     ["book_party", "book_party_guard"],
     ["number_counter", "number_counter_guard"],
+    ["certificate_counter", "certificate_counter_guard"],
     ...SALARY_GUARDS,
   ] as const;
   for (const [t, g] of guards)
@@ -299,13 +301,15 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(payLink).where(sql`true`);
   await tx.delete(issuedNumber).where(sql`true`); // the numbers those had
   await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each year's first number, which stays
+  await tx.delete(certificateCounter).where(sql`true`); // and the leaving certificates' from 1
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
-  // the years stay, their re-registration windows do not: one left open from a trial would mail the real families
+  // the years stay, their re-registration windows do not: one left open from a trial would mail the real families; nor
+  // does the mark of the night that ended one, or the real children of that year would never be completed
   await tx
     .update(academicYear)
-    .set({ reregOpens: null, reregCloses: null, reregOpenedAt: null })
-    .where(isNotNull(academicYear.reregOpens));
+    .set({ reregOpens: null, reregCloses: null, reregOpenedAt: null, closedAt: null })
+    .where(or(isNotNull(academicYear.reregOpens), isNotNull(academicYear.closedAt)));
   await tx.delete(enrolment).where(sql`true`);
   await tx.delete(guardian).where(sql`true`);
   await tx.delete(familyBellRead).where(sql`true`);

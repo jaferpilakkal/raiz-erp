@@ -156,6 +156,13 @@ describe("message (ADR-029: the mail says little)", () => {
     });
   });
 
+  it("the leaving certificate's mail, word for word (Y10): it may go before the last day", () => {
+    expect(message("leaving_certificate", { ...facts, from: "2028-03-31" })).toEqual({
+      subject: "Leaving certificate · Aisha Example",
+      text: "Dear Imran Example,\nThe leaving certificate of Aisha is attached. The last day at Raiz Learning Centre is 31 Mar 2028.\n\nRaiz Learning Centre\n+971 2 555 0102", // prettier-ignore
+    });
+  });
+
   it("the login's mails, word for word (P1): the invitation only with a link", () => {
     const link = "https://erp.example/family/choose-password?token=fictional";
     const invite = `You can follow the year, the fees and the bus in your Raiz login. Choose a password to start:\n${link}\nThe link works once, for 7 days.`; // prettier-ignore

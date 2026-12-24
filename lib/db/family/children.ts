@@ -5,6 +5,8 @@ import { cache } from "react";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { leftBalances } from "@/lib/db/collection";
+import { certified } from "@/lib/db/documents";
+import { waiting } from "@/lib/db/reregistration";
 import { academicYear, division, enrolment, grade, institution, student } from "@/lib/db/schema";
 import { firstName } from "@/lib/families/labels";
 import { lastLeft, yearOn } from "@/lib/years";
@@ -48,6 +50,8 @@ export async function familyYears(familyId: string, day = today()) {
       areaId: enrolment.areaId,
       transport: enrolment.transportOptIn,
       transportUntil: enrolment.transportUntil,
+      waiting,
+      certified,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
@@ -57,14 +61,21 @@ export async function familyYears(familyId: string, day = today()) {
     .leftJoin(division, eq(division.id, enrolment.divisionId))
     .where(eq(student.familyId, familyId))
     .orderBy(desc(academicYear.startDate), asc(student.fullName), asc(enrolment.id));
-  const years = rows.map(({ statusDate, hasPhoto, ...r }) => ({
+  const years = rows.map(({ statusDate, hasPhoto, waiting: waits, ...r }) => ({
     ...r,
+    /** The year is over and nobody has said what happens now: the parent still sees it (stage 5, Y9). */
+    waits,
     hasPhoto: hasPhoto !== null,
     // an open year keeps the date of a return, which ends nothing
     endedOn: isOpen(r) ? null : statusDate,
   }));
   const balances = await leftBalances(years.filter((y) => !isOpen(y)).map((y) => y.enrolmentId));
-  const shown = new Set(years.filter((y) => keeps(y, balances, day)).map((y) => y.studentId));
+  const shown = new Set(years.filter((y) => y.waits || keeps(y, balances, day)).map((y) => y.studentId));
+  // Q42 B: a child who has left, and owes nothing for any year; what is due back to the family does not count
+  const settled = (studentId: string) =>
+    years.every(
+      (y) => y.studentId !== studentId || (!isOpen(y) && !y.waits && (balances.get(y.enrolmentId) ?? 0) <= 0),
+    );
   // next year's class of a child at school this year shows from its first day (stage 5, Y7)
   const tooEarly = (y: (typeof years)[number]) =>
     y.startDate > day && years.some((o) => o.studentId === y.studentId && o.startDate < y.startDate && isLive(o, day));
@@ -73,8 +84,10 @@ export async function familyYears(familyId: string, day = today()) {
     .map((y) => ({
       ...y,
       ...(tooEarly(y) && { divisionId: null, divisionName: null }),
-      live: isLive(y, day),
+      live: isLive(y, day) || y.waits,
       balance: balances.get(y.enrolmentId) ?? 0,
+      /** The family may open its leaving certificate (Y10). */
+      certificate: y.certified && settled(y.studentId),
     }));
 }
 export type FamilyYear = Awaited<ReturnType<typeof familyYears>>[number];
@@ -84,9 +97,12 @@ const yearsOfRequest = cache(familyYears);
 /** `familyYears` of the signed-in family, read once for a request. */
 export const familyScope = (family: { familyId: string }, day = today()) => yearsOfRequest(family.familyId, day);
 
-/** Whether the family may open this kind of document of the year: the cards name the class, so they show with it. */
-export const opensDocument = (y: Pick<FamilyYear, "divisionId">, kind: string) =>
-  (kind !== "id_card" && kind !== "ot_card") || y.divisionId !== null;
+/**
+ * Whether the family may open this kind of document of the year: the cards name the class, so they show with it, and the
+ * leaving certificate only once nothing is owed.
+ */
+export const opensDocument = (y: Pick<FamilyYear, "divisionId" | "certificate">, kind: string) =>
+  kind === "leaving_certificate" ? y.certificate : (kind !== "id_card" && kind !== "ot_card") || y.divisionId !== null;
 
 /** One of them; null for another family's year, an unknown id and a malformed one alike. */
 export const familyYear = async (family: { familyId: string }, enrolmentId: string, day = today()) =>

@@ -105,7 +105,7 @@ export async function familyTransport(card: FamilyYear, now = new Date()) {
   ]);
   const school = at?.lat != null && at.lng != null ? { lat: at.lat, lng: at.lng, label: "School" } : null;
   // at school until the leaving day has passed (gap 20), whatever the status says already
-  const rides = !!child && usesOn(card.live ? { ...child, status: "enrolled" } : child, day);
+  const rides = !!child && !card.waits && usesOn(card.live ? { ...child, status: "enrolled" } : child, day);
   const places = rides ? await placesOf([card.enrolmentId]) : [];
   const place = placeOn(places, day);
   const [plate] = place ? await db().select({ plate: bus.plate }).from(bus).where(eq(bus.id, place.busId)) : [];

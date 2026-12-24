@@ -95,6 +95,21 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await signOut(page);
 });
 
+test("a child withdrawn during the year has a leaving certificate to print", async ({ page, browser }) => {
+  const name = await submitForm(browser, "Students", "L");
+  await signIn(page, "officer.lc@raiz.test");
+  await approve(page, name);
+  await page.goto(`/students?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("button", { name: "Print leaving certificate" })).toHaveCount(0);
+  const box = page.getByTestId("change-status");
+  // after the year's first day: a place given up before it begins has none
+  await box.getByLabel("Effective date").fill("2027-05-05");
+  await box.getByLabel("Reason").fill("Moving to another city");
+  await box.getByRole("button", { name: "Update status" }).click();
+  await expect(page.getByRole("button", { name: "Print leaving certificate" })).toBeVisible();
+});
+
 test("a coordinator opens a student from the roll, renames them and adds a photo; the cards follow", async ({
   page,
   browser,

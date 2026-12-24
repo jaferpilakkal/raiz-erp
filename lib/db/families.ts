@@ -25,6 +25,7 @@ import {
   student,
   transportRequest,
 } from "./schema";
+import { waiting } from "./reregistration";
 import { officeHolds } from "./students";
 
 /** Every year of the students the condition picks, the newest first. */
@@ -46,6 +47,7 @@ const yearsOf = (where: SQL | undefined) =>
       >`case when ${enrolment.status} in ('withdrawn', 'completed') then ${enrolment.statusEffectiveDate} end`,
       grade: grade.name,
       division: division.name,
+      waits: waiting,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
@@ -164,7 +166,7 @@ export async function familiesOf(user: AuthUser, only?: string[]): Promise<Offic
       father: own.find((p) => p.relation === "father") ?? null,
       mother: own.find((p) => p.relation === "mother") ?? null,
       login,
-      atSchool: byFamily.get(f.id)!.some((y) => keeps(y, balances, today())),
+      atSchool: byFamily.get(f.id)!.some((y) => y.waits || keeps(y, balances, today())),
       children: children.sort((a, b) => a.name.localeCompare(b.name)),
     };
   });

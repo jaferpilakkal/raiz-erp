@@ -49,6 +49,8 @@ export const academicYear = pgTable(
     reregCloses: date("rereg_closes"),
     /** When the first day was done: the year ticked open to the parent form and the parents asked, once. */
     reregOpenedAt: timestamp("rereg_opened_at", { withTimezone: true }),
+    /** When the night after its last day completed it, once (Y9): its places are over, and who leaves has left. */
+    closedAt: timestamp("closed_at", { withTimezone: true }),
     termMonths: integer("term_months").array().$type<TermMonths>().notNull(),
     /** The first receipt and credit-note number of the year (screen 10's Receipts box, ADR-027): a new year starts at 1. */
     receiptStart: integer("receipt_start").notNull().default(1),

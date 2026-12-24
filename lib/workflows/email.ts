@@ -1,10 +1,11 @@
 // Every mail the system writes (ADR-029; widened by the owner on 8 Dec 2026, plan changes-8dec PR 5). A mail goes out
 // after its step is saved, never inside that step's transaction; one message per address; every attempt is a row in
 // `email_send`. This file is the only writer of that table (guard test).
-import { and, inArray, isNotNull, TransactionRollbackError } from "drizzle-orm";
+import { and, inArray, isNotNull, sql, TransactionRollbackError } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { collectionList, type CollectionFilters } from "@/lib/db/collection";
+import { certificatesToMail } from "@/lib/db/certificates";
 import { latestDocument } from "@/lib/db/documents";
 import {
   answerMail,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/db/email";
 import { document, emailSend, payment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import type { CertificateSnapshot } from "@/lib/documents/certificate";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
 import { slipFileName } from "@/lib/documents/slip";
@@ -55,6 +57,8 @@ export type EmailJob =
   | { kind: "family_answered"; requestId: string; institutionId: string }
   /** `ids`: the rows of `re_registration` it asks about, all of one family. */
   | { kind: "rereg_open" | "rereg_reminder"; familyId: string; ids: string[] }
+  /** The place the child left from. It goes once for each leaving, and only when the child owes nothing (Q42 B). */
+  | { kind: "leaving_certificate"; enrolmentId: string }
   | { kind: "salary_slip"; lineId: string }
   | { kind: "staff_expiry"; institutionId: string; lines: string[] };
 
@@ -241,6 +245,27 @@ async function plan(job: EmailJob): Promise<Plan | null> {
         }
       );
     }
+    case "leaving_certificate": {
+      const [due] = await certificatesToMail(db(), job.enrolmentId);
+      const e = due && (await enrolmentMail({ enrolmentId: job.enrolmentId }));
+      if (!e) return null;
+      const { certificateFile } = await pdfs();
+      const file = await certificateFile(due.doc.snapshot as CertificateSnapshot, due.doc.templateVersion, due.doc.version); // prettier-ignore
+      return {
+        to: e.to,
+        enrolmentId: e.enrolmentId,
+        familyId: e.familyId,
+        documents: [due.doc],
+        files: [{ filename: file.name, content: file.pdf }],
+        facts: {
+          student: e.student,
+          institution: e.institution,
+          phone: e.phone,
+          contact: e.contact,
+          from: e.endedOn!,
+        },
+      };
+    }
     case "salary_slip": {
       const s = await slipMail(job.lineId);
       if (!s) return null;
@@ -336,6 +361,36 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
       return attempts;
     })) ?? [];
 
+  const sentAt = new Date(); // one moment for the attempt: the screens read its rows together
+  const record = async (tx: Tx, attempts: Attempt[]): Promise<SendOutcome> => {
+    await tx.insert(emailSend).values(
+      attempts.map((a) => ({
+        kind: job.kind,
+        documentId: p.documents[0]?.id,
+        applicationId: p.applicationId,
+        enrolmentId: p.enrolmentId,
+        salaryLineId: p.salaryLineId,
+        institutionId: p.institutionId,
+        familyId: p.familyId,
+        toAddress: a.to,
+        status: a.error ? ("failed" as const) : ("sent" as const),
+        error: a.error,
+        sentBy: by?.id,
+        sentAt,
+      })),
+    );
+    const sent = attempts.filter((a) => !a.error).map((a) => a.to);
+    const failed = attempts.filter((a) => a.error).map((a) => a.to);
+    return { state: sent.length ? "sent" : "failed", sent, failed };
+  };
+  // one at a time for one certificate: the withdrawal's own mail, the day's run and the hourly one may meet
+  if (job.kind === "leaving_certificate")
+    return withActor(by?.id ?? null, "email", async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`certificate:${job.enrolmentId}`}))`);
+      const [due] = await certificatesToMail(tx, job.enrolmentId);
+      return due?.doc.id === p.documents[0]!.id ? record(tx, await deliver(p.files)) : { state: "gone" };
+    });
+
   let attempts: Attempt[] = [];
   try {
     const { letterFileName, letterPdf, MONEY_KINDS, moneyPdf } = await pdfs();
@@ -375,28 +430,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
     if (claimed && !arrived(claimed.to)) await undoInvitation(claimed.familyId, claimed.token);
   }
 
-  const sentAt = new Date(); // one moment for the attempt: the screens read its rows together
-  await withActor(by?.id ?? null, "email", (tx) =>
-    tx.insert(emailSend).values(
-      attempts.map((a) => ({
-        kind: job.kind,
-        documentId: p.documents[0]?.id,
-        applicationId: p.applicationId,
-        enrolmentId: p.enrolmentId,
-        salaryLineId: p.salaryLineId,
-        institutionId: p.institutionId,
-        familyId: p.familyId,
-        toAddress: a.to,
-        status: a.error ? ("failed" as const) : ("sent" as const),
-        error: a.error,
-        sentBy: by?.id,
-        sentAt,
-      })),
-    ),
-  );
-  const sent = attempts.filter((a) => !a.error).map((a) => a.to);
-  const failed = attempts.filter((a) => a.error).map((a) => a.to);
-  return { state: sent.length ? "sent" : "failed", sent, failed };
+  return withActor(by?.id ?? null, "email", (tx) => record(tx, attempts));
 }
 
 /**

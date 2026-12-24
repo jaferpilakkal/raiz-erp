@@ -26,6 +26,7 @@ import {
   type AnswersPick,
   type Next,
   type Place,
+  type PlaceNow,
 } from "@/lib/db/reregistration";
 import { numberConflict } from "@/lib/db/review";
 import {
@@ -163,14 +164,19 @@ export async function setStays(actorId: string, { enrolmentId, stays, note }: St
  * The child's place, read under the locks an approval takes, in its order: the form that waits, the admission number,
  * the student. "moved": another form came to wait meanwhile, which is not locked.
  */
-async function lockPlace(tx: Tx, now: InstitutionYear, enrolmentId: string): Promise<Place | "moved" | undefined> {
-  const [seen] = await placesOf(now, tx, enrolmentId);
+export async function lockPlace(
+  tx: Tx,
+  now: InstitutionYear,
+  enrolmentId: string,
+  which?: PlaceNow["which"],
+): Promise<Place | "moved" | undefined> {
+  const [seen] = await placesOf(now, tx, enrolmentId, which);
   if (!seen) return;
   const form = waitingForm(seen);
   if (form) await lockForm(tx, form);
   await lockAdmissionNo(tx, seen.admissionNo);
   await tx.select({ id: student.id }).from(student).where(eq(student.id, seen.studentId)).for("update");
-  const [p] = await placesOf(now, tx, enrolmentId);
+  const [p] = await placesOf(now, tx, enrolmentId, which);
   return p && ![form, null].includes(waitingForm(p)) ? "moved" : p;
 }
 
@@ -184,7 +190,14 @@ const programOf = async (tx: Tx, gradeId: string) =>
  * name (`areaId`: the one just chosen), and what the office had changed in the fees starts again from that
  * institution's own.
  */
-async function moveForm(tx: Tx, actorId: string, p: Place, goal: Next, areaId?: string): Promise<ReregResult> {
+async function moveForm(
+  tx: Tx,
+  actorId: string,
+  p: Place,
+  goal: Next,
+  areaId?: string,
+  admissionDate = goal.year!.startDate,
+): Promise<ReregResult> {
   const id = waitingForm(p);
   if (!id) return fail("decided", "The office has rejected the form the parent sent. Speak to the office first.");
   const a = (await lockForm(tx, id))!;
@@ -220,7 +233,7 @@ async function moveForm(tx: Tx, actorId: string, p: Place, goal: Next, areaId?: 
       institutionId: goal.institutionId,
       academicYearId: year.id,
       areaId: there.id,
-      admissionDate: year.startDate,
+      admissionDate,
       feePlanId: null,
       version: sql`${application.version} + 1`,
     })
@@ -503,7 +516,8 @@ export async function answerCorrected(tx: Tx, was: Form, patch: Partial<Form>) {
     .innerJoin(family, eq(family.id, student.familyId))
     .where(eq(reRegistration.applicationId, was.id));
   if (!r) return;
-  const villa = patch.villaDetails;
+  // the section is saved whole: an address the office left as it was may have been given up since (`dropHeldHomes`)
+  const villa = patch.villaDetails === was.villaDetails ? undefined : patch.villaDetails;
   await tx
     .update(reRegistration)
     .set({
@@ -512,6 +526,21 @@ export async function answerCorrected(tx: Tx, was: Form, patch: Partial<Form>) {
     })
     .where(eq(reRegistration.id, r.id));
 }
+
+/** The family's home has changed: the ones its answers hold for next year are older words (gap 7). */
+export const dropHeldHomes = (tx: Tx, familyId: string) =>
+  tx
+    .update(reRegistration)
+    .set({ heldAddress: null })
+    .where(
+      and(
+        isNotNull(reRegistration.heldAddress),
+        inArray(
+          reRegistration.studentId,
+          tx.select({ id: student.id }).from(student).where(eq(student.familyId, familyId)),
+        ),
+      ),
+    );
 
 /** The child's place that is given up or back, and the one of the year before it, if it stands and is not over. */
 async function twoPlaces(tx: Tx, enrolmentId: string) {
@@ -591,25 +620,29 @@ export type Answering = { userId: string; saidSo?: string };
 
 /**
  * The child an answer is for, locked, or why there is none: a parent answers from the first day to the last and until
- * next year's place is approved; the office also after the last day.
+ * next year's place is approved; the office also after the last day, for a child who waits after the year's end (gap 6)
+ * and, with `to`, for one who left and comes back (Y10).
  */
 async function toAnswer(
   tx: Tx,
   by: Answering,
   enrolmentId: string,
   day: string,
-): Promise<{ ok: true; place: Place } | Refusal> {
+  to?: string,
+): Promise<{ ok: true; place: Place; waits: boolean; left: boolean } | Refusal> {
   const office = by.saidSo !== undefined;
   const notAsked = fail("not_asked", "Re-registration is not open for this child.");
-  const seen = await placeNow(enrolmentId, day, tx);
+  const seen = await placeNow(enrolmentId, day, tx, office ? to : undefined);
   if (!seen) return notAsked;
   // shared, so that many parents answer at once, but never while the window is saved or opened
-  const [w] = await tx
-    .select({ openedAt: academicYear.reregOpenedAt, closes: academicYear.reregCloses })
-    .from(academicYear)
-    .where(eq(academicYear.id, seen.window.id))
-    .for("share");
-  const place = await lockPlace(tx, seen.now, enrolmentId);
+  const [w] = seen.window
+    ? await tx
+        .select({ openedAt: academicYear.reregOpenedAt, closes: academicYear.reregCloses })
+        .from(academicYear)
+        .where(eq(academicYear.id, seen.window.id))
+        .for("share")
+    : [];
+  const place = await lockPlace(tx, seen.now, enrolmentId, seen.which);
   if (!place) return notAsked;
   if (place === "moved") return BUSY;
   if (place.placed)
@@ -619,13 +652,19 @@ async function toAnswer(
         ? "Next year's place is approved already. Withdraw it on the student's page."
         : "Next year's place is approved already. Please call the school.",
     );
+  if (seen.waits || seen.left) {
+    if (!office) return fail("closed", "The school year is over. Please call the school.");
+    return place.next?.year
+      ? { ok: true, place, waits: seen.waits, left: seen.left }
+      : fail("no_next_year", "There is no school year to go to yet. The super admin adds it in Masters.");
+  }
   if (!w!.openedAt || !place.next?.year || (!office && !place.askedAt)) return notAsked;
   const { open } = questionState({ ...place, closes: w!.closes! }, day);
   if (!office && !open)
     return day > w!.closes!
       ? fail("closed", `The last day was ${formatDate(w!.closes!)}. Please call the school.`)
       : fail("decided", "The school has looked at your answer already. Please call the school.");
-  return { ok: true, place };
+  return { ok: true, place, waits: false, left: false };
 }
 
 /** Writes the answer on the child's row, which one the office answers for before any question went out may not have. */
@@ -673,17 +712,19 @@ const pageColumns = (v: ReregValues) => ({
  * at the institution the child goes to. One that waits already takes the new answers. The form carries the child's own
  * number and next year's first day, which nobody has to type; the new home and its pin are held on the
  * re-registration, so this year's address, bus and fees stay as they are. `emiratesId`: the staged files of a new one.
+ * `to`: the grade and year the office chose for a child who left and comes back (Y10).
  */
 export async function reRegister(
   by: Answering,
-  { enrolmentId, version, pin, ...input }: ReRegisterInput,
+  { enrolmentId, version, pin, to: chosen, ...input }: ReRegisterInput,
   files: { photo?: Buffer | null; emiratesId?: string[] } = {},
   day = today(),
 ): Promise<ReregResult> {
   const jpeg = files.photo ? await processPhoto(files.photo) : null; // decode before opening a transaction
   if (jpeg && !jpeg.ok) return invalid("photo", PHOTO_ERROR[jpeg.reason]);
   // the files live under the form's id, so it is settled first; a form that came to wait since refuses below
-  const before = (await placeNow(enrolmentId, day))?.place;
+  const to = by.saidSo === undefined ? undefined : chosen;
+  const before = (await placeNow(enrolmentId, day, undefined, to))?.place;
   const waiting = before ? waitingForm(before) : null;
   const id = waiting ?? crypto.randomUUID();
   const photoPath = jpeg?.ok ? photoPathFor(id, jpeg.jpeg) : null;
@@ -702,12 +743,14 @@ export async function reRegister(
   let result: ReregResult;
   try {
     result = await withActor(by.userId, "rereg_answer", async (tx): Promise<ReregResult> => {
-      const at = await toAnswer(tx, by, enrolmentId, day);
+      const at = await toAnswer(tx, by, enrolmentId, day, to);
       if (!at.ok) return at;
       const { place: p } = at;
       if (waitingForm(p) !== waiting) return BUSY;
       const goal = p.next!;
       const year = goal.year!;
+      // that year has begun: one who waited, or comes back, has no fees of it before the month this is answered in (Y9)
+      const admissionDate = (at.left || at.waits) && year.startDate < day ? day : year.startDate;
       const f = await answerFacts(p, tx);
       own = f.form ?? undefined;
       if ((own?.version ?? 0) !== version)
@@ -787,7 +830,8 @@ export async function reRegister(
         ...docColumns(joined.docs),
       };
       if (f.form) {
-        if (!f.fits) await moveForm(tx, by.userId, p, goal, v.areaId);
+        if (!f.fits || (at.left && f.form.gradeId !== goal.gradeId))
+          await moveForm(tx, by.userId, p, goal, v.areaId, admissionDate);
         // what the office corrected on the form besides, its fees and its sibling check stay; so does the day it was
         // first sent: approval looks for a change of this year's bus since then (`checkNextYear`)
         await tx
@@ -809,7 +853,7 @@ export async function reRegister(
           programId: await programOf(tx, goal.gradeId),
           gradeId: goal.gradeId,
           admissionType: "re_registration",
-          admissionDate: year.startDate,
+          admissionDate,
           source: office ? "manual" : "public_form",
           submittedByUserId: office ? by.userId : null,
           siblingClaimed: f.sibling !== null,
@@ -859,27 +903,33 @@ export async function notComing(by: Answering, { enrolmentId, reason }: NotComin
   return withActor(by.userId, "rereg_answer", async (tx): Promise<ReregResult> => {
     const at = await toAnswer(tx, by, enrolmentId, day);
     if (!at.ok) return at;
-    const form = waitingForm(at.place);
-    if (form)
-      await tx
-        .update(application)
-        .set({
-          status: "rejected",
-          rejectionReason: "Not coming back",
-          reviewedBy: by.saidSo === undefined ? null : by.userId, // staff only: a family's sign-in is none
-          decidedAt: sql`now()`,
-          version: sql`${application.version} + 1`,
-        })
-        .where(eq(application.id, form));
-    await saveAnswer(tx, by, at.place, {
-      answer: "not_coming_back",
-      reason,
-      changed: null,
-      heldAddress: null,
-      heldPinLat: null,
-      heldPinLng: null,
-    });
+    if (at.waits) return fail("year_ended", "The school year is over. The institution admin decides this on Year end.");
+    await answerNo(tx, by, at.place, reason, by.saidSo !== undefined);
     return ok;
+  });
+}
+
+/** Writes "Not coming back" on a child who is locked; `staff`: whose sign-in may stand on the form as its reviewer. */
+export async function answerNo(tx: Tx, by: Answering, p: Place, reason: string, staff: boolean) {
+  const form = waitingForm(p);
+  if (form)
+    await tx
+      .update(application)
+      .set({
+        status: "rejected",
+        rejectionReason: "Not coming back",
+        reviewedBy: staff ? by.userId : null, // staff only: a family's sign-in is none
+        decidedAt: sql`now()`,
+        version: sql`${application.version} + 1`,
+      })
+      .where(eq(application.id, form));
+  await saveAnswer(tx, by, p, {
+    answer: "not_coming_back",
+    reason,
+    changed: null,
+    heldAddress: null,
+    heldPinLat: null,
+    heldPinLng: null,
   });
 }
 

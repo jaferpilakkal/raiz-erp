@@ -1,6 +1,6 @@
 // Screen 12: Change status and the student record. M8 brought the photo, which the ID card and the letter print.
 import { createHash } from "node:crypto";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { studentsExport } from "@/lib/applications/export";
 import { renderList, type ExportFormat } from "@/lib/export";
@@ -37,6 +37,7 @@ import {
   type RecordSection,
 } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
+import { certifyLeaver } from "./certificates";
 import { recordPlanChange } from "./collection/fees";
 import { familyWouldChange, lockFamily, markNewHome, saveFamily } from "./family/family";
 import { atSchool, closeChangesOf } from "./family/requests";
@@ -46,7 +47,7 @@ import { lockPlacesOf, lockSiblings, siblingsFollow } from "./siblings";
 import { closeRequestsOf } from "./teachers/requests";
 import { backToSchool, leaveSchool } from "./transport/leaving";
 import { lockBusesOf, lockYears } from "./transport/lock";
-import { ENROLMENT_MOVES, fromsOf, STUDENT_MOVES } from "./transitions";
+import { choosableFrom, fromsOf, STUDENT_MOVES } from "./transitions";
 import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 export type StudentResult =
@@ -247,7 +248,7 @@ async function badReturnDay(tx: Tx, id: string, date: string) {
   if (!e) return null; // the update below says what is wrong
   if (date < e.leftOn!) return `They left on ${formatDate(e.leftOn!)}. Choose that day or a later one.`;
   if (date > e.lastDay)
-    return `This school year ends on ${formatDate(e.lastDay)}. For the next year the parent fills in a new form.`;
+    return `This school year ends on ${formatDate(e.lastDay)}. For a later one, choose Re-register on this page once this year is over.`;
   return null;
 }
 
@@ -301,7 +302,7 @@ async function leaveYear(
 ) {
   await leaveSchool(tx, actorId, e, date, status);
   if (status === "withdrawn") await untickAfter(tx, actorId, e, date, reason);
-  await closeRequestsOf(tx, actorId, e.id);
+  await closeRequestsOf(tx, actorId, [e.id]);
 }
 
 /**
@@ -311,12 +312,12 @@ async function leaveYear(
  * back in the same year (C3): the same enrolment, number and fee plan, its division given up and the months ticked from
  * its date. The person's status follows the years (`settleStudent`). Next year's place given up alone is the answer
  * "Not coming back" (Y6), and the 10% of a brother or sister follows a place whose year has not begun, and one given
- * back (C2).
+ * back (C2). A child who has left gets the leaving certificate at once (Y10); `certificate` is the place it is for.
  */
 export async function changeStatus(
   actorId: string,
   input: ChangeStatusInput,
-): Promise<StudentResult & { alsoWithdrawn?: string[] }> {
+): Promise<StudentResult & { alsoWithdrawn?: string[]; certificate?: string }> {
   const { id, version, status: to, effectiveDate, reason } = input;
   const back = to === "approved";
   return withActor(actorId, "change_status", async (tx) => {
@@ -336,6 +337,15 @@ export async function changeStatus(
       .where(inArray(student.id, tx.select({ id: enrolment.studentId }).from(enrolment).where(eq(enrolment.id, id))))
       .for("no key update");
     if (child) await lockFamily(tx, child.familyId);
+    // the years before it first, as a family's payment locks them: the certificate may be for one that is over
+    if (own && to === "withdrawn")
+      await tx
+        .select({ id: enrolment.id })
+        .from(enrolment)
+        .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+        .where(and(eq(enrolment.studentId, child!.id), lt(academicYear.startDate, own.startDate)))
+        .orderBy(asc(academicYear.startDate), asc(enrolment.id))
+        .for("no key update", { of: enrolment });
     // a sibling who leaves during a year changes nothing of it (requirements §5): only of the years still to begin
     const follows = (y: { startDate: string }) => back || (to === "withdrawn" && y.startDate > effectiveDate);
     if (own && follows(own)) await lockSiblings(tx, child!.id, own.yearId);
@@ -368,7 +378,7 @@ export async function changeStatus(
               eq(enrolment.id, id),
               eq(enrolment.version, version),
               // an Enrolled child is Approved again only by a grade correction (ADR-023)
-              back ? eq(enrolment.status, "withdrawn") : inArray(enrolment.status, fromsOf(ENROLMENT_MOVES, to)),
+              inArray(enrolment.status, choosableFrom(to)),
             ),
           )
           .returning({ studentId: enrolment.studentId, feePlanId: enrolment.feePlanId }),
@@ -404,7 +414,13 @@ export async function changeStatus(
         if (to === "withdrawn") await placeGivenUp(tx, actorId, id, reason!);
       }
       for (const y of followed) await siblingsFollow(tx, actorId, moved.studentId, y.yearId, back);
-      return { ok: true, ...(later.length > 0 && { alsoWithdrawn: later.map((l) => l.label) }) } as const;
+      const certificate =
+        to === "withdrawn" && (await certifyLeaver(tx, moved.studentId, reason!, [id, ...later.map((l) => l.id)]));
+      return {
+        ok: true,
+        ...(later.length > 0 && { alsoWithdrawn: later.map((l) => l.label) }),
+        ...(certificate && { certificate }),
+      } as const;
     }
     const [cur] = await tx
       .select({ status: enrolment.status, version: enrolment.version })

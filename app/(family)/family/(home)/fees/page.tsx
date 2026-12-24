@@ -164,7 +164,11 @@ export default async function FamilyFeesPage({
                   key: "child",
                   header: "Child",
                   cell: (r) => {
-                    const year = [formatGrade(r.grade), r.yearLabel && formatYear(r.yearLabel)].filter(Boolean);
+                    const year = [
+                      formatGrade(r.grade),
+                      r.yearLabel && formatYear(r.yearLabel),
+                      r.lastYear && "from last year",
+                    ].filter(Boolean);
                     return (
                       <span className="grid justify-items-start">
                         <Link
@@ -179,7 +183,16 @@ export default async function FamilyFeesPage({
                     );
                   },
                 },
-                { key: "month", header: "This month", type: "numeric", cell: (r) => <Money value={r.month} bare /> },
+                ...(t.over
+                  ? []
+                  : [
+                      {
+                        key: "month",
+                        header: "This month",
+                        type: "numeric" as const,
+                        cell: (r: (typeof t.rows)[number]) => <Money value={r.month} bare />,
+                      },
+                    ]),
                 {
                   key: "pending",
                   header: "Pending now",
@@ -205,7 +218,7 @@ export default async function FamilyFeesPage({
               <PayChoice
                 institutionId={t.institutionId}
                 institutionName={t.institutionName}
-                month={sumOf("month")}
+                month={t.over ? null : sumOf("month")}
                 all={sumOf("pending")}
               />
             )}

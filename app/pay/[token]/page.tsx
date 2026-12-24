@@ -8,6 +8,7 @@ import { familyOwed } from "@/lib/db/family/fees";
 import { accountOf, openLink, payYears } from "@/lib/db/online";
 import { firstName } from "@/lib/families/labels";
 import { allocate } from "@/lib/fees/terms";
+import { formatYear } from "@/lib/format";
 import { amountOf } from "@/lib/workflows/collection/online";
 
 export const metadata: Metadata = { title: "Pay | Raiz", robots: { index: false, follow: false } };
@@ -38,7 +39,10 @@ export default async function PayLinkPage({ params }: { params: Promise<{ token:
             {
               key: "child", // goes to the browser: it says nothing
               name: firstName(year.studentName),
-              of: `Term${terms.length > 1 ? "s" : ""} ${terms.join(" and ")}`,
+              of: [
+                `Term${terms.length > 1 ? "s" : ""} ${terms.join(" and ")}`,
+                ...(year.yearEnds < day ? [formatYear(year.yearLabel)] : []),
+              ].join(", "),
               amount,
             },
           ]}

@@ -6,12 +6,19 @@ import { eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
-import { collectionList, collectionScope, studentFees, type CollectionFilters } from "@/lib/db/collection";
+import {
+  collectionList,
+  collectionScope,
+  earlierYears,
+  studentFees,
+  type CollectionFilters,
+} from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { headerOf } from "@/lib/export";
 import { exportPending, pendingExport } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
 import { BUDS, clearExports, gradeId, JUNIOR, OLD_YEARS, RLC, RZG, YEAR, yearOf, YEARS, dropDivisions } from "./forms";
+import { owedBefore } from "./money";
 import { tenSlots } from "@/tests/factories";
 
 // M11 task 7: the fee collection list. Fictional pupils written straight in SQL (as scale.test does), each with a
@@ -280,6 +287,41 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     expect((await mineOf(ADMIN, { yearIds: OLD_YEARS }, day)).rows).toEqual([]);
     // a filter outside the user's scope never widens it
     expect((await mineOf(COLLECTOR, { institutionId: RZG }, day)).rows).toEqual([]);
+  });
+});
+
+describe("what earlier years still owe (DR-10, Y11)", () => {
+  const DAY = "2027-04-03";
+  const enrolmentOf = async (label: string) =>
+    (await mineOf(ADMIN, {}, DAY)).rows.find((r) => r.studentName.endsWith(label))!.id;
+  const lines = async (who: AuthUser, f: { yearIds?: string[]; institutionId?: string } = {}) =>
+    (await earlierYears(who, { yearIds: YEARS, ...f }, DAY)).map((y) => [y.institutionId, y.yearLabel, y.students, y.amount]); // prettier-ignore
+
+  beforeAll(async () => {
+    expect(await lines(ADMIN)).toEqual([]); // the stack holds no other old debt
+    await owedBefore(await enrolmentOf("A 1"), RLC, 540); // gone with their students at the end of the file
+    await owedBefore(await enrolmentOf("D 1"), RZG, 700);
+    await owedBefore(await enrolmentOf("A 2"), RZG, 300); // at Raiz Learning Centre now, the debt is not
+  });
+
+  it("is a line for each institution's year, with the figures that year's Pending tab opens on", async () => {
+    expect(await lines(ADMIN)).toEqual([
+      [RZG, "2025-2026", 2, 1000],
+      [RLC, "2025-2026", 1, 540],
+    ]);
+    const tab = await collectionList(ADMIN, { yearIds: OLD_YEARS, institutionId: RZG, payment: "pending" }, DAY);
+    expect(tab.rows.map((r) => r.pending).sort()).toEqual([300, 700]);
+  });
+
+  it("is each institution's own: the filter and the person's scope", async () => {
+    expect(await lines(ADMIN, { institutionId: RLC })).toEqual([[RLC, "2025-2026", 1, 540]]);
+    expect(await lines(COLLECTOR)).toEqual([[RLC, "2025-2026", 1, 540]]);
+    expect(await lines(COLLECTOR, { institutionId: RZG })).toEqual([]);
+  });
+
+  it("is about the years before the one shown", async () => {
+    expect(await lines(ADMIN, { yearIds: OLD_YEARS })).toEqual([]);
+    expect(await lines(ADMIN, { yearIds: [YEARS[0]!] })).toEqual([[RLC, "2025-2026", 1, 540]]);
   });
 });
 

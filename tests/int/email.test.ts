@@ -42,8 +42,8 @@ import { feeReminders, sendEmail } from "@/lib/workflows/email";
 import { sendMonthReminders } from "@/lib/workflows/family/reminders";
 import { postCircular } from "@/lib/workflows/teachers/circulars";
 import { familyOf } from "./family";
-import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms";
-import { busMonths, clearNumbers } from "./money";
+import { areaId, broken, BUDS, code, fixtures, gradeId, OFFICER, OLD_YEARS, RLC, row, RZG, YEAR, YEAR_RZG, YEARS } from "./forms"; // prettier-ignore
+import { busMonths, clearNumbers, insertPayment, owedBefore } from "./money";
 import { insertStaff, personOf, staffValues } from "./staff";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec tasks 19 and 20): every mail, with a stub transport.
@@ -788,6 +788,49 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
     expect(taken[0]!.text).toContain("Term 2: AED 3,920");
     expect(taken[0]!.attachments).toBeUndefined();
     expect(await rowsOf("enrolmentId", owing)).toMatchObject([{ kind: "fee_reminder" }, { kind: "fee_reminder" }]);
+  });
+
+  it("asks for what the student still owes that institution for earlier years, except by one term (DR-10)", async () => {
+    const owing = await pupil("F3");
+    const old = await owedBefore(owing, RZG, 540);
+    const elsewhere = await owedBefore(owing, RLC, 900); // the other institution asks for its own
+    made.push(old, elsewhere);
+    const job = async (over: object) => (await feeReminders(SUPER, { yearIds: YEARS, ...over }, [owing], TODAY))[0]!.job; // prettier-ignore
+
+    expect(await job({})).toMatchObject({
+      enrolmentId: owing,
+      amount: 7760 + 540,
+      lines: ["Term 1: AED 3,840", "Term 2: AED 3,920", "Still owed for 2025 to 2026: AED 540"],
+    });
+    expect(await job({ term: 2 })).toMatchObject({ amount: 3920, lines: ["Term 2: AED 3,920"] });
+    const { rows } = await collectionList(SUPER, { yearIds: YEARS, month: "2027-06" }, TODAY);
+    const toJune = rows.find((r) => r.id === owing)!.pending;
+    expect(await job({ month: "2027-06" })).toMatchObject({
+      amount: toJune + 540,
+      lines: [`Up to Jun: AED ${toJune.toLocaleString("en-US")}`, "Still owed for 2025 to 2026: AED 540"],
+    });
+
+    // Term 1 of that year, 162, was paid with 200: what is left in all is asked for, as the parent's Fees say
+    await insertPayment({
+      enrolmentId: old,
+      institutionId: RZG,
+      academicYearId: OLD_YEARS[1]!,
+      amount: 200,
+      receivedOn: "2025-05-01",
+      mode: "cash",
+      receiptNo: `${TAG}-old`,
+      imported: true, // taken before the system: no VAT split, no receipt
+      createdBy: ADMIN_ID,
+    });
+    expect(await job({})).toMatchObject({ amount: 7760 + 340 });
+
+    // sent from that year's own list ("Open that year"): the same figure, and the year by its name
+    const there = async (over: object = {}) =>
+      (await feeReminders(SUPER, { yearIds: OLD_YEARS, institutionId: RZG, ...over }, [old], TODAY)).map((r) => r.job);
+    expect(await there()).toEqual([
+      { kind: "fee_reminder", enrolmentId: old, amount: 340, lines: ["Still owed for 2025 to 2026: AED 340"] },
+    ]);
+    expect(await there({ term: 2 })).toMatchObject([{ amount: 216, lines: ["Term 2 of 2025 to 2026: AED 216"] }]);
   });
 });
 

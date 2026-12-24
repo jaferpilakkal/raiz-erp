@@ -415,18 +415,19 @@ Migration `s5_certificate`. New screens: Year end (Y9), the leaving certificate 
 ### PR 8 · Fees over two years (`claude/s5-old-debts`)
 No migration. Existing screens: Fee accounts and the fee dashboard (Y11); the parent's Fees (Y11).
 
-- [ ] **8.1 Old debts in sight of the office** (DR-10; Y11). Gap 21. Fee accounts opens on the new year from its first day with the
+- [x] **8.1 Old debts in sight of the office** (DR-10; Y11). Gap 21. Fee accounts opens on the new year from its first day with the
   line of what is left of earlier years and "Open that year"; the dashboard's Pending now and the office's fee reminder count earlier
   years at that institution only. Files: `lib/db/collection.ts`, `app/(staff)/fee-collection/page.tsx`, `lib/db/dashboard.ts`,
   `lib/workflows/email.ts`. Test: `tests/int/collection.test.ts`: the line and its sum, only that institution's; `tests/int/dashboard.test.ts`;
   `tests/int/email.test.ts`.
-- [ ] **8.2 The parent's fees over two years** (DR-10; Y11). The parent's Fees with last year's row ("from last year") under its
+- [x] **8.2 The parent's fees over two years** (DR-10; Y11). The parent's Fees with last year's row ("from last year") under its
   institution; Pay now pays the oldest owed to that institution first, last year's too; the 28th's reminder counts the old year;
   money paid too much in the old year is refunded, never carried into the new year; a receipt names its school year and takes the
   number of the year the money is received (stage 1). Most is built by stage 4; this task proves it across a year's turn and closes
   what is short. Files: `lib/db/family/fees.ts`, `app/(family)/family/(home)/fees/page.tsx`, `lib/workflows/collection/money.ts`,
-  `lib/db/family/reminders.ts`. Test: `tests/int/family-fees.test.ts`: across 31 March, both institutions apart, a carry across years
-  refused.
+  `lib/db/family/reminders.ts`. Test: `tests/int/family-fees.test.ts`: a carry across years refused;
+  `tests/int/year-end.test.ts`: across 31 March, with the real night, both institutions apart; `tests/int/online-pay.test.ts`: last
+  year's debt paid first, its receipt.
 
 ## Stage 5 is finished when
 Every task is ticked, each of the two lines has its test green and its screens compared with the drawing, the audit of the finished

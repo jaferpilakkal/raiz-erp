@@ -61,12 +61,13 @@ export async function familyOwed(
 /**
  * P4: a table for each institution, the two headline figures (their sums) and the payments of every year in scope. A
  * row is the year Home shows of a child, and any other with something due now, earlier or over with a balance, or to
- * come and already paid into.
+ * come and already paid into. A year that is over says which it is (stage 5, Y11).
  */
 export async function familyFees(family: { familyId: string }, day = today()) {
   const years = await familyScope(family, day);
   const owed = await familyOwed(years, day);
   const cards = cardsOf(years, day);
+  const yearAgo = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
   const rows = years.flatMap((y) => {
     const o = owed.get(y.enrolmentId)!;
     const card = cards.find((c) => c.studentId === y.studentId && c.institutionId === y.institutionId);
@@ -86,6 +87,8 @@ export async function familyFees(family: { familyId: string }, day = today()) {
         institutionName: main.institutionName,
         startDate: main.startDate,
         endDate: main.endDate,
+        /** Nothing of it but earlier years: all that is owed is owed now. */
+        over: main.endDate < day,
         rows: own
           .sort((a, b) => a.y.name.localeCompare(b.y.name) || b.y.startDate.localeCompare(a.y.startDate))
           .map(({ y, card, ...figures }) => ({
@@ -93,7 +96,8 @@ export async function familyFees(family: { familyId: string }, day = today()) {
             name: firstName(y.name),
             grade: y.gradeName,
             // a year that is not the one the table is about says which it is
-            yearLabel: card && y.yearLabel === main.yearLabel ? null : y.yearLabel,
+            yearLabel: card && y.yearLabel === main.yearLabel && main.endDate >= day ? null : y.yearLabel,
+            lastYear: y.endDate < day && y.endDate >= yearAgo,
             ...figures,
           })),
       };

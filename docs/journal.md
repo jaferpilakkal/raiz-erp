@@ -30,6 +30,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   4. `openingYear` shows an institution's next year while the new one has no child in it: "opens on the new year from its first day" holds only once a child has a place there.
   5. The last payment of an old debt is what sends the leaving certificate (`certificatesToMail`, with the next run of the queue): nothing to do in Fee collection.
   6. `tests/int/year-end.test.ts` has two institutions' years of its own before the seed's first one, and a `night()` that refuses to touch any other: the pattern for a test across the year's turn.
+- **Built** by PC run `pc-20261224T2014Z` (from 00:14 UAE on 25 Dec; 1.7 GB of memory and 15 GB of disk free, no Docker: integration tests, e2e and pictures on
+  GitHub), by the run itself: the change is small, since stage 4 had built most of the parent's side.
+- **Task 8.1**: `owingBefore` reads each earlier year's own Pending tab, at that year's institution alone, through `collectionList`, so scope and figures are F1's.
+  `earlierYears` groups it for the line on Fee accounts, one for each institution's year, so the line and the tab it opens can never differ; `feeFigures` adds it to
+  Pending now, a student once; `feeReminders` adds the student's own, on a line of its own, never above what that year still owes in all.
+- **Task 8.2**: what was short: the year's name and "from last year" on a year that is over, no This month column and one Pay button where a table holds nothing
+  else, the year on both pay pages. The rest is proved: with the real night in `year-end.test.ts` (the last day, the next one before the night and after it, one who moved
+  up and one who waits: the parent's Fees, a payment online and the 28th's reminder ask for the same), and online (`online-pay.test.ts`: the old year first, its
+  receipt names it, the number is this year's).
+- **Decided by the run** (recorded in requirements, "Fees over two years"; the owner may overrule): a line for each institution, not one for both (their debts are apart); with a
+  Term chosen the reminder leaves earlier years out, since it already leaves the other terms out; "from last year" ends twelve months after the year does, after which its name
+  alone stands.
+- **Review** (`superpowers:code-reviewer`) of the whole change before its commit: nothing serious in the app; scope, double counting, the hours before the night and the
+  callers hold. Fixed: a reminder sent from the old year's own list ("Open that year" leads there) named no year and could ask for more than that year still owes; the new browser
+  test counted a list inside each line and signed out behind the phone's Menu. **Kept**: the line says what that year's Pending tab says, also where one of its terms holds what another lacks
+  (Fee accounts' own rule: it is carried or refunded there); with next year picked the running year is an earlier one, as gap 21 has it.
 - **After it**: the audit of the finished stage (workflow §2 Plan), then the "milestone done" message to the owner, with the two points that status names for it.
 
 ### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)

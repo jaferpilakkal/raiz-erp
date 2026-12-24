@@ -3,12 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DecideChild } from "@/components/DecideChild";
 import { PickerForm } from "@/components/PickerForm";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
+import { OpenList } from "@/components/ui/open-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopeBar } from "@/components/ui/scope-bar";
@@ -237,26 +237,7 @@ export default async function YearEndPage({
       {year && (
         <>
           <Section title="Still open">
-            {open.length ? (
-              <ul className="grid gap-3" data-testid="still-open">
-                {open.map((r) => (
-                  <li key={r.what} className="flex items-center justify-between gap-2">
-                    <span className="grid min-w-0 justify-items-start gap-1">
-                      <Badge role="warning">
-                        {/* the classes without a teacher may be many */}
-                        <span className="whitespace-normal">{r.what}</span>
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">{r.note}</span>
-                    </span>
-                    <Link prefetch={false} href={r.href} className={buttonVariants({ variant: "secondary" })}>
-                      Open
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm">Nothing is open.</p>
-            )}
+            {open.length ? <OpenList items={open} testId="still-open" /> : <p className="text-sm">Nothing is open.</p>}
           </Section>
           <Section title={`What happens on the night of ${dayMonth(year.endDate)}`}>
             <ScrollBox className="min-w-0 overflow-x-auto">

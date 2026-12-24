@@ -463,6 +463,16 @@ Added by engineering (12 Nov 2026):
   later*: on the page of a child who has left, once that year is over, "Re-register" opens the office's page with a choice of grade and year (the grades in
   use with fees, in a year open to the form or the current one, at either institution); approved, the child is Active again under the same number, with
   the old years kept. One who comes back during a year is billed from that month. *A bus place* goes on by itself also for a place approved after the year's end.
+- **Fees over two years** (stage 5 PR 8; DR-10; Q11; year-end drawing Y11). *Fee accounts* opens on the new year from its first day (once a child has a
+  place in it), with a line on top for each earlier year of each institution that is still owed: "31 students still owe for 2027–2028", the amount, and "Open that
+  year". Its figures are that year's own Pending tab, whatever grade, term or month is chosen below; a person of both institutions sees each
+  institution's line apart. *Pending now* on the dashboard counts those debts too, a student once; the year's own figures and charts stay
+  the year's. *Send fee reminder* asks for what the student still owes that institution for earlier years as well, on a line of its own;
+  with a Term chosen the mail is about that term alone, as before. Sent from the old year's own list it names that year. It never asks for more than the old year still owes in all. *The
+  parent's Fees*: a year that is over says which it is, with "from last year" until twelve months have passed; an institution with nothing but such
+  years has no This month column and one Pay button; the pay pages name the year. Paid online, the oldest year goes first; at the counter the
+  officer opens the year. Money paid too much in the old year is refunded, never moved to the new one. A receipt names the school year it is for and takes
+  its number from the year the money is received.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

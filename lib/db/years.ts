@@ -1,6 +1,7 @@
 // Each institution's own academic years (ADR-048) as the pages read them: the year an institution opens on, and every
 // institution's year of the name picked. The rules are lib/years.ts; `day` is today in the UAE.
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { billedMonths, bitsOf, monthAt } from "@/lib/fees/terms";
 import { openingYear, yearOn } from "@/lib/years";
@@ -83,6 +84,29 @@ export async function formYears(
   const years = await yearsOf(institutionIds, q);
   const also = manual ? [...opening(years, day), ...each(years, (own) => yearOn(own, day))] : [];
   return years.filter((y) => y.openOnForm || also.includes(y));
+}
+
+/** The years before these, each at the same institution as the one it comes before. */
+export async function yearsBefore(yearIds: string[]) {
+  const after = alias(academicYear, "after_it");
+  const rows = await db()
+    .select({ id: academicYear.id })
+    .from(academicYear)
+    .where(
+      exists(
+        db()
+          .select({ one: sql`1` })
+          .from(after)
+          .where(
+            and(
+              inArray(after.id, yearIds),
+              eq(after.institutionId, academicYear.institutionId),
+              gt(after.startDate, academicYear.startDate),
+            ),
+          ),
+      ),
+    );
+  return rows.map((r) => r.id);
 }
 
 /** Each name once, in the order given. */

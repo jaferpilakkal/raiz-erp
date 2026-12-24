@@ -17,7 +17,7 @@ import { familyFees } from "@/lib/db/family/fees";
 import { hashToken, linkOf, openLink, payLinkFor, payYears } from "@/lib/db/online";
 import { checkPayment, createPayLink, startPayment, type PayWhat } from "@/lib/workflows/collection/online";
 import { cleanBooks, pupil, SUPER, testBooks, type TestBooks } from "./books";
-import { OFFICER, RLC, RZG } from "./forms";
+import { OFFICER, OLD_YEAR, RLC, RZG } from "./forms";
 import { portal } from "./family-portal";
 import { authUserFor } from "./users";
 
@@ -113,6 +113,31 @@ describe("asking for a payment", () => {
     expect((await start(f, "all", amount, RZG)).ok).toBe(true);
     expect(checkouts.at(-1)!.key).toBe("made-up-key-RZG");
     expect((await partsOf(lastId())).map((x) => x.enrolment_id)).toEqual([f.zayd.enrolmentId]);
+  });
+
+  it("asks for last year's debt there too and pays it first; its receipt names that year, with a number of this one", async () => {
+    const f = await family();
+    const old = await p.yearBefore(f.bilal, 540);
+    const amount = await sum(f, "month");
+    expect((await rows(f)).find((r) => r.enrolmentId === old)).toMatchObject({ month: 540, pending: 540 });
+    expect((await start(f, "month", amount)).ok).toBe(true);
+    const id = lastId();
+    expect(await partsOf(id)).toContainEqual({ enrolment_id: old, amount: 540 });
+    const c = checkoutOf(id);
+    c.status = "paid";
+    c.charges = [{ id: `ch_${id}`, amount, status: "succeeded" }];
+    const receipts = await checkPayment(id);
+    expect(receipts).toHaveLength(3);
+    const [first] = await db().execute<{ enrolment_id: string; year: string }>(
+      sql`select enrolment_id, snapshot->'student'->>'year' as year from document where id = ${receipts[0]!}`,
+    );
+    expect(first).toEqual({ enrolment_id: old, year: "2025-2026" });
+    const series = await db().execute<{ academic_year_id: string }>(
+      sql`select academic_year_id from number_counter where institution_id = ${RLC} and kind = 'receipt'`,
+    );
+    expect(series.map((s) => s.academic_year_id)).not.toContain(OLD_YEAR);
+    expect((await rows(f)).some((r) => r.enrolmentId === old)).toBe(false); // settled: no row any more
+    await sound();
   });
 
   it("refuses a figure that is not today's, an institution with nothing or with no account, and writes nothing", async () => {

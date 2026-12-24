@@ -357,9 +357,14 @@ if (AFTER) {
     await cap(y1.page, "30e-re-register-waiting", `/re-registration/${E.WAITS}`);
   }
   if (E.LEFT) await cap(y1.page, "33a-students-left", `/students?status=withdrawn&open=${E.LEFT}`);
+  // Y11: what earlier years still owe, for the office and for the parent
+  await cap(page, "50a-fee-accounts-earlier-years", "/fee-collection");
+  await cap(y1.page, "50b-fee-accounts-earlier-year", "/fee-collection"); // one institution
+  await cap(page, "10-dashboard-fees-earlier-years", "/dashboard/fees");
   // Y3 and Y4: the parent's question and the page of one child, then the answer sent by the last pass
   if (E.FAMILY_EMAIL) {
     const y3 = await session(E.FAMILY_EMAIL, "/family/sign-in");
+    await cap(y3.page, "86-family-fees-last-year", "/family/fees");
     const child = `/family/re-register/${E.MOVES_UP}`;
     await cap(y3.page, "80-family-next-year", "/family");
     await cap(y3.page, "81-family-not-coming", `/family?dialog=leaving&child=${E.MOVES_UP}`);

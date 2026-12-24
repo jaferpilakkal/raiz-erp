@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { xlsxRows } from "../xlsx";
-import { fillForm, landed, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
+import { fillForm, landed, owedBefore, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
 
 // M11 task 9: Fee collection › Students (F1) and a student's fees (F2), read-only. Fictional students submitted through
 // the public form and approved by the officers; the accountant is made straight in the database for this run.
@@ -299,6 +299,32 @@ test("an officer sees an approved student with no division and one placed in a d
   await expect(page.getByRole("switch")).not.toHaveCount(0); // the officer has the lock switches
   expect((await page.goto(`/fee-collection/${placedEnrolment}/collect`))?.status()).toBe(200);
   await signOut(page);
+});
+
+test("what an earlier year still owes is a line on top, and opens on that year's Pending (Y11)", async ({ page }) => {
+  const old = await owedBefore(sql, placedEnrolment, "RLC", 6800);
+  try {
+    await signInAccountant(page);
+    const line = page.getByTestId("earlier-years").locator("> li"); // each holds a list of facts of its own
+    await expect(line).toHaveCount(1);
+    await expect(line).toContainText(`1 student still owes for ${old.year}`);
+    await expect(line).toContainText("AED 6,800");
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await line.getByRole("link", { name: "Open that year" }).click();
+    await expect(page).toHaveURL(/year=\d{4}-\d{4}&payment=pending$/);
+    const rows = page.getByTestId("fee-students").locator("tbody tr");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText(names.placed);
+    await expect(rows).toContainText("6,800");
+    await expect(page.getByTestId("earlier-years")).toHaveCount(0); // no year before it owes anything
+    await page.setViewportSize({ width: 1440, height: 900 }); // on a phone Sign out is behind Menu
+    await signOut(page);
+  } finally {
+    await sql`delete from enrolment where id = ${old.id}`;
+    await sql`delete from fee_plan_line where fee_plan_id = ${old.plan}`;
+    await sql`delete from fee_plan where id = ${old.plan}`;
+  }
 });
 
 test("switching institution drops the division picked under the old one, so the list is not left empty", async ({

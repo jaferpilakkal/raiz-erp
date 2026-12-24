@@ -78,7 +78,8 @@ function yearMonths(dates: { startDate: string; endDate: string }) {
  * The fee parts of the dashboard, null for someone who does not read fees. The year's fees are the enrolments' fee plans
  * term by term: per term, `collected` is what is paid up to the term's total, `pending` what is due and still unpaid and
  * `notYetDue` what is unpaid and not yet due, so the three always add up to the year's fees (money paid above a term's
- * total is not collected against a fee; it waits to be carried or refunded, and is `overpaid`). Pending is exactly the fee list's Pending tab.
+ * total is not collected against a fee; it waits to be carried or refunded, and is `overpaid`). Pending is exactly the fee list's Pending tab;
+ * `pendingNow` has what earlier years still owe as well.
  */
 export async function feeDashboard(user: AuthUser, f: { yearIds: string[]; institutionId?: string }, today: string) {
   const scope = collectionScope(user);

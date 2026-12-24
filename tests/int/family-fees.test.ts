@@ -5,6 +5,7 @@ import { collectionList, leftBalance, pendingOf, studentFees } from "@/lib/db/co
 import { db } from "@/lib/db/client";
 import { childFees, familyFees } from "@/lib/db/family/fees";
 import { familyHome } from "@/lib/db/family/home";
+import { carryOverpaid } from "@/lib/workflows/collection/money";
 import { SUPER } from "./books";
 import { OFFICER, OLD_YEAR, RLC, YEARS } from "./forms";
 import { cancelPayment, insertPayment, insertRefund } from "./money";
@@ -111,6 +112,16 @@ describe("the parent's Fees", () => {
       [omar.enrolmentId, null],
     ]);
     expect(tables[1]!.rows.map((r) => r.enrolmentId)).toEqual([zayd.enrolmentId]);
+  });
+
+  it("says of a year that is over which it is, and that it was last year until a year has gone by", async () => {
+    const old = async (day: string) => (await rowsOf(day)).find((r) => r.enrolmentId === lastYear)!;
+    expect(await old("2026-10-01")).toMatchObject({ yearLabel: "2025-2026", lastYear: true });
+    expect(await old("2027-03-31")).toMatchObject({ lastYear: true });
+    expect(await old(DAY)).toMatchObject({ yearLabel: "2025-2026", lastYear: false });
+    // the year that runs is no earlier one, on its last day too
+    const [now] = (await familyFees(family, "2028-03-31")).tables;
+    expect(now).toMatchObject({ over: false, rows: [{ yearLabel: null, lastYear: false }, {}, {}, {}] });
   });
 
   it("gives each child Fee accounts' own figures for the same day", async () => {
@@ -226,6 +237,21 @@ describe("the parent's Fees", () => {
       "—",
     ]);
     expect((await rowsOf()).map((r) => r.enrolmentId)).not.toContain(lastYear);
+  });
+
+  it("never moves money paid too much in the old year into the new one: it waits to be refunded", async () => {
+    const thisYear = async () => (await rowsOf()).find((r) => r.enrolmentId === bilal.enrolmentId);
+    const before = await thisYear();
+    await p.pay({ ...bilal, enrolmentId: lastYear }, 2_300, 3); // Term 3 is 2,040
+    expect(await leftBalance(lastYear)).toBe(-2_300);
+    expect(await thisYear()).toEqual(before);
+    expect((await rowsOf()).find((r) => r.enrolmentId === lastYear)).toMatchObject({ month: 0, pending: 0 });
+    expect((await childFees(family, lastYear, DAY))!.terms[2]!.status).toBe("Overpaid AED 260");
+    // the last term has no next one: a year's money is carried within the year
+    expect(await carryOverpaid(office, { enrolmentId: lastYear, term: 3 as never, amount: 260 })).toEqual({
+      ok: false,
+      code: "no_next_term",
+    });
   });
 
   it("opens no other family's year", async () => {

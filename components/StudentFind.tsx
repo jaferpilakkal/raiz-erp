@@ -56,6 +56,7 @@ export function StudentFind({
   none,
   tabs,
   remind,
+  earlier,
 }: {
   actions: ReactNode;
   /** Every student under the filters, in whichever payment tab. */
@@ -72,6 +73,8 @@ export function StudentFind({
   tabs: TabItem[];
   /** The Pending tab's "Send fee reminder" form (id `remind`): the rows then carry its tick boxes. */
   remind?: ReactNode;
+  /** The line on top about the years before this one (Y11). */
+  earlier?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const searching = q.trim() !== "";
@@ -118,6 +121,7 @@ export function StudentFind({
   return (
     <div className="grid min-w-0 gap-4">
       <PageHeader title="Fee accounts" count={shown.length} actions={actions} />
+      {earlier}
       <ReloadOnChange>
         <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end">
           <div className="grid w-full gap-1 text-sm sm:w-64">

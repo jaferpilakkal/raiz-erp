@@ -21,6 +21,7 @@ import { studentsList } from "@/lib/db/students";
 import { openingYears, pickYears } from "@/lib/db/years";
 import { cleanBooks, pupil as child, SUPER, testBooks, yearAt } from "./books";
 import { BUDS, code, gradeId, JUNIOR, OFFICER, RLC, RZG, yearOf, YEARS } from "./forms";
+import { owedBefore } from "./money";
 import { cleanStaff, dropLogins, personOf, testStaff } from "./staff";
 
 // PR 6 task 24: the dashboard's fee and grade figures, per role and institution. Fictional pupils written straight in SQL
@@ -267,6 +268,27 @@ describe("the dashboard's fee figures", () => {
     expect(await waiting(RLC)).toBe(await waiting());
     expect(await pendingRefundRequests(ADMIN, RLC)).toBeGreaterThanOrEqual(1);
     expect(await dashboardData(as("admission_officer", []))).toBeNull(); // no institution, so no year and no figures
+  });
+});
+
+describe("what earlier years still owe (DR-10, Y11)", () => {
+  it("counts in Pending now at its own institution, a student once, and in no other figure", async () => {
+    const all = () => Promise.all([fees(RLC_OFFICER), fees(RZG_OFFICER), fees(ADMIN)]);
+    const was = await all();
+    ids.oldA = await owedBefore(ids.A!, RLC, 540); // A owes for this year too
+    ids.oldD = await owedBefore(ids.D!, RZG, 700); // D is at Raiz Learning Centre now; the debt is Raiz Global's
+    const now = await all();
+    const more = now.map((f, i) => [
+      f.pendingNow.amount - was[i]!.pendingNow.amount,
+      f.pendingNow.students - was[i]!.pendingNow.students,
+    ]);
+    // Raiz Global has one more who owes; for both together A and D were counted already
+    expect(more).toEqual([
+      [540, 0],
+      [700, 1],
+      [1240, 0],
+    ]);
+    for (const [i, f] of now.entries()) expect({ ...f, pendingNow: 0 }).toEqual({ ...was[i]!, pendingNow: 0 });
   });
 });
 

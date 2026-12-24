@@ -2,7 +2,7 @@ import "./setup";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
-import { emailSend, family, feePlanLine, enrolment, guardian } from "@/lib/db/schema";
+import { emailSend, family, guardian } from "@/lib/db/schema";
 import { collectionList, leftBalance } from "@/lib/db/collection";
 import { familyFees } from "@/lib/db/family/fees";
 import { useTransport } from "@/lib/email/mailer";
@@ -289,9 +289,7 @@ describe("what the reminder asks for", () => {
   it("names the term the year is in, and counts last year's debt with this year's months", async () => {
     const before = await mailed(invited, at("new"));
     expect(before.text).toContain(`All that is pending for Term 2: ${formatMoney(before.pending)}.`);
-    const old = await p.yearBefore(invited);
-    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, old));
-    await db().insert(feePlanLine).values({ feePlanId: e!.feePlanId, kind: "tuition", label: "Tuition fee", chargeBasis: "termly", amount: 900, standardAmount: 900, sortOrder: 0, monthMask: 0b111 | (0b1111 << 5) | (0b111 << 9) }); // prettier-ignore
+    const old = await p.yearBefore(invited, 900);
     expect(await leftBalance(old)).toBe(900);
     const after = await mailed(invited, at("new"));
     expect([after.toMonth, after.pending]).toEqual([before.toMonth + 900, before.pending + 900]);

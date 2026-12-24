@@ -278,6 +278,8 @@ test.describe("classes for next year", () => {
     await expect(dialog.getByRole("row").filter({ hasText: "Not answered yet" })).toContainText("1");
     await page.setViewportSize({ width: 375, height: 800 });
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // the counts are what the window is for: none is off to the side on a phone
+    await expect(dialog.getByRole("cell", { name: "1", exact: true }).first()).toBeInViewport({ ratio: 0.9 });
     await page.setViewportSize({ width: 1280, height: 800 });
     await dialog.getByRole("button", { name: "Move 1 child" }).click();
     await expect(page.getByRole("status").filter({ hasText: `Allocated 1 to ${to}.` })).toBeVisible();

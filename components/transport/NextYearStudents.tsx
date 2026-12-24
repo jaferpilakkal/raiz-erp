@@ -89,7 +89,7 @@ export async function NextYearStudents({
           },
         ]
       : [
-          { key: "why", header: "Why", cell: (r: NextYearStudent) => r.why },
+          { key: "why", header: "Why", type: "status" as const, cell: (r: NextYearStudent) => r.why },
           {
             key: "place",
             header: "",

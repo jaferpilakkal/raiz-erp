@@ -3,7 +3,6 @@ import { Dialog } from "@/components/Dialog";
 import { PickerForm } from "@/components/PickerForm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
 import { allocateAction } from "@/lib/actions/divisions";
@@ -51,22 +50,20 @@ export function MoveClass({ m, closeHref, keep }: { m: ClassMove; closeHref: str
         )}
         {m.to && (
           <>
-            <ScrollBox className="overflow-x-auto">
-              <Table
-                label="Children of the class"
-                rows={m.lines}
-                rowId={(l) => l.label}
-                empty={<EmptyState centered>No children in this class.</EmptyState>}
-                columns={[
-                  {
-                    key: "what",
-                    header: `Of ${m.total} ${m.total === 1 ? "child" : "children"}`,
-                    cell: (l) => l.label,
-                  },
-                  { key: "count", header: "", type: "numeric", cell: (l) => l.count },
-                ]}
-              />
-            </ScrollBox>
+            <Table
+              label="Children of the class"
+              rows={m.lines}
+              rowId={(l) => l.label}
+              empty={<EmptyState centered>No children in this class.</EmptyState>}
+              columns={[
+                {
+                  key: "what",
+                  header: `Of ${m.total} ${m.total === 1 ? "child" : "children"}`,
+                  cell: (l) => l.label,
+                },
+                { key: "count", header: "", type: "numeric", cell: (l) => l.count },
+              ]}
+            />
             {!movable && <p className="text-sm">Nobody in this class can move yet.</p>}
             <p className="text-sm text-muted-foreground">A child approved later waits under Allocation, as today.</p>
           </>

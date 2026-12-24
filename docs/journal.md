@@ -22,6 +22,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Asked**: `docs/plans/stage-5.md` → PR 6 (tasks 6.1 and 6.2). Built while PR 5 (#371) waited for Q46.
 - **Branch**: cut from `claude/s5-office` at `34f3be16`, which is `main`'s tree since its merge, by PC run `pc-20261224T1014Z` (from 14:14 UAE; 9 GB of
   disk and 3.5 GB of memory free, no Docker: integration tests, e2e and pictures on GitHub).
+- **Commit 1** (`9b2c35e8`, pushed 15:48 UAE): 1,714 unit tests, lint and types green on the PC.
+- **PR** [#372](https://github.com/jaferpilakkal/raiz-erp/pull/372), opened 15:48 UAE. **Codex, round 1** (`9b2c35e8`): no finding. `check` and `e2e` (174) green at the
+  first run, the integration tests with the held bus too.
+- **Pictures** (Captures on `shots/s5-classes`, run `51578677914`) beside Y7 and Y8 at 1440 and 375 px: as drawn (the window's six reasons add up to its
+  62 children). On a phone the window's counts ran off its edge, and Why took five lines a row: both fixed in commit 2, with a check in the browser test.
 - **How**: the run wrote the core (the reads, the rules, the place that goes on, the parents' side); three Sonnet workers side by side the class
   pages, Transportation's page and the integration tests, each diff read by the run. No migration.
 - **Task 6.1** (classes): `pickYears` on Divisions and Allocation; the From column (`fromOf`, `cameFrom`); "Move a whole class" (`classMove`,
@@ -41,6 +46,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   refund papers named next year's class to parents before its first day (`lib/db/class-shown`); the other institution's class is offered only for the year
   on the page; a child or family that left and comes back is not "new".
 - **With it**: the Students table scrolls in its own box up to 1280 px (it made the page too wide at 1024 px, seen in PR 5's live check).
+- **Noticed for PR 7** (tasks 7.1 to 7.4) while this one was reviewed:
+  1. Completing a year has most of its parts: `leaveYear(…, "completed")` in `lib/workflows/students.ts` closes the bus place and the waiting requests, and
+     `settleStudent(…, "alumni")` the person. Missing: `ENROLMENT_MOVES` lets only Enrolled become Completed (gap 16 completes an Approved one too).
+  2. The year end belongs in `JOBS` before "re-registration" and the mails, and takes `lockPlacesOf` of the year first, as every approval, withdrawal and
+     return does.
+  3. Once the old year is completed, `classWaits`, `familyYears`, `keepPlace` and `placesOf` no longer see it (they ask Approved or Enrolled): right for the
+     class, which shows then; `keepPlace` and Transportation's Why are in task 7.3's text.
+  4. "Move a whole class" is there only while the year has not begun; from the first day whoever has no class is under Allocation, as Y9's "Still open" says.
+  5. The held home is `re_registration.held_address`; nothing reads it back yet.
 
 ### Stage 5, PR 5: the office, branch `claude/s5-office` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 5 (tasks 5.1 to 5.3), after PR 4 is live.

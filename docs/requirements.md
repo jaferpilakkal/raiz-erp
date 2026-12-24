@@ -381,7 +381,7 @@ Added by engineering (12 Nov 2026):
   run, until the last day. Debts never matter. A window that can no longer open (its fees were taken away) stays closed and fails the
   daily run, so it is heard of. *The mail*: one for a family and all its children asked and not yet answered, to the login email and the mother's as every family mail,
   signed by the eldest child's institution; with two last days it names the earlier. A family without a chosen password is asked to contact
-  the office. The bell carries the question until each child has an answer. *The queue*: 40 mails in all a run (the daily run and the
+  the office. The bell carries the question until each child has an answer, however long the window (its other items leave after 60 days). *The queue*: 40 mails in all a run (the daily run and the
   hourly call), the invitations first, since a family without a login cannot answer; the first refusal of the mailbox ends that kind's mails for the run (an address refused for
   good must not keep the others from going). After the last day neither the mail nor the bell asks any more.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record

@@ -331,6 +331,13 @@ describe("opening re-registration", () => {
     const [item] = await bellOf(aisha);
     expect(item!.text).toContain("Aisha and Bilal");
     expect(await bellOf(placed)).toEqual([]);
+    // however long the window: other items leave the bell after 60 days
+    const { askedAt } = (await rowOf(aisha))!;
+    const asked = (at: Date | null) =>
+      db().update(reRegistration).set({ askedAt: at }).where(eq(reRegistration.studentId, aisha.studentId));
+    await asked(new Date(Date.now() - 70 * 86_400_000));
+    expect((await bellOf(aisha)).map((i) => i.text)).toContainEqual(expect.stringContaining("answer for Aisha by"));
+    await asked(askedAt);
     const answered = { answer: "not_coming_back" as const, reason: "Moving away", answeredBy: ADMIN };
     const ids = [aisha.studentId, bilal.studentId];
     await db()

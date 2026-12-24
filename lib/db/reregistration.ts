@@ -264,6 +264,13 @@ export const waitingForm = (p: Pick<Place, "applicationId" | "formStatus">) =>
   p.formStatus === "submitted" || p.formStatus === "needs_info" ? p.applicationId : null;
 
 /**
+ * Whether the coordinator can set or take off the mark (Y2), by `setStays`'s own rules: until next year's place is
+ * approved, and once the parent has re-registered while that form waits, which goes to the other grade with it.
+ */
+export const canMark = (p: Place) =>
+  !p.placed && p.next !== undefined && (!p.answer || (waitingForm(p) !== null && !!(p.staysAt ? p.up : p.again)?.year));
+
+/**
  * Whether the form that waits is for the institution and the year the child goes to now: a grade corrected, or a next
  * grade changed in Masters, after the answer may send them elsewhere.
  */

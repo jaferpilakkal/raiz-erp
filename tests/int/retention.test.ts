@@ -269,6 +269,7 @@ describe("purgeRejected", () => {
           applicationId: id,
           answer,
           reason: answer === "not_coming_back" ? "Moving away" : null,
+          ...(answer === "re_register" && { heldAddress: "Villa 40", changed: ["home"] }),
           answeredBy: OFFICER,
           answeredAt: new Date(),
         })
@@ -283,7 +284,13 @@ describe("purgeRejected", () => {
       const kept = async (id: string) => (await db().select().from(reRegistration).where(eq(reRegistration.id, id)))[0];
       expect(await kept(ids[0]!)).toMatchObject({ applicationId: null, answer: "not_coming_back" });
       // the office rejected it: without its form there is no "Re-register" to keep
-      expect(await kept(ids[1]!)).toMatchObject({ applicationId: null, answer: null, answeredBy: null });
+      expect(await kept(ids[1]!)).toMatchObject({
+        applicationId: null,
+        answer: null,
+        answeredBy: null,
+        heldAddress: null,
+        changed: null,
+      });
     } finally {
       await db().delete(reRegistration).where(inArray(reRegistration.id, ids));
     }

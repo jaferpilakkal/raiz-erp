@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { db } from "@/lib/db/client";
-import { answerPage, staysScreen } from "@/lib/db/reregistration";
+import { answerPage, canMark, placeNow, staysScreen } from "@/lib/db/reregistration";
 import {
   academicYear,
   application,
@@ -116,6 +116,8 @@ const send = async (c: Child, who: string, over: Record<string, unknown> = {}, b
   reRegister(by ?? { userId: OFFICER }, await page(c, who, over), {}, day);
 const no = (c: Child, day = DAY) =>
   notComing({ userId: OFFICER }, { enrolmentId: c.enrolmentId, reason: "Moving" }, day);
+/** What the coordinator's list offers for the child. */
+const markable = async (c: Child) => canMark((await placeNow(c.enrolmentId, DAY))!.place);
 const mark = (c: Child, stays: boolean) =>
   setStays(COORDINATOR, { enrolmentId: c.enrolmentId, stays, note: null }, DAY);
 
@@ -544,7 +546,9 @@ describe("a mark set or taken off while the form waits (Y2)", () => {
       return [a.gradeId, fp!.gradeId];
     };
 
+    expect(await markable(c)).toBe(true); // beside "Re-registered"
     expect(await mark(c, true)).toEqual({ ok: true });
+    expect(await markable(c)).toBe(true); // and back
     const g2 = await gradeId("GRADE-2");
     expect(await grades()).toEqual([g2, g2]);
     expect(await rowOf(c)).toMatchObject({ answer: "re_register", applicationId: form!.id, staysBy: COORDINATOR });
@@ -596,6 +600,7 @@ describe("a mark set or taken off while the form waits (Y2)", () => {
     const c = await child("Qadir");
     await ask(c);
     expect(await no(c)).toEqual({ ok: true });
+    expect(await markable(c)).toBe(false);
     expect(code(await mark(c, true))).toBe("answered");
   });
 
@@ -606,6 +611,7 @@ describe("a mark set or taken off while the form waits (Y2)", () => {
     expect(await send(c, "Rami")).toEqual({ ok: true });
     const forms = await formsOf(c);
     expect(forms).toMatchObject([{ gradeId: await gradeId("GRADE-9") }]);
+    expect(await markable(c)).toBe(false);
     expect(code(await mark(c, false))).toBe("answered");
     expect(await formsOf(c)).toEqual(forms);
   });

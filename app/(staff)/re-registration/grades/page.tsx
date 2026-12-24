@@ -22,13 +22,10 @@ import { setStaysAction } from "@/lib/actions/reregistration";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { staysScreen, type Place } from "@/lib/db/reregistration";
+import { canMark, staysScreen, type Place } from "@/lib/db/reregistration";
 import { formatClass, formatDate, formatGrade, formatYear } from "@/lib/format";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
-
-/** A mark can be given or taken back: nothing answered or approved yet, and the grade has its next grade. */
-const open = (p: Place) => !p.placed && !p.answer && p.next !== undefined;
 
 const answerOf = (p: Place) =>
   p.placed || p.answer === "re_register"
@@ -56,7 +53,7 @@ export default async function StaysPage({
   const { institution: inst, now, next } = s;
   const query = new URLSearchParams({ institution: inst?.id ?? "", class: s.classId ?? "all", show: s.show });
   const here = `/re-registration/grades?${query}`;
-  const marking = s.rows.find((p) => p.enrolmentId === one(sp.stays) && !p.staysAt && open(p));
+  const marking = s.rows.find((p) => p.enrolmentId === one(sp.stays) && !p.staysAt && canMark(p));
 
   const nextCell = (p: Place) => {
     if (p.answer === "not_coming_back") return <Empty />;
@@ -173,7 +170,7 @@ export default async function StaysPage({
                 header: "",
                 type: "actions",
                 cell: (p) =>
-                  !open(p) ? null : p.staysAt ? (
+                  !canMark(p) ? null : p.staysAt ? (
                     <ActionForm
                       key={p.enrolmentId}
                       action={setStaysAction.bind(null, p.enrolmentId, false)}

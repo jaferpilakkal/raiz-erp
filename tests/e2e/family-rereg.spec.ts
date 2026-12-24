@@ -117,6 +117,18 @@ test("a parent re-registers a child and then answers that they are not coming ba
   await expect(card).toContainText("Sent, waiting for the school");
   await fits(parent);
 
+  // the coordinator marks the child meanwhile, and the form that waits goes with it (Y2)
+  const coordinator = await (await browser.newContext()).newPage();
+  await signIn(coordinator, "coordinator@raiz.test");
+  await coordinator.goto("/re-registration/grades");
+  const row = coordinator.getByRole("row").filter({ hasText: STUDENT });
+  await expect(row).toContainText("Re-registered");
+  await row.getByRole("link", { name: "Stays", exact: true }).click();
+  await coordinator.getByRole("dialog").getByRole("button", { name: "Stays in Grade 3" }).click();
+  await expect(row).toContainText("Grade 3 again");
+  await parent.reload();
+  await expect(card).toContainText("next year Grade 3 again");
+
   await card.getByRole("link", { name: `${FIRST} is not coming back` }).click();
   const leaving = parent.getByRole("dialog", { name: `${FIRST} is not coming back?` });
   await leaving.getByLabel("Reason").fill("We are moving to another city.");

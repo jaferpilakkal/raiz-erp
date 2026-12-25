@@ -31,6 +31,17 @@ const nextConfig: NextConfig = {
       ],
     ]),
   ),
+  // no other site may show a page of this one in a frame (PrintButton's own frame is this site's), and a file is only
+  // ever what its type says
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+    },
+  ],
   turbopack: {
     rules: {
       "*.css": {

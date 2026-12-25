@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The agent's live test before the school's, branch `claude/live-test` (25 and 26 Dec)
+- **Asked** (the owner, 25 Dec 2026, about 23:15 UAE, in the Claude session, word for word: "I need a thorough live test from you as well, before client test").
+- **How**: on the live site in the app's browser, signed in as the super admin, by the steps of `docs/runbooks/uat.md`, with "Livecheck" data only (emails at `example.com`, no login made, no master changed, no division made); the clearing of 27 December removes it.
+  First every page (87) at 1280 and 375 px, then the flows, then 32 pages again at seven widths with that data in them, then 22 addresses without a sign-in.
+- **Passed, every figure worked out by hand first**: A to I (six forms, a kept draft, refusals, sibling and officer discount 5,780, letters, bulk approval, cards, grade corrected and back, withdrawn and back 7,550 to 200 to 7,550); J to N (months, a
+  payment, one ahead, carry 330, refund 330, a cancelled receipt, log and exports, reminders, a cheque); R on the books already started (expense, bill, over-payment refused, reversal, card payout with its fee, three days closed, 50 short, profit
+  and loss 10,484 / 2,424 / 8,060, trial balance equal); S (net 7,400, a leave changed later comes as an arrear, last salary 2,500, appraisal, warning); U (full bus, 990 for three months, refusals); the office's side of V and W (family,
+  circular, leaving certificate). Without a sign-in every file, export and page is refused.
+- **Found and fixed here**: with data in them, seven pages scrolled sideways between 1024 and about 1360 px (staff profile, Salaries, Day close, Entries, Accounts' dashboard, the letter, Students at 1280): the shared table had its own scroll box
+  only below 1024 px. `ScrollBox` now scrolls whatever does not fit, at any width, and one that fits keeps its sticky header; tried on the live pages first, all to 0. The site sent no header against being framed by another site: `X-Frame-Options` and `nosniff` added.
+- **The script corrected**: steps 41 (School year), 60 (Cheque), 110 (Handed over).
+- **Seen and left, small**: on Collect fee a refusal from the server stays on screen while the browser holds back the next attempt; the window "Add a child" stays open after the child is added.
+- **Not done yet**: the other logins (officer, coordinator, accountant, HR, transport coordinator, teacher, parent), with the owner at the PC; sections P and R's start, which need an empty site; how the PDFs look (this browser cannot photograph them; they open and
+  download); a real phone in a bus.
+- **A slip, put right at once**: this run's old work folder was no longer a git worktree (its `.git` file was gone; what removed it is not known), so one `git checkout` ran in the main checkout and moved it to `origin/main` for a few minutes. It is back on `claude/records-16dec-db-pooler` at
+  `11b47dcd`, its uncommitted changes untouched. A work folder is checked with `git rev-parse --show-toplevel` before a command that moves it.
+
 ### The school's test: its dates, branch `claude/records-test-date` (25 Dec)
 - **Asked**: after Q47 A (the test data is cleared once before the school's test, on the day before it), the run asked "Which day does the school start its test?". The owner, about 19:05 UAE, in the same Claude session, word for word: "28 December".
 - **So**: the school's test (`docs/runbooks/uat.md`) starts on Monday 28 December 2026; the clearing is on Sunday 27 December, run by the owner in their terminal with the agent beside them. Nothing has been cleared yet. Status "Next" 1 has both days, a proposal for the four days, and what must be there by then; `docs/runbooks/go-live.md` step 8 names the day.

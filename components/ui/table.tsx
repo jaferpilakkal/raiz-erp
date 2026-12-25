@@ -117,7 +117,7 @@ export function Table<R>({
           {bulk}
         </div>
       )}
-      {/* a narrow screen scrolls a wide table sideways; on desktop no scroll box, so the header stays sticky */}
+      {/* a table wider than its place scrolls in this box; from lg one that fits has no scroll box, so its header stays sticky */}
       {/* relative: the hidden texts of the cells stay in this box and do not widen one around it */}
       <ScrollBox className="relative max-lg:overflow-x-auto">
         <table className="w-full border-collapse text-sm" aria-label={label} data-testid={testId}>

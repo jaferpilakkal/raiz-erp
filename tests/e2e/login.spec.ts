@@ -23,6 +23,12 @@ for (const u of users) {
   });
 }
 
+test("no other site may show the pages in a frame, and a file is only what its type says", async ({ request }) => {
+  const headers = (await request.get("/login")).headers();
+  expect(headers["x-frame-options"]).toBe("SAMEORIGIN");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+});
+
 test("the account menu folds on Escape and when Tab leaves it", async ({ page }) => {
   await page.goto("/login");
   await page.fill('input[name="email"]', "officer@raiz.test");

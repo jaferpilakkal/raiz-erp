@@ -353,7 +353,9 @@ itself.
    cloud with `gh api repos/jaferpilakkal/raiz-erp/pulls`) and run the review loop (§10) until CI and Codex are green.
 4. Approve (ADR-033): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit and
    nothing in the PR needs the owner (§3), and no problem a live check found (§2) is still unfixed. Otherwise ask.
-   Auto-merge then merges.
+   Auto-merge then merges. **While the school tests or works on the live site** (from Monday 28 December 2026), add it
+   only between 18:00 and 07:00 UAE: a release makes every open page refuse its next button until it is loaded again
+   (`app/error.tsx`). A fix for something that stops the school goes at once, when the owner says so. A docs-only PR may go any time.
 5. After the merge: CI on `main` and the smoke test must be green (red: stop). **One order is different** (the owner, 24 Dec
    2026, Q45 A): a migration that only adds, whose dry run lists exactly the merged ones, may be pushed right after the merge, before
    the smoke test, since the new code may need it (Q44: `/apply` answered 500 until the push); the smoke test must be green after it,

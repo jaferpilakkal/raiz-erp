@@ -3,7 +3,7 @@
 These came up while designing Phase 1 (the Admission Portal) and were agreed to be **out of Phase 1**.
 None of them are in the Phase 1 wireframe. Pick them up with the portal they belong to.
 
-Last updated: 13 Dec 2026 (cheques in Fee collection, with Accounts)
+Last updated: 26 Dec 2026 (five ideas of the owner for after the test)
 
 ---
 
@@ -78,6 +78,13 @@ Left on purpose by the six stages (`docs/plans/stage-6.md`); each comes back wit
   client works on them, every change goes to a staging environment on Vercel (with its own database) for the live
   check and all testing; production, on the real domain, gets it only after the build is complete and tested end to
   end there. Built with M16, the go-live; nothing changes before.
+
+- **Five ideas of the owner** (25 Dec 2026, in the Claude session; "I will do it after testing"). None is drawn, planned or agreed with the client:
+  1. An app to install (PWA) for parents and teachers, "and may be staff and owners".
+  2. A read-only MCP for the super admin.
+  3. An AI agent inside the super admin's and the staff's panels ("not necessary").
+  4. An AI agent that guides teachers through the application, or extracts from documents, or both.
+  5. WhatsApp reminders for monthly fees due, "if client approves".
 
 Teacher, transportation coordination, bus/van, parent, store, accounts and HR portals are listed in the
 client document (`initial client doc.pdf`) and follow after Phase 1.

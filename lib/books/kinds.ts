@@ -44,8 +44,9 @@ export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
   salary_paid: ADJUSTED,
 };
 export const mayReverse = (kind: EntryKind) => kind !== "reversal" && !(kind in BY_RAIZ);
-/** BY_RAIZ's note for one entry: a payment whose receipt is cancelled already has nothing left to put right. */
-export const putRight = (kind: EntryKind, cancelled: boolean) => (kind === "fee" && cancelled ? "" : BY_RAIZ[kind]);
+/** BY_RAIZ's note for one entry: a reversal, and a payment whose receipt is cancelled, have nothing left to put right. */
+export const putRight = (kind: EntryKind, cancelled: boolean) =>
+  kind === "reversal" || (kind === "fee" && cancelled) ? "" : BY_RAIZ[kind];
 
 /** An entry in short facts: what, who, the category, and the money it left or reached. */
 export const detailsOf = (e: {

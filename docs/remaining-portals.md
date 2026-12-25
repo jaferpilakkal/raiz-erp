@@ -156,8 +156,8 @@ an hour**: a rolling hour, set by the sender's reputation.
      absent).
 
    Either way it appears in the employing HR, on the person's current employment (ADR-049).
-3. **Only working days count.** A holiday list per institution and year holds weekends, public holidays and the
-   school holidays; those days are never leave. The same list serves students' absences (the owner, 18 Dec 2026, Q19).
+3. **Only working days count.** A holiday list per institution holds public holidays and the
+   school holidays; those days, and every Saturday and Sunday, are never leave. The same list serves students' absences (the owner, 18 Dec 2026, Q19).
 4. **Every leave starts unverified.** The employing HR (or the super admin) verifies it as one of:
    - **Paid — medical:** "valid medical certificate received, copy kept on paper" is ticked. Nothing is uploaded.
    - **Paid — special reason:** the reason is written, clearly.
@@ -206,7 +206,7 @@ an hour**: a rolling hour, set by the sender's reputation.
 **The bell**
 - Every portal's top bar has a **bell** for every signed-in user, staff and parents alike. It shows a count of unread
   items.
-- Opening it lists the items, newest first. Each item opens the page it is about, and opening it marks it read.
+- Opening it lists the items, newest first. Each item opens the page it is about; opening one marks it and everything older read. (A circular's own "new" goes when it is opened, §1.7.)
 - **Things to act on** (the same as the dashboard's "Needs action"):
   - **HR:** unverified leaves, documents expiring, payroll due, appraisals due or ready to finish (§3.11);
   - **academic coordinator:** appraisals to fill in, a class without a class teacher, an acting class teacher to name, and the
@@ -310,7 +310,7 @@ are shown everywhere; the accounting group is shown only in the reports.
 | **Money on its way** | Card waiting (POS) · Nomod waiting (counter and payment link) · Cheques waiting · To check |
 | **Owed to the school** | Owed by customers (one per customer) · Owed by people (one per person: a director's or staff member's personal use, salary advances) · Owed by the other institution · Deposits paid (Ejari, DEWA, a supplier's deposit) · Paid in advance (rent paid ahead) · VAT to reclaim |
 | **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · Salaries to pay (one per salary run) · VAT owed |
-| **School's own money** | Opening balances · Profit kept from earlier years |
+| **School's own money** | Opening balances (Profit kept from earlier years is worked out for the reports, never posted, §2.11) |
 | **Income** | Income categories, a list per institution like the expense categories: Fees and Others (a note is required) are Raiz's own, and more are added in Setup (the owner, 18 Dec 2026, overriding the client's "no more are added" of 11 Dec). Fees can be renamed but never switched off: Fee collection posts to it. |
 | **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short · VAT difference (VAT paid or refunded, more or less than the books say, §2.5) |
 
@@ -461,8 +461,8 @@ after a set number of days (default 5).
 4. **One institution paying for the other:** the payer enters **Paid for the other institution** with the other's
    category; Raiz writes "Owed by the other institution" in the payer's books and the expense plus "Owed to the other
    institution" in the other's books. The institution that owes settles it with a **Transfer** back to the one that
-   paid: the money leaves the owing institution's account and waits in the other's To check until its accountant picks
-   the account it reached; both balances go down. Combined reports leave out what they owe each other.
+   paid: the money leaves the owing institution's account and waits in the other's To check until its accountant moves it
+   with a Transfer from there to the account it reached; both balances go down. Combined reports leave out what they owe each other.
 5. **Petty cash:** a small box of cash for daily buying, held by one named person. Each box is its own money account:
    - topped up by a transfer from cash or the bank, which is not an expense;
    - each purchase from it is entered as Record an expense, paid by the box;
@@ -633,7 +633,7 @@ HR's model, simplified.
 A raise or change is a new salary line "from" a month. Past months keep the salary they were paid on.
 
 ### 3.4 Leave
-As §1.4. HR also keeps the **holiday list** per institution and year, which also serves students' absences (Q19). Raiz
+As §1.4. HR also keeps the **holiday list** per institution, which also serves students' absences (Q19). Raiz
 records the leave taken; it does not apply the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick
 day is paid in full, probation included (owner, 13 Dec 2026).
 
@@ -800,7 +800,7 @@ colleagues' feedback, targets and weights.
 ### 4.3 Teacher status
 - **Active**, or **On long leave** (from §1.4.8). "Away today" stands beside it on a day of leave. Someone inactive is not on
   the list (§4.1).
-- A teacher on long leave holds no academic role; their division has the acting class teacher until they return.
+- A teacher on long leave holds no class for those dates (the role stays); their division has the acting class teacher until they return.
 
 ### 4.4 Coordinator's daily work
 - **Enters teachers' leave** (§1.4). The dashboard shows **teachers on leave today**.
@@ -1085,8 +1085,8 @@ v1.0, approved the same day):
 6. **The coordinator gives divisions and class teachers** as today, a whole class at a time. The cards are made then.
 7. **On each institution's last day of the year** (31 March today, Q10) the old year's enrolments become Completed.
    Children who are not coming back, and those who finish the institution's last grade (Grade 9 today, by the setting of
-   Q9), become **Alumni** and get the leaving certificate (§10.6). A child nobody answered for stays on a list until
-   the institution admin decides; nothing happens to them by itself.
+   Q9), become **Alumni** and get the leaving certificate (§10.6). A child nobody answered for has the old year
+   completed like the others and stays on a list, still Active, until the institution admin decides.
 8. **Transport** carries over where the area is the same and transport is still wanted; others show as "not assigned".
    Months start fresh from the new year's first month (April today, Q10). Staff leave counts again from zero.
 

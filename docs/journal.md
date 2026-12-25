@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 6: the documents, branch `claude/s6-documents` (25 Dec)
+- **Asked**: `docs/audits/data-relations-2026-12.md` §11, the last stage: DR-61, the documents against the code. No code, no screen, no migration.
+- **Plan**: `docs/plans/stage-6.md`, three tasks, written and built by PC run `pc-20261224T2014Z` while stage 5's PR 8 (#374) waited for Codex's limit; cut from that branch, so it is merged after it.
+- **How**: a reader checked the audit's 69 statements of 18 December against today's code (25 put right by stages 1 to 5, 36 wrong, 8 records), then the whole data model and the map (31 more, 15 met on the way); a
+  worker replaced the words; the run read the whole diff; a third reader checked every new line against the code: all true, two numbers of the plan corrected.
+- **Records are not rewritten**: six dated notes under ADRs 008, 027, 042, 046, 047 and 048, one in M18's plan.
+- **Left on purpose**: DR-12, DR-47, DR-48 and DR-74, now in `docs/deferred-items.md` with what brings each back. With this all 82 items of the audit are built, closed or deferred.
+- **Task 6.4, the client's test and the go-live list** (PC run `pc-20261224T2214Z`, 25 Dec, while #374 still waited): `docs/runbooks/uat.md` tested Admission and Fee collection only, as they were on 19 December. One worker read steps 1 to 88
+  against today's app (about 50 of them had a wrong path, label or rule: the portal menu, transport's months changed only in Transportation, a class teacher only from the teachers); four wrote the sections R to W, each label and figure
+  from the code; the run put them together; two readers who wrote none of it found ten errors, corrected. The one that mattered: two test children with one email become one family, and the step "a parent sees no other family's child" would
+  have looked like a leak. In `docs/runbooks/go-live.md`: every portal instead of two, the roles, `CRON_SECRET` on GitHub (Q41, missing from its table), the other portals' own data after the wipe (B12a). Nothing was walked on the live site.
+- **PR** [#375](https://github.com/jaferpilakkal/raiz-erp/pull/375), opened 15:35 UAE on 25 Dec with #374's commits in it, so that CI could run meanwhile: `check` and `e2e` green on `a4c339ed`; approved only after #374.
+- **Held against the live site** (17:35 UAE, reading only): HR's lists, the years and the money accounts are as the script says; but Accounts is started at both institutions (from 1 December, made-up balances) and 53 load-test forms are
+  there, so sections P and R do not come out on it. The script now starts with one clearing of the test data by the owner: Q47.
+- **Wrong at first**: the run told the workers that the live site has only the year 2027–2028; `s1_years` added 2026–2027 at both institutions, and today lies in it. Corrected in every section.
+- **Task 6.5, seen in the app and put right here** (one pull request, since Codex's reviews are short): the empty lists of Leave requests and of Transportation's Requests said that the parents' login is still to come (live since 23 Dec); the
+  row of a reversal in Accounts' Entries said "Super admin only", though nobody reverses a reversal (`putRight`, with a line in its test). **Seen and left**: re-registration opened for a
+  year ticks it open on the admission form, and the wipe does not take that back (step 609 does); "Gross pay" on the salary sheet is after leave and deductions, on the slip before them (step 208 says so); an officer can set Completed before
+  the school year has begun, and it cannot be taken back.
+
 ### Stage 5, PR 8: fees over two years, branch `claude/s5-old-debts` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 8 (tasks 8.1 and 8.2), the last of the stage, after PR 7 is live. No migration.
 - **Branch**: from `main` at `d995fc10`, by PC run `pc-20261224T1414Z`, with the records of #373 only; no code yet.
@@ -60,6 +80,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `e2e` red twice at one step of `hr.spec.ts`, which this change does not touch: from the 25th of a month the HR dashboard has a link "Finalize the salaries of …", and the test, asking for any link with
   "Finalize", clicked it while the dashboard was still on screen. It would have failed now and then on every pull request until 31 December. Commit 4 asks for the exact name.
 - **Codex, round 2**: refused at 01:03 UAE, its usage limit (as on 24 Dec, for four hours); it had passed commit 2. Asked again every 40 minutes or so.
+- **Commit 4** (`c06ef6d7`, pushed 01:36 UAE): the HR test's exact name. CI `check` and `e2e` green. Codex refused again at 01:59 UAE and eight times more until 16:04 UAE; the owner was told at 06:37 UAE.
+- **Codex, round 2** (17:09 UAE, `c06ef6d7`): no finding. **Approved** by PC run `pc-20261224T2214Z`, **merged** 17:12 UAE as `eb439013`; smoke test green (run `51790677739`). No migration.
+- **Live check, 17:33 UAE: passed**, in the app's browser as the super admin, nothing saved, each screen photographed and looked at at 1280 px: Fee accounts with no line on top ("Nobody owes a fee of this year that is due.") and All 6
+  as before; the dashboard's Pending now AED 0, "Nothing of this year is pending."; Omar Example Haddad's fee account (Term 1 part paid, 2,000 of 7,950); Year end at Raiz Global (3 not answered) and Re-registration ("There is no
+  school year after 2027–2028 yet") as before; the short round: Admission's dashboard, Submissions, one form, Students. At 375 px Fee accounts, the dashboard, the fee account and Year end, no page wider than the window. No console error.
 - **After it**: the "milestone done" message to the owner, with the two points that status names for it.
 
 ### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)

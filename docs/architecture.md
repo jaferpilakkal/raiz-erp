@@ -36,10 +36,10 @@ results; they never query.
 - **`lib/actions`** — thin: parse with zod, `authorize()`, call one workflow, map the result to `{ ok, data } |
   { ok: false, error }`. Also `revalidatePath` for the affected screens.
 - **`lib/workflows`** — the business operations, one file each: `approveApplication`, `requestInfo`,
-  `rejectApplication`, `verifySibling`, `setAdmissionNumber`, `saveUnlocked`, `allocateDivision`, `changeStatus`,
+  `rejectApplication`, `setSiblingVerdict`, `confirmApplication`, `allocateDivision`, `changeStatus`,
   `masters/*`. Each opens its own `withActor` transaction and returns typed results and warnings.
 - **`lib/fees`** — pure; see data-model §7.
-- **`lib/documents`** — `buildLetterSnapshot`, `buildIdCardSnapshot`, `buildOtCardSnapshot`, `refreshDocuments`,
+- **`lib/documents`** — `buildLetterSnapshot`, `buildIdCard`, `buildOtCard`, `refreshDocuments`,
   PDF templates under `lib/documents/pdf/*`.
 - **`lib/export`** — a list as a file (ADR-041): `renderList(format, list)` gives the CSV (`toCsv`), the `.xlsx`
   (`toXlsx`) or the A4 landscape PDF (`listPdf`) of one `ListExport` (title, the filters in words, columns, rows).
@@ -79,7 +79,7 @@ would stand, with its code, in the host's access log; the app posts it in the bo
 enrolment)` → load snapshot → render PDF (a letter, or one ID or OT card on its card-size page) → stream with
 `Content-Disposition`.
 
-**Lock-switch save.** `LockSection` toggles local state, confirms once, renders inputs; Save calls `saveUnlocked`
+**Lock-switch save.** `LockSection` toggles local state, confirms once, renders inputs; Save calls the section's own workflow
 with the record's `version`; on version mismatch the UI shows "Someone changed this section; reload". After commit,
 `refreshDocuments` runs for the affected enrolment (letter and cards regenerate only if their snapshot hash changed).
 

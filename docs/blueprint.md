@@ -25,15 +25,15 @@ Status: written 24 Nov 2026 (asked for by the owner); **checked against all the 
 | Portal (client no.) | Who uses it | What it does (client's list) | State |
 |---|---|---|---|
 | Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built; goes live with Fee collection (Release 1) |
-| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.5 agreed; milestones M10–M16 |
-| Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Built (M17) |
-| HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Drawing approved 14 Dec 2026 |
-| Teacher (3) | Academic coordinator, teachers (their own login) | Class students, absences, remarks (mentoring), report cards and timetable as files, leave requests. No marks, no lesson updates (14 Dec 2026) | Drawn, approved |
-| Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | Drawn, approved |
-| Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list per bus, call and WhatsApp, live location that parents can see. No login and no bus attendance (14 Dec 2026) | Drawn with Transportation |
+| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: built; goes live with Admission (Release 1) |
+| Accounts (8) | Accountant, super admin | Full books per institution (ADR-042): what comes in and goes out, what is owed both ways and on its way, day and month close, balance sheet and other reports, the VAT summary | Built (M17) |
+| HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Built (M18) |
+| Teacher (3) | Academic coordinator, teachers (their own login) | Class students, absences, remarks (mentoring), report cards and timetable as files, leave requests. No marks, no lesson updates (14 Dec 2026) | Built (stage 2, M19) |
+| Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | Built (stage 3, M20) |
+| Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list per bus, call and WhatsApp, live location that parents can see. No login and no bus attendance (14 Dec 2026) | Built with Transportation (stage 3) |
 | Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Needed; the client settles its details later (14 Dec 2026) |
 | Parents (6) | Parents (their own login) | Payment history, fees due, online payment, leave and transport requests, bus live location, remarks, report cards, circulars. No lesson updates, marks or complaint box (14 Dec 2026) | Built (stage 4, 23 Dec 2026) |
-| Re-registration and year end (part of 1) | Parents, admission officer, academic coordinator, institution admin | Each parent says whether the child comes back; next year's places, classes and buses; the move at each institution's year end (31 March today, Q10); the leaving certificate | Drawn, approved |
+| Re-registration and year end (part of 1) | Parents, admission officer, academic coordinator, institution admin | Each parent says whether the child comes back; next year's places, classes and buses; the move at each institution's year end (31 March today, Q10); the leaving certificate | Built (stage 5, M22) |
 
 ## 3. Shared data and its owner
 **The rule: every kind of data has exactly one owning portal, which writes it. Other portals read it, or ask the
@@ -41,19 +41,19 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 
 | Data | Owner (writes) | Read by | Today |
 |---|---|---|---|
-| Institutions, programs, grades, academic years, fee structure, transport areas and prices | Masters (super admin) | Every portal | Built, with each institution's own academic years and its current year worked out from them (stage 1, PR 2); programs, grades and areas become per institution, and so does which grade comes next (ADR-048; the owner, 18 Dec 2026, Q9, Q10) |
-| Staff: every person employed, one person with one employer at a time, the history kept through moves and re-hires, found by Emirates ID or name before anybody is added (ADR-049) (drivers and bus supervisors are outside staff; a school employee among them is on the staff list with no role, Q3) | HR, each institution's for its own employments (ADR-049) | Every portal (class teacher, owed and advances, salaries) | Two separate lists: logins (`user_profile`) and class-teacher names (`staff_member`); D2 |
+| Institutions, programs, grades, academic years, fee structure, transport areas and prices | Masters (super admin) | Every portal | Built, with each institution's own academic years and its current year worked out from them (stage 1, PR 2); its own programs, grades and areas (stage 1, PR 4) and each grade's next grade (stage 5, PR 1) (ADR-048; the owner, 18 Dec 2026, Q9, Q10) |
+| Staff: every person employed, one person with one employer at a time, the history kept through moves and re-hires, found by Emirates ID or name before anybody is added (ADR-049) (drivers and bus supervisors are outside staff; a school employee among them is on the staff list with no role, Q3) | HR, each institution's for its own employments (ADR-049) | Every portal (class teacher, owed and advances, salaries) | Built: the person (`staff_member`, with the optional login) and their employments (`staff_employment`), ADR-051 |
 | Logins and roles | The login is the person's; roles are given at each institution, by its admin or by the coordinator through the teachers list; HR invites a person with no role to a login that opens only My page (ADR-049) | Every portal | Built (`user_profile`, `staff_access`) |
-| Staff leave, holiday list | HR: a leave belongs to the person's current employment, entered by HR, or for a teacher by the coordinator or institution admin where they teach, and verified by the employing HR (ADR-049); one holiday list per institution (Q19) | Teachers (who is away: the coordinator where the person teaches sees it), Parents and class teachers (school days) | New |
-| Salaries, advances, appraisals, warnings | HR | Accounts (posts them), My page | New |
+| Staff leave, holiday list | HR: a leave belongs to the person's current employment, entered by HR, or for a teacher by the coordinator or institution admin where they teach, and verified by the employing HR (ADR-049); one holiday list per institution (Q19) | Teachers (who is away: the coordinator where the person teaches sees it), Parents and class teachers (school days) | Built (M18; entered where they teach, stage 2) |
+| Salaries, advances, appraisals, warnings | HR | Accounts (posts them), My page | Built (M18) |
 | Admission form | Admission | — | Built (`application`) |
 | Student: the person, one admission number for life; health | Admission officer and admins | Every portal | Built; health is four fields, changed by the officer and the admins (stage 2 PR 5) |
 | Family: one login per email (the student's email, Q12), one set of phone numbers and one address | Admission officer and admins, either institution, by the rule under §5 | Fee collection, Transportation, Teachers, Parents | Built (stage 4 PRs 1 to 3): `family` above the children, with the login email, the parents and the home; its login; its record and what it asks to change, in Admission's Families |
 | Enrolment: year, grade, division, status | Admission | Every portal | Built |
 | Divisions and class teachers, per school year | Admission (coordinator) | Teachers, Parents | Built |
-| Re-registration answers | The parent, or the office for them | Admission, Transportation | New |
-| Fee plan: lines, discounts, month ticks | Admission until the first payment, then Fee collection | Parents, Accounts | Built |
-| Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow | Fee collection, Parents, OT card | Built (stage 3, PRs 2 to 4): area, point and last day on the year, months on the fee plan's transport lines, the place in `bus_place` (ADR-056), a parent's request in `transport_request` (PR 6; sent from the Parents portal, stage 4); the pick-up pin on the year, verified by the coordinator (PR 7; placed from the Parents portal); what waits on Transportation's dashboard and bell, and the Bus line on the student's pages (PR 8) |
+| Re-registration answers | The parent, or the office for them | Admission, Transportation | Built (stage 5): `re_registration` |
+| Fee plan: lines, discounts, month ticks | Admission until approval, then Fee collection; the months a child rides as Transportation decides (ADR-056) | Parents, Accounts | Built |
+| Transport of a year: area, pick-up point, months, route | Transportation; the fee plan's transport lines follow. For a child without the bus the area is the office's, on the student's page | Fee collection, Parents, OT card | Built (stage 3, PRs 2 to 4): area, point and last day on the year, months on the fee plan's transport lines, the place in `bus_place` (ADR-056), a parent's request in `transport_request` (PR 6; sent from the Parents portal, stage 4); the pick-up pin on the year, verified by the coordinator (PR 7; placed from the Parents portal); what waits on Transportation's dashboard and bell, and the Bus line on the student's pages (PR 8) |
 | Buses (one record for both institutions, Q4, ADR-048), routes, positions | Transportation | Parents | Buses and routes built (stage 3, PR 1), children's places on them (PR 3); positions with its PR 8 |
 | Payments, receipts, credit notes, refunds | Fee collection, also for online payments | Accounts, Parents | Built; online payments: stage 4 PR 6 (ADR-060) |
 | Absences, remarks, report cards, timetable | Class teacher (absences: the coordinator when the teacher is away) | The student's page, Parents |Built (stage 2); for parents: stage 4 PRs 4 and 7 |
@@ -73,14 +73,14 @@ these, as Phase 1 did.
 | Server-only data access, one transaction with the actor set | `lib/db`, `withActor` | Built |
 | Change log on every table, who unlocked | audit trigger, `unlock_event` | Built |
 | Lock switch for saved records | `LockSection` | Built |
-| Documents: snapshot, versions, PDF | `lib/documents`, `pdf/` | Built (letter, cards); receipts and refund letters reuse it |
-| Numbering in each institution's own format | `lib/applications/admission-no.ts` (ADR-019) | Built for admission numbers; receipts reuse the rules |
-| Email to parents | — | Phase 2 slice 6, then reused; WhatsApp later |
+| Documents: snapshot, versions, PDF | `lib/documents`, `pdf/` | Built (letter, cards, receipts, refund letters, credit notes, the leaving certificate; slips and appraisals use its PDF) |
+| Numbering in each institution's own format | `lib/applications/admission-no.ts` (ADR-019) | Built (admission numbers, receipts, credit notes) |
+| Email to parents and staff | `lib/email`, `lib/workflows/email.ts` | Built (ADR-029, ADR-041); each portal adds its kinds; WhatsApp later |
 | CSV exports, logged | `export_log` | Built |
 | Design system, app shell, sidebar | `docs/design-system.md` (start at its "New portal checklist"), `components/ui/`, `StaffNav` | Built in the brand's look (ADR-044); each portal adds a sidebar group and follows the checklist from its wireframe on |
 | Fee calculation (pure, golden tests) | `lib/fees` | Built; Phase 2 adds the collection maths beside it |
 | Backups, restore, CI gates, smoke test | `.github/workflows`, `docs/runbooks` | Built |
-| Logins for parents, teachers and drivers | — | Later: phone sign-in for parents, ADR-002 revisited (D7) |
+| Logins beyond the office | `lib/auth/family`, `app/(family)/family` | Built: a family by email and password (ADR-059), a teacher by the staff login; drivers have none |
 
 ## 5. How the portals affect each other
 A change in one portal often has to reach another. Each such flow is written here first, then built as a call into
@@ -92,7 +92,7 @@ change log.
 | When this happens | In | It must also | In |
 |---|---|---|---|
 | A form is approved | Admission | freeze the fee plan, issue and email the letter (built); join or make the family and invite it; put a child with transport on the list | Fee collection, Parents, Transportation |
-| A student is placed in a division | Admission | issue the cards (built); show the child to the class teacher and the class to the parent | Teachers, Parents |
+| A student is placed in a division | Admission | issue the cards (built); show the child to the class teacher and the class to the parent, next year's class from that year's first day (Y7) | Teachers, Parents |
 | A phone number or address changes | Families, or the student's page | change it for every child of the family; new ID and OT cards, because the QR code holds the number, only for the changing institution's open years (the owner, 18 Dec 2026, Q17); the other institution's follow when its office next saves the child; ask the transport coordinator for the new area | Admission, Transportation |
 | The login email changes | Families | invite the new one; the old one can no longer sign in, and later emails go to the new one | Parents |
 | Health changes | The student's page | show at once to the class teacher and the parent | Teachers, Parents |
@@ -126,7 +126,7 @@ ways, or, when no child of the family has such a year anywhere, where one of the
 | When this happens | In | It must also | In |
 |---|---|---|---|
 | A person is added to staff | HR | be choosable in Accounts (owed, advances); nothing else until a role is given, or HR invites a login that opens only My page (ADR-049) | Accounts |
-| A role is given or taken | HR, by that institution's admin, or Teachers for the teacher role, by the coordinator through the teachers list (ADR-049) | open or close that portal; the teacher role puts them on the teachers list | Every portal |
+| A role is given or taken | HR, by that institution's admin, or Teachers for the teacher role, by the coordinator through the teachers list (ADR-049) | open or close that portal; the teacher role puts them on the teachers list, and taking it away ends their class there | Every portal |
 | A teacher is away | Teachers or HR | wait in the employing HR to be verified, then change the salary; give the class's absences and requests to the coordinator for that day; a long leave: an acting class teacher | HR, Accounts, Teachers, Parents |
 | A holiday is added | HR | not count for staff leave, student absences or parents' requests; a finalized month changes only by an arrear | HR, Teachers, Parents |
 | A person leaves | HR | end the employment, the login, the roles, the teachers list and the class; a move to the other institution ends one employment and starts another, and the login stays (ADR-049); last salary on its own; what is still owed stays in Accounts | Teachers, Accounts |
@@ -137,7 +137,7 @@ ways, or, when no child of the family has such a year anywhere, where one of the
 |---|---|---|---|
 | Next year's fees are set and re-registration opens | Masters, Admission | email the parents; open the admission form for next year, while every list stays on this year | Parents, Fee collection |
 | An answer is approved | Admission | make next year's place, fee plan and letter; recheck the sibling discount; put the child on next year's list for a class and a bus. This year's place, seat and fees do not move | Fee collection, Transportation |
-| The new year's first day, each institution on its own year's dates (1 April today; the owner, 18 Dec 2026, Q10) | By itself | complete the old year; open the new one on every page; start the new classes and bus places; keep the old year's debts in sight of the office, the reminder and the parent | Every portal |
+| The new year's first day, each institution on its own year's dates (1 April today; the owner, 18 Dec 2026, Q10) | By itself | complete the old year, the night after its last day, and make Alumni, with the leaving certificate, of whoever does not come back or has finished; open the new one on every page; start the new classes and bus places; keep the old year's debts in sight of the office, the reminder and the parent | Every portal |
 | Uniform or books are handed out | Store | check the fee line is paid (if the client wants that) | Fee collection |
 
 ### 5.1 What the database must change for these links
@@ -148,12 +148,12 @@ milestone plan of that portal starts from this table.
 |---|---|---|---|
 | In the books a staff member who owes is a **login** (`book_party.user_id`) | HR's staff can have no login, so no advance could be booked for them | point it to the staff record; join the ones that exist | HR (done, M18) |
 | `staff_member` is a list of names; logins are separate | One person, two records | a person with one employer at a time, the optional login on the person (ADR-049); every login has a person | HR (one record done, M18; the split done, ADR-051) |
-| Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation (done, stage 3 PR 1), Parents |
+| Five roles | HR, transport coordinator and teacher are missing | three more roles; parents are not a role but a family's login | HR (done, M18: HR and Teacher), Transportation (done, stage 3 PR 1); no role with Parents: the family's login (done, stage 4 PR 2) |
 | `document`, `email_send` and `unlock_event` accept fixed kinds, and a document belongs to an enrolment | A salary slip or appraisal belongs to a staff member; certificates, reminders and invitations are new | staff documents in a table of their own; new kinds for the rest, with a number series for the certificate | HR (done, M18: its own files, slips and appraisals, and two kinds of email), Parents (done, stage 4), Year end (done, stage 5 PR 7: `leaving_certificate`, `certificate_counter`) |
 | A class names its teacher but not since when | The teacher's profile shows "class teacher since" (T3) | a date on the division, set with the teacher (DR-71) | Teachers (done, stage 2 PR 1) |
 | Nothing stops one teacher having two classes | The notes allow one class a school year | a unique rule per teacher, institution and year, acting places left out (the owner, 18 Dec 2026, Q13) | Teachers (done, stage 2 PR 1) |
-| The **area sits on the student for life**; only the pick-up point and "wants transport" are on the year's place | Approving next year's answer in February would change this year's OT card and bus area | the area moves to the enrolment, beside the pick-up point | Transportation |
-| The area can be changed on the student's page, on F2 and in corrections | Two portals would write the same thing | only Transportation, for a child with transport | Transportation |
+| The **area sits on the student for life**; only the pick-up point and "wants transport" are on the year's place | Approving next year's answer in February would change this year's OT card and bus area | the area moves to the enrolment, beside the pick-up point | Transportation (done, stage 3 PR 2) |
+| The area can be changed on the student's page, on F2 and in corrections | Two portals would write the same thing | only Transportation, for a child with transport | Transportation (done, stage 3 PR 4) |
 | Each child has their own copy of the parents | A new number would be changed for one child and stay old for the others | a family record above the children | Parents (done, stage 4 PR 1) |
 | A payment is for one enrolment and names the staff member who took it | An online payment covers several children and nobody takes it | one record per online payment, one per institution (Q14), unique by Nomod's number, with one payment per enrolment under it | Parents (done, stage 4 PR 6) |
 | One current year, switched by hand | Next year must open while this one runs, and last year's debts must stay visible | each institution's own academic years, with their dates and its current year (ADR-048; done, stage 1 PR 2, with the year to choose on the parent form); a year to choose on the form, divisions, allocation and buses (done, stage 5 PRs 5 and 6); old debts shown beside the new year (done, stage 5 PR 8: `owingBefore`) | Year end (done) |

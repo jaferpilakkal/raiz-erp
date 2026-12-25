@@ -1,9 +1,10 @@
-# Data model — Phase 1 Admission, Phase 2 Fee collection (§10)
+# Data model — Admission and the shared tables (§3), Fee collection (§10), Accounts (§13), HR (§14), Transportation (§15)
 
 Postgres 17 on Supabase. Schema is defined in `lib/db/schema/*.ts` (Drizzle) and shipped as SQL migrations; this
 document is the design the schema must match. Conventions: `uuid` primary keys (`gen_random_uuid()`), `timestamptz`
-everywhere, `created_at` / `updated_at` on every table, money as `integer` AED, enums as Postgres enums, soft
-disable with `is_active` rather than deletes for masters, `ON DELETE RESTRICT` by default.
+everywhere, `created_at`, or a moment by its own name (`asked_at`), only where a table needs it, and no `updated_at` but
+`hr_setting`'s (the change log has every change), money as `integer` AED, enums as Postgres enums, soft
+disable with `is_active` rather than deletes for masters, no `ON DELETE` action by default (what is referenced cannot be deleted; the few cascades: §5.9).
 
 ## 1. The shape in one picture
 ```
@@ -24,7 +25,7 @@ family (login email, home) ──< guardian (father, mother)
            └──< enrolment (student × academic_year; status approved/enrolled/completed/withdrawn)
                      ├──> fee_plan ──< fee_plan_line
                      │             └──< discount
-                     └──< document (letter / id_card / ot_card, versioned)
+                     └──< document (letter / cards / leaving certificate, versioned; money documents, §10)
 change_log  ← trigger on every audited table
 ```
 
@@ -36,9 +37,9 @@ change_log  ← trigger on every audited table
   login email, the father and the mother, the home. A change saved from one child's page is every child's. Phones and WhatsApp the
   form asks for the child, health and documents stay the child's own.
 - **Student ≠ Enrolment.** The person is lifelong; grade, division, fee plan and status belong to one academic year.
-  Next year's promotion (deferred) inserts an enrolment instead of overwriting. (Client-agreed.)
+  Re-registration (stage 5) inserts next year's enrolment instead of overwriting. (Client-agreed.)
 - **Fee plan is its own entity** referenced by the application during review and by the enrolment after approval —
-  the same row, no copying. Later promotion can create a fee plan without an application. (ADR-006)
+  the same row, no copying. Next year's plan starts on a form too, the parent's answer; only carried-over pupils have a plan without one. (ADR-006)
 - **Programs, grades and areas are each institution's own** (ADR-048; `s1_programs_areas`): the same name at both is two
   rows, and renaming one leaves the other. Composite foreign keys (section 5) make it impossible to price, allocate or enrol
   a child in a grade of the other institution, or to give them its area.
@@ -55,7 +56,8 @@ change_log  ← trigger on every audited table
   works it out from the dates (`yearOn`: the year that contains the day, in a gap the next, after the last the last;
   `openingYear`: the next one while that one has no children) and `lib/db/years.ts` reads it per institution.
   **Every table that names an institution and a year names the institution's own**: `<table>_year_fk` (academic_year_id,
-  institution_id) on transport_rate, tuition_rate, fee_type, division, enrolment, application, fee_plan and number_counter.
+  institution_id) on transport_rate, tuition_rate, fee_type, division, enrolment, application, fee_plan, number_counter,
+  circular and re_registration.
 - **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`,
   `phone` ("+971…", nullable; migration `institution_phone`), `map_lat`, `map_lng` (both or neither; the school's mark on the live map, printed nowhere), `tone` (`green` or `purple`: its colour in the lists, ADR-044), `logo_path`, `letterhead_path`, `admission_no_format` (no default; one format is one institution's, `sameFormat`, stage 1 PR 6) and `admission_no_start` (default 1, CHECK
   ≥ 1) for "next free" (ADR-019), `is_main` bool (one institution at most: `institution_one_main`), `is_active`.
@@ -166,8 +168,8 @@ change_log  ← trigger on every audited table
 
 Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
-"Lab fee" stays). Tables without an `id` (`fee_type_amount`, `hr_setting`) are audited with
-`row_id` null; their keys are in the logged `old` / `new` JSON.
+"Lab fee" stays). Tables without an `id` (`fee_type_amount`, `hr_setting`) are audited under
+the first uuid of their key (change_log, below).
 Built in M7: Masters → Staff members (`saveStaffMembers`: names and the active flag per centre, never deleted) and the
 division workflows (`lib/workflows/divisions.ts`: `createDivision`, `saveDivision`). The workflow, not a composite FK,
 keeps a class teacher to a person who holds the Teacher role at the division's centre and has not left (one who lost
@@ -175,8 +177,8 @@ the role later stays on a record saved again; one class a year, a lock on teache
 within a grade and year ("7-a" is "7-A").
 
 ### People and access
-- **user_profile**: `user_id` PK → `auth.users(id)`, `full_name`, `role` enum (`super_admin`, `admission_officer`,
-  `academic_coordinator`), `is_active`. Since ADR-040 `role` says only "is Super Admin": `super_admin` or null, by a CHECK since `s1_guards`.
+- **user_profile**: `user_id` PK → `auth.users(id)`, `full_name`, `role` (enum `user_role`: `super_admin`, `admission_officer`,
+  `academic_coordinator`, `accountant`, `institution_admin`, `hr`, `teacher`, `transport_coordinator`), `is_active`. Since ADR-040 `role` says only "is Super Admin": `super_admin` or null, by a CHECK since `s1_guards`.
 - **staff_access**: `user_id`, `institution_id`, `role` (`user_role`, not null); PK `(user_id, institution_id, role)`, so a person can hold several roles per institution (ADR-040). Super admins need no rows (all institutions), and no row may say `super_admin` (CHECK).
 
 ### Admission
@@ -255,7 +257,7 @@ within a grade and year ("7-a" is "7-A").
   `whatsapp`, `email`. UNIQUE (family_id, relation). Built in M5 on the student, one row per parent the form names; the
   family's since `s4_family`.
 - **enrolment**: `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `division_id`
-  (nullable until allocation), `application_id` UNIQUE (nullable; promotion later creates enrolments without one),
+  (nullable until allocation), `application_id` UNIQUE (null only for pupils carried over from before the system),
   `admission_type`, `admission_date`, `status` enum (`approved`, `enrolled`, `completed`, `withdrawn`),
   `status_reason`, `status_effective_date`, `area_id`, `transport_opt_in`, `transport_until`, `pickup_point`,
   `fee_plan_id` UNIQUE NOT NULL, `approved_by`, `approved_at`, `allocated_by`, `allocated_at`, `version`.
@@ -302,7 +304,8 @@ within a grade and year ("7-a" is "7-A").
   is_removed). **Before `frozen_at`** only overridden, removed and added lines exist; the effective plan is
   structure ⊕ these rows, computed by the fee engine on every read. **At freeze** every effective line is written
   as a row. After that, lines are edited directly behind the switch.
-  Built in M5 (ADR-017): also UNIQUE (fee_plan_id, kind) WHERE kind IN (`tuition`, `transport`); CHECKs amounts ≥ 0,
+  Built in M5 (ADR-017): also UNIQUE (fee_plan_id, kind) WHERE kind = `tuition` and, since `m11_months_terms`, UNIQUE (fee_plan_id, area_id)
+  WHERE kind = `transport`; CHECKs amounts ≥ 0,
   `fee_type_id` present exactly for `fee_type` lines, `termly` exactly for tuition; ON DELETE CASCADE from fee_plan.
   The freeze writes removed lines too (`is_removed`), each with its `standard_amount`, so a frozen plan is its own
   structure (standard amounts) ⊕ the same diff columns, and one save path serves both: after the freeze a line keeps
@@ -328,19 +331,21 @@ within a grade and year ("7-a" is "7-A").
 - **export_log** (M3): `id`, `at`, `actor_user_id` (no FK, as change_log: ADR-021), `what` (`submissions_csv`), `filters` jsonb,
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
 - **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` (no FK, as change_log: a staff account stays deletable), `record` enum (`application`, `enrolment`,
-  `division`, `masters`, and since then `books`, `staff`, `hr`, `circular`, `family`), `record_id` uuid (required unless masters; for masters the institution, program or staff
+  `division`, `masters`, and since then `books`, `staff`, `hr`, `circular`, `bus`, `bus_route`, `family`), `record_id` uuid (required unless masters; for masters the institution, program or staff
   member, null for the program list), `academic_year_id` → academic_year (masters fee table, fee types,
   transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
   RLS on, audited like export_log; index (record, record_id, at). No family data: retention and the wipe keep it.
 - **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for
   the public form and the bus phones' address (stage 3); RLS on, not audited (request counters, no personal data). Rows older than a day are
   deleted on write, found by the index on `window_start` (stage 3, PR 8).
-- **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,
+- **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`, `leaving_certificate`;
+  the money kinds `receipt`, `credit_note`, `refund_letter`, §10), `version` int,
   `snapshot` jsonb (everything the template prints, already formatted: names upper-cased, amounts in whole AED,
-  discount lines), `content_hash` text, `template_version` text, `generated_at`, `reason` text (`approval`,
-  `allocation`, `change`, `photo`). UNIQUE (enrolment_id, kind, version). The current
+  discount lines), `content_hash` text, `template_version` text, `generated_at`, `reason` enum (`approval`,
+  `allocation`, `change`, `photo`, `return`, `leaving`; `payment`, `refund`, `cancellation`, §10). UNIQUE (enrolment_id,
+  kind, version) over the versioned kinds: the letter, the cards and the leaving certificate. The current
   document is the highest version. Old versions are never deleted.
-  Built in M6 (`lib/db/schema/documents.ts`): `kind` and `reason` are enums; FK to enrolment (RESTRICT); CHECK
+  Built in M6 (`lib/db/schema/documents.ts`): `kind` and `reason` are enums; FK to enrolment; CHECK
   version ≥ 1; audited; a trigger refuses UPDATE and DELETE, so a version once written never changes. No `pdf_path`:
   the PDF is rendered from the snapshot on every download (§9). The letter's snapshot holds the title, the
   institution header (name, address, logo and letterhead paths), the photo path, the sections of label/value rows and
@@ -392,7 +397,8 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
    the trigger `fee_scope`, raised as a foreign key violation: a plan line's fee type is of the plan's institution and year, its area of
    the plan's institution, and a fee type's amount is for a grade of the fee type's institution (DR-20).
 4. A student's division belongs to the student's institution, year and grade (composite FK).
-5. Money columns are integers ≥ 0; percent 0–100; capacity > 0. (Phase 2: `term_entry.amount` is signed and ≠ 0, §10.)
+5. Fee amounts are integers ≥ 0; percent 0–100; capacity > 0. Signed by their nature: `term_entry.amount` (≠ 0, §10), a line
+   of the books (≠ 0) and a bank statement's balance (§13), an arrear and what a salary line takes off (§14).
 6. Every public table has the `change_log` trigger, except `change_log` itself, `rate_limit`, `bus_position` and the read marks (`bell_read`, `circular_read`, `family_bell_read`, `family_circular_read`) (reading is
    not a change, and a bus's position is kept 30 days only). `change_log` is append-only by trigger: no UPDATE, no DELETE, no TRUNCATE, for any role. One exception
    (M9b): the retention job's own transaction (`app.retention_purge` set) may delete the copies of `application`,
@@ -400,10 +406,10 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
    rejection (requirements §6 Q10, Q20), and only once that form or plan is gone (`s1_guards`): under the same switch the
    copies of a form that is still there are refused.
 7. The tuition line of a fee plan cannot be removed.
-8. Masters referenced by anything cannot be deleted (RESTRICT); they are disabled with `is_active = false`.
+8. Masters referenced by anything cannot be deleted (no `ON DELETE` action); they are disabled with `is_active = false`.
 9. Nothing is deleted along with something else (`s1_guards`), but for what is only a part of its owner: a fee plan's lines
-   and discounts, a salary's allowances, and a login's profile, roles and bell. A staff record keeps its person when the
-   login goes. Who did something (`…_by` in HR's tables) has no foreign key, as the audit log's actor.
+   and discounts, a salary's allowances, a login's profile, roles and read marks, and a family's read marks. A staff
+   record keeps its person when the login goes, and a family its login's row. Who did something (`…_by` in HR's tables) has no foreign key, as the audit log's actor.
 10. A table whose rows are kept refuses TRUNCATE too. The records checks in `tests/int/audit.test.ts` find by themselves a new
    table with a DELETE guard and no TRUNCATE guard, a trigger switched off, and a grant to the Data API's roles.
 11. The rules of sums and order are kept here as well as in the workflows (`s1_last_guards`, DR-36): the terms hold what the money
@@ -411,7 +417,8 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
    `export_log` only grows.
 
 ## 6. Invariants the application enforces (with tests)
-- Only `approveApplication` creates students, guardians, enrolments and letter v1, in one transaction:
+- Only `approveApplication` creates students, enrolments and letter v1, in one transaction (a parent can also be added on
+  the student's page, below):
   lock the application `FOR UPDATE`; require status submitted/needs_info and a confirmed `admission_no`; if a
   student with that number exists it must have no enrolment this year (link it, set status active) else insert the
   student and guardians from the application's snapshot; compute the effective fee plan and **materialise** it
@@ -449,7 +456,8 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   grade, else nothing is written. It sets division, Enrolled, `allocated_by` / `allocated_at` and version + 1. From
   then on the form's list status is its enrolment's (`listStatus`, `lib/db/applications.ts`), so the dashboard
   counters, the tabs, the Status column and the CSV say Enrolled.
-- `saveUnlocked(table, id, expectedVersion, patch)`: optimistic concurrency (`WHERE version = expected`),
+- A lock-switch save of a form, a student, a family or a fee plan (the rule `saveUnlocked`; each workflow does it
+  itself): optimistic concurrency (`WHERE version = expected`),
   `reason = unlock` on the audit entry, then `refreshDocuments(enrolment)`.
 - `refreshDocuments(enrolment)`: rebuild each snapshot; insert a new version only when `content_hash` changed. No
   hand-maintained list of "printed fields" — the snapshot builder *is* the list.
@@ -467,7 +475,7 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   with any document). `saveStudentPhoto` (`lib/workflows/students.ts`) refreshes the student's documents at that institution with
   reason `photo`; its upload control comes with M9's student record.
 - `changeStatus` (M9a, `lib/workflows/students.ts`): `UPDATE enrolment … WHERE id AND version = expected AND status
-  IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled`; `approved` only
+  IN (choosableFrom(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled`; `approved` only
   from Withdrawn, below).
   Withdrawn also withdraws every later year of the child that is Approved or Enrolled, at either institution, with the same day and reason
   (stage 5 PR 2, DR-06): each loses its months, its bus place and its waiting requests as this one does. Locked first, in the one order: the
@@ -492,7 +500,7 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   `unlock`, then the documents at that institution are refreshed: the child's, or every child's of the family when something of the
   family changed. Rows are locked in one order: the student, the email, the family, the enrolments. **Who may** (DR-42, blueprint §5):
   the office that `officeHolds` the child, or for the parents any child of the family. A parent may be removed
-  only while the other is on record. Its actions authorize `student.unlock.details` against the enrolment's
+  only while the other is on record. Its actions authorize `student.unlock.details` (Health: `student.health`) against the enrolment's
   institution before anything is read or stored, the photo included (`savePhotoAction` → `saveStudentPhoto`).
 - Division moves (owner decision 23 Nov 2026, ADR-022, `lib/workflows/divisions.ts`):
   - `saveDivision` (screen 8, behind the switch, `division.manage`) also renames. A name another division of the
@@ -546,7 +554,7 @@ letter lines including discount lines.
 
 Arithmetic (integers only): `percentAmount = floor((annual × pct + 50) / 100)`; `net = max(0, annual −
 percentAmount − flat)`; `t1 = floor((net × 30 + 50) / 100)`; `t2 = floor((net × 40 + 50) / 100)`; `t3 = net − t1 −
-t2`; monthly lines × 10. Golden cases (must all pass before anything else is built on the engine):
+t2`; monthly lines × their ticked months (ten in the cases below). Golden cases (must all pass before anything else is built on the engine):
 
 | Case | Tuition | Terms |
 |---|---|---|
@@ -581,17 +589,18 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
   way, `applications/<id>/photo-<12 hex>.jpg` (`photoPathFor`, the public form and screen 5 alike), so a replacement
   is a new object and the audit shows the change; forms from before keep `photo.jpg`.
 - The sibling search endpoint returns only name, grade, institution (with its colour), admission number and active flag.
-- The "Possible duplicate" flag (M3) compares name + date of birth against every form this year in **any**
+- The "Possible duplicate" flag (M3) compares name + date of birth against every form of a year whose days overlap this one's, in **any**
   institution, so an officer can learn that a same-name, same-birthday form exists somewhere they cannot open. This
   is less than the sibling search already discloses, and catching one child applied to both institutions is the
-  point; pending the client's confirmation (requirements §6 Q15).
+  point (requirements §6 Q15, answered: as built).
 
 ## 9. Open modelling points (decide when the milestone arrives, not before)
 - ~~Whether `document.pdf_path` is populated eagerly or lazily~~ Decided at M6: neither; there is no PDF cache. A
   one-page letter renders in well under a second, and with no cache a version can never drift from its snapshot.
 - Whether `application` keeps the form as columns (current design, needed for list filters) or additionally stores
   the raw submission JSON for forensic completeness. Default: columns only; the audit log already records changes.
-- Promotion (AY 2028–29, deferred) will add `enrolment.promoted_from_enrolment_id`; nothing in Phase 1 needs it.
+- ~~Promotion will add `enrolment.promoted_from_enrolment_id`~~ Decided in stage 5: no such column; `re_registration` ties this
+  year's place to the form that makes next year's.
 
 ## 10. Phase 2 — Fee collection (designed 24 Nov 2026; built from M10, requirements Part 2)
 Designed before any migration, as §5 of `docs/workflow.md` asks. Money stays whole dirhams except the VAT split
@@ -627,13 +636,13 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **document** gains kinds `receipt`, `credit_note`, `refund_letter`, reasons `payment`, `refund`, `cancellation` (and `return`, since `s1_return`),
   nullable `payment_id` and `refund_id`; prints are recorded in `document_print` (below), so documents stay
   unchangeable. The unique (enrolment, kind,
-  version) becomes partial to the versioned kinds (letter, cards); a receipt or credit note is unique per payment and
+  version) becomes partial to the versioned kinds (letter, cards, and since `s5_certificate` the leaving certificate); a receipt or credit note is unique per payment and
   kind, a refund letter or credit note per refund. A money document is version 1 and never superseded.
 
 ### New tables
 - **payment**: `id`, `enrolment_id`, `institution_id`, `academic_year_id` (composite FK to the enrolment's), `amount`
   int > 0, `received_on` date (not after the day it is saved), `mode` enum (`pos`, `cash`, `nomod`,
-  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE in its institution except over cancelled imported payments (a partial index, M16 Q8 A: the corrected row takes the sheet number again; `issued_number` keeps a receipt of ours off any used number),
+  `account_transfer`, `other`, `cheque`), `reference` (required unless cash or imported), `note` (required for other), `receipt_no` UNIQUE in its institution except over cancelled imported payments (a partial index, M16 Q8 A: the corrected row takes the sheet number again; `issued_number` keeps a receipt of ours off any used number),
   `before_vat_fils`, `vat_fils` (CHECK sum = amount × 100), `created_by`, `created_at`; `cancelled_at`,
   `cancelled_by`, `cancel_reason`, `credit_note_no`, all null or all set. A trigger refuses deletes and any
   update except setting the cancellation columns once.
@@ -654,7 +663,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   list a payment's receipt and a cancellation's and a refund's credit note, so no two documents of an institution share a number,
   whichever table they are in. Only an imported payment may repeat a listed number. Insert-only, audited, RLS on, no grants.
 - **number_counter**: PK (`institution_id`, `kind` enum (`receipt`, `credit_note`), `academic_year_id`), `last` int.
-  Taken with `update … set last = last + 1 returning` inside the transaction that writes the payment, so numbers are
+  Taken with one `insert … on conflict do update … returning` (below) inside the transaction that writes the payment, so numbers are
   gap-free and two collectors queue (ADR-027).
   Built in M10 (`lib/db/schema/collection.ts`; migrations `m10_number_counter` and `m10_number_counter_audit_rls`):
   `last` CHECK ≥ 1, FKs to `institution` and `academic_year`, the audit trigger, RLS on with no policies, no grants
@@ -684,7 +693,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `month_mask` 2147483647 means every month the year bills: the default of `fee_type` and of a plan not yet approved; an approved
   plan holds its months one by one. A change of a year that takes away a month an approved child has ticked, or moves it to
   another term, is refused (`saveAcademicYears`).
-- **document_print** (new, insert-only): `document_id`, `via` (`print`, `download`, `email`), `by`, `at`. The
+- **document_print** (new, insert-only): `document_id`, `via` (`print`, `download`, `email`), `printed_by`, `printed_at`. The
   first row is the original; a later render says COPY. `document` itself stays unchangeable (M6's trigger).
   `s4_prints` (stage 4 PR 5): `printed_by` may be empty and `family_id` → family stands beside it, never both (CHECK
   `document_print_by_one`): a member of staff, a family through its own login, or, with neither, a mail the system sent by itself.
@@ -694,7 +703,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `importPayments`, one transaction, reason `import`, each row split over the terms by `allocate`, no number taken);
   the web app never writes one. An imported payment can be cancelled (M16 Q7 A, migration `m16_cancel_imported`): the
   check `payment_cancelled_together` then needs the credit-note number to be present for a normal payment and absent
-  for an imported one (`(credit_note_no is not null) <> imported`); `cancelReceipt` (super admin only) writes the
+  for an imported one (`(credit_note_no is not null) <> imported`); `cancelReceipt` (the admins only) writes the
   cancellation columns and negating `cancellation` entries, no number, no document. A refund of a term overpaid by
   imported money is the ordinary refund (Q6 A, no schema change).
 - **number_counter** rows are made on first use (`insert … on conflict do update set last = greatest(last + 1,
@@ -713,7 +722,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **Built in M11** (`docs/plans/M11.md`; migration `m11_months_terms`): `fee_plan_line.month_mask` (ten places then; the
   year's own months since `s1_months`, above) and `term` (1–3, set exactly on one-time lines; existing ones backfilled to 1); one tuition line per
   plan and one transport line per area (`fee_plan_line_transport_area`). Before approval the ticks come from the
-  confirmed admission date on read (`joinFor` → `joinTicks`), pre-approval rows store a placeholder `term = 1`, and
+  confirmed admission date on read (`loadPlan` → `joinTicks`), pre-approval rows store a placeholder `term = 1`, and
   `freezePlan` writes the real values; a row added to a frozen plan takes the join date's ticks at once; a grade or
   type correction re-derives every line's ticks from the date. `computeFeePlan` gives `terms` (one-time of the term +
   ticked monthly + ticked tuition shares), and the letter prints the ticked figures. Fee collection reads in
@@ -735,7 +744,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `transport:<areaId>`, and every row keeps its own `area_id`. F2's saves (`lib/workflows/collection/fees.ts`) lock the
   enrolment, then the plan, check its version, and end in `recordPlanChange` (version + 1, the note, the documents).
   Screen 6 refuses fee and discount saves once the form is approved. After the first payment that is not cancelled a
-  new letter version keeps the previous version's fee section and transport figure, except for a correction
+  new letter version keeps the previous version's fee section and transport figure, except for a correction or a return in the same year
   (`refreshDocuments(…, "correction")`). A withdrawal unticks every monthly and tuition row after the effective month;
   a grade or type correction keeps every row's ticks and term by line key (a line only the new grade has starts from
   the join), and a date correction moves them (`moveJoin`).
@@ -751,7 +760,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   A credit note is dated the day it is issued; a cancellation's cites the receipt by its printed (issue) date. The
   receipt's paid figures count every entry of a term, carries and refunds listed by name.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
-  `refund`, `refund_request`, `number_counter` (`issued_number` is written by its triggers), `fee_change_note`, `document_print`, `document` (money kinds),
+  `refund`, `refund_request`, `number_counter` (`issued_number` is written by its triggers), `online_payment`, `online_payment_part`, `nomod_event`, `pay_link`, `fee_change_note`, `document_print`, `document` (money kinds), `export_log`,
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.
   `email_send` has one writer for every portal, `lib/workflows/email.ts`.
 - **The letter for a mid-year joiner:** each term and the yearly table count only the ticked months (a term with none
@@ -772,7 +781,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **Admission side closed after approval:** screen 6's fee and discount saves are refused once the enrolment is
   approved; fees and discounts change in fee collection, and once there is a non-cancelled payment a save needs a
   `fee_change_note`.
-- **Officer scope:** fee actions by an admission officer only while the enrolment is `approved` with no division.
+- **Officer scope:** an admission officer collects, adjusts, carries and asks for a refund for every student of their
+  institution, placed or not (ADR-040); refunds and cancels are others' (`lib/authz`).
 - **Mid-year joiner:** at approval, monthly and tuition lines get the months before the admission month unticked,
   and one-time lines the term of the admission month (a month between two terms counts to the next one).
 - **Withdrawal:** at the status change, every month after the effective date's month is unticked on every monthly
@@ -784,7 +794,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 ### Collection maths contract (pure, beside the fee engine in `lib/fees`, golden tests)
 - `monthSplit(termAmount, months)`: whole dirhams, the first months one more when it does not divide (1,577 over 3 →
   526 · 526 · 525; 2,102 over 4 → 526 · 526 · 525 · 525).
-- `termTotals(plan)`: each term's total from the lines, their month masks and terms, discounts applied to tuition as
+- `computeFeePlan(…).terms`: each term's total from the lines, their month masks and terms, discounts applied to tuition as
   today. With every month ticked it equals the letter's yearly table (Aisha 3,317 · 3,622 · 2,716 = 9,655, the 600
   one-time fees in Term 1).
 - `allocate(amount, owed[3])`, `vatSplit(amount)` (ADR-025), `termOf(date, year)`, `termStart(term, year)` and
@@ -799,7 +809,7 @@ Three additive changes, each with a default that leaves every existing row's fig
 - **fee_type** gains `month_mask` (since `s1_months` `integer NOT NULL DEFAULT 2147483647`, every month the year bills; CHECK ≥ 0;
   CHECK `charge_basis = 'monthly' OR month_mask = 2147483647`) and `term smallint` (CHECK 1–3; CHECK `(charge_basis = 'one_time') = (term IS NOT NULL)`; the
   migration sets 1 on existing one-time types before adding the check). A type's grades stay its `fee_type_amount`
-  rows; a new type is created with them in one transaction. `copyFees` carries both columns to the next year.
+  rows; a new type is created with them in one transaction. `copyYearFees` (to the next year) and `copyFees` (from the other institution) carry both columns.
 - **fee_plan_line** gains `month_amounts integer[]` (nullable; since `s1_months` one slot per calendar month of the year, CHECK 1 to
   31 slots, each null or ≥ 0; nulls inside mean "the usual figure"). Written only on a frozen plan (F2); an all-null
   save stores null. Every copy of a line (freeze, F2 saves, the drizzle row type through `planLineColumns`) carries
@@ -838,7 +848,7 @@ Three additive changes, each with a default that leaves every existing row's fig
 - **email_send** (PR 5, replaces M15's design of §10): `id`, `kind` enum `email_kind` (`form_received`,
   `needs_info`, `rejected`, `approved`, `allocated`, `receipt`, `refund`, `cancelled`, `fee_reminder`,
   `refund_requested`; since M18 `salary_slip`, `staff_expiry`; since `s2_absences` `absence` and `leave_answered`, since
-  `s3_email_kind` `transport_answered`, all three about an enrolment; since `s4_login` `family_invite` and `family_password`, about a family), `family_id` → family (those two name it; the others may), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check: what
+  `s3_email_kind` `transport_answered`, all three about an enrolment; since `s4_login` `family_invite` and `family_password`, about a family), `family_id` → family (those two name it; the others may), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment, `salary_line_id` → salary_line (a slip's), `institution_id` → institution (whose HR heard of staff documents) (a check: what
   each kind names, and nothing else, since `s1_guards`), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
   `sent_at`; insert-only trigger as the money rows; index on (`document_id`, `sent_at`) and (`enrolment_id`,
   `sent_at`).
@@ -857,8 +867,8 @@ Three additive changes, each with a default that leaves every existing row's fig
   `month` (`s4_bell`; a CHECK: exactly for the kind `month_reminder`): the first day of the month the reminder of the 28th is about. One `sent` row for a family, month and address (`email_send_month_once`): the row is written before the mail goes and taken back when the mailbox refuses it.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan
-lines and term totals), Remove division (a delete, refused by the workflow while an enrolment names the division; the
-composite FK from `enrolment` refuses it in the database too), card pages and the QR (the card snapshot's `qr` text and
+lines and term totals), Remove division (a delete then; since `s2_classes` a mark, §3; refused by the workflow while an enrolment names
+the division), card pages and the QR (the card snapshot's `qr` text and
 facts; a new version when they change), the dashboard (read queries).
 
 **Collection maths addition** (`lib/fees`, golden tests): `owedThroughMonth(plan, month)`:
@@ -876,10 +886,11 @@ where it came from. Every table is audited and has RLS on with no policy.
 - **book_account**: the accounts list. `type`, in the reports' order: `cash`, `bank`, `petty_cash`, `waiting`,
   `to_check`, `owed_to`, `owed_by`, `own`, `income`, `expense`. Raiz's own accounts are made with the institution (trigger) and found
   by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
-  changes; its name, its holder and whether it is in use do. An account is never deleted (trigger). A name is used once within
-  its type, so an income and an expense category may share one.
+  changes; its name, its holder and whether it is in use do. An account is never deleted (trigger). A name is used once among
+  the income categories, once among the expense categories and once among all other accounts.
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
-  institution take their name from their own record. Never deleted, and its kind and institution never change (trigger); a name put
+  institution take their name from their own record; a staff party is the person, who may be employed by the other
+  institution and have only a role here. Never deleted, and its kind and institution never change (trigger); a name put
   right stays in the change log.
 - **book_item**: one thing still open (a bill, a debt, a deposit, a payment on its way to the bank, an amount to check, a cash
   difference). Its balance is the sum of its lines. Only `note` changes.
@@ -924,8 +935,8 @@ opening list are saved one at a time (a lock on `salary_run`). Balances and repo
 every read (`lib/books`, no I/O); none is stored.
 
 ## 14. The HR portal (M18; ADR-046, ADR-047; plan `docs/plans/M18.md`)
-A person has one employer at a time (ADR-049, ADR-051). Salaries are whole dirhams; a month's figures are integer fils. Every table is audited
-and has RLS on with no policy.
+A person has one employer at a time (ADR-049, ADR-051). Salaries are whole dirhams; a month's figures are integer fils. Every table but `bell_read` is audited;
+all have RLS on with no policy.
 
 - **staff_member**: a person, once for both institutions, with a login (`user_id`) or without: name, date of birth, contact,
   photo, bank account. All of the details or only a name (`staff_member_complete`).
@@ -964,7 +975,8 @@ not add up; a second salary for one person in one month; a month finalized twice
 **What is worked out, not stored**: the draft of an open month (`lib/payroll`), an advance's rest, the days of a leave that
 count, what ends soon, the dashboard and the bell.
 
-**Who writes what**: `lib/workflows/hr` writes these tables and nothing else does; the books only through Accounts' `people`
+**Who writes what**: `lib/workflows/hr` writes these tables and nothing else does, but for Masters, which keeps the class teachers' names until
+`hr_start`, and `lib/workflows/bell.ts`, which writes `bell_read`; the books only through Accounts' `people`
 functions, in the same transaction. Where an institution's books have not started, nothing is posted.
 
 ## 15. The Transportation portal (stage 3; plan `docs/plans/stage-3.md`)

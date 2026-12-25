@@ -58,6 +58,20 @@ Phase 1 already prepares for this by keeping **Student** (the person, admission 
   24 Nov 2026 (the owner), built with the fee collection portal's email to parents (its wireframe, F8 and slice 6).
 - **An "on vacation" student status** (the March 2026 prototype had one). Not now (19 Nov 2026, Q8).
 
+## From the data relations audit (December 2026)
+
+Left on purpose by the six stages (`docs/plans/stage-6.md`); each comes back with what it waits for
+(`docs/audits/data-relations-2026-12.md` has the full text).
+
+- **A third institution in Accounts** (DR-12). "The other institution" is the one other with books. A third needs a
+  choice on the form and the combined reports netted pair by pair.
+- **Who writes a fee plan** (DR-47). Admission until approval, then Fee collection: held by the code and its guard test,
+  not by the database. Look at it again before Store writes a fee line.
+- **Keys for Store** (DR-48). A fee line can be written again on a correction, and money is held by term, not by line.
+  Store ties to the enrolment and the fee type, with a code that stays, and needs the client's rule for "the uniform is paid".
+- **Work done for the other institution** (DR-74, Q20). The whole pay is in the employer's books. An entry between the
+  two books is designed with the owner when somebody first works for both.
+
 ## After go-live
 
 - **Staging first** (the owner, 27 Nov 2026; ADR-030). Once admission and fee collection are handed over and the

@@ -1,14 +1,12 @@
 # Runbook: go-live (M9b part B)
 
-**Release 1 (the owner, 24 Nov 2026): admission and fee collection go live together.** M16 is merged, so every
-step below can run. Each step names who does it: **owner**, **client**, or **agent** (the Claude session, which never
-holds a secret and never sees the client's real data).
+**The whole project goes live together** (the owner, 13 Dec 2026, ADR-045: handed over by 3 January 2027; before that, 24 Nov 2026, it was
+admission and fee collection alone). Every portal is on the live site, so every step below can run. Each step names who does it: **owner**,
+**client**, or **agent** (the Claude session, which never holds a secret and never sees the client's real data).
 
-## Go-live day (the owner, 30 Nov 2026: today; email after)
-(8 Dec 2026: the owner moved all email into Release 1, `docs/plans/changes-8dec.md` PR 5.) Release 1 goes live **without email**: Supabase's SMTP (B2's SMTP line), invites on screen 10 and M15 come after,
-then staging (B13) first (ADR-030, `docs/plans/M15.md`). Until then every staff account comes from `create-staff`
-with its one-time link (B10), "Forgot password?" waits for SMTP, and receipts and letters are printed or downloaded
-(requirements P2.8). In this order:
+## Go-live day (the owner, 30 Nov 2026; brought up to date 25 Dec 2026)
+Email works since 10 Dec 2026: Supabase's SMTP (B2) for invitations and "Forgot password?", the five mail settings (B5) for the app's own
+mail. Steps 1 to 6 were done on 30 Nov 2026 ("Done so far" below); of step 5 the restore drill is not recorded yet. In this order:
 1. **Owner, Supabase (B2 without SMTP):** URL configuration, sign-ups off, password rules, Data API, then the database
    password reset. The reset breaks the database URLs saved today, so steps 2 and 3 use the new one.
 2. **Owner, GitHub (B3):** the secrets, `SUPABASE_DB_URL` with the new password, and the four `R2_*`.
@@ -19,15 +17,16 @@ with its one-time link (B10), "Forgot password?" waits for SMTP, and receipts an
    agent's PR, Actions → backup green, the restore drill (Docker Desktop running).
 6. **Owner, the client's super admin (B10)** and one fictional test account per role.
 7. **Client, masters (B8):** screen 10 (licence, address, logo, letterhead, number formats, Receipts box), screen 11.
-8. **Client with the owner, the UAT (B11):** steps 1–88; 42 and 43 run (SMTP set), 67 "blocked, M15"; the agent's own
-   pass on the live site first (B9, `docs/plans/uat-e2e.md`).
+8. **Client with the owner, the UAT (B11):** every section of the script; the agent's own passes of steps 1–88 were on 30 Nov and 8 Dec 2026 (B9,
+   `docs/plans/uat-e2e.md`); the script has been rewritten since, and sections R to W have not been walked yet.
 9. **Owner, the wipe (B9)** with the client's OK at the time. Before it the autopilot is switched off (issue #52
    closed) until staging exists, so no run's live check writes test data to real production; the test accounts deleted; the agent reads the advisors.
    Then Accounts > Setup again for each institution with the real details (B9).
 10. **Client, the carry-over's applications (B12)** by manual entry. The payments import may follow go-live, before
     the first real receipt.
-11. **Owner, the real staff accounts (B10)**, one link each, sent only to that person.
+11. **Client, the real staff (B10, B12a)**, each invited to their own address; then the other portals' own data (B12a).
 12. **Sign-off (B14).** Then the agent deletes the wipe script through a PR.
+13. **Client, the families invited (B12a)**, last: from then on parents see what the office has typed.
 
 **Changed during the day** (the owner, 30 Nov 2026): Supabase's SMTP (Zoho, `smtppro.zoho.com`, the US data centre by
 `raizlearning.ae`'s MX records) and the two email templates are set **today**, because the super admin creates the
@@ -98,6 +97,7 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an R2 API token limited to the backup bucket | backup |
 | `R2_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` | backup |
 | `R2_BUCKET` | the bucket's name | backup |
+| `CRON_SECRET` | the same value as in Vercel (B5): run `node scripts/ops/cron-secret.mjs` once and paste it in both places before copying anything else (it makes a new one each time: one already in Vercel is replaced there too), then redeploy | invitations: every hour the next 40 parents' invitations and re-registration mails (Q41). Without it the hourly job does nothing and the daily run sends 40 a day |
 
 The secret keeps its old name; the workflow hands it to the scripts as `SUPABASE_SECRET_KEY`, the name the code reads.
 
@@ -234,8 +234,8 @@ Previews must never reach production: set these for the Production environment o
       $env:SUPABASE_SECRET_KEY = "<the sb_secret_… key>"
       pnpm exec tsx scripts/ops/create-staff.ts --confirm ajuktuguejaucjmuqvfw --site https://<the app's address> --email <their email> --name "<full name>" --role super_admin
       ```
-      Roles: `super_admin` (leave out `--institutions`), `admission_officer`, `academic_coordinator` and
-      `accountant` (add `--institutions RZG`, `RLC` or `RZG,RLC`). The script refuses a target without `--confirm <project ref>`, a
+      Roles: `super_admin` (leave out `--institutions`), or with `--institutions RZG`, `RLC` or `RZG,RLC` one of `admission_officer`,
+      `academic_coordinator`, `accountant`, `institution_admin`, `hr`, `teacher`, `transport_coordinator`. The script refuses a target without `--confirm <project ref>`, a
       database URL of another project, an unknown institution code and an email that already has an Auth user.
       Then clear the values: `Remove-Item Env:DATABASE_URL, Env:SUPABASE_SECRET_KEY`.
 - [ ] The link is a password in waiting: send it only to that person, over a channel only they read. It works once
@@ -247,15 +247,17 @@ Previews must never reach production: set these for the Production environment o
 - [ ] Before SMTP (decision 2) the same script makes throwaway test accounts (fictional emails, e.g. `officer@raiz.test`,
       one per role) for B9 and for trying the portals by hand. Delete each in Authentication → Users before go-live.
 - [ ] Accountant accounts (Phase 2) — client names the people and their institutions; owner runs the script once per
-      person with `--role accountant --institutions RZG,RLC` (or one code), as above. An accountant sees Fee
-      collection and the Payments log for those institutions only; refunds, cancelling and the Receipts box are the
-      super admin's.
-- [ ] Staff invited on screen 10 by the super admin (this sends email: it needs SMTP, B2); each signs in.
+      person with `--role accountant --institutions RZG,RLC` (or one code), as above, or invites them as below. An accountant sees Fee
+      collection, the Payments log and Accounts for those institutions only and pays refunds; cancelling a receipt and the Receipts box
+      belong to the super admin and the institution admin.
+- [ ] Staff invited by the super admin or an institution admin (this sends email: it needs SMTP, B2): Settings → Masters → Staff access →
+      "Invite staff", until HR has started; after that from the person's staff record in HR (B12a). Each signs in.
 
 ## B11. UAT — client, with the owner
-- [ ] Client: walks `docs/runbooks/uat.md` on production with fictional data, both portals in one script (steps 1–48
-      admission, 49–88 fee collection): one application end to end, then its fees collected, refunded and cancelled.
-      Steps 42 and 43 need SMTP (B2, set 30 Nov 2026); 67 waits for M15 and is marked "blocked, M15" until then.
+- [ ] Client: walks `docs/runbooks/uat.md` on production with fictional data, every portal in one script: admission (sections A to I), fee
+      collection (J to P), then the menu and Accounts (R), HR (S), Teachers (T), Transportation (U), the parents (V), re-registration and year
+      end (W); the finish (Q) comes last. The staff of each portal walk their own section; the steps that send mail need B2's and B5's mail
+      settings, both set.
 - [ ] Owner: runs section P of the script (the carry-over dry run and apply on a fictional file) and then the wipe of
       B9. Advisors clean (agent, read only, asked first).
 
@@ -302,6 +304,19 @@ client's.
 - [ ] Spot check — client: three students' fees pages show the imported payments under their original numbers and
       no PDF; the Payments log's total for the day range matches the report's sum.
 
+## B12a. The other portals' own data — client
+The wipe removed what the test made in them; what it keeps is named here. After B12's applications, since buses, classes and parents hang on the
+students. None of it stops admission or fee collection from starting.
+- [ ] **HR** (HR, or the super admin): HR setup's holidays and short lists stayed: check them. Each person's staff record (HR → Staff), with the
+      joining date, salary and papers. Then once, "Once, when HR starts" in HR setup (super admin): the logins of B10 joined to their records.
+      From then on a new login starts from a staff record.
+- [ ] **Classes** (coordinator): the divisions stayed; each one's class teacher and timetable, then the students allocated.
+- [ ] **Accounts** (each institution's super admin): Setup with the real details, as B9 says, before the first salaries are finalized.
+- [ ] **Transportation** (transport coordinator): the buses with their papers and crew, the routes, then each student who uses the bus.
+- [ ] **Families** (officer), last: B2's limit on sign-ins raised, `CRON_SECRET` on GitHub (B3), three families' records checked against
+      their forms; then Admission → Families → "Invite all … who have no login". They go out about 40 at a time, once an hour. Paying
+      online shows only once B5's Nomod settings are there.
+
 ## B13. Staging — owner, then agent (may wait until after sign-off; ADR-030)
 - [ ] Owner: creates a second Supabase project in the org "Raiz ERP" (name e.g. "Raiz ERP Staging", `ap-south-1`,
       a long random database password stored by the client) and applies the settings of B2 that matter to it
@@ -319,7 +334,7 @@ client's.
 ## B14. Sign-off
 | Item | Signed by | Date |
 |---|---|---|
-| UAT script passed (both portals, steps 1–88) | client | |
+| UAT script passed (every section, A to W) | client | |
 | Carry-over applied and checked (B12) | client | |
 | Restore drill timed | owner | |
 | Backups running daily | owner | |

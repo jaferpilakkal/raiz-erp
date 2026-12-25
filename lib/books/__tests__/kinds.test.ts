@@ -38,6 +38,7 @@ describe("what Entries (A3) says of an entry", () => {
   it("says where a payment is put right only while its receipt stands", () => {
     expect(putRight("fee", false)).toBe("Cancel in Fee collection");
     expect(putRight("fee", true)).toBe("");
+    expect(putRight("reversal", false)).toBe(""); // for everyone: the page says "Super admin only" where there is no note
     expect(putRight("opening", true)).toBe("Set in Setup & categories");
     expect(putRight("expense", false)).toBeUndefined();
   });

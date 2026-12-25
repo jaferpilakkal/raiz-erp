@@ -25,6 +25,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   worker replaced the words; the run read the whole diff; a third reader checked every new line against the code: all true, two numbers of the plan corrected.
 - **Records are not rewritten**: six dated notes under ADRs 008, 027, 042, 046, 047 and 048, one in M18's plan.
 - **Left on purpose**: DR-12, DR-47, DR-48 and DR-74, now in `docs/deferred-items.md` with what brings each back. With this all 82 items of the audit are built, closed or deferred.
+- **Task 6.4, the client's test and the go-live list** (PC run `pc-20261224T2214Z`, 25 Dec, while #374 still waited): `docs/runbooks/uat.md` tested Admission and Fee collection only, as they were on 19 December. One worker read steps 1 to 88
+  against today's app (about 50 of them had a wrong path, label or rule: the portal menu, transport's months changed only in Transportation, a class teacher only from the teachers); four wrote the sections R to W, each label and figure
+  from the code; the run put them together; two readers who wrote none of it found ten errors, corrected. The one that mattered: two test children with one email become one family, and the step "a parent sees no other family's child" would
+  have looked like a leak. In `docs/runbooks/go-live.md`: every portal instead of two, the roles, `CRON_SECRET` on GitHub (Q41, missing from its table), the other portals' own data after the wipe (B12a). Nothing was walked on the live site.
+- **Wrong at first**: the run told the workers that the live site has only the year 2027–2028; `s1_years` added 2026–2027 at both institutions, and today lies in it. Corrected in every section.
+- **Task 6.5, seen in the app and put right here** (one pull request, since Codex's reviews are short): the empty lists of Leave requests and of Transportation's Requests said that the parents' login is still to come (live since 23 Dec); the
+  row of a reversal in Accounts' Entries said "Super admin only", though nobody reverses a reversal (`putRight`, with a line in its test). **Seen and left**: re-registration opened for a
+  year ticks it open on the admission form, and the wipe does not take that back (step 609 does); "Gross pay" on the salary sheet is after leave and deductions, on the slip before them (step 208 says so); an officer can set Completed before
+  the school year has begun, and it cannot be taken back.
 
 ### Stage 5, PR 8: fees over two years, branch `claude/s5-old-debts` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 8 (tasks 8.1 and 8.2), the last of the stage, after PR 7 is live. No migration.

@@ -147,7 +147,7 @@ export default async function TransportRequestsPage({
           <EmptyState centered>
             {done
               ? "No request has been answered yet."
-              : "No request is waiting. Parents will send them from their own login, which comes with the Parents portal."}
+              : "No request is waiting. Parents send them from their own login."}
           </EmptyState>
         }
       />

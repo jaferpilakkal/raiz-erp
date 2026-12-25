@@ -153,7 +153,7 @@ export default async function LeaveRequestsPage({
           <EmptyState centered>
             {done
               ? "No request has been answered yet."
-              : "No leave request is waiting. Parents will send them from their own login, which comes with the Parents portal."}
+              : "No leave request is waiting. Parents send them from their own login."}
           </EmptyState>
         }
       />

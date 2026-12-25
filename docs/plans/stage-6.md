@@ -1,6 +1,6 @@
 # Stage 6: The documents
 
-The last of the six stages of `docs/audits/data-relations-2026-12.md` §11. No code, no screen, no migration: the documents say what the
+The last of the six stages of `docs/audits/data-relations-2026-12.md` §11. No migration, and no code but three small texts (task 6.5): the documents say what the
 code does today. One pull request, branch `claude/s6-documents`, after stage 5's last one is in `main`.
 
 Sources: the audit's §9 ("Documents against code", written 18 December 2026, before stages 1 to 5 were built) and its item DR-61; the
@@ -26,6 +26,14 @@ documents and the code as they are on 25 December 2026. No line of `docs/audits/
   portal "drawn" or "new". Files: the same, and `docs/architecture.md`. Check: as 6.1; every one of the schema's tables is named in the data model.
 - [x] **6.3 What stays open, in one place.** Four items of the audit wait for something that does not exist yet and move to
   `docs/deferred-items.md` with what brings them back: DR-12, DR-47, DR-48 and DR-74 (below). Check: the count below.
+- [x] **6.4 The client's test and the go-live list** (added on 25 December 2026, while #374 waited for its review). `docs/runbooks/uat.md` still tested Admission and Fee
+  collection alone, as they were on 19 December, and `docs/runbooks/go-live.md` still spoke of the go-live of those two; the whole project is handed
+  over by 3 January 2027 (ADR-045). The 88 steps read against today's app and corrected; a section for each newer portal (the menu and Accounts, HR,
+  Teachers, Transportation, the parents, re-registration and year end); in the go-live list the roles, the GitHub secret of Q41 and what each portal
+  needs typed in after the wipe. Check: each label and figure proved by the code that shows it, read again by someone who wrote none of it.
+- [x] **6.5 Three small texts of the app**, found while 6.4 was written, the stage's only code: the empty lists of Leave requests and of Transportation's
+  Requests no longer say that the parents' login is still to come, and the row of a reversal in Accounts' Entries no longer says "Super admin only".
+  Files: `app/(staff)/leave-requests/page.tsx`, `app/(staff)/transport/requests/page.tsx`, `lib/books/kinds.ts`. Test: `lib/books/__tests__/kinds.test.ts`.
 
 ## What stays out, and what brings it back
 | Item | Waits for |

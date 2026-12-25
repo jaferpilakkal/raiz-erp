@@ -68,7 +68,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `e2e` red twice at one step of `hr.spec.ts`, which this change does not touch: from the 25th of a month the HR dashboard has a link "Finalize the salaries of …", and the test, asking for any link with
   "Finalize", clicked it while the dashboard was still on screen. It would have failed now and then on every pull request until 31 December. Commit 4 asks for the exact name.
 - **Codex, round 2**: refused at 01:03 UAE, its usage limit (as on 24 Dec, for four hours); it had passed commit 2. Asked again every 40 minutes or so.
-- **Commit 4** (`c06ef6d7`, pushed 01:36 UAE): the HR test's exact name. CI `check` and `e2e` green. Codex refused again at 01:59, 04:36 and 06:36 UAE; the owner was told at 06:37 UAE.
+- **Commit 4** (`c06ef6d7`, pushed 01:36 UAE): the HR test's exact name. CI `check` and `e2e` green. Codex refused again at 01:59, 04:36, 06:36 and 08:36 UAE; the owner was told at 06:37 UAE.
 - **After it**: the "milestone done" message to the owner, with the two points that status names for it.
 
 ### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)

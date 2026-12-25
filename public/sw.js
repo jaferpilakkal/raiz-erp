@@ -20,8 +20,10 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// a page being opened, and nothing else: data, files and forms being sent go on as without a service worker
+// A page being opened while the device has no network, and nothing else. With a network every request goes on as
+// without a service worker: a page passed through one loses a redirect that says its address twice ("/a, /a"), which
+// broke sign-in in the browser tests. So on a network with no internet behind it, the browser's own screen shows.
 self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate" || event.request.method !== "GET") return;
+  if (event.request.mode !== "navigate" || event.request.method !== "GET" || self.navigator.onLine) return;
   event.respondWith(fetch(event.request).catch(async () => (await caches.match(OFFLINE)) ?? Response.error()));
 });

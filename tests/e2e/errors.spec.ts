@@ -12,7 +12,7 @@ test("without a connection the open page says so, and another page shows the no-
   });
 
   await context.setOffline(true);
-  await expect(page.getByRole("status").getByText("No internet connection.")).toBeVisible();
+  await expect(page.getByText("Nothing can be sent or saved until it is back.")).toBeVisible();
   await page.goto("/forgot-password");
   await expect(page.getByRole("heading", { name: "No internet connection" })).toBeVisible();
 

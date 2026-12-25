@@ -271,9 +271,10 @@ Never the framework's or the browser's own screen. No portal adds its own versio
 |---|---|---|
 | The address leads nowhere, or is not this login's | "Page not found" | `not-found.tsx` |
 | A page failed (server, database, a fault in the app) | "Something went wrong", "Try again", and the code to report | `error.tsx` → `ErrorPage` |
+| A page left open over a release pressed a button | "The system was updated", "Load the page again" | `ErrorPage` |
 | The root layout itself failed | the same, on its own document | `app/global-error.tsx` |
 | The connection went while a page is open | a band across the bottom | `Connection` |
-| A page cannot be opened without a connection | "No internet connection" | `public/offline.html`, shown by `public/sw.js` |
+| A page is opened while the device has no network | "No internet connection" | `public/offline.html`, shown by `public/sw.js` |
 
 A new frame (a layout with its own way around) gets its own `error.tsx`, so that its menu stays.
 

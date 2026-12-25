@@ -8,7 +8,7 @@ const page = readFileSync("public/offline.html", "utf8");
 type Handler = (event: unknown) => void;
 
 /** The service worker run against stand-ins for the browser's `self`, `caches` and `fetch`. */
-function load(fetch: () => Promise<unknown>) {
+function load(fetch: () => Promise<unknown>, onLine = false) {
   const handlers: Record<string, Handler> = {};
   const stored: string[] = [];
   const caches = {
@@ -19,6 +19,7 @@ function load(fetch: () => Promise<unknown>) {
   };
   const self = {
     addEventListener: (type: string, h: Handler) => void (handlers[type] = h),
+    navigator: { onLine },
     skipWaiting: () => undefined,
     clients: { claim: async () => undefined },
   };
@@ -54,7 +55,13 @@ describe("the no-internet page's service worker", () => {
     await expect(sw.answer("navigate")).resolves.toBe("kept:/offline.html");
   });
 
-  it("passes a page that can be fetched through as it is", async () => {
+  // a page passed through a service worker loses a redirect that says its address twice ("/a, /a")
+  it("leaves a page to the browser while there is a network, so no redirect goes through it", () => {
+    const sw = load(vi.fn(), true);
+    expect(sw.answer("navigate")).toBeUndefined();
+  });
+
+  it("passes a page through if it can be fetched after all", async () => {
     const sw = load(async () => "from the server");
     await expect(sw.answer("navigate")).resolves.toBe("from the server");
   });

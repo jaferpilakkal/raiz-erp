@@ -23,6 +23,49 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found**: only "Page not found" (the app's and the parent's two). A page that failed showed Next.js's own screen; without a connection the browser showed its own.
 - **Built** (no migration, no new dependency): `error.tsx` for the app, the staff frame and the parent's frame, and `global-error.tsx`, all through `components/ErrorPage`; `public/sw.js`, which keeps one file, `public/offline.html`, and shows it when a page cannot be fetched; `components/Connection`, the band while the connection is gone. No page of the app is stored on the device. Not in the wireframes: asked for by the owner.
 - **Not built**: a "no access" page (refusals stay a plain "Page not found" by design).
+- **PR** [#379](https://github.com/jaferpilakkal/raiz-erp/pull/379). **CI, round 1**: `e2e` 6 of 177 failed. The service worker passed every page load through itself, which turns a redirect that says its address twice into `/portals, /portals` (reproduced outside the app), and the empty `role="status"` band was a second status on every page. Fixed: the worker steps in only while the device has no network; the band is a live region without the role. So a network with no internet behind it shows the browser's own screen.
+- **`main` brought in** after #380 merged (its `app/error.tsx` conflicted): `ErrorPage` keeps its case, "The system was updated" with a real reload, since `retry` would keep the old build; #380's browser test holds it. The owner: "merge it when the checks pass".
+
+### The other logins, and a page left open over a release, branch `claude/updated-page` (26 Dec)
+- **Asked** (the owner, 26 Dec 2026, in the Claude session, word for word): "Yes, go live" (to #378 despite Codex's second finding), "let's test the other logins now", and at an error on the screen "before that check why the error happened".
+- **#378 is live**: merged as `19610960` at 02:10 UAE (Codex's third round without a finding, `check` and `e2e` green), smoke test green, no migration. Live look at 02:13 UAE by measuring, not by photos (the browser pane was hidden): nine pages at up to three widths, 0 px too
+  wide, no stray Tab stop, both headers at both addresses. The header does not stay on Students below 1280 px and on Submissions, as before: their second, outer box scrolls by its class.
+- **The logins**, the owner signing in at `app.raizlearning.ae`, one after another, the agent testing with "Livecheck" data:
+  - *Officer*: 56 addresses, only Admission, Fee collection and My page open. Three wrong payments refused; AED 100 and 300 taken, the receipts' numbers without a gap; two months of tuition out only with a reason, AED 596 overpaid, 597 refused, two refund requests sent; a manual
+    entry for Grade 2 priced (7,500), approved, its letter made.
+  - *Coordinator*: 52 addresses, only Academics, Students and My page. That child allocated, both cards ready; a circular for teachers posted.
+  - *Accountant*: 51 addresses, only Fee collection, Accounts, the finished salary sheet and My page; no lock, Collect, Carry or Cancel on a student's fees. One request declined (a reason is needed), the 596 approved: credit note, payments log and the books' entry by themselves. An expense entered.
+  - HR, transport coordinator, institution admin, teacher and parent: not yet, no such login exists.
+- **Found by the owner**: "This page couldn't load" at Sign out. Cause: the page was opened before #378 went live; a new build gives the server actions new ids, so the server answered 409 and Next.js threw `UnrecognizedActionError`; the app had no error page of its own. The same awaits anyone with a page
+  open at a release. Vercel's Skew Protection, which prevents it, is for the Pro and Enterprise plans.
+- **Fixed**: `app/error.tsx`, for every page: "The system was updated", that the last step was not saved, and a button that loads the page again. A button and not a reload by itself, so nobody takes the last step for done. Any other broken page gets the same page with its own words. `login.spec.ts`
+  sends an unknown id on purpose. What was typed on a staff page is still lost at the reload; the parent's form keeps it.
+- **Codex, round 1** ([#380](https://github.com/jaferpilakkal/raiz-erp/pull/380)): the page should report what breaks in the browser to Sentry. True that nothing reports it, but it never was: Sentry is set up on the server only, so the call would do nothing. Not in this change: it sends data
+  from people's browsers to an outside service, and needs its own decision. Written down in the deferred items, and `docs/architecture.md`, which said "server + client", is corrected.
+- **Another session's [#379](https://github.com/jaferpilakkal/raiz-erp/pull/379)** (error pages and the no-internet page, asked for by the owner there) covers the same file: agreed between the two sessions that this one goes first and #379 keeps its case.
+- **Releases in the evening only** while the school tests (workflow §11 step 4), as told to the owner.
+
+### The agent's live test before the school's, branch `claude/live-test` (25 and 26 Dec)
+- **Asked** (the owner, 25 Dec 2026, about 23:15 UAE, in the Claude session, word for word: "I need a thorough live test from you as well, before client test").
+- **How**: on the live site in the app's browser, signed in as the super admin, by the steps of `docs/runbooks/uat.md`, with "Livecheck" data only (emails at `example.com`, no login made, no master changed, no division made); the clearing of 27 December removes it.
+  First every page (87) at 1280 and 375 px, then the flows, then 32 pages again at seven widths with that data in them, then 22 addresses without a sign-in.
+- **Passed, every figure worked out by hand first**: A to I (six forms, a kept draft, refusals, sibling and officer discount 5,780, letters, bulk approval, cards, grade corrected and back, withdrawn and back 7,550 to 200 to 7,550); J to N (months, a
+  payment, one ahead, carry 330, refund 330, a cancelled receipt, log and exports, reminders, a cheque); R on the books already started (expense, bill, over-payment refused, reversal, card payout with its fee, three days closed, 50 short, profit
+  and loss 10,484 / 2,424 / 8,060, trial balance equal); S (net 7,400, a leave changed later comes as an arrear, last salary 2,500, appraisal, warning); U (full bus, 990 for three months, refusals); the office's side of V and W (family,
+  circular, leaving certificate). Without a sign-in every file, export and page is refused.
+- **Found and fixed here**: with data in them, seven pages scrolled sideways between 1024 and about 1360 px (staff profile, Salaries, Day close, Entries, Accounts' dashboard, the letter, Students at 1280): the shared table had its own scroll box
+  only below 1024 px. `ScrollBox` now scrolls whatever does not fit, at any width, and one that fits keeps its sticky header; tried on the live pages first, all to 0. The site sent no header against being framed by another site: `X-Frame-Options` and `nosniff` added.
+- **Codex, round 1** ([#378](https://github.com/jaferpilakkal/raiz-erp/pull/378)): in a box that scrolls, a table's header no longer stuck to the page. Right, and fixed: the box scrolls on one axis only (`overflow: auto clip`). Tried on the live pages
+  in Chrome 156: Students and Entries keep their header at the top while they scroll, and the page still fits.
+- **Codex, round 2**: it says `clip` beside `auto` always computes to `hidden`, so the header still leaves. That is the older rule. Measured on the live staff profile in Chrome 156 at 1024 px, scrolled 15 px past the header: `auto clip` keeps it at 0 (computed
+  `clip`), `auto` alone lets it go to -15; MDN lists the feature as `single-axis-scroll-container`. Not accepted; the thread is answered and left for the owner (workflow §10), and `hr.spec.ts` now measures the header itself. Other browsers were not tried: one
+  without the feature shows the page without sideways scrolling and the header leaving with the table.
+- **The script corrected**: steps 41 (School year), 60 (Cheque), 110 (Handed over).
+- **Seen and left, small**: on Collect fee a refusal from the server stays on screen while the browser holds back the next attempt; the window "Add a child" stays open after the child is added.
+- **Not done yet**: the other logins (officer, coordinator, accountant, HR, transport coordinator, teacher, parent), with the owner at the PC; sections P and R's start, which need an empty site; how the PDFs look (this browser cannot photograph them; they open and
+  download); a real phone in a bus.
+- **A slip, put right at once**: this run's old work folder was no longer a git worktree (its `.git` file was gone; what removed it is not known), so one `git checkout` ran in the main checkout and moved it to `origin/main` for a few minutes. It is back on `claude/records-16dec-db-pooler` at
+  `11b47dcd`, its uncommitted changes untouched. A work folder is checked with `git rev-parse --show-toplevel` before a command that moves it.
 
 ### The school's test: its dates, branch `claude/records-test-date` (25 Dec)
 - **Asked**: after Q47 A (the test data is cleared once before the school's test, on the day before it), the run asked "Which day does the school start its test?". The owner, about 19:05 UAE, in the same Claude session, word for word: "28 December".

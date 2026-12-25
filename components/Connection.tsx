@@ -30,7 +30,8 @@ export function Connection() {
     if (process.env.NODE_ENV === "production") navigator.serviceWorker?.register("/sw.js").catch(() => undefined);
   }, []);
   return (
-    <div role="status" className="print:hidden">
+    // a live region, not role="status": it stands on every page, and a page's own status must stay the only one
+    <div aria-live="polite" className="print:hidden">
       {!online && (
         <p className="fixed inset-x-0 bottom-0 z-50 bg-brand-deep px-4 py-3 text-center text-sm text-white">
           No internet connection. Nothing can be sent or saved until it is back.

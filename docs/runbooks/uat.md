@@ -28,6 +28,9 @@ why), so two days at least; S follows R, and is written for 26 December 2026 to 
 each be walked by their own staff. **Where:** the production address; the parent's form needs
 no login.
 
+**"The system was updated".** A page that was open while a new version went live says this at its next button. Nothing was saved by that button:
+"Load the page again", then repeat the step. New versions go live in the evening only while the school tests.
+
 **What cannot be tried before 1 April 2027,** when the school year of these students starts: a class teacher's daily work (absences, report cards,
 answering a leave request), a fee that is due, a parent paying online, and the night a school year ends. Each section says what is seen instead.
 
@@ -210,7 +213,7 @@ them, and "Cancel" in the question leaves it locked.
 
 ## G. Carry-over (officer)
 41. A pupil already issued a letter before the system (make this one a Grade 7 pupil): Admission → Submissions →
-    "Manual entry" with the details, "Review", "Confirm and save"; open the form, "Continue to fees", and under "Officer
+    "Manual entry" with the "School year" 2027–2028 and the details, "Review", "Confirm and save" (back to the list); open the form, "Continue to fees", and under "Officer
     confirms" type the **issued** admission number and the **original** admission date, "Confirm and continue"; set the
     fees; approve. — Letter v1 prints that number and date. (Each carried-over pupil is entered once, for AY 2027–2028.)
 
@@ -304,7 +307,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 60. On the first student, "Collect fee" (F3). — The title names the student, with the class and the father's name. The
     form has Amount (AED), empty, with the figures it can take offered under it ("Term 1" and "Year balance" before the
     year starts, "Pending now" once something is due: a click fills the amount); Received on (today); Payment method
-    (POS · Cash · Nomod · Account transfer · Other), none chosen, marked required; Reference (marked required once a
+    (POS · Cash · Nomod · Account transfer · Other; Cheque too once Accounts has started there), none chosen, marked required; Reference (marked required once a
     method other than Cash is picked); Note; "This payment" lists each term with what is pending and the part this
     payment pays, and a Total; the button reads "Save payment · AED <amount>" once an amount is typed.
 61. Try each, one at a time; none may save: an amount above the year's balance; POS with no reference; Other with no
@@ -525,7 +528,7 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     the 1st of the next month.)
 110. "Day close", today. — "Open". "Cash in hand": "Cash received: 1 fee payment" 100.00, "Opening balances"
     3,000.00, "The box should hold" 3,100.00; "Practice petty cash" should hold 300.00. Under "Collectors" the
-    officer has Cash 100.00 and POS 500.00. "Cash counted": 3,050.00 in Cash in hand, 300.00 in the petty cash. —
+    officer has Cash 100.00 and POS 500.00 ("Handed over" beside them may stay empty). "Cash counted": 3,050.00 in Cash in hand, 300.00 in the petty cash. —
     "Short 50.00" and "Matches". Type the "Reason" `Wrong change given`. On the cash receipt press "Flag", write
     `Cash is 50 short`, "Flag". Tick "Checked" on the other payment, then "Close <today>". — "<today> is closed.",
     "Closed", and nothing on the day can be changed.

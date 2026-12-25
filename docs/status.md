@@ -5,7 +5,7 @@ _Last updated: 25 Dec 2026, 19:20 UAE (the owner's session, lease `owner-2026122
    - **The clearing** (Q47 A), in a Claude session with the owner at the keyboard: B9's script in the owner's terminal, first the count, then the clearing. No runner runs it, and from then on none writes "Livecheck" data until the test is over.
    - **From the school, for each institution** (Settings → Masters; read on the live site today: still empty or made up at both): trade licence number, address, map location; in the Receipts box the TRN, bank, account name, account number and
      IBAN, which now read "UAT TEST BANK (replace before go-live)". Without them steps 1 and 49 cannot be ticked; the rest of the test can still be walked.
-   - **The people**: who tests as officer, coordinator, accountant, HR, transport coordinator and institution admin, and three mailboxes somebody can open (a parent's, two made-up teachers').
+   - **The people**: who tests as officer, coordinator, accountant, HR, transport coordinator and institution admin, and about eight email addresses somebody can open, since each login needs its own (four staff roles, two made-up teachers, one other staff member, a parent); one Gmail inbox with `name+hr@…` addresses is enough.
    - A proposal for the days: Monday admission (A to I), Tuesday fee collection (J to P), Wednesday Accounts and HR (R, S), Thursday the rest (T to W) and the finish (Q), so that the real data can go in from 1 January.
 2. Then the go-live runbook, from step 8 on. The Store waits for the client's details.
 3. For the runners: nothing to build. Problems the test finds become follow-up PRs.

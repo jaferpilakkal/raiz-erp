@@ -18,6 +18,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The school's test: its dates, branch `claude/records-test-date` (25 Dec)
+- **Asked**: after Q47 A (the test data is cleared once before the school's test, on the day before it), the run asked "Which day does the school start its test?". The owner, about 19:05 UAE, in the same Claude session, word for word: "28 December".
+- **So**: the school's test (`docs/runbooks/uat.md`) starts on Monday 28 December 2026; the clearing is on Sunday 27 December, run by the owner in their terminal with the agent beside them. Nothing has been cleared yet. Status "Next" 1 has both days, a proposal for the four days, and what must be there by then; `docs/runbooks/go-live.md` step 8 names the day.
+- **Read on the live site** (19:15 UAE, reading only), for that list: at both institutions the trade licence, the address and the map location are empty, and the TRN and the bank are still the made-up ones of 1 December.
+- **PR** [#377](https://github.com/jaferpilakkal/raiz-erp/pull/377), records only. **Codex, round 1** (`d775d2e6`): one finding, that this entry was missing; right, added with commit 2, which also corrects the number of email addresses the test needs (about eight, not three).
+
 ### Stage 6: the documents, branch `claude/s6-documents` (25 Dec)
 - **Asked**: `docs/audits/data-relations-2026-12.md` §11, the last stage: DR-61, the documents against the code. No code, no screen, no migration.
 - **Plan**: `docs/plans/stage-6.md`, three tasks, written and built by PC run `pc-20261224T2014Z` while stage 5's PR 8 (#374) waited for Codex's limit; cut from that branch, so it is merged after it.

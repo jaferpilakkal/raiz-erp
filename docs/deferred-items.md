@@ -80,7 +80,8 @@ Left on purpose by the six stages (`docs/plans/stage-6.md`); each comes back wit
   end there. Built with M16, the go-live; nothing changes before.
 
 - **Five ideas of the owner** (25 Dec 2026, in the Claude session; "I will do it after testing"). None is drawn, planned or agreed with the client:
-  1. An app to install (PWA) for parents and teachers, "and may be staff and owners".
+  1. An app to install (PWA) for parents and teachers, "and may be staff and owners". **Install only is built**
+     (26 Dec 2026, ADR in `docs/decisions.md`). Still later: phone notifications, and using the app without internet.
   2. A read-only MCP for the super admin.
   3. An AI agent inside the super admin's and the staff's panels ("not necessary").
   4. An AI agent that guides teachers through the application, or extracts from documents, or both.

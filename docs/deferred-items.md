@@ -86,6 +86,9 @@ Left on purpose by the six stages (`docs/plans/stage-6.md`); each comes back wit
   4. An AI agent that guides teachers through the application, or extracts from documents, or both.
   5. WhatsApp reminders for monthly fees due, "if client approves".
 
+- **Errors in the browser, reported to Sentry** (found 26 Dec 2026, Codex on #380). Only the server reports (`instrumentation.ts`); a page that breaks in the browser shows its error page and leaves no trace for us.
+  It needs Sentry's browser part, its address given to the browser, and first a decision on what may leave a parent's phone (`lib/sentry.ts` scrubs the server's events only).
+
 Teacher, transportation coordination, bus/van, parent, store, accounts and HR portals are listed in the
 client document (`initial client doc.pdf`) and follow after Phase 1.
 

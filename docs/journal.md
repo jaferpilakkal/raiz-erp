@@ -32,6 +32,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   open at a release. Vercel's Skew Protection, which prevents it, is for the Pro and Enterprise plans.
 - **Fixed**: `app/error.tsx`, for every page: "The system was updated", that the last step was not saved, and a button that loads the page again. A button and not a reload by itself, so nobody takes the last step for done. Any other broken page gets the same page with its own words. `login.spec.ts`
   sends an unknown id on purpose. What was typed on a staff page is still lost at the reload; the parent's form keeps it.
+- **Codex, round 1** ([#380](https://github.com/jaferpilakkal/raiz-erp/pull/380)): the page should report what breaks in the browser to Sentry. True that nothing reports it, but it never was: Sentry is set up on the server only, so the call would do nothing. Not in this change: it sends data
+  from people's browsers to an outside service, and needs its own decision. Written down in the deferred items, and `docs/architecture.md`, which said "server + client", is corrected.
+- **Another session's [#379](https://github.com/jaferpilakkal/raiz-erp/pull/379)** (error pages and the no-internet page, asked for by the owner there) covers the same file: agreed between the two sessions that this one goes first and #379 keeps its case.
 - **Releases in the evening only** while the school tests (workflow §11 step 4), as told to the owner.
 
 ### The agent's live test before the school's, branch `claude/live-test` (25 and 26 Dec)

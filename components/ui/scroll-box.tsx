@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type HTMLAttributes } from "react";
 /**
  * A box that scrolls a wide child sideways, at any width: what does not fit scrolls here, never the page. One that
  * fits keeps the overflow its classes give it. It scrolls on one axis only (`clip` on the other), so a table's header
- * still sticks to the page; in a browser without single-axis scrolling the header leaves with the table.
+ * still sticks to the page; in a browser without `named-feature(single-axis-scroll-container)` it leaves with the table.
  * While it actually scrolls it takes a Tab stop, so a keyboard can scroll it (axe-core's scrollable-region-focusable);
  * a box that fits takes none, so it adds no stray stop. No region role: the table inside is already named, and a second
  * landmark of that name would repeat its section's (landmark-unique).

@@ -17,7 +17,7 @@ mail. Steps 1 to 6 were done on 30 Nov 2026 ("Done so far" below); of step 5 the
    agent's PR, Actions → backup green, the restore drill (Docker Desktop running).
 6. **Owner, the client's super admin (B10)** and one fictional test account per role.
 7. **Client, masters (B8):** screen 10 (licence, address, logo, letterhead, number formats, Receipts box), screen 11.
-8. **Owner, the test data cleared once (B9's script)** before the school's test, so that it starts on an empty site (Q47; why: the head of
+8. **Owner, the test data cleared once (B9's script)** on Sunday 27 December, the day before the school's test starts, so that it starts on an empty site (Q47; why: the head of
    `docs/runbooks/uat.md`). Then **client with the owner, the UAT (B11):** every section of the script; the agent's own passes of steps 1–88 were on 30 Nov and 8 Dec 2026 (B9,
    `docs/plans/uat-e2e.md`); the script has been rewritten since, and sections R to W have not been walked yet.
 9. **Owner, the wipe (B9)** with the client's OK at the time. Before it the autopilot is switched off (issue #52

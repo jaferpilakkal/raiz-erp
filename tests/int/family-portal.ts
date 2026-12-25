@@ -13,6 +13,7 @@ import {
   familyLogin,
   familyRequest,
   feePlan,
+  feePlanLine,
   grade,
   leaveRequest,
   reportCard,
@@ -121,8 +122,8 @@ export function portal(tag: string) {
     );
   }
 
-  /** A year before this one at Raiz Learning Centre, completed: an earlier report card's. */
-  async function yearBefore(child: Child) {
+  /** A year before this one at Raiz Learning Centre, completed, with this much tuition still owed for it. */
+  async function yearBefore(child: Child, owes = 0) {
     const [e] = await db().select().from(enrolment).where(eq(enrolment.id, child.enrolmentId));
     const facts = { institutionId: child.at, academicYearId: OLD_YEAR, gradeId: e!.gradeId, admissionType: "new" as const }; // prettier-ignore
     return withActor(SUPER, "test", async (tx) => {
@@ -130,6 +131,8 @@ export function portal(tag: string) {
         .insert(feePlan)
         .values({ ...facts, ...frozenPlan() })
         .returning({ id: feePlan.id });
+      if (owes)
+        await tx.insert(feePlanLine).values({ feePlanId: fp!.id, kind: "tuition", label: "Tuition fee", chargeBasis: "termly", amount: owes, standardAmount: owes, sortOrder: 0, monthMask: 0b111 | (0b1111 << 5) | (0b111 << 9) }); // prettier-ignore
       const [made] = await tx
         .insert(enrolment)
         .values({

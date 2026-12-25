@@ -375,7 +375,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                 <ChartBar
                   label="Pending by grade"
                   share={false}
-                  empty="Nothing is pending."
+                  empty="Nothing of this year is pending."
                   items={fees.pendingByGrade.map((g) => ({
                     label: gradeLabel(g.gradeName, g.institutionName, multi),
                     value: g.amount,
@@ -443,7 +443,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                       label="Students owing most"
                       rows={fees.topOwing}
                       rowId={(r) => r.enrolmentId}
-                      empty={<EmptyState centered>Nobody owes a fee that is due.</EmptyState>}
+                      empty={<EmptyState centered>Nobody owes a fee of this year that is due.</EmptyState>}
                       columns={[
                         {
                           key: "student",

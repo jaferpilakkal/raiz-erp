@@ -38,8 +38,9 @@ export default async function FamilyPayPage({
     const amount = amountOf(o, what);
     // the oldest term first, as the counter places it
     const terms = allocate(amount, o.byTerm as [number, number, number]).flatMap((x, i) => (x ? [i + 1] : []));
-    // a child with something to pay in two years says which each is
-    const year = due.filter((x) => x.studentId === y.studentId).length > 1 ? formatYear(y.yearLabel) : null;
+    // a child with something to pay in two years says which each is, and a year that is over always does
+    const twice = due.filter((x) => x.studentId === y.studentId).length > 1;
+    const year = twice || y.endDate < day ? formatYear(y.yearLabel) : null;
     const of = [`Term${terms.length > 1 ? "s" : ""} ${terms.join(" and ")}`, year].filter(Boolean).join(", ");
     return { key: y.enrolmentId, name: firstName(y.name), of, amount };
   });

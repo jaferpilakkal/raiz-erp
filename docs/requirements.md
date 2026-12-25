@@ -400,11 +400,11 @@ Added by engineering (12 Nov 2026):
   parent's. Refused: another family's login email, an area of another institution, a second open form with the child's number. *The office*
   (admission officer, institution admin; the asking institution's) opens the same page for a parent who calls, also after the last day, and
   says who said so and how. *A mark set or taken off while the form waits* moves the form to that grade, institution and year; at another
-  institution the area is the one of the same name, and fees the office had changed start again from that institution's.
+  institution the area is the one of the same name, and fees the office had changed start again from that institution's. The coordinator's note about a child who stays is on the office's list too.
 - **The office, the answers and the sibling's discount** (stage 5 PR 5; C2, DR-18, DR-49; Q7, Q22, Q43 A; year-end drawing Y5, Y6).
   *Who has answered* (admission officer, institution admin; Admission → Re-registration, with the number not answered beside it): the
   asking institution's children under Not answered, Re-registered and Not coming back, and how many finish; class, and find by name,
-  admission number or a parent's mobile; Export of the open tab. *Remind all* mails each family with a child not answered, once a day at
+  admission number or a parent's mobile; Export of the open tab. The tab Re-registered names where each child goes next year and what became of the form. *Remind all* mails each family with a child not answered, once a day at
   most, in the one queue of 40 a run, and rings the parent's bell again; Raiz reminds nobody by itself. *Answer for the parent* until
   next year's place is approved, also after the last day: who said so and how, for both answers, and for Not coming back the reason too
   (the parent's own window asks it, and the leaving certificate prints it; the drawing's window shows the first only). *Submissions* has
@@ -425,7 +425,7 @@ Added by engineering (12 Nov 2026):
   day* owes no one-time fees but the registration fee; a return charges them again.
 - **Next year's classes and buses** (stage 5 PR 6; year-end drawing Y7, Y8). *School year*: Divisions, Allocation and Transportation's
   Students open on this year and take another one from a picker; the menu's numbers stay this year's. *From*, on next year's Divisions: the
-  classes its children were in the year before, the largest first, and how many stay in the grade; nothing for a child new to Raiz. *Move a
+  classes its children were in the year before, the largest first, and how many stay in the grade; nothing for a child new to Raiz. The other columns are the page's own, Allocated and Capacity as on screen 8. *Move a
   whole class* (academic coordinator, institution admin, on next year's page): a class of this year and one of next year, neither chosen for
   you (Q20 A); the window counts every child of the class once, by reason, and moves those whose place is approved for that grade and who
   have no class yet. The classes offered are the institution's own and, by their name and counts only, those of the other institution whose
@@ -438,7 +438,7 @@ Added by engineering (12 Nov 2026):
   the area is the same, transport is still wanted and billed, and the trip has a seat on every day of the year; an order changed on this
   year's list later does not move next year's. Otherwise the child is Not assigned, with the reason: New student, New at the institution,
   Had no bus this year, Stopped this year, New area, This year's route changed, This year's trip is full, or No place yet. Every billed
-  month of the new year is billed at its own price; a month skipped this year is not skipped again.
+  month of the new year is billed at its own price; a month skipped this year is not skipped again. The tab Keeps the place names each child's route.
 - **The year's end and the leaving certificate** (stage 5 PR 7; DR-43, DR-49, DR-63, DR-71; Q42 B; year-end drawing Y0, Y9, Y10, Y12). *The night of the last
   day*, for each institution on its own dates, by itself and once: every place of the year is Completed, one without a class too. A child with a
   place for next year moves up; one not coming back, and one whose grade "Leaves", becomes Alumni from the last day with the certificate; one nobody
@@ -463,6 +463,16 @@ Added by engineering (12 Nov 2026):
   later*: on the page of a child who has left, once that year is over, "Re-register" opens the office's page with a choice of grade and year (the grades in
   use with fees, in a year open to the form or the current one, at either institution); approved, the child is Active again under the same number, with
   the old years kept. One who comes back during a year is billed from that month. *A bus place* goes on by itself also for a place approved after the year's end.
+- **Fees over two years** (stage 5 PR 8; DR-10; Q11; year-end drawing Y11). *Fee accounts* opens on the new year from its first day (once a child has a
+  place in it), with a line on top for each earlier year of each institution that is still owed: "31 students still owe for 2027–2028", the amount, and "Open that
+  year". Its figures are that year's own Pending tab, whatever grade, term or month is chosen below; a person of both institutions sees each
+  institution's line apart. *Pending now* on the dashboard counts those debts too, a student once; the year's own figures and charts stay
+  the year's. *Send fee reminder* asks for what the student still owes that institution for earlier years as well, on a line of its own;
+  with a Term chosen the mail is about that term alone, as before. Sent from the old year's own list it names that year. It never asks for more than the old year still owes in all. *The
+  parent's Fees*: with two years on the page every row names its year, and one that is over says "from last year" until twelve months have passed;
+  an institution with nothing but such years comes first, without a This month column and with one Pay button; the pay pages name the year. Paid online, the oldest year goes first; at the counter the
+  officer opens the year. Money paid too much in the old year is refunded, never moved to the new one. A receipt names the school year it is for and takes
+  its number from the year the money is received.
 - Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
   on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
   cards, as the Allocated dialog does.

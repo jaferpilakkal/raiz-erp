@@ -1,3 +1,6 @@
+import { InstitutionName } from "@/components/ui/institution-name";
+import { MetaList } from "@/components/ui/meta-list";
+import { OpenList } from "@/components/ui/open-list";
 import { Page } from "@/components/ui/page";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -10,13 +13,13 @@ import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { collectionList, type PaymentFilter } from "@/lib/db/collection";
+import { collectionList, earlierYears, type PaymentFilter } from "@/lib/db/collection";
 import { parentAddresses } from "@/lib/db/email";
 import { classChoices } from "@/lib/db/students";
 import { pickYears } from "@/lib/db/years";
 import { emailOn } from "@/lib/email/mailer";
 import { amountLabel, monthName } from "@/lib/fees/terms";
-import { formatClass, formatGrade, formatYear } from "@/lib/format";
+import { formatClass, formatGrade, formatMoney, formatYear } from "@/lib/format";
 import { parseCollectionFilters } from "@/lib/validators/collection";
 
 const TABS: [PaymentFilter, string][] = [
@@ -28,7 +31,7 @@ const TABS: [PaymentFilter, string][] = [
 
 /** What an empty tab means, when no filter is the reason. */
 const NONE = {
-  pending: "Nobody owes a fee that is due.",
+  pending: "Nobody owes a fee of this year that is due.",
   paid: "Every student owes something that is due.",
   overpaid: "Nobody has paid more than their fees.",
   all: "No students in this year yet.",
@@ -37,7 +40,7 @@ const NONE = {
 /**
  * Fee collection › Students (F1): find box, filters as URL parameters, payment tabs with counts, the list, Export
  * (CSV, Excel, and the call list as a PDF). Without a payment filter it opens on Pending, "All" one tab away (the
- * owner, 9 Dec 2026; the tabs count under the other filters). With a Month the amount, Pending and Nothing due read what is owed up to that month (ADR-041).
+ * owner, 9 Dec 2026; the tabs count under the other filters). On top, what earlier years still owe (Y11). With a Month the amount, Pending and Nothing due read what is owed up to that month (ADR-041).
  */
 export default async function FeeCollectionPage({
   searchParams,
@@ -63,7 +66,10 @@ export default async function FeeCollectionPage({
     .filter((c) => c.value.startsWith("division:") && (!gradeName || c.label.startsWith(`${gradeName} \u00b7 `)))
     .map((c) => ({ id: c.value.slice(9), label: c.label }));
   const divisionId = divisions.some((d) => d.id === f.divisionId) ? f.divisionId : undefined;
-  const { rows, all, counts } = await collectionList(user, { ...f, divisionId, yearIds }, today());
+  const [{ rows, all, counts }, earlier] = await Promise.all([
+    collectionList(user, { ...f, divisionId, yearIds }, today()),
+    earlierYears(user, { yearIds, institutionId: f.institutionId }, today()),
+  ]);
   const payment = f.payment ?? "all";
   // the Pending tab can remind the parents by email (the owner, 8 Dec 2026): only while email is set up
   const reminding = payment === "pending" && emailOn();
@@ -189,6 +195,34 @@ export default async function FeeCollectionPage({
                 month: f.month,
               }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
             </ActionForm>
+          )
+        }
+        earlier={
+          earlier.length > 0 && (
+            <OpenList
+              testId="earlier-years"
+              action="Open that year"
+              items={earlier.map((y) => ({
+                what: (
+                  <>
+                    {y.students} {y.students === 1 ? "student still owes" : "students still owe"} for{" "}
+                    <span className="whitespace-nowrap">{formatYear(y.yearLabel)}</span>
+                  </>
+                ),
+                note: (
+                  <MetaList>
+                    {multi && <InstitutionName name={y.institutionName} />}
+                    {formatMoney(y.amount)}
+                  </MetaList>
+                ),
+                // that year's whole Pending tab, at its own institution: the figures of this line
+                href: `/fee-collection?${new URLSearchParams({
+                  year: y.yearLabel,
+                  ...(multi && { institution: y.institutionId }),
+                  payment: "pending",
+                })}`,
+              }))}
+            />
           )
         }
         rows={all.map((r) => ({

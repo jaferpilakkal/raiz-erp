@@ -214,16 +214,24 @@ export async function openingBlocks(year: InstitutionYear, places: Place[], q: D
   return [...new Set(why)];
 }
 
-/** Y1's window: which years, how many children are asked and from which grades, and who finishes. Null: no next year. */
+/**
+ * Y1's window: which years, how many children are asked and from which grades, who finishes, and the grades whose next
+ * one is at another institution, where its fees are. Null: no next year.
+ */
 export async function openingOf(institutionId: string, day = today()) {
   const { now, next } = await reregYears(institutionId, day);
   if (!now || !next) return null;
-  const places = await placesOf(now);
+  const [places, grades] = await Promise.all([placesOf(now), steps(now, db())]);
   const of = (list: Place[]) => ({
     count: list.length,
     grades: [...new Set(list.map((p) => formatGrade(p.grade)))],
   });
-  return { now, next, asked: of(places.filter(isAsked)), finish: of(places.filter((p) => p.next === null)) };
+  const elsewhere = [...grades.values()].flatMap((g) =>
+    g.on && g.up && g.up.institutionId !== institutionId
+      ? [{ grade: formatGrade(g.name), next: `${formatGrade(g.up.grade)} at ${g.up.institution}` }]
+      : [],
+  );
+  return { now, next, asked: of(places.filter(isAsked)), finish: of(places.filter((p) => p.next === null)), elsewhere };
 }
 
 export type ShowStays = "all" | "stays";

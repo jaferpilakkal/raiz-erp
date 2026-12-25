@@ -5,6 +5,7 @@ import { enrolment, payment, refund, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { recordPlanChange } from "@/lib/workflows/collection/fees";
 import { busLines, lockPlan, setTransport } from "@/lib/workflows/collection/transport";
+import { OLD_YEARS, RZG } from "./forms";
 
 /** A payment written straight at the database, with the entry that puts it in a term (DR-36). */
 export const insertPayment = (values: typeof payment.$inferInsert, term = 1) =>
@@ -14,6 +15,26 @@ export const insertPayment = (values: typeof payment.$inferInsert, term = 1) =>
     await tx.insert(termEntry).values({ enrolmentId, term, amount, kind: "payment", paymentId: p!.id, createdBy });
     return p!;
   });
+
+/**
+ * 2025–2026 at this institution for the student of `enrolmentId`: completed, with this much tuition and nothing paid.
+ * The caller takes it away with the student's other enrolments.
+ */
+export async function owedBefore(enrolmentId: string, institutionId: string, owes: number) {
+  const year = institutionId === RZG ? OLD_YEARS[1]! : OLD_YEARS[0]!;
+  const [e] = await db().execute<{ id: string }>(sql`
+    with g as (select id, program_id from grade where institution_id = ${institutionId} order by sequence, id limit 1),
+      p as (insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from,
+          term_months)
+        select ${institutionId}, ${year}, id, 'new', now(), '2025-04-01', '{7,480,3584}' from g returning id),
+      l as (insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
+        select id, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, ${owes}::int, ${owes}::int, 0 from p)
+    insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
+      admission_date, fee_plan_id, status, status_effective_date)
+    select e.student_id, ${year}, ${institutionId}, g.program_id, g.id, 'new', '2025-04-01', p.id, 'completed', '2026-03-31'
+    from enrolment e, g, p where e.id = ${enrolmentId} returning id`);
+  return e!.id;
+}
 
 /** Cancels one the same way: what it put in the terms is taken out of them. */
 export const cancelPayment = (id: string, set: Partial<typeof payment.$inferInsert>) =>

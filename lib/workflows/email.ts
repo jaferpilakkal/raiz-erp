@@ -4,7 +4,7 @@
 import { and, inArray, isNotNull, sql, TransactionRollbackError } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
-import { collectionList, type CollectionFilters } from "@/lib/db/collection";
+import { collectionList, owingBefore, type CollectionFilters } from "@/lib/db/collection";
 import { certificatesToMail } from "@/lib/db/certificates";
 import { latestDocument } from "@/lib/db/documents";
 import {
@@ -469,36 +469,58 @@ export async function sendMonthReminder(
   });
 }
 
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
 /**
  * F1's reminders (the owner, 8 Dec 2026): for each ticked student who still owes under the list's own filters, the
  * amount the Pending tab shows, worked out again here (never taken from the browser): by term, or up to the chosen
- * month. `job` is null for a student with no address on file. The caller authorizes each row's institution.
+ * month. A year that is over is asked for by its name, and what the student still owes that institution for earlier years
+ * with the year's own (DR-10); with a Term chosen the mail is about that term alone. `job` is null for a student with no
+ * address on file. The caller authorizes each row's institution.
  */
 export async function feeReminders(user: AuthUser, f: CollectionFilters, ids: string[], today: string) {
   const { rows } = await collectionList(user, { ...f, payment: "pending" }, today);
   const picked = new Set(ids);
   const owing = rows.filter((r) => picked.has(r.id));
+  const term = f.month ? undefined : f.term;
+  const before = owing.length && !term ? await owingBefore(user, f, today) : [];
   const addresses = await parentAddresses(owing.map((r) => r.id));
-  return owing.map((r) => {
+  const month = f.month && monthName(0, f.month, true);
+  const yearOf = (r: { yearLabel: string }) => r.yearLabel.replace("-", " to ");
+  return owing.flatMap((r) => {
+    const over = r.yearEnds < today;
+    const past = [
+      ...before.filter((b) => b.studentId === r.studentId && b.institutionId === r.institutionId),
+      ...(over && !term ? [r] : []),
+    ]
+      // no more than the year still owes in all, as the parent's Fees say: a term paid above its total counts there
+      .map((b) => ({ year: yearOf(b), owed: Math.min(b.pending, sum(b.terms.map((t) => t.total - t.paid))) }))
+      .filter((b) => b.owed > 0)
+      .sort((a, b) => a.year.localeCompare(b.year));
     const terms = r.terms
       .map((t, i) => ({ n: i + 1, owed: t.due ? Math.max(t.total - t.paid, 0) : 0 }))
-      .filter((t) => t.owed > 0 && (!f.term || f.month || t.n === f.term));
-    const job: EmailJob | null = !addresses.has(r.id)
-      ? null
-      : f.month
-        ? {
-            kind: "fee_reminder",
-            enrolmentId: r.id,
-            amount: r.pending,
-            lines: [`This is for the fees up to ${monthName(0, f.month, true)}.`],
-          }
-        : {
-            kind: "fee_reminder",
-            enrolmentId: r.id,
-            amount: terms.reduce((sum, t) => sum + t.owed, 0),
-            lines: terms.map((t) => `Term ${t.n}: ${formatMoney(t.owed)}`),
-          };
-    return { institutionId: r.institutionId, job };
+      .filter((t) => t.owed > 0 && (!term || t.n === term));
+    const own =
+      over && !term
+        ? { amount: 0, lines: [] }
+        : month
+          ? {
+              amount: r.pending,
+              lines: [
+                past.length ? `Up to ${month}: ${formatMoney(r.pending)}` : `This is for the fees up to ${month}.`,
+              ],
+            }
+          : {
+              amount: sum(terms.map((t) => t.owed)),
+              lines: terms.map((t) => `Term ${t.n}${over ? ` of ${yearOf(r)}` : ""}: ${formatMoney(t.owed)}`),
+            };
+    const amount = own.amount + sum(past.map((b) => b.owed));
+    if (!amount) return []; // a year that is over, where one term holds what another lacks
+    const lines = [...own.lines, ...past.map((b) => `Still owed for ${b.year}: ${formatMoney(b.owed)}`)];
+    const job: EmailJob | null = addresses.has(r.id)
+      ? { kind: "fee_reminder", enrolmentId: r.id, amount, lines }
+      : null;
+    return [{ institutionId: r.institutionId, job }];
   });
 }
 

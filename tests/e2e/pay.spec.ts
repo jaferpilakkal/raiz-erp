@@ -4,11 +4,12 @@ import { createServer, type Server } from "node:http";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { clearNumbers, PASSWORD, RUN, signIn } from "./helpers";
+import { clearNumbers, owedBefore, PASSWORD, RUN, signIn } from "./helpers";
 
 // Stage 4 PR 6: a parent pays for two children online, and a payment link is paid without a login. Nomod is the small
 // stand-in below: its page has a button that posts the signed webhook, as Nomod would.
 const APP = "http://localhost:3100";
+const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
 const PORT = Number(new URL(process.env.NOMOD_API_URL!).port);
 const sql = postgres(process.env.DATABASE_URL!);
@@ -85,15 +86,15 @@ function standIn() {
 }
 
 /** A child of a family of its own email, approved in this year with 9,000 of tuition. */
-async function child(familyId: string, name: string, dob: string) {
+async function child(familyId: string, name: string, dob: string, at = RLC) {
   const [year] = await sql<{ id: string; start: string; term_months: number[] }[]>`
     select id, start_date::text as start, term_months from academic_year
-    where institution_id = ${RLC} and current_date between start_date and end_date`;
+    where institution_id = ${at} and current_date between start_date and end_date`;
   const [grade] = await sql<{ id: string; program_id: string }[]>`
-    select id, program_id from grade where institution_id = ${RLC} and name = 'GRADE-3'`;
+    select id, program_id from grade where institution_id = ${at} and name in ('GRADE-3', 'KG-1')`;
   const [plan] = await sql<{ id: string }[]>`
     insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from, term_months)
-    values (${RLC}, ${year!.id}, ${grade!.id}, 'new', now(), ${year!.start}, ${year!.term_months}) returning id`;
+    values (${at}, ${year!.id}, ${grade!.id}, 'new', now(), ${year!.start}, ${year!.term_months}) returning id`;
   await sql`insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
     values (${plan!.id}, 'tuition', 'Tuition fee', 'termly', 9000, 9000, 0)`;
   const [student] = await sql<{ id: string }[]>`
@@ -102,7 +103,7 @@ async function child(familyId: string, name: string, dob: string) {
   const [e] = await sql<{ id: string }[]>`
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
-    values (${student!.id}, ${year!.id}, ${RLC}, ${grade!.program_id}, ${grade!.id}, 'new', ${year!.start}, ${plan!.id},
+    values (${student!.id}, ${year!.id}, ${at}, ${grade!.program_id}, ${grade!.id}, 'new', ${year!.start}, ${plan!.id},
       'approved') returning id`;
   made.students.push(student!.id);
   made.plans.push(plan!.id);
@@ -313,6 +314,32 @@ test("a parent pays for two children; a link is paid without a login; what canno
   await office.getByRole("navigation", { name: "Payments" }).getByRole("link", { name: "All", exact: true }).click();
   await expect(office.getByTestId("payments-log")).toContainText("Payment link");
   await officeContext.close();
+});
+
+test("last year's fees stay under their own institution, with one button to pay them (Y11)", async ({ browser }) => {
+  const email = `turn-${EMAIL}`;
+  const familyId = await family(email);
+  const reem = await child(familyId, `Reem Pay ${RUN}`, "2021-02-02", RZG);
+  const old = await owedBefore(sql, reem, "RLC", 540);
+  made.enrolments.push(old.id);
+  made.plans.push(old.plan);
+  const parent = await signedIn(browser, familyId, email);
+  await parent.goto("/family/fees");
+
+  const table = (at: string) => parent.getByRole("table", { name: `Fees at ${at}` });
+  await expect(table("Raiz Learning Centre")).toContainText(`${old.year}, from last year`);
+  await expect(table("Raiz Learning Centre").getByRole("columnheader", { name: "This month" })).toHaveCount(0);
+  await expect(table("Raiz Global").getByRole("columnheader", { name: "This month" })).toBeVisible();
+  await expect(table("Raiz Global")).not.toContainText("from last year");
+  await sound(parent);
+
+  const choice = parent.getByTestId("pay-choice"); // Raiz Global takes no payment online here
+  await expect(choice.getByRole("radio")).toHaveCount(0);
+  await choice.getByRole("button", { name: "Pay AED 540 now" }).click();
+  const ask = parent.getByTestId("pay-ask");
+  await expect(ask.getByRole("heading", { level: 1 })).toHaveText("Pay AED 540");
+  await expect(ask.getByRole("listitem")).toContainText(old.year); // which year's terms they are
+  await sound(parent);
 });
 
 test("a child who has left: the last debt paid closes the login, and the payer still hears it", async ({ browser }) => {

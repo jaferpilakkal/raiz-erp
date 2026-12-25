@@ -60,6 +60,7 @@ export async function payYears(enrolmentIds: string[], day: string, q: Db | Tx =
       institutionId: enrolment.institutionId,
       academicYearId: enrolment.academicYearId,
       yearLabel: academicYear.label,
+      yearEnds: academicYear.endDate,
       gradeName: grade.name,
       status: enrolment.status,
       statusDate: enrolment.statusEffectiveDate,

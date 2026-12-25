@@ -326,6 +326,13 @@ describe("the family's copy (Q42 B)", () => {
 
     await settle(c);
     expect((await familyYears(c.familyId, LEFT))[0]).toMatchObject({ certificate: true });
+    // nothing is owed any more: the parent opens it, on the day the child left (the route reads the clock)
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${LEFT}T08:00:00Z`) });
+    try {
+      expect(await get(familyRoute, made!.id)).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
     taken.length = 0;
     const first = { left: 40 };
     await sendCertificates(first);

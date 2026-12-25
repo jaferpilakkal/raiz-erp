@@ -5,6 +5,7 @@ import { loadAuthUser, visibleInstitutions } from "@/lib/auth/profile";
 import { db } from "@/lib/db/client";
 import { loadFeeStructure, loadTransport } from "@/lib/db/fee-structure";
 import { today } from "@/lib/db/applications";
+import { leftBalance } from "@/lib/db/collection";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import { admissionOptions } from "@/lib/db/admission-options";
 import {
@@ -15,6 +16,7 @@ import {
   division,
   enrolment,
   feePlan,
+  feePlanLine,
   feeType,
   feeTypeAmount,
   grade,
@@ -981,6 +983,7 @@ describe("switching off (DR-31; gap 17)", () => {
   it("a grade, program or area switched off leaves the form and stays on its children", async () => {
     const at = await place("OFF");
     const child = await pupil(at.id, undefined, at.year);
+    await db().update(enrolment).set({ areaId: at.zone }).where(eq(enrolment.id, child));
     const [mine] = await db().select().from(program).where(eq(program.institutionId, at.id));
     const grades = (on: boolean) => savePrograms(ADMIN, { institutionId: at.id, gradeOn: { [at.g7]: on } });
 
@@ -998,6 +1001,8 @@ describe("switching off (DR-31; gap 17)", () => {
     expect((await offered(at.id)).grades).toEqual([]);
     expect(await saveAreas(ADMIN, { institutionId: at.id, on: { [at.zone]: false } })).toEqual({ ok: true });
     expect((await offered(at.id)).areas).toEqual([]);
+    const [lives] = await db().select().from(enrolment).where(eq(enrolment.id, child));
+    expect(lives.areaId).toBe(at.zone);
     // adding its name again on the fees page does not switch it on: that is the super admin's, on screen 10
     expect(await saveTransport(ADMIN, { ...at.fees, newArea: { name: "Baniyas", monthly: 300 } })).toMatchObject({
       ok: false,
@@ -1006,6 +1011,28 @@ describe("switching off (DR-31; gap 17)", () => {
     expect((await offered(at.id)).areas).toEqual([]);
     expect(await saveAreas(ADMIN, { institutionId: at.id, on: { [at.zone]: true } })).toEqual({ ok: true });
     expect((await offered(at.id)).areas).toEqual(["Baniyas"]);
+  });
+
+  it("a fee type switched off leaves every new price and stays on the plans that have it", async () => {
+    const at = await place("TYPE");
+    expect(await saveFeeTable(ADMIN, { ...at.fees, tuition: { [at.g7]: tuition(6500) } })).toEqual({ ok: true });
+    const type = feeTypesInput.parse({ ...at.fees, name: "Books", amount: "500", term: "1" });
+    expect(await saveFeeTypes(ADMIN, type)).toEqual({ ok: true });
+    const [books] = await db().select().from(feeType).where(eq(feeType.institutionId, at.id));
+    const child = await pupil(at.id, undefined, at.year); // 9,000 of tuition
+    const [{ feePlanId }] = await db().select().from(enrolment).where(eq(enrolment.id, child));
+    const line = { feePlanId, kind: "fee_type" as const, feeTypeId: books.id, label: "Books", chargeBasis: "one_time" as const, amount: 500, standardAmount: 500, sortOrder: 9, term: 1 }; // prettier-ignore
+    await db().insert(feePlanLine).values(line);
+    try {
+      expect((await loadFeeStructure(at.id, at.year, at.g7)).feeTypes).toHaveLength(1);
+      expect(await leftBalance(child)).toBe(9500);
+      const off = feeTypesInput.parse({ ...at.fees, on: { [books.id]: "" } });
+      expect(await saveFeeTypes(ADMIN, off)).toEqual({ ok: true });
+      expect((await loadFeeStructure(at.id, at.year, at.g7)).feeTypes).toEqual([]);
+      expect(await leftBalance(child)).toBe(9500);
+    } finally {
+      await db().delete(feePlanLine).where(eq(feePlanLine.feeTypeId, books.id)); // before its fee type goes
+    }
   });
 
   it("a new institution is off, and is switched on only once it has a program and fees in a year open to the form", async () => {

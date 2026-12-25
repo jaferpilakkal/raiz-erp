@@ -7,7 +7,11 @@ import { authorize } from "@/lib/authz";
 import { answerChecks } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { canComeBack, comebacks, familyQuestions, reregYears } from "@/lib/db/reregistration";
+import { collectionList, earlierYears } from "@/lib/db/collection";
 import { familyYears } from "@/lib/db/family/children";
+import { familyFees, familyOwed } from "@/lib/db/family/fees";
+import { remindable } from "@/lib/db/family/reminders";
+import { payYears } from "@/lib/db/online";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import {
   academicYear,
@@ -28,7 +32,7 @@ import {
 } from "@/lib/db/schema";
 import { nextYearStudents } from "@/lib/db/transport/students";
 import { yearEndScreen } from "@/lib/db/year-end";
-import { openingYears, yearsOf } from "@/lib/db/years";
+import { openingYears, pickYears, yearsOf } from "@/lib/db/years";
 import type { CertificateSnapshot } from "@/lib/documents/certificate";
 import { leaveTotals, schoolYear } from "@/lib/hr/days";
 import { reRegisterInput } from "@/lib/validators/reregistration";
@@ -266,6 +270,19 @@ afterAll(async () => {
 let moves: Kid, quits: Kid, nine: Kid, little: Kid, silent: Kid, never: Kid, sent: Kid, drop: Kid, gone: Kid;
 let gave: Kid, rider: Kid, mover: Kid, brother: Kid, changed: Kid, first: Kid, second: Kid;
 let sentForm: string, dropForm: string, riderForm: string;
+/** What the family's Fees, a payment online and the reminder ask for the old year of this child. */
+async function askedFor(c: Kid, day: string) {
+  const row = (await familyFees({ familyId: c.familyId }, day)).tables
+    .flatMap((t) => t.rows)
+    .find((r) => r.enrolmentId === c.enrolmentId)!;
+  const online = (await familyOwed(await payYears([c.enrolmentId], day), day)).get(c.enrolmentId)!;
+  const mail = (await remindable(day)).find((r) => r.familyId === c.familyId)!;
+  return {
+    fees: [row.month, row.pending],
+    online: [online.toMonth, online.pending],
+    mail: mail.lines.find((l) => l.institutionId === c.at)!.amount,
+  };
+}
 const busRows = () => db().select().from(busPlace).where(eq(busPlace.enrolmentId, rider.enrolmentId));
 
 describe("the night of the last day (Y9)", () => {
@@ -368,6 +385,14 @@ describe("the night of the last day (Y9)", () => {
     expect((await rowOf(mover)).heldAddress).toBe("Villa 22");
   });
 
+  it("the parent is asked for the same of the old year on its last day and on the next", async () => {
+    // Little goes to Raiz Learning Centre: what is owed to Raiz Global stands alone there
+    const owed = 1000;
+    const all = { fees: [owed, owed], online: [owed, owed], mail: owed };
+    for (const day of ["2022-03-31", "2022-04-01"]) expect(await askedFor(little, day)).toEqual(all);
+    expect((await askedFor(silent, "2022-04-01")).fees).toEqual([owed, owed]);
+  });
+
   it("completes the year, and each of Y9's rows gets its own end", async () => {
     const bus = await busRows();
     // Approved with no class is completed like the others (gap 16)
@@ -406,6 +431,39 @@ describe("the night of the last day (Y9)", () => {
     expect(await certificates(gone)).toHaveLength(1);
     // bus places are left as they were
     expect(await busRows()).toEqual(bus);
+  });
+
+  it("the old year's debt stays with the parent, each institution apart (DR-10, Y11)", async () => {
+    // completed by the night: one who moved up, and one who waits, whose pages still show the old year
+    expect(await askedFor(little, "2022-04-01")).toEqual({ fees: [1000, 1000], online: [1000, 1000], mail: 1000 });
+    expect(await askedFor(silent, "2022-04-01")).toEqual({ fees: [1000, 1000], online: [1000, 1000], mail: 1000 });
+    const { tables } = await familyFees({ familyId: little.familyId }, "2022-04-01");
+    // what is left of the old year first
+    expect(tables.map((t) => t.institutionId)).toEqual([RZG, RLC]);
+    expect(tables[0]).toMatchObject({
+      over: true,
+      rows: [{ enrolmentId: little.enrolmentId, yearLabel: "2021-2022", lastYear: true, pending: 1000 }],
+    });
+    expect(tables[1]).toMatchObject({ over: false, rows: [{ yearLabel: "2022-2023", lastYear: false }] });
+  });
+
+  it("Fee accounts opens on the new year from its first day, with the old one's debts on top (Y11)", async () => {
+    const day = "2022-04-01";
+    const { yearIds } = await pickYears(admin, "fee.read", {}, day);
+    expect(yearIds).toEqual([years[RLC]!.y2]);
+    const old = await collectionList(admin, { yearIds: [years[RLC]!.y1], payment: "pending" }, day);
+    expect(old.rows.map((r) => r.id)).toEqual(
+      expect.arrayContaining([moves, quits, nine, silent].map((c) => c.enrolmentId)),
+    );
+    expect(await earlierYears(admin, { yearIds }, day)).toEqual([
+      {
+        institutionId: RLC,
+        institutionName: old.rows[0]!.institutionName,
+        yearLabel: "2021-2022",
+        students: old.rows.length,
+        amount: old.rows.reduce((sum, r) => sum + r.pending, 0),
+      },
+    ]);
   });
 
   it("closes what still waited, with nobody as who answered", async () => {

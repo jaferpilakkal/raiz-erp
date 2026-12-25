@@ -164,3 +164,25 @@ export async function clearNumbers(tx: postgres.TransactionSql, institutionId: s
       and i.number in (p.receipt_no, p.credit_note_no))
     and not exists (select 1 from refund r where r.institution_id = i.institution_id and r.credit_note_no = i.number)`;
 }
+
+/**
+ * The institution's last school year that is over, for the student of `enrolmentId`: completed, with this much tuition
+ * and nothing paid. The caller takes the enrolment and its plan away again.
+ */
+export async function owedBefore(sql: postgres.Sql, enrolmentId: string, shortCode: string, owes: number) {
+  const [e] = await sql<{ id: string; plan: string; year: string }[]>`
+    with y as (select y.* from academic_year y join institution i on i.id = y.institution_id
+        where i.short_code = ${shortCode} and y.end_date < current_date order by y.end_date desc limit 1),
+      g as (select id, program_id from grade where institution_id = (select institution_id from y)
+        order by sequence desc, id limit 1),
+      p as (insert into fee_plan (institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from, term_months)
+        select y.institution_id, y.id, g.id, 'new', now(), y.start_date, y.term_months from y, g returning id),
+      l as (insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
+        select id, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, ${owes}::int, ${owes}::int, 0 from p)
+    insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
+      admission_date, fee_plan_id, status, status_effective_date)
+    select e.student_id, y.id, y.institution_id, g.program_id, g.id, 'new', y.start_date, p.id, 'completed', y.end_date
+    from enrolment e, y, g, p where e.id = ${enrolmentId}
+    returning id, fee_plan_id as plan, (select label from y) as year`;
+  return { ...e!, year: e!.year.replace("-", "–") };
+}

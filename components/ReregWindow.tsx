@@ -28,7 +28,7 @@ function counts(asked: Count, finish: Count) {
 
 export function ReregWindow({
   institution,
-  opening: { next, asked, finish },
+  opening: { next, asked, finish, elsewhere },
   closeHref,
 }: {
   institution: { id: string; name: string };
@@ -61,7 +61,12 @@ export function ReregWindow({
         <Alert tone="info">{counts(asked, finish)}</Alert>
         {!next.reregOpenedAt && (
           <>
-            <Alert tone="warning">It cannot be opened while a grade has no fees for next year.</Alert>
+            <Alert tone="warning">
+              {[
+                "It cannot be opened while a grade has no fees for next year.",
+                ...elsewhere.map((g) => `For ${g.grade} that is ${g.next}.`),
+              ].join(" ")}
+            </Alert>
             <p className="text-sm text-muted-foreground">
               On the first day every parent gets one email and a bell. Raiz sends about 40 emails an hour, so a thousand
               take about a day. The admission form opens for {year} too.

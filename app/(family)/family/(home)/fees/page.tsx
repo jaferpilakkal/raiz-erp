@@ -15,7 +15,7 @@ import { requireFamily } from "@/lib/auth/family";
 import { today } from "@/lib/db/applications";
 import { childFees, familyFees } from "@/lib/db/family/fees";
 import { paysOnline } from "@/lib/db/online";
-import { formatDate, formatGrade, formatMonthName, formatYear, MONTH_NAMES } from "@/lib/format";
+import { formatDate, formatGrade, formatLongDate, formatMonthName, formatYear, MONTH_NAMES } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Fees | Raiz" };
 
@@ -129,14 +129,15 @@ export default async function FamilyFeesPage({
   // another family's year, an unknown one and a malformed one alike
   if (asked !== undefined && !child) notFound();
   const spans = [...new Set(fees.tables.map(months))];
-  const oneSpan = spans.length === 1 ? spans[0] : null;
+  // with two years on the page (every row names its own) the line under the title is today's date
+  const oneSpan = spans.length === 1 && !fees.tables.some((t) => t.rows.some((r) => r.yearLabel)) ? spans[0] : null;
   const online = await paysOnline(fees.tables.map((t) => t.institutionId));
 
   return (
     <div className={`grid gap-6 ${ON_PHONE}`}>
       <header className="grid">
         <h1 className="text-2xl font-semibold text-brand-deep">Fees</h1>
-        <p className="text-sm text-muted-foreground">{oneSpan ? `${oneSpan}, all` : "All"} amounts in AED</p>
+        <p className="text-sm text-muted-foreground">{oneSpan ?? formatLongDate(day)}, all amounts in AED</p>
       </header>
       <NotPaid pay={pay} />
       <Figures testId="fee-figures">
@@ -164,7 +165,11 @@ export default async function FamilyFeesPage({
                   key: "child",
                   header: "Child",
                   cell: (r) => {
-                    const year = [formatGrade(r.grade), r.yearLabel && formatYear(r.yearLabel)].filter(Boolean);
+                    const year = [
+                      formatGrade(r.grade),
+                      r.yearLabel && formatYear(r.yearLabel),
+                      r.lastYear && "from last year",
+                    ].filter(Boolean);
                     return (
                       <span className="grid justify-items-start">
                         <Link
@@ -179,7 +184,16 @@ export default async function FamilyFeesPage({
                     );
                   },
                 },
-                { key: "month", header: "This month", type: "numeric", cell: (r) => <Money value={r.month} bare /> },
+                ...(t.over
+                  ? []
+                  : [
+                      {
+                        key: "month",
+                        header: "This month",
+                        type: "numeric" as const,
+                        cell: (r: (typeof t.rows)[number]) => <Money value={r.month} bare />,
+                      },
+                    ]),
                 {
                   key: "pending",
                   header: "Pending now",
@@ -205,7 +219,7 @@ export default async function FamilyFeesPage({
               <PayChoice
                 institutionId={t.institutionId}
                 institutionName={t.institutionName}
-                month={sumOf("month")}
+                month={t.over ? null : sumOf("month")}
                 all={sumOf("pending")}
               />
             )}

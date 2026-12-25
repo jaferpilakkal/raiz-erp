@@ -67,6 +67,9 @@ vi.mock("@/lib/workflows/correct", () => ({}));
 vi.mock("@/lib/workflows/fees", () => ({}));
 vi.mock("@/lib/workflows/form", () => ({ pgError: () => ({}) }));
 vi.mock("@/lib/workflows/divisions", () => ({ allocateDivision: workflow }));
+vi.mock("@/lib/workflows/students", () => ({ changeStatus: workflow }));
+vi.mock("@/lib/workflows/reregistration", () => ({}));
+vi.mock("@/lib/workflows/year-end", () => ({ decideLeaving: workflow }));
 vi.mock("@/lib/workflows/collection/collect", () => ({ collectPayment: workflow }));
 vi.mock("@/lib/workflows/collection/fees", () => ({}));
 vi.mock("@/lib/workflows/collection/money", () => ({
@@ -91,6 +94,8 @@ const review = await import("@/lib/actions/review");
 const divisions = await import("@/lib/actions/divisions");
 const money = await import("@/lib/actions/collection");
 const email = await import("@/lib/actions/email");
+const students = await import("@/lib/actions/students");
+const reregistration = await import("@/lib/actions/reregistration");
 
 const fd = (o: Record<string, string>) => {
   const f = new FormData();
@@ -239,6 +244,33 @@ describe("divisions", () => {
     expect((await divisions.allocateAction(undefined, fd({ divisionId: DIV }))).ok).toBe(false);
     expect(scheduled()).toEqual([]);
   });
+});
+
+describe("a child who leaves (stage 5, Y10)", () => {
+  const leave = fd({ id: E1, version: "1", status: "withdrawn", effectiveDate: "2027-11-15", reason: "Moving away" });
+  const cases = [
+    { name: "Update status", run: () => students.changeStatusAction(undefined, leave) },
+    {
+      name: "Not coming back, on Year end",
+      run: () => reregistration.decideLeavingAction(E1, undefined, fd({ reason: "Moving away" })),
+    },
+  ];
+  for (const c of cases)
+    it(`${c.name} mails the certificate made, at once; nothing when none was made or the step is refused`, async () => {
+      m.result = { ok: true, certificate: E2 };
+      expect(await c.run()).toMatchObject({ ok: true });
+      expect(scheduled()).toEqual([[{ kind: "leaving_certificate", enrolmentId: E2 }, BY]]);
+      m.emailAfter.mockClear();
+
+      m.result = { ok: true };
+      expect((await c.run()).ok).toBe(true);
+      m.result = refused;
+      expect((await c.run()).ok).toBe(false);
+      m.result = { ok: true, certificate: E2 };
+      m.allow = false;
+      expect((await c.run()).ok).toBe(false);
+      expect(scheduled()).toEqual([]);
+    });
 });
 
 describe("fee collection", () => {

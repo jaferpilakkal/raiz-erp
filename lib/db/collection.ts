@@ -24,6 +24,7 @@ import { db, type Db, type Tx } from "./client";
 import { paymentsLog } from "./payments";
 import { engineDiscount, feeYearColumns, keptYear, keptYearColumns, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
+import { yearsBefore } from "./years";
 import {
   academicYear,
   area,
@@ -169,6 +170,8 @@ export async function feeRows(where: (SQL | undefined)[], today: string, month?:
       gradeName: grade.name,
       divisionId: enrolment.divisionId,
       divisionName: division.name,
+      yearLabel: academicYear.label,
+      yearEnds: academicYear.endDate,
       status: enrolment.status,
       fatherName: father.fullName,
       fatherPhone: father.mobile,
@@ -285,30 +288,61 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
 }
 export type CollectionRow = Awaited<ReturnType<typeof collectionList>>["rows"][number];
 
+type YearsShown = { yearIds: string[]; institutionId?: string };
+
+/**
+ * Who still owes for a year before these, at that year's institution alone (DR-10, Y11): the rows of each earlier
+ * year's own Pending tab.
+ * shortcut: every earlier year is worked out in full; mark a year settled once some five of them make the page slow
+ */
+export async function owingBefore(user: AuthUser, { yearIds, institutionId }: YearsShown, today: string) {
+  const earlier = await yearsBefore(yearIds);
+  if (!earlier.length) return [];
+  return (await collectionList(user, { yearIds: earlier, institutionId, payment: "pending" }, today)).rows;
+}
+
+/** How many students these rows are of, and what they owe together. */
+const owing = (rows: CollectionRow[]) => ({
+  students: new Set(rows.map((r) => r.studentId)).size,
+  amount: rows.reduce((sum, r) => sum + r.pending, 0),
+});
+
+/** Fee accounts' lines on top (Y11): one for each earlier year at each institution that is still owed, the newest first. */
+export async function earlierYears(user: AuthUser, f: YearsShown, today: string) {
+  const rows = await owingBefore(user, f, today);
+  return [...Map.groupBy(rows, (r) => `${r.institutionId} ${r.yearLabel}`).values()]
+    .map((own) => {
+      const { institutionId, institutionName, yearLabel } = own[0]!;
+      return { institutionId, institutionName, yearLabel, ...owing(own) };
+    })
+    .sort((a, b) => b.yearLabel.localeCompare(a.yearLabel) || a.institutionName.localeCompare(b.institutionName));
+}
+
 /**
  * The dashboard's fee figures (the owner, 8 Dec 2026). **Today's collection** is the day as the payments log reads
  * it: money in by method, its receipts (a cancelled one counts nowhere), the day's refunds and the net. **Pending
- * now** is F1's Pending tab: the students who owe something due today, and how much. Null for someone who does not
- * read fees; `today` is null without the payments log.
+ * now** is F1's Pending tab, and what earlier years still owe (DR-10): the students who owe something due today, and how
+ * much. Null for someone who does not read fees; `today` is null without the payments log.
  */
 export async function feeFigures(
   user: AuthUser,
-  f: { yearIds: string[]; institutionId?: string },
+  f: YearsShown,
   today: string,
   /** the whole list for the same filters, when the caller has it already: the pending ones are read from it */
   all?: Awaited<ReturnType<typeof collectionList>>,
 ) {
   if (!may(user, "fee.read")) return null;
-  const [log, list] = await Promise.all([
+  const [log, list, before] = await Promise.all([
     may(user, "payment.log") ? paymentsLog(user, { from: today, to: today, institutionId: f.institutionId }) : null,
     all ? { rows: all.rows.filter((r) => r.pending > 0) } : collectionList(user, { ...f, payment: "pending" }, today),
+    owingBefore(user, f, today),
   ]);
   return {
     today: log && {
       ...log.totals,
       receipts: log.rows.filter((r) => r.kind === "payment" && !r.cancelled).length,
     },
-    pending: { students: list.rows.length, amount: list.rows.reduce((sum, r) => sum + r.pending, 0) },
+    pending: owing([...list.rows, ...before]),
   };
 }
 

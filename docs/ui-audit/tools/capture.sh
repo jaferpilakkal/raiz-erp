@@ -36,6 +36,8 @@ export ACCOUNTANT_EMAIL=accountant@raiz.test
 
 # the app on port 3100 (the e2e port); start the built app when nothing answers there
 if ! curl -sf -o /dev/null http://localhost:3100/login; then
+  # made-up Nomod settings, so the parent's Fees show their Pay button; nothing is pressed
+  export NOMOD_KEY_RLC=made-up NOMOD_KEY_RZG=made-up NOMOD_WEBHOOK_SECRET_RLC=made-up NOMOD_WEBHOOK_SECRET_RZG=made-up
   (pnpm start --port 3100 >/tmp/raiz-start.log 2>&1 &)
   for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:3100/login && break; sleep 2; done
 fi
@@ -205,6 +207,27 @@ SQL
 fi
 LEFT=$(q "select d.enrolment_id from document d join enrolment e on e.id = d.enrolment_id where d.kind = 'leaving_certificate' and e.status = 'withdrawn' order by d.generated_at desc limit 1")
 export WAITS LEFT
+
+# fees over two years (Y11): the last year that is over still owed, by the family's child at Raiz Global and by three others
+$DB -v place="$MOVES_UP" <<'SQL' >/dev/null
+create temp table owed as
+select student_id, gen_random_uuid() as plan, y.id as year, y.institution_id as at, y.start_date, y.end_date, y.term_months,
+  o.amount, (select g.id from grade g where g.institution_id = y.institution_id order by g.sequence desc limit 1) as grade
+from (select student_id, '11111111-1111-4111-8111-111111111111'::uuid as at, 540 as amount from enrolment where id = :'place'
+  union all (select e.student_id, e.institution_id, 3200 from enrolment e join academic_year t on t.id = e.academic_year_id and t.label = '2027-2028'
+    where e.id <> :'place' and e.institution_id = '22222222-2222-4222-8222-222222222222'
+      and not exists (select 1 from enrolment b join academic_year c on c.id = b.academic_year_id and c.label = '2025-2026' where b.student_id = e.student_id)
+    order by e.id limit 3)) o
+join academic_year y on y.institution_id = o.at and y.label = '2025-2026';
+insert into fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at, months_from, term_months)
+select plan, at, year, grade, 'new', now(), start_date, term_months from owed;
+insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
+select plan, 'tuition', 'Tuition fee', 'termly', amount, amount, 0 from owed;
+insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type, admission_date,
+  fee_plan_id, status, status_effective_date)
+select o.student_id, o.year, o.at, g.program_id, o.grade, 'new', o.start_date, o.plan, 'completed', o.end_date
+from owed o join grade g on g.id = o.grade;
+SQL
 
 node docs/ui-audit/tools/shots.mjs "$OUT" --after
 node docs/ui-audit/tools/shots.mjs "$OUT-375" --375 --after

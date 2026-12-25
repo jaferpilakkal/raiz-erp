@@ -18,6 +18,50 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Stage 5, PR 8: fees over two years, branch `claude/s5-old-debts` (24 Dec)
+- **Asked**: `docs/plans/stage-5.md` → PR 8 (tasks 8.1 and 8.2), the last of the stage, after PR 7 is live. No migration.
+- **Branch**: from `main` at `d995fc10`, by PC run `pc-20261224T1414Z`, with the records of #373 only; no code yet.
+- **Noticed for the builder** while PR 7 was built and checked:
+  1. The night completes the old year (`closeYears`), so from the new year's first day its places are Completed: every read of money that asks Approved or Enrolled lets go of last year's debts then.
+     `leftBalances` answers for any ended year, in a fixed number of queries.
+  2. Of a year the night has closed, `status_reason` says that the child left at its end; without one the child moved up, or waits (`waiting` in `lib/db/reregistration.ts`).
+  3. On the parent's side a child who waits has the old year as a live one (`waits`, `live`), with its balance; `lib/db/online.ts` and the reminder of the 28th read the same year as ended. Both
+     come to the same amount, since every term of a year that is over is due; a test across 31 March should say so.
+  4. `openingYear` shows an institution's next year while the new one has no child in it: "opens on the new year from its first day" holds only once a child has a place there.
+  5. The last payment of an old debt is what sends the leaving certificate (`certificatesToMail`, with the next run of the queue): nothing to do in Fee collection.
+  6. `tests/int/year-end.test.ts` has two institutions' years of its own before the seed's first one, and a `night()` that refuses to touch any other: the pattern for a test across the year's turn.
+- **Built** by PC run `pc-20261224T2014Z` (from 00:14 UAE on 25 Dec; 1.7 GB of memory and 15 GB of disk free, no Docker: integration tests, e2e and pictures on
+  GitHub), by the run itself: the change is small, since stage 4 had built most of the parent's side.
+- **Task 8.1**: `owingBefore` reads each earlier year's own Pending tab, at that year's institution alone, through `collectionList`, so scope and figures are F1's.
+  `earlierYears` groups it for the line on Fee accounts, one for each institution's year, so the line and the tab it opens can never differ; `feeFigures` adds it to
+  Pending now, a student once; `feeReminders` adds the student's own, on a line of its own, never above what that year still owes in all.
+- **Task 8.2**: what was short: the year's name and "from last year" on a year that is over, no This month column and one Pay button where a table holds nothing
+  else, the year on both pay pages. The rest is proved: with the real night in `year-end.test.ts` (the last day, the next one before the night and after it, one who moved
+  up and one who waits: the parent's Fees, a payment online and the 28th's reminder ask for the same), and online (`online-pay.test.ts`: the old year first, its
+  receipt names it, the number is this year's).
+- **Decided by the run** (recorded in requirements, "Fees over two years"; the owner may overrule): a line for each institution, not one for both (their debts are apart); with a
+  Term chosen the reminder leaves earlier years out, since it already leaves the other terms out; "from last year" ends twelve months after the year does, after which its name
+  alone stands.
+- **Review** (`superpowers:code-reviewer`) of the whole change before its commit: nothing serious in the app; scope, double counting, the hours before the night and the
+  callers hold. Fixed: a reminder sent from the old year's own list ("Open that year" leads there) named no year and could ask for more than that year still owes; the new browser
+  test counted a list inside each line and signed out behind the phone's Menu. **Kept**: the line says what that year's Pending tab says, also where one of its terms holds what another lacks
+  (Fee accounts' own rule: it is carried or refunded there); with next year picked the running year is an earlier one, as gap 21 has it.
+- **Commit 1** (`47bc05e2`, pushed 00:43 UAE on 25 Dec). **PR** [#374](https://github.com/jaferpilakkal/raiz-erp/pull/374), opened as a draft at once, so that CI's integration tests ran while the
+  stage was audited.
+- **CI, run `51663783782`** (commit 1): 139 of 141 integration files green at the first run. The two failures were the new tests' own fixtures: a child put in two places of one year, which the database
+  refuses, and an old year given to a child another test reads.
+- **The audit of the finished stage** (`docs/audits/agreed-2026-12.md` → Stage 5, line by line), by two readers who built none of it: 2 of 2 lines and 10 of 10 items built as said; the count 21 tasks,
+  13 screens, no miss once nine names in the plan were corrected; six things had no test and have one; of 252 drawn fields eight differed and are corrected, the one that mattered being the coordinator's
+  note, which the office never saw. Both read the corrections again.
+- **Commit 2** (`7f3ce29e`, pushed 00:56 UAE): what the audit found. **Codex, round 1**: no finding.
+- **Pictures** (Captures on `shots/s5-old-debts`, run `51663681802`, of commit 1; its browser tests: 178 green) beside Y11 at 1440 and 375 px: as drawn. On a wide screen "Open that year" stood some 800 px from its
+  line, on a phone the year broke in two, and below a Pending now of earlier years the dashboard said "Nobody owes a fee that is due": all three fixed in commit 3 (the lists are the year's own, and say so).
+- **Commit 3** (`754baef4`, pushed 01:02 UAE). CI run `51666513370`: `check` green, all 141 integration files; the pictures again (run `51666512728`, 179 browser tests green): as drawn at both widths.
+  `e2e` red twice at one step of `hr.spec.ts`, which this change does not touch: from the 25th of a month the HR dashboard has a link "Finalize the salaries of …", and the test, asking for any link with
+  "Finalize", clicked it while the dashboard was still on screen. It would have failed now and then on every pull request until 31 December. Commit 4 asks for the exact name.
+- **Codex, round 2**: refused at 01:03 UAE, its usage limit (as on 24 Dec, for four hours); it had passed commit 2. Asked again every 40 minutes or so.
+- **After it**: the "milestone done" message to the owner, with the two points that status names for it.
+
 ### Stage 5, PR 7: the year end and the leaving certificate, branch `claude/s5-year-end` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 7 (tasks 7.1 to 7.4), after PR 6 is live. Migration `s5_certificate`.
 - **Branch**: from `main` at `fa0cdcc0`, by PC run `pc-20261224T1014Z`, with the records of #372 only; no code yet.
@@ -59,6 +103,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   parent's Home. Fixed in commit 2 with its test.
 - **Pictures** (Captures on `shots/s5-year-end`, run `51618816835`) beside Y9 and Y10 at 1440 and 375 px: as drawn, and the table adds up. On a phone the line of the classes without a
   teacher ran off the edge, and "What happens now?" and what the children become hid behind a sideways scroll: fixed in commit 2.
+- **Commit 2** (`b3dfe7d1`, pushed 21:03 UAE). Its hook ran three times: twice a test that loads the ops scripts' modules passed its 60 seconds while another project's tests held the PC (20 seconds
+  alone), the third time with one worker all 1,724 were green after 34 minutes. CI run `51630558663`: `check` (8 min 57 s, all integration files) and `e2e` green; **Codex, round 2**: no finding. The pictures
+  again (run `51630581561`): both widths fit, every action in sight.
+- **Merged** by Auto-merge as `d995fc10` at 21:28 UAE, `approved` by the run. The head held `main`'s tip, so CI had passed this very tree and ran no second time.
+- **After merge**: `db-push` right away, since the step only adds (Q45 A): dry run `51634646591` (exactly `s5_certificate`), applied by `51635060024` at 21:32 UAE, then `51635347605`: "Remote database is up to
+  date". Smoke test green before it (`51634780556`) and again after it (`51635979687`).
+- **Live check, 21:49 UAE: passed**, in the app's browser as the super admin, nothing saved, each screen photographed and looked at: Year end at both institutions (3 children each, all not answered, the table adds
+  up; next year's lines are not there, since production has no school year after 2027–2028); Students (6 enrolled, no "Year end" link before March); Zara Example Nair's record with the
+  new line under Reason; Admission's dashboard (53 awaiting, 6 enrolled), Submissions, one form, Re-registration, Fee accounts and Zara's fee page (AED 10,850, 3,990 paid); at 375 px Year end and the
+  record, none wider than the window; no console error. Not seen there: a certificate and a child who waits, since no child has left and no year has ended; the tests and the pictures stand for them.
 
 ### Stage 5, PR 6: classes and buses for next year, branch `claude/s5-classes` (24 Dec)
 - **Asked**: `docs/plans/stage-5.md` → PR 6 (tasks 6.1 and 6.2). Built while PR 5 (#371) waited for Q46.

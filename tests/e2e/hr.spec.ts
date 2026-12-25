@@ -275,7 +275,8 @@ test("the month is finalized and paid, and the slip is the person's own", async 
   await signIn(page, "hr.lc@raiz.test");
   await page.goto("/hr");
   await page.getByRole("link", { name: `Open the salaries of ${MONTH}` }).click();
-  await page.getByRole("link", { name: "Finalize" }).click();
+  // exact: from the 25th the dashboard, still on screen, has a link that says "Finalize the salaries of …" too
+  await page.getByRole("link", { name: "Finalize", exact: true }).click();
   const finalize = page.getByRole("dialog", { name: `Finalize ${MONTH}?` });
   await expect(finalize).toContainText("has no ministry number and is left out of the bank file");
   await finalize.getByRole("button", { name: `Finalize ${MONTH}` }).click();

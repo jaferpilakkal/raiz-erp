@@ -87,12 +87,15 @@ test("HR adds a staff member, and the profile opens", async ({ page }) => {
   await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeVisible();
   profile = page.url();
   await expect(page.getByTestId("salary").getByRole("row").nth(1)).toContainText("now2,2009004003,500");
-  // a small laptop: the salary's table scrolls in its own box, the page does not
+  // a small laptop: the salary's table scrolls in its own box, the page does not, and its header still sticks to the page
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
     .toBe(true);
+  const box = page.getByTestId("salary").locator("..");
+  await expect(box).toHaveAttribute("data-more", "true");
+  await expect(box).toHaveCSS("overflow-y", "clip");
   await page.setViewportSize(size);
   const visa = page.getByTestId("work-documents").getByRole("row", { name: /^Visa/ }); // the employer's, not the person's
   await expect(visa).toContainText("15 days");

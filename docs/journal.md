@@ -28,6 +28,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   circular, leaving certificate). Without a sign-in every file, export and page is refused.
 - **Found and fixed here**: with data in them, seven pages scrolled sideways between 1024 and about 1360 px (staff profile, Salaries, Day close, Entries, Accounts' dashboard, the letter, Students at 1280): the shared table had its own scroll box
   only below 1024 px. `ScrollBox` now scrolls whatever does not fit, at any width, and one that fits keeps its sticky header; tried on the live pages first, all to 0. The site sent no header against being framed by another site: `X-Frame-Options` and `nosniff` added.
+- **Codex, round 1** ([#378](https://github.com/jaferpilakkal/raiz-erp/pull/378)): in a box that scrolls, a table's header no longer stuck to the page. Right, and fixed: the box scrolls on one axis only (`overflow: auto clip`). Tried on the live pages
+  in Chrome 156: Students and Entries keep their header at the top while they scroll, and the page still fits.
 - **The script corrected**: steps 41 (School year), 60 (Cheque), 110 (Handed over).
 - **Seen and left, small**: on Collect fee a refusal from the server stays on screen while the browser holds back the next attempt; the window "Add a child" stays open after the child is added.
 - **Not done yet**: the other logins (officer, coordinator, accountant, HR, transport coordinator, teacher, parent), with the owner at the PC; sections P and R's start, which need an empty site; how the PDFs look (this browser cannot photograph them; they open and

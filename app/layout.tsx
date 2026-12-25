@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import localFont from "next/font/local";
+import { Connection } from "@/components/Connection";
 import "./globals.css";
 
 // Raiz's brand typeface, in the two weights its print uses (ADR-044; docs/design-system.md)
@@ -33,7 +34,10 @@ export const viewport: Viewport = { themeColor: "#361f53" }; // design-colours: 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${poppins.variable} ${figures.variable} h-full`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Connection />
+      </body>
     </html>
   );
 }

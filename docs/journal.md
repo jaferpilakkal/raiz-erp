@@ -18,6 +18,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Error pages and the no-internet page, branch `claude/error-pages` (26 Dec)
+- **Asked**: the owner, in a Claude session: "how many error pages we have right now? We need pages for errors, not only 404. inclduing no internet page".
+- **Found**: only "Page not found" (the app's and the parent's two). A page that failed showed Next.js's own screen; without a connection the browser showed its own.
+- **Built** (no migration, no new dependency): `error.tsx` for the app, the staff frame and the parent's frame, and `global-error.tsx`, all through `components/ErrorPage`; `public/sw.js`, which keeps one file, `public/offline.html`, and shows it when a page cannot be fetched; `components/Connection`, the band while the connection is gone. No page of the app is stored on the device. Not in the wireframes: asked for by the owner.
+- **Not built**: a "no access" page (refusals stay a plain "Page not found" by design).
+
 ### The school's test: its dates, branch `claude/records-test-date` (25 Dec)
 - **Asked**: after Q47 A (the test data is cleared once before the school's test, on the day before it), the run asked "Which day does the school start its test?". The owner, about 19:05 UAE, in the same Claude session, word for word: "28 December".
 - **So**: the school's test (`docs/runbooks/uat.md`) starts on Monday 28 December 2026; the clearing is on Sunday 27 December, run by the owner in their terminal with the agent beside them. Nothing has been cleared yet. Status "Next" 1 has both days, a proposal for the four days, and what must be there by then; `docs/runbooks/go-live.md` step 8 names the day.

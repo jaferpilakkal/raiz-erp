@@ -21,5 +21,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-// a bus's phone and Nomod have no session to refresh (app/api/bus-position, app/api/nomod)
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/bus-position|api/nomod).*)"] };
+// a bus's phone and Nomod have no session to refresh (app/api/bus-position, app/api/nomod), nor do the two files
+// of the no-internet page
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|api/bus-position|api/nomod).*)"],
+};

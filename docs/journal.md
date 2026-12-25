@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The other logins, and a page left open over a release, branch `claude/updated-page` (26 Dec)
+- **Asked** (the owner, 26 Dec 2026, in the Claude session, word for word): "Yes, go live" (to #378 despite Codex's second finding), "let's test the other logins now", and at an error on the screen "before that check why the error happened".
+- **#378 is live**: merged as `19610960` at 02:10 UAE (Codex's third round without a finding, `check` and `e2e` green), smoke test green, no migration. Live look at 02:13 UAE by measuring, not by photos (the browser pane was hidden): nine pages at up to three widths, 0 px too
+  wide, no stray Tab stop, both headers at both addresses. The header does not stay on Students below 1280 px and on Submissions, as before: their second, outer box scrolls by its class.
+- **The logins**, the owner signing in at `app.raizlearning.ae`, one after another, the agent testing with "Livecheck" data:
+  - *Officer*: 56 addresses, only Admission, Fee collection and My page open. Three wrong payments refused; AED 100 and 300 taken, the receipts' numbers without a gap; two months of tuition out only with a reason, AED 596 overpaid, 597 refused, two refund requests sent; a manual
+    entry for Grade 2 priced (7,500), approved, its letter made.
+  - *Coordinator*: 52 addresses, only Academics, Students and My page. That child allocated, both cards ready; a circular for teachers posted.
+  - *Accountant*: 51 addresses, only Fee collection, Accounts, the finished salary sheet and My page; no lock, Collect, Carry or Cancel on a student's fees. One request declined (a reason is needed), the 596 approved: credit note, payments log and the books' entry by themselves. An expense entered.
+  - HR, transport coordinator, institution admin, teacher and parent: not yet, no such login exists.
+- **Found by the owner**: "This page couldn't load" at Sign out. Cause: the page was opened before #378 went live; a new build gives the server actions new ids, so the server answered 409 and Next.js threw `UnrecognizedActionError`; the app had no error page of its own. The same awaits anyone with a page
+  open at a release. Vercel's Skew Protection, which prevents it, is for the Pro and Enterprise plans.
+- **Fixed**: `app/error.tsx`, for every page: "The system was updated", that the last step was not saved, and a button that loads the page again. A button and not a reload by itself, so nobody takes the last step for done. Any other broken page gets the same page with its own words. `login.spec.ts`
+  sends an unknown id on purpose. What was typed on a staff page is still lost at the reload; the parent's form keeps it.
+- **Codex, round 1** ([#380](https://github.com/jaferpilakkal/raiz-erp/pull/380)): the page should report what breaks in the browser to Sentry. True that nothing reports it, but it never was: Sentry is set up on the server only, so the call would do nothing. Not in this change: it sends data
+  from people's browsers to an outside service, and needs its own decision. Written down in the deferred items, and `docs/architecture.md`, which said "server + client", is corrected.
+- **Another session's [#379](https://github.com/jaferpilakkal/raiz-erp/pull/379)** (error pages and the no-internet page, asked for by the owner there) covers the same file: agreed between the two sessions that this one goes first and #379 keeps its case.
+- **Releases in the evening only** while the school tests (workflow §11 step 4), as told to the owner.
+
 ### The agent's live test before the school's, branch `claude/live-test` (25 and 26 Dec)
 - **Asked** (the owner, 25 Dec 2026, about 23:15 UAE, in the Claude session, word for word: "I need a thorough live test from you as well, before client test").
 - **How**: on the live site in the app's browser, signed in as the super admin, by the steps of `docs/runbooks/uat.md`, with "Livecheck" data only (emails at `example.com`, no login made, no master changed, no division made); the clearing of 27 December removes it.

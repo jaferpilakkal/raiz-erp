@@ -153,7 +153,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
 | `DATABASE_URL` | server only | pooler URL in prod (the transaction pooler, 6543, since 21 Dec 2026, with `max_pipeline: 1`; ADR-053); direct local URL in dev |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | server + client | publishable key is harmless (ADR-002) but still not committed |
 | `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
-| `SENTRY_DSN` | server + client | |
+| `SENTRY_DSN` | server | errors in the browser are not reported yet (`docs/deferred-items.md`, After go-live) |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
 | `CRON_SECRET` | server only, and the repository secret of the same name for the hourly invitations (`.github/workflows/invitations.yml`) | the daily run (ADR-047), `/api/cron?job=invitations` and `/api/cron/reminders`; without it they answer 401 and the hourly run does nothing |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing

@@ -53,6 +53,26 @@ test("the account menu folds on Escape and when Tab leaves it", async ({ page })
   await expect(signOut).toBeHidden();
 });
 
+test("a page left open over a release says so, and works again once it is loaded again", async ({ page }) => {
+  await page.goto("/login");
+  await page.fill('input[name="email"]', "officer@raiz.test");
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(landed(page)).toBeVisible();
+  // the button carries an id the server does not know, as a page of the build before does
+  await page.route("**/*", async (route) => {
+    const headers = route.request().headers();
+    if (!headers["next-action"]) return route.fallback();
+    await route.continue({ headers: { ...headers, "next-action": "0".repeat(42) } });
+  });
+  await page.getByTestId("account-menu").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "The system was updated" })).toBeVisible();
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "Load the page again" }).click();
+  await expect(landed(page)).toBeVisible(); // still signed in: the step was not done
+});
+
 // each portal's menu per login: the exact links, their headings and where each goes (ADR-052; the drawing's N4)
 type Menu = { portal: string; headings: string[]; links: [label: string, href: string][] };
 const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [

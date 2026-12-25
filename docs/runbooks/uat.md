@@ -28,6 +28,9 @@ why), so two days at least; S follows R, and is written for 26 December 2026 to 
 each be walked by their own staff. **Where:** the production address; the parent's form needs
 no login.
 
+**"The system was updated".** A page that was open while a new version went live says this at its next button. Nothing was saved by that button:
+"Load the page again", then repeat the step. New versions go live in the evening only while the school tests.
+
 **What cannot be tried before 1 April 2027,** when the school year of these students starts: a class teacher's daily work (absences, report cards,
 answering a leave request), a fee that is due, a parent paying online, and the night a school year ends. Each section says what is seen instead.
 

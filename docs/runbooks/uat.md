@@ -17,6 +17,12 @@ At the end the data is wiped.
 | Re-registration and year end | W | 601–609 | super admin, an officer, the coordinator, the parent of V | 45 minutes |
 | Finish | Q | 88 | the owner, super admin | with the wipe |
 
+**Before the first step** the owner clears the live site's test data once, with the script of go-live B9 (their yes at the time, as always). The site
+holds data of the building months: 53 load-test forms, six made-up students, and Accounts started at both institutions on 1 December 2026. With that
+left in place section P's import is refused (it takes no payment from the day Accounts started on), step 102 does not see an institution that has not
+started, and no figure of section R comes out. Afterwards the coordinator removes the empty divisions made in trials ("Remove division") that the
+school does not want.
+
 **Order and days.** From A to W, then Q. The later sections use the students of the first two parts. R needs a day of its own after L to P (it says
 why), so two days at least; S follows R, and is written for 26 December 2026 to 3 January 2027 (its month is December); the portals of T to W can
 each be walked by their own staff. **Where:** the production address; the parent's form needs

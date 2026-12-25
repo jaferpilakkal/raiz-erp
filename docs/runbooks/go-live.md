@@ -17,7 +17,8 @@ mail. Steps 1 to 6 were done on 30 Nov 2026 ("Done so far" below); of step 5 the
    agent's PR, Actions → backup green, the restore drill (Docker Desktop running).
 6. **Owner, the client's super admin (B10)** and one fictional test account per role.
 7. **Client, masters (B8):** screen 10 (licence, address, logo, letterhead, number formats, Receipts box), screen 11.
-8. **Client with the owner, the UAT (B11):** every section of the script; the agent's own passes of steps 1–88 were on 30 Nov and 8 Dec 2026 (B9,
+8. **Owner, the test data cleared once (B9's script)** before the school's test, so that it starts on an empty site (Q47; why: the head of
+   `docs/runbooks/uat.md`). Then **client with the owner, the UAT (B11):** every section of the script; the agent's own passes of steps 1–88 were on 30 Nov and 8 Dec 2026 (B9,
    `docs/plans/uat-e2e.md`); the script has been rewritten since, and sections R to W have not been walked yet.
 9. **Owner, the wipe (B9)** with the client's OK at the time. Before it the autopilot is switched off (issue #52
    closed) until staging exists, so no run's live check writes test data to real production; the test accounts deleted; the agent reads the advisors.
@@ -254,6 +255,7 @@ Previews must never reach production: set these for the Production environment o
       "Invite staff", until HR has started; after that from the person's staff record in HR (B12a). Each signs in.
 
 ## B11. UAT — client, with the owner
+- [ ] Owner: clears the test data of the building months with B9's script, before the first step (Q47).
 - [ ] Client: walks `docs/runbooks/uat.md` on production with fictional data, every portal in one script: admission (sections A to I), fee
       collection (J to P), then the menu and Accounts (R), HR (S), Teachers (T), Transportation (U), the parents (V), re-registration and year
       end (W); the finish (Q) comes last. The staff of each portal walk their own section; the steps that send mail need B2's and B5's mail

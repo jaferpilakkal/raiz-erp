@@ -60,8 +60,8 @@ export default async function TransportRequestsPage({
   const accepting = asked("accept");
   const declining = asked("decline");
 
-  const answer = (r: TransportRequestRow, className: string) => (
-    <div className={`flex items-center gap-2 ${className}`}>
+  const answer = (r: TransportRequestRow) => (
+    <div className="flex items-center gap-2 md:justify-end">
       {(["accept", "decline"] as const).map((name) => (
         <Link
           key={name}
@@ -80,10 +80,11 @@ export default async function TransportRequestsPage({
 
   const columns: Column<TransportRequestRow>[] = [
     { key: "name", header: "Student", cell: (r) => <strong>{r.name}</strong> },
-    { key: "asks", header: "Asks to", cell: (r) => ASKS[r.kind] },
+    { key: "asks", header: "Asks to", phone: "line", cell: (r) => ASKS[r.kind] },
     {
       key: "details",
       header: "Details",
+      phone: "line",
       cell: (r) => (
         <>
           {details(r)}
@@ -104,7 +105,7 @@ export default async function TransportRequestsPage({
             </div>
           ),
         }
-      : { key: "answer", header: "", type: "actions", cell: (r) => answer(r, "justify-end max-sm:hidden") },
+      : { key: "answer", header: "", type: "actions", cell: answer },
   ];
 
   return (
@@ -131,18 +132,6 @@ export default async function TransportRequestsPage({
         rows={done ? answered : waiting}
         rowId={(r) => r.id}
         columns={columns}
-        // on a phone the last column is out of sight, so the two answers stand under their request
-        rowAfter={
-          done
-            ? undefined
-            : (r) => (
-                <tr className="border-b border-border sm:hidden">
-                  <td colSpan={columns.length} className="px-3 py-2">
-                    {answer(r, "")}
-                  </td>
-                </tr>
-              )
-        }
         empty={
           <EmptyState centered>
             {done

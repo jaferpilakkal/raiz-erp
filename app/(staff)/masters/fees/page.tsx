@@ -164,6 +164,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           {!t.isActive && ", not in use"}
         </>
       ),
+      phone: "tile" as const,
       type: "numeric" as const,
       cell: (g: (typeof grades)[number]) => fee(t.id, g),
     })),
@@ -171,6 +172,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       key: k,
       header: "Tuition",
       sub: k === "annualNew" ? "new" : "re-registration",
+      phone: "tile" as const,
       type: "numeric" as const,
       cell: (g: (typeof grades)[number]) => tuitionCell(k, g),
     })),
@@ -385,7 +387,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             rowId={(r) => r.id}
             empty={null}
             columns={[
-              { key: "name", header: "Fee type", cell: (r) => <span className="font-semibold">{r.name}</span> },
+              { key: "name", header: "Fee type", cell: (r) => <span className="font-semibold wrap-normal">{r.name}</span> },
               { key: "charged", header: "Charged", cell: (r) => r.charged },
               { key: "applies", header: "Applies to", cell: (r) => r.applies },
             ]}
@@ -400,7 +402,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 rowId={(t) => t.id}
                 empty={null}
                 columns={[
-                  { key: "name", header: "Fee type", cell: (t) => <span className="font-semibold">{t.name}</span> },
+                  { key: "name", header: "Fee type", cell: (t) => <span className="font-semibold wrap-normal">{t.name}</span> },
                   {
                     key: "charged",
                     header: "Charged",

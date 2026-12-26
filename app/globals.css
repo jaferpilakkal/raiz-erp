@@ -2,6 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* what a phone shows as a sheet from the foot of the screen (FilterBar); a browser without popovers keeps it in the page */
+@custom-variant sheet {
+  @media (width < 48rem) {
+    @supports selector(:popover-open) {
+      @slot;
+    }
+  }
+}
+
 /* Raiz design system (docs/design-system.md, ADR-018, ADR-044): the brand book's colours and type. Light only. */
 
 @theme inline {
@@ -100,6 +109,12 @@
 }
 
 :root {
+  /* what stands fixed at the top and the foot of a phone's screen (ADR-062): a sticky header stands under --bar,
+     whatever floats stands over --tabs. The insets are the phone's own: its status bar and its home line */
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+  --bar: var(--inset-top);
+  --tabs: var(--inset-bottom);
   --radius: 0.5rem;
   --background: #ffffff;
   --foreground: #231b2e;
@@ -151,6 +166,14 @@
   --shadow-dialog: 0 16px 48px rgb(54 31 83 / 0.28);
 }
 
+/* the staff frame below 1024 px: a 56 px bar at the top, and the tabs at the foot (components/StaffNav.tsx) */
+@media (width < 64rem) {
+  :root:has([data-tabs]) {
+    --bar: calc(3.5rem + var(--inset-top));
+    --tabs: calc(3.5rem + var(--inset-bottom));
+  }
+}
+
 /* type steps, size / line height: comfortable (parent form, sign-in, and the document previews inside the staff
    portal, which mirror the printed paper) is the default; dense (staff) overrides */
 :root,
@@ -185,6 +208,23 @@
   --step-2xl: 1.5rem;
   --step-2xl-lh: 2rem;
 }
+/* the same portal in the hand: text to read at arm's length, titles that leave room for the page (ADR-062) */
+@media (width < 48rem) {
+  [data-density="dense"] {
+    --step-xs: 0.8125rem;
+    --step-xs-lh: 1.125rem;
+    --step-sm: 0.875rem;
+    --step-sm-lh: 1.25rem;
+    --step-base: 1rem;
+    --step-base-lh: 1.5rem;
+    --step-lg: 1.125rem;
+    --step-lg-lh: 1.625rem;
+    --step-xl: 1.25rem;
+    --step-xl-lh: 1.75rem;
+    --step-2xl: 1.375rem;
+    --step-2xl-lh: 1.75rem;
+  }
+}
 
 @layer base {
   /* in the base layer, so a type utility on the same element (a preview's text-xs) still wins */
@@ -207,6 +247,24 @@
     caret-color: var(--primary);
     font-size: var(--step-base);
     line-height: var(--step-base-lh);
+    padding-top: var(--inset-top);
+    -webkit-tap-highlight-color: transparent; /* what is pressed shows it itself */
+  }
+  /* an installed app draws under the phone's clock: that strip is the brand's, and no page scrolls into it */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: var(--inset-top);
+    background: var(--color-brand-deep);
+  }
+  a,
+  button,
+  label,
+  select,
+  summary {
+    touch-action: manipulation; /* a second quick press presses again, it does not zoom */
   }
   ::selection {
     background-color: var(--color-brand-yellow);
@@ -255,7 +313,7 @@
   [data-density="dense"] select {
     line-height: 1rem;
   }
-  @media (width < 40rem) {
+  @media (width < 48rem) {
     [data-density="dense"] input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
     [data-density="dense"] select,
     [data-density="dense"] textarea {
@@ -267,7 +325,7 @@
   [data-density="comfortable"] [data-slot="date-field"] {
     font-size: 1rem;
   }
-  @media (width < 40rem) {
+  @media (width < 48rem) {
     [data-density="dense"] [data-slot="date-field"] {
       font-size: 1rem;
     }
@@ -322,12 +380,6 @@
     padding: 0.5rem 0.75rem; /* 8 px: a one-line row is 36 px */
     line-height: var(--step-sm-lh);
   }
-  /* on a phone a scrollable table keeps each row on one line and scrolls, rather than wrapping codes and names */
-  @media (width < 40rem) {
-    .overflow-x-auto td {
-      white-space: nowrap;
-    }
-  }
   /* tables scroll inside their own box: a hidden header label must not stretch the page (docs/ui-audit.md) */
   .overflow-x-auto {
     position: relative;
@@ -366,11 +418,244 @@
   }
 }
 
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* A list on a phone (components/ui/table.tsx, ADR-062): nothing scrolls sideways. A table of up to three columns wraps
+   its words; a wider one is laid out as entries, one under the other. Outside the layers, so it wins over the table's
+   own utilities, which are the desktop's. */
+@media (width < 48rem) {
+  [data-phone] :is(th, td) {
+    position: static;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* a heading keeps its words whole, and with them its column */
+  [data-phone] th {
+    overflow-wrap: normal;
+  }
+  /* cut short to fit a column: here there is room */
+  [data-phone] td .truncate {
+    max-width: none;
+    white-space: normal;
+  }
+  [data-phone="table"] :is(th, td) {
+    padding-inline: 0.375rem;
+    &:first-child {
+      padding-left: 0;
+    }
+    &:last-child {
+      padding-right: 0;
+    }
+  }
+  [data-phone="table"] td {
+    padding-block: 0.625rem;
+  }
+
+  /* a list and the record it opens on its own page: one of the two at a time (components/ui/open-record.tsx) */
+  :has(> [data-record="chosen"], > * > [data-record="chosen"]) > [data-list],
+  [data-record="first"] {
+    display: none;
+  }
+
+  [data-phone="list"] {
+    &,
+    & > :is(caption, thead, tbody, tfoot) {
+      display: block;
+    }
+    & > thead th:not([data-cell="select"]) {
+      display: none;
+    }
+    & > :is(tbody, tfoot) > tr {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.125rem 0.75rem;
+      height: auto;
+      padding-block: 0.75rem;
+      /* the title and what stands at its end fill the first line; everything else starts under it */
+      &::before {
+        content: "";
+        order: 2;
+        flex: 0 0 100%;
+      }
+      & > td {
+        display: flow-root;
+        order: 4;
+        flex: 1 0 100%;
+        min-width: 0;
+        padding: 0;
+        text-align: left;
+      }
+      &
+        > td:is(
+          :empty,
+          :not([data-cell="title"], [data-cell="actions"]):has(> :is([data-empty], div:empty, ul:empty):only-child)
+        ) {
+        display: none;
+      }
+      & > td[data-cell="title"] {
+        order: 1;
+        flex: 1 1 8rem;
+        font-size: var(--step-base);
+      }
+      & > td[data-cell="end"] {
+        order: 1;
+        flex: 0 1 auto;
+        max-width: 60%;
+        text-align: right;
+      }
+      & > td[data-cell="line"] {
+        order: 3;
+        flex: 0 1 auto;
+        color: var(--muted-foreground);
+      }
+      & > td[data-cell="pair"][data-label] {
+        text-align: right;
+        &::before {
+          content: attr(data-label);
+          float: left;
+          margin-right: 1rem;
+          font-weight: 400;
+          color: var(--muted-foreground);
+        }
+        /* a field stands under its label */
+        &:has(> :is(input:not([type="checkbox"]), select, textarea, [data-slot="date-field"], div)) {
+          margin-top: 0.5rem;
+          text-align: left;
+          &::before {
+            float: none;
+            display: block;
+          }
+          & > :is(input, select, textarea, [data-slot="date-field"]) {
+            width: 100%;
+          }
+        }
+      }
+      &:has(> [data-cell="tile"])::after {
+        content: "";
+        order: 5;
+        flex: 0 0 100%;
+      }
+      & > td[data-cell="tile"] {
+        order: 6;
+        flex: 0 0 calc((100% - 1.5rem) / 3);
+        margin-top: 0.25rem;
+        &::before {
+          content: attr(data-label);
+          display: block;
+          font-size: var(--step-xs);
+          font-weight: 400;
+          color: var(--muted-foreground);
+        }
+      }
+      & > td[data-cell="tile"] input:not([type="checkbox"]) {
+        width: 100%;
+        text-align: left;
+      }
+      & > td[data-cell="actions"] {
+        order: 7;
+        margin-top: 0.5rem;
+      }
+    }
+    & > tbody > tr[aria-current] {
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-md);
+    }
+    /* "Open" at the end of an entry that opens wherever it is pressed: the arrow says it */
+    & td[data-cell="actions"]:has(> .row-link:only-child, > span > .row-link:only-child) {
+      height: 0;
+      margin: 0;
+      overflow: hidden;
+    }
+    & > tfoot > tr {
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-md);
+    }
+    /* the box to tick stands before the entry, as tall as a thumb */
+    & > thead > tr {
+      display: flex;
+      align-items: center;
+      height: auto;
+      &:not(:has([data-cell="select"])) {
+        display: none;
+      }
+      & > th {
+        position: static;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0;
+      }
+    }
+    & > tbody > tr:has(> [data-cell="select"]) {
+      padding-left: 2.25rem;
+      & > td[data-cell="select"] {
+        position: absolute;
+        inset: 0 auto 0 0;
+        z-index: 1;
+        width: 2.25rem;
+        padding-top: 0.6875rem;
+      }
+    }
+    /* an entry with a link opens wherever it is pressed; what else can be pressed in it stands above that */
+    & > tbody > tr:has(> td .row-link) {
+      padding-right: 1.5rem;
+      & .row-link::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--input);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E")
+          right center / 1rem no-repeat;
+      }
+      &:active {
+        background-color: var(--accent);
+      }
+    }
+  }
+}
+
+@layer base {
+  @media (width < 48rem) {
+    /* the sheet of a phone's filters (components/ui/filter-bar.tsx) and any dialog come up from the foot of the screen */
+    [data-sheet]:popover-open {
+      position: fixed;
+      inset: auto 0 0;
+      width: 100%;
+      max-width: none;
+      max-height: calc(100dvh - var(--inset-top) - 2rem);
+      margin: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 0;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      background: var(--card);
+      color: var(--foreground);
+      padding: 1rem 1rem calc(1rem + var(--inset-bottom));
+      animation: sheet-up 0.2s ease-out;
+      &::backdrop {
+        background: rgb(54 31 83 / 0.4);
+      }
+    }
+    [data-phone="list"] tr:has(.row-link) :is(a, button, input, select, summary, [tabindex]):not(.row-link) {
+      position: relative;
+      z-index: 1;
+    }
   }
 }

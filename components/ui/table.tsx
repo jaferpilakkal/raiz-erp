@@ -18,11 +18,18 @@ export type Column<R> = {
   type?: ColumnType;
   /** Shaded from header to total: the months of the current term. */
   shaded?: boolean;
+  /**
+   * Where the cell stands on a phone, where a row is an entry of a list (ADR-062). Left out, the first column is the
+   * entry's `title`, the first status stands at the `end` of that line, actions come last and every other column is a
+   * line of its own, its header left and its value right. `line`: needs no header, so it joins the line under the
+   * title. `tile`: one of many short figures, its header above it, three to a row.
+   */
+  phone?: "title" | "end" | "line" | "pair" | "tile";
   cell: (row: R) => ReactNode | CellSpan;
 };
 
-/** A cell that spans `span` columns: the columns it covers are not drawn. Also accepted in `totals`. */
-export type CellSpan = { span: number; content: ReactNode };
+/** A cell that spans `span` columns: the columns it covers are not drawn, and a phone names it by `label`. Also accepted in `totals`. */
+export type CellSpan = { span: number; content: ReactNode; label?: string };
 
 const isSpan = (v: unknown): v is CellSpan =>
   typeof v === "object" && v !== null && !("$$typeof" in v) && "span" in v && "content" in v;
@@ -44,6 +51,19 @@ const ALIGN: Record<ColumnType, string> = {
   actions: "text-right whitespace-nowrap",
 };
 
+/** Each column's place on a phone, by its key. */
+function places<R>(columns: Column<R>[]) {
+  const title = columns.find((c) => c.phone === "title") ?? columns.find((c) => !c.phone);
+  const end =
+    columns.find((c) => c.phone === "end") ?? columns.find((c) => !c.phone && c !== title && c.type === "status");
+  return new Map(
+    columns.map((c) => [
+      c.key,
+      c === title ? "title" : c === end ? "end" : (c.phone ?? (c.type === "actions" ? "actions" : "pair")),
+    ]),
+  );
+}
+
 /**
  * The one table (plan §6): 32 px header (sticky), 36 px rows, 40 px when a row holds a control (an actions column; a
  * selection box's 24 px target fits the 36 px row, §4.6). A `money` or `fils` column is right-aligned and its header says "(AED)", and a plain number (or null) in it is drawn by `<Money bare />`.
@@ -53,6 +73,9 @@ const ALIGN: Record<ColumnType, string> = {
  * `select` is the client-side form of the same thing for a list whose boxes belong to a form elsewhere (`bulk` holds
  * that form): the header box ticks every box that can be ticked, the bar floats in as soon as one is ticked, and a row
  * that `blocked` answers with a reason shows a disabled box that says why in a tooltip.
+ * On a phone nothing scrolls sideways (ADR-062): a table of up to three columns wraps its words, a wider one becomes a
+ * list, each row an entry that opens wherever it is pressed (app/globals.css; `phone` here and on a column). It stays
+ * the same table, so its roles are written out: a browser drops them from a table that is not laid out as one.
  */
 export function Table<R>({
   label,
@@ -73,6 +96,7 @@ export function Table<R>({
   rowCurrent,
   rowAfter,
   after,
+  phone = columns.length > 3 ? "list" : "table",
 }: {
   label: string;
   columns: Column<R>[];
@@ -100,10 +124,13 @@ export function Table<R>({
   rowAfter?: (row: R) => ReactNode;
   /** Rows (`<tr>`s) drawn at the end of the body; with it the table shows even with no rows. */
   after?: ReactNode;
+  /** What it is on a phone: a `list` of entries, or still a `table`, for up to three narrow columns. */
+  phone?: "list" | "table";
 }) {
   if (rows.length === 0 && after === undefined) return <>{empty}</>;
   const selectable = selected !== undefined || select !== undefined;
   const picked = new Set(selected);
+  const place = places(columns);
   const rowH = columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -120,13 +147,24 @@ export function Table<R>({
       {/* a table wider than its place scrolls in this box, sideways only, so the header stays sticky (ScrollBox) */}
       {/* relative: the hidden texts of the cells stay in this box and do not widen one around it */}
       <ScrollBox className="relative max-lg:overflow-x-auto">
-        <table className="w-full border-collapse text-sm" aria-label={label} data-testid={testId}>
+        <table
+          role="table"
+          className="w-full border-collapse text-sm"
+          aria-label={label}
+          data-testid={testId}
+          data-phone={phone}
+        >
           {caption && <caption className="py-2 text-left text-xs text-muted-foreground">{caption}</caption>}
           {!hideHeader && (
-            <thead>
-              <tr className="h-8">
+            <thead role="rowgroup">
+              <tr role="row" className="h-8">
                 {selectable && (
-                  <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    data-cell="select"
+                    className="sticky top-(--bar) z-10 w-8 border-b border-border bg-background px-2 py-0"
+                  >
                     {select ? (
                       <SelectAll
                         form={select.form}
@@ -141,18 +179,17 @@ export function Table<R>({
                 {columns.map((c) => (
                   <th
                     key={c.key}
+                    role="columnheader"
                     scope="col"
-                    className={`sticky top-0 z-10 border-b border-border px-3 py-0 text-xs font-normal text-muted-foreground ${c.shaded ? "bg-accent" : "bg-background"} ${ALIGN[c.type ?? "text"]}`}
+                    className={`sticky top-(--bar) z-10 border-b border-border px-3 py-0 text-xs font-normal text-muted-foreground ${c.shaded ? "bg-accent" : "bg-background"} ${ALIGN[c.type ?? "text"]}`}
                   >
                     {c.hint ? (
                       <span className="inline-flex items-center gap-1.5">
-                        {isMoney(c) ? `${c.header} (AED)` : c.header}
+                        {heading(c)}
                         {c.hint}
                       </span>
-                    ) : isMoney(c) ? (
-                      `${c.header} (AED)`
                     ) : (
-                      c.header
+                      heading(c)
                     )}
                     {c.sub && <span className="block text-xs font-normal text-subtle-foreground">{c.sub}</span>}
                   </th>
@@ -160,20 +197,21 @@ export function Table<R>({
               </tr>
             </thead>
           )}
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((r) => {
               const id = rowId(r);
               const on = picked.has(id);
               return (
                 <Fragment key={id}>
                   <tr
+                    role="row"
                     aria-selected={selectable ? on : undefined}
                     aria-current={rowCurrent?.(r) ? "true" : undefined}
                     data-testid={rowTestId?.(r)}
                     className={`${rowH} border-b border-border ${on || rowCurrent?.(r) ? "bg-accent" : ""}`}
                   >
                     {selectable && (
-                      <td className="w-8 px-2 py-0">
+                      <td role="cell" data-cell="select" className="w-8 px-2 py-0">
                         {select ? (
                           <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
                         ) : (
@@ -188,7 +226,7 @@ export function Table<R>({
                         )}
                       </td>
                     )}
-                    {cells(columns, (c) => c.cell(r))}
+                    {cells(columns, place, (c) => c.cell(r))}
                   </tr>
                   {rowAfter?.(r)}
                 </Fragment>
@@ -197,10 +235,10 @@ export function Table<R>({
             {after}
           </tbody>
           {totals && (
-            <tfoot>
-              <tr className="h-9 bg-muted font-semibold">
-                {selectable && <td />}
-                {cells(columns, (c) => totals[c.key], false)}
+            <tfoot role="rowgroup">
+              <tr role="row" className="h-9 bg-muted font-semibold">
+                {selectable && <td role="cell" />}
+                {cells(columns, place, (c) => totals[c.key], false)}
               </tr>
             </tfoot>
           )}
@@ -215,9 +253,15 @@ export function Table<R>({
 }
 
 const isMoney = (c: { type?: ColumnType }) => c.type === "money" || c.type === "fils";
+const heading = (c: { header: string; type?: ColumnType }) => (isMoney(c) ? `${c.header} (AED)` : c.header);
 
 /** The `<td>`s of one row; a cell that spans skips the columns it covers. */
-function cells<R>(columns: Column<R>[], get: (c: Column<R>) => ReactNode | CellSpan, money = true) {
+function cells<R>(
+  columns: Column<R>[],
+  place: Map<string, string>,
+  get: (c: Column<R>) => ReactNode | CellSpan,
+  money = true,
+) {
   const out: ReactNode[] = [];
   for (let i = 0; i < columns.length;) {
     const c = columns[i]!;
@@ -227,7 +271,14 @@ function cells<R>(columns: Column<R>[], get: (c: Column<R>) => ReactNode | CellS
     out.push(
       <td
         key={c.key}
+        role="cell"
         colSpan={span > 1 ? span : undefined}
+        data-cell={place.get(c.key)}
+        data-label={
+          isSpan(raw)
+            ? raw.label
+            : [heading(c), typeof c.sub === "string" && c.sub].filter(Boolean).join(", ") || undefined
+        }
         className={`px-3 py-1 ${ALIGN[c.type ?? "text"]} ${c.type === "numeric" || isMoney(c) ? "tabular-nums" : ""}`}
       >
         {money && isMoney(c) && (typeof v === "number" || v == null) ? (
@@ -267,5 +318,5 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
   );
 }
 
-/** The one way a list row opens: its name, as a link. */
-export const ROW_LINK = "font-semibold text-primary underline-offset-4 hover:underline";
+/** The one way a list row opens: its name, as a link. On a phone the whole entry is the link (app/globals.css). */
+export const ROW_LINK = "row-link font-semibold text-primary underline-offset-4 hover:underline";

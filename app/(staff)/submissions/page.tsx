@@ -10,7 +10,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { FLAG_LABEL } from "@/lib/applications/flags";
 import { buttonVariants } from "@/components/ui/button";
@@ -110,17 +110,23 @@ export default async function SubmissionsPage({
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return p.toString();
   };
-  const applied = [
-    f.institutionId && institutions.find((i) => i.id === f.institutionId)?.name,
-    !f.year && f.type && formatAdmissionType(f.type),
-    f.sibling && f.sibling !== "any" && `Sibling: ${SIBLING_FILTER_LABEL[f.sibling]}`,
-    f.q && `Search: ${f.q}`,
-  ].filter((x): x is string => !!x);
+  const applied = filtersOn([
+    ["institution", institutions.find((i) => i.id === f.institutionId)?.name],
+    ["type", !f.year && f.type && formatAdmissionType(f.type)],
+    ["sibling", f.sibling && f.sibling !== "any" && `Sibling: ${SIBLING_FILTER_LABEL[f.sibling]}`],
+    ["q", f.q && `Search: ${f.q}`],
+  ]);
   const clearHref = applied.length
     ? `/submissions?${qs({ institution: undefined, type: f.year ? type : undefined, sibling: undefined, q: undefined })}`
     : undefined;
   const columns: Column<ApplicationRow>[] = [
-    { key: "adm", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty /> },
+    {
+      key: "adm",
+      header: "Adm. no.",
+      phone: "line",
+      type: "date",
+      cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty />,
+    },
     {
       key: "student",
       header: "Student",
@@ -136,12 +142,13 @@ export default async function SubmissionsPage({
           {
             key: "inst",
             header: "Institution",
+            phone: "line" as const,
             cell: (r: ApplicationRow) => <InstitutionName name={r.institutionName} />,
           },
         ]
       : []),
-    { key: "type", header: "Type", cell: (r) => formatAdmissionType(r.admissionType, { short: true }) },
-    { key: "grade", header: "Grade", type: "date", cell: (r) => formatGrade(r.gradeName) },
+    { key: "type", header: "Type", phone: "line", cell: (r) => formatAdmissionType(r.admissionType, { short: true }) },
+    { key: "grade", header: "Grade", phone: "line", type: "date", cell: (r) => formatGrade(r.gradeName) },
     {
       key: "sibling",
       header: "Sibling",
@@ -181,7 +188,7 @@ export default async function SubmissionsPage({
         </>
       ),
     },
-    { key: "grade", header: "Next year", type: "date", cell: (r) => formatGrade(r.gradeName) },
+    { key: "grade", header: "Next year", phone: "line", type: "date", cell: (r) => formatGrade(r.gradeName) },
     {
       key: "changed",
       header: "Changed",
@@ -258,7 +265,22 @@ export default async function SubmissionsPage({
         />
       )}
       <ReloadOnChange>
-        <FilterBar label="Filter submissions" applied={applied} clearHref={clearHref} align="end">
+        <FilterBar
+          label="Filter submissions"
+          applied={applied}
+          clearHref={clearHref}
+          align="end"
+          search={
+            <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
+              <Input
+                name="q"
+                type="search"
+                defaultValue={f.q ?? ""}
+                placeholder="Search name, admission no. or mobile"
+              />
+            </Field>
+          }
+        >
           {f.year ? (
             f.type && <input type="hidden" name="type" value={f.type} />
           ) : (
@@ -304,9 +326,6 @@ export default async function SubmissionsPage({
                 </option>
               ))}
             </Select>
-          </Field>
-          <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
-            <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name, admission no. or mobile" />
           </Field>
         </FilterBar>
       </ReloadOnChange>

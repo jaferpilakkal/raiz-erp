@@ -97,7 +97,7 @@ function ToastItem({ item }: { item: Item }) {
         type="button"
         aria-label="Dismiss"
         onClick={() => dismissToast(item.id)}
-        className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="grid size-6 place-items-center rounded-md text-muted-foreground max-md:size-11 hover:bg-muted hover:text-foreground"
       >
         <X aria-hidden="true" className="size-4" />
       </button>
@@ -105,14 +105,14 @@ function ToastItem({ item }: { item: Item }) {
   );
 }
 
-/** The one place toasts appear: bottom right, above the page. */
+/** The one place toasts appear: bottom right, above the page and a phone's bar. */
 export function Toaster() {
   const list = useSyncExternalStore(subscribe, toastItems, () => none);
   return (
     // the live region is always there (no role, so it is not a second "status" on the page): a toast added to it is announced
     <div
       aria-live="polite"
-      className="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2"
+      className="pointer-events-none fixed right-4 bottom-[calc(var(--tabs)+1rem)] z-50 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2"
     >
       {list.map((i) => (
         <ToastItem key={i.id} item={i} />

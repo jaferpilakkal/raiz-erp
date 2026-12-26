@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyList } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
@@ -43,7 +43,7 @@ export async function NextYearStudents({
   // a value left in the address that no child has any more narrows nothing
   const area = areas.find(([id]) => id === param("area"));
   const chosen: Record<string, string> = area ? { area: area[0] } : {};
-  const applied = area ? [area[1]] : [];
+  const applied = filtersOn([["area", area?.[1]]]);
   const shown = rows.filter((r) => !r.place !== kept && (!area || r.areaId === area[0]));
 
   const address = (tab: boolean, more: Record<string, string> = {}) =>
@@ -67,10 +67,16 @@ export async function NextYearStudents({
         </Link>
       ),
     },
-    { key: "grade", header: "Next year", cell: (r) => formatGrade(r.gradeName) + (r.newFamily ? ", new family" : "") },
+    {
+      key: "grade",
+      header: "Next year",
+      phone: "line",
+      cell: (r) => formatGrade(r.gradeName) + (r.newFamily ? ", new family" : ""),
+    },
     {
       key: "area",
       header: "Area",
+      phone: "line",
       cell: (r) => (
         <>
           {r.areaName ?? <Empty />}
@@ -83,13 +89,20 @@ export async function NextYearStudents({
           {
             key: "route",
             header: "Route",
+            phone: "pair" as const,
             type: "status" as const,
             cell: (r: NextYearStudent) =>
               r.place && routeText({ name: r.place.routeName, busNumber: r.place.busNumber, trip: r.place.trip }),
           },
         ]
       : [
-          { key: "why", header: "Why", type: "status" as const, cell: (r: NextYearStudent) => r.why },
+          {
+            key: "why",
+            header: "Why",
+            phone: "end" as const,
+            type: "status" as const,
+            cell: (r: NextYearStudent) => r.why,
+          },
           {
             key: "place",
             header: "",

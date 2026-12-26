@@ -48,11 +48,12 @@ import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
 import { Tag } from "@/components/ui/tag";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { Help } from "@/components/ui/help";
 import { MetaList } from "@/components/ui/meta-list";
+import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
 import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { buttonVariants } from "@/components/ui/button";
@@ -147,174 +148,188 @@ export default async function StudentsPage({
   };
 
   const classLabel = classes.find((c) => c.value === cls)?.label;
-  const applied = [
-    f.institutionId && institutions.find((i) => i.id === f.institutionId)?.name,
-    classLabel && formatClass(classLabel),
-    f.status && STATUS_LABEL[f.status as keyof typeof STATUS_LABEL],
-    f.q && `“${f.q}”`,
-  ].filter((a): a is string => !!a);
+  const applied = filtersOn([
+    ["institution", institutions.find((i) => i.id === f.institutionId)?.name],
+    ["class", classLabel && formatClass(classLabel)],
+    ["status", f.status && STATUS_LABEL[f.status as keyof typeof STATUS_LABEL], "all"],
+    ["q", f.q && `“${f.q}”`],
+  ]);
 
   return (
     <Page template="list" className="grid gap-4">
-      <PageHeader
-        title="Students"
-        count={rows.length}
-        actions={
-          <>
-            {yearEnd && (
-              <Link href="/students/year-end" className={buttonVariants({ variant: "secondary" })}>
-                Year end
-              </Link>
-            )}
-            <ExportMenu href={`/api/students/export?${qs({})}`} />
-          </>
-        }
-      />
-      <ReloadOnChange>
-        <FilterBar label="Student filters" applied={applied} clearHref={clearHref}>
-          <Field label="Academic year">
-            <Select key={years.value} className="w-auto" name="year" defaultValue={years.value}>
-              {years.differ && <option value="">Current</option>}
-              {years.names.map((y) => (
-                <option key={y} value={y}>
-                  {formatYear(y, { ay: true })}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {multi && (
-            <Field label="Institution">
-              <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
-                <option value="">All institutions</option>
-                {institutions.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.name}
+      <BesideRecord>
+        <PageHeader
+          title="Students"
+          count={rows.length}
+          actions={
+            <>
+              {yearEnd && (
+                <Link href="/students/year-end" className={buttonVariants({ variant: "secondary" })}>
+                  Year end
+                </Link>
+              )}
+              <ExportMenu href={`/api/students/export?${qs({})}`} />
+            </>
+          }
+        />
+        <ReloadOnChange>
+          <FilterBar
+            label="Student filters"
+            applied={applied}
+            clearHref={clearHref}
+            search={
+              <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
+                <Input name="q" type="search" defaultValue={f.q ?? ""} placeholder="Search name or admission no." />
+              </Field>
+            }
+          >
+            <Field label="Academic year">
+              <Select key={years.value} className="w-auto" name="year" defaultValue={years.value}>
+                {years.differ && <option value="">Current</option>}
+                {years.names.map((y) => (
+                  <option key={y} value={y}>
+                    {formatYear(y, { ay: true })}
                   </option>
                 ))}
               </Select>
             </Field>
-          )}
-          <Field label="Grade, div.">
-            <Select className="w-auto" name="class" defaultValue={cls}>
-              <option value="">All grades and divisions</option>
-              {classes.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {formatClass(c.label)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Status">
-            {/* keyed: the select shows "All statuses" while a search is on, without a reload */}
-            <Select
-              key={f.status ?? "all"}
-              className="w-auto"
-              name="status"
-              defaultValue={f.status ?? "all"}
-              data-chosen={status}
-            >
-              <option value="all">All statuses</option>
-              {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
-            <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name or admission no." />
-          </Field>
-        </FilterBar>
-      </ReloadOnChange>
+            {multi && (
+              <Field label="Institution">
+                <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
+                  <option value="">All institutions</option>
+                  {institutions.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            <Field label="Grade, div.">
+              <Select className="w-auto" name="class" defaultValue={cls}>
+                <option value="">All grades and divisions</option>
+                {classes.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {formatClass(c.label)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Status">
+              {/* keyed: the select shows "All statuses" while a search is on, without a reload */}
+              <Select
+                key={f.status ?? "all"}
+                className="w-auto"
+                name="status"
+                defaultValue={f.status ?? "all"}
+                data-chosen={status}
+              >
+                <option value="all">All statuses</option>
+                {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </FilterBar>
+        </ReloadOnChange>
 
-      {/* min-w-0: a grid item grows to its table unless told it may shrink; from lg the header sticks to the page */}
-      <ScrollBox className="min-w-0 overflow-x-auto xl:overflow-visible" data-testid="students">
-        <Table
-          showCount
-          label="Students"
-          rows={rows}
-          rowId={(r) => r.id}
-          rowCurrent={(r) => r.id === opened?.enrolment.id}
-          empty={
-            <EmptyList what="students" none="No students in this year yet." applied={applied} clearHref={clearHref} />
-          }
-          columns={[
-            { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
-            {
-              key: "name",
-              header: "Student",
-              cell: (r) => (
-                <Link
-                  prefetch={false}
-                  href={`/students?${qs({ open: r.id })}#student`}
-                  className={ROW_LINK}
-                  aria-current={r.id === opened?.enrolment.id ? "true" : undefined}
-                >
-                  {r.studentName}
-                  <LinkPending />
-                </Link>
-              ),
-            },
-            ...(multi
-              ? [
-                  {
-                    key: "inst",
-                    header: "Institution",
-                    cell: (r: Row) => <InstitutionName name={r.institutionName} />,
-                  },
-                ]
-              : []),
-            {
-              key: "class",
-              header: "Grade, div.",
-              type: "date",
-              cell: (r) => formatClass(r.gradeName, r.divisionName),
-            },
-            {
-              key: "type",
-              header: "Type",
-              cell: (r) => (r.admissionType ? formatAdmissionType(r.admissionType, { short: true }) : <Empty />),
-            },
-            {
-              key: "fee",
-              header: "Fee",
-              type: "money",
-              cell: (r) => (
-                <span className="inline-flex items-center gap-2">
-                  {r.feeHint && (
-                    <Tooltip content={r.feeHint}>
-                      <span tabIndex={0} className="cursor-help" data-testid="fee-tag">
-                        <span aria-hidden="true" className="inline-flex gap-2">
-                          {r.feeHint.split(" · ").map((part) => (
-                            <Badge key={part} role="neutral">
-                              {part === "discount" ? "Discount" : "Changed"}
-                            </Badge>
-                          ))}
-                        </span>
-                        <span className="sr-only">{r.feeHint}</span>
-                      </span>
-                    </Tooltip>
-                  )}
-                  <Money value={r.fee} bare />
-                </span>
-              ),
-            },
-            { key: "enrolment", header: "Enrolment", type: "status", cell: (r) => enrolmentTag(r.enrolmentStatus) },
-            { key: "student", header: "Student status", type: "status", cell: (r) => studentTag(r.studentStatus) },
-          ]}
-        />
-        {rows.length === LIST_CAP && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
-          </p>
-        )}
-      </ScrollBox>
+        {/* min-w-0: a grid item grows to its table unless told it may shrink; from lg the header sticks to the page */}
+        <ScrollBox className="min-w-0 overflow-x-auto xl:overflow-visible" data-testid="students">
+          <Table
+            showCount
+            label="Students"
+            rows={rows}
+            rowId={(r) => r.id}
+            rowCurrent={(r) => r.id === opened?.enrolment.id}
+            empty={
+              <EmptyList what="students" none="No students in this year yet." applied={applied} clearHref={clearHref} />
+            }
+            columns={[
+              { key: "no", header: "Adm. no.", phone: "line", type: "date", cell: (r) => r.admissionNo },
+              {
+                key: "name",
+                header: "Student",
+                phone: "title",
+                cell: (r) => (
+                  <Link
+                    prefetch={false}
+                    href={`/students?${qs({ open: r.id })}#student`}
+                    className={ROW_LINK}
+                    aria-current={r.id === opened?.enrolment.id ? "true" : undefined}
+                  >
+                    {r.studentName}
+                    <LinkPending />
+                  </Link>
+                ),
+              },
+              ...(multi
+                ? [
+                    {
+                      key: "inst",
+                      header: "Institution",
+                      phone: "line" as const,
+                      cell: (r: Row) => <InstitutionName name={r.institutionName} />,
+                    },
+                  ]
+                : []),
+              {
+                key: "class",
+                header: "Grade, div.",
+                phone: "line",
+                type: "date",
+                cell: (r) => formatClass(r.gradeName, r.divisionName),
+              },
+              {
+                key: "type",
+                header: "Type",
+                phone: "line",
+                cell: (r) => (r.admissionType ? formatAdmissionType(r.admissionType, { short: true }) : <Empty />),
+              },
+              {
+                key: "fee",
+                header: "Fee",
+                type: "money",
+                cell: (r) =>
+                  r.fee === null ? null : (
+                    <span className="inline-flex items-center gap-2">
+                      {r.feeHint && (
+                        <Tooltip content={r.feeHint}>
+                          <span tabIndex={0} className="cursor-help" data-testid="fee-tag">
+                            <span aria-hidden="true" className="inline-flex gap-2">
+                              {r.feeHint.split(" · ").map((part) => (
+                                <Badge key={part} role="neutral">
+                                  {part === "discount" ? "Discount" : "Changed"}
+                                </Badge>
+                              ))}
+                            </span>
+                            <span className="sr-only">{r.feeHint}</span>
+                          </span>
+                        </Tooltip>
+                      )}
+                      <Money value={r.fee} bare />
+                    </span>
+                  ),
+              },
+              { key: "enrolment", header: "Enrolment", type: "status", cell: (r) => enrolmentTag(r.enrolmentStatus) },
+              { key: "student", header: "Student status", type: "status", cell: (r) => studentTag(r.studentStatus) },
+            ]}
+          />
+          {rows.length === LIST_CAP && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
+            </p>
+          )}
+        </ScrollBox>
+      </BesideRecord>
 
       {/* keyed: opening another student remounts the record, so no unlocked section or typed value carries over */}
       {opened && (
         <Opened
           key={opened.enrolment.id}
           o={opened}
+          backHref={`/students?${qs({})}`}
           canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok}
           canHealth={authorize(user, "student.health", opened.enrolment).ok}
           canReRegister={authorize(user, "rereg.manage", opened.enrolment).ok}
@@ -334,6 +349,7 @@ export default async function StudentsPage({
 
 async function Opened({
   o,
+  backHref,
   canChange,
   canMove,
   canHealth,
@@ -341,6 +357,8 @@ async function Opened({
   transportLink,
 }: {
   o: NonNullable<Awaited<ReturnType<typeof studentRecord>>>;
+  /** The list, as it was narrowed. */
+  backHref: string;
   canChange: boolean;
   /** An Enrolled student, and a user who places students (ADR-022): the Division section shows. */
   canMove: boolean;
@@ -367,7 +385,7 @@ async function Opened({
   const save = (section: RecordSection) => saveRecordAction.bind(null, id, section);
   const unlock = (section: RecordSection) => unlockAction.bind(null, "enrolment", section, id);
   return (
-    <div id="student" className="grid scroll-mt-4 gap-5" data-testid="opened">
+    <OpenRecord id="student" testId="opened" back={{ href: backHref, label: "Students" }}>
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1" data-testid="record-title">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -435,14 +453,14 @@ async function Opened({
             </Link>
           )}
           {canChange && choices.length > 0 && (
-            <a href="#change-status" className={buttonVariants({ variant: "secondary" })}>
+            <a href="#change-status" className={buttonVariants({ variant: "secondary", className: "max-md:hidden" })}>
               Change status
             </a>
           )}
         </div>
       </header>
       {canChange && (
-        <div id="change-status" className="scroll-mt-4 md:max-w-lg">
+        <div id="change-status" className="scroll-mt-[calc(var(--bar)+1rem)] md:max-w-lg">
           <Box title="Change status" testId="change-status">
             {o.balance !== null && (
               <p className="mb-3 text-sm font-semibold" data-testid="left-balance">
@@ -581,6 +599,6 @@ async function Opened({
       <Section title="Report cards">
         <ReportCardList cards={reportCards} />
       </Section>
-    </div>
+    </OpenRecord>
   );
 }

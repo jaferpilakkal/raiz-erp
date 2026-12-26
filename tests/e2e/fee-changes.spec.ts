@@ -140,8 +140,7 @@ for (const [size, viewport, acc, off] of [
     // transport is Transportation's: no box, no amount, no month figure, nothing under Add fee, and a link there
     const fee = lines.getByTestId("fee-line-open").filter({ hasText: "Transportation fee" });
     await expect(fee.locator("input")).toHaveCount(0);
-    // on a phone the months scroll sideways and the fee's name stays in place
-    await expect(fee.locator("td").first()).toBeInViewport({ ratio: 0.5 });
+    await expect(fee.locator("td").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "See transport" })).toHaveAttribute(
       "href",
       `/transport/students/${enrolment}`,

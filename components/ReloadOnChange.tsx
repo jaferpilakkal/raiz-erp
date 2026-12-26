@@ -61,7 +61,17 @@ export function ReloadOnChange({ children }: { children: ReactNode }) {
         // the status box shows "All statuses" during a search: another control carries the one that was chosen
         const status = form.querySelector<HTMLSelectElement>("select[data-chosen]");
         if (status && status !== t) q.set(status.name, status.dataset.chosen!);
-        for (const k of DROPS[t.getAttribute("name")!] ?? []) q.delete(k);
+        const drops = DROPS[t.getAttribute("name")!] ?? [];
+        for (const k of drops) q.delete(k);
+        // in a phone's sheet of filters the page changes behind it, so the sheet stays open for the next choice
+        if (t.closest("[data-sheet]")?.matches(":popover-open")) {
+          for (const k of drops) {
+            const other = form.elements.namedItem(k);
+            if (other instanceof HTMLSelectElement) other.value = "";
+          }
+          start(() => router.replace(`${location.pathname}?${q}`, { scroll: false }));
+          return;
+        }
         location.search = q.toString();
       }}
       // leaving the box applies what was typed at once, so a click on a link right after typing is not overtaken

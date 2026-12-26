@@ -129,7 +129,7 @@ export function StaffNav({
               );
             })}
           </nav>
-          <Ribbon thin className="mt-auto h-7 shrink-0 max-lg:hidden lg:-mx-3 lg:w-[calc(100%+1.5rem)]" />
+          <Ribbon thin className="mt-auto h-7 shrink-0 max-lg:hidden lg:-mx-3 lg:-mb-2 lg:w-[calc(100%+1.5rem)]" />
         </div>
         <AccountMenu name={name} role={role} signOut={signOut} />
         <nav

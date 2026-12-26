@@ -41,7 +41,7 @@ export function FamilyFrame({ family, children }: { family: FamilyUser; children
               className="h-9 w-auto lg:h-10"
             />
           </Link>
-          <div className="flex min-w-0 items-center gap-1 text-sm lg:grid lg:justify-items-end">
+          <div className="flex min-w-0 items-center gap-1 text-sm lg:grid lg:justify-items-end lg:gap-0">
             <div className="flex max-w-full items-center gap-2">
               <span className="truncate max-lg:hidden">{name}</span>
               <Suspense>

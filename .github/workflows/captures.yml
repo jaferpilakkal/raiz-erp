@@ -1,22 +1,25 @@
 name: Captures
 
-# A picture of every screen, at 1440 x 900 and 375 x 812, from this commit's own build and a fresh local database with
-# fictional data: what a change of look is checked against before it merges (docs/design-system.md -> Checking a screen).
-# Run it by pushing a commit to a branch named shots/<name>; nothing merges from such a branch, delete it afterwards.
-#   git push origin HEAD:refs/heads/shots/<name>
-# A name that starts with "hr" takes the HR portal alone, on the fictional month of its drawing (capture-hr.sh).
-#   gh run download <run id> -n captures
+# Throwaway: the phone pictures of claude/mobile-app. Lives only on shots/mobile, never merges.
 on:
   push:
-    branches: ["shots/**"]
+    branches: ["shots/mobile"]
 
 permissions:
   contents: read
 
+concurrency:
+  group: shots-mobile-${{ github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  captures:
-    runs-on: ubuntu-latest # GitHub's free runners for a public repository (ADR-032)
-    timeout-minutes: 60
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        data: [school, hr]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -25,10 +28,20 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - id: vol
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/vol.tar
+          key: vol-${{ matrix.data }}-v1
+      - name: Put the filled database back
+        if: steps.vol.outputs.cache-hit == 'true'
+        run: |
+          for v in db storage; do docker volume create --label com.supabase.cli.project=raiz-erp supabase_${v}_raiz-erp; done
+          sudo tar -C /var/lib/docker/volumes -xf /tmp/vol.tar
       - name: Start local Supabase and export its keys
         run: |
-          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=44320-44329 # else Linux may lend one of Supabase's ports to another program
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=44320-44329
           pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector
           pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
           . /tmp/sb.env
@@ -38,24 +51,64 @@ jobs:
             echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
             echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY"
           } > .env.local
-      - name: The HR portal alone
-        if: startsWith(github.ref_name, 'shots/hr')
-        run: pnpm build && bash docs/ui-audit/tools/capture-hr.sh captures-hr
-      - name: Fill the database by running the e2e suite (a failure is reported, the pictures are still taken)
-        if: ${{ !startsWith(github.ref_name, 'shots/hr') }}
-        run: pnpm e2e 2>&1 | tee e2e.log
+      - name: Fill (school) with the e2e suite, keeping what it makes
+        if: matrix.data == 'school' && steps.vol.outputs.cache-hit != 'true'
         continue-on-error: true
-      - run: bash docs/ui-audit/tools/capture.sh captures
-        if: ${{ !startsWith(github.ref_name, 'shots/hr') }}
+        run: |
+          mv tests/e2e/phone.spec.ts /tmp/
+          sed -i 's/^test\.afterAll(/((f: unknown) => f)(/' tests/e2e/*.spec.ts
+          pnpm e2e 2>&1 | tee e2e.log | tail -60
+          git checkout tests/e2e; mv /tmp/phone.spec.ts tests/e2e/
+          (pnpm start --port 3100 > server.log 2>&1 &) ; sleep 6
+          node() { case "$*" in *--money*) command node "$@" ;; esac; }
+          export -f node
+          bash docs/ui-audit/tools/capture.sh /tmp/none || true
+          kill $(lsof -ti:3100) || true
+      - run: pnpm build
+      - run: grep -l "data-phone" -r .next/static --include=*.css; grep -o "sheet-up" -r .next/static --include=*.css | sort | uniq -c
+      - name: Fill (hr) with the HR portal's and Accounts' fictional October
+        if: matrix.data == 'hr' && steps.vol.outputs.cache-hit != 'true'
+        run: bash docs/ui-audit/tools/capture-hr.sh captures-hr || true
+      - name: Keep the filled database
+        if: steps.vol.outputs.cache-hit != 'true'
+        run: |
+          docker exec -i supabase_db_raiz-erp psql -U postgres -c "update auth.users set encrypted_password = extensions.crypt('Test-pass-12345', extensions.gen_salt('bf'))"
+          pnpm exec supabase stop
+          sudo tar -C /var/lib/docker/volumes -cf /tmp/vol.tar supabase_db_raiz-erp supabase_storage_raiz-erp
+          sudo chmod a+r /tmp/vol.tar; ls -la /tmp/vol.tar
+          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector > /dev/null
+      - uses: actions/cache/save@v4
+        if: steps.vol.outputs.cache-hit != 'true'
+        with:
+          path: /tmp/vol.tar
+          key: vol-${{ matrix.data }}-v1
+      - name: Every page on a phone
+        env:
+          DATA: ${{ matrix.data }}
+          PHONE_SHOTS: phone
+          PHONE_BROWSER: webkit
+          CI: ""
+        run: |
+          Q="docker exec -i supabase_db_raiz-erp psql -U postgres -At"
+          $Q -c "select u.email, string_agg(distinct a.role::text, ' '), p.is_active from auth.users u join user_profile p on p.user_id = u.id left join staff_access a on a.user_id = u.id group by 1, 3 order by 1" | tee logins.txt
+          $Q -c "select f.login_email, count(s.id) from family f join family_login l on l.family_id = f.id join student s on s.family_id = f.id where l.closed_at is null group by 1 order by 2 desc limit 8" | tee families.txt
+          FAM=$(head -1 families.txt | cut -d'|' -f1)
+          TEACHER=$($Q -c "select u.email from enrolment e join division d on d.id = e.division_id join staff_member m on m.id = d.class_teacher_id join auth.users u on u.id = m.user_id group by 1 order by count(*) desc limit 1" || true)
+          if [ $DATA = hr ]; then export CLOCK=2027-10-29T10:00:00+04:00 NODE_OPTIONS="--require ./docs/ui-audit/tools/clock.cjs"; L="hr.lc@raiz.test,lina@raiz.test,noor@raiz.test"; else L="$TEACHER,officer.both@raiz.test,coordinator@raiz.test,transport.lc@raiz.test"; fi
+          echo "logins $L family $FAM"
+          (pnpm start --port 3100 > server.log 2>&1 &) ; sleep 6
+          unset NODE_OPTIONS CLOCK
+          PHONE_LOGINS="$L${FAM:+,family:$FAM}" pnpm exec playwright test phone --workers=4 --fully-parallel 2>&1 | tail -400 > phone.log || true
+          tail -30 phone.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures
+          name: phone-${{ matrix.data }}
           path: |
-            captures*/shots
-            captures*/full
-            captures*/metrics.json
-            captures-hr
+            phone
+            phone.log
+            server.log
             e2e.log
-            test-results
-          retention-days: 7
+            logins.txt
+            families.txt
+          retention-days: 3

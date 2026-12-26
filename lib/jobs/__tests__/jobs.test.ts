@@ -22,6 +22,7 @@ vi.mock("@/lib/env", () => ({ env: () => ({ ...settings, APP_TIMEZONE: "Asia/Dub
 const { runJobs } = await import("..");
 const { today } = await import("@/lib/db/applications");
 const { GET } = await import("@/app/api/cron/route");
+const invitations = await import("@/app/api/cron/invitations/route");
 const reminders = await import("@/app/api/cron/reminders/route");
 const { endLeavers } = await import("@/lib/workflows/hr/leaving");
 const { mailEndingPapers } = await import("@/lib/workflows/hr/expiry");
@@ -74,29 +75,48 @@ describe("GET /api/cron", () => {
     expect(mailEndingPapers).toHaveBeenCalledTimes(2);
     expect(sendMonthReminders).not.toHaveBeenCalled(); // they have runs of their own
   });
-  it("runs the invitations alone when asked, with the same secret, and nothing for another name", async () => {
+});
+
+describe("GET /api/cron/invitations", () => {
+  const call = (authorization = "Bearer a-fictional-secret", search = "") =>
+    invitations.GET(new NextRequest(`http://localhost/api/cron/invitations${search}`, { headers: { authorization } }));
+
+  it("runs the queue of mail alone, with the same secret and nothing else", async () => {
+    settings.CRON_SECRET = undefined;
+    expect((await call("Bearer undefined")).status).toBe(401);
     settings.CRON_SECRET = "a-fictional-secret";
-    const ask = (job: string, authorization = "Bearer a-fictional-secret") =>
-      GET(new NextRequest(`http://localhost/api/cron?job=${job}`, { headers: { authorization } }));
-    expect((await ask("invitations", "Bearer wrong")).status).toBe(401);
-    expect((await ask("invitations")).status).toBe(200);
+    expect((await call("Bearer wrong")).status).toBe(401);
+    expect((await call(undefined, "?job=leavers")).status).toBe(400);
+    expect(sendQueued).not.toHaveBeenCalled();
+    expect((await call()).status).toBe(200);
     expect(sendQueued).toHaveBeenCalledOnce();
     // one run of 40 for all of them, the same object
     for (const send of [sendOpenings, sendLetters, sendCertificates, sendReminders])
       expect(vi.mocked(send).mock.calls[0]![0]).toBe(vi.mocked(sendQueued).mock.calls[0]![0]);
     expect(openDue).not.toHaveBeenCalled();
+    expect(endLeavers).not.toHaveBeenCalled();
     // the opening's mails go even when the invitations failed, and the job is named
     vi.mocked(sendOpenings).mockClear();
     vi.mocked(sendQueued).mockRejectedValueOnce(new Error("no"));
-    const failed = await ask("invitations");
+    const failed = await call();
     expect([failed.status, await failed.json()]).toEqual([500, { failed: ["invitations"] }]);
     expect(sendOpenings).toHaveBeenCalledOnce();
-    vi.mocked(sendQueued).mockClear();
-    await ask("invitations");
-    expect((await ask("leavers")).status).toBe(400);
-    expect(endLeavers).not.toHaveBeenCalled();
-    expect((await call("Bearer a-fictional-secret")).status).toBe(200);
-    expect(sendQueued).toHaveBeenCalledTimes(2); // the daily run sends a batch too
+  });
+
+  it("the clock sends a batch in every hour of the day: this run, or the daily one, which ends with a batch", async () => {
+    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+      crons: { path: string; schedule: string }[];
+    };
+    const hours = crons
+      .filter((c) => ["/api/cron", "/api/cron/invitations"].includes(c.path))
+      .map((c) => /^0 (\d+) \* \* \*$/.exec(c.schedule)?.[1]); // one hour each: the plan allows an entry one run a day
+    expect(hours.map(Number).sort((a, b) => a - b)).toEqual([...Array(24).keys()]);
+    settings.CRON_SECRET = "a-fictional-secret";
+    const daily = new NextRequest("http://localhost/api/cron", {
+      headers: { authorization: "Bearer a-fictional-secret" },
+    });
+    expect((await GET(daily)).status).toBe(200);
+    expect(sendQueued).toHaveBeenCalledOnce();
   });
 });
 

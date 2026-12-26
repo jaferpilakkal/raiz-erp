@@ -182,7 +182,7 @@ export function StudentFind({
       <PageHeader title="Fee accounts" count={shown.length} actions={actions} />
       {earlier}
       <ReloadOnChange>
-        <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end" search={find}>
+        <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end" search={find} searchFirst>
           {filters}
         </FilterBar>
       </ReloadOnChange>

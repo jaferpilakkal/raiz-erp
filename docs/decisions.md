@@ -1922,7 +1922,7 @@ scrolling", and "a logo at the initial load". Measured on 26 Dec 2026 at 375 px,
 table scrolled in its own box; the menu was one button at the top; filters filled the first screen; and an installed app showed an empty screen while it opened.
 
 **Decision.** One set of pages for every width, and below 768 px (`md`) the shared parts take another shape. The change is in the components, so a new
-page gets it without asking. From 768 px on nothing changes. What a page holds does not change either (ADR-018): this is the design system's half.
+page gets it without asking. From 768 px on nothing changes but the chips of a filter bar, each with its own way off. What a page holds does not change either (ADR-018): this is the design system's half.
 
 1. **Nothing scrolls sideways**, neither the page nor a box in it. A `Table` of more than three columns becomes a list of entries, still the same
    `<table>`: a column says where it stands (`phone`: the title, the end of the title's line, a plain line, a label with its value, a small tile). An

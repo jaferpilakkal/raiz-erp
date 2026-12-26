@@ -18,6 +18,7 @@ export function FilterBar({
   clearHref,
   align = "center",
   search,
+  searchFirst = false,
   children,
 }: {
   label: string;
@@ -27,6 +28,8 @@ export function FilterBar({
   align?: "center" | "end";
   /** The field that finds by name: the last of the row, and the first thing on a phone. */
   search?: ReactNode;
+  /** The search opens the row instead. */
+  searchFirst?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -34,6 +37,8 @@ export function FilterBar({
   const sheet = search !== undefined || controls.length > 2;
   // what the search found is in its own box: the button counts what its sheet holds
   const on = applied.filter((a) => a.name !== "q").length;
+  // a phone names the search inside its box
+  const find = search && <div className="contents sheet:[&_label>span:first-child]:sr-only">{search}</div>;
   return (
     <form role="search" aria-label={label} method="get" className="flex flex-col gap-2">
       <div
@@ -45,6 +50,7 @@ export function FilterBar({
       >
         {sheet ? (
           <>
+            {searchFirst && find}
             <div
               id={id}
               popover="auto"
@@ -75,8 +81,7 @@ export function FilterBar({
                 Show results
               </Button>
             </div>
-            {/* a phone names the search inside its box */}
-            {search && <div className="contents sheet:[&_label>span:first-child]:sr-only">{search}</div>}
+            {!searchFirst && find}
             <Button
               type="button"
               variant="secondary"

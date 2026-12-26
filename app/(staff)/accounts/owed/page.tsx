@@ -69,6 +69,7 @@ export default async function OwedPage({
     {
       key: "for",
       header: "For",
+      phone: "line",
       cell: (r) => (
         <MetaList>
           {r.for}
@@ -82,7 +83,7 @@ export default async function OwedPage({
       ),
     },
     { key: "age", header: "Age", cell: (r) => r.age },
-    { key: "amount", header: "Amount", type: "fils", cell: (r) => r.fils },
+    { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (r) => r.fils },
   ];
   const list = (title: string, name: string, rows: Row[], none: string) => (
     <Section title={title} actions={<ExportMenu href={`/api/books/${name}/export?${kept}`} />}>
@@ -142,7 +143,7 @@ export default async function OwedPage({
                   </MetaList>
                 ),
               },
-              { key: "amount", header: "Amount", type: "fils", cell: (a) => a.fils },
+              { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (a) => a.fils },
               { key: "over", header: "Taken back over", cell: (a) => `${a.months} month${a.months === 1 ? "" : "s"}` },
               {
                 key: "pay",

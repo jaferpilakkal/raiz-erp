@@ -22,7 +22,9 @@ export async function proxy(request: NextRequest) {
 }
 
 // a bus's phone and Nomod have no session to refresh (app/api/bus-position, app/api/nomod), nor do the two files
-// of the no-internet page
+// of the no-internet page, nor the opening pages (`$` is "/") and their pictures, which must not wait for anything
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|api/bus-position|api/nomod).*)"],
+  matcher: [
+    "/((?!$|family/open|opening/|_next/static|_next/image|favicon.ico|sw.js|offline.html|api/bus-position|api/nomod).*)",
+  ],
 };

@@ -2,10 +2,10 @@
   "id": "/family",
   "name": "Raiz Parents",
   "short_name": "Raiz",
-  "start_url": "/family",
+  "start_url": "/family/open",
   "scope": "/family",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#361f53",
   "theme_color": "#361f53",
   "icons": [
     { "src": "/brand/app-192.png", "sizes": "192x192", "type": "image/png" },

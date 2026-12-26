@@ -64,7 +64,7 @@ export default async function LiveMapPage({
                   </Link>
                 ),
               },
-              { key: "driver", header: "Driver", cell: (r) => r.driver ?? <Empty /> },
+              { key: "driver", header: "Driver", phone: "line", cell: (r) => r.driver ?? <Empty /> },
               {
                 key: "last",
                 header: "Last position",

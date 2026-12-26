@@ -76,11 +76,17 @@ export function MatchForm({
           />
         ),
     },
-    { key: "date", header: "Date", type: "date", cell: (l) => <DateText value={l.date} /> },
-    { key: "what", header: "What", cell: (l) => <span className="whitespace-nowrap">{entryLabel(l.kind)}</span> },
+    { key: "date", header: "Date", phone: "line", type: "date", cell: (l) => <DateText value={l.date} /> },
+    {
+      key: "what",
+      header: "What",
+      phone: "title",
+      cell: (l) => <span className="whitespace-nowrap">{entryLabel(l.kind)}</span>,
+    },
     {
       key: "details",
       header: "Details",
+      phone: "line",
       cell: (l) => (
         <div className="min-w-48">
           <MetaList>{l.details}</MetaList>

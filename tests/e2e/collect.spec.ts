@@ -212,8 +212,8 @@ for (const [size, viewport, who] of [
     await expect(page.getByTestId("payments-log")).toContainText(who);
     await expect(page.getByTestId("payments-totals")).toContainText("POS");
     await expect(page.getByTestId("payments-totals")).toContainText("Net");
-    await expect(page.getByTestId("payments-log").getByRole("columnheader", { name: "Method" })).toBeVisible();
     if (size === "desktop") {
+      await expect(page.getByTestId("payments-log").getByRole("columnheader", { name: "Method" })).toBeVisible();
       // production's widest number (13b.1): the table still fits its box at 1440, Taken by in view
       const fits = await page.getByTestId("payments-log").evaluate((box) => {
         const cell = box.querySelector("tbody tr td:nth-child(2) span");

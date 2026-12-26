@@ -55,6 +55,7 @@ export default async function RefundRequestsPage({
     {
       key: "student",
       header: "Student",
+      phone: "title",
       cell: (r) => (
         <div className="max-w-[16rem] [&_ul]:flex-nowrap">
           <Link href={`/fee-collection/${r.enrolmentId}`} prefetch={false} className={`block ${ROW_LINK}`}>
@@ -78,12 +79,18 @@ export default async function RefundRequestsPage({
           {
             key: "institution",
             header: "Institution",
+            phone: "line" as const,
             cell: (r) => <InstitutionName name={r.institution} />,
           } as Column<RefundRequestRow>,
         ]
       : []),
-    { key: "term", header: "Term", cell: (r) => <span className="whitespace-nowrap">Term {r.term}</span> },
-    { key: "amount", header: "Amount", type: "money", cell: (r) => r.amount },
+    {
+      key: "term",
+      header: "Term",
+      phone: "line",
+      cell: (r) => <span className="whitespace-nowrap">Term {r.term}</span>,
+    },
+    { key: "amount", header: "Amount", phone: "end", type: "money", cell: (r) => r.amount },
     { key: "reason", header: "Reason", cell: (r) => <span className="block max-w-xs">{r.reason}</span> },
     {
       key: "state",

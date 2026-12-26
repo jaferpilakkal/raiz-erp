@@ -10,7 +10,7 @@ import { DateText } from "@/components/ui/date-text";
 
 import { EmptyList } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
@@ -39,7 +39,11 @@ export default async function StaffPage({
   const [lists, rows] = await Promise.all([hrLists(one.id), staffList(one.id, f, day)]);
   const inactive = f.status === "inactive";
   const named = (id?: string) => lists.find((l) => l.id === id)?.name;
-  const applied = [inactive && "Inactive", named(f.department), named(f.jobTitle)].filter((a): a is string => !!a);
+  const applied = filtersOn([
+    ["status", inactive && "Inactive"],
+    ["department", named(f.department)],
+    ["jobTitle", named(f.jobTitle)],
+  ]);
   const clearHref = `/hr/staff?institution=${one.id}`;
   const pick = (kind: "department" | "job_title") =>
     lists
@@ -60,7 +64,7 @@ export default async function StaffPage({
       </Link>
     ),
   };
-  const title: Column<StaffRow> = { key: "title", header: "Job title", cell: (r) => r.jobTitle };
+  const title: Column<StaffRow> = { key: "title", header: "Job title", phone: "line", cell: (r) => r.jobTitle };
   const joined: Column<StaffRow> = {
     key: "joined",
     header: "Joined",
@@ -78,7 +82,7 @@ export default async function StaffPage({
     : [
         name,
         title,
-        { key: "department", header: "Department", cell: (r) => r.department },
+        { key: "department", header: "Department", phone: "line", cell: (r) => r.department },
         joined,
         { key: "roles", header: "Login role", cell: (r) => r.loginRole },
         {

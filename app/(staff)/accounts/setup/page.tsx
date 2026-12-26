@@ -191,12 +191,13 @@ export default async function BooksSetupPage({
             <div className="flex flex-col gap-3">
               <Table
                 label="Money accounts"
+                phone="list"
                 rows={s.money}
                 rowId={(a) => a.id}
                 empty={null}
                 columns={[
                   { key: "name", header: "Account", cell: (a) => a.name },
-                  { key: "lands", header: "What it is for", cell: lands },
+                  { key: "lands", header: "What it is for", phone: "line", cell: lands },
                 ]}
               />
               {banks.length > 1 && (
@@ -360,6 +361,7 @@ export default async function BooksSetupPage({
             <div className="flex flex-col gap-3">
               <Table
                 label="Income categories"
+                phone="list"
                 testId="income-categories"
                 rows={s.income}
                 rowId={(c) => c.id}
@@ -369,6 +371,7 @@ export default async function BooksSetupPage({
                   {
                     key: "about",
                     header: "What it is for",
+                    phone: "line",
                     cell: (c) =>
                       (c.key && OWN_INCOME[c.key]) ||
                       (c.isActive ? `Added here${c.used ? "" : " · not used yet"}` : <Tag>Not in use</Tag>),

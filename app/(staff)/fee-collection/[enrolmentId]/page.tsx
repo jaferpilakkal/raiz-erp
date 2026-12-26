@@ -193,6 +193,7 @@ export default async function StudentFeesPage({
           {
             key: "charged",
             header: "Charged",
+            phone: "line",
             cell: (l) => (
               <span className="text-xs whitespace-nowrap text-muted-foreground">
                 {l.basis === "one_time"
@@ -206,6 +207,7 @@ export default async function StudentFeesPage({
           ...months.map(({ bit, name, term, span }) => ({
             key: `m${bit}`,
             header: name,
+            phone: "tile" as const,
             type: "numeric" as const,
             shaded: term === fees.currentTerm,
             cell: (l: (typeof lines)[number]) => {
@@ -215,7 +217,7 @@ export default async function StudentFeesPage({
               }
               // a one-time fee sits under its term: one cell across that term's months
               if (!span) return "";
-              return { span, content: l.term === term ? <Money value={l.amount} bare /> : "" };
+              return { span, label: `Term ${term}`, content: l.term === term ? <Money value={l.amount} bare /> : "" };
             },
           })),
           {
@@ -236,7 +238,7 @@ export default async function StudentFeesPage({
               .filter((m) => m.span)
               .map(({ bit, term, span }) => [
                 `m${bit}`,
-                { span, content: <Money value={terms[term - 1]!.total} bare /> },
+                { span, label: `Term ${term}`, content: <Money value={terms[term - 1]!.total} bare /> },
               ]),
           ),
           year: <Money value={year.total} bare />,
@@ -476,12 +478,14 @@ export default async function StudentFeesPage({
                     {
                       key: "date",
                       header: "Date",
+                      phone: "line",
                       type: "date",
                       cell: ({ p, m }) => <DateText value={p ? p.receivedOn : m!.on} />,
                     },
                     {
                       key: "receipt",
                       header: "Receipt no.",
+                      phone: "title",
                       type: "status",
                       cell: ({ p, m }) =>
                         p ? (
@@ -508,6 +512,7 @@ export default async function StudentFeesPage({
                     {
                       key: "mode",
                       header: "Method",
+                      phone: "line",
                       type: "status",
                       cell: ({ p, m }) =>
                         p ? (
@@ -525,6 +530,7 @@ export default async function StudentFeesPage({
                     {
                       key: "reference",
                       header: "Reference",
+                      phone: "pair",
                       cell: ({ p, m }) =>
                         p ? (
                           p.cancelled ? (
@@ -539,6 +545,7 @@ export default async function StudentFeesPage({
                     {
                       key: "paidTo",
                       header: "Paid to",
+                      phone: "pair",
                       type: "status",
                       cell: ({ p, m }) => {
                         if (!p) {
@@ -555,6 +562,7 @@ export default async function StudentFeesPage({
                     {
                       key: "amount",
                       header: "Amount",
+                      phone: "end",
                       type: "money",
                       cell: ({ p, m }) =>
                         p ? (

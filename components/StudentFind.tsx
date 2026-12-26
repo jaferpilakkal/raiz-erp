@@ -7,7 +7,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Badge } from "@/components/ui/badge";
 import { EmptyList, EmptyState } from "@/components/ui/empty-state";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, type Applied } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
@@ -45,6 +45,11 @@ export type FindRow = {
 /** "Pending" → "pending", "Due to Oct" → "due to Oct": the column's name inside a sentence. */
 const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 
+/** Arriving and typing: the cursor waits in the box, but not where that brings up a phone's keyboard. */
+const arrive = (box: HTMLInputElement | null) => {
+  if (box && !matchMedia("(pointer: coarse)").matches) box.focus({ preventScroll: true });
+};
+
 export function StudentFind({
   actions,
   rows,
@@ -65,7 +70,7 @@ export function StudentFind({
   /** The amount column's name: "Pending", or with a month "Due to Oct" (ADR-041). */
   amountLabel?: string;
   filters: ReactNode;
-  applied: string[];
+  applied: Applied[];
   clearHref: string;
   /** What an empty tab means, when no filter is the reason. */
   none: string;
@@ -95,12 +100,18 @@ export function StudentFind({
         </span>
       ),
     },
-    { key: "adm", header: "Adm. no.", cell: (r) => <span className="whitespace-nowrap">{r.admissionNo}</span> },
+    {
+      key: "adm",
+      header: "Adm. no.",
+      phone: "line",
+      cell: (r) => <span className="whitespace-nowrap">{r.admissionNo}</span>,
+    },
     ...(multi
       ? [
           {
             key: "inst",
             header: "Institution",
+            phone: "line" as const,
             cell: (r: FindRow) => <InstitutionName name={r.institutionName} />,
           },
         ]
@@ -108,70 +119,70 @@ export function StudentFind({
     {
       key: "grade",
       header: "Grade, div.",
+      phone: "line",
       cell: (r) => <span className="whitespace-nowrap">{formatClass(r.grade)}</span>,
     },
     ...[0, 1, 2].map((i) => ({
       key: `t${i + 1}`,
       header: `Term ${i + 1}`,
       type: "status" as const,
+      phone: "tile" as const,
       cell: (r: FindRow) => <TermBadge state={r.terms[i].state} />,
     })),
     { key: "pending", header: amountLabel, type: "money", cell: (r) => r.pending },
   ];
+  const find = (
+    <div className="grid min-w-0 gap-1 text-sm max-md:flex-1 md:w-64">
+      <label htmlFor="find" className="font-semibold">
+        <span>Find a student</span>
+      </label>
+      <div className="relative">
+        <Input
+          id="find"
+          type="search"
+          autoComplete="off"
+          ref={arrive}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Name or admission no."
+        />
+        {searching && (
+          <ul
+            aria-label="Suggestions"
+            data-testid="suggestions"
+            className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-card shadow-[var(--shadow-menu)]" // design-scale: allow the suggestions float
+          >
+            {shown.slice(0, 100).map((r) => (
+              <li key={r.id} className="border-t first:border-t-0">
+                <Link prefetch={false} href={`/fee-collection/${r.id}`} className="block px-3 py-2 hover:bg-muted">
+                  <span className="font-semibold">{r.studentName}</span>
+                  <MetaList>
+                    {r.admissionNo}
+                    {formatClass(r.grade)}
+                    {r.pending
+                      ? `${inSentence(amountLabel)} ${formatMoney(r.pending)}`
+                      : `nothing ${inSentence(amountLabel)}`}
+                  </MetaList>
+                  <LinkPending />
+                </Link>
+              </li>
+            ))}
+            {!shown.length && (
+              <li className="px-3 py-2">
+                <EmptyState>No student matches.</EmptyState>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
   return (
     <div className="grid min-w-0 gap-4">
       <PageHeader title="Fee accounts" count={shown.length} actions={actions} />
       {earlier}
       <ReloadOnChange>
-        <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end">
-          <div className="grid w-full gap-1 text-sm sm:w-64">
-            <label htmlFor="find" className="font-semibold">
-              Find a student
-            </label>
-            <div className="relative">
-              <Input
-                id="find"
-                type="search"
-                autoComplete="off"
-                autoFocus // the box is for arriving and typing
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Name or admission no."
-              />
-              {searching && (
-                <ul
-                  aria-label="Suggestions"
-                  data-testid="suggestions"
-                  className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-card shadow-[var(--shadow-menu)]" // design-scale: allow the suggestions float
-                >
-                  {shown.slice(0, 100).map((r) => (
-                    <li key={r.id} className="border-t first:border-t-0">
-                      <Link
-                        prefetch={false}
-                        href={`/fee-collection/${r.id}`}
-                        className="block px-3 py-2 hover:bg-muted"
-                      >
-                        <span className="font-semibold">{r.studentName}</span>
-                        <MetaList>
-                          {r.admissionNo}
-                          {formatClass(r.grade)}
-                          {r.pending
-                            ? `${inSentence(amountLabel)} ${formatMoney(r.pending)}`
-                            : `nothing ${inSentence(amountLabel)}`}
-                        </MetaList>
-                        <LinkPending />
-                      </Link>
-                    </li>
-                  ))}
-                  {!shown.length && (
-                    <li className="px-3 py-2">
-                      <EmptyState>No student matches.</EmptyState>
-                    </li>
-                  )}
-                </ul>
-              )}
-            </div>
-          </div>
+        <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end" search={find}>
           {filters}
         </FilterBar>
       </ReloadOnChange>

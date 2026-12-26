@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Input } from "@/components/ui/input";
 import { inArray } from "drizzle-orm";
@@ -71,7 +71,10 @@ export default async function AllocatePage({
       );
     for (const l of links) if (l.applicationId) appOf.set(l.id, l.applicationId);
   }
-  const applied = [gradeFilter && formatGrade(gradeFilter), find && `Name: ${find}`].filter((x): x is string => !!x);
+  const applied = filtersOn([
+    ["grade", gradeFilter && formatGrade(gradeFilter)],
+    ["q", find && `Name: ${find}`],
+  ]);
   type Row = (typeof rows)[number];
   // 13e.4: with one grade chosen and that grade having a division, the rows get ticks and the Divisions bulk bar
   const bulkGrade = gradeFilter && rows.length && rows.every((r) => r.gradeId === rows[0]!.gradeId) ? rows[0]! : null;
@@ -93,6 +96,11 @@ export default async function AllocatePage({
           applied={applied}
           clearHref={applied.length ? here : undefined}
           align="end"
+          search={
+            <Field label="Find by name" className="min-w-0 flex-[1_1_14rem]">
+              <Input name="q" type="search" defaultValue={find} placeholder="Student name" />
+            </Field>
+          }
         >
           {year.names.length > 0 && (
             <Field label="School year">
@@ -115,9 +123,6 @@ export default async function AllocatePage({
                 </option>
               ))}
             </Select>
-          </Field>
-          <Field label="Find by name" className="min-w-0 flex-[1_1_14rem]">
-            <Input name="q" defaultValue={find} placeholder="Student name" />
           </Field>
         </FilterBar>
       </ReloadOnChange>
@@ -169,10 +174,11 @@ export default async function AllocatePage({
             />
           }
           columns={[
-            { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
+            { key: "no", header: "Adm. no.", phone: "line", type: "date", cell: (r) => r.admissionNo },
             {
               key: "name",
               header: "Student",
+              phone: "title",
               cell: (r) =>
                 appOf.has(r.id) ? (
                   <Link prefetch={false} href={`/applications/${appOf.get(r.id)}`} className={ROW_LINK}>
@@ -188,14 +194,16 @@ export default async function AllocatePage({
                   {
                     key: "inst",
                     header: "Institution",
+                    phone: "line" as const,
                     cell: (r: Row) => <InstitutionName name={nameOf(r.institutionId)} />,
                   },
                 ]
               : []),
-            { key: "grade", header: "Grade", type: "date", cell: (r) => formatGrade(r.grade) },
+            { key: "grade", header: "Grade", phone: "line", type: "date", cell: (r) => formatGrade(r.grade) },
             {
               key: "type",
               header: "Type",
+              phone: "line",
               cell: (r) => (
                 <span className="text-muted-foreground">
                   {formatAdmissionType(r.admissionType ?? "new", { short: true })}

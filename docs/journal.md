@@ -18,6 +18,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Every release is built fresh, branch `claude/fresh-build` (27 Dec)
+- **Found** in the live check after #385: the live style sheet (`059tzwtael6ws.css`) has the new class names but none of the new rules of `app/globals.css` (no `data-phone`, no `sheet-up`, `--inset-top` used and never set). GitHub, which builds without a kept cache, had them: its browser tests passed. So Vercel's build took the old file out of `.next/cache`, which Next keeps between builds by default since 16.3.
+- **Built** (no migration, no new dependency): `turbopackFileSystemCacheForBuild: false` in `next.config.ts`. A build at Vercel starts cold from now on.
+- **Not tried**: the cause itself, since Vercel's build log was not read; the live style sheet after this merge shows it.
+
 ### On a phone it works like an app, branch `claude/mobile-app` (26 Dec)
 - **Asked**: the owner, in a Claude session, having put the app on their iPhone (26 Dec 2026): "Now that we have created PWA, I want imporvements in mobile view. Currently it feels like a we app on deskopt", "1 big issue is to eliminate horizontal scrolling", "introduding a logo at the initial load", "I want you to check and verify every page"; with a review of a few screenshots by ChatGPT.
 - **Plan**: `docs/plans/phone.md` (what was taken from the review and what was not), ADR-062.
@@ -25,6 +30,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Built** (no migration, no new dependency): the shared components take another shape below 768 px (`Table`, `FilterBar` with `filter-chips`, `PageHeader`, `Tabs`, `Figures`, `Dialog`, `LockSection` with `fold`, `open-record`, `StaffNav`, `FamilyNav`), the pages say where their columns stand, and `/` and `/family/open` answer with the logo (`lib/opening`).
 - **Found on the way**: the bell failed, and with it the page of portals and My page, for whoever hears HR's "Complete the job and salary" about a person the change log has no line for (`lib/db/hr/needs.ts`): it now counts from the day they joined. Older than this branch; seen on test data only.
 - **Checked**: every page's picture looked at by eye (of a long page its first two screens), before and after, as super admin, officer, coordinator, class teacher, transport coordinator, HR, accountant, a staff member without a role, and parent: 0 of 529 pages wider than the phone, no error page. The whole browser suite on GitHub in eight parts: one check failed and is corrected (the parent's open bell). Not tried: a real phone.
+- **PR** [#385](https://github.com/jaferpilakkal/raiz-erp/pull/385): Codex found three points in two of its four rounds, all fixed: the whole page beside the parent's open bell is checked again; the filters' sheet has a browser test; on a phone only an entry's first link covers it (a class teacher's tap on a pupil's name opened the report card's file). CI was red twice on a new test of HR's bell that made a state the database refuses. `check` and `e2e` green and Codex without a finding on `093191e9`. Merged as `c3bf9a47` on 27 Dec 2026, 01:55 UAE; smoke test green (run `52014589125`).
+- **After the merge**: the live check failed on the style sheet (the entry above).
 
 ### The queued mails go out every hour, from Vercel, branch `claude/cool-curie-twpxh9` (26 Dec)
 - **Found** by cloud run `cloud-20261226T0635Z`, looking through GitHub's runs: `Invitations`, set to run every hour, ran 10 times in about 65 hours, four to eight hours apart (GitHub's documentation: a scheduled run "can be delayed", and "some queued jobs may be dropped"). It sent nothing so far, since the secret is not on GitHub. At that pace, with the daily run, about 190 mails a day: 800 to 1,000 invitations in about five days, where one was agreed (Q41 A, year-end drawing Y1).

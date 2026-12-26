@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // the largest action posts two images of up to 2 MB each (an institution's logo and letterhead, M6) with its fields;
   // the admission form posts one photo. The default action limit is 1 MB. Each file is still refused above 2 MB.
-  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "5mb" },
+    // every release is built fresh: on 27 Dec 2026 Vercel's kept cache put a new release live with the old globals.css
+    turbopackFileSystemCacheForBuild: false,
+  },
   // the PDF renderers read Poppins, the root mark and the letter's pale mark from disk (lib/documents/pdf/brand.ts), which tracing cannot see
   outputFileTracingIncludes: Object.fromEntries(
     [

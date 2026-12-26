@@ -18,10 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The queued mails go out every hour, from Vercel, branch `claude/cool-curie-twpxh9` (26 Dec)
+- **Found** by cloud run `cloud-20261226T0635Z`, looking through GitHub's runs: `Invitations`, set to run every hour, ran 10 times in about 65 hours, four to eight hours apart (GitHub's documentation: a scheduled run "can be delayed", and "some queued jobs may be dropped"). It sent nothing so far, since the secret is not on GitHub. At that pace, with the daily run, about 190 mails a day: 800 to 1,000 invitations in about five days, where one was agreed (Q41 A, year-end drawing Y1).
+- **Built** (no migration, no new dependency; ADR-047, "Added 26 Dec"): `GET /api/cron/invitations`, a route like the reminders' own, and 23 entries in `vercel.json`, one for each hour but the daily run's, which ends with a batch (Vercel's free plan: each entry once a day, 100 entries). Taken out: `.github/workflows/invitations.yml`, the `?job=` of `/api/cron`, and the owner's step of saving the secret on GitHub.
+- **Checked**: the tests seen failing first; `pnpm test` 1,739 passed, lint and typecheck clean. Not tried: Vercel calling it, which only happens on the live site.
+- **The owner's yes** (Q48, since it changes `.github/` and the way Q41 A allowed): "Q48 A, use Vercel", 26 Dec 2026, 15:31 UAE, in a Claude session.
+
 ### The app installs on a phone, branch `claude/pwa` (26 Dec)
 - **Asked**: the owner, in a Claude session (26 Dec 2026): "I need the PWA anyway because I had promised that to cleint"; then "Build it, but I may need to add notifications and or no internet later."
 - **Built** (no migration, no new dependency, ADR-061): two install cards, the staff's (`app/manifest.ts`, starts at `/`) and the parents' (`public/family.webmanifest`, starts at `/family`), and their icons. No change to `public/sw.js`.
 - **Checked**: unit tests seen failing first, then passing; `/login` and `/family/sign-in` link their own card on a local server. `tests/e2e/pwa.spec.ts` runs in CI. Not tried: an install on a real phone.
+- **PR** [#382](https://github.com/jaferpilakkal/raiz-erp/pull/382): `check` and `e2e` green, Codex without a finding on `f0000ac7`. Merged as `4d8e1569` on 26 Dec 2026, 08:02 UAE, smoke test green (run `51894231383`).
+- **Live check** at 08:05 UAE, `app.raizlearning.ae`, nothing typed: each sign-in page links its own card and Chrome reports no installability error for either; both pages looked at in photos at phone width, unchanged.
 
 ### Error pages and the no-internet page, branch `claude/error-pages` (26 Dec)
 - **Asked**: the owner, in a Claude session: "how many error pages we have right now? We need pages for errors, not only 404. inclduing no internet page".

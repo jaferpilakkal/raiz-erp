@@ -19,8 +19,8 @@ export const REMINDERS: Record<string, Job> = {
 /**
  * The one queue of mail, 40 in all a run (stage 5, decision 8): the invitations "Invite all" queued first, since a family
  * without a login cannot answer, then re-registration's: the question, the letters of what was approved among many, the
- * leaving certificates whose child owes nothing by now, the reminders. One that fails keeps none of the others from its turn. It can also run by itself
- * (`/api/cron?job=invitations`).
+ * leaving certificates whose child owes nothing by now, the reminders. One that fails keeps none of the others from its turn. It also runs by itself,
+ * once an hour (`/api/cron/invitations`).
  */
 export const INVITATIONS: Record<string, Job> = {
   invitations: async () => {

@@ -1520,6 +1520,12 @@ school's mailbox takes. The invitations go first. The first refusal ends that ki
 for good comes up again in every run, and would keep the others from ever going. A mail waits as a mark on its own
 record (`family_login.invite_queued_at`, `re_registration.mail_queued_at`), claimed before it is sent, not in a table of its own.
 
+**Added** (26 Dec 2026; the owner, Q48 A). The hourly call moved from GitHub to Vercel: `/api/cron/invitations`, 23 entries in `vercel.json`, one for each
+hour but the daily run's, which ends with a batch. GitHub's schedule drops runs when it is busy: of about 65 hourly runs since 23
+December it made 10, four to eight hours apart, so the 800 to 1,000 invitations of the launch would have taken about five days, not the one agreed
+(Q41). Vercel starts each entry at any minute of its hour, so two batches may fall close together; the first refusal
+still ends the run and nothing is lost. The secret on GitHub is not needed any more.
+
 **Note, 25 Dec 2026 (stage 6, DR-61).** Point 4: the login is refused from the day after the last working day.
 
 ---

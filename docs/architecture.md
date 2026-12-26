@@ -155,7 +155,7 @@ hours and a purged rejection's documents. Screen 5 deletes the form's replaced f
 | `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
 | `SENTRY_DSN` | server | errors in the browser are not reported yet (`docs/deferred-items.md`, After go-live) |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
-| `CRON_SECRET` | server only, and the repository secret of the same name for the hourly invitations (`.github/workflows/invitations.yml`) | the daily run (ADR-047), `/api/cron?job=invitations` and `/api/cron/reminders`; without it they answer 401 and the hourly run does nothing |
+| `CRON_SECRET` | server only | the daily run (ADR-047), `/api/cron/invitations` and `/api/cron/reminders`; Vercel sends it, and without it they answer 401 |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
 secret fails fast. A production build on Vercel validates them at build time (`next.config.ts`), so a missing
 variable fails the build and the previous deployment keeps serving; `vercel.json` pins the Next.js framework preset
@@ -230,6 +230,6 @@ salary posts through Accounts' `people` functions in the transaction that fixes 
 every portal: each adds what its people should hear to that one read. **The daily run** (ADR-047): Vercel calls
 `GET /api/cron` at 07:00 UAE time with `CRON_SECRET`; `lib/jobs` runs each portal's jobs one after the other, one that
 fails is reported to Sentry and stops none of the others, and each is safe to run twice or after a missed day. The
-invitations "Invite all" queued can also be sent by themselves (`?job=invitations`), 40 mails at most each time, so the
-school's mailbox is not refused. The reminders of the 28th have a route of their own, `GET /api/cron/reminders`, called four
+queue of mail ("Invite all", re-registration) also goes by itself, `GET /api/cron/invitations` in every other hour of the day, 40 mails at
+most each time, so the school's mailbox is not refused. The reminders of the 28th have a route of their own, `GET /api/cron/reminders`, called four
 times a day from the 28th to the month's last day: the host ends every request after 300 seconds.

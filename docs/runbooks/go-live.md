@@ -98,7 +98,6 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an R2 API token limited to the backup bucket | backup |
 | `R2_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` | backup |
 | `R2_BUCKET` | the bucket's name | backup |
-| `CRON_SECRET` | the same value as in Vercel (B5): run `node scripts/ops/cron-secret.mjs` once and paste it in both places before copying anything else (it makes a new one each time: one already in Vercel is replaced there too), then redeploy | invitations: every hour the next 40 parents' invitations and re-registration mails (Q41). Without it the hourly job does nothing and the daily run sends 40 a day |
 
 The secret keeps its old name; the workflow hands it to the scripts as `SUPABASE_SECRET_KEY`, the name the code reads.
 
@@ -124,7 +123,7 @@ Previews must never reach production: set these for the Production environment o
 | `SMTP_USER` | the mailbox, `office@raizlearning.ae` |
 | `SMTP_PASSWORD` | the mailbox's app password (typed here only, never in chat or the repository) |
 | `MAIL_FROM` | the same mailbox; the parent sees the institution's name on it |
-| `CRON_SECRET` | a long random text, made and copied by `node scripts/ops/cron-secret.mjs` (it never shows it); Vercel sends it with the daily run and the reminders of the 28th (ADR-047) |
+| `CRON_SECRET` | a long random text, made and copied by `node scripts/ops/cron-secret.mjs` (it never shows it); Vercel sends it with the daily run, the hourly mails and the reminders of the 28th (ADR-047) |
 | `NOMOD_KEY_RZG`, `NOMOD_KEY_RLC` | each institution's own Nomod key, of the type "Nomod Hosted Checkout" (Nomod: Settings → Tools & customisations → Apps & APIs; shown once, typed here only) |
 | `NOMOD_WEBHOOK_SECRET_RZG`, `NOMOD_WEBHOOK_SECRET_RLC` | the signing secret (`whsec_…`) of that institution's webhook, below |
 | `NOMOD_API_URL` | left empty: only the browser test's stand-in uses it, and it is ignored on Vercel |
@@ -315,7 +314,7 @@ students. None of it stops admission or fee collection from starting.
 - [ ] **Classes** (coordinator): the divisions stayed; each one's class teacher and timetable, then the students allocated.
 - [ ] **Accounts** (each institution's super admin): Setup with the real details, as B9 says, before the first salaries are finalized.
 - [ ] **Transportation** (transport coordinator): the buses with their papers and crew, the routes, then each student who uses the bus.
-- [ ] **Families** (officer), last: B2's limit on sign-ins raised, `CRON_SECRET` on GitHub (B3), three families' records checked against
+- [ ] **Families** (officer), last: B2's limit on sign-ins raised, three families' records checked against
       their forms; then Admission → Families → "Invite all … who have no login". They go out about 40 at a time, once an hour. Paying
       online shows only once B5's Nomod settings are there.
 

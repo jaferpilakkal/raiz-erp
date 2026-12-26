@@ -22,6 +22,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Asked**: the owner, in a Claude session (26 Dec 2026): "I need the PWA anyway because I had promised that to cleint"; then "Build it, but I may need to add notifications and or no internet later."
 - **Built** (no migration, no new dependency, ADR-061): two install cards, the staff's (`app/manifest.ts`, starts at `/`) and the parents' (`public/family.webmanifest`, starts at `/family`), and their icons. No change to `public/sw.js`.
 - **Checked**: unit tests seen failing first, then passing; `/login` and `/family/sign-in` link their own card on a local server. `tests/e2e/pwa.spec.ts` runs in CI. Not tried: an install on a real phone.
+- **PR** [#382](https://github.com/jaferpilakkal/raiz-erp/pull/382): `check` and `e2e` green, Codex without a finding on `f0000ac7`. Merged as `4d8e1569` on 26 Dec 2026, 08:02 UAE, smoke test green (run `51894231383`).
+- **Live check** at 08:05 UAE, `app.raizlearning.ae`, nothing typed: each sign-in page links its own card and Chrome reports no installability error for either; both pages looked at in photos at phone width, unchanged.
 
 ### Error pages and the no-internet page, branch `claude/error-pages` (26 Dec)
 - **Asked**: the owner, in a Claude session: "how many error pages we have right now? We need pages for errors, not only 404. inclduing no internet page".

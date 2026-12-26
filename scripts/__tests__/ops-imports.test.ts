@@ -18,4 +18,4 @@ it("every module the ops scripts import loads under tsx", () => {
     encoding: "utf8",
   });
   expect(out).toContain("loaded");
-});
+}, 300_000); // it starts its own process and loads everything there: 71 to 198 s on a busy PC

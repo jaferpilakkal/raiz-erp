@@ -233,6 +233,7 @@ test("the office keeps a family: its requests, its login, a new invitation and a
   await parent.goto(invited);
   await expect(parent.getByText("That link has expired or was already used.")).toBeVisible();
   await choose(parent, newer, SECOND);
+  await parent.getByTestId("account-menu").click(); // on a phone it is behind one's initials
   await parent.getByRole("button", { name: "Sign out" }).click();
   await familySignIn(parent, NEW, SECOND);
   await expect(parent).toHaveURL(/\/family$/);

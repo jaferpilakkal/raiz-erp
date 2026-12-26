@@ -12,7 +12,7 @@ import { DateText } from "@/components/ui/date-text";
 import { EmptyList, EmptyState } from "@/components/ui/empty-state";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { Textarea } from "@/components/ui/input";
 import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
@@ -58,18 +58,22 @@ export default async function EntriesPage({
   const reversing = rows.find((e) => e.id === q.reverse && mayUndo(e) && !e.reversedOn);
   const back = href(opened && { open: opened.id });
   const label = (id?: string) => [...offered.categories, ...offered.accounts].find((o) => o.value === id)?.label;
-  const applied = [label(f.category), label(f.account), f.who, f.tick && `VAT on the expense: ${TICKS[f.tick]}`].filter(
-    (x): x is string => !!x,
-  );
+  const applied = filtersOn([
+    ["category", label(f.category)],
+    ["account", label(f.account)],
+    ["who", f.who],
+    ["tick", f.tick && `VAT on the expense: ${TICKS[f.tick]}`],
+  ]);
   const clearHref = `/accounts/entries?institution=${one.id}`;
 
   const columns: Column<EntryRow>[] = [
-    { key: "date", header: "Date", type: "date", cell: (e) => <DateText value={e.date} /> },
+    { key: "date", header: "Date", phone: "line", type: "date", cell: (e) => <DateText value={e.date} /> },
     {
       key: "what",
       header: "What",
+      phone: "title",
       cell: (e) => (
-        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+        <span className="inline-flex items-center gap-2 md:whitespace-nowrap">
           <Link
             href={href(e === opened ? {} : { open: e.id })}
             scroll={false}
@@ -92,6 +96,7 @@ export default async function EntriesPage({
     {
       key: "details",
       header: "Details",
+      phone: "line",
       cell: (e) => (
         <div className="min-w-48">
           <MetaList>
@@ -105,7 +110,7 @@ export default async function EntriesPage({
         </div>
       ),
     },
-    { key: "amount", header: "Amount", type: "fils", cell: (e) => e.fils },
+    { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (e) => e.fils },
     {
       key: "actions",
       header: "",
@@ -127,7 +132,7 @@ export default async function EntriesPage({
           </Link>
         ) : (
           // wraps, so the table fits from 1024 px, where it stops scrolling sideways
-          <span className="inline-block max-w-32 whitespace-normal text-xs text-muted-foreground">
+          <span className="inline-block whitespace-normal md:max-w-32 text-xs text-muted-foreground">
             {putRight(e.kind, e.cancelled) ?? "Super admin only"}
           </span>
         ),

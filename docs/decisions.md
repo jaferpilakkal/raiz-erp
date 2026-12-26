@@ -1914,3 +1914,34 @@ the device, so a fix to the website is a fix to the installed app.
 **Later.** Phone notifications and use without internet need a service worker that does more than show the "no
 internet" page; each is its own decision (a notification needs a permission, a stored subscription and a sender;
 offline use would put families' data on the device).
+
+## ADR-062 — On a phone Raiz works like an app: lists, sheets and a bar under the thumb (26 Dec 2026)
+
+**Context.** The owner, on the installed app (ADR-061): "Currently it feels like a web app on desktop", "1 big issue is to eliminate horizontal
+scrolling", and "a logo at the initial load". Measured on 26 Dec 2026 at 375 px, on fictional data: 137 of 372 pages scrolled sideways, since a wide
+table scrolled in its own box; the menu was one button at the top; filters filled the first screen; and an installed app showed an empty screen while it opened.
+
+**Decision.** One set of pages for every width, and below 768 px (`md`) the shared parts take another shape. The change is in the components, so a new
+page gets it without asking. From 768 px on nothing changes. What a page holds does not change either (ADR-018): this is the design system's half.
+
+1. **Nothing scrolls sideways**, neither the page nor a box in it. A `Table` of more than three columns becomes a list of entries, still the same
+   `<table>`: a column says where it stands (`phone`: the title, the end of the title's line, a plain line, a label with its value, a small tile). An
+   entry that opens a page opens wherever it is pressed.
+2. **The menu.** A bar at the foot holds the portal's first four links and "Menu", which has the rest; the top bar keeps the logo, the bell and one's
+   initials, behind which Sign out is. The breadcrumb becomes one way back, since an installed app has no back button of its own.
+3. **Filters** wait in a sheet behind one "Filters" button beside the search box; what is on stands under it, each with its own way off. Two filters
+   without a search stay on the page.
+4. **A dialog** is a sheet from the foot of the screen.
+5. **A list and the record it opens** on the same page are two screens: one of the two shows, with the way back.
+6. **Sizes for a finger**: controls 44 px high, text 14 to 16 px, 16 px of air at the edges. Settings' sections are folded until they are opened.
+7. **Opening.** The app starts on a page that is only the logo on the brand's purple, kept near the reader by the host and without a database, which goes
+   on to the first page at once (`lib/opening.ts`). An iPhone shows the same picture from the press on; it reads it when the app is put on the home screen.
+
+**Held by** `tests/e2e/phone.spec.ts`: it follows the links from where a login lands and fails when any page, or a box in it, is wider than the phone.
+
+**Consequences.** `/` answers with the opening page and not with a redirect. An app already on an iPhone's home screen has to be removed and added again
+to show the logo. A new wide table needs its columns' places on a phone, or it takes the defaults (the first column is the title, the rest labels with values).
+
+**Alternatives.** A separate app, or separate phone pages: everything built and tested twice. Leaving wide tables in a scrolling box: what the owner
+asked to end. Hiding columns on a phone: a figure would be missing without a word. A service worker that keeps the pages on the device: families'
+data would stay on it (ADR-061, Later).

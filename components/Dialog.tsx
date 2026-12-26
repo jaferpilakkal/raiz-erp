@@ -35,14 +35,14 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       onClose={() => router.replace(closeHref, { scroll: false })}
-      className={`m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-y-auto ${dialogSurface} backdrop:bg-foreground/40`}
+      className={`m-auto max-h-[calc(100dvh-var(--inset-top)-2rem)] overflow-y-auto max-md:animate-in max-md:slide-in-from-bottom-8 md:w-[min(28rem,calc(100%-2rem))] ${dialogSurface} backdrop:bg-foreground/40`}
     >
       <h2 id={titleId} className="mb-3 text-lg font-semibold">
         {title}
       </h2>
       {children}
       {closeButton && (
-        <div className="mt-6 flex items-center gap-2 border-t pt-4">
+        <div className="mt-6 flex items-center gap-2 border-t pt-4 max-md:*:flex-1">
           {footer}
           <Button variant="secondary" className="ml-auto" onClick={() => ref.current?.close()}>
             Close

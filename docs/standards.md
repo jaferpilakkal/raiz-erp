@@ -95,7 +95,7 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 - Comments explain *why*; the "why" of a business rule links to requirements §4.x. Shortcuts carry
   `// shortcut: <limit>, <when to upgrade>`.
 - UI look: `docs/design-system.md` (ADR-018). Semantic colour tokens (`bg-primary`, `text-muted-foreground`, …),
-  statuses through `StatusBadge`; no raw palette values in new code; nothing scrolls sideways at 375 px.
+  statuses through `StatusBadge`; no raw palette values in new code; nothing scrolls sideways at 375 px, neither the page nor a box in it (`tests/e2e/phone.spec.ts`).
 - No feature flags, no i18n, no theme switching or dark mode in Phase 1. English only.
 
 ## 3. Testing expectations (ADR-013)

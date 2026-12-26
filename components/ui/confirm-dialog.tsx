@@ -4,8 +4,9 @@ import type { ReactNode, RefObject } from "react";
 import { AlertDialog } from "radix-ui";
 import { Button } from "@/components/ui/button";
 
-/** The dialog surface, shared with the page-level `Dialog`: 8 px corners and the dialog shadow. */
-export const dialogSurface = "rounded-lg border bg-card p-5 text-foreground shadow-[var(--shadow-dialog)]";
+/** The dialog surface, shared with the page-level `Dialog`: 8 px corners and the dialog shadow; on a phone a sheet from the foot of the screen, whose buttons share its width. */
+export const dialogSurface =
+  "rounded-lg border bg-card p-5 text-foreground shadow-[var(--shadow-dialog)] max-md:mb-0 max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[calc(1.25rem+var(--inset-bottom))] max-md:[&_:has(>button[type=submit])>:is(a,button)]:w-full max-md:[&_:has(>button[type=submit])>:is(a,button)]:flex-1";
 
 /**
  * A question, what will happen, one confirm and one way out. `danger` paints the confirm red for what cancels
@@ -43,13 +44,13 @@ export function ConfirmDialog({
             e.preventDefault();
             returnFocus?.current?.focus();
           }}
-          className={`fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${dialogSurface}`}
+          className={`fixed z-50 max-h-[calc(100dvh-var(--inset-top)-2rem)] overflow-y-auto max-md:inset-x-0 max-md:bottom-0 max-md:animate-in max-md:slide-in-from-bottom-8 md:top-1/2 md:left-1/2 md:w-[min(28rem,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 ${dialogSurface}`}
         >
           <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
           <AlertDialog.Description asChild>
             <div className="mt-2 text-base text-muted-foreground">{children}</div>
           </AlertDialog.Description>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex justify-end gap-2 max-md:*:flex-1">
             <AlertDialog.Cancel asChild>
               <Button variant="secondary">{cancel}</Button>
             </AlertDialog.Cancel>

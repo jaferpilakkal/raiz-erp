@@ -28,7 +28,7 @@ export function Section({
   const id = useId();
   return (
     <section aria-labelledby={id} data-testid={testId} className={`flex min-w-0 flex-col gap-3 ${className}`.trim()}>
-      <div className="flex min-h-8 items-center gap-3">
+      <div className="flex min-h-8 items-center gap-3 max-md:flex-wrap max-md:gap-y-1">
         <h2 id={id} className={SECTION_TITLE}>
           {title}
         </h2>

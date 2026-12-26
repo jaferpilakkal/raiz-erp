@@ -128,8 +128,8 @@ export default async function LeavePage({
                 header: "Date",
                 cell: (a) => <span className="whitespace-nowrap">{formatDate(a.day)}</span>,
               },
-              { key: "day", header: "Day", cell: (a) => (a.half ? "Half day" : "Full day") },
-              { key: "reason", header: "Reason", cell: (a) => a.reason ?? "Not told" },
+              { key: "day", header: "Day", phone: "line", cell: (a) => (a.half ? "Half day" : "Full day") },
+              { key: "reason", header: "Reason", phone: "line", cell: (a) => a.reason ?? "Not told" },
               {
                 key: "leave",
                 header: "Leave",

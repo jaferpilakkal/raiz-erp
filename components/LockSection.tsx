@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, LockOpen } from "lucide-react";
+import { ChevronDown, Lock, LockOpen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ type Props = {
   closed?: boolean;
   /** Lay the fields out in the form grid (one column up to 480 px, two above); a section with its own layout leaves it off. */
   grid?: boolean;
+  /** One of a settings page's many: on a phone its title alone, until it is pressed (ADR-062). */
+  fold?: boolean;
 };
 
 type Failure = Extract<ActionResult, { ok: false }>["error"];
@@ -48,7 +50,10 @@ export function LockSection({
   confirmText = "Unlock this section? Changes are recorded with your name.",
   closed = false,
   grid = false,
+  fold = false,
 }: Props) {
+  const [shown, setShown] = useState(!fold);
+  const folded = shown ? "" : "max-md:hidden";
   const [unlocked, setUnlocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
@@ -141,30 +146,46 @@ export function LockSection({
       className="min-w-0 data-[unlocked=true]:rounded-lg data-[unlocked=true]:border data-[unlocked=true]:border-primary data-[unlocked=true]:p-4"
       data-unlocked={unlocked}
     >
-      <div className="mb-3 flex min-h-8 items-center gap-3">
+      <div
+        className={`relative flex min-h-8 items-center gap-3 md:mb-3 ${shown ? "mb-3" : ""} ${fold ? "max-md:min-h-11" : ""}`}
+      >
         <h2 className={SECTION_TITLE}>{title}</h2>
         <SectionLine />
+        {fold && !unlocked && (
+          // the whole line presses it; the switch stands beside it once the section is open
+          <button
+            type="button"
+            aria-expanded={shown}
+            aria-label={`Show ${title}`}
+            onClick={() => setShown(!shown)}
+            className="grid size-6 place-items-center text-muted-foreground after:absolute after:inset-0 md:hidden"
+          >
+            <ChevronDown aria-hidden="true" className={`size-5 transition-transform ${shown ? "rotate-180" : ""}`} />
+          </button>
+        )}
         {!closed && (
-          <Tooltip content={unlocked ? "Lock this section" : "Unlock to change"}>
-            <Button
-              type="button"
-              variant="icon"
-              size="icon"
-              ref={switchRef}
-              role="switch"
-              aria-checked={unlocked}
-              aria-label={`Unlock ${title}`}
-              aria-busy={unlocking}
-              disabled={unlocking}
-              onClick={toggle}
-            >
-              {unlocked ? (
-                <LockOpen aria-hidden="true" className="size-4" />
-              ) : (
-                <Lock aria-hidden="true" className="size-4" />
-              )}
-            </Button>
-          </Tooltip>
+          <span className={`relative z-1 inline-flex ${folded}`}>
+            <Tooltip content={unlocked ? "Lock this section" : "Unlock to change"}>
+              <Button
+                type="button"
+                variant="icon"
+                size="icon"
+                ref={switchRef}
+                role="switch"
+                aria-checked={unlocked}
+                aria-label={`Unlock ${title}`}
+                aria-busy={unlocking}
+                disabled={unlocking}
+                onClick={toggle}
+              >
+                {unlocked ? (
+                  <LockOpen aria-hidden="true" className="size-4" />
+                ) : (
+                  <Lock aria-hidden="true" className="size-4" />
+                )}
+              </Button>
+            </Tooltip>
+          </span>
         )}
       </div>
       <ConfirmDialog
@@ -195,7 +216,7 @@ export function LockSection({
           </div>
         </form>
       ) : (
-        <>
+        <div className={folded}>
           {alertBox && <div className="mb-4">{alertBox}</div>}
           {notice && (
             <div role="status" className="mb-4">
@@ -203,7 +224,7 @@ export function LockSection({
             </div>
           )}
           {view}
-        </>
+        </div>
       )}
     </section>
   );

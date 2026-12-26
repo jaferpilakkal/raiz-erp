@@ -42,11 +42,19 @@ export async function ToMatchView({ user, tabs, decide }: { user: AuthUser; tabs
   const columns: Column<ToMatch>[] = [
     { key: "paid", header: "Paid", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.paidAt)}</span> },
     ...(multi
-      ? [{ key: "inst", header: "Institution", cell: (r: ToMatch) => <InstitutionName name={r.institutionName} /> }]
+      ? [
+          {
+            key: "inst",
+            header: "Institution",
+            phone: "line" as const,
+            cell: (r: ToMatch) => <InstitutionName name={r.institutionName} />,
+          },
+        ]
       : []),
     {
       key: "amount",
       header: "Amount",
+      phone: "end",
       type: "numeric",
       cell: (r) => <span className="whitespace-nowrap tabular-nums">{formatPaid(r.paidFils, r.currency)}</span>,
     },

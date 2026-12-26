@@ -11,7 +11,7 @@ import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyList } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
@@ -93,7 +93,7 @@ export default async function AppraisalsPage({
             <Link
               href={`/hr/appraisals/${a.id}`}
               prefetch={false}
-              className={buttonVariants({ variant: a.state === "finished" ? "secondary" : "primary", size: "sm" })}
+              className={`${buttonVariants({ variant: a.state === "finished" ? "secondary" : "primary", size: "sm" })} ${a.state === "to_fill" ? "" : "row-link"}`}
               aria-label={`${a.state === "to_fill" ? "Fill in" : "Open"} the appraisal of ${a.name}`}
             >
               {a.state === "to_fill" ? "Fill in" : "Open"}
@@ -125,7 +125,7 @@ export default async function AppraisalsPage({
         <ReloadOnChange>
           <FilterBar
             label="Appraisal filters"
-            applied={state ? [APPRAISAL_STATE[state].label] : []}
+            applied={filtersOn([["state", state && APPRAISAL_STATE[state].label]])}
             clearHref={clearHref}
           >
             <input type="hidden" name="institution" value={one.id} />
@@ -161,7 +161,7 @@ export default async function AppraisalsPage({
             <EmptyList
               what="appraisals"
               none={`No appraisal in ${formatYear(year.label)}.`}
-              applied={state ? [APPRAISAL_STATE[state].label] : []}
+              applied={state ? [state] : []}
               clearHref={clearHref}
             />
           }

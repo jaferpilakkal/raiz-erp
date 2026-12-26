@@ -34,7 +34,7 @@ export function Bell({
         aria-controls="bell-items"
         aria-label={fresh ? `Notifications, ${fresh} new` : "Notifications"}
         onClick={() => setOpen(!open)}
-        className="relative grid size-10 place-items-center rounded-lg hover:bg-sidebar-accent"
+        className="relative grid size-11 place-items-center lg:size-10 rounded-lg hover:bg-sidebar-accent"
       >
         <BellIcon aria-hidden="true" className="size-5" />
         {fresh > 0 && (
@@ -49,7 +49,7 @@ export function Bell({
       <div
         id="bell-items"
         hidden={!open}
-        className={`absolute inset-x-4 top-full z-20 max-h-[70vh] overflow-y-auto rounded-lg border bg-card text-card-foreground shadow-[var(--shadow-menu)] ${below ? "sm:left-auto sm:w-96" : "lg:fixed lg:inset-x-auto lg:top-4 lg:left-56 lg:w-96"}`} // design-scale: allow the bell's list floats
+        className={`absolute inset-x-4 top-full z-20 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-lg border bg-card text-card-foreground shadow-[var(--shadow-menu)] ${below ? "sm:left-auto sm:w-96" : "lg:fixed lg:inset-x-auto lg:top-4 lg:left-56 lg:w-96"}`} // design-scale: allow the bell's list floats
       >
         {title && <h2 className="border-b px-4 py-3 text-sm font-semibold">{title}</h2>}
         {items.length ? (

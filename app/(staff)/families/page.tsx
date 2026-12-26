@@ -36,7 +36,7 @@ const loginState = (f: OfficeFamily) => {
   return f.login?.invitedAt ? `Invited ${formatDate(today(f.login.invitedAt))}` : "Not invited";
 };
 
-/** A table whose last column holds a button: on a phone it is out of sight, so the button stands under its row. */
+/** A table whose last column holds a button. */
 function ActionTable<R extends { id: string }>({
   label,
   columns,
@@ -62,16 +62,9 @@ function ActionTable<R extends { id: string }>({
           key: "action",
           header: "",
           type: "actions",
-          cell: (r) => <div className="flex justify-end max-sm:hidden">{action(r)}</div>,
+          cell: action,
         },
       ]}
-      rowAfter={(r) => (
-        <tr className="border-b border-border sm:hidden">
-          <td colSpan={columns.length + 1} className="px-3 py-2">
-            {action(r)}
-          </td>
-        </tr>
-      )}
       empty={<EmptyState centered>{empty}</EmptyState>}
     />
   );
@@ -104,7 +97,7 @@ export default async function FamiliesPage({
       scroll={!primary}
       href={href}
       aria-label={`${text} ${name}`}
-      className={buttonVariants({ variant: primary ? "primary" : "secondary", size: "sm" })}
+      className={`${buttonVariants({ variant: primary ? "primary" : "secondary", size: "sm" })} ${primary ? "" : "row-link"}`}
     >
       {text}
       <LinkPending />
@@ -122,7 +115,7 @@ export default async function FamiliesPage({
         </>
       ),
     },
-    { key: "about", header: "About", cell: (r) => ABOUT[r.about] },
+    { key: "about", header: "About", phone: "line", cell: (r) => ABOUT[r.about] },
     { key: "ask", header: "What they ask", cell: (r) => <span className="break-words">{r.ask}</span> },
     { key: "sent", header: "Sent", type: "date", cell: (r) => <DateText value={today(r.askedAt)} /> },
   ];
@@ -132,10 +125,11 @@ export default async function FamiliesPage({
     {
       key: "children",
       header: "Children",
+      phone: "line",
       cell: (f) => (
         <ul className="grid gap-1">
           {f.children.map((c) => (
-            <li key={c.studentId}>
+            <li key={c.studentId} className="max-md:flex max-md:flex-wrap max-md:gap-x-3">
               {c.name}, {c.division ? formatClass(c.grade, c.division) : formatGrade(c.grade)}{" "}
               <InstitutionName name={c.institutionName} tone={c.tone} />
             </li>
@@ -143,7 +137,7 @@ export default async function FamiliesPage({
         </ul>
       ),
     },
-    { key: "login", header: "Login", cell: loginState },
+    { key: "login", header: "Login", phone: "end", cell: loginState },
   ];
 
   return (

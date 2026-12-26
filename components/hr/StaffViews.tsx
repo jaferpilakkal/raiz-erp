@@ -69,7 +69,14 @@ export function FilesView({
         columns={[
           { key: "kind", header: "Document", cell: (d) => FILE_LABEL[d.kind] },
           ...(part === "person"
-            ? [{ key: "number", header: "Number", cell: (d: { f?: StaffFileRow }) => d.f?.number }]
+            ? [
+                {
+                  key: "number",
+                  header: "Number",
+                  phone: "line" as const,
+                  cell: (d: { f?: StaffFileRow }) => d.f?.number,
+                },
+              ]
             : []),
           {
             key: "expires",

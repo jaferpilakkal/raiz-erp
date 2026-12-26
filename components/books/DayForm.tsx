@@ -109,7 +109,7 @@ export function DayForm({
 
   const collectors: Column<DayPage["collectors"][number]>[] = [
     { key: "collector", header: "Collector", cell: (c) => c.collector },
-    { key: "mode", header: "Mode", cell: (c) => modes[c.mode] },
+    { key: "mode", header: "Mode", phone: "line", cell: (c) => modes[c.mode] },
     { key: "receipts", header: "Receipts", type: "fils", cell: (c) => c.fils },
     {
       key: "handed",
@@ -172,9 +172,9 @@ export function DayForm({
         ),
     },
     { key: "document", header: "Document", cell: (d) => <span className="whitespace-nowrap">{documentName(d)}</span> },
-    { key: "student", header: "Student", cell: (d) => d.student },
-    { key: "collector", header: "Collector", cell: (d) => d.collector },
-    { key: "mode", header: "Mode", cell: (d) => modes[d.mode] },
+    { key: "student", header: "Student", phone: "line", cell: (d) => d.student },
+    { key: "collector", header: "Collector", phone: "line", cell: (d) => d.collector },
+    { key: "mode", header: "Mode", phone: "line", cell: (d) => modes[d.mode] },
     {
       key: "account",
       header: "Account",
@@ -183,7 +183,7 @@ export function DayForm({
           ? dialog(`choose=${d.unplaced}`, "Choose account", `Choose the account of ${documentName(d)}`)
           : d.places.join(", "),
     },
-    { key: "amount", header: "Amount", type: "fils", cell: (d) => d.fils },
+    { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (d) => d.fils },
     {
       key: "flag",
       header: "Flag",

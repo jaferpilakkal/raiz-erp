@@ -2,7 +2,7 @@ import { createElement as create, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DescriptionList } from "@/components/ui/description-list";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
@@ -65,9 +65,29 @@ describe("ScopeBar and FilterBar", () => {
   });
   it("show Clear only while something is applied", () => {
     expect(html(FilterBar, { label: "f", clearHref: "/s" }, "x")).not.toContain("Clear");
-    const on = html(FilterBar, { label: "f", applied: ["Grade 1"], clearHref: "/s" }, "x");
+    const on = html(FilterBar, { label: "f", applied: [{ name: "grade", text: "Grade 1" }], clearHref: "/s" }, "x");
     expect(on).toContain("Grade 1");
     expect(on).toContain("Clear");
+  });
+  it("gives each filter that is on its own way off, back to the value that means all where there is one", () => {
+    const applied = filtersOn([
+      ["grade", "Grade 1"],
+      ["type", null],
+      ["status", "Enrolled", "all"],
+    ]);
+    expect(applied.map((a) => a.name)).toEqual(["grade", "status"]);
+    const out = html(FilterBar, { label: "f", applied }, "x");
+    expect(out).toContain('href="?"');
+    expect(out).toContain('href="?status=all"');
+  });
+  it("puts more than two controls, or any beside a search, behind Filters on a phone (ADR-062)", () => {
+    const control = (name: string) => createElement("select", { name, key: name });
+    const bar = (props: object, ...names: string[]) => html(FilterBar, { label: "f", ...props }, ...names.map(control));
+    expect(bar({}, "a", "b")).not.toContain("data-sheet");
+    expect(bar({}, "a", "b", "c")).toContain("data-sheet");
+    const found = bar({ search: createElement("input", { name: "q" }), applied: [{ name: "q", text: "Aisha" }] }, "a");
+    expect(found.indexOf('name="a"')).toBeLessThan(found.indexOf('name="q"'));
+    expect(found).not.toContain(" on</span>"); // the search is in its own box, not behind the button
   });
 });
 
@@ -194,6 +214,25 @@ describe("Table", () => {
     const none = html(Table, { ...base, rows: [], after: tr("blank") });
     expect(none).toContain("<table");
     expect(none).toContain("blank");
+  });
+  it("is a list of entries on a phone once it has more than three columns, each cell with its place (ADR-062)", () => {
+    expect(html(Table, base)).toContain('data-phone="table"');
+    const wide = [
+      { key: "no", header: "Adm. no.", phone: "line" as const, cell: () => "RG-1" },
+      columns[0]!,
+      { ...columns[1]!, phone: undefined },
+      { key: "state", header: "Status", type: "status" as const, cell: () => "Enrolled" },
+      { key: "do", header: "", type: "actions" as const, cell: () => "Open" },
+    ];
+    const out = html(Table, { ...base, columns: wide, rows: [rows[0]!] });
+    expect(out).toContain('data-phone="list"');
+    const cell = (place: string) => out.match(new RegExp(`<td[^>]*data-cell="${place}"[^>]*>(.*?)</td>`))?.[1];
+    expect(cell("title")).toBe("Aisha"); // the first column that names no other place
+    expect(cell("line")).toBe("RG-1");
+    expect(cell("end")).toBe("Enrolled");
+    expect(cell("actions")).toBe("Open");
+    expect(cell("pair")).toContain("2,700");
+    expect(out).toContain('data-label="Fee (AED)"');
   });
   it("shows the empty state instead of the table", () => {
     const out = html(Table, { ...base, rows: [] });

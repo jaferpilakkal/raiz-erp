@@ -172,8 +172,8 @@ function Unlocked({
   return (
     <div className="grid gap-4">
       {/* tighter cells than a list's, so the months and the year fit beside each other at 1440 px */}
-      {/* below 1024 px it scrolls sideways: the fee's name stays in place, so nobody changes the wrong one */}
-      <ScrollBox className="overflow-x-auto max-lg:scroll-pl-28 [&_td]:px-1 [&_th]:px-1 max-lg:[&_tbody_tr>:first-child]:bg-background max-lg:[&_tr>:first-child]:sticky max-lg:[&_tr>:first-child]:left-0 max-lg:[&_tr>:first-child]:z-20 max-lg:[&_tr>:first-child]:max-w-28 max-lg:[&_tr>:first-child]:whitespace-normal">
+      {/* on a tablet it scrolls sideways: the fee's name stays in place, so nobody changes the wrong one */}
+      <ScrollBox className="overflow-x-auto md:max-lg:scroll-pl-28 md:[&_td]:px-1 [&_th]:px-1 md:max-lg:[&_tbody_tr>:first-child]:bg-background md:max-lg:[&_tr>:first-child]:sticky md:max-lg:[&_tr>:first-child]:left-0 md:max-lg:[&_tr>:first-child]:z-20 md:max-lg:[&_tr>:first-child]:max-w-28 md:max-lg:[&_tr>:first-child]:whitespace-normal">
         <Table
           label="Fee lines"
           rows={plan.rows.map((r, n) => ({ r, n }))}
@@ -194,6 +194,7 @@ function Unlocked({
             {
               key: "charged",
               header: "Charged",
+              phone: "line",
               cell: ({ r, n }) => {
                 const s = state[r.id]!;
                 const oneTime = r.chargeBasis === "one_time";
@@ -238,6 +239,7 @@ function Unlocked({
             ...columns.map(({ bit, name: m, term, span }) => ({
               key: `m${bit}`,
               header: m,
+              phone: "tile" as const,
               type: "numeric" as const,
               cell: ({ r }: { r: PlanRow; n: number }) => {
                 if (r.kind === "transport") {
@@ -251,6 +253,7 @@ function Unlocked({
                   if (!span) return "";
                   return {
                     span,
+                    label: `Term ${term}`,
                     content:
                       r.term === term && !s.removed ? (
                         <Money value={Number(dirhams.test(s.amount) ? s.amount : r.amount)} bare />
@@ -261,7 +264,7 @@ function Unlocked({
                 }
                 const ticked = !!(s.mask & (1 << bit));
                 return (
-                  <div className="grid justify-items-end gap-1">
+                  <div className="grid gap-1 md:justify-items-end">
                     <Checkbox
                       aria-label={`${r.label} ${m}`}
                       checked={ticked}
@@ -304,6 +307,7 @@ function Unlocked({
                   `m${bit}`,
                   {
                     span,
+                    label: `Term ${term}`,
                     content: (
                       <div data-testid={`open-term-${term}`}>
                         <Money value={now.terms[term - 1]!} bare />

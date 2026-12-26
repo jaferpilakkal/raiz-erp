@@ -26,7 +26,7 @@ export default async function CircularsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <h1 className="text-2xl font-semibold text-brand-deep">Circulars</h1>
-      <PickerForm className="flex flex-wrap gap-4">
+      <PickerForm className="grid grid-cols-2 gap-4 sm:flex">
         <Field label="From">
           <Select name="from" defaultValue={sp.from ?? ""}>
             <option value="">All</option>

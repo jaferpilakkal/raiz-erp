@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import { Connection } from "@/components/Connection";
+import { startupImages } from "@/lib/opening";
 import "./globals.css";
 
 // Raiz's brand typeface, in the two weights its print uses (ADR-044; docs/design-system.md)
@@ -26,10 +27,13 @@ const figures = localFont({
 export const metadata: Metadata = {
   title: "Raiz ERP",
   description: "Raiz: admissions and students",
+  // installed on an iPhone: the page runs up under the clock (app/globals.css keeps that strip deep purple), and the
+  // logo stands on the screen while the app opens
+  appleWebApp: { capable: true, title: "Raiz", statusBarStyle: "black-translucent", startupImage: startupImages },
 };
 
 // the browser bar takes a literal colour, not a CSS variable: brand-deep
-export const viewport: Viewport = { themeColor: "#361f53" }; // design-colours: allow
+export const viewport: Viewport = { themeColor: "#361f53", viewportFit: "cover" }; // design-colours: allow
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

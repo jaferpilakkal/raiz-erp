@@ -3,6 +3,7 @@ import { MetaList } from "@/components/ui/meta-list";
 import { OpenList } from "@/components/ui/open-list";
 import { Page } from "@/components/ui/page";
 import { Field } from "@/components/ui/field";
+import { filtersOn } from "@/components/ui/filter-bar";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
@@ -98,13 +99,16 @@ export default async function FeeCollectionPage({
         actions={<ExportMenu href={`/api/fee-collection/export?${qs()}`} />}
         multi={multi}
         amountLabel={amountLabel(f.month)}
-        applied={[
-          ...(f.institutionId ? [institutions.find((i) => i.id === f.institutionId)?.name ?? "Institution"] : []),
-          ...(f.gradeId && gradeName ? [formatGrade(gradeName)] : []),
-          ...(divisionId ? [formatClass(divisions.find((d) => d.id === divisionId)?.label ?? "")] : []),
-          ...(f.term ? [`Term ${f.term}`] : []),
-          ...(f.month ? [amountLabel(f.month)] : []),
-        ]}
+        applied={filtersOn([
+          [
+            "institution",
+            f.institutionId && (institutions.find((i) => i.id === f.institutionId)?.name ?? "Institution"),
+          ],
+          ["grade", f.gradeId && gradeName && formatGrade(gradeName)],
+          ["division", divisionId && formatClass(divisions.find((d) => d.id === divisionId)?.label ?? "")],
+          ["term", f.term && `Term ${f.term}`],
+          ["month", f.month && amountLabel(f.month)],
+        ])}
         clearHref={`/fee-collection?${qs({ institution: undefined, grade: undefined, division: undefined, term: undefined, month: undefined })}`}
         none={NONE[payment]}
         filters={

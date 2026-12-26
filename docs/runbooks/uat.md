@@ -45,7 +45,9 @@ Accounts and HR portals.
 
 **Finding the way.** After sign-in, a person with more than one portal sees tiles; each portal has its own sidebar and
 its own Dashboard, and "All portals" leads back to the tiles. Masters and Fee structure are under the **Settings**
-tile.
+tile. On a phone the sidebar is a bar at the foot: the portal's first four pages and **Menu**, which has the rest and "All
+portals"; Sign out is behind your initials at the top right. Where a step names a column, a phone shows it as a line of the
+entry; where it names a filter, press **Filters** first.
 
 **Two cautions.**
 - The wipe removes the forms and everything they made (students, families and their logins, letters, cards, photos,

@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### On a phone it works like an app, branch `claude/mobile-app` (26 Dec)
+- **Asked**: the owner, in a Claude session, having put the app on their iPhone (26 Dec 2026): "Now that we have created PWA, I want imporvements in mobile view. Currently it feels like a we app on deskopt", "1 big issue is to eliminate horizontal scrolling", "introduding a logo at the initial load", "I want you to check and verify every page"; with a review of a few screenshots by ChatGPT.
+- **Plan**: `docs/plans/phone.md` (what was taken from the review and what was not), ADR-062.
+- **Measured first**: a robot follows the links from where each login lands, at 375 px, and notes what is wider than the phone: 137 of 372 pages (50 of 137 on the school's data, 87 of 235 on HR's).
+- **Built** (no migration, no new dependency): the shared components take another shape below 768 px (`Table`, `FilterBar` with `filter-chips`, `PageHeader`, `Tabs`, `Figures`, `Dialog`, `LockSection` with `fold`, `open-record`, `StaffNav`, `FamilyNav`), the pages say where their columns stand, and `/` and `/family/open` answer with the logo (`lib/opening`).
+- **Found on the way**: the bell failed, and with it the page of portals and My page, for whoever hears HR's "Complete the job and salary" about a person the change log has no line for (`lib/db/hr/needs.ts`): it now counts from the day they joined. Older than this branch; seen on test data only.
+- **Checked**: every page's picture looked at by eye (of a long page its first two screens), before and after, as super admin, officer, coordinator, class teacher, transport coordinator, HR, accountant, a staff member without a role, and parent: 0 of 529 pages wider than the phone, no error page. The whole browser suite on GitHub in eight parts: one check failed and is corrected (the parent's open bell). Not tried: a real phone.
+
 ### The queued mails go out every hour, from Vercel, branch `claude/cool-curie-twpxh9` (26 Dec)
 - **Found** by cloud run `cloud-20261226T0635Z`, looking through GitHub's runs: `Invitations`, set to run every hour, ran 10 times in about 65 hours, four to eight hours apart (GitHub's documentation: a scheduled run "can be delayed", and "some queued jobs may be dropped"). It sent nothing so far, since the secret is not on GitHub. At that pace, with the daily run, about 190 mails a day: 800 to 1,000 invitations in about five days, where one was agreed (Q41 A, year-end drawing Y1).
 - **Built** (no migration, no new dependency; ADR-047, "Added 26 Dec"): `GET /api/cron/invitations`, a route like the reminders' own, and 23 entries in `vercel.json`, one for each hour but the daily run's, which ends with a batch (Vercel's free plan: each entry once a day, 100 entries). Taken out: `.github/workflows/invitations.yml`, the `?job=` of `/api/cron`, and the owner's step of saving the secret on GitHub.

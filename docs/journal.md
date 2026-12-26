@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Error pages and the no-internet page, branch `claude/error-pages` (26 Dec)
+- **Asked**: the owner, in a Claude session: "how many error pages we have right now? We need pages for errors, not only 404. inclduing no internet page".
+- **Found**: only "Page not found" (the app's and the parent's two). A page that failed showed Next.js's own screen; without a connection the browser showed its own.
+- **Built** (no migration, no new dependency): `error.tsx` for the app, the staff frame and the parent's frame, and `global-error.tsx`, all through `components/ErrorPage`; `public/sw.js`, which keeps one file, `public/offline.html`, and shows it when a page cannot be fetched; `components/Connection`, the band while the connection is gone. No page of the app is stored on the device. Not in the wireframes: asked for by the owner.
+- **Not built**: a "no access" page (refusals stay a plain "Page not found" by design).
+- **PR** [#379](https://github.com/jaferpilakkal/raiz-erp/pull/379). **CI, round 1**: `e2e` 6 of 177 failed. The service worker passed every page load through itself, which turns a redirect that says its address twice into `/portals, /portals` (reproduced outside the app), and the empty `role="status"` band was a second status on every page. Fixed: the worker steps in only while the device has no network; the band is a live region without the role. So a network with no internet behind it shows the browser's own screen.
+- **`main` brought in** after #380 merged (its `app/error.tsx` conflicted): `ErrorPage` keeps its case, "The system was updated" with a real reload, since `retry` would keep the old build; #380's browser test holds it. The owner: "merge it when the checks pass".
+
 ### The other logins, and a page left open over a release, branch `claude/updated-page` (26 Dec)
 - **Asked** (the owner, 26 Dec 2026, in the Claude session, word for word): "Yes, go live" (to #378 despite Codex's second finding), "let's test the other logins now", and at an error on the screen "before that check why the error happened".
 - **#378 is live**: merged as `19610960` at 02:10 UAE (Codex's third round without a finding, `check` and `e2e` green), smoke test green, no migration. Live look at 02:13 UAE by measuring, not by photos (the browser pane was hidden): nine pages at up to three widths, 0 px too

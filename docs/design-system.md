@@ -263,6 +263,21 @@ portals" its first line. Content sits in a column with a skip link to it.
 | Voiding a receipt | "Cancel receipt"; in its dialog "Keep receipt" and "Cancel receipt" (red) |
 | The lock switch | no label; tooltip "Unlock to change" |
 
+## When something goes wrong
+
+Never the framework's or the browser's own screen. No portal adds its own version of these.
+
+| What happened | What shows | Where |
+|---|---|---|
+| The address leads nowhere, or is not this login's | "Page not found" | `not-found.tsx` |
+| A page failed (server, database, a fault in the app) | "Something went wrong", "Try again", and the code to report | `error.tsx` → `ErrorPage` |
+| A page left open over a release pressed a button | "The system was updated", "Load the page again" | `ErrorPage` |
+| The root layout itself failed | the same, on its own document | `app/global-error.tsx` |
+| The connection went while a page is open | a band across the bottom | `Connection` |
+| A page is opened while the device has no network | "No internet connection" | `public/offline.html`, shown by `public/sw.js` |
+
+A new frame (a layout with its own way around) gets its own `error.tsx`, so that its menu stays.
+
 ## Lint guards
 
 Both run in `pnpm lint` (the `lint` script in `package.json`), beside `scripts/no-edit-wording.mjs`.

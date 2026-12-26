@@ -22,7 +22,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found** by cloud run `cloud-20261226T0635Z`, looking through GitHub's runs: `Invitations`, set to run every hour, ran 10 times in about 65 hours, four to eight hours apart (GitHub's documentation: a scheduled run "can be delayed", and "some queued jobs may be dropped"). It sent nothing so far, since the secret is not on GitHub. At that pace, with the daily run, about 190 mails a day: 800 to 1,000 invitations in about five days, where one was agreed (Q41 A, year-end drawing Y1).
 - **Built** (no migration, no new dependency; ADR-047, "Added 26 Dec"): `GET /api/cron/invitations`, a route like the reminders' own, and 23 entries in `vercel.json`, one for each hour but the daily run's, which ends with a batch (Vercel's free plan: each entry once a day, 100 entries). Taken out: `.github/workflows/invitations.yml`, the `?job=` of `/api/cron`, and the owner's step of saving the secret on GitHub.
 - **Checked**: the tests seen failing first; `pnpm test` 1,739 passed, lint and typecheck clean. Not tried: Vercel calling it, which only happens on the live site.
-- **Waits for the owner** (Q48): it changes `.github/` and the way Q41 A allowed.
+- **The owner's yes** (Q48, since it changes `.github/` and the way Q41 A allowed): "Q48 A, use Vercel", 26 Dec 2026, 15:31 UAE, in a Claude session.
 
 ### The app installs on a phone, branch `claude/pwa` (26 Dec)
 - **Asked**: the owner, in a Claude session (26 Dec 2026): "I need the PWA anyway because I had promised that to cleint"; then "Build it, but I may need to add notifications and or no internet later."

@@ -18,6 +18,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The app installs on a phone, branch `claude/pwa` (26 Dec)
+- **Asked**: the owner, in a Claude session (26 Dec 2026): "I need the PWA anyway because I had promised that to cleint"; then "Build it, but I may need to add notifications and or no internet later."
+- **Built** (no migration, no new dependency, ADR-061): two install cards, the staff's (`app/manifest.ts`, starts at `/`) and the parents' (`public/family.webmanifest`, starts at `/family`), and their icons. No change to `public/sw.js`.
+- **Checked**: unit tests seen failing first, then passing; `/login` and `/family/sign-in` link their own card on a local server. `tests/e2e/pwa.spec.ts` runs in CI. Not tried: an install on a real phone.
+
 ### Error pages and the no-internet page, branch `claude/error-pages` (26 Dec)
 - **Asked**: the owner, in a Claude session: "how many error pages we have right now? We need pages for errors, not only 404. inclduing no internet page".
 - **Found**: only "Page not found" (the app's and the parent's two). A page that failed showed Next.js's own screen; without a connection the browser showed its own.

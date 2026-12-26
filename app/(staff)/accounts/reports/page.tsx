@@ -172,6 +172,7 @@ function ClosedDays({ days, together }: { days: ClosedDay[]; together: boolean }
               {
                 key: "institution",
                 header: "Institution",
+                phone: "line" as const,
                 cell: (d: ClosedDay) => <InstitutionName name={d.institution} />,
               },
             ]

@@ -6,7 +6,7 @@ import { Toaster } from "@/components/ui/toast";
 
 export function LinkFrame({ children }: { children: ReactNode }) {
   return (
-    <div data-density="comfortable" className="min-h-svh bg-card [&_[data-slot=button]]:min-h-11">
+    <div data-density="comfortable" className="flex-1 bg-card [&_[data-slot=button]]:min-h-11">
       <header className="relative overflow-hidden bg-brand-purple text-white">
         <Ribbon className="absolute inset-x-0 -bottom-1 h-10" />
         <div className="relative mx-auto flex max-w-[900px] px-4 pt-4 pb-10 sm:px-6">

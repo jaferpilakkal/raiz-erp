@@ -128,8 +128,11 @@ export async function needsOf(institutionId: string, today: string): Promise<Nee
         id: staffEmployment.id,
         name: staffMember.fullName,
         joinedOn: sql<string>`${staffEmployment.joinedOn}`,
-        at: sql`(select min(c.at) from change_log c where c.table_name = 'staff_employment'
-          and c.row_id = ${staffEmployment.id})`.mapWith((v) => new Date(v)),
+        // a row the log never saw counts from the day they joined: without a date the whole bell fails
+        at: sql`coalesce((select min(c.at) from change_log c where c.table_name = 'staff_employment'
+          and c.row_id = ${staffEmployment.id}), ${staffEmployment.joinedOn}::timestamp at time zone 'Asia/Dubai')`.mapWith(
+          (v) => new Date(v),
+        ),
       })
       .from(staffEmployment)
       .innerJoin(staffMember, itsPerson)

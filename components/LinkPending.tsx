@@ -21,7 +21,7 @@ export function PendingBar({ pending }: { pending: boolean }) {
     <span
       aria-hidden="true"
       data-testid="link-pending"
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 animate-link-pending bg-brand-yellow transition-opacity delay-100 starting:opacity-0 lg:bg-[linear-gradient(to_right,var(--color-brand-yellow)_15.5rem,var(--color-primary)_15.5rem)]"
+      className="pointer-events-none fixed inset-x-0 top-(--inset-top) z-50 h-1 animate-link-pending bg-brand-yellow transition-opacity delay-100 starting:opacity-0 lg:bg-[linear-gradient(to_right,var(--color-brand-yellow)_15.5rem,var(--color-primary)_15.5rem)]"
     />,
     document.body,
   );

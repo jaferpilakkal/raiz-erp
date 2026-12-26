@@ -216,7 +216,12 @@ for (const [size, viewport] of [
     // to April: owed whatever the day the suite runs (before the year starts no term is due yet)
     await page.goto("/fee-collection?payment=pending&month=2027-04");
     const list = page.getByTestId("fee-students");
-    await expect(list.getByRole("columnheader", { name: "Due to Apr" })).toBeVisible();
+    // a phone names the figure in the row itself, where there are no column headings (ADR-062)
+    await expect(
+      size === "desktop"
+        ? list.getByRole("columnheader", { name: "Due to Apr" })
+        : list.locator('td[data-label^="Due to Apr"]').first(),
+    ).toBeVisible();
     // a student without an address cannot be ticked
     await expect(list.getByRole("checkbox", { name: `Select ${names.omar}` })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Send fee reminder" })).toBeHidden(); // nothing ticked yet

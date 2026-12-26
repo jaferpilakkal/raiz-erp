@@ -9,6 +9,7 @@ import { InUse } from "@/components/NameFields";
 import { NumberSetting } from "@/components/NumberSetting";
 import { localPhone, PhoneInput } from "@/components/PhoneInput";
 import { buttonVariants } from "@/components/ui/button";
+import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
 import { ROW_LINK } from "@/components/ui/table";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
@@ -118,6 +119,8 @@ export default async function InstitutionsPage({
       .orderBy(asc(program.name)),
   ]);
   const sel = id === "new" && shared ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
+  // on a phone the list stands alone until one is picked; a login with one institution has nothing to pick
+  const back = insts.length > 1 ? { href: "/masters", label: "Institutions" } : undefined;
   const day = today();
   const [year] = sel ? await openingYears([sel.id], day) : [];
   const money = sel ? await seriesYear(db(), sel.id, day) : null; // the year today's receipts and credit notes count in
@@ -142,37 +145,42 @@ export default async function InstitutionsPage({
   return (
     <>
       <div className="grid items-start gap-5 md:grid-cols-[14rem_1fr]">
-        <Section title="Institutions">
-          <ul className="flex flex-col gap-1 text-sm">
-            {insts.map((i) => (
-              <li key={i.id} className={`rounded-md px-3 py-2 ${i.id === sel?.id ? "bg-accent" : ""}`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    prefetch={false}
-                    href={`?id=${i.id}`}
-                    aria-current={i.id === sel?.id ? "true" : undefined}
-                    className={ROW_LINK}
-                  >
-                    <InstitutionName name={i.name} />
-                    <LinkPending />
-                  </Link>
-                  {i.isMain && <Tag>Main</Tag>}
-                  {!i.isActive && <Tag>Not in use</Tag>}
-                </div>
-                <NameList names={programs.filter((p) => p.institutionId === i.id).map((p) => p.name)} noun="program" />
-              </li>
-            ))}
-          </ul>
-          {shared && (
-            <Link prefetch={false} href="?id=new" className={buttonVariants({ variant: "secondary" })}>
-              <Plus aria-hidden="true" />
-              Add institution
-              <LinkPending />
-            </Link>
-          )}
-        </Section>
+        <BesideRecord>
+          <Section title="Institutions">
+            <ul className="flex flex-col gap-1 text-sm">
+              {insts.map((i) => (
+                <li key={i.id} className={`rounded-md px-3 py-2 ${i.id === sel?.id ? "bg-accent" : ""}`}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      prefetch={false}
+                      href={`?id=${i.id}`}
+                      aria-current={i.id === sel?.id ? "true" : undefined}
+                      className={ROW_LINK}
+                    >
+                      <InstitutionName name={i.name} />
+                      <LinkPending />
+                    </Link>
+                    {i.isMain && <Tag>Main</Tag>}
+                    {!i.isActive && <Tag>Not in use</Tag>}
+                  </div>
+                  <NameList
+                    names={programs.filter((p) => p.institutionId === i.id).map((p) => p.name)}
+                    noun="program"
+                  />
+                </li>
+              ))}
+            </ul>
+            {shared && (
+              <Link prefetch={false} href="?id=new" className={buttonVariants({ variant: "secondary" })}>
+                <Plus aria-hidden="true" />
+                Add institution
+                <LinkPending />
+              </Link>
+            )}
+          </Section>
+        </BesideRecord>
 
-        <div className="grid min-w-0 gap-5">
+        <OpenRecord id="institution" back={back} chosen={!!id}>
           <LockSection
             key={sel?.id ?? "new"}
             title={sel?.name ?? "New institution"}
@@ -283,6 +291,7 @@ export default async function InstitutionsPage({
               key={`${sel.id}-receipts`}
               title="Receipts"
               grid
+              fold
               onUnlock={unlockAction.bind(null, "masters", "receipts", sel.id)}
               onSave={saveReceiptSettingsAction.bind(null, sel.id)}
               view={
@@ -377,17 +386,17 @@ export default async function InstitutionsPage({
               }
             />
           )}
-        </div>
+        </OpenRecord>
       </div>
       {/* the chosen institution's own (ADR-048); the keys give each institution's box a switch of its own */}
       {/* an institution admin reads the academic years only, for their row's re-registration (Y1) */}
       {sel && (
-        <>
+        <div className="contents" data-record={back && !id ? "first" : undefined}>
           {shared && <ProgramsSection key={`${sel.id}-programs`} institution={sel} />}
           {shared && <NextGradeSection key={`${sel.id}-next-grade`} institution={sel} />}
           <YearsSection key={`${sel.id}-years`} institution={sel} user={user} shared={shared} asking={!!rereg} />
           {shared && <AreasSection key={`${sel.id}-areas`} institution={sel} />}
-        </>
+        </div>
       )}
     </>
   );

@@ -214,6 +214,13 @@ test("a class teacher uploads a report card and the timetable, and replaces the 
   await upload("second.pdf");
   await expect(row.getByRole("link", { name: "second.pdf" })).toBeVisible();
   await expect(row.getByRole("link", { name: "first.pdf" })).toHaveCount(0);
+  // on a phone the entry opens the student wherever it is pressed, and the file only on its own name
+  await row.getByRole("link", { name: "second.pdf" }).click({ trial: true });
+  await row.locator('[data-label="Uploaded"]').click({ force: true });
+  await expect(page).toHaveURL(/\/students\//);
+  await page.goBack();
+  await row.getByRole("link", { name: PUPIL, exact: true }).click();
+  await expect(page).toHaveURL(/\/students\//);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(address);

@@ -27,8 +27,8 @@ const OUTCOME = {
   taken_back: { role: "neutral", label: "Taken back" },
 } as const;
 
-const Answer = ({ r, className }: { r: LeaveRequestRow; className: string }) => (
-  <div className={`flex items-center gap-2 ${className}`}>
+const Answer = ({ r }: { r: LeaveRequestRow }) => (
+  <div className="flex items-center gap-2 md:justify-end">
     <ActionForm action={answerRequestAction.bind(null, r.id, "approve")} submit="Approve" primary />
     <Link
       href={`${HERE}?reject=${r.id}`}
@@ -57,10 +57,13 @@ export default async function LeaveRequestsPage({
 
   const columns: Column<LeaveRequestRow>[] = [
     { key: "name", header: "Student", cell: (r) => <strong>{r.name}</strong> },
-    ...(classes.length > 1 ? [{ key: "class", header: "Class", cell: (r: LeaveRequestRow) => r.label }] : []),
+    ...(classes.length > 1
+      ? [{ key: "class", header: "Class", phone: "line" as const, cell: (r: LeaveRequestRow) => r.label }]
+      : []),
     {
       key: "dates",
       header: "Dates",
+      phone: "line",
       type: "date",
       cell: (r) => (
         <>
@@ -101,6 +104,7 @@ export default async function LeaveRequestsPage({
       ? {
           key: "answer",
           header: "Answer",
+          phone: "pair",
           type: "status",
           cell: (r) => (
             <div className="grid justify-items-start gap-1">
@@ -113,12 +117,12 @@ export default async function LeaveRequestsPage({
           key: "answer",
           header: "",
           type: "actions",
-          cell: (r) => <Answer r={r} className="justify-end max-sm:hidden" />,
+          cell: (r) => <Answer r={r} />,
         },
   ];
 
   return (
-    <Page template="list">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Leave requests"
         count={waiting.length}
@@ -137,18 +141,6 @@ export default async function LeaveRequestsPage({
         rows={done ? answered : waiting}
         rowId={(r) => r.id}
         columns={columns}
-        // on a phone the last column is out of sight, so the two answers stand under their request
-        rowAfter={
-          done
-            ? undefined
-            : (r) => (
-                <tr className="border-b border-border sm:hidden">
-                  <td colSpan={columns.length} className="px-3 py-2">
-                    <Answer r={r} className="" />
-                  </td>
-                </tr>
-              )
-        }
         empty={
           <EmptyState centered>
             {done

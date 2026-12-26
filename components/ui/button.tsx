@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 
 // shadcn's Button, sized and coloured for the Raiz design system (docs/design-system.md → Buttons). Heights follow
 // the plan's §4.6: `sm` 32 px (filter bars, table rows), `md` 36 px (forms, the default), `lg` 44 px (the comfortable
-// density: the parent form and the sign-in screens), `icon` 32 px square. Focus is the global 3 px outline
+// density: the parent form and the sign-in screens), `icon` 32 px square; on a phone every one is 44 px (ADR-062). Focus is the global 3 px outline
 // (app/globals.css), so no ring here. Each variant sets its own border colour, so `buttonVariants()` on a Link needs
 // no class merge. `link` is text: it takes no height, ignores `size` and wraps (so `whitespace-nowrap` is per variant).
 const base = cva(
@@ -19,14 +19,14 @@ const base = cva(
         ghost: "whitespace-nowrap border-transparent text-foreground hover:bg-muted",
         "ghost-danger": "whitespace-nowrap border-transparent text-destructive hover:bg-muted",
         danger: "whitespace-nowrap border-destructive/40 bg-card text-destructive hover:bg-status-danger-soft",
-        link: "rounded-sm border-transparent px-0 text-sm whitespace-normal text-primary underline underline-offset-4 hover:no-underline",
+        link: "max-md:min-h-11 rounded-sm border-transparent px-0 text-sm whitespace-normal text-primary underline underline-offset-4 hover:no-underline",
         icon: "whitespace-nowrap border-border bg-card text-muted-foreground hover:border-primary hover:text-primary aria-checked:border-primary aria-checked:text-primary",
       },
       size: {
-        sm: "min-h-8 px-3 text-sm",
-        md: "min-h-9 px-4 text-sm",
+        sm: "min-h-8 px-3 text-sm max-md:min-h-11",
+        md: "min-h-9 px-4 text-sm max-md:min-h-11",
         lg: "min-h-11 px-5 text-base",
-        icon: "size-8 px-0",
+        icon: "size-8 px-0 max-md:size-11",
       },
     },
     defaultVariants: {

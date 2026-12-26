@@ -68,7 +68,7 @@ export default async function ClassPage({ params }: { params: Promise<{ division
           </Link>
         }
       />
-      <Figures counts testId="class-figures">
+      <Figures testId="class-figures">
         <Figure label="Away today" value={awayToday} testId="figure-away" />
         <Figure
           label="Leave requests"
@@ -130,11 +130,12 @@ export default async function ClassPage({ params }: { params: Promise<{ division
                 </Link>
               ),
             },
-            { key: "admissionNo", header: "Admission no.", cell: (s) => s.admissionNo },
-            { key: "parent", header: "Parent", cell: (s) => s.parent ?? <Empty /> },
+            { key: "admissionNo", header: "Admission no.", phone: "line", cell: (s) => s.admissionNo },
+            { key: "parent", header: "Parent", phone: "line", cell: (s) => s.parent ?? <Empty /> },
             {
               key: "mobile",
               header: "Mobile",
+              phone: "line",
               cell: (s) =>
                 s.mobile ? (
                   <a href={`tel:${s.mobile}`} className="whitespace-nowrap underline underline-offset-4">

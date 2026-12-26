@@ -7,6 +7,7 @@ import { LockSection } from "@/components/LockSection";
 import { CircularAttachment, CircularFields, NewCircular, SENDER } from "@/components/teachers/circulars";
 import { WithdrawCircular } from "@/components/teachers/WithdrawCircular";
 import { Badge } from "@/components/ui/badge";
+import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
@@ -57,56 +58,69 @@ export default async function CircularsPage({
 
   return (
     <Page template="list" className="grid gap-5">
-      <div>
-        <BooksHeader
-          title="Circulars"
-          count={rows.length}
-          all={all}
-          one={one}
-          keep={readers === "teachers" ? { tab: readers } : {}}
-          actions={
-            <Link href={`${here}&dialog=new`} scroll={false} prefetch={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
-              New circular
-              <LinkPending />
-            </Link>
-          }
-        />
-        <Tabs
-          label="Circulars"
-          className="mb-4"
-          items={[
-            { href: base, label: "For parents", current: readers === "parents" },
-            { href: `${base}&tab=teachers`, label: "For teachers", current: readers === "teachers" },
-          ]}
-        />
-        <Table
-          label="Circulars"
-          testId="circulars"
-          rows={rows}
-          rowId={(r) => r.id}
-          rowCurrent={(r) => r.id === c?.id}
-          empty={<EmptyState centered>No circular for {readers} yet.</EmptyState>}
-          columns={[
-            {
-              key: "title",
-              header: "Title",
-              cell: (r) => (
-                <Link prefetch={false} href={`${here}&open=${r.id}#circular`} className={ROW_LINK}>
-                  {r.title}
-                  <LinkPending />
-                </Link>
-              ),
-            },
-            { key: "from", header: "From", cell: (r) => SENDER[r.sender] },
-            { key: "for", header: "For", cell: (r) => forText(r.readers, r.audience) },
-            { key: "posted", header: "Posted", type: "date", cell: (r) => <DateText value={day(r.postedAt)} /> },
-            { key: "status", header: "Status", type: "status", cell: status },
-          ]}
-        />
-      </div>
+      <BesideRecord>
+        <div>
+          <BooksHeader
+            title="Circulars"
+            count={rows.length}
+            all={all}
+            one={one}
+            keep={readers === "teachers" ? { tab: readers } : {}}
+            actions={
+              <Link href={`${here}&dialog=new`} scroll={false} prefetch={false} className={buttonVariants()}>
+                <Plus aria-hidden="true" />
+                New circular
+                <LinkPending />
+              </Link>
+            }
+          />
+          <Tabs
+            label="Circulars"
+            className="mb-4"
+            items={[
+              { href: base, label: "For parents", current: readers === "parents" },
+              { href: `${base}&tab=teachers`, label: "For teachers", current: readers === "teachers" },
+            ]}
+          />
+          <Table
+            label="Circulars"
+            testId="circulars"
+            rows={rows}
+            rowId={(r) => r.id}
+            rowCurrent={(r) => r.id === c?.id}
+            empty={<EmptyState centered>No circular for {readers} yet.</EmptyState>}
+            columns={[
+              {
+                key: "title",
+                header: "Title",
+                cell: (r) => (
+                  <Link prefetch={false} href={`${here}&open=${r.id}#circular`} className={ROW_LINK}>
+                    {r.title}
+                    <LinkPending />
+                  </Link>
+                ),
+              },
+              { key: "from", header: "From", phone: "line", cell: (r) => SENDER[r.sender] },
+              { key: "for", header: "For", phone: "line", cell: (r) => forText(r.readers, r.audience) },
+              {
+                key: "posted",
+                header: "Posted",
+                phone: "line",
+                type: "date",
+                cell: (r) => <DateText value={day(r.postedAt)} />,
+              },
+              { key: "status", header: "Status", type: "status", cell: status },
+            ]}
+          />
+        </div>
+      </BesideRecord>
       {c && (
-        <div id="circular" className="grid max-w-3xl scroll-mt-4 gap-4" data-testid="circular-record">
+        <OpenRecord
+          id="circular"
+          back={{ href: here, label: "Circulars" }}
+          className="max-w-3xl"
+          testId="circular-record"
+        >
           <LockSection
             key={c.id}
             title={c.title}
@@ -132,7 +146,7 @@ export default async function CircularsPage({
             fields={<CircularFields c={c} seen={circularStamp(c, c.audience)} choices={ownChoices} />}
           />
           {!c.withdrawnAt && <WithdrawCircular key={c.id} id={c.id} title={c.title} />}
-        </div>
+        </OpenRecord>
       )}
       {adding && <NewCircular institutionId={one.id} readers={readers} choices={newChoices} closeHref={here} />}
     </Page>

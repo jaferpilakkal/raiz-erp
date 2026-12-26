@@ -10,6 +10,7 @@ import { RouteFields, TRIP } from "@/components/transport/RouteFields";
 import { RouteReason } from "@/components/transport/RouteReason";
 import { RouteRemove } from "@/components/transport/RouteRemove";
 import { buttonVariants } from "@/components/ui/button";
+import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
 import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
@@ -52,46 +53,59 @@ export default async function RoutesPage({
 
   return (
     <Page template="list" className="grid gap-5">
-      <div>
-        <BooksHeader
-          title="Routes"
-          count={rows.length}
-          all={all}
-          one={one}
-          actions={
-            <Link href={`${here}&dialog=new`} scroll={false} prefetch={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
-              Add route
-              <LinkPending />
-            </Link>
-          }
-        />
-        <Table
-          label="Routes"
-          testId="routes"
-          rows={rows}
-          rowId={(r) => r.id}
-          rowCurrent={(r) => r.id === route?.id}
-          empty={<EmptyState centered>No route yet.</EmptyState>}
-          columns={[
-            {
-              key: "name",
-              header: "Route",
-              cell: (r) => (
-                <Link prefetch={false} href={`${here}&open=${r.id}#route`} className={ROW_LINK}>
-                  {r.name}
-                  <LinkPending />
-                </Link>
-              ),
-            },
-            { key: "bus", header: "Bus", cell: (r) => <span className="whitespace-nowrap">{r.busNumber}</span> },
-            { key: "areas", header: "Areas", cell: (r) => r.areas.map((a) => a.name).join(", ") },
-            { key: "students", header: "Students", type: "numeric", cell: (r) => r.students },
-          ]}
-        />
-      </div>
+      <BesideRecord>
+        <div>
+          <BooksHeader
+            title="Routes"
+            count={rows.length}
+            all={all}
+            one={one}
+            actions={
+              <Link href={`${here}&dialog=new`} scroll={false} prefetch={false} className={buttonVariants()}>
+                <Plus aria-hidden="true" />
+                Add route
+                <LinkPending />
+              </Link>
+            }
+          />
+          <Table
+            label="Routes"
+            testId="routes"
+            rows={rows}
+            rowId={(r) => r.id}
+            rowCurrent={(r) => r.id === route?.id}
+            empty={<EmptyState centered>No route yet.</EmptyState>}
+            columns={[
+              {
+                key: "name",
+                header: "Route",
+                cell: (r) => (
+                  <Link prefetch={false} href={`${here}&open=${r.id}#route`} className={ROW_LINK}>
+                    {r.name}
+                    <LinkPending />
+                  </Link>
+                ),
+              },
+              {
+                key: "bus",
+                header: "Bus",
+                phone: "line",
+                cell: (r) => <span className="whitespace-nowrap">{r.busNumber}</span>,
+              },
+              { key: "areas", header: "Areas", phone: "line", cell: (r) => r.areas.map((a) => a.name).join(", ") },
+              { key: "students", header: "Students", type: "numeric", cell: (r) => r.students },
+            ]}
+          />
+        </div>
+      </BesideRecord>
       {route && choices && (
-        <div key={route.id} id="route" className="grid max-w-3xl scroll-mt-4 gap-4" data-testid="route-record">
+        <OpenRecord
+          key={route.id}
+          id="route"
+          back={{ href: here, label: "Routes" }}
+          className="max-w-3xl"
+          testId="route-record"
+        >
           <LockSection
             title={route.name}
             onUnlock={unlockAction.bind(null, "bus_route", "route", route.id)}
@@ -118,7 +132,7 @@ export default async function RoutesPage({
             }
           />
           <RouteRemove id={route.id} name={route.name} backHref={here} />
-        </div>
+        </OpenRecord>
       )}
       {addChoices && (
         <Dialog title="Add route" closeHref={here} closeButton={false}>

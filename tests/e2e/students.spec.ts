@@ -191,15 +191,15 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
-  // the list is wider than a phone: its edge fades while there is more to the right, and not where it all fits
-  const list = page.getByRole("table", { name: "Students" }).locator("..");
-  await expect(list).toHaveAttribute("data-more", "true");
-  await list.evaluate((el) => (el.scrollLeft = el.scrollWidth));
-  await expect(list).not.toHaveAttribute("data-more", "true");
-  // one box scrolls, not a second one around it
-  expect(await page.getByTestId("students").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-  await list.evaluate((el) => (el.scrollLeft = 0));
-  await expect(list).toHaveAttribute("data-more", "true");
+  // a phone shows the opened record alone, with the way back to the list; the list is entries, none of them cut (ADR-062)
+  const list = page.getByRole("table", { name: "Students" });
+  const record = page.getByTestId("opened");
+  await expect(record).toBeVisible();
+  await expect(list).toBeHidden();
+  await record.getByRole("link", { name: "Students", exact: true }).click();
+  await expect(record).toHaveCount(0);
+  await expect(list).toBeVisible();
+  expect(await list.locator("..").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(list).not.toHaveAttribute("data-more", "true");
 

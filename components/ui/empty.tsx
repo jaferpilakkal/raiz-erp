@@ -4,7 +4,7 @@ import { EMPTY } from "@/lib/format";
 export function Empty() {
   return (
     // relative: its hidden word stays inside a table that scrolls sideways, or it would widen the page
-    <span className="relative text-muted-foreground">
+    <span data-empty className="relative text-muted-foreground">
       <span aria-hidden="true">{EMPTY}</span>
       <span className="sr-only">None</span>
     </span>

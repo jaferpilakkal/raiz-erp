@@ -38,12 +38,12 @@ describe("Button", () => {
     expect(buttonVariants({ size: "lg" })).toContain("min-h-11");
   });
 
-  it("variants: primary is the default, danger is red, a link is text with no height of its own", () => {
+  it("variants: primary is the default, danger is red, a link is text, finger-high on a phone alone", () => {
     expect(buttonVariants()).toContain("bg-primary");
     expect(buttonVariants({ variant: "danger" })).toContain("text-destructive");
     expect(buttonVariants({ variant: "ghost-danger" })).toContain("text-destructive");
     expect(buttonVariants({ variant: "ghost-danger" })).not.toContain("text-foreground");
-    expect(buttonVariants({ variant: "link", size: "sm" })).not.toMatch(/min-h-|px-[1-9]/);
+    expect(buttonVariants({ variant: "link", size: "sm" })).not.toMatch(/(?<!max-md:)min-h-|px-[1-9]/);
     const html = renderToStaticMarkup(createElement(Button, { variant: "danger", size: "sm" }, "Reject"));
     expect(html).toContain('data-variant="danger"');
     expect(html).toContain('data-size="sm"');

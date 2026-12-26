@@ -9,7 +9,7 @@ import { Ribbon } from "@/components/Ribbon";
  */
 export function AuthShell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div data-density="comfortable" className="min-h-svh bg-card md:grid md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
+    <div data-density="comfortable" className="flex-1 bg-card md:grid md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
       <aside className="relative flex h-60 flex-col overflow-hidden bg-brand-purple px-6 pt-6 text-white md:h-auto md:px-12 md:pt-12 xl:px-16">
         <Image
           src="/brand/logo-white.png"

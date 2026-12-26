@@ -65,7 +65,12 @@ export default async function BusesPage({
                 </Link>
               ),
             },
-            { key: "plate", header: "Plate", cell: (r) => <span className="whitespace-nowrap">{r.plate}</span> },
+            {
+              key: "plate",
+              header: "Plate",
+              phone: "line",
+              cell: (r) => <span className="whitespace-nowrap">{r.plate}</span>,
+            },
             { key: "driver", header: "Driver", cell: (r) => r.driver ?? <Empty /> },
             { key: "supervisor", header: "Supervisor", cell: (r) => r.supervisor ?? <Empty /> },
             { key: "routes", header: "Routes", cell: (r) => r.routes.join(", ") || <Empty /> },

@@ -324,14 +324,15 @@ export default async function StaffProfilePage({
                     </span>
                   ),
                 },
-                { key: "basic", header: "Basic", type: "money", cell: (s) => s.basic },
+                { key: "basic", header: "Basic", phone: "tile", type: "money", cell: (s) => s.basic },
                 ...paid.map((a) => ({
                   key: a.id,
                   header: a.name,
+                  phone: "tile" as const,
                   type: "money" as const,
                   cell: (s: (typeof salaries)[number]) => s.allowances[a.id] ?? 0,
                 })),
-                { key: "total", header: "Total", type: "money", cell: (s) => s.total },
+                { key: "total", header: "Total", phone: "tile", type: "money", cell: (s) => s.total },
               ]}
             />
           }
@@ -449,7 +450,7 @@ export default async function StaffProfilePage({
             rowId={(s) => s.lineId}
             columns={[
               { key: "month", header: "Month", type: "date", cell: (s) => formatMonth(s.month) },
-              { key: "net", header: "Net pay", type: "fils", cell: (s) => s.net },
+              { key: "net", header: "Net pay", phone: "end", type: "fils", cell: (s) => s.net },
               { key: "paid", header: "Paid", type: "date", cell: (s) => (s.paidOn ? <DateText value={s.paidOn} /> : "Not paid yet") }, // prettier-ignore
               {
                 key: "open",

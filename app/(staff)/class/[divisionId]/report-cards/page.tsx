@@ -109,7 +109,7 @@ export default async function ReportCardsPage({
             key: "upload",
             header: "",
             type: "actions" as const,
-            cell: (s: Row) => <span className="max-sm:hidden">{forChild(s)}</span>,
+            cell: forChild,
           },
         ]
       : []),
@@ -137,18 +137,6 @@ export default async function ReportCardsPage({
         rows={c.students}
         rowId={(s) => s.enrolmentId}
         columns={columns}
-        // on a phone the last column is out of sight, so the button stands under its child
-        rowAfter={
-          writes
-            ? (s) => (
-                <tr className="border-b border-border sm:hidden">
-                  <td colSpan={columns.length} className="px-3 py-2">
-                    {forChild(s)}
-                  </td>
-                </tr>
-              )
-            : undefined
-        }
         empty={<EmptyState>No students in this class yet.</EmptyState>}
       />
       <div id="timetable" className="max-w-2xl">

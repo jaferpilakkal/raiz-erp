@@ -186,10 +186,11 @@ export default async function YearEndPage({
                     </>
                   ),
                 },
-                { key: "class", header: "Class", cell: (c) => formatClass(c.grade, c.division) },
+                { key: "class", header: "Class", phone: "line", cell: (c) => formatClass(c.grade, c.division) },
                 {
                   key: "parent",
                   header: "Parent",
+                  phone: "line",
                   cell: (c) => (
                     <>
                       {c.parent.name}
@@ -215,16 +216,9 @@ export default async function YearEndPage({
                   key: "action",
                   header: "",
                   type: "actions",
-                  cell: (c) => <div className="flex justify-end max-sm:hidden">{decide(c.enrolmentId)}</div>,
+                  cell: (c) => decide(c.enrolmentId),
                 },
               ]}
-              rowAfter={(c) => (
-                <tr className="border-b border-border sm:hidden">
-                  <td colSpan={5} className="px-3 py-2">
-                    {decide(c.enrolmentId)}
-                  </td>
-                </tr>
-              )}
             />
           </ScrollBox>
           <p className="mt-2 text-sm text-muted-foreground">

@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff", // design-colours: allow (the icon's splash screen)
+    background_color: "#361f53", // design-colours: allow (what Android shows round the icon while the app opens)
     theme_color: "#361f53", // design-colours: allow (brand-deep; a manifest takes no CSS variable)
     icons: [icon(192), icon(512), { ...icon(512), purpose: "maskable" }],
   };

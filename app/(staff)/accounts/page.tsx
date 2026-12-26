@@ -127,21 +127,29 @@ export default async function AccountsDashboardPage({
             <Table
               label="Needs action"
               testId="needs-action"
+              phone="list"
               rows={d.actions}
               rowId={(a) => a.institution + a.text}
               empty={<EmptyState>Nothing waits for you.</EmptyState>}
               columns={[
-                { key: "when", header: "When", type: "status", cell: (a) => <Badge role={a.role}>{a.tag}</Badge> },
+                {
+                  key: "when",
+                  header: "When",
+                  phone: "end",
+                  type: "status",
+                  cell: (a) => <Badge role={a.role}>{a.tag}</Badge>,
+                },
                 ...(together
                   ? [
                       {
                         key: "institution",
                         header: "Institution",
+                        phone: "line" as const,
                         cell: (a: (typeof d.actions)[number]) => <InstitutionName name={a.institution} />,
                       },
                     ]
                   : []),
-                { key: "what", header: "What", cell: (a) => a.text },
+                { key: "what", header: "What", phone: "title", cell: (a) => a.text },
                 {
                   key: "link",
                   header: "",

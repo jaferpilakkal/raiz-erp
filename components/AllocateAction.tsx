@@ -51,7 +51,12 @@ export function AllocateAction({
       <input type="hidden" name={`enrolment.${enrolmentId}`} value="on" />
       {year && <input type="hidden" name="year" value={year} />}
       {/* invisible, not unmounted: the column keeps its width, and nothing can focus or press it */}
-      <Button variant="primary" size="sm" pending={pending} className={chosen ? "" : "invisible"}>
+      <Button
+        variant="primary"
+        size="sm"
+        pending={pending}
+        className={`max-md:w-full ${chosen ? "" : "invisible max-md:hidden"}`}
+      >
         Allocate
       </Button>
       {state?.ok === false && (

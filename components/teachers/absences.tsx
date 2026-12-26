@@ -82,8 +82,8 @@ export const AbsenceList = ({ figures, rows }: { figures: AbsenceFigures; rows: 
       empty={<EmptyState>No day away this year.</EmptyState>}
       columns={[
         { key: "date", header: "Date", type: "date", cell: (r) => formatDate(r.day) },
-        { key: "day", header: "Day", cell: (r) => (r.half ? "Half" : "Full") },
-        { key: "reason", header: "Reason", cell: (r) => r.reason ?? "Not told" },
+        { key: "day", header: "Day", phone: "line", cell: (r) => (r.half ? "Half" : "Full") },
+        { key: "reason", header: "Reason", phone: "line", cell: (r) => r.reason ?? "Not told" },
         { key: "leave", header: "Leave", type: "status", cell: (r) => <Leave approved={r.approved} /> },
       ]}
     />

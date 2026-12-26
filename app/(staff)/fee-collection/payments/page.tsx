@@ -5,7 +5,7 @@ import { DateField } from "@/components/ui/date-field";
 import { Select } from "@/components/ui/select";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -68,11 +68,11 @@ export default async function PaymentsLogPage({
     f.institutionId && (await visibleInstitutions(user, "payment.log")).find((i) => i.id === f.institutionId)?.name;
   if (f.institutionId) qs.set("institution", f.institutionId);
   const settling = flags.find((x) => x.id === sp.settle);
-  const applied = [
-    ...(f.institutionId ? [narrowed ?? "One institution"] : []),
-    ...(f.mode ? [MODE_LABEL[f.mode]] : []),
-    ...(f.takenBy ? [takers.find((t) => t.id === f.takenBy)?.name ?? "Taken by"] : []),
-  ];
+  const applied = filtersOn([
+    ["institution", f.institutionId && (narrowed ?? "One institution")],
+    ["mode", f.mode && MODE_LABEL[f.mode]],
+    ["by", f.takenBy && (takers.find((t) => t.id === f.takenBy)?.name ?? "Taken by")],
+  ]);
   // A cancelled receipt and the cancellation entry are muted, not struck through: the amount stays readable
   const mute = (r: LogRow, node: ReactNode) =>
     r.cancelled || r.kind === "cancellation" ? (
@@ -85,11 +85,12 @@ export default async function PaymentsLogPage({
   const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
   // Adm. no. and grade sit under the name; a long name wraps within 16 rem and a long staff name is cut with its full name on hover, so the table fits its box at 1440 px
   const columns: Column<LogRow>[] = [
-    { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
-    { key: "no", header: "Receipt no.", cell: (r) => nowrap(r, r.no) },
+    { key: "date", header: "Date", phone: "line", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
+    { key: "no", header: "Receipt no.", phone: "line", cell: (r) => nowrap(r, r.no) },
     {
       key: "student",
       header: "Student",
+      phone: "title",
       // muted like `mute`, on the div itself: a list may not sit inside a span
       cell: (r) => (
         <div
@@ -107,7 +108,7 @@ export default async function PaymentsLogPage({
       ),
     },
     { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
-    { key: "mode", header: "Method", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
+    { key: "mode", header: "Method", phone: "line", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
       header: "Reference",
@@ -128,6 +129,7 @@ export default async function PaymentsLogPage({
     {
       key: "status",
       header: "Status",
+      phone: "pair",
       type: "status",
       cell: (r) => {
         // a cancelled receipt shows the badge; the reason is its title on hover, and read out
@@ -145,6 +147,7 @@ export default async function PaymentsLogPage({
     {
       key: "amount",
       header: "Amount",
+      phone: "end",
       type: "money",
       cell: (r) =>
         r.amount !== null && r.amount < 0 ? (

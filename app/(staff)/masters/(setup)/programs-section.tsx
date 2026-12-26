@@ -21,6 +21,7 @@ export async function ProgramsSection({ institution }: { institution: { id: stri
   return (
     <LockSection
       title={title}
+      fold
       onUnlock={unlockAction.bind(null, "masters", "programs", institution.id)}
       onSave={saveProgramsAction.bind(null, institution.id)}
       view={

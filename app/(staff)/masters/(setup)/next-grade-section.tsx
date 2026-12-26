@@ -16,6 +16,7 @@ export async function NextGradeSection({ institution }: { institution: { id: str
   return (
     <LockSection
       title={title}
+      fold
       closed={!rows.length}
       onUnlock={unlockAction.bind(null, "masters", "next_grade", institution.id)}
       onSave={saveNextGradesAction.bind(null, institution.id)}

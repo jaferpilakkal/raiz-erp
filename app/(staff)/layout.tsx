@@ -19,7 +19,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const portals = portalsOf(user, counts, classes);
 
   return (
-    <div data-density="dense" className="min-h-screen lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+    <div data-density="dense" className="flex-1 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2"
@@ -38,7 +38,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         role={roleText(user)}
         signOut={<SignOut />}
       />
-      <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <main id="content" className="min-w-0 px-4 pt-5 pb-[calc(var(--tabs)+1.5rem)] sm:px-6 lg:px-8 lg:py-7">
         <InstitutionTones tones={await institutionTones(user)}>{children}</InstitutionTones>
       </main>
       <Toaster />

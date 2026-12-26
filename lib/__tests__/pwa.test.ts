@@ -11,11 +11,11 @@ const size = async (path: string) => {
 };
 
 describe.each([
-  ["staff", manifest(), "/"],
-  ["family", family, "/family"],
-])("the %s manifest", (_, m, home) => {
-  it("installs as its own window, opening on its own home", () => {
-    expect(m).toMatchObject({ display: "standalone", start_url: home, scope: home });
+  ["staff", manifest(), "/", "/"],
+  ["family", family, "/family", "/family/open"],
+])("the %s manifest", (_, m, home, start) => {
+  it("installs as its own window, opening on its own logo", () => {
+    expect(m).toMatchObject({ display: "standalone", start_url: start, scope: home });
     expect(m.name && m.short_name).toBeTruthy();
   });
 

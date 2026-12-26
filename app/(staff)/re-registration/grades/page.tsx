@@ -142,6 +142,7 @@ export default async function StaysPage({
               {
                 key: "no",
                 header: "Admission no.",
+                phone: "line",
                 cell: (p) => <span className="whitespace-nowrap">{p.admissionNo}</span>,
               },
               // with one class chosen the picker says it
@@ -151,6 +152,7 @@ export default async function StaysPage({
                     {
                       key: "class",
                       header: "Class",
+                      phone: "line" as const,
                       cell: (p: Place) =>
                         p.divisionId ? formatClass(p.grade, p.division) : `${formatGrade(p.grade)}, no class yet`,
                     },

@@ -10,8 +10,8 @@ import { formatDate } from "@/lib/format";
 
 /** A warning's columns as H11, a profile and My page list them. */
 export const WARNING_COLUMNS: Column<WarningRow>[] = [
-  { key: "date", header: "Date", type: "date", cell: (w) => <DateText value={w.givenOn} /> },
-  { key: "reason", header: "Reason", cell: (w) => w.reason },
+  { key: "date", header: "Date", phone: "line", type: "date", cell: (w) => <DateText value={w.givenOn} /> },
+  { key: "reason", header: "Reason", phone: "line", cell: (w) => w.reason },
   {
     key: "file",
     header: "File",

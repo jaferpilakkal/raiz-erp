@@ -29,7 +29,7 @@ type Slip = Awaited<ReturnType<typeof personSlips>>[number];
 const SLIP_COLUMNS: Column<Slip>[] = [
   { key: "month", header: "Month", type: "date", cell: (s) => formatMonth(s.month) },
   { key: "paid", header: "Paid on", type: "date", cell: (s) => <DateText value={s.paidOn} /> },
-  { key: "net", header: "Net pay", type: "fils", cell: (s) => s.net },
+  { key: "net", header: "Net pay", phone: "end", type: "fils", cell: (s) => s.net },
   {
     key: "open",
     header: "",

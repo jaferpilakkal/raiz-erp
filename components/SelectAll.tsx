@@ -1,24 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const boxes = (form: string) => document.querySelectorAll<HTMLInputElement>(`input[type=checkbox][form="${form}"]`);
 
 /** The ☐ in a list's header: ticks or clears every enabled row box that belongs to the form `form`. */
 export function SelectAll({ form, label, disabled }: { form: string; label: string; disabled?: boolean }) {
+  const id = useId();
   return (
-    <Checkbox
-      aria-label={label}
-      disabled={disabled}
-      onChange={(e) => {
-        for (const box of boxes(form))
-          if (!box.disabled && box.checked !== e.currentTarget.checked) {
-            box.checked = e.currentTarget.checked;
-            box.dispatchEvent(new Event("change", { bubbles: true })); // so the bulk bar counts it
-          }
-      }}
-    />
+    <>
+      <Checkbox
+        id={id}
+        aria-label={label}
+        disabled={disabled}
+        onChange={(e) => {
+          for (const box of boxes(form))
+            if (!box.disabled && box.checked !== e.currentTarget.checked) {
+              box.checked = e.currentTarget.checked;
+              box.dispatchEvent(new Event("change", { bubbles: true })); // so the bulk bar counts it
+            }
+        }}
+      />
+      {/* a phone's list has no header beside the box to say what it does; the box itself is named above */}
+      <label htmlFor={id} aria-hidden="true" className="flex min-h-11 flex-1 items-center md:hidden">
+        Select all
+      </label>
+    </>
   );
 }
 
@@ -57,7 +65,7 @@ export function BulkBar({ form, children }: { form: string; children: ReactNode 
         ref={bar}
         role="region"
         aria-label="Selection"
-        className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-h-[calc(100dvh-2rem)] w-fit flex-wrap items-center gap-x-5 gap-y-2 overflow-y-auto rounded-lg bg-brand-deep py-2 pr-2 pl-5 text-sm text-white shadow-[var(--shadow-menu)] [--ring:var(--sidebar-ring)] lg:left-[15.5rem] [&_select]:bg-card [&_select]:text-foreground [&_button]:border-white [&_button]:bg-white [&_button]:text-brand-deep [&_button]:hover:border-brand-yellow [&_button]:hover:bg-brand-yellow" // design-scale: allow the bar floats
+        className="fixed inset-x-4 bottom-[calc(var(--tabs)+1rem)] z-20 mx-auto flex max-h-[calc(100dvh-var(--bar)-var(--tabs)-2rem)] w-fit flex-wrap items-center gap-x-5 gap-y-2 overflow-y-auto rounded-lg bg-brand-deep py-2 pr-2 pl-5 text-sm text-white shadow-[var(--shadow-menu)] [--ring:var(--sidebar-ring)] lg:left-[15.5rem] [&_select]:bg-card [&_select]:text-foreground [&_button]:border-white [&_button]:bg-white [&_button]:text-brand-deep [&_button]:hover:border-brand-yellow [&_button]:hover:bg-brand-yellow" // design-scale: allow the bar floats
       >
         <span className="font-semibold tabular-nums" aria-live="polite">
           {count} selected

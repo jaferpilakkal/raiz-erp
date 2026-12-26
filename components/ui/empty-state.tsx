@@ -19,7 +19,7 @@ export function EmptyState({
     <div
       className={
         centered
-          ? "flex flex-col items-center gap-3 px-4 py-10 text-center whitespace-normal"
+          ? "flex flex-col items-center gap-3 px-4 py-10 text-center whitespace-normal max-md:py-6"
           : "flex flex-wrap items-center gap-3"
       }
     >
@@ -40,7 +40,8 @@ export function EmptyList({
   /** What the list holds: "forms", "students". */
   what: string;
   none: string;
-  applied: string[];
+  /** The filters that are on. */
+  applied: readonly unknown[];
   clearHref?: string;
 }) {
   if (!applied.length) return <EmptyState centered>{none}</EmptyState>;

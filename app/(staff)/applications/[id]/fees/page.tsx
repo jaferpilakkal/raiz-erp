@@ -210,11 +210,13 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     {
                       key: "charged",
                       header: "Charged",
+                      phone: "line",
                       cell: (l) => <span className={note}>{chargedLabel(l, v.year)}</span>,
                     },
                     {
                       key: "amount",
                       header: "Amount",
+                      phone: "end",
                       type: "money",
                       hint: <Hint label="the amount">Tuition is the annual figure, before discounts.</Hint>,
                       cell: (l) =>
@@ -358,7 +360,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
 
-        <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:col-span-2">
+        <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-var(--inset-top)-2rem)] lg:overflow-y-auto lg:col-span-2">
           {needsConfirm && <ConfirmOnFees review={r} />}
           <Section title="Summary">
             <div className="grid gap-4">
@@ -380,10 +382,11 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   rows={res.yearly}
                   columns={[
                     { key: "when", header: "When", cell: (y) => when(y.when, y.months) },
-                    { key: "tuition", header: "Tuition", type: "money", cell: (y) => y.tuition },
+                    { key: "tuition", header: "Tuition", phone: "tile", type: "money", cell: (y) => y.tuition },
                     {
                       key: "monthly",
                       header: "Monthly fees",
+                      phone: "tile",
                       type: "money",
                       hint:
                         monthly.length > 0 ? (
@@ -394,7 +397,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         ) : undefined,
                       cell: (y) => y.monthly,
                     },
-                    { key: "total", header: "Total", type: "money", cell: (y) => y.total },
+                    { key: "total", header: "Total", phone: "tile", type: "money", cell: (y) => y.total },
                   ]}
                 />
               </ScrollBox>

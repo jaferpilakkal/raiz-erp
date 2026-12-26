@@ -12,7 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyList } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, type Applied } from "@/components/ui/filter-bar";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table } from "@/components/ui/table";
@@ -83,7 +83,7 @@ export default async function TransportStudentsPage({
   const unassigned = param("tab") === "unassigned";
 
   const chosen: Record<string, string> = {};
-  const applied: string[] = [];
+  const applied: Applied[] = [];
   const filters = FILTERS.map((f) => {
     // a division is offered within the chosen grade only
     const from = f.name === "division" && chosen.grade ? rows.filter((r) => r.gradeId === chosen.grade) : rows;
@@ -100,7 +100,7 @@ export default async function TransportStudentsPage({
     const value = found.has(param(f.name) ?? "") ? param(f.name)! : "";
     if (value) {
       chosen[f.name] = value;
-      applied.push(found.get(value)!.text);
+      applied.push({ name: f.name, text: found.get(value)!.text });
     }
     return { ...f, options, value };
   });
@@ -194,6 +194,7 @@ export default async function TransportStudentsPage({
           {
             key: "class",
             header: "Class",
+            phone: "line",
             type: "date",
             cell: (r) =>
               r.divisionName ? (
@@ -202,7 +203,7 @@ export default async function TransportStudentsPage({
                 <Badge role="neutral">Approved, no division yet</Badge>
               ),
           },
-          { key: "area", header: "Area", cell: (r) => r.areaName ?? <Empty /> },
+          { key: "area", header: "Area", phone: "line", cell: (r) => r.areaName ?? <Empty /> },
           { key: "point", header: "Pick-up and drop point", cell: (r) => r.pickupPoint || <Empty /> },
           {
             key: "route",

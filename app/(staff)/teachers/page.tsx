@@ -72,7 +72,7 @@ export default async function TeachersPage({
               </Link>
             ),
           },
-          { key: "title", header: "Job title", cell: (t) => t.jobTitle ?? <Empty /> },
+          { key: "title", header: "Job title", phone: "line", cell: (t) => t.jobTitle ?? <Empty /> },
           { key: "class", header: "Class teacher of", cell: (t) => t.classTeacherOf ?? <Empty /> },
           {
             key: "status",

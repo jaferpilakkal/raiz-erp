@@ -328,8 +328,8 @@ test("last year's fees stay under their own institution, with one button to pay 
 
   const table = (at: string) => parent.getByRole("table", { name: `Fees at ${at}` });
   await expect(table("Raiz Learning Centre")).toContainText(`${old.year}, from last year`);
-  await expect(table("Raiz Learning Centre").getByRole("columnheader", { name: "This month" })).toHaveCount(0);
-  await expect(table("Raiz Global").getByRole("columnheader", { name: "This month" })).toBeVisible();
+  await expect(table("Raiz Learning Centre").locator('td[data-label^="This month"]')).toHaveCount(0);
+  await expect(table("Raiz Global").locator('td[data-label^="This month"]').first()).toBeVisible();
   await expect(table("Raiz Global")).not.toContainText("from last year");
   await sound(parent);
 

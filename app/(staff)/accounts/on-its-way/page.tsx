@@ -57,9 +57,9 @@ export default async function OnItsWayPage({
 
   const columns: Column<(typeof rows)[number]>[] = [
     { key: "day", header: "Paid on", type: "date", cell: (r) => <DateText value={r.day} /> },
-    { key: "kind", header: "Kind", cell: (r) => WAITING[r.key].label },
+    { key: "kind", header: "Kind", phone: "title", cell: (r) => WAITING[r.key].label },
     { key: "receipts", header: "Receipts", cell: (r) => r.receipts },
-    { key: "amount", header: "Amount", type: "fils", cell: (r) => r.fils },
+    { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (r) => r.fils },
     {
       key: "waiting",
       header: "Waiting",
@@ -78,6 +78,7 @@ export default async function OnItsWayPage({
     {
       key: "what",
       header: "What",
+      phone: "title",
       cell: (t) => (
         <MetaList>
           {t.what}
@@ -85,7 +86,7 @@ export default async function OnItsWayPage({
         </MetaList>
       ),
     },
-    { key: "amount", header: "Amount", type: "fils", cell: (t) => Math.abs(t.fils) },
+    { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (t) => Math.abs(t.fils) },
     {
       key: "actions",
       header: "",
@@ -147,7 +148,7 @@ export default async function OnItsWayPage({
             here.
           </p>
         )}
-        <div id="settle" className="scroll-mt-20">
+        <div id="settle" className="scroll-mt-[calc(var(--bar)+1rem)]">
           <Section title="Settle a payout">
             <SettleForm
               key={`${one.id} ${q.from ?? ""}`}

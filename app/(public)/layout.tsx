@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"; // a number changed in Masters shows at 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const phones = await schoolPhones(); // each institution's own, from Masters (the owner, 14 Dec 2026)
   return (
-    <div data-density="comfortable" className="min-h-screen bg-card">
+    <div data-density="comfortable" className="flex-1 bg-card">
       {children}
       {phones.length > 0 && (
         <footer className="mx-auto max-w-5xl px-4 pb-6 sm:px-6">

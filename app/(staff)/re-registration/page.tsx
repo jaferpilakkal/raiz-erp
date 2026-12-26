@@ -13,7 +13,7 @@ import { EmptyList, EmptyState } from "@/components/ui/empty-state";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
 import { Figure, Figures } from "@/components/ui/figures";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
@@ -67,9 +67,10 @@ export default async function ReRegistrationPage({
   const query = new URLSearchParams({ ...scope, class: s.classId ?? "", q: s.q });
   const here = `/re-registration?${query}`;
   const answering = s.rows.find((r) => r.enrolmentId === sp.answer && canAnswer(r));
-  const applied = [s.classId && s.classes.find((c) => c.id === s.classId)!.label, s.q && `Search: ${s.q}`].filter(
-    (x): x is string => !!x,
-  );
+  const applied = filtersOn([
+    ["class", s.classId && s.classes.find((c) => c.id === s.classId)!.label],
+    ["q", s.q && `Search: ${s.q}`],
+  ]);
 
   const studentName = (r: AnswerRow) =>
     tab === "re_registered" &&
@@ -120,6 +121,7 @@ export default async function ReRegistrationPage({
     {
       key: "name",
       header: "Student",
+      phone: "title",
       cell: (r) => (
         <>
           {studentName(r)}
@@ -129,10 +131,11 @@ export default async function ReRegistrationPage({
         </>
       ),
     },
-    { key: "class", header: "Class", cell: (r) => formatClass(r.grade, r.division) },
+    { key: "class", header: "Class", phone: "line", cell: (r) => formatClass(r.grade, r.division) },
     {
       key: "parent",
       header: "Parent",
+      phone: "line",
       cell: (r) => (
         <>
           {r.parent.name ?? <Empty />}
@@ -221,7 +224,7 @@ export default async function ReRegistrationPage({
         </EmptyState>
       ) : (
         <>
-          <Figures counts testId="answer-figures">
+          <Figures testId="answer-figures">
             {Object.entries(ANSWER_TABS).map(([t, label]) => (
               <Figure key={t} label={label} value={s.counts[t as AnswerTab]} />
             ))}
@@ -242,6 +245,11 @@ export default async function ReRegistrationPage({
               applied={applied}
               clearHref={`/re-registration?${new URLSearchParams(scope)}`}
               align="end"
+              search={
+                <Field label="Find" className="min-w-0 flex-[1_1_14rem]">
+                  <Input name="q" type="search" defaultValue={s.q} placeholder="Name, admission number or mobile" />
+                </Field>
+              }
             >
               <input type="hidden" name="institution" value={inst.id} />
               <input type="hidden" name="tab" value={tab} />
@@ -254,9 +262,6 @@ export default async function ReRegistrationPage({
                     </option>
                   ))}
                 </Select>
-              </Field>
-              <Field label="Find" className="min-w-0 flex-[1_1_14rem]">
-                <Input name="q" defaultValue={s.q} placeholder="Name, admission number or mobile" />
               </Field>
             </FilterBar>
           </ReloadOnChange>

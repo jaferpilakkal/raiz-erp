@@ -114,7 +114,7 @@ describe("design tokens", () => {
     expect(dense["--step-sm"]).toBe("0.8125rem");
   });
 
-  it("controls: 16 px and 44 px under comfortable; 13 px and 36 px under dense, 16 px below 640 px", () => {
+  it("controls: 16 px and 44 px under comfortable; 13 px and 36 px under dense, 16 px below 768 px", () => {
     const comfortable = css.match(/\[data-density="comfortable"\] textarea \{([^}]*)\}/)?.[1] ?? "";
     expect(comfortable).toMatch(/min-height:\s*2\.75rem/);
     expect(comfortable).toMatch(/font-size:\s*1rem/);
@@ -124,7 +124,7 @@ describe("design tokens", () => {
     // inputClass's py-2 (16 px) and two 1 px borders: a 16 px line keeps a one-line control at 36 px, not 38
     const line = css.match(/\n {2}\[data-density="dense"\] select \{([^}]*)\}/)?.[1] ?? "";
     expect(line).toMatch(/line-height:\s*1rem/);
-    expect(css).toMatch(/@media \(width < 40rem\)\s*\{\s*\[data-density="dense"\][^{]*\{[^}]*font-size:\s*1rem/);
+    expect(css).toMatch(/@media \(width < 48rem\)\s*\{\s*\[data-density="dense"\][^{]*\{[^}]*font-size:\s*1rem/);
   });
 
   it("placeholders use the tertiary ink at full opacity", () => {

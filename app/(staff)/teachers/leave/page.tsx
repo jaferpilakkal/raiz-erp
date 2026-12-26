@@ -65,7 +65,7 @@ export default async function TeacherLeavePage({
           { key: "from", header: "From", type: "date", cell: (l) => <DateText value={l.from} /> },
           { key: "to", header: "To", type: "date", cell: (l) => <DateText value={l.to} /> },
           { key: "days", header: "Days", type: "numeric", cell: (l) => l.days },
-          { key: "kind", header: "Kind", cell: (l) => leaveKind(l) },
+          { key: "kind", header: "Kind", phone: "line", cell: (l) => leaveKind(l) },
           {
             key: "hr",
             header: "HR",

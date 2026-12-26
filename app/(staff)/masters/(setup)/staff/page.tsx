@@ -6,6 +6,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RoleInstitutions } from "@/components/RoleInstitutions";
 import { DescriptionList } from "@/components/ui/description-list";
+import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Section } from "@/components/ui/section";
@@ -75,45 +76,53 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <Section title="Staff access">
-        <Table
-          label="Staff access"
-          rows={staff}
-          rowId={(s) => s.userId}
-          rowCurrent={(s) => s.userId === sel?.userId}
-          empty={null}
-          columns={[
-            {
-              key: "staff",
-              header: "Staff",
-              cell: (s) => (
-                <Link prefetch={false} href={`?user=${s.userId}`} className={ROW_LINK}>
-                  {s.fullName}
-                  <LinkPending />
-                </Link>
-              ),
-            },
-            { key: "roles", header: "Roles", cell: rolesText },
-          ]}
-        />
-      </Section>
+      <BesideRecord>
+        <Section title="Staff access">
+          <Table
+            label="Staff access"
+            rows={staff}
+            rowId={(s) => s.userId}
+            rowCurrent={(s) => s.userId === sel?.userId}
+            empty={null}
+            columns={[
+              {
+                key: "staff",
+                header: "Staff",
+                cell: (s) => (
+                  <Link prefetch={false} href={`?user=${s.userId}`} className={ROW_LINK}>
+                    {s.fullName}
+                    <LinkPending />
+                  </Link>
+                ),
+              },
+              { key: "roles", header: "Roles", cell: rolesText },
+            ]}
+          />
+        </Section>
+      </BesideRecord>
 
       {sel && (
-        <LockSection
-          key={sel.userId}
-          title={sel.fullName}
-          grid
-          onUnlock={unlockAction.bind(null, "masters", "staff_access", sel.userId)}
-          onSave={saveStaffAccessAction.bind(null, sel.userId)}
-          view={<DescriptionList inline items={[{ label: "Roles", value: rolesText(sel) }]} />}
-          fields={
-            <RoleInstitutions
-              roles={ROLES}
-              lines={linesOf(sel.userId)}
-              superAdmin={me.superAdmin ? isSuper(sel) : undefined}
-            />
-          }
-        />
+        <OpenRecord
+          id="login"
+          back={{ href: "/masters/staff", label: "Staff access" }}
+          chosen={sel.userId === selected}
+        >
+          <LockSection
+            key={sel.userId}
+            title={sel.fullName}
+            grid
+            onUnlock={unlockAction.bind(null, "masters", "staff_access", sel.userId)}
+            onSave={saveStaffAccessAction.bind(null, sel.userId)}
+            view={<DescriptionList inline items={[{ label: "Roles", value: rolesText(sel) }]} />}
+            fields={
+              <RoleInstitutions
+                roles={ROLES}
+                lines={linesOf(sel.userId)}
+                superAdmin={me.superAdmin ? isSuper(sel) : undefined}
+              />
+            }
+          />
+        </OpenRecord>
       )}
 
       {started ? (

@@ -114,7 +114,7 @@ describe("Flags cell", () => {
 
   it("shows the empty dash without flags, and leaves out Sibling to verify on a list with a Sibling column", () => {
     const dash =
-      '<span class="relative text-muted-foreground"><span aria-hidden="true">\u2013</span><span class="sr-only">None</span></span>';
+      '<span data-empty="true" class="relative text-muted-foreground"><span aria-hidden="true">\u2013</span><span class="sr-only">None</span></span>';
     expect(renderToStaticMarkup(createElement(Flags, { flags: [] }))).toBe(dash);
     expect(renderToStaticMarkup(createElement(Flags, { flags: ["sibling_to_verify"], withoutSibling: true }))).toBe(
       dash,

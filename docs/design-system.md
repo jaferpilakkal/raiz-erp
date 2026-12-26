@@ -87,17 +87,38 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 - **An empty list says why**, and when filters emptied it, has the button that clears them (`EmptyList`).
 - **What cannot be used yet is not drawn greyed out on every row**: it appears once it can be used (Allocate, once a
   division is chosen; the bar of selected rows, once one is ticked).
-- **Same content, any width.** Nothing scrolls sideways on a 375 px phone; a wide table scrolls inside its own box
-  (`ScrollBox`), whose edge fades while there is more to the right. Filters stand two to a row there (`FilterBar`).
+- **Same content, any width.** Nothing scrolls sideways on a 375 px phone, neither the page nor a box in it ("On a phone",
+  below). From 768 px a wide table scrolls inside its own box (`ScrollBox`), whose edge fades while there is more to the right.
 - **Everything can be reached, any height.** Whatever is pinned to the window (`sticky`, `fixed`, `h-screen`: the sidebar,
   a side panel, a dialog) is capped at the window's height and scrolls itself (`max-h-[calc(100dvh-…)]` or `h-screen`
   with `overflow-y-auto`), so its last control (Sign out, Save, Confirm) is never cut off on a short window. No
   `overflow-hidden` on a box whose content can grow; nothing locks the page's own scroll. The sidebar lost Sign out
   at 700 px on 10 Dec 2026 when a link was added: assume every pinned thing will grow.
-- **Readable first.** Text meets 4.5:1, control edges and dots 3:1; below 640 px a control takes 16 px text so an
+- **Readable first.** Text meets 4.5:1, control edges and dots 3:1; below 768 px a control takes 16 px text so an
   iPhone does not zoom.
 - **The lock switch rule holds** (`CLAUDE.md`): a saved section is a read-only record behind a small unlabelled
   switch, and the word "edit" appears in no UI text, label, route or component name.
+
+## On a phone
+
+Below 768 px (`md`) the same pages work like an app (ADR-062). The components do it; a page writes nothing for it but its
+columns' places. Never `overflow-x-auto` as the answer to a wide thing.
+
+| Part | On a phone |
+|---|---|
+| `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pair` (label and value; the default), `tile` (three small ones to a row: terms, months, days). `phone` on the table chooses `list` or `table` itself. A row whose name is a link (`ROW_LINK`) opens wherever it is pressed |
+| `FilterBar` | the search box with a **Filters** button beside it; the filters in a sheet, what is on as chips that each come off. One or two filters without a search stay on the page |
+| `PageHeader` | the breadcrumb is one way back; two actions or more share the width, one stands beside the title |
+| `Tabs` | buttons, the current one filled |
+| `Figures` | pale tiles, two to a row, `OwedTile` first; a number longer than half a phone takes the row |
+| `Dialog`, `ConfirmDialog` | a sheet from the foot of the screen, its buttons sharing the width |
+| `LockSection` with `fold` | a settings section is folded to its title until it is pressed |
+| `components/ui/open-record.tsx` | a list that opens its record on the same page: one of the two, with the way back |
+| `StaffNav`, `FamilyNav` | a bar at the foot: the portal's first four links and Menu. So **the order of a portal's links decides what is under the thumb**; a label is one or two short words |
+
+Controls are 44 px high, the page has 16 px of air at each side, and what is pinned keeps clear of the phone's own bars
+(`--inset-top`, `--inset-bottom`). `tests/e2e/phone.spec.ts` visits every page a login can reach by links and fails on one
+that is wider than the phone.
 
 ## Where it lives
 
@@ -118,7 +139,7 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 | Scale guard, run by `pnpm lint` | `scripts/design-scale.mjs` (test: `scripts/__tests__/design-scale.test.ts`) |
 | The brand redesign's plan (19 corrections) and the older plan, stage by stage | `docs/plans/brand-redesign.md`, `docs/plans/ui-redesign.md` |
 | The product register: who uses it, what it must not look like | `PRODUCT.md` |
-| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-share`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `figures` (`Figures`, `Figure`, `OwedTile`: the one dark tile of a page, what a family owes today; `Meter`; `PAIRS`), `filter-bar`, `flags`, `help`, `input`, `institution-name`, `meta-list`, `money`, `name-list`, `number-format`, `open-list` (what is still open, a line each: the warning, a note, the way there), `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
+| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-share`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `figures` (`Figures`, `Figure`, `OwedTile`: the one dark tile of a page, what a family owes today; `Meter`; `PAIRS`), `filter-bar`, `filter-chips` (what is on, each with its way off), `flags`, `help`, `input`, `institution-name`, `meta-list`, `money`, `name-list`, `number-format`, `open-list` (what is still open, a line each: the warning, a note, the way there), `open-record` (a list and its opened record on a phone), `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
 
 ### Parts outside `components/ui/` that stay
 
@@ -327,7 +348,7 @@ the owner approves what will be built.
    `lib/institutions.ts` and its row under Colours.
 8. A status is a `Badge`: a dot and a word, its role added to `components/ui/status-roles.ts`. A fact is a `Tag`, a count a
    `Count`, a note an `Alert`.
-9. A list is a `Table` straight on the page, in a `ScrollBox`; money columns are headed "(AED)", right-aligned, figures
+9. A list is a `Table` straight on the page, in a `ScrollBox`, with its columns' places on a phone (`phone`, "On a phone"); money columns are headed "(AED)", right-aligned, figures
    only. What can be done with ticked rows is the bar at the foot (`SelectAll`). An empty list says why (`EmptyList`).
    Whole dirhams are a column of type `money`; the books keep fils, so a column of Accounts is of type `fils` (two
    decimals, a true minus). A report of many money columns says "Amounts in AED" once, in the table's caption.
@@ -347,7 +368,7 @@ the owner approves what will be built.
 **Before it merges**
 15. `pnpm lint` and `pnpm test` hold what a program can see: colours, sizes, weights, corners and shadows outside the
     tokens, the word "edit", a staff page with no template, a second dark tile, brand yellow or green inside a page.
-16. Look at every screen as "Checking a screen" says, beside the sample pages, and ask: would a parent holding the
+16. Look at every screen as "Checking a screen" says, on a phone too, beside the sample pages, and ask: would a parent holding the
     brochure know this is Raiz? Is one thing clearly first on this page?
 
 ## Documents (PDFs)
@@ -401,6 +422,9 @@ Every screen is looked at before it merges and again on the live site: at 1440 a
 clean (WCAG 2.0 to 2.2 A/AA), beside the sample pages; then at a short window (1536 × 600 and 1024 × 500), nothing
 pinned (sidebar, side panel, dialog) taller than the window without its own scroll, and no `overflow-hidden` box that cuts
 its content off.
+
+Every page a login can reach, at phone size: `PHONE_SHOTS=<folder> pnpm exec playwright test phone` writes a picture of each
+(`tests/e2e/phone.spec.ts`; `PHONE_LOGINS` adds logins, `PHONE_BROWSER=webkit` uses an iPhone's engine).
 
 GitHub takes the pictures (`.github/workflows/captures.yml`): it builds the commit, fills a fresh local database with
 fictional data by running the e2e suite, and photographs every screen at both widths (`docs/ui-audit/tools/capture.sh`,

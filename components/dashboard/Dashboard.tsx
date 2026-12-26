@@ -137,7 +137,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
           )}
           {(admission || academics) && (
             <Section title={`Admissions ${formatYears(data.years, { ay: true })}`}>
-              <Figures counts>
+              <Figures>
                 {admission && (
                   <>
                     <Figure label="Awaiting approval" value={counts.submitted}>
@@ -188,6 +188,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                               {
                                 key: "institution",
                                 header: "Institution",
+                                phone: "line" as const,
                                 cell: (r: (typeof queue)[number]) => <InstitutionName name={r.institutionName} />,
                               },
                             ]
@@ -195,11 +196,13 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                         {
                           key: "type",
                           header: "Type",
+                          phone: "line",
                           cell: (r) => formatAdmissionType(r.admissionType, { short: true }),
                         },
                         {
                           key: "grade",
                           header: "Grade",
+                          phone: "line",
                           cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
                         },
                         { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} /> },
@@ -460,6 +463,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                               {
                                 key: "institution",
                                 header: "Institution",
+                                phone: "line" as const,
                                 cell: (r: (typeof fees.topOwing)[number]) => (
                                   <InstitutionName name={r.institutionName} />
                                 ),
@@ -469,9 +473,16 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                         {
                           key: "grade",
                           header: "Grade",
+                          phone: "line",
                           cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
                         },
-                        { key: "pending", header: "Pending", type: "money" as const, cell: (r) => r.pending },
+                        {
+                          key: "pending",
+                          header: "Pending",
+                          phone: "end",
+                          type: "money" as const,
+                          cell: (r) => r.pending,
+                        },
                       ]}
                     />
                   </ScrollBox>

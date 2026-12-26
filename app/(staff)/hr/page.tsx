@@ -84,12 +84,19 @@ export default async function HrPage({
             <Table
               label="Needs action"
               testId="needs-action"
+              phone="list"
               rows={d.needs}
               rowId={(n) => n.key}
               empty={<EmptyState>Nothing waits for you.</EmptyState>}
               columns={[
-                { key: "when", header: "When", type: "status", cell: (n) => <Badge role={n.role}>{n.tag}</Badge> },
-                { key: "what", header: "What", cell: (n) => n.text },
+                {
+                  key: "when",
+                  header: "When",
+                  phone: "end",
+                  type: "status",
+                  cell: (n) => <Badge role={n.role}>{n.tag}</Badge>,
+                },
+                { key: "what", header: "What", phone: "title", cell: (n) => n.text },
                 {
                   key: "link",
                   header: "",

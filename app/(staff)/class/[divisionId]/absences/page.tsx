@@ -103,8 +103,8 @@ export default async function AbsencesPage({
               </Link>
             ),
           },
-          { key: "day", header: "Day", cell: (r) => (r.half ? "Half day" : "Full day") },
-          { key: "reason", header: "Reason", cell: (r) => r.reason ?? "Not told" },
+          { key: "day", header: "Day", phone: "line", cell: (r) => (r.half ? "Half day" : "Full day") },
+          { key: "reason", header: "Reason", phone: "line", cell: (r) => r.reason ?? "Not told" },
           {
             key: "leave",
             header: "Leave",

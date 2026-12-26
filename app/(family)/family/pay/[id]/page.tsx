@@ -40,7 +40,7 @@ export default async function FamilyPaymentPage({ params }: { params: Promise<{ 
       </LinkFrame>
     );
   // a payment the school gave to a child afterwards shows that receipt only if the child is this family's
-  const own = new Set((await familyScope(payer)).map((y) => y.enrolmentId));
+  const own = new Map((await familyScope(payer)).map((y) => [y.enrolmentId, y.shortName]));
   const receipts = (await onlineReceipts(payment.id)).filter((r) => own.has(r.enrolmentId) && !r.cancelledAt);
 
   return (
@@ -54,7 +54,7 @@ export default async function FamilyPaymentPage({ params }: { params: Promise<{ 
                 <span className="grid">
                   <strong className="font-semibold">{r.receiptNo}</strong>
                   <span className="text-sm text-muted-foreground">
-                    {r.name}, <Money value={r.amount} />
+                    {own.get(r.enrolmentId)}, <Money value={r.amount} />
                   </span>
                 </span>
                 <a

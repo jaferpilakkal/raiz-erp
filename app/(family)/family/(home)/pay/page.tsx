@@ -7,7 +7,6 @@ import { today } from "@/lib/db/applications";
 import { familyScope } from "@/lib/db/family/children";
 import { familyOwed } from "@/lib/db/family/fees";
 import { accountOf } from "@/lib/db/online";
-import { firstName } from "@/lib/families/labels";
 import { allocate } from "@/lib/fees/terms";
 import { formatYear } from "@/lib/format";
 import { amountOf } from "@/lib/workflows/collection/online";
@@ -42,7 +41,7 @@ export default async function FamilyPayPage({
     const twice = due.filter((x) => x.studentId === y.studentId).length > 1;
     const year = twice || y.endDate < day ? formatYear(y.yearLabel) : null;
     const of = [`Term${terms.length > 1 ? "s" : ""} ${terms.join(" and ")}`, year].filter(Boolean).join(", ");
-    return { key: y.enrolmentId, name: firstName(y.name), of, amount };
+    return { key: y.enrolmentId, name: y.shortName, of, amount };
   });
 
   return (

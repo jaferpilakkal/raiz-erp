@@ -7,6 +7,7 @@ import type { SessionUser } from "@/lib/auth";
 import type { Role } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
+import { reregMail } from "@/lib/db/email";
 import { familyBell } from "@/lib/db/family/bell";
 import { openingOf } from "@/lib/db/reregistration";
 import {
@@ -21,8 +22,10 @@ import {
   guardian,
   nextGrade,
   reRegistration,
+  student,
   tuitionRate,
 } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
 import { useTransport } from "@/lib/email/mailer";
 import { sendQueued } from "@/lib/workflows/family/invitations";
 import { INVITATIONS } from "@/lib/jobs";
@@ -357,6 +360,20 @@ describe("opening re-registration", () => {
       .update(reRegistration)
       .set({ answer: null, reason: null, answeredBy: null, answeredAt: null })
       .where(inArray(reRegistration.studentId, ids));
+  });
+
+  it("gives two children of one first name their whole names, in the mail and on the bell", async () => {
+    const rename = (fullName: string) =>
+      withActor(ADMIN, "test", (tx) => tx.update(student).set({ fullName }).where(eq(student.id, bilal.studentId)));
+    const both = [`Aisha ${TAG}`, `Aisha Bilal ${TAG}`]; // the eldest first
+    await rename(both[1]!);
+    try {
+      const mail = await reregMail(aisha.familyId, [(await rowOf(aisha))!.id, (await rowOf(bilal))!.id]);
+      expect(mail!.facts.children).toEqual(both);
+      expect((await bellOf(aisha))[0]!.text).toContain(`answer for ${both.join(" and ")} by`);
+    } finally {
+      await rename(`Bilal ${TAG}`);
+    }
   });
 
   it("neither mails nor rings once the last day has passed", async () => {

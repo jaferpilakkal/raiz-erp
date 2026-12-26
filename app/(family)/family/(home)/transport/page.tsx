@@ -25,7 +25,6 @@ import { requireFamily } from "@/lib/auth/family";
 import { today } from "@/lib/db/applications";
 import { familyTabs } from "@/lib/db/family/children";
 import { askWindow, familyTransport, type AskWindow } from "@/lib/db/family/transport";
-import { firstName } from "@/lib/families/labels";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Transport | Raiz" };
@@ -53,7 +52,7 @@ export default async function TransportPage({
       </>
     );
   const t = await familyTransport(card);
-  const name = firstName(card.name);
+  const name = card.shortName;
   const here = `/family/transport?child=${card.enrolmentId}`;
   const dialog = one("dialog");
   const ask =

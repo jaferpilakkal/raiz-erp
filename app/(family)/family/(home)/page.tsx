@@ -16,7 +16,6 @@ import { notComingAction } from "@/lib/actions/family";
 import { requireFamily } from "@/lib/auth/family";
 import { familyHome } from "@/lib/db/family/home";
 import { paysOnline } from "@/lib/db/online";
-import { firstName } from "@/lib/families/labels";
 import { formatClass, formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Home | Raiz" };
@@ -81,12 +80,12 @@ export default async function FamilyHomePage({
           {away.map(({ year }) => (
             <li key={year.enrolmentId} className="flex items-center justify-between gap-4 py-3">
               <span className="grid justify-items-start gap-1">
-                <Badge role="danger">{firstName(year.name)} was away today</Badge>
+                <Badge role="danger">{year.shortName} was away today</Badge>
                 <span className="text-sm text-muted-foreground">No leave was asked for</span>
               </span>
               <Link
                 href={`/family/leave?child=${year.enrolmentId}`}
-                aria-label={`See the leave of ${firstName(year.name)}`}
+                aria-label={`See the leave of ${year.shortName}`}
                 className={PARENT_LINK}
               >
                 See
@@ -127,7 +126,7 @@ export default async function FamilyHomePage({
                     <dd className="row-span-2">
                       <Link
                         href="/family/fees"
-                        aria-label={`${toFees([y.institutionId])}, fees of ${firstName(y.name)}`}
+                        aria-label={`${toFees([y.institutionId])}, fees of ${y.shortName}`}
                         // the primary one is at the top, which counts what is pending here
                         className={
                           online.has(y.institutionId)
@@ -148,7 +147,7 @@ export default async function FamilyHomePage({
                   <dd>
                     <Link
                       href={page}
-                      aria-label={`Open ${firstName(y.name)}’s receipts and report cards`}
+                      aria-label={`Open ${y.shortName}’s receipts and report cards`}
                       className={PARENT_LINK}
                     >
                       Open
@@ -158,7 +157,7 @@ export default async function FamilyHomePage({
               </dl>
             ) : (
               <Link href={page} className={`justify-self-start ${PARENT_LINK}`}>
-                Open {firstName(y.name)}’s page
+                Open {y.shortName}’s page
               </Link>
             )}
           </section>
@@ -185,14 +184,14 @@ export default async function FamilyHomePage({
         </Section>
       )}
       {leaving && (
-        <Dialog title={`${firstName(leaving.name)} is not coming back?`} closeHref="/family" closeButton={false}>
+        <Dialog title={`${leaving.year.shortName} is not coming back?`} closeHref="/family" closeButton={false}>
           <DialogForm action={notComingAction.bind(null, leaving.enrolmentId)} submit="Send" closeHref="/family">
             <Field label="Reason" required hint="Printed on the leaving certificate">
               <Textarea name="reason" rows={2} maxLength={300} required />
             </Field>
             <p className="text-sm">
-              {firstName(leaving.name)} stays at school until {formatDate(leaving.endDate)}. Fees and documents stay
-              open until nothing is owed. If you change your mind before {formatDate(leaving.endDate)}, call the office.
+              {leaving.year.shortName} stays at school until {formatDate(leaving.endDate)}. Fees and documents stay open
+              until nothing is owed. If you change your mind before {formatDate(leaving.endDate)}, call the office.
             </p>
           </DialogForm>
         </Dialog>

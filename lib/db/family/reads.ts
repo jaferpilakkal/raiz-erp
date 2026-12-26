@@ -4,7 +4,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { familyCircularRead } from "@/lib/db/schema";
 import { circularsOfEnrolment } from "@/lib/db/teachers/circulars";
-import { andList, firstName } from "@/lib/families/labels";
+import { andList } from "@/lib/families/labels";
 import { cardsOf, familyScope, type FamilyYear } from "./children";
 
 /**
@@ -27,7 +27,7 @@ export async function familyCirculars(family: { familyId: string }, day = today(
     for (const c of list) {
       const one = found.get(c.id) ?? { c, children: new Map<string, string>() };
       found.set(c.id, one);
-      one.children.set(read[i]!.studentId, firstName(read[i]!.name));
+      one.children.set(read[i]!.studentId, read[i]!.shortName);
     }
   });
   if (!found.size) return [];

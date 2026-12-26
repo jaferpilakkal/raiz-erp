@@ -7,7 +7,6 @@ import { feeRows, pendingOf, studentMovements, studentPayments, yearFees } from 
 import { enrolment } from "@/lib/db/schema";
 import { splitFees } from "@/lib/documents/letter";
 import { MODE } from "@/lib/documents/receipt";
-import { firstName } from "@/lib/families/labels";
 import type { Term } from "@/lib/fees/terms";
 import { formatMoney } from "@/lib/format";
 import { yearOn } from "@/lib/years";
@@ -95,7 +94,7 @@ export async function familyFees(family: { familyId: string }, day = today()) {
           .sort((a, b) => a.y.name.localeCompare(b.y.name) || b.y.startDate.localeCompare(a.y.startDate))
           .map(({ y, ...figures }) => ({
             enrolmentId: y.enrolmentId,
-            name: firstName(y.name),
+            name: y.shortName,
             grade: y.gradeName,
             yearLabel: oneYear ? null : y.yearLabel,
             lastYear: y.endDate < day && y.endDate >= yearAgo,
@@ -121,7 +120,7 @@ async function paymentsOf(years: FamilyYear[]) {
         studentPayments(y.enrolmentId),
         studentMovements(y.enrolmentId),
       ]);
-      const child = firstName(y.name);
+      const child = y.shortName;
       return [
         ...payments.map((p) => ({
           id: p.id,
@@ -170,7 +169,7 @@ export async function childFees(family: { familyId: string }, enrolmentId: strin
   if (!y || !read) return null;
   const letter = read.plan && splitFees(read.plan.letter);
   return {
-    name: firstName(y.name),
+    name: y.shortName,
     yearLabel: y.yearLabel,
     terms: read.terms.map((t) => {
       const left = Math.max(t.total - t.paid, 0);

@@ -107,7 +107,12 @@ export default async function PaymentsLogPage({
         </div>
       ),
     },
-    { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
+    {
+      key: "for",
+      header: "For",
+      phone: "line",
+      cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />),
+    },
     { key: "mode", header: "Method", phone: "line", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
@@ -129,7 +134,7 @@ export default async function PaymentsLogPage({
     {
       key: "status",
       header: "Status",
-      phone: "pair",
+      phone: "line",
       type: "status",
       cell: (r) => {
         // a cancelled receipt shows the badge; the reason is its title on hover, and read out

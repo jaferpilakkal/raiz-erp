@@ -9,7 +9,8 @@ export type { Applied };
  * Labelled controls that narrow a list. It says what is applied and, only then, offers "Clear" (a link to the
  * unfiltered list). A GET form: the filters live in the URL, so the server renders the result.
  * On a phone the search stands alone over the list, and the other controls wait behind "Filters", in a sheet from the
- * foot of the screen (ADR-062); one or two of them, without a search, simply stand side by side. It is the same form
+ * foot of the screen (ADR-062): an icon beside the search, a small button beside what is on without one. One or two
+ * controls, without a search, simply stand side by side. It is the same form
  * at every width: the sheet is the native `popover`, which from `md` is not a box at all.
  */
 export function FilterBar({
@@ -40,11 +41,16 @@ export function FilterBar({
   // a phone names the search inside its box
   const find = search && <div className="contents sheet:[&_label>span:first-child]:sr-only">{search}</div>;
   return (
-    <form role="search" aria-label={label} method="get" className="flex flex-col gap-2">
+    <form
+      role="search"
+      aria-label={label}
+      method="get"
+      className={`flex flex-col gap-2 ${sheet ? "sheet:flex-row sheet:flex-wrap sheet:items-center" : ""}`}
+    >
       <div
         className={`flex flex-wrap gap-2 ${align === "end" ? "items-end" : "items-center"} ${
           sheet
-            ? "sheet:flex-nowrap sheet:items-end"
+            ? `sheet:flex-nowrap sheet:items-end ${search ? "sheet:w-full" : ""}`
             : "max-md:grid max-md:grid-cols-2 max-md:[&_:is(select,[data-slot=date-field])]:w-full max-md:[&>*]:w-full max-md:[&>:only-of-type]:col-span-2"
         }`}
       >
@@ -86,12 +92,14 @@ export function FilterBar({
               type="button"
               variant="secondary"
               popoverTarget={id}
-              className={`hidden px-3 sheet:inline-flex ${search ? "" : "sheet:w-full"}`}
+              className={`relative hidden px-3 sheet:inline-flex ${search ? "sheet:w-11 sheet:px-0" : ""}`}
             >
-              <SlidersHorizontal aria-hidden="true" />
-              Filters
+              <SlidersHorizontal aria-hidden="true" className="size-5" />
+              <span className={search ? "sr-only" : undefined}>Filters</span>
               {on > 0 && (
-                <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-xs text-primary-foreground tabular-nums">
+                <span
+                  className={`grid min-w-5 place-items-center rounded-full bg-primary px-1 text-xs text-primary-foreground tabular-nums ${search ? "absolute -top-1.5 -right-1.5" : ""}`}
+                >
                   {on}
                   <span className="sr-only"> on</span>
                 </span>
@@ -102,7 +110,11 @@ export function FilterBar({
           children
         )}
       </div>
-      {applied.length > 0 && <FilterChips applied={applied} clearHref={clearHref} />}
+      {applied.length > 0 && (
+        <div className="min-w-0 sheet:flex-1">
+          <FilterChips applied={applied} clearHref={clearHref} />
+        </div>
+      )}
     </form>
   );
 }

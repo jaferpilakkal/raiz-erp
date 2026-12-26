@@ -1,11 +1,9 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { LinkPending } from "@/components/LinkPending";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 
 import { EmptyList } from "@/components/ui/empty-state";
@@ -14,6 +12,7 @@ import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -113,11 +112,7 @@ export default async function StaffPage({
         one={one}
         actions={
           authorize(user, "hr.manage", { institutionId: one.id }).ok && (
-            <Link href={`/hr/staff/new?institution=${one.id}`} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
-              Add staff
-              <LinkPending />
-            </Link>
+            <AddLink href={`/hr/staff/new?institution=${one.id}`}>Add staff</AddLink>
           )
         }
       />
@@ -150,6 +145,7 @@ export default async function StaffPage({
           testId="staff"
           rows={rows}
           rowId={(r) => r.id}
+          person={(r) => r.name}
           columns={columns}
           empty={
             <EmptyList

@@ -118,6 +118,7 @@ export default async function ClassPage({ params }: { params: Promise<{ division
           testId="class-students"
           rows={c.students}
           rowId={(s) => s.enrolmentId}
+          person={(s) => s.name}
           empty={<EmptyState>No students in this class yet.</EmptyState>}
           columns={[
             {

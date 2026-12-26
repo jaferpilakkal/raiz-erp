@@ -91,7 +91,7 @@ export function StudentFind({
       key: "student",
       header: "Student",
       cell: (r) => (
-        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+        <span className="inline-flex items-center gap-2 whitespace-nowrap max-md:flex-wrap max-md:gap-y-1 max-md:whitespace-normal">
           <Link prefetch={false} href={`/fee-collection/${r.id}`} className={ROW_LINK}>
             {r.studentName}
             <LinkPending />
@@ -129,7 +129,7 @@ export function StudentFind({
       phone: "tile" as const,
       cell: (r: FindRow) => <TermBadge state={r.terms[i].state} />,
     })),
-    { key: "pending", header: amountLabel, type: "money", cell: (r) => r.pending },
+    { key: "pending", header: amountLabel, phone: "end", type: "money", cell: (r) => r.pending },
   ];
   const find = (
     <div className="grid min-w-0 gap-1 text-sm max-md:flex-1 md:w-64">
@@ -196,6 +196,7 @@ export function StudentFind({
           columns={columns}
           rows={shown}
           rowId={(r) => r.id}
+          person={(r) => r.studentName}
           rowLabel={(r) => r.studentName}
           select={
             remind

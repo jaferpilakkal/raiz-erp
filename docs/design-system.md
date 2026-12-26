@@ -66,7 +66,8 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 
 ## Shapes
 
-- Corners: 4 px (tags, checkboxes), 6 px (controls, buttons), 8 px (dialogs, menus, the dark tile). Nothing is rounder.
+- Corners: 4 px (tags, checkboxes), 6 px (controls, buttons), 8 px (dialogs, menus, the dark tile). Nothing is rounder but the parts of a phone
+  ("On a phone").
 - Spacing: 4, 8, 12, 16, 24, 32, 48. More space between two parts than inside either.
 - Two shadows, only under what floats: a menu, a dialog, the bar of selected rows.
 - **The ribbon** (`Ribbon`, `lib/ribbon.ts`), the yellow and green waves at the foot of the letterhead: large on sign-in and the
@@ -101,20 +102,23 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 
 ## On a phone
 
-Below 768 px (`md`) the same pages work like an app (ADR-062). The components do it; a page writes nothing for it but its
+Below 768 px (`md`) the same pages work like an app (ADR-062), and look like one (ADR-063): a white sheet under the deep
+purple bar, soft shapes in place of outlines, 12 px corners, a status in a pill. The components do it; a page writes nothing for it but its
 columns' places. Never `overflow-x-auto` as the answer to a wide thing.
 
 | Part | On a phone |
 |---|---|
-| `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pair` (label and value; the default), `tile` (three small ones to a row: terms, months, days). `phone` on the table chooses `list` or `table` itself. A row whose name is a link (`ROW_LINK`) opens wherever it is pressed |
-| `FilterBar` | the search box with a **Filters** button beside it; the filters in a sheet, what is on as chips that each come off. One or two filters without a search stay on the page |
-| `PageHeader` | the breadcrumb is one way back; two actions or more share the width, one stands beside the title |
-| `Tabs` | buttons, the current one filled |
+| `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pair` (label and value; the default), `tile` (three small ones to a row: terms, months, days). `phone` on the table chooses `list` or `table` itself. A row whose name is a link (`ROW_LINK`) opens wherever it is pressed. `person` on a list of people gives the name to draw in initials before each entry |
+| `FilterBar` | the search box with the Filters icon beside it (without a search, a button with the word); the filters in a sheet, what is on as chips that each come off. One or two filters without a search stay on the page |
+| `PageHeader` | the breadcrumb is one way back; two actions in words or more share the width, one stands beside the title. **`AddLink`** is a list's own "add": a purple + there, with its words for who listens; `ExportMenu` is its icon |
+| `ScopeBar` | the institution is a line under the title, with the arrow that changes it |
+| `Badge` | a soft pill in the status's colour, in place of the dot |
+| `Tabs` | words to press, the current one filled; a count stands in a small pill |
 | `Figures` | pale tiles, two to a row, `OwedTile` first; a number longer than half a phone takes the row |
 | `Dialog`, `ConfirmDialog` | a sheet from the foot of the screen, its buttons sharing the width |
 | `LockSection` with `fold` | a settings section is folded to its title until it is pressed |
 | `components/ui/open-record.tsx` | a list that opens its record on the same page: one of the two, with the way back |
-| `StaffNav`, `FamilyNav` | a bar at the foot: the portal's first four links and Menu. So **the order of a portal's links decides what is under the thumb**; a label is one or two short words |
+| `StaffNav`, `FamilyNav` | a bar at the foot: the portal's first three links and Menu, the current one's icon on a pale shape. So **the order of a portal's links decides what is under the thumb**; a label is one or two short words |
 
 Controls are 44 px high, the page has 16 px of air at each side, and what is pinned keeps clear of the phone's own bars
 (`--inset-top`, `--inset-bottom`). `tests/e2e/phone.spec.ts` visits every page a login can reach by links and fails on one

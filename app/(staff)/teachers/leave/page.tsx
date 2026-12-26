@@ -1,15 +1,12 @@
-import { Plus } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
-import { LinkPending } from "@/components/LinkPending";
 import { AddTeacherLeave } from "@/components/teachers/AddTeacherLeave";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
 import { Table } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -46,11 +43,9 @@ export default async function TeacherLeavePage({
         one={one}
         actions={
           enters && (
-            <Link href={`${here}&dialog=add`} scroll={false} prefetch={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink href={`${here}&dialog=add`} scroll={false} prefetch={false}>
               Add leave
-              <LinkPending />
-            </Link>
+            </AddLink>
           )
         }
       />
@@ -59,6 +54,7 @@ export default async function TeacherLeavePage({
         testId="teacher-leaves"
         rows={rows}
         rowId={(l) => l.id}
+        person={(l) => l.name}
         empty={<EmptyState centered>No leave from {month} on.</EmptyState>}
         columns={[
           { key: "name", header: "Teacher", cell: (l) => l.name },

@@ -39,7 +39,7 @@ export function Figure({
   return (
     <div
       data-testid={testId}
-      className="grid content-start gap-1 border-border py-1 md:min-w-0 max-md:rounded-lg max-md:border max-md:bg-muted max-md:p-3 md:border-l md:px-5 md:max-lg:odd:border-l-0 md:max-lg:odd:pl-0 lg:first:border-l-0 lg:first:pl-0 md:[[data-owed]+&]:border-l-0"
+      className="grid content-start gap-1 border-border py-1 md:min-w-0 max-md:rounded-lg max-md:bg-secondary/60 max-md:p-3 md:border-l md:px-5 md:max-lg:odd:border-l-0 md:max-lg:odd:pl-0 lg:first:border-l-0 lg:first:pl-0 md:[[data-owed]+&]:border-l-0"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground">
         {label}

@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -9,12 +8,12 @@ import { LockSection } from "@/components/LockSection";
 import { RouteFields, TRIP } from "@/components/transport/RouteFields";
 import { RouteReason } from "@/components/transport/RouteReason";
 import { RouteRemove } from "@/components/transport/RouteRemove";
-import { buttonVariants } from "@/components/ui/button";
 import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
 import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
 import { ROW_LINK, Table } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { addRouteAction, saveRouteAction } from "@/lib/actions/bus-routes";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -61,11 +60,9 @@ export default async function RoutesPage({
             all={all}
             one={one}
             actions={
-              <Link href={`${here}&dialog=new`} scroll={false} prefetch={false} className={buttonVariants()}>
-                <Plus aria-hidden="true" />
+              <AddLink href={`${here}&dialog=new`} scroll={false} prefetch={false}>
                 Add route
-                <LinkPending />
-              </Link>
+              </AddLink>
             }
           />
           <Table

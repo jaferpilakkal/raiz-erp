@@ -130,6 +130,7 @@ export default async function StaysPage({
             label="Students and their next year"
             rows={s.rows}
             rowId={(p) => p.enrolmentId}
+            person={(p) => p.name}
             empty={
               <EmptyState centered>
                 {s.show === "stays"

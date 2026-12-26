@@ -82,6 +82,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
             label="Staff access"
             rows={staff}
             rowId={(s) => s.userId}
+            person={(s) => s.fullName}
             rowCurrent={(s) => s.userId === sel?.userId}
             empty={null}
             columns={[

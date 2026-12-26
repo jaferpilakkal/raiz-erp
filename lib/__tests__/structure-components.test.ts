@@ -234,6 +234,13 @@ describe("Table", () => {
     expect(cell("pair")).toContain("2,700");
     expect(out).toContain('data-label="Fee (AED)"');
   });
+  it("carries a person's initials on the title, for a phone's circle (ADR-063)", () => {
+    const out = html(Table, { ...base, phone: "list", person: (r: Row) => r.name });
+    expect(out).toMatch(
+      /<td[^>]*data-cell="title"[^>]*data-initials="A"|<td[^>]*data-initials="A"[^>]*data-cell="title"/,
+    );
+    expect(html(Table, base)).not.toContain("data-initials");
+  });
   it("shows the empty state instead of the table", () => {
     const out = html(Table, { ...base, rows: [] });
     expect(out).toBe("Nobody yet");

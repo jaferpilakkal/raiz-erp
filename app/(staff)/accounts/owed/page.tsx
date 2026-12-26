@@ -131,6 +131,7 @@ export default async function OwedPage({
             caption="Added by HR. The month's salaries wait until each one is paid out."
             rows={advances}
             rowId={(a) => a.id}
+            person={(a) => a.who}
             columns={[
               { key: "who", header: "Person", cell: (a) => a.who },
               {

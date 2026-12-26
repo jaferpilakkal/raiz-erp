@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The phone's look, closer to the owner's samples, branch `claude/phone-polish` (27 Dec)
+- **Asked**: the owner, in a Claude session, with four sample screens and a written brief: "after the current mobile redesign is done, check again". The brief: the samples are "visual inspiration", "not as rigid templates"; keep the branding, every function, all information and the desktop; "Don't stop after analysing".
+- **Plan**: ADR-063. The merged redesign ([#385](https://github.com/jaferpilakkal/raiz-erp/pull/385), `c3bf9a47`) was photographed again on fictional data and compared with the samples: outlines everywhere, purple names beside plain amounts, statuses as a small dot, five links at the foot, "–" as the name of a family without a parent on record.
+- **Built** (no migration, no new dependency, nothing from 768 px up): the shared parts again (`globals.css`, `Table` with `person`, `Badge`, `Tabs`, `Count`, `Tag`, `FilterBar`, `Figures`, `PageHeader` with `AddLink`, `ExportMenu`, `ScopeBar`, `StaffNav`, `FamilyNav`), then the lists of people, Payments, Entries and Families.
+- **Found on the way**: two children of one first name had the same tab on the parent's Leave and Transport; each now has the whole name. A child's photo that fails to load shows the initials.
+- **Left out**: the samples' "Total outstanding" and the totals over Entries, figures the wireframes do not have (ADR-018).
+- **Checked**: 529 pages photographed at 375 px as super admin, officer, coordinator, class teacher, transport coordinator, HR, accountant, a staff member without a role and parent (of the main ones the pictures were looked at by eye, before and after): 0 wider than the phone, no error page. At 1280 px 529 pages compared pixel by pixel with the merged code: 521 the same, six the children's names above, two a picture taken a moment earlier (a table's fading edge, a field's focus ring). The whole browser suite on GitHub in eight parts: green. Not tried: a real phone.
+
 ### Every release is built fresh, branch `claude/fresh-build` (27 Dec)
 - **Found** in the live check after #385: the live style sheet (`059tzwtael6ws.css`) has the new class names but none of the new rules of `app/globals.css` (no `data-phone`, no `sheet-up`, `--inset-top` used and never set). GitHub, which builds without a kept cache, had them: its browser tests passed. So Vercel's build took the old file out of `.next/cache`, which Next keeps between builds by default since 16.3.
 - **Built** (no migration, no new dependency): `turbopackFileSystemCacheForBuild: false` in `next.config.ts`. A build at Vercel starts cold from now on.

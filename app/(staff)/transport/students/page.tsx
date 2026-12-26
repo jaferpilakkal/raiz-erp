@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -17,6 +16,7 @@ import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
+import { AddLink } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { hrScope } from "@/lib/db/hr/scope";
 import { reregYears } from "@/lib/db/reregistration";
@@ -128,11 +128,9 @@ export default async function TransportStudentsPage({
           one={one}
           keep={unassigned ? { tab: "unassigned" } : {}}
           actions={
-            <Link prefetch={false} href={`/transport/students/add?institution=${one.id}`} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink prefetch={false} href={`/transport/students/add?institution=${one.id}`}>
               Add student
-              <LinkPending />
-            </Link>
+            </AddLink>
           }
         />
         <Tabs
@@ -168,6 +166,7 @@ export default async function TransportStudentsPage({
         testId="transport-students"
         rows={shown}
         rowId={(r) => r.id}
+        person={(r) => r.name}
         empty={
           <EmptyList
             what="students"

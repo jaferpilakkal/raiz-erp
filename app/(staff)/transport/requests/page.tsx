@@ -131,6 +131,7 @@ export default async function TransportRequestsPage({
         testId="transport-requests"
         rows={done ? answered : waiting}
         rowId={(r) => r.id}
+        person={(r) => r.name}
         columns={columns}
         empty={
           <EmptyState centered>

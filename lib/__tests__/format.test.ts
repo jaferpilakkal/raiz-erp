@@ -21,6 +21,7 @@ import {
   paidAtCounter,
   formatYear,
   oldestNote,
+  initials,
   isFull,
 } from "../format";
 
@@ -170,4 +171,13 @@ describe("paid at the counter (P12)", () => {
       `Already paid at the counter on ${formatDate("2027-10-28")} at 00:10`,
     );
   });
+});
+
+describe("initials", () => {
+  it.each([
+    ["Aisha Noor Khan", "AN"],
+    [" zayed  khan ", "ZK"],
+    ["Bilal", "B"],
+    ["", ""],
+  ])("%s", (name, want) => expect(initials(name)).toBe(want));
 });

@@ -242,6 +242,7 @@ export default async function StudentsPage({
             label="Students"
             rows={rows}
             rowId={(r) => r.id}
+            person={(r) => r.studentName}
             rowCurrent={(r) => r.id === opened?.enrolment.id}
             empty={
               <EmptyList what="students" none="No students in this year yet." applied={applied} clearHref={clearHref} />

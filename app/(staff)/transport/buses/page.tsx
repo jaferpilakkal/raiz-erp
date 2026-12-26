@@ -1,14 +1,13 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { LinkPending } from "@/components/LinkPending";
 import { NewBus } from "@/components/transport/buses";
-import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
 import { ROW_LINK, Table } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { hrScope } from "@/lib/db/hr/scope";
 import { allInstitutions, busList } from "@/lib/db/transport/buses";
@@ -41,11 +40,9 @@ export default async function BusesPage({
           all={all}
           one={one}
           actions={
-            <Link href={`${here}&dialog=new`} scroll={false} prefetch={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink href={`${here}&dialog=new`} scroll={false} prefetch={false}>
               Add bus
-              <LinkPending />
-            </Link>
+            </AddLink>
           }
         />
         <Table
@@ -53,7 +50,11 @@ export default async function BusesPage({
           testId="buses"
           rows={rows}
           rowId={(r) => r.id}
-          empty={<EmptyState centered>No bus yet. Add the first one with “Add bus”.</EmptyState>}
+          empty={
+            <EmptyState centered>
+              No bus yet. Add the first one<span className="max-md:hidden"> with “Add bus”</span>.
+            </EmptyState>
+          }
           columns={[
             {
               key: "number",

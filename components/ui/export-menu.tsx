@@ -1,21 +1,28 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { FORMAT_LABEL, FORMATS } from "@/lib/export/formats";
 
 /**
  * A list's **Export**: one button that opens a menu of the three files (CSV, Excel, PDF), each a download of the list
- * as filtered. `href` is the list's export route with its filters; the menu adds `format`.
+ * as filtered. `href` is the list's export route with its filters; the menu adds `format`. A phone shows its icon alone.
  */
 export function ExportMenu({ href }: { href: string }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button type="button" variant="secondary" data-testid="export">
-          Export
-          <ChevronDown aria-hidden="true" />
+        <Button
+          type="button"
+          variant="secondary"
+          data-testid="export"
+          data-compact=""
+          className="max-md:size-11 max-md:px-0"
+        >
+          <Download aria-hidden="true" className="size-5 md:hidden" />
+          <span className="max-md:sr-only">Export</span>
+          <ChevronDown aria-hidden="true" className="max-md:hidden" />
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

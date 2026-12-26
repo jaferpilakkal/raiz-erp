@@ -270,6 +270,7 @@ export default async function ReRegistrationPage({
               label="Students and their answers"
               rows={s.rows}
               rowId={(r) => r.enrolmentId}
+              person={(r) => r.name}
               columns={columns}
               empty={
                 <EmptyList

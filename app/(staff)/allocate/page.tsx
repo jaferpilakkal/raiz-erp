@@ -135,6 +135,7 @@ export default async function AllocatePage({
           label="Approved students waiting for a division"
           rows={rows}
           rowId={(r) => r.id}
+          person={(r) => r.name}
           rowLabel={(r) => r.name}
           select={
             bulkOn

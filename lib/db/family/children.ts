@@ -133,18 +133,21 @@ export async function familyTabs(family: { familyId: string }, asked: string | u
   const year = asked === undefined ? cards[0] : years.find((y) => y.enrolmentId === asked && y.live);
   if (asked !== undefined && !year) return null;
   const card = cards.find((c) => c.studentId === year?.studentId && c.institutionId === year.institutionId) ?? null;
-  // a child at both institutions has two tabs, told apart by the institution
-  const twice = (name: string) => cards.filter((c) => firstName(c.name) === name).length > 1;
+  // the first name says which child, or the whole one where two children share it; a child at both institutions has two
+  // tabs, told apart by the institution
+  const short = (c: { studentId: string; name: string }) =>
+    cards.some((o) => o.studentId !== c.studentId && firstName(o.name) === firstName(c.name))
+      ? c.name
+      : firstName(c.name);
   return {
     card,
     /** Each child the login shows once, at whichever institutions: one who has left still has circulars to pick. */
     children: [...new Map(shown.map((c) => [c.studentId, { studentId: c.studentId, name: c.name }])).values()],
     tabs: cards.map((c) => {
-      const short = firstName(c.name);
-      const at = twice(short) ? `, ${c.institutionName}` : "";
+      const at = cards.filter((o) => short(o) === short(c)).length > 1 ? `, ${c.institutionName}` : "";
       // `enrolled`: at school with a class, as `askLeave` asks
       const enrolled = c.status === "enrolled";
-      return { enrolmentId: c.enrolmentId, label: `${short}${at}`, name: `${c.name}${at}`, enrolled };
+      return { enrolmentId: c.enrolmentId, label: `${short(c)}${at}`, name: `${c.name}${at}`, enrolled };
     }),
   };
 }

@@ -159,3 +159,36 @@ for (const login of LOGINS) {
     expect(pages.filter((p) => p.wide.length || p.error).map((p) => [p.url, ...p.wide, p.error])).toEqual([]);
   });
 }
+
+test("the sheet of filters stays open while each choice applies, and drops what the choice rules out", async ({
+  page,
+}) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/fee-collection");
+  const sheet = page.getByRole("group", { name: "Filters" });
+  const pick = (name: string) => sheet.locator(`select[name=${name}]`);
+  const param = (name: string) => new URL(page.url()).searchParams.get(name);
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await expect(sheet).toBeVisible();
+
+  // a term drops the month (ADR-041)
+  await pick("month").selectOption({ index: 1 });
+  await expect.poll(() => param("month")).toBeTruthy();
+  await expect(sheet).toBeVisible();
+  await pick("term").selectOption("2");
+  await expect.poll(() => param("term")).toBe("2");
+  expect(param("month")).toBeNull();
+  await expect(pick("month")).toHaveValue("");
+
+  // another filter leaves the term as it is
+  await pick("institution").selectOption({ label: "Raiz Learning Centre" });
+  await expect.poll(() => param("institution")).toBeTruthy();
+  expect(param("term")).toBe("2");
+  await expect(pick("term")).toHaveValue("2");
+
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Show results" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("link", { name: /^Term 2 ?, remove this filter$/ })).toBeVisible();
+});

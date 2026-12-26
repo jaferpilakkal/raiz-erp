@@ -156,7 +156,7 @@ it("a person the change log never saw counts from the day they joined: the bell 
     await db().transaction(async (tx) => {
       await tx.execute(sql`set local session_replication_role = replica`);
       await tx.execute(sql`delete from change_log where row_id = ${id}`);
-      await tx.update(staffEmployment).set({ jobTitleId: null }).where(eq(staffEmployment.id, id));
+      await tx.update(staffEmployment).set({ jobTitleId: null, departmentId: null }).where(eq(staffEmployment.id, id));
     });
     const line = (await needsOf(b.id, TODAY)).find((n) => n.key === `complete:${id}`);
     expect(line?.at).toEqual(new Date("2027-10-20T00:00:00+04:00"));

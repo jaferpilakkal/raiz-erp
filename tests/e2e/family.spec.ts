@@ -451,9 +451,11 @@ test("the bell tells what is new; opening the newest reads it all", async ({ bro
 
   const bell = parent.getByTestId("bell");
   await expect(bell).toHaveAccessibleName(/^Notifications, \d+ new$/);
+  await expect(parent.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  expect(await violations(parent)).toEqual([]); // the whole page, before the list covers a part of it
   await bell.click();
   await expect(parent.getByRole("heading", { name: "New for you" })).toBeVisible();
-  expect(await violations(parent, "header")).toEqual([]); // the page behind is half covered by the open list
+  expect(await violations(parent, "header")).toEqual([]); // a link half covered by the open list measures too small
   expect(await overflow(parent)).toBeLessThanOrEqual(0);
   const item = parent.locator("#bell-items").getByRole("button", { name: /New appreciation for / });
   await expect(item).toContainText("Open");

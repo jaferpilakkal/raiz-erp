@@ -576,7 +576,7 @@
       border-radius: var(--radius-md);
     }
     /* "Open" at the end of an entry that opens wherever it is pressed: the arrow says it */
-    & td[data-cell="actions"]:has(> .row-link:only-child, > span > .row-link:only-child) {
+    & td[data-cell="actions"]:not(td:has(.row-link) ~ td):has(> .row-link:only-child, > span > .row-link:only-child) {
       height: 0;
       margin: 0;
       overflow: hidden;
@@ -613,10 +613,11 @@
         padding-top: 0.6875rem;
       }
     }
-    /* an entry with a link opens wherever it is pressed; what else can be pressed in it stands above that */
-    & > tbody > tr:has(> td .row-link) {
+    /* an entry with a link opens wherever it is pressed: its first link, never one of an opened detail (a cell without a
+       place); what else can be pressed in it, a second link too, stands above that */
+    & > tbody > tr:has(> td[data-cell] .row-link) {
       padding-right: 1.5rem;
-      & .row-link::after {
+      & > td[data-cell]:not(td:has(.row-link) ~ td) .row-link::after {
         content: "";
         position: absolute;
         inset: 0;
@@ -653,6 +654,7 @@
         background: rgb(54 31 83 / 0.4);
       }
     }
+    [data-phone="list"] td:has(.row-link) ~ td .row-link,
     [data-phone="list"] tr:has(.row-link) :is(a, button, input, select, summary, [tabindex]):not(.row-link) {
       position: relative;
       z-index: 1;

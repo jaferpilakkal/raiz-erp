@@ -25,6 +25,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Not built**: a "no access" page (refusals stay a plain "Page not found" by design).
 - **PR** [#379](https://github.com/jaferpilakkal/raiz-erp/pull/379). **CI, round 1**: `e2e` 6 of 177 failed. The service worker passed every page load through itself, which turns a redirect that says its address twice into `/portals, /portals` (reproduced outside the app), and the empty `role="status"` band was a second status on every page. Fixed: the worker steps in only while the device has no network; the band is a live region without the role. So a network with no internet behind it shows the browser's own screen.
 - **`main` brought in** after #380 merged (its `app/error.tsx` conflicted): `ErrorPage` keeps its case, "The system was updated" with a real reload, since `retry` would keep the old build; #380's browser test holds it. The owner: "merge it when the checks pass".
+- **Live**: merged as `1926d71b` on 26 Dec 2026, 04:26 UAE (`check` and `e2e` green, Codex without a finding on `7f0a4307`), smoke test green (run `51870850500`), no migration. Live check by that session about 04:35 UAE on `app.raizlearning.ae`, as it reported, nothing typed or sent: the 404 and
+  `offline.html` looked at; in a clean Chromium the worker registers and keeps only `/offline.html`, the band and the no-internet page show with the connection off, no console errors. The desktop app's browser pane cannot register the worker; that is the pane. The staff frame's page was
+  looked at by the live-test session at 04:48 UAE: "Save payment" with an action id the server does not know shows "The system was updated" beside the menu. Not looked at: the parent's frame, which needs a parent's login.
 
 ### The other logins, and a page left open over a release, branch `claude/updated-page` (26 Dec)
 - **Asked** (the owner, 26 Dec 2026, in the Claude session, word for word): "Yes, go live" (to #378 despite Codex's second finding), "let's test the other logins now", and at an error on the screen "before that check why the error happened".
@@ -44,6 +47,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   from people's browsers to an outside service, and needs its own decision. Written down in the deferred items, and `docs/architecture.md`, which said "server + client", is corrected.
 - **Another session's [#379](https://github.com/jaferpilakkal/raiz-erp/pull/379)** (error pages and the no-internet page, asked for by the owner there) covers the same file: agreed between the two sessions that this one goes first and #379 keeps its case.
 - **Releases in the evening only** while the school tests (workflow §11 step 4), as told to the owner.
+- **#380 is live**: the owner, word for word, "Yes, go live" (without error reports from browsers, Codex's one finding; its second round had none). Merged as `dbca575d` at 03:10 UAE, smoke test green, no migration. Live check at 03:15 UAE with screenshots: "Save payment" with an unknown action id shows
+  "The system was updated", its button brings the form back, still signed in. The lock switch answers by itself ("Not unlocked: … if this repeats, reload the page"). Students at 1280 px and a staff profile at 1024 px, photographed as well, fit the screen: #378's photos, which were owed.
+- **The records' commit failed twice** on one unit test's time limit, not on what it checks: `ops-imports.test.ts` loads every ops script in a process of its own, 198 s and 71 s against 60 s on the busy PC (as on 25 Dec). Its limit is now 5 minutes; the check is the same.
+- **Corrected**: the rule first let a docs-only PR go any time. `vercel.json` has nothing that skips it, so it is a release like any other.
 
 ### The agent's live test before the school's, branch `claude/live-test` (25 and 26 Dec)
 - **Asked** (the owner, 25 Dec 2026, about 23:15 UAE, in the Claude session, word for word: "I need a thorough live test from you as well, before client test").

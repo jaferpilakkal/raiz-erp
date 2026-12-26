@@ -27,9 +27,6 @@ const months = (t: Fees["tables"][number]) => `${formatMonthName(t.startDate)} t
 
 const STATUS_ROLES: Record<string, Role> = { Paid: "success", Pending: "warning", Later: "neutral", "—": "neutral" };
 
-/** Five columns on a phone: smaller type and less room between them, so as little as can be is off the side. */
-const ON_PHONE = "max-sm:[&_table]:text-xs max-sm:[&_:is(td,th)]:px-1";
-
 /** A money document, saved: each serve is recorded, and every one after the first says COPY. */
 function DocumentLink({ id, label, children }: { id: string; label: string; children: string }) {
   return (
@@ -69,7 +66,7 @@ function Receipt({ p }: { p: Payment }) {
 
 function ChildTerms({ child }: { child: Child }) {
   return (
-    <section id="child-terms" data-testid="child-terms" className="grid scroll-mt-4 gap-4">
+    <section id="child-terms" data-testid="child-terms" className="grid scroll-mt-[calc(var(--bar)+1rem)] gap-4">
       <Section title={`${child.name}, by term, ${formatYear(child.yearLabel)}`}>
         <Table
           label={`${child.name}, by term, ${formatYear(child.yearLabel)}`}
@@ -87,9 +84,15 @@ function ChildTerms({ child }: { child: Child }) {
                 </span>
               ),
             },
-            { key: "total", header: "Total", type: "numeric", cell: (t) => <Money value={t.total} bare /> },
-            { key: "paid", header: "Paid", type: "numeric", cell: (t) => <Money value={t.paid} bare /> },
-            { key: "left", header: "Left", type: "numeric", cell: (t) => <Money value={t.left} bare /> },
+            {
+              key: "total",
+              header: "Total",
+              phone: "tile",
+              type: "numeric",
+              cell: (t) => <Money value={t.total} bare />,
+            },
+            { key: "paid", header: "Paid", phone: "tile", type: "numeric", cell: (t) => <Money value={t.paid} bare /> },
+            { key: "left", header: "Left", phone: "tile", type: "numeric", cell: (t) => <Money value={t.left} bare /> },
             {
               key: "status",
               header: "Status",
@@ -134,7 +137,7 @@ export default async function FamilyFeesPage({
   const online = await paysOnline(fees.tables.map((t) => t.institutionId));
 
   return (
-    <div className={`grid gap-6 ${ON_PHONE}`}>
+    <div className="grid gap-6">
       <header className="grid">
         <h1 className="text-2xl font-semibold text-brand-deep">Fees</h1>
         <p className="text-sm text-muted-foreground">{oneSpan ?? formatLongDate(day)}, all amounts in AED</p>
@@ -235,12 +238,13 @@ export default async function FamilyFeesPage({
           rowId={(p) => p.id}
           empty={<EmptyState>No payment yet.</EmptyState>}
           columns={[
-            { key: "date", header: "Date", cell: (p) => formatDate(p.on).replace(" ", "\u00a0") },
-            { key: "child", header: "For", cell: (p) => p.child },
-            { key: "method", header: "Method", cell: (p) => p.method },
+            { key: "date", header: "Date", phone: "line", cell: (p) => formatDate(p.on).replace(" ", "\u00a0") },
+            { key: "child", header: "For", phone: "title", cell: (p) => p.child },
+            { key: "method", header: "Method", phone: "line", cell: (p) => p.method },
             {
               key: "amount",
               header: "Amount",
+              phone: "end",
               type: "numeric",
               // money given back, with a real minus as F2 writes it
               cell: (p) => (

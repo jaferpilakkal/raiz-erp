@@ -164,6 +164,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           {!t.isActive && ", not in use"}
         </>
       ),
+      phone: "tile" as const,
       type: "numeric" as const,
       cell: (g: (typeof grades)[number]) => fee(t.id, g),
     })),
@@ -171,6 +172,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       key: k,
       header: "Tuition",
       sub: k === "annualNew" ? "new" : "re-registration",
+      phone: "tile" as const,
       type: "numeric" as const,
       cell: (g: (typeof grades)[number]) => tuitionCell(k, g),
     })),

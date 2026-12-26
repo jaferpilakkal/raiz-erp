@@ -1,9 +1,10 @@
 import "./setup";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { hrDashboard } from "@/lib/db/hr/dashboard";
 import { leaveStamp } from "@/lib/db/hr/leave";
+import { needsOf } from "@/lib/db/hr/needs";
 import { draftOf, salaryMonths, seenIn } from "@/lib/db/hr/salaries";
 import { appraisal, staffAccess, staffEmployment, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -146,4 +147,21 @@ it("a line goes with its cause, and the next one comes", async () => {
   expect(now.filter(([, text]) => text.startsWith("Finalize"))).toEqual([]);
   const d = await hrDashboard(a.id, "2027-10-29");
   expect(d.salaries).toMatchObject({ month: "2027-10", run: { paidOn: null }, people: 12, before: { month: "2027-09" } }); // prettier-ignore
+});
+
+it("a person the change log never saw counts from the day they joined: the bell sorts by a date", async () => {
+  const b = await testBooks("HDL", null);
+  try {
+    const id = await testStaff(b.id, { fullName: "Hamza Example", joinedOn: "2027-10-20" });
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.execute(sql`delete from change_log where row_id = ${id}`);
+      await tx.update(staffEmployment).set({ jobTitleId: null }).where(eq(staffEmployment.id, id));
+    });
+    const line = (await needsOf(b.id, TODAY)).find((n) => n.key === `complete:${id}`);
+    expect(line?.at).toEqual(new Date("2027-10-20T00:00:00+04:00"));
+  } finally {
+    await cleanStaff([b.id]);
+    await cleanBooks([b.id]);
+  }
 });

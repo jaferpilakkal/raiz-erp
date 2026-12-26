@@ -178,6 +178,7 @@ function Loose({ list: { logins, records } }: { list: LooseLogins }) {
           <Table
             label="Logins without a staff record"
             testId="loose-logins"
+            phone="list"
             rows={logins}
             rowId={(l) => l.userId}
             empty={null}
@@ -243,6 +244,7 @@ function Once({ list: { logins, names, records } }: { list: LooseLogins }) {
           <Table
             label="Logins today"
             testId="join"
+            phone="list"
             rows={rows}
             rowId={(r) => r.key}
             empty="No logins or class teachers to join."

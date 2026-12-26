@@ -277,6 +277,7 @@ test("invited with the letter, chooses a password, signs in and out, forgets it;
 
   // sign out, sign in, a wrong password, and the link that has been used
   await parent.goto("/family");
+  await parent.getByTestId("account-menu").click(); // on a phone it is behind one's initials
   await parent.getByRole("button", { name: "Sign out" }).click();
   await expect(parent).toHaveURL(/\/family\/sign-in$/);
   await parent.goto("/family");

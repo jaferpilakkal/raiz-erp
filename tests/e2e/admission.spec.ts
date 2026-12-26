@@ -252,7 +252,7 @@ test("screen 2: a cut awaiting list says so, and its link keeps the chosen insti
     await expect(page).toHaveURL(
       (u) => u.pathname === "/fee-collection/payments" && u.search === `?institution=${RLC}`,
     );
-    await expect(page.getByRole("search", { name: "Payments" }).getByRole("listitem")).toHaveText([
+    await expect(page.getByRole("search", { name: "Payments" }).getByRole("listitem")).toContainText([
       "Raiz Learning Centre",
     ]);
     await page.goto(`/dashboard/admission?institution=${RLC}`);

@@ -7,7 +7,10 @@ import { cn } from "cn";
 // sets from its error). No font size here: the page's density sets it (app/globals.css), 16 px on a phone.
 export const inputVariants = cva(
   "w-full min-w-0 rounded-lg border border-input bg-card px-3 py-1 disabled:opacity-50 aria-invalid:border-destructive",
-  { variants: { size: { sm: "min-h-8", md: "min-h-9" } }, defaultVariants: { size: "md" } },
+  {
+    variants: { size: { sm: "min-h-8 max-md:min-h-11", md: "min-h-9 max-md:min-h-11" } },
+    defaultVariants: { size: "md" },
+  },
 );
 
 type Size = NonNullable<VariantProps<typeof inputVariants>["size"]>;

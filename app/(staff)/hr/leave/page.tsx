@@ -13,7 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyList } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
@@ -61,7 +61,10 @@ export default async function LeavePage({
   if (f.state) kept.set("state", f.state);
   const here = `/hr/leave?${kept}`;
   const opened = verifies ? rows.find((l) => l.id === sp.leave) : undefined;
-  const applied = [everyone.find((p) => p.id === f.person)?.name, f.state && STATE[f.state]].filter((a) => !!a) as string[]; // prettier-ignore
+  const applied = filtersOn([
+    ["person", everyone.find((p) => p.id === f.person)?.name],
+    ["state", f.state && STATE[f.state]],
+  ]);
   const clearHref = `/hr/leave?institution=${one.id}`;
 
   const columns: Column<LeaveRow>[] = [
@@ -69,6 +72,7 @@ export default async function LeavePage({
     {
       key: "dates",
       header: "Dates",
+      phone: "line",
       cell: (l) => (
         <MetaList>
           <span className="text-sm text-foreground">
@@ -100,6 +104,7 @@ export default async function LeavePage({
     {
       key: "state",
       header: "State",
+      phone: "end",
       cell: (l) => (
         <div className="flex flex-wrap items-center gap-x-3">
           <Badge role={l.decision === null ? "warning" : l.decision === "unpaid" ? "neutral" : "success"}>

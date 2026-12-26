@@ -72,6 +72,7 @@ export function TripList({
     {
       key: "name",
       header: "Student",
+      phone: "title",
       cell: (r) => (
         <>
           {opens(r.institutionId) ? (
@@ -89,7 +90,7 @@ export function TripList({
         </>
       ),
     },
-    { key: "class", header: "Class", cell: (r) => formatClass(r.gradeName, r.divisionName) },
+    { key: "class", header: "Class", phone: "line", cell: (r) => formatClass(r.gradeName, r.divisionName) },
     {
       key: "point",
       header: "Pick-up and drop point",

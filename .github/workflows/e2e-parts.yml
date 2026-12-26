@@ -1,0 +1,67 @@
+name: E2E in parts
+
+# Throwaway: the whole browser suite of claude/mobile-app, in parts. Lives only on shots/e2e, never merges.
+on:
+  push:
+    branches: ["shots/e2e"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shots-e2e
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start local Supabase and export its keys
+        run: |
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=44320-44329
+          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector
+          pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
+          . /tmp/sb.env
+          {
+            echo "DATABASE_URL=$DB_URL"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY"
+          } > .env.local
+      - run: pnpm e2e --shard=${{ matrix.part }}/8 2>&1 | tee e2e.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-${{ matrix.part }}
+          path: |
+            e2e.log
+            test-results
+          retention-days: 3
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+        if: always()

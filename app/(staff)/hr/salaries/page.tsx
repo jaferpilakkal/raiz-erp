@@ -105,6 +105,7 @@ export default async function SalariesPage({
     ...FIGURES.map(([key, header, name]): TableColumn<SheetRow> => ({
       key,
       header,
+      phone: key === "net" ? "end" : "tile",
       type: "numeric",
       cell: (r) =>
         (r.line[key] !== 0 || key === "pay" || key === "net") && (

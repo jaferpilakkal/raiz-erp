@@ -23,11 +23,11 @@ import { Alert } from "@/components/ui/alert";
 
 // The comfortable density (the parent's page) is 44 px; inside the staff frame (data-density="dense") the same form
 // takes the dense 36 px by itself, and the parent's explanations are not shown (`parentOnly`).
-const tall = "min-h-11 in-data-[density=dense]:min-h-9";
+const tall = "min-h-11 md:in-data-[density=dense]:min-h-9";
 const parentOnly = "in-data-[density=dense]:hidden";
-const radioRow = "min-h-11 in-data-[density=dense]:min-h-6";
-const sendButton = "w-full in-data-[density=dense]:min-h-9 in-data-[density=dense]:text-sm sm:w-auto";
-const fileBox = "text-base file:min-h-11 in-data-[density=dense]:text-sm in-data-[density=dense]:file:min-h-9";
+const radioRow = "min-h-11 md:in-data-[density=dense]:min-h-6";
+const sendButton = "w-full md:in-data-[density=dense]:min-h-9 md:in-data-[density=dense]:text-sm sm:w-auto";
+const fileBox = "text-base file:min-h-11 md:in-data-[density=dense]:text-sm md:in-data-[density=dense]:file:min-h-9";
 
 const Errors = createContext<Record<string, string>>({});
 /** Drawn for a parent (yellow labels that stay in view) and not for the staff's Manual entry (a staff page's titles). */
@@ -131,7 +131,7 @@ function Box({ title, children }: { title: BoxTitle; children: ReactNode }) {
   return (
     <fieldset id={useId()} data-box={title} className={parent ? PART : "min-w-0"}>
       {parent ? (
-        <legend className="sticky top-0 z-10 float-left -mx-4 mb-2 flex w-[calc(100%+2rem)] items-center justify-between gap-3 bg-card px-4 pt-6 pb-2 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:top-6 lg:mx-0 lg:mb-0 lg:w-auto lg:flex-col lg:items-start lg:gap-2 lg:self-start lg:p-0">
+        <legend className="sticky top-(--bar) z-10 float-left -mx-4 mb-2 flex w-[calc(100%+2rem)] items-center justify-between gap-3 bg-card px-4 pt-6 pb-2 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:top-6 lg:mx-0 lg:mb-0 lg:w-auto lg:flex-col lg:items-start lg:gap-2 lg:self-start lg:p-0">
           <PartLabel>{title}</PartLabel>
           <span className="shrink-0 text-sm text-muted-foreground lg:pl-3">
             {BOXES.indexOf(title) + 1} of {BOXES.length}

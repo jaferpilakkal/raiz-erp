@@ -52,10 +52,11 @@ export default async function BookPage({
     ...book.rows,
   ];
   const columns: Column<(typeof rows)[number]>[] = [
-    { key: "date", header: "Date", type: "date", cell: (r) => r.date && <DateText value={r.date} /> },
+    { key: "date", header: "Date", phone: "line", type: "date", cell: (r) => r.date && <DateText value={r.date} /> },
     {
       key: "what",
       header: "What",
+      phone: "title",
       cell: ({ kind, ...r }) =>
         !kind ? (
           "Brought forward"
@@ -76,23 +77,26 @@ export default async function BookPage({
     {
       key: "details",
       header: "Details",
+      phone: "line",
       cell: (r) => (
-        <div className="min-w-48">{!r.receipts && r.kind !== "opening" && <MetaList>{r.details}</MetaList>}</div>
+        <div className="md:min-w-48">{!r.receipts && r.kind !== "opening" && <MetaList>{r.details}</MetaList>}</div>
       ),
     },
     {
       key: "in",
       header: book.holdsMoney ? "In" : "Added",
+      phone: "tile",
       type: "fils",
       cell: ({ fils = 0 }) => (fils > 0 ? fils : ""),
     },
     {
       key: "out",
       header: book.holdsMoney ? "Out" : "Taken off",
+      phone: "tile",
       type: "fils",
       cell: ({ fils = 0 }) => (fils < 0 ? -fils : ""),
     },
-    { key: "balance", header: "Balance", type: "fils", cell: (r) => r.balance },
+    { key: "balance", header: "Balance", phone: "tile", type: "fils", cell: (r) => r.balance },
   ];
 
   return (

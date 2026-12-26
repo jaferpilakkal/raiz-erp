@@ -57,7 +57,7 @@ export default async function TransportPage({
     <Page template="dashboard">
       <BooksHeader title="Dashboard" breadcrumb="Transportation" note={formatDay(today())} all={all} one={one} />
       <div className="grid gap-8">
-        <Figures counts testId="transport-figures">
+        <Figures testId="transport-figures">
           {figure("Students with transport", d.students, "students")}
           {figure("Not assigned", d.unassigned, "students?tab=unassigned")}
           {figure("Requests to answer", d.waiting, "requests")}
@@ -116,8 +116,8 @@ export default async function TransportPage({
                     </Link>
                   ),
                 },
-                { key: "students", header: "Students", type: "numeric", cell: (t) => t.taken },
-                { key: "seats", header: "Seats", type: "numeric", cell: (t) => t.seats },
+                { key: "students", header: "Students", phone: "tile", type: "numeric", cell: (t) => t.taken },
+                { key: "seats", header: "Seats", phone: "tile", type: "numeric", cell: (t) => t.seats },
                 {
                   key: "status",
                   header: "Status",

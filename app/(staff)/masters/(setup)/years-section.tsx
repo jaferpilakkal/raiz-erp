@@ -53,6 +53,7 @@ export async function YearsSection({
     <>
       <LockSection
         title={title}
+        fold={!asking}
         closed={!shared}
         onUnlock={unlockAction.bind(null, "masters", "years", institution.id)}
         onSave={saveYearsAction.bind(null, institution.id)}
@@ -90,6 +91,7 @@ export async function YearsSection({
                   {
                     key: "now",
                     header: "Now",
+                    phone: "end",
                     cell: (y) => (
                       <span className="inline-flex flex-wrap items-center gap-2">
                         {y === current ? <Tag>Current</Tag> : y === next ? <Tag>Next</Tag> : null}

@@ -101,11 +101,11 @@
 
   --radius-sm: 0.25rem; /* 4 px: tags, checkboxes */
   --radius-md: 0.375rem; /* 6 px: controls, buttons, menu items */
-  --radius-lg: 0.5rem; /* 8 px: boxes, dialogs, popovers */
-  --radius-xl: 0.5rem; /* nothing is rounder than 8 px (stage 13 removes these) */
-  --radius-2xl: 0.5rem;
-  --radius-3xl: 0.5rem;
-  --radius-4xl: 0.5rem;
+  --radius-lg: var(--corner); /* 8 px: boxes, dialogs, popovers; 12 px on a phone (ADR-063) */
+  --radius-xl: var(--corner); /* nothing is rounder (stage 13 removes these) */
+  --radius-2xl: var(--corner);
+  --radius-3xl: var(--corner);
+  --radius-4xl: var(--corner);
 }
 
 :root {
@@ -116,6 +116,7 @@
   --bar: var(--inset-top);
   --tabs: var(--inset-bottom);
   --radius: 0.5rem;
+  --corner: 0.5rem;
   --background: #ffffff;
   --foreground: #231b2e;
   --card: #ffffff;
@@ -208,8 +209,11 @@
   --step-2xl: 1.5rem;
   --step-2xl-lh: 2rem;
 }
-/* the same portal in the hand: text to read at arm's length, titles that leave room for the page (ADR-062) */
+/* the same portal in the hand: text to read at arm's length, softer corners (ADR-062, ADR-063) */
 @media (width < 48rem) {
+  :root {
+    --corner: 0.75rem;
+  }
   [data-density="dense"] {
     --step-xs: 0.8125rem;
     --step-xs-lh: 1.125rem;
@@ -221,8 +225,8 @@
     --step-lg-lh: 1.625rem;
     --step-xl: 1.25rem;
     --step-xl-lh: 1.75rem;
-    --step-2xl: 1.375rem;
-    --step-2xl-lh: 1.75rem;
+    --step-2xl: 1.5rem;
+    --step-2xl-lh: 2rem;
   }
 }
 
@@ -464,6 +468,79 @@
     padding-block: 0.625rem;
   }
 
+  /* the page is a sheet that comes out from under the bar: its round corners stay there as the page scrolls */
+  [data-topbar]::after {
+    --cut: transparent calc(1rem - 0.5px), var(--color-brand-deep) 1rem;
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 1rem;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 1rem 1rem, var(--cut)) left / 1rem 1rem no-repeat,
+      radial-gradient(circle at 0 1rem, var(--cut)) right / 1rem 1rem no-repeat;
+  }
+
+  /* a page's actions: two with words or more share the width under the title; an icon, or one alone, stands beside it */
+  [data-actions]:has(> :not([data-compact]) ~ :not([data-compact])) {
+    width: 100%;
+    & > :not([data-compact]) {
+      flex: 1;
+      &:not(a, button) > :is(a, button) {
+        width: 100%;
+      }
+    }
+  }
+
+  /* beside words a title keeps its line, and they go under it where both do not fit; beside an icon it wraps */
+  :has(+ [data-actions] > :not([data-compact])) {
+    flex-basis: auto;
+  }
+  /* a window's own buttons share its width */
+  dialog form > :is(button, a) {
+    flex: 1;
+  }
+
+  /* what narrows a list or says what a page is about is a soft shape: its words, its arrow or its magnifier say what it
+     is. A form's own fields keep the edge that shows where to write */
+  :is([data-scope], form[role="search"]) :is(select, [data-slot="date-field"]),
+  input[type="search"] {
+    border-color: transparent;
+    background-color: var(--secondary);
+  }
+  input[type="search"] {
+    padding-left: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d5569' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+    background-position: 0.75rem center;
+    background-size: 1.25rem;
+    background-repeat: no-repeat;
+  }
+  /* the institution a page is about stands under its title as words, with the arrow that changes it */
+  [data-scope] {
+    & > :has(select[name="institution"]) {
+      grid-column: 1 / -1;
+      margin-block: -0.75rem -0.25rem;
+      & label > span:first-child:not(:only-child) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+    & select[name="institution"] {
+      align-self: start;
+      width: auto;
+      max-width: 100%;
+      field-sizing: content;
+      padding-left: 0;
+      padding-right: 1.5rem;
+      background-color: transparent;
+      background-position: right center;
+      color: var(--muted-foreground);
+    }
+  }
+
   /* a list and the record it opens on its own page: one of the two at a time (components/ui/open-record.tsx) */
   :has(> [data-record="chosen"], > * > [data-record="chosen"]) > [data-list],
   [data-record="first"] {
@@ -475,7 +552,7 @@
     & > :is(caption, thead, tbody, tfoot) {
       display: block;
     }
-    & > thead th:not([data-cell="select"]) {
+    & > thead th:not([data-cell]) {
       display: none;
     }
     & > :is(tbody, tfoot) > tr {
@@ -485,7 +562,7 @@
       align-items: baseline;
       gap: 0.125rem 0.75rem;
       height: auto;
-      padding-block: 0.75rem;
+      padding-block: 0.875rem;
       /* the title and what stands at its end fill the first line; everything else starts under it */
       &::before {
         content: "";
@@ -517,6 +594,14 @@
         flex: 0 1 auto;
         max-width: 60%;
         text-align: right;
+        &[data-money] {
+          font-size: var(--step-base);
+          font-weight: 600;
+          white-space: nowrap;
+          &::before {
+            content: "AED\a0";
+          }
+        }
       }
       & > td[data-cell="line"] {
         order: 3;
@@ -571,12 +656,44 @@
         margin-top: 0.5rem;
       }
     }
+    /* a person's initials before their entry, where no box to tick stands there */
+    & > tbody > tr:has(> td[data-initials]):not(:has(> [data-cell="select"])) {
+      min-height: 4.25rem;
+      padding-left: 3.25rem;
+      & > td[data-initials] {
+        flex-basis: 6.5rem;
+        font-weight: 600;
+        & :is(ul, .text-xs) {
+          font-weight: 400;
+        }
+      }
+      & > td[data-initials]::before {
+        content: attr(data-initials);
+        content: attr(data-initials) / "";
+        position: absolute;
+        top: 0.875rem;
+        left: 0;
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--color-brand-deep);
+        font-size: var(--step-xs);
+        font-weight: 600;
+      }
+    }
     & > tbody > tr[aria-current] {
       padding-inline: 0.75rem;
       border-radius: var(--radius-md);
     }
     /* "Open" at the end of an entry that opens wherever it is pressed: the arrow says it */
-    & td[data-cell="actions"]:not(td:has(.row-link) ~ td):has(> .row-link:only-child, > span > .row-link:only-child) {
+    &
+      td:is([data-cell="actions"], [data-cell="pair"]:not([data-label])):not(td:has(.row-link) ~ td):has(
+        > .row-link:only-child,
+        > span > .row-link:only-child
+      ) {
       height: 0;
       margin: 0;
       overflow: hidden;
@@ -585,24 +702,37 @@
       padding-inline: 0.75rem;
       border-radius: var(--radius-md);
     }
-    /* the box to tick stands before the entry, as tall as a thumb */
+    /* over the entries: the box that ticks them all, and what the amounts at their end are */
     & > thead > tr {
       display: flex;
       align-items: center;
       height: auto;
-      &:not(:has([data-cell="select"])) {
+      border-bottom: 1px solid var(--border);
+      &:not(:has([data-cell])) {
         display: none;
       }
       & > th {
         position: static;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        width: 100%;
-        min-height: 2.75rem;
+        border: 0;
         padding: 0;
       }
+      & > th[data-cell="select"] {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 0.75rem;
+        width: auto;
+        min-height: 2.75rem;
+      }
+      & > th[data-cell="end"] {
+        margin-left: auto;
+        padding-block: 0.375rem;
+      }
     }
+    &:has(> tbody .row-link) > thead th[data-cell="end"] {
+      padding-right: 1.5rem;
+    }
+    /* the box to tick stands before the entry, as tall as a thumb */
     & > tbody > tr:has(> [data-cell="select"]) {
       padding-left: 2.25rem;
       & > td[data-cell="select"] {
@@ -610,7 +740,7 @@
         inset: 0 auto 0 0;
         z-index: 1;
         width: 2.25rem;
-        padding-top: 0.6875rem;
+        padding-top: 0.8125rem;
       }
     }
     /* an entry with a link opens wherever it is pressed: its first link, never one of an opened detail (a cell without a
@@ -645,7 +775,7 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       border: 0;
-      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      border-radius: 1rem 1rem 0 0;
       background: var(--card);
       color: var(--foreground);
       padding: 1rem 1rem calc(1rem + var(--inset-bottom));

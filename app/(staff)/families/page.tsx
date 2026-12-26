@@ -43,12 +43,14 @@ function ActionTable<R extends { id: string }>({
   rows,
   action,
   empty,
+  person,
 }: {
   label: string;
   columns: Column<R>[];
   rows: R[];
   action: (row: R) => React.ReactNode;
   empty: string;
+  person: (row: R) => string;
 }) {
   return (
     <Table
@@ -56,6 +58,7 @@ function ActionTable<R extends { id: string }>({
       testId="families"
       rows={rows}
       rowId={(r) => r.id}
+      person={person}
       columns={[
         ...columns,
         {
@@ -120,8 +123,23 @@ export default async function FamiliesPage({
     { key: "sent", header: "Sent", type: "date", cell: (r) => <DateText value={today(r.askedAt)} /> },
   ];
   const familyColumns: Column<OfficeFamily>[] = [
-    // a pupil from before the system may have no parent on record
-    { key: "family", header: "Family", cell: (f) => <strong>{f.firstContact ?? <Empty />}</strong> },
+    // a pupil from before the system may have no parent on record: a phone's entry is then named by the child
+    {
+      key: "family",
+      header: "Family",
+      cell: (f) => (
+        <strong>
+          {f.firstContact ?? (
+            <>
+              <span className="max-md:hidden">
+                <Empty />
+              </span>
+              <span className="md:hidden">Family of {firstName(f.children[0]!.name)}</span>
+            </>
+          )}
+        </strong>
+      ),
+    },
     {
       key: "children",
       header: "Children",
@@ -137,7 +155,7 @@ export default async function FamiliesPage({
         </ul>
       ),
     },
-    { key: "login", header: "Login", phone: "end", cell: loginState },
+    { key: "login", header: "Login", phone: "line", cell: loginState },
   ];
 
   return (
@@ -177,6 +195,7 @@ export default async function FamiliesPage({
           columns={requestColumns}
           rows={requests}
           action={(r) => link(`/families?answer=${r.id}`, "Answer", r.contact ?? "", true)}
+          person={(r) => r.contact ?? r.children[0] ?? ""}
           empty="No request is waiting."
         />
       ) : (
@@ -185,6 +204,7 @@ export default async function FamiliesPage({
           columns={familyColumns}
           rows={tab === "all" ? families : noLogin}
           action={(f) => link(`/families/${f.id}`, "Open", f.firstContact ?? f.children[0]!.name)}
+          person={(f) => f.firstContact ?? f.children[0]!.name}
           empty={tab === "all" ? "No family yet." : "Every family has a login."}
         />
       )}

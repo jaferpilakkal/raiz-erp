@@ -154,6 +154,8 @@ describe("what is refused", () => {
 
     // gone: no tab, no page, nothing asked
     const { tabs } = (await familyTabs(aisha, undefined))!;
+    // two children of one first name: each tab has the whole name
+    expect(tabs.map((t) => t.label)).toEqual(tabs.map((t) => t.name));
     // the window's Child list offers those with a class alone
     expect(Object.fromEntries(tabs.map((t) => [t.enrolmentId, t.enrolled]))).toEqual({
       [aisha.enrolmentId]: true,

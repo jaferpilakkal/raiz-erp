@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -7,11 +6,11 @@ import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { AddTeacherFields } from "@/components/teachers/AddTeacherFields";
 import { TeacherStatusCell } from "@/components/teachers/TeacherStatusCell";
-import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
 import { ROW_LINK, Table } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { addTeacherAction } from "@/lib/actions/teachers";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
@@ -48,11 +47,9 @@ export default async function TeachersPage({
         all={all}
         one={one}
         actions={
-          <Link href={`${here}&dialog=add`} scroll={false} prefetch={false} className={buttonVariants()}>
-            <Plus aria-hidden="true" />
+          <AddLink href={`${here}&dialog=add`} scroll={false} prefetch={false}>
             Add teacher
-            <LinkPending />
-          </Link>
+          </AddLink>
         }
       />
       <Table
@@ -60,6 +57,7 @@ export default async function TeachersPage({
         testId="teachers"
         rows={rows}
         rowId={(t) => t.id}
+        person={(t) => t.name}
         empty={<EmptyState centered>No teachers yet.</EmptyState>}
         columns={[
           {

@@ -138,6 +138,7 @@ export default async function RefundRequestsPage({
           columns={columns}
           rows={rows}
           rowId={(r) => r.id}
+          person={(r) => r.studentName}
           rowTestId={() => "refund-request"}
           empty={<EmptyState centered>No refund is waiting, and none was decided in the last 30 days.</EmptyState>}
         />

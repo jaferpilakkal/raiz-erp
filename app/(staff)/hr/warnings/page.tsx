@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -6,7 +5,6 @@ import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { WARNING_COLUMNS } from "@/components/hr/warnings";
-import { buttonVariants } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -14,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { addWarningAction } from "@/lib/actions/hr";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -63,10 +62,9 @@ export default async function WarningsPage({
         }
         actions={
           manages && (
-            <Link href={`${here}&add=1`} scroll={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink href={`${here}&add=1`} scroll={false}>
               Add warning
-            </Link>
+            </AddLink>
           )
         }
       />
@@ -76,6 +74,7 @@ export default async function WarningsPage({
         showCount
         rows={rows}
         rowId={(w) => w.id}
+        person={(w) => w.name}
         columns={[
           {
             key: "who",

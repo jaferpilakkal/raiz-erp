@@ -1927,7 +1927,7 @@ page gets it without asking. From 768 px on nothing changes but the chips of a f
 1. **Nothing scrolls sideways**, neither the page nor a box in it. A `Table` of more than three columns becomes a list of entries, still the same
    `<table>`: a column says where it stands (`phone`: the title, the end of the title's line, a plain line, a label with its value, a small tile). An
    entry that opens a page opens wherever it is pressed.
-2. **The menu.** A bar at the foot holds the portal's first four links and "Menu", which has the rest; the top bar keeps the logo, the bell and one's
+2. **The menu.** A bar at the foot holds the portal's first four links (three since ADR-063) and "Menu", which has the rest; the top bar keeps the logo, the bell and one's
    initials, behind which Sign out is. The breadcrumb becomes one way back, since an installed app has no back button of its own.
 3. **Filters** wait in a sheet behind one "Filters" button beside the search box; what is on stands under it, each with its own way off. Two filters
    without a search stay on the page.
@@ -1945,3 +1945,25 @@ to show the logo. A new wide table needs its columns' places on a phone, or it t
 **Alternatives.** A separate app, or separate phone pages: everything built and tested twice. Leaving wide tables in a scrolling box: what the owner
 asked to end. Hiding columns on a phone: a figure would be missing without a word. A service worker that keeps the pages on the device: families'
 data would stay on it (ADR-061, Later).
+
+## ADR-063 — The phone's look: a sheet, soft shapes, initials and pills (27 Dec 2026)
+
+**Context.** The owner, with four sample screens and a brief, once ADR-062 was built: "after the current mobile redesign is done, check again".
+The samples are "visual inspiration", "not rigid templates"; the branding, the functions and the desktop stay. The built pages worked like an app but
+still looked like a form: every control in an outline, purple names and plain amounts of one weight, statuses as a small dot, five links at the foot.
+
+**Decision.** ADR-062 stands but for the number of links at the foot; this is how it looks below 768 px. Again only the shared parts change, and from 768 px on nothing does.
+
+1. **The page is a white sheet** with rounded top corners under the deep purple bar. Corners are 12 px on a phone (`--corner`).
+2. **Soft shapes, not outlines**: the search box, the filters, second buttons and the figures are filled in the pale lilac. A form's own fields keep
+   their outline, since there it says where to write.
+3. **A list reads at a glance**: a person's initials in a circle (`person` on a `Table`), the name in bold ink, small grey facts, the amount in bold
+   with "AED", a status in a soft pill of its colour. The pill always holds the word: the colour alone says nothing.
+4. **A list's "add" is a purple +** beside its title (`AddLink`) and its Export an icon; both keep their words for a screen reader. Where a page has
+   several things to add, the words stay.
+5. **Three links and Menu at the foot**, as the samples have, so that a name fits at 12 px. The fourth link is in the menu, its number counted on Menu.
+
+**Consequences.** The samples' "Total outstanding" and the totals over Entries are not built: they are figures the wireframes do not have (ADR-018). The fourth
+link of a portal takes two presses on a phone.
+
+**Alternatives.** The same look on the desktop too: the owner asked for that to stay. Tabs that scroll sideways, as many apps have: ADR-062 rules it out.

@@ -140,6 +140,7 @@ export default async function LeaveRequestsPage({
         testId="leave-requests"
         rows={done ? answered : waiting}
         rowId={(r) => r.id}
+        person={(r) => r.name}
         columns={columns}
         empty={
           <EmptyState centered>

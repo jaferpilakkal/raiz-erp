@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
@@ -16,6 +15,7 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { removeAppraisalAction, startAppraisalAction } from "@/lib/actions/hr";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -114,10 +114,9 @@ export default async function AppraisalsPage({
         one={one}
         actions={
           manages && (
-            <Link href={`${here}&start=1`} scroll={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink href={`${here}&start=1`} scroll={false}>
               Start appraisal
-            </Link>
+            </AddLink>
           )
         }
       />
@@ -156,6 +155,7 @@ export default async function AppraisalsPage({
           showCount
           rows={rows}
           rowId={(a) => a.id}
+          person={(a) => a.name}
           columns={columns}
           empty={
             <EmptyList

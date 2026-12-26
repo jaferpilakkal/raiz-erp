@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/input";
 import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
+import { AddLink } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { reverseEntryAction } from "@/lib/actions/books";
@@ -29,6 +30,7 @@ import { entriesList, entryFilters, type EntryRow } from "@/lib/db/books/entries
 import { booksScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
 import { formatMonth } from "@/lib/format";
+import { cn } from "cn";
 import { parseEntryFilters } from "@/lib/validators/books";
 
 /** The most rows the page draws: a month is far below it, and "All months" is for one supplier or account. */
@@ -125,7 +127,10 @@ export default async function EntriesPage({
             href={href({ ...(opened && { open: opened.id }), reverse: e.id })}
             scroll={false}
             prefetch={false}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            className={cn(
+              buttonVariants({ variant: "secondary", size: "sm" }),
+              "max-md:-my-2 max-md:bg-transparent max-md:px-0 max-md:text-primary",
+            )}
             aria-label={`Reverse ${e.what}`}
           >
             Reverse
@@ -167,9 +172,9 @@ export default async function EntriesPage({
           one.goLive && (
             <>
               <ExportMenu href={`/api/books/entries/export?${kept}`} />
-              <Link href={`/accounts/add?institution=${one.id}`} className={buttonVariants()}>
+              <AddLink plus="phone" href={`/accounts/add?institution=${one.id}`}>
                 Add
-              </Link>
+              </AddLink>
             </>
           )
         }

@@ -67,6 +67,7 @@ export default async function TransportPage({
             <Table
               label="Needs action"
               testId="needs-action"
+              phone="list"
               rows={d.needs}
               rowId={(n) => n.key}
               empty={<EmptyState>Nothing waits for you.</EmptyState>}

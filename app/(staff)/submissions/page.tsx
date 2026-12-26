@@ -1,6 +1,5 @@
-import { Plus } from "lucide-react";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
+import { AddLink, PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -13,7 +12,6 @@ import { Field } from "@/components/ui/field";
 import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { FLAG_LABEL } from "@/lib/applications/flags";
-import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
 import { changedWords } from "@/lib/applications/rereg";
@@ -223,11 +221,9 @@ export default async function SubmissionsPage({
         actions={
           <>
             <ExportMenu href={`/api/submissions/export?${qs({})}`} />
-            <Link prefetch={false} href="/submissions/new" className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink prefetch={false} href="/submissions/new">
               Manual entry
-              <LinkPending />
-            </Link>
+            </AddLink>
           </>
         }
       />
@@ -336,6 +332,7 @@ export default async function SubmissionsPage({
           rows={rows}
           rowId={(r) => r.id}
           rowLabel={(r) => r.studentName}
+          person={(r) => r.studentName}
           select={
             canApprove
               ? {

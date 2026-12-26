@@ -201,6 +201,7 @@ export default async function SalariesPage({
         caption="Amounts in AED. Pressing a figure shows where it comes from."
         rows={rows}
         rowId={(r) => r.id}
+        person={(r) => r.name}
         columns={columns}
         totals={{
           who: people(rows.length),

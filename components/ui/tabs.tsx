@@ -21,16 +21,16 @@ export type TabItem = {
 
 const TAB =
   "-mb-px inline-flex items-center gap-1.5 border-b-[3px] border-transparent h-10 px-3 whitespace-nowrap text-muted-foreground hover:text-primary aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-brand-deep";
-// on a phone there is no line to stand on: each is a button of its own, the current one filled (ADR-062)
+// on a phone there is no line to stand on: words to press, the current ones on a filled shape (ADR-062, ADR-063)
 const PHONE =
-  "max-md:mb-0 max-md:h-auto max-md:min-h-10 max-md:justify-center max-md:rounded-lg max-md:px-2.5 max-md:border max-md:border-border max-md:text-center max-md:whitespace-normal max-md:active:bg-accent max-md:aria-[current=page]:border-primary max-md:aria-[current=page]:bg-primary max-md:aria-[current=page]:text-primary-foreground max-md:aria-[current=page]:[&_*]:text-primary-foreground";
+  "max-md:mb-0 max-md:h-auto max-md:min-h-10 max-md:min-w-11 max-md:justify-center max-md:rounded-lg max-md:border-0 max-md:gap-1 max-md:px-2 max-md:text-center max-md:whitespace-normal max-md:active:bg-accent max-md:aria-[current=page]:bg-primary max-md:aria-[current=page]:text-primary-foreground max-md:aria-[current=page]:[&_*]:text-primary-foreground";
 // a step not open yet is an inactive control, which WCAG 1.4.3 exempts from the contrast minimum
 const INACTIVE =
   "-mb-px inline-flex h-10 items-center border-b-[3px] border-transparent px-3 whitespace-nowrap text-neutral-400"; // design-colours: allow
 
 /**
  * A row of tabs, each a link; the current one carries `aria-current="page"`. The row wraps rather than scrolls, so it
- * never grows a scrollbar of its own; on a phone two or three of them share its width.
+ * never grows a scrollbar of its own.
  */
 export function Tabs({
   items,
@@ -48,7 +48,7 @@ export function Tabs({
     <nav
       aria-label={label}
       data-testid={testId}
-      className={`flex flex-wrap gap-x-1 border-b text-sm max-md:gap-1.5 max-md:border-b-0 ${items.length < 4 ? "max-md:*:flex-auto" : ""} ${className}`}
+      className={`flex flex-wrap gap-x-1 border-b text-sm max-md:gap-x-0 max-md:gap-y-1 max-md:border-b-0 ${className}`}
     >
       {items.map((t, i) =>
         t.href ? (
@@ -63,7 +63,7 @@ export function Tabs({
             {t.count !== undefined && (
               <>
                 {" "}
-                <Count>{t.count}</Count>
+                <Count tab>{t.count}</Count>
               </>
             )}
             <LinkPending />

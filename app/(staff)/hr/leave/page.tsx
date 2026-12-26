@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
@@ -18,6 +17,7 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { addLeaveAction, removeLeaveAction, verifyLeaveAction } from "@/lib/actions/hr";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -106,7 +106,7 @@ export default async function LeavePage({
       header: "State",
       phone: "end",
       cell: (l) => (
-        <div className="flex flex-wrap items-center gap-x-3">
+        <div className="flex flex-wrap items-center gap-x-3 text-left">
           <Badge role={l.decision === null ? "warning" : l.decision === "unpaid" ? "neutral" : "success"}>
             {STATE[l.decision === null ? "open" : l.decision === "unpaid" ? "unpaid" : "paid"]}
           </Badge>
@@ -145,10 +145,9 @@ export default async function LeavePage({
         one={one}
         actions={
           authorize(user, "leave.enter", { institutionId: one.id }).ok && (
-            <Link href={`${here}&leave=add`} scroll={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink href={`${here}&leave=add`} scroll={false}>
               Add leave
-            </Link>
+            </AddLink>
           )
         }
       />
@@ -193,6 +192,7 @@ export default async function LeavePage({
           showCount
           rows={rows}
           rowId={(l) => l.id}
+          person={(l) => l.name}
           columns={columns}
           empty={
             <EmptyList

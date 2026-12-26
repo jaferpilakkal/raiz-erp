@@ -181,3 +181,12 @@ export const formatDiscount = (percent: number, flat: number) =>
 export function oldestNote(days: number): string {
   return days <= 0 ? "Oldest today" : `Oldest ${days} ${days === 1 ? "day" : "days"}`;
 }
+
+/** "Aisha Noor Khan" → "AN": what stands where a person has no photo. */
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");

@@ -32,9 +32,11 @@ export function FamilyNav() {
               <Link
                 href={href}
                 aria-current={current}
-                className="flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 rounded-md px-1 text-xs leading-none text-muted-foreground aria-[current]:font-semibold aria-[current]:text-primary max-lg:active:bg-accent lg:flex-row lg:gap-2 lg:rounded-none lg:border-b-3 lg:border-transparent lg:px-3 lg:text-sm lg:aria-[current]:border-primary lg:aria-[current]:text-brand-deep"
+                className="group/tab flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 rounded-md px-1 text-xs leading-none text-muted-foreground aria-[current]:font-semibold aria-[current]:text-primary max-lg:active:bg-accent lg:flex-row lg:gap-2 lg:rounded-none lg:border-b-3 lg:border-transparent lg:px-3 lg:text-sm lg:aria-[current]:border-primary lg:aria-[current]:text-brand-deep"
               >
-                <Icon aria-hidden="true" className="size-6 lg:size-5" />
+                <span className="max-lg:rounded-full max-lg:px-4 max-lg:py-1 max-lg:group-aria-[current]/tab:bg-accent">
+                  <Icon aria-hidden="true" className="size-6 lg:size-5" />
+                </span>
                 {label}
               </Link>
             </li>

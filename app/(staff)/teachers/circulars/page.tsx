@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -8,7 +7,6 @@ import { CircularAttachment, CircularFields, NewCircular, SENDER } from "@/compo
 import { WithdrawCircular } from "@/components/teachers/WithdrawCircular";
 import { Badge } from "@/components/ui/badge";
 import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
-import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
@@ -16,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Page } from "@/components/ui/page";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
+import { AddLink } from "@/components/ui/page-header";
 import { saveCircularAction } from "@/lib/actions/circulars";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -67,11 +66,9 @@ export default async function CircularsPage({
             one={one}
             keep={readers === "teachers" ? { tab: readers } : {}}
             actions={
-              <Link href={`${here}&dialog=new`} scroll={false} prefetch={false} className={buttonVariants()}>
-                <Plus aria-hidden="true" />
+              <AddLink href={`${here}&dialog=new`} scroll={false} prefetch={false}>
                 New circular
-                <LinkPending />
-              </Link>
+              </AddLink>
             }
           />
           <Tabs

@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -6,12 +5,11 @@ import { LinkPending } from "@/components/LinkPending";
 import { Recheck } from "@/components/Recheck";
 import { RecordAbsence } from "@/components/teachers/absences";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
+import { AddLink, PageHeader } from "@/components/ui/page-header";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
@@ -79,11 +77,9 @@ export default async function AbsencesPage({
           </MetaList>
         }
         actions={
-          <Link href={`${here}?dialog=record`} scroll={false} prefetch={false} className={buttonVariants()}>
-            <Plus aria-hidden="true" />
+          <AddLink href={`${here}?dialog=record`} scroll={false} prefetch={false}>
             Record absence
-            <LinkPending />
-          </Link>
+          </AddLink>
         }
       />
       <Table
@@ -91,6 +87,7 @@ export default async function AbsencesPage({
         testId="class-absences"
         rows={rows}
         rowId={(r) => r.id}
+        person={(r) => r.name}
         empty={<EmptyState>Nobody is recorded as away today.</EmptyState>}
         columns={[
           {

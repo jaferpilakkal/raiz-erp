@@ -4,6 +4,7 @@ import { box as checkboxClass } from "@/components/ui/checkbox";
 import { Money } from "@/components/ui/money";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Tooltip } from "@/components/ui/tooltip";
+import { initials } from "@/lib/format";
 
 /** `money` holds whole dirhams, `fils` the books' amounts with two decimals. */
 export type ColumnType = "text" | "numeric" | "money" | "fils" | "date" | "status" | "actions";
@@ -97,6 +98,7 @@ export function Table<R>({
   rowAfter,
   after,
   phone = columns.length > 3 ? "list" : "table",
+  person,
 }: {
   label: string;
   columns: Column<R>[];
@@ -126,6 +128,8 @@ export function Table<R>({
   after?: ReactNode;
   /** What it is on a phone: a `list` of entries, or still a `table`, for up to three narrow columns. */
   phone?: "list" | "table";
+  /** Whom a row is about, in a list of people: a phone shows their initials before the entry (ADR-063). */
+  person?: (row: R) => string | null;
 }) {
   if (rows.length === 0 && after === undefined) return <>{empty}</>;
   const selectable = selected !== undefined || select !== undefined;
@@ -181,6 +185,8 @@ export function Table<R>({
                     key={c.key}
                     role="columnheader"
                     scope="col"
+                    // a phone's entries end with this amount: its heading stays, to say which
+                    data-cell={isMoney(c) && place.get(c.key) === "end" && c.header !== "Amount" ? "end" : undefined}
                     className={`sticky top-(--bar) z-10 border-b border-border px-3 py-0 text-xs font-normal text-muted-foreground ${c.shaded ? "bg-accent" : "bg-background"} ${ALIGN[c.type ?? "text"]}`}
                   >
                     {c.hint ? (
@@ -226,7 +232,7 @@ export function Table<R>({
                         )}
                       </td>
                     )}
-                    {cells(columns, place, (c) => c.cell(r))}
+                    {cells(columns, place, (c) => c.cell(r), true, person?.(r))}
                   </tr>
                   {rowAfter?.(r)}
                 </Fragment>
@@ -261,6 +267,7 @@ function cells<R>(
   place: Map<string, string>,
   get: (c: Column<R>) => ReactNode | CellSpan,
   money = true,
+  person?: string | null,
 ) {
   const out: ReactNode[] = [];
   for (let i = 0; i < columns.length;) {
@@ -274,6 +281,8 @@ function cells<R>(
         role="cell"
         colSpan={span > 1 ? span : undefined}
         data-cell={place.get(c.key)}
+        data-money={isMoney(c) ? "" : undefined}
+        data-initials={(person && place.get(c.key) === "title" && initials(person)) || undefined}
         data-label={
           isSpan(raw)
             ? raw.label
@@ -319,4 +328,4 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
 }
 
 /** The one way a list row opens: its name, as a link. On a phone the whole entry is the link (app/globals.css). */
-export const ROW_LINK = "row-link font-semibold text-primary underline-offset-4 hover:underline";
+export const ROW_LINK = "row-link font-semibold text-primary underline-offset-4 hover:underline max-md:text-foreground";

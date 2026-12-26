@@ -1,5 +1,3 @@
-import { Plus } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -7,12 +5,12 @@ import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
 import { AdvanceFields } from "@/components/hr/AdjustmentFields";
 import { ADVANCE_COLUMNS } from "@/components/hr/advances";
-import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
+import { AddLink } from "@/components/ui/page-header";
 import { addAdvanceAction, removeAdvanceAction } from "@/lib/actions/hr";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -83,10 +81,9 @@ export default async function AdvancesPage({
         }
         actions={
           manages && (
-            <Link href={`${here}&add=1`} scroll={false} className={buttonVariants()}>
-              <Plus aria-hidden="true" />
+            <AddLink href={`${here}&add=1`} scroll={false}>
               Add advance
-            </Link>
+            </AddLink>
           )
         }
       />
@@ -95,6 +92,7 @@ export default async function AdvancesPage({
         testId="advances"
         rows={rows}
         rowId={(a) => a.id}
+        person={(a) => a.name}
         columns={columns}
         empty={
           <EmptyState centered>

@@ -40,7 +40,7 @@ export function Bell({
         {fresh > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0 right-0 rounded-full bg-sidebar-primary px-2 text-xs font-semibold text-sidebar-primary-foreground"
+            className="absolute top-0 right-0 rounded-full bg-sidebar-primary px-2 text-xs max-lg:top-1 max-lg:right-auto max-lg:left-6 max-lg:px-1 max-lg:leading-4 font-semibold text-sidebar-primary-foreground"
           >
             {fresh}
           </span>

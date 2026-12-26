@@ -168,6 +168,7 @@ export async function NextYearStudents({
         testId="transport-students"
         rows={shown}
         rowId={(r) => r.id}
+        person={(r) => r.name}
         empty={
           <EmptyList
             what="students"

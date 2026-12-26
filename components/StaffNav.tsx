@@ -9,6 +9,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { NAV_ICONS } from "@/components/nav-icons";
 import { Ribbon } from "@/components/Ribbon";
 import { useFold } from "@/components/use-fold";
+import { initials } from "@/lib/format";
 import { ME_LINK, MENU_PAGE, MY_KEY, currentLink, portalOf, realPortals, type Portal } from "@/lib/portals";
 
 const LINK =
@@ -20,7 +21,7 @@ const LINK =
  * under Me, the ribbon, and who is signed in. The bell stands beside the logo at every width. `portals` are the login's
  * own, from `portalsOf`; `home` is where the login lands.
  * Below `lg` it is an app's frame (ADR-062): a bar that stays at the top with the logo, the bell and who is signed in,
- * and one at the foot with the portal's first four links and Menu, which opens the whole list over the page.
+ * and one at the foot with the portal's first three links and Menu, which opens the whole list over the page.
  */
 export function StaffNav({
   portals,
@@ -47,8 +48,8 @@ export function StaffNav({
   const many = realPortals(portals).length > 1;
   const links = [...(portal?.links ?? []), ...(portals.some((p) => p.key === MY_KEY) ? [ME_LINK] : [])];
   const current = currentLink(path, links);
-  const tabs = links.slice(0, 4);
-  const behind = links.slice(4);
+  const tabs = links.slice(0, 3);
+  const behind = links.slice(3);
   const waiting = behind.reduce((sum, l) => sum + (l.count ?? 0), 0);
   const nav = useRef<HTMLElement>(null);
   // a menu longer than the window opens at the page one is on
@@ -62,6 +63,7 @@ export function StaffNav({
       <aside
         ref={box}
         onBlur={onBlur}
+        data-topbar=""
         className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] max-lg:sticky max-lg:top-(--inset-top) max-lg:z-30 max-lg:flex max-lg:h-14 max-lg:items-center max-lg:gap-1 max-lg:px-4 lg:sticky lg:top-(--inset-top) lg:z-20 lg:flex lg:h-[calc(100vh-var(--inset-top))] lg:flex-col lg:overflow-y-auto lg:gap-6 lg:px-3 lg:pt-5 lg:pb-3 print:hidden"
       >
         <div className="flex items-center gap-3 max-lg:flex-1 lg:px-2">
@@ -177,14 +179,14 @@ export function StaffNav({
 }
 
 const TAB =
-  "flex min-h-14 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-md px-0.5 text-center text-[0.6875rem] leading-none text-muted-foreground active:bg-accent aria-[current]:font-semibold aria-[current]:text-primary aria-expanded:text-primary"; // design-scale: allow a phone's own size for a tab's name, so five fit
+  "group/tab flex min-h-14 min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-md px-1 text-center text-xs text-muted-foreground active:bg-accent aria-[current]:font-semibold aria-[current]:text-primary aria-expanded:text-primary"; // design-scale: allow the icon and its name are one shape
 
 function TabIcon({ icon: Icon, count }: { icon: LucideIcon; count?: number }) {
   return (
-    <span className="relative">
+    <span className="relative rounded-full px-4 py-1 group-aria-[current]/tab:bg-accent">
       <Icon aria-hidden="true" className="size-6" />
       {!!count && (
-        <span className="absolute -top-1 left-4 rounded-full bg-sidebar-primary px-1 text-xs leading-4 font-semibold text-sidebar-primary-foreground tabular-nums">
+        <span className="absolute -top-1 left-8 rounded-full bg-sidebar-primary px-1 text-xs leading-4 font-semibold text-sidebar-primary-foreground tabular-nums">
           {count}
           <span className="sr-only"> waiting</span>
         </span>
@@ -192,14 +194,6 @@ function TabIcon({ icon: Icon, count }: { icon: LucideIcon; count?: number }) {
     </span>
   );
 }
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
 
 /**
  * Who is signed in: name and role (they wrap, never cut off); the button opens a small menu holding Sign out. In the

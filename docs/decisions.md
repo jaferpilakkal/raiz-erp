@@ -1893,3 +1893,18 @@ report payments the officer has typed in at the counter, and each would wait in 
 
 **Alternatives.** Nomod's payment links (`/v1/links`): they take no reference of ours and may be paid more than once. Settling by the webhook alone: a lost one would leave a parent who has paid without a receipt. Placing what fits and leaving the rest: two halves of one card payment, one of
 them nowhere on a receipt.
+
+## ADR-061 — The app installs on a phone, and is still only the website (26 Dec 2026)
+
+**Context.** The owner had promised the client an app to install (a PWA), and asked for it on 26 Dec 2026, with
+"I may need to add notifications and or no internet later".
+
+**Decision.** Two install cards and no new code path: `app/manifest.ts` for the staff (opens on `/`) and
+`public/family.webmanifest` for the parents (opens on `/family`), with the same icons. Nothing of the app is stored on
+the device, so a fix to the website is a fix to the installed app.
+
+**Why two.** `/` sends whoever is not signed in to the staff sign-in: a parent's icon must never open there.
+
+**Later.** Phone notifications and use without internet need a service worker that does more than show the "no
+internet" page; each is its own decision (a notification needs a permission, a stored subscription and a sender;
+offline use would put families' data on the device).

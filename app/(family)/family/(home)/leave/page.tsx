@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
-import { ChildTabs, REQUEST_OUTCOME } from "@/components/family/parts";
+import { ChildTabs, REQUEST_OUTCOME, OUTCOME_ENTRY } from "@/components/family/parts";
 import { LinkPending } from "@/components/LinkPending";
 import { SmallFile } from "@/components/teachers/SmallFile";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +65,7 @@ export default async function LeavePage({
           href={`${here}&dialog=ask`}
           scroll={false}
           prefetch={false}
-          className={`justify-self-start ${buttonVariants({ variant: "primary", size: "lg" })}`}
+          className={`justify-self-start max-md:justify-self-stretch ${buttonVariants({ variant: "primary", size: "lg" })}`}
         >
           Ask for leave
           <LinkPending />
@@ -83,7 +83,7 @@ export default async function LeavePage({
             {requests.map((r) => {
               const outcome = REQUEST_OUTCOME[r.outcome ?? "waiting"];
               return (
-                <li key={r.id} className="grid justify-items-start gap-1 py-3">
+                <li key={r.id} className={OUTCOME_ENTRY}>
                   <strong className="font-semibold">
                     {range(r.from, r.to)}, {schoolDays(r.days)}
                   </strong>

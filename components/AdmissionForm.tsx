@@ -112,6 +112,8 @@ type BoxTitle = (typeof BOXES)[number];
 
 // A parent's section: its yellow label in a column of its own on a computer, above the questions on a phone.
 const PART = "min-w-0 border-b pb-8 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-10 lg:py-10";
+// the same two columns without a grid: Safari leaves a fieldset's legend out of one
+const PART_BOX = "min-w-0 border-b pb-8 lg:py-10";
 
 /** The brand book's yellow label; a title of two lines gets a label on each. */
 const PartLabel = ({ children }: { children: string }) => (
@@ -129,9 +131,15 @@ const PartLabel = ({ children }: { children: string }) => (
 function Box({ title, children }: { title: BoxTitle; children: ReactNode }) {
   const parent = useContext(ForParent);
   return (
-    <fieldset id={useId()} data-box={title} className={parent ? PART : "min-w-0"}>
+    <fieldset
+      id={useId()}
+      data-box={title}
+      // on a phone the office's form is a surface for each section; a parent's page is white already
+      data-surface={parent ? undefined : ""}
+      className={parent ? PART_BOX : "min-w-0"}
+    >
       {parent ? (
-        <legend className="sticky top-(--bar) z-10 float-left -mx-4 mb-2 flex w-[calc(100%+2rem)] items-center justify-between gap-3 bg-card px-4 pt-6 pb-2 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:top-6 lg:mx-0 lg:mb-0 lg:w-auto lg:flex-col lg:items-start lg:gap-2 lg:self-start lg:p-0">
+        <legend className="sticky top-(--bar) z-10 float-left -mx-4 mb-2 flex w-[calc(100%+2rem)] items-center justify-between gap-3 bg-card px-4 pt-6 pb-2 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:top-6 lg:mx-0 lg:mb-0 lg:w-[14.5rem] lg:flex-col lg:items-start lg:gap-2 lg:p-0">
           <PartLabel>{title}</PartLabel>
           <span className="shrink-0 text-sm text-muted-foreground lg:pl-3">
             {BOXES.indexOf(title) + 1} of {BOXES.length}
@@ -143,7 +151,9 @@ function Box({ title, children }: { title: BoxTitle; children: ReactNode }) {
           <SectionLine />
         </legend>
       )}
-      <div className="clear-both grid gap-x-4 gap-y-5 max-lg:[&_:is(input,select,textarea)]:scroll-mt-24 sm:grid-cols-6">
+      <div
+        className={`clear-both grid gap-x-4 gap-y-5 max-lg:[&_:is(input,select,textarea)]:scroll-mt-24 sm:grid-cols-6 ${parent ? "lg:ml-[17rem] lg:clear-none" : ""}`}
+      >
         {children}
       </div>
     </fieldset>

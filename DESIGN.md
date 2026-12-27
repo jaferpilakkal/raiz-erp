@@ -133,7 +133,7 @@ Flat. Two shadows, only under what floats: a menu, a dialog, the bar of selected
 
 ## Shapes
 
-Nothing is rounder than 8 px, but on a phone (12 px, and a status in a pill: ADR-063). The ribbon, the root mark and the pupils' photo are the brand's own files and have fixed places.
+Nothing is rounder than 8 px, but on a phone (white surfaces of 16 px on a pale lilac ground, and a status in a pill: ADR-063, ADR-064). The ribbon, the root mark and the pupils' photo are the brand's own files and have fixed places.
 
 ## Components
 

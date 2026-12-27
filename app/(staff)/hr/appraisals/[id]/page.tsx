@@ -54,6 +54,8 @@ export default async function AppraisalPage({
     <Page template="record" className="grid gap-5">
       <PageHeader
         title={`Appraisal of ${a.name}`}
+        person={a.name}
+        dock
         breadcrumb={[{ label: "Appraisals", href: `/hr/appraisals?institution=${a.institutionId}` }, { label: a.name }]}
         status={<Badge role={APPRAISAL_STATE[a.state].role}>{APPRAISAL_STATE[a.state].label}</Badge>}
         meta={
@@ -64,7 +66,7 @@ export default async function AppraisalPage({
           </MetaList>
         }
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:contents">
             {finishes && (
               <>
                 <Link

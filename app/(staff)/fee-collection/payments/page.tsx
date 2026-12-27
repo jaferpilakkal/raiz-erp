@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { DateText } from "@/components/ui/date-text";
 import { Empty } from "@/components/ui/empty";
+import { CANCELLED, MOVED } from "@/components/ui/marks";
 import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,7 +21,7 @@ import { visibleInstitutions } from "@/lib/auth/profile";
 import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { MODE_LABEL, type LogRow, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
-import { formatClass } from "@/lib/format";
+import { formatClass, formatDay } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -85,7 +86,7 @@ export default async function PaymentsLogPage({
   const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
   // Adm. no. and grade sit under the name; a long name wraps within 16 rem and a long staff name is cut with its full name on hover, so the table fits its box at 1440 px
   const columns: Column<LogRow>[] = [
-    { key: "date", header: "Date", phone: "line", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
+    { key: "date", header: "Date", phone: "day", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "Receipt no.", phone: "line", cell: (r) => nowrap(r, r.no) },
     {
       key: "student",
@@ -94,7 +95,7 @@ export default async function PaymentsLogPage({
       // muted like `mute`, on the div itself: a list may not sit inside a span
       cell: (r) => (
         <div
-          className={`max-w-[16rem] [&_ul]:flex-nowrap ${r.cancelled || r.kind === "cancellation" ? "text-muted-foreground" : ""}`}
+          className={`max-w-[16rem] md:[&_ul]:flex-nowrap ${r.cancelled || r.kind === "cancellation" ? "text-muted-foreground" : ""}`}
           data-cancelled={r.cancelled || undefined}
         >
           <Link href={`/fee-collection/${r.enrolmentId}`} prefetch={false} className={`block ${ROW_LINK}`}>
@@ -117,6 +118,7 @@ export default async function PaymentsLogPage({
     {
       key: "ref",
       header: "Reference",
+      phone: "hidden", // the payment's own line on the student's page has it
       cell: (r) => {
         const ref = r.kind !== "cancellation" ? r.reference : null;
         return mute(
@@ -134,7 +136,7 @@ export default async function PaymentsLogPage({
     {
       key: "status",
       header: "Status",
-      phone: "line",
+      phone: "pill",
       type: "status",
       cell: (r) => {
         // a cancelled receipt shows the badge; the reason is its title on hover, and read out
@@ -166,6 +168,7 @@ export default async function PaymentsLogPage({
     {
       key: "by",
       header: "Taken by",
+      phone: "hidden",
       cell: (r) =>
         mute(
           r,
@@ -237,7 +240,11 @@ export default async function PaymentsLogPage({
         </FilterBar>
       </ReloadOnChange>
 
-      <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-2" data-testid="payments-totals">
+      <dl
+        className="flex flex-wrap items-baseline gap-x-8 gap-y-2 max-md:grid max-md:grid-cols-2 max-md:gap-4"
+        data-surface=""
+        data-testid="payments-totals"
+      >
         {PAYMENT_MODES.filter((m) => m !== "cheque" || totals.byMode[m]).map((m) => (
           <div key={m}>
             <dt className="text-xs text-muted-foreground">{MODE_LABEL[m]}</dt>
@@ -252,7 +259,7 @@ export default async function PaymentsLogPage({
             <Money value={0 - totals.refunds} />
           </dd>
         </div>
-        <div>
+        <div className="max-md:order-first max-md:col-span-2">
           <dt className="text-xs text-muted-foreground">Net</dt>
           <dd className="text-xl font-semibold" data-testid="payments-net">
             <Money value={totals.net} />
@@ -267,6 +274,10 @@ export default async function PaymentsLogPage({
           columns={columns}
           rows={rows}
           rowId={(r) => r.key}
+          mark={(r) =>
+            r.cancelled || r.kind === "cancellation" ? CANCELLED : MOVED[r.kind === "refund" ? "out" : "in"]
+          }
+          day={(r) => formatDay(r.date)}
           empty={<EmptyState centered>Nothing in this period.</EmptyState>}
         />
       </ScrollBox>

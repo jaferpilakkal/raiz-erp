@@ -134,12 +134,15 @@ export default async function ReportsPage({
 }
 
 function Figures({ report, columns, rows }: Report & { report: keyof typeof LISTED }) {
+  // a month each and their sum: a phone shows the sum, and the months once they are asked for
+  const summed = columns.length > 2 && columns.at(-1) === "Total";
   const strong = (r: ReportRow) => (r.total ? "font-semibold" : r.small ? "text-xs text-muted-foreground" : undefined);
   return (
     <Table
       label={REPORTS[report]}
       testId="report"
       caption="Amounts in AED"
+      tiles={summed ? "Show each month" : undefined}
       rows={rows}
       rowId={(r) => r.label}
       empty={null}
@@ -148,6 +151,7 @@ function Figures({ report, columns, rows }: Report & { report: keyof typeof LIST
         ...columns.map((header, i): Column<ReportRow> => ({
           key: header,
           header,
+          phone: !summed ? undefined : i === columns.length - 1 ? "end" : "more",
           type: "numeric",
           // a side or a column with nothing to say stays blank, as the outside accountant is used to
           cell: (r) => r.text?.[i] ?? (r.fils[i] !== null && <span className={strong(r)}><Money value={r.fils[i]} bare fils /></span>), // prettier-ignore

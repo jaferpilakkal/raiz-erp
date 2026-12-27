@@ -172,7 +172,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       key: k,
       header: "Tuition",
       sub: k === "annualNew" ? "new" : "re-registration",
-      phone: "tile" as const,
+      phone: "pair" as const,
       type: "numeric" as const,
       cell: (g: (typeof grades)[number]) => tuitionCell(k, g),
     })),
@@ -267,6 +267,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <LockSection
         key={`fees-${inst.id}-${year.id}`}
         title="Fees by grade"
+        fold
+        summary={grades.length === 1 ? "1 grade" : `${grades.length} grades`}
         onUnlock={unlockAction.bind(null, "masters", "fees", inst.id, year.id)}
         onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
         view={
@@ -275,6 +277,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               label="AED per grade"
               testId="fee-table"
               caption={unitCaption}
+              phone="cards"
+              tiles={types.length ? "Show every fee" : undefined}
               rows={grades}
               rowId={(g) => g.id}
               empty={null}
@@ -354,11 +358,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <LockSection
         key={`types-${inst.id}-${year.id}`}
         title="Fee types"
+        fold
+        summary={[...types.map((t) => t.name), "Tuition", "Transportation"].join(", ")}
         onUnlock={unlockAction.bind(null, "masters", "fee_type", inst.id, year.id)}
         onSave={saveFeeTypesAction.bind(null, inst.id, year.id)}
         view={
           <Table
             label="Fee types"
+            phone="list"
             rows={[
               ...types.map((t) => ({
                 id: t.id,
@@ -392,8 +399,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 header: "Fee type",
                 cell: (r) => <span className="font-semibold wrap-normal">{r.name}</span>,
               },
-              { key: "charged", header: "Charged", cell: (r) => r.charged },
-              { key: "applies", header: "Applies to", cell: (r) => r.applies },
+              { key: "charged", header: "Charged", phone: "line", cell: (r) => r.charged },
+              { key: "applies", header: "Applies to", phone: "line", cell: (r) => r.applies },
             ]}
           />
         }
@@ -455,6 +462,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <LockSection
         key={`zones-${inst.id}-${year.id}`}
         title="Transport zones"
+        fold
+        summary={priced.length === 1 ? "1 area" : `${priced.length} areas`}
         onUnlock={unlockAction.bind(null, "masters", "transport", inst.id, year.id)}
         onSave={saveTransportAction.bind(null, inst.id, year.id)}
         view={

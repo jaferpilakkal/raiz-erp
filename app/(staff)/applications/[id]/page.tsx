@@ -157,7 +157,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           />
         </div>
 
-        <div className="grid content-start gap-5">
+        {/* on a phone what the decision rests on comes before the form itself */}
+        <div className="grid content-start gap-5 max-md:order-first">
           {open && confirmed ? (
             <LockSection
               title="Officer confirms"
@@ -212,7 +213,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               {checks.map((c) => (
                 <li
                   key={c.key}
-                  className="flex items-center justify-between gap-3 border-t py-2 text-sm first:border-t-0"
+                  className="flex items-center justify-between gap-3 border-t py-2 text-sm first:border-t-0 max-md:border-t-0"
                 >
                   <span>{c.label}</span>
                   <span>

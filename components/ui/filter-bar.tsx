@@ -1,7 +1,8 @@
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { Children, isValidElement, useId, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FilterChips, type Applied } from "@/components/ui/filter-chips";
+import { Sheet } from "@/components/ui/sheet";
 
 export type { Applied };
 
@@ -11,7 +12,7 @@ export type { Applied };
  * On a phone the search stands alone over the list, and the other controls wait behind "Filters", in a sheet from the
  * foot of the screen (ADR-062): an icon beside the search, a small button beside what is on without one. One or two
  * controls, without a search, simply stand side by side. It is the same form
- * at every width: the sheet is the native `popover`, which from `md` is not a box at all.
+ * at every width (`Sheet`).
  */
 export function FilterBar({
   label,
@@ -57,36 +58,25 @@ export function FilterBar({
         {sheet ? (
           <>
             {searchFirst && find}
-            <div
+            <Sheet
               id={id}
-              popover="auto"
-              role="group"
-              aria-label="Filters"
-              data-sheet=""
-              className="contents text-inherit sheet:not-open:hidden sheet:open:flex sheet:open:flex-col sheet:open:gap-4 sheet:[&_:is(select,[data-slot=date-field])]:w-full sheet:[&>*]:w-full"
+              title="Filters"
+              close="Close filters"
+              className="sheet:[&_:is(select,[data-slot=date-field])]:w-full sheet:[&>*]:w-full"
             >
-              <div className="hidden items-center justify-between sheet:flex">
-                <p className="text-lg font-semibold text-brand-deep">Filters</p>
-                <button
-                  type="button"
-                  popoverTarget={id}
-                  popoverTargetAction="hide"
-                  aria-label="Close filters"
-                  className="-mr-2 grid size-11 place-items-center rounded-lg text-muted-foreground"
-                >
-                  <X aria-hidden="true" className="size-5" />
-                </button>
-              </div>
               {children}
-              <Button
-                type="button"
-                popoverTarget={id}
-                popoverTargetAction="hide"
-                className="mt-2 hidden sheet:inline-flex"
-              >
-                Show results
-              </Button>
-            </div>
+              <div className="mt-2 hidden gap-2 sheet:flex">
+                {on > 0 && clearHref && (
+                  // not a Link: the reload is what puts the dropdowns back to "All", as beside the chips
+                  <a href={clearHref} className={buttonVariants({ variant: "secondary", className: "flex-1" })}>
+                    Clear
+                  </a>
+                )}
+                <Button type="button" popoverTarget={id} popoverTargetAction="hide" className="flex-1">
+                  Show results
+                </Button>
+              </div>
+            </Sheet>
             {!searchFirst && find}
             <Button
               type="button"

@@ -50,8 +50,11 @@ function tooWide(width: number) {
     const x = getComputedStyle(el).overflowX;
     if ((x === "auto" || x === "scroll") && el.scrollWidth > el.clientWidth + 1)
       found.push(`scrolls sideways, ${el.scrollWidth} in ${el.clientWidth} px: ${name(el)}`);
-    // a leaf whose text runs past the right edge
-    if (!el.children.length && el.textContent?.trim() && el.getBoundingClientRect().right > width + 1)
+    // a leaf whose text runs past the right edge, or a button that does (one in the fixed bar at the foot too)
+    if (
+      ((!el.children.length && el.textContent?.trim()) || el.matches("a, button")) &&
+      el.getBoundingClientRect().right > width + 1
+    )
       found.push(`cut off at the edge: ${name(el)}`);
   }
   return [...new Set(found)].slice(0, 12);

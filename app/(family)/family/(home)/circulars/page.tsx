@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PARENT_LINK } from "@/components/family/parts";
+import { ENTRY_LINK } from "@/components/family/parts";
 import { PickerForm } from "@/components/PickerForm";
 import { SENDER } from "@/components/teachers/circulars";
 import { Badge } from "@/components/ui/badge";
@@ -48,9 +48,9 @@ export default async function CircularsPage({ searchParams }: { searchParams: Pr
         </Field>
       </PickerForm>
       {shown.length ? (
-        <ul className="grid divide-y divide-border" data-testid="family-circulars">
+        <ul data-surface="" className="grid divide-y divide-border" data-testid="family-circulars">
           {shown.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-4 py-3">
+            <li key={c.id} className="relative flex items-center justify-between gap-4 py-3">
               <span className="grid min-w-0 justify-items-start gap-1">
                 <strong className="font-semibold">{c.title}</strong>
                 <span className="text-sm text-muted-foreground">
@@ -58,7 +58,7 @@ export default async function CircularsPage({ searchParams }: { searchParams: Pr
                 </span>
                 {c.fresh && <Badge role="warning">New</Badge>}
               </span>
-              <Link href={`/family/circulars/${c.id}`} aria-label={`Open ${c.title}`} className={PARENT_LINK}>
+              <Link href={`/family/circulars/${c.id}`} aria-label={`Open ${c.title}`} className={ENTRY_LINK}>
                 Open
               </Link>
             </li>

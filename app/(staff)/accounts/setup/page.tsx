@@ -326,6 +326,8 @@ export default async function BooksSetupPage({
         <LockSection
           key={`categories-${one.id}`}
           title="Expense categories"
+          fold
+          summary={`${s.categories.filter((c) => c.isActive).length} in use`}
           onUnlock={unlock("categories")}
           onSave={saveCategoriesAction.bind(null, one.id)}
           view={
@@ -355,6 +357,8 @@ export default async function BooksSetupPage({
         <LockSection
           key={`income-${one.id}`}
           title="Income categories"
+          fold
+          summary={`${s.income.filter((c) => c.isActive).length} in use`}
           onUnlock={unlock("income_categories")}
           onSave={saveIncomeCategoriesAction.bind(null, one.id)}
           view={

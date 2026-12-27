@@ -192,20 +192,24 @@ export async function AcademicsToday({
             ]}
           />
           {covered.length > 0 && (
-            <ul className="divide-y text-sm" data-testid="covered-today">
+            <ul className="divide-y text-sm max-md:mt-3" data-testid="covered-today">
               {covered.map((c) => (
-                <li key={c.divisionId} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
+                <li
+                  key={c.divisionId}
+                  className="flex flex-wrap items-center justify-between gap-x-4 py-2 max-md:flex-nowrap max-md:py-3 max-md:last:pb-0"
+                >
                   <div>
                     {c.label} has no teacher today
                     <MetaList>
-                      You record its absences and answer its requests
+                      {/* the button beside it says so on a phone */}
+                      <span data-desk="">You record its absences and answer its requests</span>
                       {c.of}
                     </MetaList>
                   </div>
                   <Link
                     href={`/class/${c.divisionId}/absences?dialog=record`}
                     prefetch={false}
-                    className={rowLink}
+                    className={`${rowLink} max-md:rounded-lg max-md:bg-(--soft) max-md:px-3 max-md:py-3`}
                     aria-label={`Record absence: ${c.label}`}
                   >
                     Record absence

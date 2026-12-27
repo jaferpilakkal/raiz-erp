@@ -56,13 +56,14 @@ export default async function OnItsWayPage({
   const add = (form: string) => `/accounts/add?${new URLSearchParams({ institution: one.id, form })}`;
 
   const columns: Column<(typeof rows)[number]>[] = [
-    { key: "day", header: "Paid on", type: "date", cell: (r) => <DateText value={r.day} /> },
+    { key: "day", header: "Paid on", phone: "line", type: "date", cell: (r) => <DateText value={r.day} /> },
     { key: "kind", header: "Kind", phone: "title", cell: (r) => WAITING[r.key].label },
-    { key: "receipts", header: "Receipts", cell: (r) => r.receipts },
+    { key: "receipts", header: "Receipts", phone: "pair", cell: (r) => r.receipts },
     { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (r) => r.fils },
     {
       key: "waiting",
       header: "Waiting",
+      phone: "pair",
       cell: (r) =>
         r.key === "cheque_waiting" ? (
           "until it clears"
@@ -74,7 +75,7 @@ export default async function OnItsWayPage({
     },
   ];
   const checkColumns: Column<ToCheck>[] = [
-    { key: "day", header: "Since", type: "date", cell: (t) => <DateText value={t.day} /> },
+    { key: "day", header: "Since", phone: "line", type: "date", cell: (t) => <DateText value={t.day} /> },
     {
       key: "what",
       header: "What",
@@ -116,7 +117,7 @@ export default async function OnItsWayPage({
           </a>
         }
       />
-      <div className="grid gap-8">
+      <div className="grid gap-8 max-md:gap-6">
         <Figures testId="totals">
           {WAITING_KEYS.map((key) => {
             const t = oldest(

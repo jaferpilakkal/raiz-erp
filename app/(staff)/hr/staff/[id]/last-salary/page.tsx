@@ -76,6 +76,7 @@ export default async function LastSalaryPage({
     <Page template="record" className="grid gap-5">
       <PageHeader
         title="Last salary"
+        dock
         breadcrumb={[
           { label: "Staff", href: `/hr/staff?institution=${m.institutionId}` },
           { label: m.fullName, href: `/hr/staff/${id}` },
@@ -99,7 +100,7 @@ export default async function LastSalaryPage({
           </MetaList>
         }
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:contents">
             {open && Object.entries(ADD).map(([key, a]) => <span key={key}>{link(key, a.label)}</span>)}
             {ready && link("finalize", "Finalize last salary", true)}
             {run && (
@@ -117,7 +118,7 @@ export default async function LastSalaryPage({
         }
       />
       <div className="grid max-w-2xl gap-4 text-sm">
-        <ul className="divide-y border-y" data-testid="last-salary">
+        <ul className="divide-y border-y max-md:border-y-0" data-surface="" data-testid="last-salary">
           {employed && (
             <Part
               what={`${formatDate(employed.from)} to ${formatDate(employed.to)}`}

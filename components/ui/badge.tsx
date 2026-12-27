@@ -25,6 +25,7 @@ const PILL: Record<Role, string> = {
 export function Badge({ role, children, testId }: { role: Role; children: ReactNode; testId?: string }) {
   return (
     <span
+      data-badge=""
       data-testid={testId}
       className={`inline-flex items-center gap-2 text-xs whitespace-nowrap max-md:w-fit max-md:rounded-full max-md:px-2 max-md:py-0.5 ${PILL[role]}`}
     >

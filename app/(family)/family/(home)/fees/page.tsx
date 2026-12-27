@@ -7,6 +7,7 @@ import { PARENT_LINK } from "@/components/family/parts";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Figure, Figures, OwedTile } from "@/components/ui/figures";
+import { CANCELLED, MOVED } from "@/components/ui/marks";
 import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
 import type { Role } from "@/components/ui/status-roles";
@@ -104,7 +105,7 @@ function ChildTerms({ child }: { child: Child }) {
       </Section>
       {child.lines.length > 0 && (
         <Section title={`Fees of ${formatYear(child.yearLabel)}`}>
-          <dl className="grid divide-y divide-border text-sm" data-testid="child-fee-lines">
+          <dl className="grid divide-y divide-border text-sm max-md:divide-y-0" data-testid="child-fee-lines">
             {child.lines.map((l, i) => (
               <div key={i} className="flex justify-between gap-4 py-2">
                 <dt>{l.label}</dt>
@@ -154,11 +155,12 @@ export default async function FamilyFeesPage({
         const sumOf = (key: "month" | "pending" | "paid" | "total") => t.rows.reduce((sum, r) => sum + r[key], 0);
         const together = (key: Parameters<typeof sumOf>[0]) => <Money value={sumOf(key)} bare />;
         return (
-          <Section key={t.institutionId} title={t.institutionName}>
+          <Section key={t.institutionId} bare title={t.institutionName}>
             {!oneSpan && <p className="text-sm text-muted-foreground">{months(t)}</p>}
             <Table
               label={`Fees at ${t.institutionName}`}
               testId="fee-table"
+              phone="cards"
               rows={t.rows}
               rowId={(r) => r.enrolmentId}
               rowCurrent={(r) => r.enrolmentId === asked}
@@ -193,6 +195,7 @@ export default async function FamilyFeesPage({
                       {
                         key: "month",
                         header: "This month",
+                        phone: "tile" as const,
                         type: "numeric" as const,
                         cell: (r: (typeof t.rows)[number]) => <Money value={r.month} bare />,
                       },
@@ -200,11 +203,24 @@ export default async function FamilyFeesPage({
                 {
                   key: "pending",
                   header: "Pending now",
+                  phone: "tile",
                   type: "numeric",
                   cell: (r) => <Money value={r.pending} bare />,
                 },
-                { key: "paid", header: "Paid", type: "numeric", cell: (r) => <Money value={r.paid} bare /> },
-                { key: "total", header: "Year", type: "numeric", cell: (r) => <Money value={r.total} bare /> },
+                {
+                  key: "paid",
+                  header: "Paid",
+                  phone: "tile",
+                  type: "numeric",
+                  cell: (r) => <Money value={r.paid} bare />,
+                },
+                {
+                  key: "total",
+                  header: "Year",
+                  phone: "pair",
+                  type: "numeric",
+                  cell: (r) => <Money value={r.total} bare />,
+                },
               ]}
               totals={
                 t.rows.length > 1
@@ -236,6 +252,7 @@ export default async function FamilyFeesPage({
           testId="family-payments"
           rows={fees.payments}
           rowId={(p) => p.id}
+          mark={(p) => (p.cancelled ? CANCELLED : MOVED[p.amount < 0 ? "out" : "in"])}
           empty={<EmptyState>No payment yet.</EmptyState>}
           columns={[
             { key: "date", header: "Date", phone: "line", cell: (p) => formatDate(p.on).replace(" ", "\u00a0") },

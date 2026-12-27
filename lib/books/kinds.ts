@@ -48,6 +48,11 @@ export const mayReverse = (kind: EntryKind) => kind !== "reversal" && !(kind in 
 export const putRight = (kind: EntryKind, cancelled: boolean) =>
   kind === "reversal" || (kind === "fee" && cancelled) ? "" : BY_RAIZ[kind];
 
+/** Which way an entry's money went, by the money accounts it left and reached. */
+export type Moved = "in" | "out" | "between";
+export const movedOf = (from: readonly string[], into: readonly string[]): Moved =>
+  from.length ? (into.length ? "between" : "out") : into.length ? "in" : "between";
+
 /** An entry in short facts: what, who, the category, and the money it left or reached. */
 export const detailsOf = (e: {
   kind: EntryKind;

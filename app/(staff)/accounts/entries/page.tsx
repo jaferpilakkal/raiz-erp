@@ -14,6 +14,7 @@ import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
 import { FilterBar, filtersOn } from "@/components/ui/filter-bar";
 import { Textarea } from "@/components/ui/input";
+import { MOVED } from "@/components/ui/marks";
 import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
@@ -29,7 +30,7 @@ import { today } from "@/lib/db/applications";
 import { entriesList, entryFilters, type EntryRow } from "@/lib/db/books/entries";
 import { booksScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
-import { formatMonth } from "@/lib/format";
+import { formatDay, formatMonth } from "@/lib/format";
 import { cn } from "cn";
 import { parseEntryFilters } from "@/lib/validators/books";
 
@@ -69,7 +70,7 @@ export default async function EntriesPage({
   const clearHref = `/accounts/entries?institution=${one.id}`;
 
   const columns: Column<EntryRow>[] = [
-    { key: "date", header: "Date", phone: "line", type: "date", cell: (e) => <DateText value={e.date} /> },
+    { key: "date", header: "Date", phone: "day", type: "date", cell: (e) => <DateText value={e.date} /> },
     {
       key: "what",
       header: "What",
@@ -86,8 +87,8 @@ export default async function EntriesPage({
             {entryLabel(e.kind)}
           </Link>
           {e.kind in BY_RAIZ && (
-            <span title="Posted by Raiz">
-              <Cog aria-hidden="true" className="size-4 text-subtle-foreground" />
+            <span title="Posted by Raiz" className="max-md:absolute">
+              <Cog aria-hidden="true" className="size-4 text-subtle-foreground max-md:hidden" />
               <span className="sr-only">Posted by Raiz</span>
             </span>
           )}
@@ -129,7 +130,8 @@ export default async function EntriesPage({
             prefetch={false}
             className={cn(
               buttonVariants({ variant: "secondary", size: "sm" }),
-              "max-md:-my-2 max-md:bg-transparent max-md:px-0 max-md:text-primary",
+              // a phone offers it once the entry is open
+              e !== opened && "max-md:hidden",
             )}
             aria-label={`Reverse ${e.what}`}
           >
@@ -137,7 +139,12 @@ export default async function EntriesPage({
           </Link>
         ) : (
           // wraps, so the table fits from 1024 px, where it stops scrolling sideways
-          <span className="inline-block whitespace-normal md:max-w-32 text-xs text-muted-foreground">
+          <span
+            className={cn(
+              "inline-block whitespace-normal md:max-w-32 text-xs text-muted-foreground",
+              e !== opened && "max-md:hidden",
+            )}
+          >
             {putRight(e.kind, e.cancelled) ?? "Super admin only"}
           </span>
         ),
@@ -220,6 +227,8 @@ export default async function EntriesPage({
             rows={rows}
             rowId={(e) => e.id}
             rowCurrent={(e) => e === opened}
+            mark={(e) => MOVED[e.moved]}
+            day={(e) => formatDay(e.date)}
             totals={
               f.tick && {
                 what: "Total spent",

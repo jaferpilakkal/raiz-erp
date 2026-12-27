@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Figure, Figures, PAIRS } from "@/components/ui/figures";
 import { InstitutionName } from "@/components/ui/institution-name";
+import { accountMark } from "@/components/ui/marks";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { ScopeBar } from "@/components/ui/scope-bar";
@@ -121,7 +122,7 @@ export default async function AccountsDashboardPage({
           </Link>
         }
       />
-      <div className="grid gap-8">
+      <div className="grid gap-8 max-md:gap-6">
         <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-3">
           <Section title="Needs action" className="lg:col-span-2">
             <Table
@@ -181,13 +182,16 @@ export default async function AccountsDashboardPage({
               <Table
                 label="Money today"
                 testId="money-today"
+                phone="list"
                 rows={d.money}
                 rowId={(m) => m.id}
+                mark={(m) => accountMark(m.type)}
                 empty={null}
                 columns={[
                   {
                     key: "name",
                     header: "Account",
+                    phone: "title",
                     cell: (m) =>
                       together ? (
                         <div className="grid">
@@ -200,7 +204,7 @@ export default async function AccountsDashboardPage({
                         m.name
                       ),
                   },
-                  { key: "amount", header: "Amount", type: "fils", cell: (m) => m.fils },
+                  { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (m) => m.fils },
                 ]}
                 totals={{ name: "Total", amount: <Money value={d.money.reduce((t, m) => t + m.fils, 0)} bare fils /> }}
               />
@@ -209,18 +213,20 @@ export default async function AccountsDashboardPage({
               <Table
                 label="On its way to the bank"
                 testId="on-its-way"
+                phone="list"
                 rows={d.waiting}
                 rowId={(w) => w.key}
                 empty={null}
                 columns={[
-                  { key: "name", header: "Kind", cell: (w) => w.name },
+                  { key: "name", header: "Kind", phone: "title", cell: (w) => w.name },
                   {
                     key: "oldest",
                     header: "Oldest",
+                    phone: "line",
                     type: "status",
                     cell: (w) => w.days !== null && (w.late ? <Badge role="danger">{days(w.days)}</Badge> : days(w.days)), // prettier-ignore
                   },
-                  { key: "amount", header: "Amount", type: "fils", cell: (w) => w.fils },
+                  { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (w) => w.fils },
                 ]}
               />
             </Section>
@@ -258,7 +264,7 @@ export default async function AccountsDashboardPage({
             </Section>
           </div>
         </div>
-        <Section title="Income less expenses">
+        <Section bare title="Income less expenses">
           <PickerForm key={JSON.stringify(keep)} className="mb-4">
             <input type="hidden" name="institution" value={together ? ALL : one.id} />
             <ScopeBar label="VAT in the figures">

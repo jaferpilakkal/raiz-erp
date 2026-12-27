@@ -105,7 +105,7 @@ export function NextYear({ questions }: { questions: Question[] }) {
       {waiting.length > 0 && (
         <p className="text-sm text-muted-foreground">For {andList(waiting.map((q) => q.year.shortName))}</p>
       )}
-      <ul className="grid divide-y divide-border border-y border-border">
+      <ul data-surface="" className="grid divide-y divide-border border-y border-border max-md:border-y-0">
         {questions.map((q) => (
           <li key={q.enrolmentId} data-testid="next-year" className="grid gap-2 py-3">
             <div className="flex items-center gap-4">

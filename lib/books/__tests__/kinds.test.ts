@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bookEntryKind } from "@/lib/db/schema";
 import { FORM_KINDS } from "../forms";
-import { BY_RAIZ, detailsOf, entryLabel, mayReverse, putRight } from "../kinds";
+import { BY_RAIZ, detailsOf, entryLabel, mayReverse, movedOf, putRight } from "../kinds";
 
 describe("what Entries (A3) says of an entry", () => {
   const row = { what: "Printer toner", who: [], categories: [], from: [], into: [] };
@@ -41,5 +41,12 @@ describe("what Entries (A3) says of an entry", () => {
     expect(putRight("reversal", false)).toBe(""); // for everyone: the page says "Super admin only" where there is no note
     expect(putRight("opening", true)).toBe("Set in Setup & categories");
     expect(putRight("expense", false)).toBeUndefined();
+  });
+
+  it("says which way the money went, by the money accounts it left and reached", () => {
+    expect(movedOf([], ["Cash in hand"])).toBe("in");
+    expect(movedOf(["Example Bank"], [])).toBe("out");
+    expect(movedOf(["Cash in hand"], ["Example Bank"])).toBe("between");
+    expect(movedOf([], [])).toBe("between"); // a bill not paid yet, a salary put down as owed
   });
 });

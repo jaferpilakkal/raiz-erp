@@ -405,6 +405,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                 <ApproveAction
                   action={approveAction.bind(null, r.id)}
                   blocked={unconfirmed ? "Confirm the admission number and date above to approve." : null}
+                  total={formatMoney(res.totals.year)}
                 >
                   {/* what this page shows: approval refuses fees that changed since */}
                   {version}

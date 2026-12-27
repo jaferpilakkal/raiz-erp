@@ -106,12 +106,12 @@ export default async function LeavePage({
       header: "State",
       phone: "end",
       cell: (l) => (
-        <div className="flex flex-wrap items-center gap-x-3 text-left">
+        <div className="flex flex-wrap items-center gap-x-3 text-left max-md:flex-col max-md:items-end max-md:text-right">
           <Badge role={l.decision === null ? "warning" : l.decision === "unpaid" ? "neutral" : "success"}>
             {STATE[l.decision === null ? "open" : l.decision === "unpaid" ? "unpaid" : "paid"]}
           </Badge>
           {l.decision && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground max-md:max-w-32">
               {l.unpaidFrom ? `off ${UNPAID_FROM[l.unpaidFrom]}` : (l.reason ?? "medical certificate received")}
             </span>
           )}
@@ -188,6 +188,7 @@ export default async function LeavePage({
         </ReloadOnChange>
         <Table
           label="Leave"
+          phone="cards"
           testId="leave"
           showCount
           rows={rows}

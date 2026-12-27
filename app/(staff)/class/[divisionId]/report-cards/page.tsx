@@ -108,6 +108,7 @@ export default async function ReportCardsPage({
           {
             key: "upload",
             header: "",
+            phone: "end" as const,
             type: "actions" as const,
             cell: forChild,
           },
@@ -134,6 +135,8 @@ export default async function ReportCardsPage({
       <Table
         label={`Report cards, Term ${term}`}
         testId="class-report-cards"
+        phone="list"
+        person={(s) => s.name}
         rows={c.students}
         rowId={(s) => s.enrolmentId}
         columns={columns}

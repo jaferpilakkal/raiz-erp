@@ -55,7 +55,7 @@ export default async function AdvancesPage({
           <ActionForm
             action={removeAdvanceAction.bind(null, a.id)}
             submit="Remove"
-            className="flex flex-wrap justify-end gap-2 text-sm"
+            className="flex flex-wrap justify-end gap-2 text-sm max-md:justify-start"
           >
             <span className="sr-only">{`The advance of ${a.name}, ${formatDate(a.addedOn)}`}</span>
           </ActionForm>
@@ -89,6 +89,7 @@ export default async function AdvancesPage({
       />
       <Table
         label="Advances"
+        phone="cards"
         testId="advances"
         rows={rows}
         rowId={(a) => a.id}

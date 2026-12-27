@@ -97,6 +97,8 @@ export default async function FamilyPage({
         <Table
           label="Children"
           testId="children"
+          phone="list"
+          person={(c) => c.name}
           rows={f.children}
           rowId={(c) => c.studentId}
           columns={[
@@ -115,6 +117,7 @@ export default async function FamilyPage({
             {
               key: "class",
               header: "Class",
+              phone: "line",
               cell: (c) => (
                 <>
                   {c.division ? formatClass(c.grade, c.division) : formatGrade(c.grade)}
@@ -132,11 +135,12 @@ export default async function FamilyPage({
         <Table
           label="Emails sent"
           testId="family-emails"
+          phone="list"
           rows={emails}
           rowId={(e) => e.key}
           columns={[
-            { key: "date", header: "Date", type: "date", cell: (e) => <DateText value={today(e.at)} /> },
-            { key: "what", header: "What", cell: (e) => e.what },
+            { key: "date", header: "Date", phone: "line", type: "date", cell: (e) => <DateText value={today(e.at)} /> },
+            { key: "what", header: "What", phone: "title", cell: (e) => e.what },
             {
               key: "state",
               header: "State",

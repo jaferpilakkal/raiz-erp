@@ -55,7 +55,7 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
             ...a,
             institution: i.name,
           })),
-          money: money.map((m) => ({ id: m.id, name: m.name, institution: i.name, fils: m.now })),
+          money: money.map((m) => ({ id: m.id, name: m.name, type: m.type, institution: i.name, fils: m.now })),
         };
       }),
     ),

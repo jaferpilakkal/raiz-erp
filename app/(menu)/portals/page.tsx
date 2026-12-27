@@ -57,9 +57,11 @@ export default async function PortalsPage() {
                   prefetch={false}
                   href={p.href}
                   data-testid="portal-tile"
-                  className="relative grid h-full min-h-28 content-start gap-1 rounded-lg border bg-card p-4 transition-colors hover:border-primary hover:bg-accent"
+                  className="relative grid h-full min-h-28 content-start gap-1 rounded-lg border bg-card p-4 transition-colors hover:border-primary hover:bg-accent max-md:border-0 max-md:active:opacity-70"
                 >
-                  <Icon aria-hidden="true" className="mb-2 size-6 text-primary" />
+                  <span className="contents max-md:mb-2 max-md:grid max-md:size-12 max-md:place-items-center max-md:rounded-lg max-md:bg-secondary">
+                    <Icon aria-hidden="true" className="mb-2 size-6 text-primary max-md:mb-0" />
+                  </span>
                   <span className="font-semibold text-brand-deep">{p.name}</span>
                   <span className="text-xs text-muted-foreground">{p.line}</span>
                   {p.count > 0 && (

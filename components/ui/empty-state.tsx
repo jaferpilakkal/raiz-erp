@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 /**
  * "Nothing here yet": one sentence, and an optional action. `centered` is for a whole list with nothing in it: the pale
- * root mark over the sentence. Not the dash for one missing value; that is `Empty`.
+ * root mark over the sentence; on a phone's surface, where it is a part of a page, the sentence alone. Not the dash for one missing value; that is `Empty`.
  */
 export function EmptyState({
   children,
@@ -19,11 +19,19 @@ export function EmptyState({
     <div
       className={
         centered
-          ? "flex flex-col items-center gap-3 px-4 py-10 text-center whitespace-normal max-md:py-6"
+          ? "flex flex-col items-center gap-3 px-4 py-10 text-center whitespace-normal max-md:py-6 max-md:in-[[data-surface]]:items-start max-md:in-[[data-surface]]:p-0 max-md:in-[[data-surface]]:text-left"
           : "flex flex-wrap items-center gap-3"
       }
     >
-      {centered && <Image src="/brand/mark-lilac.png" alt="" width={64} height={64} />}
+      {centered && (
+        <Image
+          src="/brand/mark-lilac.png"
+          alt=""
+          width={64}
+          height={64}
+          className="max-md:in-[[data-surface]]:hidden"
+        />
+      )}
       <p className="max-w-prose text-sm text-muted-foreground">{children}</p>
       {action}
     </div>

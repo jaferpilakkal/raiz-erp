@@ -22,6 +22,7 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { PlanRow } from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
+import { CANCELLED, MOVED } from "@/components/ui/marks";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
@@ -171,6 +172,7 @@ export default async function StudentFeesPage({
       <Table
         label="Fee lines"
         testId="fee-lines"
+        tiles="Show each month"
         rows={lines}
         rowId={(l) => l.key}
         rowTestId={() => "fee-line"}
@@ -223,6 +225,7 @@ export default async function StudentFeesPage({
           {
             key: "year",
             header: "Year (AED)",
+            phone: "end" as const,
             type: "numeric" as const,
             cell: (l) => (
               <span className="font-semibold">
@@ -267,6 +270,8 @@ export default async function StudentFeesPage({
       <div className="grid gap-3">
         <PageHeader
           title={h.studentName}
+          person={h.studentName}
+          dock
           breadcrumb={[{ label: "Fee accounts", href: "/fee-collection" }, { label: h.studentName }]}
           status={<Badge role={STATUS_ROLE[h.status]}>{STATUS_LABEL[h.status]}</Badge>}
           meta={
@@ -277,8 +282,8 @@ export default async function StudentFeesPage({
               {formatYear(h.yearLabel, { ay: true })}
               {h.fatherName ? `Father ${h.fatherName}` : null}
               {h.fatherName && h.fatherPhone ? formatPhone(h.fatherPhone) : null}
-              {formatAdmissionType(h.admissionType)}
-              <>Transport: {h.transportArea ?? <Empty />}</>
+              <span data-desk="">{formatAdmissionType(h.admissionType)}</span>
+              <span data-desk="">Transport: {h.transportArea ?? <Empty />}</span>
             </MetaList>
           }
           actions={
@@ -311,7 +316,7 @@ export default async function StudentFeesPage({
         {canCollect && balance <= 0 && <EmptyState>Nothing left to pay this year.</EmptyState>}
       </div>
 
-      <Figures testId="terms">
+      <Figures stack testId="terms">
         {terms.map((t) => (
           <Figure
             key={t.n}
@@ -435,7 +440,10 @@ export default async function StudentFeesPage({
       )}
       {/* transport's months and area are changed in Transportation alone (stage 3, DR-68) */}
       <p className="text-sm">
-        <Link href={`/transport/students/${enrolmentId}`} className="font-semibold underline">
+        <Link
+          href={`/transport/students/${enrolmentId}`}
+          className="font-semibold underline max-md:block max-md:rounded-lg max-md:bg-(--soft) max-md:py-3 max-md:text-center max-md:no-underline"
+        >
           {authorize(user, "transport.manage", { institutionId: h.institutionId }).ok
             ? "Change it in Transportation"
             : "See transport"}
@@ -472,6 +480,9 @@ export default async function StudentFeesPage({
                   label="Payments"
                   rows={ledger}
                   rowId={({ p, m }) => (p ? p.id : m!.id)}
+                  mark={({ p, m }) =>
+                    p ? (p.cancelled ? CANCELLED : MOVED.in) : m!.kind === "refund" ? MOVED.out : MOVED.between
+                  }
                   rowTestId={({ p, m }) => (p ? "payment" : m!.kind === "refund" ? "refund-row" : "carry-row")}
                   empty={null}
                   columns={[
@@ -545,7 +556,7 @@ export default async function StudentFeesPage({
                     {
                       key: "paidTo",
                       header: "Paid to",
-                      phone: "pair",
+                      phone: "line",
                       type: "status",
                       cell: ({ p, m }) => {
                         if (!p) {

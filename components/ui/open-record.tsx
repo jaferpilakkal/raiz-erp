@@ -41,13 +41,9 @@ export function OpenRecord({
       className={`grid min-w-0 scroll-mt-[calc(var(--bar)+1rem)] gap-5 ${className}`}
     >
       {back && (
-        <Link
-          prefetch={false}
-          href={back.href}
-          className="-my-2 -ml-1 inline-flex min-h-11 items-center gap-1 justify-self-start pr-3 text-sm font-semibold text-primary md:hidden"
-        >
-          <ChevronLeft aria-hidden="true" className="size-5" />
-          {back.label}
+        <Link prefetch={false} href={back.href} data-back="" className="md:hidden">
+          <ChevronLeft aria-hidden="true" className="size-6 shrink-0" />
+          <span className="truncate">{back.label}</span>
           <LinkPending />
         </Link>
       )}

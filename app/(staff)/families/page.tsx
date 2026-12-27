@@ -44,7 +44,9 @@ function ActionTable<R extends { id: string }>({
   action,
   empty,
   person,
+  phone,
 }: {
+  phone?: "cards";
   label: string;
   columns: Column<R>[];
   rows: R[];
@@ -56,6 +58,7 @@ function ActionTable<R extends { id: string }>({
     <Table
       label={label}
       testId="families"
+      phone={phone}
       rows={rows}
       rowId={(r) => r.id}
       person={person}
@@ -119,8 +122,8 @@ export default async function FamiliesPage({
       ),
     },
     { key: "about", header: "About", phone: "line", cell: (r) => ABOUT[r.about] },
-    { key: "ask", header: "What they ask", cell: (r) => <span className="break-words">{r.ask}</span> },
-    { key: "sent", header: "Sent", type: "date", cell: (r) => <DateText value={today(r.askedAt)} /> },
+    { key: "ask", header: "What they ask", phone: "pair", cell: (r) => <span className="break-words">{r.ask}</span> },
+    { key: "sent", header: "Sent", phone: "end", type: "date", cell: (r) => <DateText value={today(r.askedAt)} /> },
   ];
   const familyColumns: Column<OfficeFamily>[] = [
     // a pupil from before the system may have no parent on record: a phone's entry is then named by the child
@@ -155,7 +158,12 @@ export default async function FamiliesPage({
         </ul>
       ),
     },
-    { key: "login", header: "Login", phone: "line", cell: loginState },
+    {
+      key: "login",
+      header: "Login",
+      phone: "end",
+      cell: (f) => <span className="max-md:text-muted-foreground">{loginState(f)}</span>,
+    },
   ];
 
   return (
@@ -192,6 +200,7 @@ export default async function FamiliesPage({
       {tab === "requests" ? (
         <ActionTable
           label="Requests to answer"
+          phone="cards"
           columns={requestColumns}
           rows={requests}
           action={(r) => link(`/families?answer=${r.id}`, "Answer", r.contact ?? "", true)}

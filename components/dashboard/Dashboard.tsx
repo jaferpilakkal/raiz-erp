@@ -1,3 +1,12 @@
+import {
+  Clock3,
+  GraduationCap,
+  MessageCircleQuestion,
+  PiggyBank,
+  Undo2,
+  UsersRound,
+  WalletMinimal,
+} from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
@@ -34,9 +43,9 @@ import { institutionTone } from "@/lib/institutions";
 
 // a list of counts: a line between rows, the number right-aligned
 const Fact = ({ label, n }: { label: string; n: ReactNode }) => (
-  <div className="flex justify-between gap-4 py-2">
-    <dt>{label}</dt>
-    <dd className="tnum font-semibold">{n}</dd>
+  <div className="flex justify-between gap-4 py-2 max-md:flex-col-reverse max-md:justify-end max-md:gap-0 max-md:border-0 max-md:py-0">
+    <dt className="max-md:text-muted-foreground">{label}</dt>
+    <dd className="tnum font-semibold max-md:text-xl">{n}</dd>
   </div>
 );
 // what a figure is of; always one line tall, so a row of figures stays level with or without it
@@ -77,8 +86,14 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
     institutionTones(user),
   ]);
   const fees = data?.fees ?? null; // Fee collection's dashboard alone has them
-  const choices: [id: string | undefined, label: string][] = [
-    [undefined, institutions.map((i) => i.name).join(" + ")],
+  const choices: [id: string | undefined, label: ReactNode][] = [
+    [
+      undefined,
+      <Fragment key="all">
+        <span className="max-md:hidden">{institutions.map((i) => i.name).join(" + ")}</span>
+        <span className="md:hidden">{institutions.length === 2 ? "Both" : "All"}</span>
+      </Fragment>,
+    ],
     ...institutions.map((i): [string, string] => [i.id, i.name]),
   ];
   // a link into another list keeps the chosen institution
@@ -96,7 +111,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
     both ? `${formatGrade(grade)}, ${institution}` : formatGrade(grade);
   const intake = data && admission && (
     <Section title="This intake">
-      <dl className="divide-y text-sm">
+      <dl className="divide-y text-sm max-md:grid max-md:grid-cols-2 max-md:gap-4">
         <Fact label="New admissions" n={data.intake.newCount} />
         <Fact label="Re-registrations" n={data.intake.rereg} />
         <Fact label="Sibling claims to verify" n={data.intake.siblingClaims} />
@@ -105,7 +120,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
     </Section>
   );
   return (
-    <div data-testid="dashboard-shell" data-role={rolesOf(user).join(" ")} className="grid gap-8">
+    <div data-testid="dashboard-shell" data-role={rolesOf(user).join(" ")} className="grid gap-8 max-md:gap-6">
       <PageHeader
         title="Dashboard"
         breadcrumb={[{ label: portalName }]}
@@ -136,24 +151,40 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
             </ScopeBar>
           )}
           {(admission || academics) && (
-            <Section title={`Admissions ${formatYears(data.years, { ay: true })}`}>
+            <Section bare title={`Admissions ${formatYears(data.years, { ay: true })}`}>
               <Figures>
                 {admission && (
                   <>
-                    <Figure label="Awaiting approval" value={counts.submitted}>
+                    <Figure
+                      icon={Clock3}
+                      tone={counts.submitted ? "warning" : "neutral"}
+                      label="Awaiting approval"
+                      value={counts.submitted}
+                    >
                       <Note>{data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}</Note>
                     </Figure>
-                    <Figure label="Needs info" value={counts.needs_info}>
+                    <Figure
+                      icon={MessageCircleQuestion}
+                      tone={counts.needs_info ? "info" : "neutral"}
+                      label="Needs info"
+                      value={counts.needs_info}
+                    >
                       <Note>{formShare(counts.needs_info)}</Note>
                     </Figure>
                   </>
                 )}
                 {/* Academics' one figure: the students who wait for a division (N5) */}
-                <Figure label="Awaiting division" value={counts.approved} testId="kpi-approved">
+                <Figure icon={UsersRound} label="Awaiting division" value={counts.approved} testId="kpi-approved">
                   <Note>{formShare(counts.approved)}</Note>
                 </Figure>
                 {admission && (
-                  <Figure label="Enrolled" value={counts.enrolled} testId="kpi-enrolled">
+                  <Figure
+                    icon={GraduationCap}
+                    tone={counts.enrolled ? "success" : "neutral"}
+                    label="Enrolled"
+                    value={counts.enrolled}
+                    testId="kpi-enrolled"
+                  >
                     <Note>{formShare(counts.enrolled)}</Note>
                   </Figure>
                 )}
@@ -171,6 +202,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                       caption="Oldest first"
                       rows={queue}
                       rowId={(r) => r.id}
+                      person={(r) => r.studentName}
                       empty={<EmptyState centered>Nothing is waiting for approval.</EmptyState>}
                       columns={[
                         {
@@ -205,13 +237,13 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                           phone: "line",
                           cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
                         },
-                        { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} /> },
+                        { key: "flags", header: "Flags", phone: "pill", cell: (r) => <Flags flags={r.flags} /> },
                       ]}
                     />
                   </ScrollBox>
                   {counts.submitted > queue.length && (
                     <p
-                      className="flex flex-wrap items-center gap-x-3 pt-3 text-sm text-muted-foreground"
+                      className="flex flex-wrap items-center gap-x-3 pt-3 text-sm text-muted-foreground max-md:justify-between"
                       data-testid="awaiting-more"
                     >
                       <span>
@@ -242,7 +274,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
             />
           )}
           {fees && (
-            <Section title={`Fees ${formatYears(data.years, { ay: true })}`}>
+            <Section bare title={`Fees ${formatYears(data.years, { ay: true })}`}>
               <Figures testId="fee-figures">
                 <OwedTile value={fees.pendingNow.amount} testId="pending-now">
                   <p data-testid="figure-note">{count(fees.pendingNow.students, "student")}</p>
@@ -257,7 +289,13 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                     </Link>
                   </p>
                 </OwedTile>
-                <Figure label="Collected this year" value={formatMoney(fees.year.collected)} testId="collected-year">
+                <Figure
+                  icon={PiggyBank}
+                  tone="success"
+                  label="Collected this year"
+                  value={formatMoney(fees.year.collected)}
+                  testId="collected-year"
+                >
                   <Note>
                     {fees.year.total > 0
                       ? `${collectedPercent}% of ${formatMoney(fees.year.total)}`
@@ -270,7 +308,12 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                   )}
                 </Figure>
                 {fees.today && (
-                  <Figure label="Today’s collection" value={formatMoney(fees.today.received)} testId="today-collection">
+                  <Figure
+                    icon={WalletMinimal}
+                    label="Today’s collection"
+                    value={formatMoney(fees.today.received)}
+                    testId="today-collection"
+                  >
                     <Note>{count(fees.today.receipts, "receipt")}</Note>
                     {fees.today.received > 0 && (
                       <dl className={PAIRS}>
@@ -303,7 +346,13 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                   </Figure>
                 )}
                 {fees.refundRequests !== null && (
-                  <Figure label="Refund requests waiting" value={fees.refundRequests} testId="refund-requests-waiting">
+                  <Figure
+                    icon={Undo2}
+                    tone={fees.refundRequests ? "warning" : "neutral"}
+                    label="Refund requests waiting"
+                    value={fees.refundRequests}
+                    testId="refund-requests-waiting"
+                  >
                     <Note>{fees.refundRequests === 0 ? "Nothing to decide" : "Waiting for a decision"}</Note>
                     <p className="text-sm">
                       <Link
@@ -318,7 +367,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                   </Figure>
                 )}
               </Figures>
-              <div className="mt-6" data-testid="chart-fees">
+              <div className="mt-6 max-md:mt-3" data-surface="" data-testid="chart-fees">
                 <p className="mb-2 text-sm">
                   The year’s fees <span className="text-muted-foreground">every fee plan of the year</span>
                 </p>
@@ -446,6 +495,7 @@ export async function Dashboard({ portal, searchParams }: { portal: DashboardKey
                       label="Students owing most"
                       rows={fees.topOwing}
                       rowId={(r) => r.enrolmentId}
+                      person={(r) => r.studentName}
                       empty={<EmptyState centered>Nobody owes a fee of this year that is due.</EmptyState>}
                       columns={[
                         {

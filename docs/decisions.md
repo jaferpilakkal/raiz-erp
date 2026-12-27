@@ -1967,3 +1967,34 @@ still looked like a form: every control in an outline, purple names and plain am
 link of a portal takes two presses on a phone.
 
 **Alternatives.** The same look on the desktop too: the owner asked for that to stay. Tabs that scroll sideways, as many apps have: ADR-062 rules it out.
+
+## ADR-064 — A phone's own composition: surfaces, cards, day groups and a dock (27 Dec 2026)
+
+**Context.** The owner, with a brief and one picture of ten phone screens, once ADR-063 was live: the phone view "still doesn't feel like a
+professionally designed mobile application"; many screens "still look like responsive desktop/web interfaces squeezed into mobile dimensions": rows
+parted by lines, tables, headings and labels said twice, plain words under a heading. Asked for: "a genuine mobile-first visual identity", each
+module with the composition it needs, and what is secondary shown when it is asked for. The branding, the functions, the permissions and the desktop
+stay; the pictures are "inspiration", not templates.
+
+**Decision.** ADR-062 (how it works) stands. The look of ADR-063 changes in one thing, the white sheet, and gains a composition. All of it below
+768 px only.
+
+1. **Ground and surfaces, not lines.** The page is a pale lilac ground; what belongs together stands on one white surface with 16 px corners, without
+   an edge or a shadow. A section's title is ink above its surface, without a line. A surface never stands in another.
+2. **A list is composed by what it lists.** People: one surface, their initials before each. Something to decide on (a submission, a request, a bus): a
+   card each, what it asks for inside. Money that came and went: under the day it is of, a mark before each saying in, out or between the school's own
+   accounts. Two or three plain columns stay a small table on a surface.
+3. **Said once.** A label stands left of its value; what is empty is gathered in one line ("Nothing entered: ..."); a status that is the same all down the
+   list, or that the tab already names, is left out of the entry.
+4. **Shown when asked for.** Secondary sections fold to their title and what they hold; many small figures (the months of a fee, the figures of a
+   salary, every fee of a grade) wait behind a switch that names them.
+5. **The deep purple tile is for what is owed**, one to a page. Other figures are pale tiles with an icon; yellow tells of what waits for somebody.
+6. **Under the thumb.** The actions of a record stand in a bar at the foot, in place of the tabs, with the sum they are about; the way back is in the
+   purple bar. Filters and small choices come up as a sheet; the menu is a sheet of icons.
+
+**Consequences.** Nothing is on a phone that is not on the desktop, and nothing is missing there: what an entry leaves out is on the page it opens or
+behind its switch. Left out of the picture: its "Total outstanding" and the totals over Entries (figures the wireframes do not have, ADR-018), the
+greeting for staff, and "Edit student" (the word appears nowhere; a section has its switch). Money that went out is not red: red says something is wrong.
+
+**Alternatives.** Pages of their own for a phone: two of each to keep the same, 97 pages. A card for everything: the owner asked not to. Tabs or tables
+that scroll sideways: ADR-062 rules them out.

@@ -1,6 +1,7 @@
 /**
  * Native radios drawn as one joined control, for 2 to 6 choices. The radios are real (arrow keys, form submit); the
- * drawn label shows the checked one, and the focus ring follows the keyboard. Pass `value` and `onChange` from a client
+ * drawn label shows the checked one, and the focus ring follows the keyboard. On a phone each is a soft shape of its
+ * own, as wide as a thumb, and nothing joins them. Pass `value` and `onChange` from a client
  * component to control it, or `defaultValue` to leave it to the form.
  */
 export function SegmentedControl({
@@ -26,14 +27,14 @@ export function SegmentedControl({
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0" aria-required={required || undefined}>
       <legend className="sr-only">{legend}</legend>
-      {/* on a phone short choices share its width; longer ones are stacked, so six never wrap into a broken row */}
+      {/* on a phone short choices share its width; longer ones stand two to a row */}
       <div
-        className={`flex overflow-hidden rounded-md border border-input sm:inline-flex sm:flex-row ${short ? "" : "flex-col"}`}
+        className={`max-md:grid max-md:gap-2 ${short ? "max-md:auto-cols-fr max-md:grid-flow-col" : "max-md:grid-cols-2"} md:inline-flex md:overflow-hidden md:rounded-md md:border md:border-input`}
       >
         {options.map((o) => (
           <label
             key={o.value}
-            className={`relative flex min-h-11 flex-1 cursor-pointer items-center border-input px-3 sm:border-t-0 sm:border-l md:min-h-8 ${short ? "justify-center border-l first:border-l-0" : "border-t first:border-t-0"} text-sm font-semibold whitespace-nowrap sm:first:border-l-0 has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary`}
+            className={`relative flex min-h-11 flex-1 cursor-pointer items-center border-input px-3 text-sm font-semibold whitespace-nowrap max-md:justify-center max-md:rounded-lg max-md:bg-(--soft) max-md:active:opacity-70 md:min-h-8 md:border-l md:first:border-l-0 ${short ? "justify-center" : ""} has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary`}
           >
             <input
               type="radio"

@@ -121,7 +121,7 @@ export default async function SubmissionsPage({
     {
       key: "adm",
       header: "Adm. no.",
-      phone: "line",
+      phone: "hidden",
       type: "date",
       cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty />,
     },
@@ -150,6 +150,7 @@ export default async function SubmissionsPage({
     {
       key: "sibling",
       header: "Sibling",
+      phone: "pill",
       cell: (r) =>
         siblingLabel(r) === "\u2014" ? (
           <Empty />
@@ -159,14 +160,20 @@ export default async function SubmissionsPage({
           </Badge>
         ),
     },
-    { key: "transport", header: "Transport", cell: (r) => (r.transportOptIn ? r.areaName : <Empty />) },
+    {
+      key: "transport",
+      header: "Transport",
+      phone: "hidden",
+      cell: (r) => (r.transportOptIn ? r.areaName : <Empty />),
+    },
     {
       key: "status",
       header: "Status",
+      phone: tab === "all" || f.q ? "end" : "hidden", // the open tab says it already
       type: "status",
       cell: (r) => <Badge role={STATUS_ROLE[r.listStatus]}>{STATUS_LABEL[r.listStatus]}</Badge>,
     },
-    { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} withoutSibling /> },
+    { key: "flags", header: "Flags", phone: "pill", cell: (r) => <Flags flags={r.flags} withoutSibling /> },
   ];
   // Y6's columns for a year's re-registrations; the flags say why a row cannot be ticked
   const answerColumns: Column<ApplicationRow>[] = [
@@ -195,6 +202,7 @@ export default async function SubmissionsPage({
     {
       key: "sibling",
       header: "Sibling",
+      phone: "pill",
       cell: (r) =>
         r.flags.includes("sibling_to_verify") ? (
           <Badge role="warning">To check</Badge>
@@ -204,8 +212,8 @@ export default async function SubmissionsPage({
           <Empty />
         ),
     },
-    { key: "fees", header: "Fees, year", type: "money", cell: (r) => totals?.get(r.id) ?? <Empty /> },
-    { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} withoutSibling /> },
+    { key: "fees", header: "Fees, year", phone: "end", type: "money", cell: (r) => totals?.get(r.id) ?? <Empty /> },
+    { key: "flags", header: "Flags", phone: "pill", cell: (r) => <Flags flags={r.flags} withoutSibling /> },
   ];
   const none = !f.year
     ? NONE[tab]
@@ -329,6 +337,7 @@ export default async function SubmissionsPage({
         <Table
           showCount
           label="Submissions"
+          phone="cards"
           rows={rows}
           rowId={(r) => r.id}
           rowLabel={(r) => r.studentName}

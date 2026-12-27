@@ -65,6 +65,8 @@ export default async function TeacherPage({
     <Page template="record" className="grid gap-5">
       <PageHeader
         title={t.name}
+        person={t.name}
+        dock
         breadcrumb={[{ label: "Teachers", href: list }, { label: t.name }]}
         meta={
           <MetaList>

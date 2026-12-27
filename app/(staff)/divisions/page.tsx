@@ -170,6 +170,7 @@ export default async function DivisionsPage({
                   <ScrollBox className="overflow-x-auto">
                     <Table
                       label="Divisions"
+                      phone="list"
                       rows={s.divisions}
                       rowId={(x) => x.id}
                       rowCurrent={(x) => x.id === d?.id}
@@ -423,11 +424,14 @@ export default async function DivisionsPage({
                   <ScrollBox className="overflow-x-auto">
                     <Table
                       label="Roll"
+                      phone="list"
+                      person={(r) => String(r.roll)}
                       rows={s.roll}
                       rowId={(r) => r.enrolmentId}
                       empty={<EmptyState centered>No students allocated yet.</EmptyState>}
                       columns={[
-                        { key: "roll", header: "Roll", type: "numeric", cell: (r) => r.roll },
+                        // a phone draws the number before the name, and reads it out here
+                        { key: "roll", header: "Roll", phone: "day", type: "numeric", cell: (r) => r.roll },
                         {
                           key: "name",
                           header: "Student",
@@ -445,6 +449,7 @@ export default async function DivisionsPage({
                         {
                           key: "cards",
                           header: "Cards",
+                          phone: "end",
                           cell: (r) =>
                             r.cards === "photo_pending" ? (
                               <Badge role="neutral">Photo missing</Badge>

@@ -13,7 +13,12 @@ import { initials } from "@/lib/format";
 import { ME_LINK, MENU_PAGE, MY_KEY, currentLink, portalOf, realPortals, type Portal } from "@/lib/portals";
 
 const LINK =
-  "group/link flex min-h-9 items-center gap-3 rounded-lg px-3 py-1 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-white aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-white max-lg:min-h-11";
+  "group/link flex min-h-9 items-center gap-3 rounded-lg px-3 py-1 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-white aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-white";
+// below `lg` the links are tiles of a light sheet: the icon in a soft square over its name
+const TILE =
+  "max-lg:relative max-lg:flex-col max-lg:justify-start max-lg:gap-2 max-lg:p-2 max-lg:text-center max-lg:leading-5 max-lg:text-foreground max-lg:hover:bg-transparent max-lg:hover:text-foreground max-lg:active:opacity-70 max-lg:aria-[current=page]:bg-transparent max-lg:aria-[current=page]:text-primary";
+const TILE_ICON =
+  "contents max-lg:grid max-lg:size-14 max-lg:place-items-center max-lg:rounded-lg max-lg:bg-secondary max-lg:text-primary max-lg:group-aria-[current=page]/link:bg-primary max-lg:group-aria-[current=page]/link:text-white";
 
 /**
  * The staff frame's sidebar (docs/design-system.md → App shell; ADR-052): deep purple, the logo with its green mark,
@@ -21,7 +26,8 @@ const LINK =
  * under Me, the ribbon, and who is signed in. The bell stands beside the logo at every width. `portals` are the login's
  * own, from `portalsOf`; `home` is where the login lands.
  * Below `lg` it is an app's frame (ADR-062): a bar that stays at the top with the logo, the bell and who is signed in,
- * and one at the foot with the portal's first three links and Menu, which opens the whole list over the page.
+ * and one at the foot with the portal's first three links and Menu, which opens the whole list over the page, as tiles
+ * on a sheet (ADR-064).
  */
 export function StaffNav({
   portals,
@@ -67,7 +73,7 @@ export function StaffNav({
         className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] max-lg:sticky max-lg:top-(--inset-top) max-lg:z-30 max-lg:flex max-lg:h-14 max-lg:items-center max-lg:gap-1 max-lg:px-4 lg:sticky lg:top-(--inset-top) lg:z-20 lg:flex lg:h-[calc(100vh-var(--inset-top))] lg:flex-col lg:overflow-y-auto lg:gap-6 lg:px-3 lg:pt-5 lg:pb-3 print:hidden"
       >
         <div className="flex items-center gap-3 max-lg:flex-1 lg:px-2">
-          <Link prefetch={false} href={home} className="mr-auto rounded-md">
+          <Link prefetch={false} href={home} data-logo="" className="mr-auto rounded-md">
             <Image
               src="/brand/logo-deep.png"
               alt="Raiz Learning Centre"
@@ -82,18 +88,30 @@ export function StaffNav({
         </div>
         <div
           id="staff-menu"
-          className={`${open ? "flex" : "hidden"} flex-col gap-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-(--tabs) max-lg:max-h-[calc(100dvh-var(--bar)-var(--tabs)-2rem)] max-lg:animate-in max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-lg max-lg:bg-sidebar max-lg:p-4 max-lg:slide-in-from-bottom-8 lg:flex lg:flex-1`}
+          className={`${open ? "flex" : "hidden"} flex-col gap-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-(--tabs) max-lg:max-h-[calc(100dvh-var(--bar)-var(--tabs)-2rem)] max-lg:animate-in max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-lg max-lg:bg-card max-lg:p-4 max-lg:slide-in-from-bottom-8 max-lg:[--ring:var(--primary)] lg:flex lg:flex-1`}
         >
-          <nav ref={nav} aria-label="Main" className="flex flex-col gap-1">
+          <nav
+            ref={nav}
+            aria-label="Main"
+            className="flex flex-col gap-1 max-lg:mx-auto max-lg:grid max-lg:w-full max-lg:max-w-xl max-lg:grid-cols-3 max-lg:gap-x-2 max-lg:gap-y-3 sm:max-lg:grid-cols-4"
+          >
             {many && (
-              <Link prefetch={false} href={MENU_PAGE} onClick={() => setOpen(false)} className={LINK}>
+              <Link
+                prefetch={false}
+                href={MENU_PAGE}
+                onClick={() => setOpen(false)}
+                className={`${LINK} max-lg:order-first max-lg:col-span-full max-lg:min-h-11 max-lg:justify-self-start max-lg:px-2 max-lg:font-semibold max-lg:text-primary max-lg:hover:bg-transparent max-lg:hover:text-primary`}
+              >
                 <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
                 All portals
                 <LinkPending />
               </Link>
             )}
             {portal && portal.key !== MY_KEY && (
-              <p className="mt-2 mb-1 px-3 text-base font-semibold text-white" data-testid="portal-name">
+              <p
+                className="mt-2 mb-1 px-3 text-base font-semibold text-white max-lg:col-span-full max-lg:my-0 max-lg:px-2 max-lg:text-xl max-lg:text-brand-deep"
+                data-testid="portal-name"
+              >
                 {portal.name}
               </p>
             )}
@@ -102,23 +120,27 @@ export function StaffNav({
               return (
                 <Fragment key={l.href}>
                   {l.group && l.group !== links[i - 1]?.group && (
-                    <p className="mt-4 mb-1 px-3 text-xs text-sidebar-foreground first:mt-0">{l.group}</p>
+                    <p className="mt-4 mb-1 px-3 text-xs text-sidebar-foreground first:mt-0 max-lg:col-span-full max-lg:mt-2 max-lg:mb-0 max-lg:px-2 max-lg:font-semibold max-lg:text-muted-foreground">
+                      {l.group}
+                    </p>
                   )}
                   <Link
                     prefetch={false}
                     href={l.href}
                     onClick={() => setOpen(false)}
                     aria-current={l.href === current ? "page" : undefined}
-                    className={LINK}
+                    className={`${LINK} ${TILE}`}
                   >
-                    <Icon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 group-aria-[current=page]/link:text-sidebar-primary"
-                    />
+                    <span className={TILE_ICON}>
+                      <Icon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 max-lg:size-6 lg:group-aria-[current=page]/link:text-sidebar-primary"
+                      />
+                    </span>
                     {l.label}
                     {!!l.count && (
                       <span
-                        className="ml-auto rounded-full bg-sidebar-primary px-2 text-xs font-semibold text-sidebar-primary-foreground"
+                        className="ml-auto rounded-full bg-sidebar-primary px-2 text-xs font-semibold text-sidebar-primary-foreground max-lg:absolute max-lg:top-0 max-lg:left-1/2 max-lg:ml-4"
                         data-testid="nav-count"
                       >
                         {l.count}

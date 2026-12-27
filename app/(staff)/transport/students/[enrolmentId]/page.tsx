@@ -66,6 +66,8 @@ export default async function StudentTransportPage({
     <Page template="record" className="grid gap-5">
       <PageHeader
         title={child.name}
+        person={child.name}
+        dock
         breadcrumb={[
           {
             label: "Students",

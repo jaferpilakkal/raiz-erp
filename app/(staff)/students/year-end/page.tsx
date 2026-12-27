@@ -237,6 +237,7 @@ export default async function YearEndPage({
             <ScrollBox className="min-w-0 overflow-x-auto">
               <Table
                 label="Children on the night"
+                phone="list"
                 rows={nightRows}
                 rowId={(r) => r.children}
                 empty={null}
@@ -246,10 +247,11 @@ export default async function YearEndPage({
                     header: "Children",
                     cell: (r) => <span className="inline-block whitespace-normal">{r.children}</span>,
                   },
-                  { key: "today", header: "Today", type: "numeric", cell: (r) => r.today },
+                  { key: "today", header: "Today", phone: "end", type: "numeric", cell: (r) => r.today },
                   {
                     key: "becomes",
                     header: "What they become",
+                    phone: "line",
                     // the sentence is the point of the row: on a phone it wraps instead of hiding behind a scroll
                     cell: (r) => <span className="inline-block min-w-32 whitespace-normal">{r.becomes}</span>,
                   },

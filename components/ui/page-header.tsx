@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
 import { Count } from "@/components/ui/count";
+import { initials } from "@/lib/format";
 
 export type Crumb = { label: string; href?: string };
 
@@ -11,7 +12,9 @@ export type Crumb = { label: string; href?: string };
  * The header of every staff page (plan §7): breadcrumb, the title with its `Count` or status, a meta line, then the
  * actions. The actions follow the title in the DOM, so a keyboard reaches the title's context first; the layout
  * floats them right. One primary action, the rest secondary: the caller's job. On a phone the breadcrumb is the way
- * back, to the last page it names: an installed app has no back button of its own.
+ * back, to the last page it names, and stands in the bar at the top (`data-back`, app/globals.css): an installed app has
+ * no back button of its own. `dock` puts the actions of a record under the thumb, in a bar at the foot in place of the
+ * tabs; `person` is whom the page is about, whose initials then stand beside the title (ADR-064).
  */
 export function PageHeader({
   title,
@@ -20,6 +23,8 @@ export function PageHeader({
   status,
   meta,
   actions,
+  dock,
+  person,
 }: {
   title: string;
   breadcrumb?: Crumb[];
@@ -27,12 +32,17 @@ export function PageHeader({
   status?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
+  dock?: boolean;
+  person?: string;
 }) {
   const back = breadcrumb?.findLastIndex((c) => c.href) ?? -1;
   return (
     <header className="flex flex-col gap-2">
       {breadcrumb && breadcrumb.length > 0 && (
-        <nav aria-label="Breadcrumb" className="text-xs text-subtle-foreground">
+        <nav
+          aria-label="Breadcrumb"
+          className={`text-xs text-subtle-foreground ${back < 0 ? "max-md:text-sm max-md:font-semibold max-md:text-primary" : "max-md:contents"}`}
+        >
           <ol className="flex flex-wrap items-center gap-x-2">
             {breadcrumb.map((c, i) => (
               <li
@@ -47,10 +57,12 @@ export function PageHeader({
                 {c.href ? (
                   <Link
                     href={c.href}
-                    className="text-primary underline underline-offset-4 hover:no-underline max-md:-my-2 max-md:-ml-1 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:gap-1 max-md:pr-3 max-md:text-sm max-md:font-semibold max-md:no-underline"
+                    data-back={i === back ? "" : undefined}
+                    className="text-primary underline underline-offset-4 hover:no-underline"
                   >
-                    <ChevronLeft aria-hidden="true" className="size-5 md:hidden" />
-                    {c.label}
+                    {/* on a phone alone, where the link is a line of its own in the bar */}
+                    <ChevronLeft aria-hidden="true" className="size-6 shrink-0 md:hidden" />
+                    <span className="max-md:truncate">{c.label}</span>
                   </Link>
                 ) : (
                   <span aria-current="page">{c.label}</span>
@@ -61,6 +73,14 @@ export function PageHeader({
         </nav>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        {person && (
+          <span
+            aria-hidden="true"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-tray font-semibold text-brand-deep md:hidden"
+          >
+            {initials(person)}
+          </span>
+        )}
         <div className="flex min-w-0 flex-col gap-1 max-md:grow max-md:basis-32">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-2xl font-semibold tracking-tight text-brand-deep">{title}</h1>
@@ -71,7 +91,7 @@ export function PageHeader({
         </div>
         {/* where they stand on a phone: `data-actions`, app/globals.css */}
         {actions && (
-          <div data-actions="" className="flex flex-wrap items-center gap-2">
+          <div data-actions="" data-dock={dock ? "" : undefined} className="flex flex-wrap items-center gap-2">
             {actions}
           </div>
         )}

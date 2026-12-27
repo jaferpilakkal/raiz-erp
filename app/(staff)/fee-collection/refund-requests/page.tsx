@@ -45,6 +45,7 @@ export default async function RefundRequestsPage({
     {
       key: "asked",
       header: "Requested",
+      phone: "pair",
       cell: (r) => (
         <>
           <DateText value={r.requestedAt} />
@@ -95,6 +96,7 @@ export default async function RefundRequestsPage({
     {
       key: "state",
       header: "Decision",
+      phone: "actions",
       cell: (r) =>
         r.status === "pending" ? (
           <span className="flex flex-wrap gap-2">
@@ -135,6 +137,7 @@ export default async function RefundRequestsPage({
         <Table
           label="Refund requests"
           testId="refund-requests"
+          phone="cards"
           columns={columns}
           rows={rows}
           rowId={(r) => r.id}

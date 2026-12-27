@@ -142,6 +142,7 @@ export default async function StaffProfilePage({
     <Page template="record" className="grid gap-5">
       <PageHeader
         title={m.fullName}
+        person={m.fullName}
         breadcrumb={[{ label: "Staff", href: `/hr/staff?institution=${m.institutionId}` }, { label: m.fullName }]}
         status={
           <Badge role={active ? STATUS_ROLE.active : STATUS_ROLE.withdrawn}>{active ? "Active" : "Inactive"}</Badge>
@@ -208,6 +209,8 @@ export default async function StaffProfilePage({
         <LockSection title="Their documents" {...papers("person")} />
         <LockSection
           title="Bank"
+          fold
+          summary={m.bank ?? "Nothing entered"}
           {...part("bank")}
           grid
           view={<BankView m={m} />}
@@ -221,6 +224,8 @@ export default async function StaffProfilePage({
         <div className="min-w-0">
           <LockSection
             title="Login and roles"
+            fold
+            summary={(m.userId && m.email) || "No login"}
             closed={now.id !== id || !active || login.superAdmin || !authorize(user, "staff.manage", m).ok}
             onUnlock={unlock("login")}
             onSave={saveStaffLoginAction.bind(null, id)}

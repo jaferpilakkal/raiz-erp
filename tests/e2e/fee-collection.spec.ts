@@ -176,6 +176,20 @@ for (const [size, viewport] of [
     const tuition = page.getByTestId("fee-line").filter({ hasText: "Tuition fee" });
     await expect(tuition.locator("td")).toHaveCount(13); // particular, charged, ten months, year
     await expect(tuition.locator("td").nth(2)).not.toHaveText(""); // April is ticked for a student admitted today
+    // a phone keeps the months back until they are asked for (ADR-064); a computer always shows them, without a box
+    const month = tuition.locator("td").nth(2);
+    const each = page.getByRole("checkbox", { name: "Show each month" });
+    if (size === "desktop") await expect(each).toBeHidden();
+    else {
+      await expect(month).toBeHidden();
+      await each.check();
+      await expect(month).toBeVisible();
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await each.uncheck();
+      await expect(month).toBeHidden();
+      await each.check();
+    }
+    await expect(month).toBeVisible();
     await expect(page.getByTestId("discounts")).toBeVisible();
     await expect(page.getByTestId("payments")).toContainText("No payments yet.");
     await expect(page.getByTestId("activity")).toBeVisible();

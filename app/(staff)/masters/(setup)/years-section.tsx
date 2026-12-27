@@ -54,6 +54,7 @@ export async function YearsSection({
       <LockSection
         title={title}
         fold={!asking}
+        summary={current ? formatYear(current.label) : undefined}
         closed={!shared}
         onUnlock={unlockAction.bind(null, "masters", "years", institution.id)}
         onSave={saveYearsAction.bind(null, institution.id)}

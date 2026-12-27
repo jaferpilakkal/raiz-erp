@@ -1,8 +1,12 @@
-import { Fragment, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Fragment, isValidElement, type ReactNode } from "react";
 import { BulkBar, SelectAll } from "@/components/SelectAll";
 import { box as checkboxClass } from "@/components/ui/checkbox";
+import { Empty } from "@/components/ui/empty";
+import { InstitutionName } from "@/components/ui/institution-name";
 import { Money } from "@/components/ui/money";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import type { Role } from "@/components/ui/status-roles";
 import { Tooltip } from "@/components/ui/tooltip";
 import { initials } from "@/lib/format";
 
@@ -23,9 +27,11 @@ export type Column<R> = {
    * Where the cell stands on a phone, where a row is an entry of a list (ADR-062). Left out, the first column is the
    * entry's `title`, the first status stands at the `end` of that line, actions come last and every other column is a
    * line of its own, its header left and its value right. `line`: needs no header, so it joins the line under the
-   * title. `tile`: one of many short figures, its header above it, three to a row.
+   * title. `tile`: one of many short figures, its header above it, three to a row. `pill`: a status that needs no header, beside the others under
+   * the entry's facts. `more`: a line of its own once the table's `tiles` is ticked. `actions`: what to do with it, last. `hidden`: what the entry's own page
+   * says, or another column has said already. `day`: with `day` on the table, which says it once over the day's entries.
    */
-  phone?: "title" | "end" | "line" | "pair" | "tile";
+  phone?: "title" | "end" | "line" | "pair" | "tile" | "more" | "pill" | "actions" | "hidden" | "day";
   cell: (row: R) => ReactNode | CellSpan;
 };
 
@@ -50,6 +56,16 @@ const ALIGN: Record<ColumnType, string> = {
   date: "text-left whitespace-nowrap",
   status: "text-left whitespace-nowrap",
   actions: "text-right whitespace-nowrap",
+};
+
+/** What happened, as a mark before an entry on a phone; the entry's own words say the same. */
+export type Mark = { icon: LucideIcon; role: Role };
+const MARK: Record<Role, string> = {
+  neutral: "bg-status-neutral-soft text-status-neutral-text",
+  info: "bg-status-info-soft text-status-info-text",
+  warning: "bg-status-warning-soft text-status-warning-text",
+  success: "bg-status-success-soft text-status-success-text",
+  danger: "bg-status-danger-soft text-status-danger-text",
 };
 
 /** Each column's place on a phone, by its key. */
@@ -77,6 +93,8 @@ function places<R>(columns: Column<R>[]) {
  * On a phone nothing scrolls sideways (ADR-062): a table of up to three columns wraps its words, a wider one becomes a
  * list, each row an entry that opens wherever it is pressed (app/globals.css; `phone` here and on a column). It stays
  * the same table, so its roles are written out: a browser drops them from a table that is not laid out as one.
+ * How the entries stand is the page's to say (ADR-064): together on one surface; as `cards`, where each has more than a
+ * line to it; under the `day` they are of; with a `person`'s initials or a `mark` before them.
  */
 export function Table<R>({
   label,
@@ -99,6 +117,9 @@ export function Table<R>({
   after,
   phone = columns.length > 3 ? "list" : "table",
   person,
+  mark,
+  day,
+  tiles,
 }: {
   label: string;
   columns: Column<R>[];
@@ -126,18 +147,39 @@ export function Table<R>({
   rowAfter?: (row: R) => ReactNode;
   /** Rows (`<tr>`s) drawn at the end of the body; with it the table shows even with no rows. */
   after?: ReactNode;
-  /** What it is on a phone: a `list` of entries, or still a `table`, for up to three narrow columns. */
-  phone?: "list" | "table";
+  /** What it is on a phone: a `list` of entries, a card for each (`cards`), or still a `table`, for up to three narrow columns. */
+  phone?: "list" | "cards" | "table";
   /** Whom a row is about, in a list of people: a phone shows their initials before the entry (ADR-063). */
   person?: (row: R) => string | null;
+  /** What happened in a row, in a list of money that came and went: a phone shows it as a mark before the entry. */
+  mark?: (row: R) => Mark;
+  /** The day a row is of, in words, in a list in the order of days: a phone says it once, over that day's entries. */
+  day?: (row: R) => string;
+  /** The `tile` or `more` columns are many: a phone shows them once this is ticked ("Show each month"). */
+  tiles?: string;
 }) {
   if (rows.length === 0 && after === undefined) return <>{empty}</>;
   const selectable = selected !== undefined || select !== undefined;
   const picked = new Set(selected);
   const place = places(columns);
   const rowH = columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
+  // the rows of each day are a body of their own; without days there is one
+  const days: { day?: string; rows: R[] }[] = [];
+  for (const r of rows) {
+    const of = day?.(r);
+    const open = days.at(-1);
+    if (open && open.day === of) open.rows.push(r);
+    else days.push({ day: of, rows: [r] });
+  }
+  if (!days.length) days.push({ rows: [] });
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2" data-box={phone}>
+      {tiles && (
+        <label className="flex min-h-11 items-center gap-3 text-sm md:hidden">
+          <input type="checkbox" data-tiles="" className="size-5 accent-primary" />
+          {tiles}
+        </label>
+      )}
       {!select && picked.size > 0 && (
         <div
           role="region"
@@ -156,7 +198,9 @@ export function Table<R>({
           className="w-full border-collapse text-sm"
           aria-label={label}
           data-testid={testId}
-          data-phone={phone}
+          data-phone={phone === "cards" ? "list" : phone}
+          data-cards={phone === "cards" ? "" : undefined}
+          data-pairs={phone === "table" && columns.length === 2 && isMoney(columns[1]!) ? "" : undefined}
         >
           {caption && <caption className="py-2 text-left text-xs text-muted-foreground">{caption}</caption>}
           {!hideHeader && (
@@ -185,8 +229,10 @@ export function Table<R>({
                     key={c.key}
                     role="columnheader"
                     scope="col"
-                    // a phone's entries end with this amount: its heading stays, to say which
-                    data-cell={isMoney(c) && place.get(c.key) === "end" && c.header !== "Amount" ? "end" : undefined}
+                    // a phone's entries end with this amount: its heading stays, to say which (under days a mark says it)
+                    data-cell={
+                      isMoney(c) && place.get(c.key) === "end" && c.header !== "Amount" && !day ? "end" : undefined
+                    }
                     className={`sticky top-(--bar) z-10 border-b border-border px-3 py-0 text-xs font-normal text-muted-foreground ${c.shaded ? "bg-accent" : "bg-background"} ${ALIGN[c.type ?? "text"]}`}
                   >
                     {c.hint ? (
@@ -203,43 +249,45 @@ export function Table<R>({
               </tr>
             </thead>
           )}
-          <tbody role="rowgroup">
-            {rows.map((r) => {
-              const id = rowId(r);
-              const on = picked.has(id);
-              return (
-                <Fragment key={id}>
-                  <tr
-                    role="row"
-                    aria-selected={selectable ? on : undefined}
-                    aria-current={rowCurrent?.(r) ? "true" : undefined}
-                    data-testid={rowTestId?.(r)}
-                    className={`${rowH} border-b border-border ${on || rowCurrent?.(r) ? "bg-accent" : ""}`}
-                  >
-                    {selectable && (
-                      <td role="cell" data-cell="select" className="w-8 px-2 py-0">
-                        {select ? (
-                          <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
-                        ) : (
-                          <input
-                            type="checkbox"
-                            name="select"
-                            value={id}
-                            defaultChecked={on}
-                            aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
-                            className={checkboxClass}
-                          />
-                        )}
-                      </td>
-                    )}
-                    {cells(columns, place, (c) => c.cell(r), true, person?.(r))}
-                  </tr>
-                  {rowAfter?.(r)}
-                </Fragment>
-              );
-            })}
-            {after}
-          </tbody>
+          {days.map((d, i) => (
+            <tbody key={i} role="rowgroup" data-day={d.day}>
+              {d.rows.map((r) => {
+                const id = rowId(r);
+                const on = picked.has(id);
+                return (
+                  <Fragment key={id}>
+                    <tr
+                      role="row"
+                      aria-selected={selectable ? on : undefined}
+                      aria-current={rowCurrent?.(r) ? "true" : undefined}
+                      data-testid={rowTestId?.(r)}
+                      className={`${rowH} border-b border-border ${on || rowCurrent?.(r) ? "bg-accent" : ""}`}
+                    >
+                      {selectable && (
+                        <td role="cell" data-cell="select" className="w-8 px-2 py-0">
+                          {select ? (
+                            <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
+                          ) : (
+                            <input
+                              type="checkbox"
+                              name="select"
+                              value={id}
+                              defaultChecked={on}
+                              aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
+                              className={checkboxClass}
+                            />
+                          )}
+                        </td>
+                      )}
+                      {cells(columns, place, (c) => c.cell(r), true, person?.(r), mark?.(r))}
+                    </tr>
+                    {rowAfter?.(r)}
+                  </Fragment>
+                );
+              })}
+              {i === days.length - 1 && after}
+            </tbody>
+          ))}
           {totals && (
             <tfoot role="rowgroup">
               <tr role="row" className="h-9 bg-muted font-semibold">
@@ -251,7 +299,9 @@ export function Table<R>({
         </table>
       </ScrollBox>
       {showCount && (
-        <p className="text-xs text-subtle-foreground">{rows.length === 1 ? "1 row" : `${rows.length} rows`}</p>
+        <p className="text-xs text-subtle-foreground max-md:hidden">
+          {rows.length === 1 ? "1 row" : `${rows.length} rows`}
+        </p>
       )}
       {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
     </div>
@@ -268,8 +318,19 @@ function cells<R>(
   get: (c: Column<R>) => ReactNode | CellSpan,
   money = true,
   person?: string | null,
+  mark?: Mark,
 ) {
   const out: ReactNode[] = [];
+  // a phone sets a dot between two facts of the line under the title, never after the last one it shows
+  const facts = columns.filter((c) => {
+    if (place.get(c.key) !== "line") return false;
+    const v = get(c);
+    // an institution takes a line of its own under them
+    return (
+      v != null && v !== "" && v !== false && !(isValidElement(v) && (v.type === Empty || v.type === InstitutionName))
+    );
+  });
+  const last = facts.at(-1)?.key;
   for (let i = 0; i < columns.length;) {
     const c = columns[i]!;
     const raw = get(c);
@@ -280,9 +341,12 @@ function cells<R>(
         key={c.key}
         role="cell"
         colSpan={span > 1 ? span : undefined}
-        data-cell={place.get(c.key)}
+        data-cell={place.get(c.key) === "more" ? "pair" : place.get(c.key)}
+        data-later={place.get(c.key) === "more" ? "" : undefined}
         data-money={isMoney(c) ? "" : undefined}
         data-initials={(person && place.get(c.key) === "title" && initials(person)) || undefined}
+        data-mark={mark && place.get(c.key) === "title" ? "" : undefined}
+        data-more-facts={facts.includes(c) && c.key !== last ? "" : undefined}
         data-label={
           isSpan(raw)
             ? raw.label
@@ -290,6 +354,11 @@ function cells<R>(
         }
         className={`px-3 py-1 ${ALIGN[c.type ?? "text"]} ${c.type === "numeric" || isMoney(c) ? "tabular-nums" : ""}`}
       >
+        {mark && place.get(c.key) === "title" && (
+          <span data-icon="" aria-hidden="true" className={`hidden ${MARK[mark.role]}`}>
+            <mark.icon className="size-5" />
+          </span>
+        )}
         {money && isMoney(c) && (typeof v === "number" || v == null) ? (
           <Money value={v} bare fils={c.type === "fils"} />
         ) : (

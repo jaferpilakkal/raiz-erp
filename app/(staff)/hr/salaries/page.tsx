@@ -198,6 +198,7 @@ export default async function SalariesPage({
       <Table
         label={`Salaries of ${name}`}
         testId="salaries"
+        tiles="Show every figure"
         caption="Amounts in AED. Pressing a figure shows where it comes from."
         rows={rows}
         rowId={(r) => r.id}

@@ -25,7 +25,10 @@ export function FamilyFrame({ family, children }: { family: FamilyUser; children
     </form>
   );
   return (
-    <div data-density="comfortable" className="flex-1 bg-card [&_[data-slot=button]]:min-h-11 [&_dialog_a]:min-h-11">
+    <div
+      data-density="comfortable"
+      className="flex-1 bg-card max-md:bg-background [&_[data-slot=button]]:min-h-11 [&_dialog_a]:min-h-11"
+    >
       <header
         data-topbar=""
         className="relative bg-brand-purple text-white max-lg:sticky max-lg:top-(--inset-top) max-lg:z-30 max-lg:bg-brand-deep"

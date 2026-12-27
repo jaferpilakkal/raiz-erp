@@ -7,10 +7,11 @@ import { formatDate, formatMonth } from "@/lib/format";
 /** An advance as H9 and a profile list it. */
 export const ADVANCE_COLUMNS: Column<AdvanceRow>[] = [
   { key: "added", header: "Added", type: "date", cell: (a) => <DateText value={a.addedOn} /> },
-  { key: "amount", header: "Amount", type: "fils", cell: (a) => a.fils },
+  { key: "amount", header: "Amount", phone: "tile", type: "fils", cell: (a) => a.fils },
   {
     key: "over",
     header: "Taken back over",
+    phone: "line",
     cell: ({ months, first }) =>
       months === 1 ? `1 month, ${formatMonth(first)}` : `${months} months, from ${formatMonth(first)}`,
   },
@@ -27,5 +28,5 @@ export const ADVANCE_COLUMNS: Column<AdvanceRow>[] = [
         <Badge role="success">Recovered</Badge>
       ),
   },
-  { key: "owed", header: "Still owed", type: "fils", cell: (a) => (a.paidOn ? Math.max(a.owed, 0) : 0) },
+  { key: "owed", header: "Still owed", phone: "tile", type: "fils", cell: (a) => (a.paidOn ? Math.max(a.owed, 0) : 0) },
 ];

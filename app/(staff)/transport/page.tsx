@@ -1,3 +1,4 @@
+import { BusFront, Inbox, MapPinOff, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -37,8 +38,10 @@ export default async function TransportPage({
     })),
   );
 
-  const figure = (label: string, value: number, path: string) => (
+  const figure = (label: string, icon: LucideIcon, value: number, path: string, waits = false) => (
     <Figure
+      icon={icon}
+      tone={waits && value > 0 ? "warning" : "neutral"}
       label={label}
       value={
         <Link
@@ -56,11 +59,11 @@ export default async function TransportPage({
   return (
     <Page template="dashboard">
       <BooksHeader title="Dashboard" breadcrumb="Transportation" note={formatDay(today())} all={all} one={one} />
-      <div className="grid gap-8">
+      <div className="grid gap-8 max-md:gap-6">
         <Figures testId="transport-figures">
-          {figure("Students with transport", d.students, "students")}
-          {figure("Not assigned", d.unassigned, "students?tab=unassigned")}
-          {figure("Requests to answer", d.waiting, "requests")}
+          {figure("Students with transport", BusFront, d.students, "students")}
+          {figure("Not assigned", MapPinOff, d.unassigned, "students?tab=unassigned", true)}
+          {figure("Requests to answer", Inbox, d.waiting, "requests", true)}
         </Figures>
         <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
           <Section title="Needs action">

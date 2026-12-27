@@ -53,6 +53,7 @@ export default async function OwedPage({
     {
       key: "who",
       header: "Who",
+      phone: "title",
       cell: (r) =>
         r.partyId && (
           <span className="inline-flex items-center gap-2">
@@ -82,7 +83,7 @@ export default async function OwedPage({
         </MetaList>
       ),
     },
-    { key: "age", header: "Age", cell: (r) => r.age },
+    { key: "age", header: "Age", phone: "line", cell: (r) => r.age },
     { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (r) => r.fils },
   ];
   const list = (title: string, name: string, rows: Row[], none: string) => (
@@ -145,7 +146,12 @@ export default async function OwedPage({
                 ),
               },
               { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (a) => a.fils },
-              { key: "over", header: "Taken back over", cell: (a) => `${a.months} month${a.months === 1 ? "" : "s"}` },
+              {
+                key: "over",
+                header: "Taken back over",
+                phone: "pair",
+                cell: (a) => `${a.months} month${a.months === 1 ? "" : "s"}`,
+              },
               {
                 key: "pay",
                 header: "",

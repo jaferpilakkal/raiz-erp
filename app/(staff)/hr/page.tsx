@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, UserMinus, UserPlus, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
@@ -35,8 +35,8 @@ export default async function HrPage({
   const enters = authorize(user, "leave.enter", { institutionId: one.id }).ok;
   const { salaries: s } = d;
   const month = formatMonth(s.month);
-  const who = (label: string, testId: string, people: typeof d.joined) => (
-    <Figure label={label} value={people.length} testId={testId}>
+  const who = (label: string, icon: LucideIcon, testId: string, people: typeof d.joined) => (
+    <Figure icon={icon} label={label} value={people.length} testId={testId}>
       <ul className="text-sm">
         {people.map((p) => (
           <li key={p.id}>
@@ -78,7 +78,7 @@ export default async function HrPage({
           </>
         }
       />
-      <div className="grid gap-8">
+      <div className="grid gap-8 max-md:gap-6">
         <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-3">
           <Section title="Needs action" className="lg:col-span-2">
             <Table
@@ -119,8 +119,10 @@ export default async function HrPage({
               <Table
                 label="Away today"
                 testId="away-today"
+                phone="list"
                 rows={d.away}
                 rowId={(l) => l.id}
+                person={(l) => l.name}
                 empty={<EmptyState>Nobody is away.</EmptyState>}
                 columns={[
                   {
@@ -190,13 +192,13 @@ export default async function HrPage({
             </Section>
           </div>
         </div>
-        <Section title="Staff">
+        <Section bare title="Staff">
           <Figures>
-            <Figure label="Active staff" value={d.active} testId="active-staff">
+            <Figure icon={UsersRound} label="Active staff" value={d.active} testId="active-staff">
               <MetaList>{d.departments.map(([name, n]) => `${name} ${n}`)}</MetaList>
             </Figure>
-            {who("Joined this month", "joined", d.joined)}
-            {who("Left this month", "left", d.left)}
+            {who("Joined this month", UserPlus, "joined", d.joined)}
+            {who("Left this month", UserMinus, "left", d.left)}
           </Figures>
         </Section>
       </div>

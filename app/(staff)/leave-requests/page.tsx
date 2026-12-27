@@ -77,7 +77,7 @@ export default async function LeaveRequestsPage({
         </>
       ),
     },
-    { key: "days", header: "School days", type: "numeric", cell: (r) => daysText(r.days) },
+    { key: "days", header: "School days", phone: "end", type: "numeric", cell: (r) => daysText(r.days) },
     {
       key: "reason",
       header: "Reason",
@@ -138,6 +138,7 @@ export default async function LeaveRequestsPage({
       <Table
         label={done ? "Answered requests" : "Requests to answer"}
         testId="leave-requests"
+        phone="cards"
         rows={done ? answered : waiting}
         rowId={(r) => r.id}
         person={(r) => r.name}

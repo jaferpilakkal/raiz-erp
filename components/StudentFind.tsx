@@ -193,6 +193,7 @@ export function StudentFind({
         <Table
           showCount
           label="Fee accounts"
+          phone="cards"
           columns={columns}
           rows={shown}
           rowId={(r) => r.id}

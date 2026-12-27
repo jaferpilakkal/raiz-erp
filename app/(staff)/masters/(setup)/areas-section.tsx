@@ -22,6 +22,7 @@ export async function AreasSection({ institution }: { institution: { id: string;
     <LockSection
       title={title}
       fold
+      summary={`${areas.filter((a) => a.isActive).length} in use`}
       closed={!areas.length}
       onUnlock={unlockAction.bind(null, "masters", "areas", institution.id)}
       onSave={saveAreasAction.bind(null, institution.id)}

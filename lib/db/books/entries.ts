@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { accountOptions, bySide, FORMS, sideName, type FormKind, type Option, type Side } from "@/lib/books/forms";
-import { detailsOf, type EntryKind } from "@/lib/books/kinds";
+import { detailsOf, movedOf, type EntryKind, type Moved } from "@/lib/books/kinds";
 import type { Tick } from "@/lib/books/reports";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
@@ -49,6 +49,7 @@ export type EntryRow = {
   what: string;
   who: string[];
   details: string[];
+  moved: Moved;
   /** One side's total, both being equal; of a VAT payment or refund, the money that moved. */
   fils: number;
   /** What its expense categories took, VAT and all: less than nothing when money came back or it is a reversal. */
@@ -222,9 +223,11 @@ export async function entriesList(
     const reverses = r.reversesKind && { kind: r.reversesKind, date: r.reversesDate! };
     const settles = !!FORMS[(r.reversesKind ?? e.kind) as FormKind]?.settles;
     const moved = named.reduce((sum, l) => sum + (VAT_SETTLED.includes(l.key ?? "") ? 0 : l.fils), 0);
+    const [left, into] = [money(-1), money(1)];
     return {
       id: e.id,
       kind: e.kind,
+      moved: movedOf(left, into),
       date: e.entryDate,
       late: e.late,
       what: e.what,
@@ -235,8 +238,8 @@ export async function entriesList(
         paidBy: paidBy || null,
         who: who.filter((name) => name !== paidBy),
         categories: [...new Set(named.filter((l) => COUNTS.includes(l.type)).map((l) => l.name))],
-        from: money(-1),
-        into: money(1),
+        from: left,
+        into,
       }),
       fils: settles ? Math.abs(moved) : to.reduce((sum, s) => sum + s.fils, 0),
       spent: named.reduce((sum, l) => sum + (l.type === "expense" || l.key === "vat_reclaim" ? l.fils : 0), 0),

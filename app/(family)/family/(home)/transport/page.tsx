@@ -6,7 +6,7 @@ import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
 import { PinPicker } from "@/components/family/PinPicker";
 import { Reload } from "@/components/family/Reload";
-import { ChildTabs, REQUEST_OUTCOME } from "@/components/family/parts";
+import { ChildTabs, REQUEST_OUTCOME, OUTCOME_ENTRY } from "@/components/family/parts";
 import { LinkPending } from "@/components/LinkPending";
 import { LiveRefresh } from "@/components/transport/LiveRefresh";
 import { MapView } from "@/components/transport/Map";
@@ -152,7 +152,7 @@ export default async function TransportPage({
             {t.requests.map((r) => {
               const outcome = REQUEST_OUTCOME[r.outcome ?? "waiting"];
               return (
-                <li key={r.id} className="grid justify-items-start gap-1 py-3">
+                <li key={r.id} className={OUTCOME_ENTRY}>
                   <strong className="font-semibold">{r.what}</strong>
                   {r.note && <span className="whitespace-pre-line">{r.note}</span>}
                   <span className="text-sm text-muted-foreground">Sent {formatDate(today(r.askedAt))}</span>

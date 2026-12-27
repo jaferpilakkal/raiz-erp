@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { accountMark } from "@/components/ui/marks";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { ROW_LINK, Table } from "@/components/ui/table";
@@ -44,12 +45,15 @@ export default async function MoneyAccountsPage({ searchParams }: { searchParams
         <Table
           label="Money accounts"
           testId="money-accounts"
+          phone="list"
           rows={rows}
           rowId={(r) => r.id}
+          mark={(r) => accountMark(r.type)}
           columns={[
             {
               key: "name",
               header: "Account",
+              phone: "title",
               cell: (r) => (
                 <>
                   <Link
@@ -65,10 +69,11 @@ export default async function MoneyAccountsPage({ searchParams }: { searchParams
             {
               key: "start",
               header: `At go-live, ${formatDate(one.goLive)}`,
+              phone: "hidden", // Setup says it, and the account's own book
               type: "fils",
               cell: (r) => r.start,
             },
-            { key: "now", header: "Balance today", type: "fils", cell: (r) => r.now },
+            { key: "now", header: "Balance today", phone: "end", type: "fils", cell: (r) => r.now },
           ]}
           totals={{ name: "Total", start: total("start"), now: total("now") }}
           empty={null}

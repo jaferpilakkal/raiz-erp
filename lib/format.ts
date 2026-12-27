@@ -182,11 +182,13 @@ export function oldestNote(days: number): string {
   return days <= 0 ? "Oldest today" : `Oldest ${days} ${days === 1 ? "day" : "days"}`;
 }
 
-/** "Aisha Noor Khan" → "AN": what stands where a person has no photo. */
+/** "Aisha Noor Khan" → "AN": what stands where a person has no photo. A roll number, "12", stays whole. */
 export const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
+  /^\d+$/.test(name)
+    ? name
+    : name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]!.toUpperCase())
+        .join("");

@@ -92,11 +92,12 @@ export default async function TransportRequestsPage({
         </>
       ),
     },
-    { key: "sent", header: "Sent", type: "date", cell: (r) => <DateText value={today(r.askedAt)} /> },
+    { key: "sent", header: "Sent", phone: "end", type: "date", cell: (r) => <DateText value={today(r.askedAt)} /> },
     done
       ? {
           key: "answer",
           header: "Answer",
+          phone: "pill",
           type: "status",
           cell: (r) => (
             <div className="grid justify-items-start gap-1">
@@ -129,6 +130,7 @@ export default async function TransportRequestsPage({
       <Table
         label={done ? "Answered requests" : "Requests to answer"}
         testId="transport-requests"
+        phone="cards"
         rows={done ? answered : waiting}
         rowId={(r) => r.id}
         person={(r) => r.name}

@@ -136,6 +136,8 @@ async function violations(page: Page) {
   });
 }
 const sound = async (page: Page) => {
+  // from the top: a link that a tap left under the fixed bar counts as a sliver beside the logo's link
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   expect(await violations(page)).toEqual([]);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 };

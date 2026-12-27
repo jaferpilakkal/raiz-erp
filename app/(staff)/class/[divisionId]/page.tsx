@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { CalendarX2, FileText, Inbox, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -69,8 +69,16 @@ export default async function ClassPage({ params }: { params: Promise<{ division
         }
       />
       <Figures testId="class-figures">
-        <Figure label="Away today" value={awayToday} testId="figure-away" />
         <Figure
+          icon={CalendarX2}
+          tone={awayToday ? "warning" : "neutral"}
+          label="Away today"
+          value={awayToday}
+          testId="figure-away"
+        />
+        <Figure
+          icon={Inbox}
+          tone={requests ? "warning" : "neutral"}
           label="Leave requests"
           value={
             <Link href="/leave-requests" prefetch={false} className="underline underline-offset-4">
@@ -81,6 +89,7 @@ export default async function ClassPage({ params }: { params: Promise<{ division
           testId="figure-requests"
         />
         <Figure
+          icon={FileText}
           label={`Report cards, Term ${term}`}
           value={
             <Link href={reportCards} prefetch={false} className="underline underline-offset-4">
@@ -131,7 +140,7 @@ export default async function ClassPage({ params }: { params: Promise<{ division
                 </Link>
               ),
             },
-            { key: "admissionNo", header: "Admission no.", phone: "line", cell: (s) => s.admissionNo },
+            { key: "admissionNo", header: "Admission no.", phone: "hidden", cell: (s) => s.admissionNo },
             { key: "parent", header: "Parent", phone: "line", cell: (s) => s.parent ?? <Empty /> },
             {
               key: "mobile",
@@ -149,12 +158,14 @@ export default async function ClassPage({ params }: { params: Promise<{ division
             {
               key: "away",
               header: "Days away",
+              phone: "end",
               type: "numeric",
               cell: (s) => daysText(absences.get(s.enrolmentId)?.days ?? 0),
             },
             {
               key: "note",
               header: "Note",
+              phone: "pill",
               cell: (s) =>
                 absences.get(s.enrolmentId)?.today ? <Badge role="warning">Away today</Badge> : (s.note ?? <Empty />),
             },

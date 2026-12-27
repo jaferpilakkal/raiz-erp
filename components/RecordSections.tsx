@@ -20,11 +20,13 @@ import { formatDate, formatPhone } from "@/lib/format";
 
 const empty = (v: ReactNode) => v === null || v === undefined || v === "";
 
-/** A labelled value of a locked record; an empty one is a faint dash, so a sparse card reads quietly. */
+/** A labelled value of a locked record; an empty one is a faint dash, so a sparse card reads quietly. On a phone a line, as DescriptionList's. */
 export const Val = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
-  <div className={wide ? "sm:col-span-full" : undefined}>
-    <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className={`mt-1 break-words ${empty(children) ? "text-muted-foreground" : ""}`}>
+  <div className={wide ? "sm:col-span-full" : "max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-6"}>
+    <dt className="text-xs text-muted-foreground max-md:shrink-0 max-md:text-sm">{label}</dt>
+    <dd
+      className={`mt-1 min-w-0 break-words ${wide ? "" : "max-md:text-right"} ${empty(children) ? "text-muted-foreground" : ""}`}
+    >
       {empty(children) ? <Empty /> : children}
     </dd>
   </div>
@@ -88,6 +90,13 @@ export function HealthSection({
   return (
     <LockSection
       title="Health"
+      fold
+      summary={
+        parts
+          .filter((p) => p.value)
+          .map((p) => `${p.label}: ${p.value}`)
+          .join(", ") || "Nothing entered"
+      }
       closed={closed}
       grid
       onUnlock={unlock}
@@ -172,6 +181,8 @@ export function RecordSections({
     return (
       <LockSection
         title={title}
+        fold
+        summary={[v("Name"), v("Mobile") && formatPhone(v("Mobile")!)].filter(Boolean).join(", ") || "Not given"}
         closed={parentsClosed}
         grid
         onUnlock={unlock(who)}
@@ -271,6 +282,8 @@ export function RecordSections({
       </div>
       <LockSection
         title={medical ? "Previous school, medical and residence" : "Previous school and residence"}
+        fold
+        summary={[r.previousSchool, r.areaName].filter(Boolean).join(", ") || undefined}
         closed={closed}
         grid
         onUnlock={unlock("school")}

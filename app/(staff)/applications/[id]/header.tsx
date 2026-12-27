@@ -39,6 +39,8 @@ export function ReviewHeader({
       <div data-testid="review-top">
         <PageHeader
           title={r.studentName}
+          person={r.studentName}
+          dock={!actions}
           breadcrumb={[{ label: "Submissions", href: "/submissions" }, { label: r.studentName }]}
           status={
             <>
@@ -85,7 +87,7 @@ export function ReviewHeader({
                 {r.status === "submitted" && (
                   <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
                     Continue to fees
-                    <ArrowRight aria-hidden="true" className="size-4" />
+                    <ArrowRight aria-hidden="true" className="size-4 max-md:hidden" />
                     <LinkPending />
                   </Link>
                 )}

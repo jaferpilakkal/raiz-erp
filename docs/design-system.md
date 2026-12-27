@@ -78,7 +78,7 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 
 ## Principles
 
-- **A status is a dot and a word.** One `Badge`. No tinted pill, no second look for the same meaning.
+- **A status is a dot and a word**, on a phone a pill with the word. One `Badge`, no second look for the same meaning.
 - **An institution is a bar and its name** (`InstitutionName`; `lib/institutions.ts` decides the colour from the name). A
   bar, never a dot: a dot is a status. The same colour draws its columns in a chart.
 - **Two densities, one component.** Staff screens are dense (a tool used all day); the parent form and sign-in are
@@ -102,23 +102,41 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 
 ## On a phone
 
-Below 768 px (`md`) the same pages work like an app (ADR-062), and look like one (ADR-063): a white sheet under the deep
-purple bar, soft shapes in place of outlines, 12 px corners, a status in a pill. The components do it; a page writes nothing for it but its
-columns' places. Never `overflow-x-auto` as the answer to a wide thing.
+Below 768 px (`md`) the same pages work like an app (ADR-062) and have a composition of their own (ADR-064, on ADR-063's shapes and pills): white
+surfaces on a pale lilac ground in place of lines and boxes, 16 px corners, no edge and no shadow. The components do it; a page writes nothing for it
+but its columns' places and the few choices below. Never `overflow-x-auto` as the answer to a wide thing.
+
+**Compose the page first.** What must be seen at once, what decides, what can wait? Then:
+
+| What the page shows | How it stands on a phone |
+|---|---|
+| people | one surface, `person` for the initials; under the name only what tells two people apart; the status at the end |
+| things to decide on, or with more than a line to each | `phone="cards"`, the facts as `tile`s and `pair`s, the button last |
+| money that came and went, in the order of days | `day` (said once over its entries) and `mark` (`components/ui/marks.ts`: in, out, between, cancelled) |
+| many small figures of one thing | `tile` columns behind `tiles="Show each month"` |
+| two or three plain columns | still a small table on a surface; the last amount in bold |
+| one person's or one thing's record | `PageHeader` with `person` and `dock`; the first section open, the others folded with a `summary` |
+| the figures of a dashboard | `Figure` with an `icon`, and `tone="warning"` only while something waits; `bare` on the `Section` round them |
 
 | Part | On a phone |
 |---|---|
-| `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pair` (label and value; the default), `tile` (three small ones to a row: terms, months, days). `phone` on the table chooses `list` or `table` itself. A row whose name is a link (`ROW_LINK`) opens wherever it is pressed. `person` on a list of people gives the name to draw in initials before each entry |
-| `FilterBar` | the search box with the Filters icon beside it (without a search, a button with the word); the filters in a sheet, what is on as chips that each come off. One or two filters without a search stay on the page |
-| `PageHeader` | the breadcrumb is one way back; two actions in words or more share the width, one stands beside the title. **`AddLink`** is a list's own "add": a purple + there, with its words for who listens; `ExportMenu` is its icon |
+| `Section` | a white surface under its title in ink, without a line; `bare` where what it holds has surfaces of its own (figures, cards) |
+| `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row; `cards` gives each its own surface. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pill` (a second status, under the facts), `pair` (label and value; the default), `tile` (three small ones to a row), `more` (a line of its own once the switch of `tiles` is on), `actions` (last), `hidden` (what the entry's own page says, or the tab). A row whose name is a link (`ROW_LINK`) opens wherever it is pressed |
+| `DescriptionList`, `Val` | the label left, its value right; a label of more than 24 letters may wrap, and an item that is a sentence is `long`, its value under the label; what is empty is named in one line under them ("Nothing entered: ...") |
+| `FilterBar` | the search box with the Filters icon beside it (without a search, a button with the word); the filters in a `Sheet`, what is on as chips that each come off. One or two filters without a search stay on the page |
+| `Sheet` | what comes up from the foot, with its grabber, title and cross; on a computer its content stands on the page as if the sheet were not there |
+| `PageHeader` | the way back is in the purple bar; `person` draws the initials of whom it is about; `dock` stands the actions in a bar at the foot, in place of the tabs. Two actions in words or more share the width, one stands beside the title. **`AddLink`** is a list's own "add": a purple + there, with its words for who listens; `ExportMenu` is its icon |
 | `ScopeBar` | the institution is a line under the title, with the arrow that changes it |
-| `Badge` | a soft pill in the status's colour, in place of the dot |
-| `Tabs` | words to press, the current one filled; a count stands in a small pill |
-| `Figures` | pale tiles, two to a row, `OwedTile` first; a number longer than half a phone takes the row |
+| `Badge` | a soft pill in the status's colour, in place of the dot; on the page's own ground it is white |
+| `InstitutionName` | in an entry it takes a line of its own, so no dot is left at the end of one |
+| `SegmentedControl` | each choice a soft shape of its own, short ones in one row, longer ones two to a row, wrapping in their half |
+| `EmptyState` | on a surface only its sentence; the emblem is for a page that is empty |
+| `Tabs` | a pale tray, the current one white on it; up to four side by side, more in even rows; a count stands above its word |
+| `Figures` | pale tiles, two to a row, `stack` for one to a row; `OwedTile` first, the only deep purple one; a number longer than half a phone takes the row |
 | `Dialog`, `ConfirmDialog` | a sheet from the foot of the screen, its buttons sharing the width |
-| `LockSection` with `fold` | a settings section is folded to its title until it is pressed |
+| `LockSection` | a surface like `Section`; with `fold` it is folded to its title and its `summary` until it is pressed; unlocked, its Save and Cancel stay at the foot, in place of the page's own actions |
 | `components/ui/open-record.tsx` | a list that opens its record on the same page: one of the two, with the way back |
-| `StaffNav`, `FamilyNav` | a bar at the foot: the portal's first three links and Menu, the current one's icon on a pale shape. So **the order of a portal's links decides what is under the thumb**; a label is one or two short words |
+| `StaffNav`, `FamilyNav` | a bar at the foot: the portal's first three links and Menu, the current one's icon on a pale shape; the menu is a sheet of icons. So **the order of a portal's links decides what is under the thumb**; a label is one or two short words |
 
 Controls are 44 px high, the page has 16 px of air at each side, and what is pinned keeps clear of the phone's own bars
 (`--inset-top`, `--inset-bottom`). `tests/e2e/phone.spec.ts` visits every page a login can reach by links and fails on one
@@ -143,7 +161,7 @@ that is wider than the phone.
 | Scale guard, run by `pnpm lint` | `scripts/design-scale.mjs` (test: `scripts/__tests__/design-scale.test.ts`) |
 | The brand redesign's plan (19 corrections) and the older plan, stage by stage | `docs/plans/brand-redesign.md`, `docs/plans/ui-redesign.md` |
 | The product register: who uses it, what it must not look like | `PRODUCT.md` |
-| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-share`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `figures` (`Figures`, `Figure`, `OwedTile`: the one dark tile of a page, what a family owes today; `Meter`; `PAIRS`), `filter-bar`, `filter-chips` (what is on, each with its way off), `flags`, `help`, `input`, `institution-name`, `meta-list`, `money`, `name-list`, `number-format`, `open-list` (what is still open, a line each: the warning, a note, the way there), `open-record` (a list and its opened record on a phone), `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
+| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-share`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `figures` (`Figures`, `Figure`, `OwedTile`: the one dark tile of a page, what a family owes today; `Meter`; `PAIRS`), `filter-bar`, `filter-chips` (what is on, each with its way off), `flags`, `help`, `input`, `institution-name`, `marks` (what an entry of money did), `meta-list`, `money`, `name-list`, `number-format`, `open-list` (what is still open, a line each: the warning, a note, the way there), `open-record` (a list and its opened record on a phone), `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `sheet`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
 
 ### Parts outside `components/ui/` that stay
 

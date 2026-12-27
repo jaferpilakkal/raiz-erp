@@ -67,6 +67,7 @@ export default async function StaffPage({
   const joined: Column<StaffRow> = {
     key: "joined",
     header: "Joined",
+    phone: "hidden",
     type: "date",
     cell: (r) => <DateText value={r.joinedOn} />,
   };
@@ -75,18 +76,30 @@ export default async function StaffPage({
         name,
         title,
         joined,
-        { key: "left", header: "Last working day", type: "date", cell: (r) => <DateText value={r.lastDay} /> },
-        { key: "reason", header: "Reason", cell: (r) => r.leavingReason && LEAVING_REASON[r.leavingReason] },
+        {
+          key: "left",
+          header: "Last working day",
+          phone: "pair",
+          type: "date",
+          cell: (r) => <DateText value={r.lastDay} />,
+        },
+        {
+          key: "reason",
+          header: "Reason",
+          phone: "line",
+          cell: (r) => r.leavingReason && LEAVING_REASON[r.leavingReason],
+        },
       ]
     : [
         name,
         title,
         { key: "department", header: "Department", phone: "line", cell: (r) => r.department },
         joined,
-        { key: "roles", header: "Login role", cell: (r) => r.loginRole },
+        { key: "roles", header: "Login role", phone: "hidden", cell: (r) => r.loginRole },
         {
           key: "papers",
           header: "Documents",
+          phone: "pill",
           cell: (r) => (
             <ul className="flex flex-wrap gap-x-4">
               {staffNotes(r, day).map((n) => (

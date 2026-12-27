@@ -16,11 +16,14 @@ export function ApproveAction({
   action,
   blocked,
   detailsHref,
+  total,
   children,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   blocked: string | null;
   detailsHref?: string;
+  /** What is being approved, "AED 24,000": beside the button where a phone keeps it at the foot (`data-dock`). */
+  total: string;
   children?: ReactNode;
 }) {
   const [state, run, pending] = useActionState(async (prev: ActionResult | undefined, form: FormData) => {
@@ -33,9 +36,11 @@ export function ApproveAction({
   return (
     <form action={run} className="flex flex-col gap-3 text-sm">
       {children}
-      <Button pending={pending} disabled={blocked !== null} aria-describedby={blocked ? "approve-why" : undefined}>
-        Approve
-      </Button>
+      <div data-dock="" data-lead="Total fee" data-figure={total} className="grid">
+        <Button pending={pending} disabled={blocked !== null} aria-describedby={blocked ? "approve-why" : undefined}>
+          Approve
+        </Button>
+      </div>
       {blocked && (
         <p id="approve-why" className="text-xs text-muted-foreground">
           {blocked}

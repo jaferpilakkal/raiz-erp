@@ -71,7 +71,7 @@ export default async function TeachersPage({
             ),
           },
           { key: "title", header: "Job title", phone: "line", cell: (t) => t.jobTitle ?? <Empty /> },
-          { key: "class", header: "Class teacher of", cell: (t) => t.classTeacherOf ?? <Empty /> },
+          { key: "class", header: "Class teacher of", phone: "line", cell: (t) => t.classTeacherOf ?? <Empty /> },
           {
             key: "status",
             header: "Status",
@@ -81,6 +81,7 @@ export default async function TeachersPage({
           {
             key: "off",
             header: "Days off this year",
+            phone: "hidden",
             type: "numeric",
             cell: (t) => (t.daysOff === null ? <Empty /> : daysText(t.daysOff)),
           },

@@ -10,6 +10,7 @@ import { DescriptionList } from "@/components/ui/description-list";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { MOVED } from "@/components/ui/marks";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
@@ -25,7 +26,7 @@ import { entryFilters } from "@/lib/db/books/entries";
 import { bookList, bookOf } from "@/lib/db/books/owed";
 import { booksScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
-import { formatMonth } from "@/lib/format";
+import { formatDay, formatMonth } from "@/lib/format";
 import { parseBookQuery } from "@/lib/validators/books";
 
 /** A7, a book: every line of an account, a person, a supplier or a category, with the balance after it. */
@@ -52,7 +53,7 @@ export default async function BookPage({
     ...book.rows,
   ];
   const columns: Column<(typeof rows)[number]>[] = [
-    { key: "date", header: "Date", phone: "line", type: "date", cell: (r) => r.date && <DateText value={r.date} /> },
+    { key: "date", header: "Date", phone: "day", type: "date", cell: (r) => r.date && <DateText value={r.date} /> },
     {
       key: "what",
       header: "What",
@@ -63,7 +64,7 @@ export default async function BookPage({
         ) : r.receipts ? (
           `Fee payments, ${r.receipts} receipts`
         ) : (
-          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+          <span className="inline-flex items-center gap-2 md:whitespace-nowrap">
             <Link
               href={`/accounts/entries?${new URLSearchParams({ institution: one.id, month: r.date!.slice(0, 7), open: r.id })}`}
               className={ROW_LINK}
@@ -85,18 +86,18 @@ export default async function BookPage({
     {
       key: "in",
       header: book.holdsMoney ? "In" : "Added",
-      phone: "tile",
+      phone: "end",
       type: "fils",
       cell: ({ fils = 0 }) => (fils > 0 ? fils : ""),
     },
     {
       key: "out",
       header: book.holdsMoney ? "Out" : "Taken off",
-      phone: "tile",
+      phone: "end",
       type: "fils",
       cell: ({ fils = 0 }) => (fils < 0 ? -fils : ""),
     },
-    { key: "balance", header: "Balance", phone: "tile", type: "fils", cell: (r) => r.balance },
+    { key: "balance", header: "Balance", phone: "pair", type: "fils", cell: (r) => r.balance },
   ];
 
   return (
@@ -145,6 +146,8 @@ export default async function BookPage({
           columns={columns}
           rows={rows}
           rowId={(r) => r.id}
+          mark={(r) => MOVED[!r.fils ? "between" : r.fils > 0 ? "in" : "out"]}
+          day={(r) => (r.date ? formatDay(r.date) : "Before")}
           empty={null}
         />
         {book.party && (

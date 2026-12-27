@@ -24,8 +24,10 @@ type Props = {
   closed?: boolean;
   /** Lay the fields out in the form grid (one column up to 480 px, two above); a section with its own layout leaves it off. */
   grid?: boolean;
-  /** One of a settings page's many: on a phone its title alone, until it is pressed (ADR-062). */
+  /** One of a page's many: on a phone its title alone, until it is pressed (ADR-062). */
   fold?: boolean;
+  /** What a folded section holds, in a few words under its title. */
+  summary?: string;
 };
 
 type Failure = Extract<ActionResult, { ok: false }>["error"];
@@ -39,7 +41,8 @@ const NOT_UNLOCKED: Failure = {
 
 /**
  * Every saved section is a read-only record behind a small unlabelled lock switch. Switching on asks once and opens
- * only once the server has recorded who unlocked (ADR-021). Relocks on save, cancel or leaving.
+ * only once the server has recorded who unlocked (ADR-021). Relocks on save, cancel or leaving. On a phone it is a
+ * white surface, its title and its switch the first line (ADR-064).
  */
 export function LockSection({
   title,
@@ -51,6 +54,7 @@ export function LockSection({
   closed = false,
   grid = false,
   fold = false,
+  summary,
 }: Props) {
   const [shown, setShown] = useState(!fold);
   const folded = shown ? "" : "max-md:hidden";
@@ -144,12 +148,15 @@ export function LockSection({
     <section
       // locked, a titled part of the page; unlocked, the one box on it, so what is open to change is plain
       className="min-w-0 data-[unlocked=true]:rounded-lg data-[unlocked=true]:border data-[unlocked=true]:border-primary data-[unlocked=true]:p-4"
+      data-surface=""
       data-unlocked={unlocked}
     >
       <div
-        className={`relative flex min-h-8 items-center gap-3 md:mb-3 ${shown ? "mb-3" : ""} ${fold ? "max-md:min-h-11" : ""}`}
+        className={`relative flex min-h-8 items-center gap-3 md:mb-3 ${fold || !closed ? `max-md:-mt-1 max-md:min-h-11 ${shown ? "max-md:mb-1" : "max-md:-mb-1"}` : "max-md:mb-2"}`}
       >
-        <h2 className={SECTION_TITLE}>{title}</h2>
+        <div data-summary={shown ? undefined : summary} className="contents max-md:block max-md:min-w-0 max-md:flex-1">
+          <h2 className={`${SECTION_TITLE} max-md:text-base`}>{title}</h2>
+        </div>
         <SectionLine />
         {fold && !unlocked && (
           // the whole line presses it; the switch stands beside it once the section is open
@@ -208,7 +215,7 @@ export function LockSection({
             fields
           )}
           {alertBox}
-          <div className="-mx-4 -mb-4 flex gap-2 rounded-b-lg border-t bg-muted px-4 py-3">
+          <div className="-mx-4 -mb-4 flex gap-2 rounded-b-lg border-t bg-muted px-4 py-3 max-md:sticky max-md:bottom-(--tabs) max-md:z-10 max-md:*:flex-1">
             <Button pending={saving}>Save</Button>
             <Button type="button" variant="secondary" onClick={relock}>
               Cancel

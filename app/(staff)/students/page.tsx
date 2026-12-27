@@ -56,12 +56,21 @@ import { MetaList } from "@/components/ui/meta-list";
 import { OpenRecord, BesideRecord } from "@/components/ui/open-record";
 import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { EmptyList } from "@/components/ui/empty-state";
-import { formatAdmissionType, formatClass, formatGrade, formatMoney, formatMonthName, formatYear } from "@/lib/format";
+import {
+  formatAdmissionType,
+  formatClass,
+  formatGrade,
+  formatMoney,
+  formatMonthName,
+  formatYear,
+  initials,
+} from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { Sheet } from "@/components/ui/sheet";
 import { PrintButton } from "@/components/PrintButton";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { InstitutionName } from "@/components/ui/institution-name";
@@ -285,12 +294,13 @@ export default async function StudentsPage({
               {
                 key: "type",
                 header: "Type",
-                phone: "line",
+                phone: "hidden",
                 cell: (r) => (r.admissionType ? formatAdmissionType(r.admissionType, { short: true }) : <Empty />),
               },
               {
                 key: "fee",
                 header: "Fee",
+                phone: "hidden",
                 type: "money",
                 cell: (r) =>
                   r.fee === null ? null : (
@@ -313,8 +323,21 @@ export default async function StudentsPage({
                     </span>
                   ),
               },
-              { key: "enrolment", header: "Enrolment", type: "status", cell: (r) => enrolmentTag(r.enrolmentStatus) },
-              { key: "student", header: "Student status", type: "status", cell: (r) => studentTag(r.studentStatus) },
+              {
+                key: "enrolment",
+                header: "Enrolment",
+                // the status chosen in Filters stands over the list: a phone does not repeat it on every line
+                phone: f.status ? "hidden" : "end",
+                type: "status",
+                cell: (r) => enrolmentTag(r.enrolmentStatus),
+              },
+              {
+                key: "student",
+                header: "Student status",
+                phone: "hidden",
+                type: "status",
+                cell: (r) => studentTag(r.studentStatus),
+              },
             ]}
           />
           {rows.length === LIST_CAP && (
@@ -388,11 +411,24 @@ async function Opened({
   return (
     <OpenRecord id="student" testId="opened" back={{ href: backHref, label: "Students" }}>
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-col gap-1" data-testid="record-title">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-xl font-semibold">{o.record.studentName}</h2>
+        <div
+          className="flex min-w-0 flex-col gap-1 max-md:w-full max-md:items-center max-md:text-center max-md:[&_ul]:justify-center"
+          data-person-facts=""
+          data-testid="record-title"
+        >
+          <span
+            aria-hidden="true"
+            className="mb-2 grid size-20 place-items-center rounded-full bg-tray text-2xl font-semibold text-brand-deep md:hidden"
+          >
+            {initials(o.record.studentName)}
+          </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-md:justify-center">
+            <h2 className="text-xl font-semibold max-md:basis-full">{o.record.studentName}</h2>
             {enrolmentTag(o.enrolment.status)}
-            {studentTag(o.student.status)}
+            {/* on a phone only where it says more than the year's own status */}
+            <span className={o.enrolment.status === "enrolled" && o.student.status === "active" ? "max-md:hidden" : ""}>
+              {studentTag(o.student.status)}
+            </span>
             <Help label="status changes">
               <div className="grid gap-3">
                 <div>
@@ -434,7 +470,7 @@ async function Opened({
             <span>{formatYear(o.yearLabel, { ay: true })}</span>
           </MetaList>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:flex-1">
           {o.cards && (
             <>
               <PrintButton href={`/api/documents/${o.cards.id}`} label="Print ID card" variant="secondary" />
@@ -462,50 +498,65 @@ async function Opened({
       </header>
       {canChange && (
         <div id="change-status" className="scroll-mt-[calc(var(--bar)+1rem)] md:max-w-lg">
-          <Box title="Change status" testId="change-status">
-            {o.balance !== null && (
-              <p className="mb-3 text-sm font-semibold" data-testid="left-balance">
-                {o.balance === 0
-                  ? "Nothing is owed or due back."
-                  : `${formatMoney(Math.abs(o.balance))} ${o.balance > 0 ? "is still owed." : "is due back."}`}
-              </p>
-            )}
-            {choices.length ? (
-              <ActionForm action={changeStatusAction} submit="Update status" primary>
-                <input type="hidden" name="id" value={id} />
-                <input type="hidden" name="version" value={o.enrolment.version} />
-                <div className="grid w-full gap-4">
-                  <Field label="Current">
-                    <span className="py-1 font-normal">{STATUS_LABEL[o.enrolment.status]}</span>
-                  </Field>
-                  <Field label="New status" required>
-                    <Select name="status" required>
-                      {/* two ways on: neither is chosen for you, also after a refusal, which resets the form */}
-                      {choices.length > 1 && <option value="">Choose…</option>}
-                      {choices.map((s) => (
-                        <option key={s} value={s}>
-                          {STATUS_LABEL[s]}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label={o.enrolment.status === "withdrawn" ? "Day of return" : "Effective date"} required>
-                    <DateField name="effectiveDate" defaultValue={today()} required />
-                  </Field>
-                  <Field
-                    label="Reason"
-                    hint={
-                      choices.includes("withdrawn") ? "For Withdrawn: printed on the leaving certificate" : undefined
-                    }
-                  >
-                    <Textarea name="reason" rows={2} />
-                  </Field>
-                </div>
-              </ActionForm>
-            ) : (
-              <p className="text-sm">{STATUS_LABEL[o.enrolment.status]}: no further status change for this year.</p>
-            )}
-          </Box>
+          {/* on a phone a button at the foot, and the form in a sheet over the record */}
+          {choices.length > 0 && (
+            <div data-dock="" className="md:hidden">
+              <Button type="button" popoverTarget="status-sheet">
+                Change status
+              </Button>
+            </div>
+          )}
+          <Sheet
+            id="status-sheet"
+            title="Change status"
+            close="Close change status"
+            className="sheet:[&_section>div:first-child]:hidden"
+          >
+            <Box title="Change status" testId="change-status">
+              {o.balance !== null && (
+                <p className="mb-3 text-sm font-semibold" data-testid="left-balance">
+                  {o.balance === 0
+                    ? "Nothing is owed or due back."
+                    : `${formatMoney(Math.abs(o.balance))} ${o.balance > 0 ? "is still owed." : "is due back."}`}
+                </p>
+              )}
+              {choices.length ? (
+                <ActionForm action={changeStatusAction} submit="Update status" primary>
+                  <input type="hidden" name="id" value={id} />
+                  <input type="hidden" name="version" value={o.enrolment.version} />
+                  <div className="grid w-full gap-4">
+                    <Field label="Current">
+                      <span className="py-1 font-normal">{STATUS_LABEL[o.enrolment.status]}</span>
+                    </Field>
+                    <Field label="New status" required>
+                      <Select name="status" required>
+                        {/* two ways on: neither is chosen for you, also after a refusal, which resets the form */}
+                        {choices.length > 1 && <option value="">Choose…</option>}
+                        {choices.map((s) => (
+                          <option key={s} value={s}>
+                            {STATUS_LABEL[s]}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label={o.enrolment.status === "withdrawn" ? "Day of return" : "Effective date"} required>
+                      <DateField name="effectiveDate" defaultValue={today()} required />
+                    </Field>
+                    <Field
+                      label="Reason"
+                      hint={
+                        choices.includes("withdrawn") ? "For Withdrawn: printed on the leaving certificate" : undefined
+                      }
+                    >
+                      <Textarea name="reason" rows={2} />
+                    </Field>
+                  </div>
+                </ActionForm>
+              ) : (
+                <p className="text-sm">{STATUS_LABEL[o.enrolment.status]}: no further status change for this year.</p>
+              )}
+            </Box>
+          </Sheet>
         </div>
       )}
       <LockSection

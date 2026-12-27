@@ -127,6 +127,7 @@ export default async function HrSetupPage({
               inline
               items={kinds.map(([kind, label]) => ({
                 label,
+                long: true,
                 value: lists
                   .filter((l) => l.kind === kind && l.isActive)
                   .map((l) => l.name)

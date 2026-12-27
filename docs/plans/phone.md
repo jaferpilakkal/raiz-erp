@@ -21,6 +21,11 @@ the foot, sections that fold, larger controls, and the desktop left as it is.
 - [x] **7. Every page looked at**, before and after, as super admin, officer, coordinator, class teacher, transport coordinator, HR, accountant, a staff
   member without a role, and parent: 0 of 529 pages wider than the phone, no error page.
 
+## Its look, two rounds later (27 Dec 2026)
+- [x] **The samples' shapes** (ADR-063, [#387](https://github.com/jaferpilakkal/raiz-erp/pull/387)): soft shapes, initials, pills, amounts with "AED".
+- [x] **A composition of its own** (ADR-064, branch `claude/phone-design`): surfaces in place of lines, each kind of list composed by what it lists,
+  folded sections, a record's actions at the foot. Every page photographed again, before and after, and the desktop compared with `main`.
+
 ## What was not taken from the review
 | Suggestion | Why |
 |---|---|

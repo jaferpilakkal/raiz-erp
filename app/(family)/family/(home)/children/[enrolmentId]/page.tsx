@@ -111,11 +111,14 @@ export default async function ChildPage({
           {child.leftOn && <p className="font-semibold">Left on {formatDate(child.leftOn)}</p>}
         </div>
       </header>
-      <Link href={`/family/fees?child=${y.enrolmentId}`} className={`justify-self-start ${PARENT_LINK}`}>
+      <Link
+        href={`/family/fees?child=${y.enrolmentId}`}
+        className={`justify-self-start ${PARENT_LINK} max-md:justify-center max-md:justify-self-stretch max-md:rounded-lg max-md:bg-secondary max-md:no-underline`}
+      >
         Fees and receipts
       </Link>
       {child.owed && (
-        <div className="border-y border-border py-3" data-testid="fees-pending">
+        <div data-surface="" className="border-y border-border py-3 max-md:border-y-0" data-testid="fees-pending">
           <p className="font-semibold">Fees pending</p>
           <p className="text-sm">
             <Money value={child.owed.amount} />, for {child.owed.what}

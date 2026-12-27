@@ -80,6 +80,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
         <Section title="Staff access">
           <Table
             label="Staff access"
+            phone="list"
             rows={staff}
             rowId={(s) => s.userId}
             person={(s) => s.fullName}
@@ -96,7 +97,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
                   </Link>
                 ),
               },
-              { key: "roles", header: "Roles", cell: rolesText },
+              { key: "roles", header: "Roles", phone: "line", cell: rolesText },
             ]}
           />
         </Section>

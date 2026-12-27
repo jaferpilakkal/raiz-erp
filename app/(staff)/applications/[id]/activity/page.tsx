@@ -27,9 +27,12 @@ export default async function ActivityPage({
   return (
     <Page template="record" className="grid gap-4">
       <ReviewHeader review={review} />
-      <ol className="divide-y text-sm" data-testid="activity">
+      <ol data-surface="" className="divide-y text-sm max-md:divide-y-0" data-testid="activity">
         {entries.map((e, i) => (
-          <li key={i} className="py-3 first:pt-0">
+          <li
+            key={i}
+            className="py-3 first:pt-0 max-md:relative max-md:border-l-2 max-md:border-border max-md:py-0 max-md:pb-6 max-md:pl-5 max-md:before:absolute max-md:before:top-1 max-md:before:-left-2 max-md:before:size-3 max-md:before:rounded-full max-md:before:bg-primary max-md:last:border-transparent max-md:last:pb-0"
+          >
             <div className="flex flex-wrap justify-between gap-2">
               <span className="font-semibold">
                 {e.title ?? REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}

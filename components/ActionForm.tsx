@@ -45,15 +45,21 @@ export function ActionForm({
 }) {
   // the toast is raised when the action returns, not from an effect: a successful action often revalidates the page
   // and removes this very form, and an effect would never run
+  const self = useRef<HTMLFormElement>(null);
   const [state, run, pending] = useActionState(async (prev: ActionResult | undefined, form: FormData) => {
     const result = await action(prev, form);
-    if (result.ok) toast(result.message ?? "Done.", toastLink?.(form));
+    if (result.ok) {
+      // on a phone the sheet it stands in has done its work, and would cover the toast; elsewhere it is not open
+      self.current?.closest<HTMLElement>("[data-sheet]")?.hidePopover?.();
+      toast(result.message ?? "Done.", toastLink?.(form));
+    }
     return result;
   }, undefined);
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => alert.current?.focus(), [state]); // a refusal takes focus, so it is heard and seen
   return (
     <form
+      ref={self}
       id={id}
       action={run}
       onSubmit={onSubmit}

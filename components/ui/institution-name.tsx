@@ -18,7 +18,7 @@ export function InstitutionTones({ tones, children }: { tones: ToneOf; children:
 export function InstitutionName({ name, tone }: { name: string; tone?: InstitutionTone }) {
   const own = institutionTone(useContext(Tones), name);
   return (
-    <span className="whitespace-nowrap">
+    <span data-institution="" className="whitespace-nowrap">
       {/* inline, not flex: the name then keeps the baseline of the words around it */}
       <span
         aria-hidden="true"

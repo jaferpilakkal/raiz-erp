@@ -35,7 +35,7 @@ export function PayAsk({
           <InstitutionName name={institutionName} tone={tone} />
         </p>
       </header>
-      <ul className="grid divide-y divide-border border-y border-border">
+      <ul data-surface="" className="grid divide-y divide-border border-y border-border max-md:border-y-0">
         {rows.map((r) => (
           <li key={r.key} className="flex items-center justify-between gap-4 py-3">
             <span className="grid">

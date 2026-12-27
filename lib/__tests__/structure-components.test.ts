@@ -264,6 +264,12 @@ describe("DescriptionList", () => {
     expect(html(DescriptionList, { items, columns: 2 })).toContain("sm:grid-cols-2");
     expect(html(DescriptionList, { items, inline: true })).toContain("grid-cols-[12rem_1fr]");
   });
+  it("lets a long label wrap on a phone, so that its value keeps its room", () => {
+    const value = "The day after the office approves it";
+    const of = (label: string) => html(DescriptionList, { items: [{ label, value }] });
+    expect(of("Address")).toMatch(/<dt[^>]*shrink-0/);
+    expect(of("Home area, address, transport, pick-up point")).not.toMatch(/<dt[^>]*shrink-0/);
+  });
 });
 
 describe("SegmentedControl", () => {

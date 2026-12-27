@@ -97,11 +97,11 @@ describe("design tokens", () => {
     }
   });
 
-  it("radius is 4 / 6 / 8 (12 on a phone, ADR-063) and there are the two shadows that float", () => {
+  it("radius is 4 / 6 / 8 (16 on a phone, ADR-064) and there are the two shadows that float", () => {
     expect(css).toMatch(/--radius-sm:\s*0\.25rem/);
     expect(css).toMatch(/--radius-md:\s*0\.375rem/);
     expect(css).toMatch(/--radius-lg:\s*var\(--corner\)/);
-    expect(css.match(/--corner:\s*[^;]+/g)).toEqual(["--corner: 0.5rem", "--corner: 0.75rem"]);
+    expect(css.match(/--corner:\s*[^;]+/g)).toEqual(["--corner: 0.5rem", "--corner: 1rem"]);
     expect(root["--shadow-menu"]).toBeTruthy();
     expect(root["--shadow-dialog"]).toBeTruthy();
   });

@@ -227,6 +227,29 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await expect(status).toHaveValue("");
   await page.reload();
   await expect(box).toContainText("Enrolled"); // neither click changed it
+
+  // on a phone it is a sheet behind the button at the foot (ADR-064): closed it changes nothing, and used it goes away
+  await page.setViewportSize({ width: 375, height: 812 });
+  const open = page.getByRole("button", { name: "Change status", exact: true });
+  await expect(box).toBeHidden();
+  await open.click();
+  await status.selectOption("withdrawn");
+  await page.getByRole("button", { name: "Close change status" }).click();
+  await expect(box).toBeHidden();
+  await page.reload();
+  await expect(box).toContainText("Enrolled");
+  await open.click();
+  await status.selectOption("withdrawn");
+  await update.click();
+  await expect(box.getByRole("alert")).toBeVisible(); // a refusal keeps the sheet
+  await status.selectOption("withdrawn");
+  await box.getByLabel("Reason").fill("Moving to another city");
+  await update.click();
+  await expect(page.getByRole("status").filter({ hasText: "Status updated." })).toBeVisible();
+  await expect(box).toBeHidden();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(status.locator("option")).toHaveText(["Approved"]); // withdrawn: the one way on is back
   await signOut(page);
 
   // another centre's officer: the row is not listed and opening it by id shows nothing

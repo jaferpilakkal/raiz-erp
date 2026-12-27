@@ -507,12 +507,13 @@ export function ReRegisterForm({
         <DescriptionList
           inline
           items={[
-            { label: "Phone, email, health, photo, Emirates ID", value: "The day the office approves it" },
+            { label: "Phone, email, health, photo, Emirates ID", value: "The day the office approves it", long: true },
             {
               label: "Home area, address, transport, pick-up point",
               value: page.begun
                 ? "The day after the office approves it"
                 : `${formatDate(page.year.startDate)}. Until then this year's bus, fees and OT card stay`,
+              long: true,
             },
             ...(page.begun
               ? []
@@ -521,6 +522,7 @@ export function ReRegisterForm({
                     label: "Moving house before then",
                     value:
                       "Ask for a change on your child's page, as during the year. Next year follows by itself, also when the bus is stopped",
+                    long: true,
                   },
                 ]),
           ]}

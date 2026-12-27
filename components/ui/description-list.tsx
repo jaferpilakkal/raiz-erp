@@ -3,7 +3,7 @@ import { Empty } from "@/components/ui/empty";
 
 const COLS = { 1: "grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" } as const;
 
-// a phone number or a date keeps its line on a phone, and a long label wraps beside it
+// a phone number or a date keeps its line on a phone, and a long label wraps beside whatever it names
 const short = (value: ReactNode) => typeof value === "string" && value.length <= 20;
 
 /**
@@ -35,7 +35,9 @@ export function DescriptionList({
             inline ? "grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr] sm:gap-4" : "flex flex-col gap-1"
           }`}
         >
-          <dt className={`text-xs text-muted-foreground ${short(value) ? "" : "max-md:shrink-0"} max-md:text-sm`}>
+          <dt
+            className={`text-xs text-muted-foreground ${short(value) || label.length > 24 ? "" : "max-md:shrink-0"} max-md:text-sm`}
+          >
             {label}
           </dt>
           {/* a long email wraps inside its column rather than running under the next one (live check, 23 Dec 2026) */}

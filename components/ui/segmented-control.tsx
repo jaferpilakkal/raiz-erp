@@ -27,14 +27,14 @@ export function SegmentedControl({
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0" aria-required={required || undefined}>
       <legend className="sr-only">{legend}</legend>
-      {/* on a phone short choices share its width; longer ones stand two to a row */}
+      {/* on a phone short choices share its width; longer ones stand two to a row and wrap in it */}
       <div
         className={`max-md:grid max-md:gap-2 ${short ? "max-md:auto-cols-fr max-md:grid-flow-col" : "max-md:grid-cols-2"} md:inline-flex md:overflow-hidden md:rounded-md md:border md:border-input`}
       >
         {options.map((o) => (
           <label
             key={o.value}
-            className={`relative flex min-h-11 flex-1 cursor-pointer items-center border-input px-3 text-sm font-semibold whitespace-nowrap max-md:justify-center max-md:rounded-lg max-md:bg-(--soft) max-md:active:opacity-70 md:min-h-8 md:border-l md:first:border-l-0 ${short ? "justify-center" : ""} has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary`}
+            className={`relative flex min-h-11 flex-1 cursor-pointer items-center border-input px-3 text-sm font-semibold max-md:justify-center max-md:rounded-lg max-md:bg-(--soft) max-md:active:opacity-70 md:min-h-8 md:border-l md:first:border-l-0 ${short ? "justify-center whitespace-nowrap" : "max-md:py-2 max-md:text-center max-md:text-balance md:whitespace-nowrap"} has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary`}
           >
             <input
               type="radio"

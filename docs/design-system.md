@@ -122,14 +122,14 @@ but its columns' places and the few choices below. Never `overflow-x-auto` as th
 |---|---|
 | `Section` | a white surface under its title in ink, without a line; `bare` where what it holds has surfaces of its own (figures, cards) |
 | `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row; `cards` gives each its own surface. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pill` (a second status, under the facts), `pair` (label and value; the default), `tile` (three small ones to a row), `more` (a line of its own once the switch of `tiles` is on), `actions` (last), `hidden` (what the entry's own page says, or the tab). A row whose name is a link (`ROW_LINK`) opens wherever it is pressed |
-| `DescriptionList`, `Val` | the label left, its value right; what is empty is named in one line under them ("Nothing entered: ...") |
+| `DescriptionList`, `Val` | the label left, its value right; a label of more than 24 letters may wrap, and an item that is a sentence is `long`, its value under the label; what is empty is named in one line under them ("Nothing entered: ...") |
 | `FilterBar` | the search box with the Filters icon beside it (without a search, a button with the word); the filters in a `Sheet`, what is on as chips that each come off. One or two filters without a search stay on the page |
 | `Sheet` | what comes up from the foot, with its grabber, title and cross; on a computer its content stands on the page as if the sheet were not there |
 | `PageHeader` | the way back is in the purple bar; `person` draws the initials of whom it is about; `dock` stands the actions in a bar at the foot, in place of the tabs. Two actions in words or more share the width, one stands beside the title. **`AddLink`** is a list's own "add": a purple + there, with its words for who listens; `ExportMenu` is its icon |
 | `ScopeBar` | the institution is a line under the title, with the arrow that changes it |
 | `Badge` | a soft pill in the status's colour, in place of the dot; on the page's own ground it is white |
 | `InstitutionName` | in an entry it takes a line of its own, so no dot is left at the end of one |
-| `SegmentedControl` | each choice a soft shape of its own, short ones in one row, longer ones two to a row |
+| `SegmentedControl` | each choice a soft shape of its own, short ones in one row, longer ones two to a row, wrapping in their half |
 | `EmptyState` | on a surface only its sentence; the emblem is for a page that is empty |
 | `Tabs` | a pale tray, the current one white on it; up to four side by side, more in even rows; a count stands above its word |
 | `Figures` | pale tiles, two to a row, `stack` for one to a row; `OwedTile` first, the only deep purple one; a number longer than half a phone takes the row |

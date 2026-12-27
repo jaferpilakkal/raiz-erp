@@ -178,6 +178,7 @@ describe("initials", () => {
     ["Aisha Noor Khan", "AN"],
     [" zayed  khan ", "ZK"],
     ["Bilal", "B"],
+    ["12", "12"], // a class's roll number
     ["", ""],
   ])("%s", (name, want) => expect(initials(name)).toBe(want));
 });

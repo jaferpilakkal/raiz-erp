@@ -8,7 +8,7 @@ import { leftBalances } from "@/lib/db/collection";
 import { certified } from "@/lib/db/documents";
 import { waiting } from "@/lib/db/reregistration";
 import { academicYear, division, enrolment, grade, institution, student } from "@/lib/db/schema";
-import { firstName } from "@/lib/families/labels";
+import { childName } from "@/lib/families/labels";
 import { lastLeft, yearOn } from "@/lib/years";
 
 type Status = (typeof enrolment.$inferSelect)["status"];
@@ -79,16 +79,17 @@ export async function familyYears(familyId: string, day = today()) {
   // next year's class of a child at school this year shows from its first day (stage 5, Y7)
   const tooEarly = (y: (typeof years)[number]) =>
     y.startDate > day && years.some((o) => o.studentId === y.studentId && o.startDate < y.startDate && isLive(o, day));
-  return years
-    .filter((y) => shown.has(y.studentId))
-    .map((y) => ({
-      ...y,
-      ...(tooEarly(y) && { divisionId: null, divisionName: null }),
-      live: isLive(y, day) || y.waits,
-      balance: balances.get(y.enrolmentId) ?? 0,
-      /** The family may open its leaving certificate (Y10). */
-      certificate: y.certified && settled(y.studentId),
-    }));
+  const own = years.filter((y) => shown.has(y.studentId));
+  return own.map((y) => ({
+    ...y,
+    /** What the family's pages and bell call the child. */
+    shortName: childName(y, own),
+    ...(tooEarly(y) && { divisionId: null, divisionName: null }),
+    live: isLive(y, day) || y.waits,
+    balance: balances.get(y.enrolmentId) ?? 0,
+    /** The family may open its leaving certificate (Y10). */
+    certificate: y.certified && settled(y.studentId),
+  }));
 }
 export type FamilyYear = Awaited<ReturnType<typeof familyYears>>[number];
 
@@ -133,21 +134,16 @@ export async function familyTabs(family: { familyId: string }, asked: string | u
   const year = asked === undefined ? cards[0] : years.find((y) => y.enrolmentId === asked && y.live);
   if (asked !== undefined && !year) return null;
   const card = cards.find((c) => c.studentId === year?.studentId && c.institutionId === year.institutionId) ?? null;
-  // the first name says which child, or the whole one where two children share it; a child at both institutions has two
-  // tabs, told apart by the institution
-  const short = (c: { studentId: string; name: string }) =>
-    cards.some((o) => o.studentId !== c.studentId && firstName(o.name) === firstName(c.name))
-      ? c.name
-      : firstName(c.name);
   return {
     card,
     /** Each child the login shows once, at whichever institutions: one who has left still has circulars to pick. */
-    children: [...new Map(shown.map((c) => [c.studentId, { studentId: c.studentId, name: c.name }])).values()],
+    children: [...new Map(shown.map((c) => [c.studentId, { studentId: c.studentId, name: c.shortName }])).values()],
     tabs: cards.map((c) => {
-      const at = cards.filter((o) => short(o) === short(c)).length > 1 ? `, ${c.institutionName}` : "";
+      // a child at both institutions has two tabs, told apart by the institution
+      const at = cards.filter((o) => o.shortName === c.shortName).length > 1 ? `, ${c.institutionName}` : "";
       // `enrolled`: at school with a class, as `askLeave` asks
       const enrolled = c.status === "enrolled";
-      return { enrolmentId: c.enrolmentId, label: `${short(c)}${at}`, name: `${c.name}${at}`, enrolled };
+      return { enrolmentId: c.enrolmentId, label: `${c.shortName}${at}`, name: `${c.name}${at}`, enrolled };
     }),
   };
 }

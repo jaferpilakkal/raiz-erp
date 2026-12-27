@@ -19,7 +19,7 @@ export type MailFacts = {
   /** approved: the grade and the school year ("2027 to 2028"); rereg_open, rereg_reminder: the next one. */
   grade?: string;
   years?: string;
-  /** rereg_open, rereg_reminder: the first names of the children asked about; `until` is the last day to answer. */
+  /** rereg_open, rereg_reminder: the children asked about, by `childName`; `until` is the last day to answer. */
   children?: string[];
   /** family_invite, family_password, and approved when it carries the invitation: the link to choose a password; else to sign in. */
   link?: string;

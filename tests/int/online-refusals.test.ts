@@ -2,6 +2,7 @@ import { checkouts, cleanOnline, event, NOW, openForMoney, receiptsMade, webhook
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { LinkGone } from "@/components/family/link";
+import type { PayRow } from "@/components/family/pay";
 import { db } from "@/lib/db/client";
 import { familyFees } from "@/lib/db/family/fees";
 import { countToMatch, openLink, paymentsToMatch } from "@/lib/db/online";
@@ -23,6 +24,8 @@ vi.mock("@/lib/auth/supabase", async (original) => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const { payAction, payByLinkAction } = await import("@/lib/actions/family-pay");
 const { default: FamilyPaymentPage } = await import("@/app/(family)/family/pay/[id]/page");
+const { default: FamilyPayPage } = await import("@/app/(family)/family/(home)/pay/page");
+const { default: PayLinkPage } = await import("@/app/pay/[token]/page");
 const { default: LinkPaymentPage } = await import("@/app/pay/done/[id]/page");
 
 const TAG = `s4no-${Date.now()}`;
@@ -138,6 +141,22 @@ describe("Continue to Nomod", () => {
     const sent = checkouts.at(-1)!.body;
     expect(JSON.stringify(sent)).not.toContain(token);
     expect(sent.success_url).toMatch(new RegExp(`/pay/done/${sent.reference_id}$`));
+  });
+});
+
+describe("two children of one first name", () => {
+  it("have their whole names on the payment page and on a payment link", async () => {
+    const f = await family();
+    const names = [`Child ${TAG} ${n}`, `Child Second ${TAG}`];
+    const second = await p.admit(f.user.email, { studentName: names[1], dob: "2016-06-06" });
+    session.user = { id: f.user.userId };
+    const asked = await FamilyPayPage({ searchParams: Promise.resolve({ institution: RLC, what: "all" }) });
+    expect(asked.props.rows.map((r: PayRow) => r.name).sort()).toEqual([...names].sort());
+    session.user = null; // a link has no login
+    const made = await createPayLink(officer, { enrolmentId: second.enrolmentId, what: "all" });
+    if (!made.ok) throw new Error(made.code);
+    const link = await PayLinkPage({ params: Promise.resolve({ token: made.url.split("/pay/")[1]! }) });
+    expect(link.props.children.props.rows.map((r: PayRow) => r.name)).toEqual([names[1]]);
   });
 });
 

@@ -4,13 +4,13 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { InstitutionName } from "@/components/ui/institution-name";
 import type { familyHome } from "@/lib/db/family/home";
-import { andList, firstName } from "@/lib/families/labels";
+import { andList } from "@/lib/families/labels";
 import { formatDate, formatPhone } from "@/lib/format";
 
 type Question = Awaited<ReturnType<typeof familyHome>>["questions"][number];
 
 function Answer({ q }: { q: Question }) {
-  const name = firstName(q.name);
+  const name = q.year.shortName;
   const page = `/family/re-register/${q.enrolmentId}`;
   const leaving = `/family?dialog=leaving&child=${q.enrolmentId}`;
   const notComing = (className: string) => (
@@ -103,7 +103,7 @@ export function NextYear({ questions }: { questions: Question[] }) {
         )}
       </h2>
       {waiting.length > 0 && (
-        <p className="text-sm text-muted-foreground">For {andList(waiting.map((q) => firstName(q.name)))}</p>
+        <p className="text-sm text-muted-foreground">For {andList(waiting.map((q) => q.year.shortName))}</p>
       )}
       <ul className="grid divide-y divide-border border-y border-border">
         {questions.map((q) => (

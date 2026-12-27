@@ -15,7 +15,7 @@ import {
 import { askedChildren } from "@/lib/db/reregistration";
 import { reportCardsOf } from "@/lib/db/teachers/class-files";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
-import { andList, firstName } from "@/lib/families/labels";
+import { andList } from "@/lib/families/labels";
 import { formatDate, MONTH_NAMES } from "@/lib/format";
 import { cardsOf, familyScope, type FamilyYear } from "./children";
 import { awayUnasked } from "./home";
@@ -40,7 +40,7 @@ async function away(cards: FamilyYear[], day: string): Promise<Item[]> {
           .select({ at: studentAbsence.recordedAt })
           .from(studentAbsence)
           .where(eq(studentAbsence.id, absence.id));
-        const text = `${firstName(y.name)} was recorded away today`;
+        const text = `${y.shortName} was recorded away today`;
         return [{ key: `away:${absence.id}`, at: r!.at, text, href: `/family/leave?child=${y.enrolmentId}` }];
       }),
   );
@@ -76,7 +76,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
           key: `remark:${r.id}`,
           at: r.addedAt,
           // never what it says, nor who wrote it
-          text: `New ${r.kind} for ${firstName(y.name)}`,
+          text: `New ${r.kind} for ${y.shortName}`,
           href: pageOf(y.studentId, y.institutionId),
         })),
       ),
@@ -86,7 +86,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
         (await reportCardsOf(y.enrolmentId)).map((c) => ({
           key: `report:${c.id}`,
           at: c.uploadedAt,
-          text: `Report card of ${firstName(y.name)}, Term ${c.term}`,
+          text: `Report card of ${y.shortName}, Term ${c.term}`,
           href: pageOf(y.studentId, y.institutionId),
         })),
       ),
@@ -167,7 +167,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
       return {
         key: `leave:${r.id}`,
         at: r.at!,
-        text: `Your leave request for ${firstName(y.name)} was ${r.outcome}`,
+        text: `Your leave request for ${y.shortName} was ${r.outcome}`,
         href: answerPage("leave", y),
       };
     }),
@@ -176,7 +176,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
       return {
         key: `transport:${r.id}`,
         at: r.at!,
-        text: `Your transport request for ${firstName(y.name)} was ${r.outcome}`,
+        text: `Your transport request for ${y.shortName} was ${r.outcome}`,
         href: answerPage("transport", y),
       };
     }),
@@ -185,7 +185,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
       // a child who has left lists no contacts request, so one at school if there is one
       const anyChild = cards.find((c) => c.live) ?? cards[0];
       const child = r.studentId ? years.find((y) => y.studentId === r.studentId) : anyChild;
-      const about = r.studentId ? `health details${child ? ` of ${firstName(child.name)}` : ""}` : "contact details";
+      const about = r.studentId ? `health details${child ? ` of ${child.shortName}` : ""}` : "contact details";
       return {
         key: `change:${r.id}`,
         at: r.at!,
@@ -213,7 +213,7 @@ export async function familyBell(family: { familyId: string }, now = new Date())
   ].map(([on, children]) => ({
     key: `rereg:${on}`,
     at: children[0]!.at,
-    text: `Next school year: please answer for ${andList(children.map((c) => firstName(c.name)))} by ${formatDate(children.map((c) => c.closes!).sort()[0]!)}`,
+    text: `Next school year: please answer for ${andList(children.map((c) => yearOfId.get(c.enrolmentId)!.shortName))} by ${formatDate(children.map((c) => c.closes!).sort()[0]!)}`,
     href: "/family",
   }));
   const newest = (a: Item, b: Item) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key);

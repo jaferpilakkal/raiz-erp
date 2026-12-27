@@ -5,7 +5,7 @@ import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
 import { firstContact } from "@/lib/auth/family";
 import { can, ROLES, type Action } from "@/lib/authz";
 import { uniqueAddresses } from "@/lib/email/messages";
-import { firstName } from "@/lib/families/labels";
+import { childName } from "@/lib/families/labels";
 import { yearWords } from "@/lib/format";
 import { db } from "./client";
 import { keptYear, keptYearColumns } from "./fee-plan";
@@ -152,7 +152,7 @@ export async function reregMail(familyId: string, ids: string[]) {
       institution: eldest.institution,
       phone: eldest.phone,
       contact: firstContact(parents),
-      children: children.map((c) => firstName(c.name)),
+      children: children.map((c) => childName(c, children)),
       // two institutions may ask until different days: the first of them holds for every child
       until: children.map((c) => c.closes!).sort()[0]!,
       years: yearWords(eldest),

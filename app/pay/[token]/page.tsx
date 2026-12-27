@@ -4,6 +4,7 @@ import { LinkFrame, LinkGone } from "@/components/family/link";
 import { PayAsk } from "@/components/family/pay";
 import { payByLinkAction } from "@/lib/actions/family-pay";
 import { today } from "@/lib/db/applications";
+import { familyYear } from "@/lib/db/family/children";
 import { familyOwed } from "@/lib/db/family/fees";
 import { accountOf, openLink, payYears } from "@/lib/db/online";
 import { firstName } from "@/lib/families/labels";
@@ -27,6 +28,8 @@ export default async function PayLinkPage({ params }: { params: Promise<{ token:
   if (!year || !account) notFound();
   const owed = (await familyOwed([year], day)).get(year.enrolmentId)!;
   const amount = amountOf(owed, link.what);
+  // two links of one family, for children of one first name, must say whose each is
+  const child = await familyYear(year, year.enrolmentId, day);
   const terms = allocate(amount, owed.byTerm as [number, number, number]).flatMap((x, i) => (x ? [i + 1] : []));
 
   return (
@@ -38,7 +41,7 @@ export default async function PayLinkPage({ params }: { params: Promise<{ token:
           rows={[
             {
               key: "child", // goes to the browser: it says nothing
-              name: firstName(year.studentName),
+              name: child?.shortName ?? firstName(year.studentName),
               of: [
                 `Term${terms.length > 1 ? "s" : ""} ${terms.join(" and ")}`,
                 ...(year.yearEnds < day ? [formatYear(year.yearLabel)] : []),

@@ -6,7 +6,7 @@ import { leftBalances } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { emailSend, enrolment, family, familyLogin, guardian, institution, student } from "@/lib/db/schema";
 import { uniqueAddresses } from "@/lib/email/messages";
-import { firstName } from "@/lib/families/labels";
+import { childName } from "@/lib/families/labels";
 import { isLive, isOpen } from "./children";
 import { familyOwed } from "./fees";
 
@@ -93,7 +93,7 @@ export async function remindable(day: string) {
           const amount = child.reduce((sum, y) => sum + owed.get(y.enrolmentId)!.toMonth, 0);
           const [y] = child;
           return amount > 0
-            ? [{ institutionId: y!.institutionId, institution: y!.institution, phone: y!.phone, name: firstName(y!.name), amount }] // prettier-ignore
+            ? [{ institutionId: y!.institutionId, institution: y!.institution, phone: y!.phone, name: childName(y!, own), amount }] // prettier-ignore
             : [];
         },
       );

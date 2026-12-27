@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { allocate } from "@/lib/fees/terms";
-import { andList, firstName } from "@/lib/families/labels";
+import { andList } from "@/lib/families/labels";
 import { nomodOf } from "@/lib/nomod";
 import { today } from "./applications";
 import { db, type Db, type Tx } from "./client";
@@ -57,6 +57,7 @@ export async function payYears(enrolmentIds: string[], day: string, q: Db | Tx =
     .select({
       enrolmentId: enrolment.id,
       studentName: student.fullName,
+      familyId: student.familyId,
       institutionId: enrolment.institutionId,
       academicYearId: enrolment.academicYearId,
       yearLabel: academicYear.label,
@@ -122,13 +123,12 @@ export async function payLinkFor(institutionId: string, enrolmentId: string, day
 
 /** The receipts an online payment made, one for each child. A cancelled one is no receipt to hand out. */
 export async function onlineReceipts(id: string) {
-  const rows = await db()
+  return db()
     .select({
       documentId: document.id,
       receiptNo: payment.receiptNo,
       amount: payment.amount,
       enrolmentId: payment.enrolmentId,
-      studentName: student.fullName,
       cancelledAt: payment.cancelledAt,
     })
     .from(payment)
@@ -137,7 +137,6 @@ export async function onlineReceipts(id: string) {
     .innerJoin(student, eq(student.id, enrolment.studentId))
     .where(eq(payment.onlinePaymentId, id))
     .orderBy(asc(student.fullName), asc(payment.receiptNo));
-  return rows.map((r) => ({ ...r, name: firstName(r.studentName) }));
 }
 
 /** Who sees what waits: who may give it to a student (`fee.collect`), or mark it paid back (`fee.refund`). */

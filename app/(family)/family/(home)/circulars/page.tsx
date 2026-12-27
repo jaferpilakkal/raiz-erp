@@ -10,7 +10,6 @@ import { Select } from "@/components/ui/select";
 import { requireFamily } from "@/lib/auth/family";
 import { familyTabs } from "@/lib/db/family/children";
 import { familyCirculars } from "@/lib/db/family/reads";
-import { firstName } from "@/lib/families/labels";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Circulars | Raiz" };
@@ -42,7 +41,7 @@ export default async function CircularsPage({ searchParams }: { searchParams: Pr
             <option value="">All</option>
             {children.map((c) => (
               <option key={c.studentId} value={c.studentId}>
-                {firstName(c.name)}
+                {c.name}
               </option>
             ))}
           </Select>

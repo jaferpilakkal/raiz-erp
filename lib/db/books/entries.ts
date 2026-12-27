@@ -79,7 +79,7 @@ const VAT_SETTLED = ["vat_owed", "vat_reclaim", "vat_difference"];
 /** Of these books' expenses, those whose VAT tick was on, or off (the client, 18 Dec 2026); a reversal goes with what it reverses. */
 export const vatTick = (tick: Tick, id: SQLWrapper, reversesId: SQLWrapper) =>
   sql`exists (select 1 from book_entry o where o.id = coalesce(${reversesId}, ${id}) and (o.vat_fils > 0) = ${tick === "with"}
-    and o.kind in ('expense', 'bill', 'leftsupplier', 'paid_by_other', 'person_paid'))`;
+    and o.kind in ('expense', 'bill', 'from_supplier', 'paid_by_other', 'person_paid'))`;
 
 /** Everybody the books know, by the name their own record has now. */
 const parties = (q: Db | Tx, institutionId: string) => {

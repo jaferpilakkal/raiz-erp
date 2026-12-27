@@ -134,7 +134,7 @@ but its columns' places and the few choices below. Never `overflow-x-auto` as th
 | `Tabs` | a pale tray, the current one white on it; up to four side by side, more in even rows; a count stands above its word |
 | `Figures` | pale tiles, two to a row, `stack` for one to a row; `OwedTile` first, the only deep purple one; a number longer than half a phone takes the row |
 | `Dialog`, `ConfirmDialog` | a sheet from the foot of the screen, its buttons sharing the width |
-| `LockSection` | a surface like `Section`; with `fold` it is folded to its title and its `summary` until it is pressed |
+| `LockSection` | a surface like `Section`; with `fold` it is folded to its title and its `summary` until it is pressed; unlocked, its Save and Cancel stay at the foot, in place of the page's own actions |
 | `components/ui/open-record.tsx` | a list that opens its record on the same page: one of the two, with the way back |
 | `StaffNav`, `FamilyNav` | a bar at the foot: the portal's first three links and Menu, the current one's icon on a pale shape; the menu is a sheet of icons. So **the order of a portal's links decides what is under the thumb**; a label is one or two short words |
 

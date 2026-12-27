@@ -176,7 +176,7 @@ export default async function StudentFeesPage({
         rows={lines}
         rowId={(l) => l.key}
         rowTestId={() => "fee-line"}
-        empty={null}
+        empty={<EmptyState>No fee lines.</EmptyState>}
         columns={[
           {
             key: "particular",

@@ -45,8 +45,12 @@ export function Disclosure({
         aria-controls={panel}
         onClick={() => setOpen((o) => !o)}
       >
-        {icon}
-        {label}
+        {/* on a phone the open panel has the button's own words on what sends it: the button is the way out */}
+        <span className={open ? "contents max-md:hidden" : "contents"}>
+          {icon}
+          {label}
+        </span>
+        {open && <span className="md:hidden">Cancel</span>}
       </Button>
       {open && (
         <div id={panel} className={panelClassName}>

@@ -215,7 +215,7 @@ export function LockSection({
             fields
           )}
           {alertBox}
-          <div className="-mx-4 -mb-4 flex gap-2 rounded-b-lg border-t bg-muted px-4 py-3">
+          <div className="-mx-4 -mb-4 flex gap-2 rounded-b-lg border-t bg-muted px-4 py-3 max-md:sticky max-md:bottom-(--tabs) max-md:z-10 max-md:*:flex-1">
             <Button pending={saving}>Save</Button>
             <Button type="button" variant="secondary" onClick={relock}>
               Cancel

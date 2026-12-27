@@ -287,9 +287,17 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   key: "grade",
                   header: "Grade",
                   cell: (g) => (
-                    <span className="font-semibold whitespace-nowrap">
-                      <Named name={formatGrade(g.name)} on={g.on} />
-                    </span>
+                    <>
+                      <span className="font-semibold whitespace-nowrap">
+                        <Named name={formatGrade(g.name)} on={g.on} />
+                      </span>
+                      {/* a phone leaves out what is empty, so a grade without a price says so */}
+                      {!tuitionOf(g.id) && types.every((t) => amountOf(t.id, g.id) === undefined) && (
+                        <span className="block text-sm font-normal text-muted-foreground md:hidden">
+                          Nothing entered
+                        </span>
+                      )}
+                    </>
                   ),
                 },
                 ...feeColumns(

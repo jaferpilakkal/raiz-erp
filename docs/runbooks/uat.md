@@ -770,7 +770,8 @@ tester has a mailbox they can open themselves (never a parent's).
 508. Parent: Transport → "Ask for a change", keep the student, choose "Skip months", tick June. — A sentence says AED
     330 comes off the fees if the school accepts. "Send". — "Waiting" under "What you asked for". Transport
     coordinator or super admin (Transportation → Requests): "Decline", write "Reason for the parent", "Decline". —
-    Parent: the request reads "Declined" with the reason, and the same reason arrives by email. The fees are unchanged.
+    Parent, on the page left open: go to another app or tab and come back. — The request reads "Declined" with the
+    reason, without a reload, and the same reason arrives by email. The fees are unchanged.
     Do not press "Accept": it changes the fees.
 509. Parent: the child's page → "Ask for a change", choose "Health", write "Allergic to peanuts." and "Send". — It is
     listed as "Waiting". Officer (Admission → Families, "Requests" tab): "Answer" in that row, type the allergy under

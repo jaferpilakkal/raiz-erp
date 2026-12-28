@@ -6,6 +6,7 @@ import { FamilyBell } from "@/components/family/FamilyBell";
 import { FamilyNav } from "@/components/family/FamilyNav";
 import { Ribbon } from "@/components/Ribbon";
 import { AccountMenu } from "@/components/StaffNav";
+import { RefreshOnReturn } from "@/components/RefreshOnReturn";
 import { Toaster } from "@/components/ui/toast";
 import { familySignOutAction } from "@/lib/actions/family-auth";
 import type { FamilyUser } from "@/lib/auth/family";
@@ -66,6 +67,7 @@ export function FamilyFrame({ family, children }: { family: FamilyUser; children
         {children}
       </main>
       <Toaster />
+      <RefreshOnReturn />
     </div>
   );
 }

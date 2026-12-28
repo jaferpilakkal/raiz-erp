@@ -23,6 +23,17 @@ for (const u of users) {
   });
 }
 
+// a parent who types the site's address alone lands on the staff's page (the owner, 28 Dec 2026)
+test("each sign-in page says whose it is and leads to the other", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Staff sign in", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Are you a parent? Sign in here" }).click();
+  await expect(page).toHaveURL(/\/family\/sign-in$/);
+  await expect(page.getByRole("heading", { name: "Parent sign in", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Are you staff? Sign in here" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test("no other site may show the pages in a frame, and a file is only what its type says", async ({ request }) => {
   const headers = (await request.get("/login")).headers();
   expect(headers["x-frame-options"]).toBe("SAMEORIGIN");

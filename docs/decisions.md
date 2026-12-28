@@ -62,6 +62,14 @@ becomes harmless. (1)/(3) are right for apps with many client-side readers; this
 **Consequences.** Every page is server-rendered or calls a server action; no client-side Supabase queries. If a
 future portal (parents, buses) needs realtime or offline, revisit with a new ADR.
 
+**Added 28 Dec 2026 (the owner's yes): one empty schema for the service that stays on.** With the Data API switched off,
+Supabase leaves its service (PostgREST) running and points it at a schema that does not exist, so Postgres logged one
+error every 32 seconds, about 2,700 a day, and a real one would have been lost among them. The migration
+`pgrst_empty_schema` makes `pgrst_no_exposed_schemas`, with nothing in it, and points the service there
+([Supabase's own workaround](https://supabase.com/kb/troubleshooting/schema-pg_pgrst_no_exposed_schemas-does-not-exist)).
+The Data API stays off and `public` stays unexposed. Nothing is ever put in that schema; `tests/int/audit.test.ts` holds it
+empty and the only one. To use the Data API one day: `alter role authenticator reset pgrst.db_schemas; notify pgrst;` first.
+
 ---
 
 ## ADR-003 — Authorization: role × action × institution scope, one `authorize()`

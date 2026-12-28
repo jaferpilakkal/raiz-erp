@@ -21,7 +21,7 @@ import { cardsOf, familyScope, type FamilyYear } from "./children";
 import { awayUnasked } from "./home";
 import { familyCirculars } from "./reads";
 
-/** `at` is when it came up; `fresh` until the family has opened it or something newer. */
+/** `at` is when it came up; `fresh` until the family has opened it or something newer; a circular, wherever it is opened. */
 export type FamilyBellItem = { key: string; at: Date; text: string; href: string; fresh: boolean };
 type Item = Omit<FamilyBellItem, "fresh">;
 
@@ -216,9 +216,10 @@ export async function familyBell(family: { familyId: string }, now = new Date())
     text: `Next school year: please answer for ${andList(children.map((c) => yearOfId.get(c.enrolmentId)!.shortName))} by ${formatDate(children.map((c) => c.closes!).sort()[0]!)}`,
     href: "/family",
   }));
+  const opened = new Set(circulars.filter((c) => !c.fresh).map((c) => `circular:${c.id}`));
   const newest = (a: Item, b: Item) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key);
   const recent = items.filter((i) => i.at > since).sort(newest);
   return [...recent.slice(0, SHOWN - questions.length), ...questions]
     .sort(newest)
-    .map((i) => ({ ...i, fresh: !read || i.at > read.to }));
+    .map((i) => ({ ...i, fresh: (!read || i.at > read.to) && !opened.has(i.key) }));
 }

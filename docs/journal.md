@@ -18,6 +18,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The parent's bell and two uneven rows, branch `claude/parent-bell-and-rows` (28 Dec)
+- **Asked**: the agent walked the parent portal at `app.raizlearning.ae` with the owner signed in (28 Dec, 16:45 to 16:55 UAE) and found two small faults; the owner: "Fix both".
+- **Fixed** (no migration, no new dependency): (1) a circular opened from Home or Circulars lost its "New" there, but the bell went on counting it: the bell now asks which circulars the family has opened. (2) On a computer "Days away this year" and "Bus" stood higher than their values, which carry a taller link: `DescriptionList` with `inline` now sets label and value on one line of text, on every page that uses it.
+- **Checked**: `family-bell.test.ts` opens a circular outside the bell; the rows are looked at on the live site after the release.
+- **The parent portal's live test**: 12 pages and windows at 375 and 1366 px; other families' children and the staff's pages closed to the parent; fees equal to the office's; letters, cards, a receipt, a refund letter and a credit note open; a leave request and a health change sent and taken back. Not tried: paying online (no Nomod key), saving a pin, the live bus map, absences, report cards, re-registration (no data).
+
 ### An open page brings itself up to date when one comes back to it, branch `claude/update-on-return` (28 Dec)
 - **Asked**: the owner, testing a parent's transport request on the live site: "it showed accepted, but only after a refresh". An open page kept what it had when it was opened; only the live map, a payment under way and a mail on its way asked again. The owner's yes, 28 Dec, to: an open page updates when one comes back to Raiz.
 - **Built** (no migration, no new dependency): `RefreshOnReturn`, in the frames of the staff, the menu page and the parents: the page being seen again, or its window being chosen again, asks for the page's data once more. A page nobody leaves does not change by itself: asking all the time would load the site for nothing. `LiveRefresh` keeps its timer only.

@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
 import { Alert } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { getFamily } from "@/lib/auth/family";
 import { CLOSED_LOGIN } from "@/lib/families/labels";
 import { FamilySignInForm } from "./form";
@@ -16,13 +18,16 @@ export default async function FamilySignInPage({
   if (await getFamily()) redirect(fees ? "/family/fees" : "/family");
   const closed = sp.closed !== undefined;
   return (
-    <AuthShell title="Sign in">
+    <AuthShell title="Parent sign in">
       {closed && (
         <Alert tone="danger" refusal>
           {CLOSED_LOGIN}
         </Alert>
       )}
       <FamilySignInForm fees={fees} />
+      <Link href="/login" className={buttonVariants({ variant: "link", className: "min-h-11" })}>
+        Are you staff? Sign in here
+      </Link>
     </AuthShell>
   );
 }

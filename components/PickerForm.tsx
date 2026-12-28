@@ -10,6 +10,7 @@ import type { ComponentProps } from "react";
 export function PickerForm(props: ComponentProps<"form">) {
   return (
     <form
+      method="get"
       {...props}
       onChange={(e) => {
         const q = new URLSearchParams();

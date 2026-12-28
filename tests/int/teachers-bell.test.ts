@@ -18,7 +18,7 @@ import {
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { addRemarkInput, askLeaveInput, postCircularInput } from "@/lib/validators/teachers";
-import { postCircular, withdrawCircular } from "@/lib/workflows/teachers/circulars";
+import { postCircular, readCircular, withdrawCircular } from "@/lib/workflows/teachers/circulars";
 import { addRemark } from "@/lib/workflows/teachers/remarks";
 import { answerRequest, askLeave } from "@/lib/workflows/teachers/requests";
 import { cleanBooks, pupil, SUPER, testBooks, yearAt, type TestBooks } from "./books";
@@ -126,6 +126,10 @@ describe("the teachers' items of the bell", () => {
     expect(await rings(teacher(noor, a.id), 61)).toEqual([request]);
 
     const [c] = await db().select().from(circular).where(eq(circular.institutionId, a.id));
+    // opened from My page, it is no longer counted; it stays in the list
+    expect(code(await readCircular(teacher(noor, a.id), c!.id))).toBe("ok");
+    const seen = await bell({ ...teacher(noor, a.id), employmentId: await jobOf(noor.userId) });
+    expect(seen.filter((i) => !i.fresh).map((i) => i.key)).toEqual([`circular:${c!.id}`]);
     expect(code(await withdrawCircular(office, { circularId: c!.id }))).toBe("ok");
     const [r] = await db().select().from(leaveRequest).where(eq(leaveRequest.enrolmentId, child));
     expect(code(await answerRequest(teacher(noor, a.id), { requestId: r!.id, answer: "approve" }))).toBe("ok");

@@ -32,7 +32,9 @@ export function DescriptionList({
         <div
           key={label}
           className={`${long ? "" : "max-md:flex max-md:flex-row max-md:items-baseline max-md:justify-between max-md:gap-6"} ${none(value) ? "max-md:hidden" : ""} ${
-            inline ? "grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr] sm:gap-4" : "flex flex-col gap-1"
+            inline
+              ? "grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr] sm:items-baseline sm:gap-4"
+              : "flex flex-col gap-1"
           }`}
         >
           <dt

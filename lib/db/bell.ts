@@ -31,9 +31,9 @@ import { asked, periodText } from "@/lib/hr/appraisal";
 import type { Need } from "@/lib/hr/needs";
 import { later, teacherNeeds } from "@/lib/teachers/needs";
 
-/** `at` is when it came up; `fresh` until its reader has opened it or something newer. */
+/** `at` is when it came up; `fresh` until its reader has opened it or something newer; a circular, wherever it is opened. */
 export type BellItem = { key: string; at: Date; text: string; href: string; fresh: boolean };
-type Item = Omit<BellItem, "fresh">;
+type Item = Omit<BellItem, "fresh"> & { opened?: boolean };
 
 const SHOWN = 30;
 /** What happened leaves the list after this long; what waits stays until it is done. */
@@ -109,6 +109,7 @@ async function ofTeacher(user: AuthUser & { employmentId: string | null }, since
       at: c.postedAt,
       text: `Circular: ${c.title}`,
       href: `/my?circular=${c.id}`,
+      opened: !c.fresh,
     })),
     // never who wrote it, or what; My page shows them once HR has the staff record
     ...(user.employmentId ? remarks : []).map((r) => ({
@@ -224,5 +225,5 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
     .flat()
     .sort((a, b) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key))
     .slice(0, SHOWN)
-    .map((i) => ({ ...i, fresh: !read || i.at > read.to }));
+    .map(({ opened, ...i }) => ({ ...i, fresh: !opened && (!read || i.at > read.to) }));
 }

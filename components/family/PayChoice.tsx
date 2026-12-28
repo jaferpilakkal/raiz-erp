@@ -28,6 +28,7 @@ export function PayChoice({
   const chosen = options.find((o) => o.value === what) ?? options[0]!;
   return (
     <form
+      method="get"
       action="/family/pay"
       className="mt-4 grid justify-items-start gap-3 [&_label]:min-h-11"
       data-testid="pay-choice"

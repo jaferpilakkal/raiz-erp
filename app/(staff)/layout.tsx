@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { InstitutionTones } from "@/components/ui/institution-name";
 import { Toaster } from "@/components/ui/toast";
+import { RefreshOnReturn } from "@/components/RefreshOnReturn";
 import { SignOut, StaffBell } from "@/components/StaffBell";
 import { StaffNav } from "@/components/StaffNav";
 import { requireUser } from "@/lib/auth";
@@ -42,6 +43,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <InstitutionTones tones={await institutionTones(user)}>{children}</InstitutionTones>
       </main>
       <Toaster />
+      <RefreshOnReturn />
     </div>
   );
 }

@@ -317,6 +317,7 @@ Never the framework's or the browser's own screen. No portal adds its own versio
 | A page left open over a release pressed a button | "The system was updated", "Load the page again" | `ErrorPage` |
 | The root layout itself failed | the same, on its own document | `app/global-error.tsx` |
 | The connection went while a page is open | a band across the bottom | `Connection` |
+| Somebody else changed what an open page shows | the page is brought up to date when one comes back to Raiz; never under a form that saves, so a form that only finds or chooses says `method="get"` | `RefreshOnReturn` |
 | A page is opened while the device has no network | "No internet connection" | `public/offline.html`, shown by `public/sw.js` |
 
 A new frame (a layout with its own way around) gets its own `error.tsx`, so that its menu stays.

@@ -1,4 +1,4 @@
-import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page, type Request } from "@playwright/test";
 import type postgres from "postgres";
 import sharp from "sharp";
 
@@ -113,6 +113,20 @@ export async function unlock(page: Page, section: string | Locator) {
     typeof section === "string" ? page.getByRole("switch", { name: `Unlock ${section}` }) : section.getByRole("switch");
   await toggle.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
+}
+
+/** Comes back to the window, as from another app; whether the page then asked for its data again (`RefreshOnReturn`). */
+export async function comeBack(page: Page) {
+  let asked = false;
+  const see = (r: Request) => {
+    if (r.method() === "HEAD" && r.url().endsWith("/sw.js")) asked = true;
+  };
+  page.on("request", see);
+  await page.waitForTimeout(2100); // two returns closer than two seconds are one
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForTimeout(500);
+  page.off("request", see);
+  return asked;
 }
 
 /** The seed's institutions (supabase/seed.sql). */

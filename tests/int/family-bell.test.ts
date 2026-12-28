@@ -7,6 +7,7 @@ import {
   circular,
   emailSend,
   familyBellRead,
+  familyCircularRead,
   familyRequest,
   leaveRequest,
   reportCard,
@@ -15,6 +16,7 @@ import {
   transportRequest,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { readFamilyCircular } from "@/lib/workflows/family/reads";
 import { SUPER } from "./books";
 import { OFFICER, RLC, YEAR } from "./forms";
 import { portal, type Child } from "./family-portal";
@@ -232,6 +234,15 @@ describe("the parent's bell", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("stops counting a circular opened from Home or Circulars, and nothing else", async () => {
+    const before = await bell();
+    await readFamilyCircular(login, aisha.familyId, posted[0]!);
+    const after = await bell();
+    expect(after.map((i) => i.key)).toEqual(before.map((i) => i.key)); // it stays in the list, as read
+    expect(after.filter((i) => !i.fresh).map((i) => i.key)).toEqual([`circular:${posted[0]}`]);
+    await db().delete(familyCircularRead).where(eq(familyCircularRead.familyId, aisha.familyId));
   });
 
   it("opens nothing for another family's key or a made-up one, and nobody without a family's login", async () => {

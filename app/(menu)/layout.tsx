@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LinkPending } from "@/components/LinkPending";
+import { RefreshOnReturn } from "@/components/RefreshOnReturn";
 import { Ribbon } from "@/components/Ribbon";
 import { SignOut, StaffBell } from "@/components/StaffBell";
 import { AccountMenu } from "@/components/StaffNav";
@@ -50,6 +51,7 @@ export default async function MenuLayout({ children }: { children: React.ReactNo
         <InstitutionTones tones={await institutionTones(user)}>{children}</InstitutionTones>
       </main>
       <Toaster />
+      <RefreshOnReturn />
     </div>
   );
 }

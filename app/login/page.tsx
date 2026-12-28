@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, undefined);
   return (
-    <AuthShell title="Sign in">
+    <AuthShell title="Staff sign in">
       <form action={action} className="flex flex-col gap-4">
         <Field label="Email" required>
           <Input name="email" type="email" autoComplete="username" required className="min-h-11" />
@@ -31,6 +31,9 @@ export default function LoginPage() {
       </form>
       <Link href="/forgot-password" className={buttonVariants({ variant: "link", className: "min-h-11" })}>
         Forgot password?
+      </Link>
+      <Link href="/family/sign-in" className={buttonVariants({ variant: "link", className: "min-h-11" })}>
+        Are you a parent? Sign in here
       </Link>
     </AuthShell>
   );

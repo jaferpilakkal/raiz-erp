@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { printFit } from "@/lib/transport/print-fit";
-import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
+import { comeBack, confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Stage 3 task 1.6 (R5, R7): the coordinator adds a bus and its route, opens the route's record and removes it.
 const BUS = `Bus ${RUN}`;
@@ -411,6 +411,10 @@ test("a coordinator accepts one transport request and declines another", async (
   await signOut(page);
 
   const sql = postgres(process.env.DATABASE_URL!);
+  // every month the year bills, from April: April to June and September to March
+  const months = 4071;
+  const enrolment = (name: string) => sql`select e.id, e.institution_id, e.academic_year_id from enrolment e
+    join student s on s.id = e.student_id where s.full_name = ${name}`;
   await sql.begin(async (tx) => {
     const [{ id: bus }] = await tx`insert into bus (number, plate, seats, added_by)
       values (${`Ask ${RUN}`}, ${ASK_PLATE}, 22, ${COORDINATOR}) returning id`;
@@ -419,18 +423,11 @@ test("a coordinator accepts one transport request and declines another", async (
       values (${RLC}, ${bus}, ${`Ask ${RUN}`}, ${COORDINATOR}) returning id`;
     await tx`insert into bus_route_area (route_id, institution_id, area_id)
       select ${route}, ${RLC}, id from area where institution_id = ${RLC} and name = 'Baniyas'`;
-    // every month the year bills, from April: April to June and September to March
-    const months = 4071;
-    const enrolment = (name: string) => tx`select e.id, e.institution_id, e.academic_year_id from enrolment e
-      join student s on s.id = e.student_id where s.full_name = ${name}`;
     await tx`insert into transport_request (enrolment_id, institution_id, academic_year_id, kind, area_id, pickup_point,
         months, asked_by)
       select e.*, 'start', a.id, 'Villa 8, behind the clinic', ${months}, ${COORDINATOR}
       from (${enrolment(starts)}) e join area a on a.institution_id = e.institution_id and a.name = 'Baniyas'`;
-    await tx`insert into transport_request (enrolment_id, institution_id, academic_year_id, kind, months, note, asked_by)
-      select e.*, 'stop', ${months}, 'We drive from April', ${COORDINATOR} from (${enrolment(stops)}) e`;
   });
-  await sql.end();
 
   await signIn(page, "transport.lc@raiz.test");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Requests" }).click();
@@ -446,10 +443,24 @@ test("a coordinator accepts one transport request and declines another", async (
   await expect(dialog).toHaveCount(0);
   await expect(row).toHaveCount(0);
 
+  // the second is sent while the list stands open: it shows once the coordinator comes back to the window
+  await sql`insert into transport_request (enrolment_id, institution_id, academic_year_id, kind, months, note, asked_by)
+    select e.*, 'stop', ${months}, 'We drive from April', ${COORDINATOR} from (${enrolment(stops)}) e`;
+  await sql.end();
   const other = list.getByRole("row").filter({ hasText: stops });
+  await expect(other).toHaveCount(0);
+  // without a connection the page stays as it is, and no error page takes its place
+  await page.context().setOffline(true);
+  await comeBack(page);
+  await expect(page.getByRole("heading", { name: "Requests", level: 1 })).toBeVisible();
+  await page.context().setOffline(false);
+  expect(await comeBack(page)).toBe(true);
   await expect(other).toContainText("From April");
   await other.getByRole("link", { name: `Decline the request of ${stops}` }).click();
   await dialog.getByLabel("Reason for the parent").fill("Please call me first.");
+  // while a window with a form is open, coming back asks for nothing and what is typed stays
+  expect(await comeBack(page)).toBe(false);
+  await expect(dialog.getByLabel("Reason for the parent")).toHaveValue("Please call me first.");
   await dialog.getByRole("button", { name: "Decline" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(other).toHaveCount(0);

@@ -86,7 +86,8 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
       address `office@raizlearning.ae`, password an app-specific password made in Zoho Accounts → Security (never
       the mailbox password; never in chat), sender name "Raiz Admissions". SMTP needs a paid Zoho plan. Send one
       test invite to the owner.
-- [ ] Data API: no exposed schema (or the Data API off). Every table already has RLS on and no policies.
+- [ ] Data API: no exposed schema (or the Data API off). Every table already has RLS on and no policies. The empty schema
+      `pgrst_no_exposed_schemas` is meant to be there (ADR-002, added 28 Dec 2026).
 - [ ] Database password reset to a long random one, stored by the client.
 
 ## B3. GitHub secrets — owner, repo Settings → Secrets and variables → Actions

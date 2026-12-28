@@ -254,4 +254,26 @@ describe("schema guards", () => {
     const fn = sql`grant execute on function public.audit_row() to public`;
     expect(await planted(fn, granted)).toEqual(["audit_row: PUBLIC EXECUTE"]);
   });
+
+  /** The schemas the Data API's service is pointed at, and what they hold. */
+  const exposed = async (exec: Tx | ReturnType<typeof db>) =>
+    (
+      await exec.execute<{ what: string }>(
+        sql`with s as (
+              select n.oid, n.nspname::text as name from pg_roles r, unnest(r.rolconfig) c
+              join pg_namespace n on n.nspname = any (string_to_array(replace(split_part(c, '=', 2), ' ', ''), ','))
+              where r.rolname = 'authenticator' and c like 'pgrst.db_schemas=%'
+            )
+            select name as what from s
+            union all select s.name || '.' || c.relname from s join pg_class c on c.relnamespace = s.oid
+            union all select s.name || '.' || p.proname from s join pg_proc p on p.pronamespace = s.oid
+            order by 1`,
+      )
+    ).map((r) => r.what);
+  it("the Data API's service sees one schema, which is there and empty", async () => {
+    const empty = "pgrst_no_exposed_schemas";
+    expect(await exposed(db())).toEqual([empty]);
+    const view = sql`create view pgrst_no_exposed_schemas.planted as select 1 as one`;
+    expect(await planted(view, exposed)).toEqual([empty, `${empty}.planted`]);
+  });
 });

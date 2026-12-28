@@ -232,4 +232,5 @@ every portal: each adds what its people should hear to that one read. **The dail
 fails is reported to Sentry and stops none of the others, and each is safe to run twice or after a missed day. The
 queue of mail ("Invite all", re-registration) also goes by itself, `GET /api/cron/invitations` in every other hour of the day, 40 mails at
 most each time, so the school's mailbox is not refused. The reminders of the 28th have a route of their own, `GET /api/cron/reminders`, called four
-times a day from the 28th to the month's last day: the host ends every request after 300 seconds.
+times a day from the 28th to the month's last day: the host ends every request after 300 seconds. **Kept awake** (ADR-065):
+production's database opens two pages every 4 minutes (`scripts/ops/keep-awake.sql`, run by `db-push`), so that nobody waits for a sleeping server.

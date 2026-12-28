@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
+import { openingPage } from "@/lib/opening";
 
 const family = JSON.parse(readFileSync("public/family.webmanifest", "utf8"));
 const size = async (path: string) => {
@@ -27,4 +28,11 @@ describe.each([
 
 it("has the iPhone's home screen icon", async () => {
   expect(await size("app/apple-icon.png")).toBe("180x180");
+});
+
+it("opens on a page that needs nothing from the network, with a ring that fills in 5 seconds", async () => {
+  const page = await (await openingPage("/portals")).text();
+  expect(page).toContain('content="0;url=/portals"');
+  expect(page).toContain("animation:fill 5s linear infinite");
+  expect(page).not.toMatch(/(src|href)\s*=\s*["'](?!data:)/);
 });

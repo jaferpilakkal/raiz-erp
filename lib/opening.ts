@@ -1,14 +1,18 @@
+import { readFile } from "node:fs/promises";
+
 /**
- * What an installed app shows while it opens (ADR-062): the logo on the brand's deep purple. The first page of the app
- * takes a moment, and until it answers a phone keeps what it has, which was an empty screen. So the app opens on this
- * page instead: a few lines and one picture, kept near the reader by the host, that go on to the first page at once
- * and stay in view until it is there.
+ * What an installed app shows while it opens (ADR-062, ADR-065): the logo on the brand's deep purple, and under it a
+ * ring that fills in 5 seconds, and again if the wait is longer, so that nobody takes it for stuck. The first page of
+ * the app takes a moment, and until it answers a phone keeps what it has, which was an empty screen. So the app opens on
+ * this page instead, which goes on to the first page at once and stays in view until that is there. Its picture is in
+ * it and the device keeps it (public/sw.js), so it waits for nothing.
  */
 const DEEP = "#361f53"; // brand-deep: this page has no stylesheet to take it from
 const LOGO = { width: 240, height: 80 };
 
-export const openingPage = (to: "/portals" | "/family") =>
-  new Response(
+export async function openingPage(to: "/portals" | "/family") {
+  const logo = await readFile("public/brand/logo-deep.png", "base64");
+  return new Response(
     `<!doctype html>
 <html lang="en">
 <head>
@@ -24,12 +28,18 @@ export const openingPage = (to: "/portals" | "/family") =>
 html{height:100%;background:${DEEP}}
 body{height:100%;margin:0;display:grid;place-items:center}
 img{display:block}
+svg{position:fixed;top:calc(50% + ${LOGO.height / 2 + 24}px);left:calc(50% - 22px);transform:rotate(-90deg)}
+circle{fill:none;stroke:#fff3;stroke-width:4}
+circle+circle{stroke:#ffd43f;stroke-linecap:round;stroke-dasharray:100;animation:fill 5s linear infinite}
+@keyframes fill{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 </style>
 </head>
-<body><img src="/brand/logo-deep.png" alt="Raiz is opening" width="${LOGO.width}" height="${LOGO.height}"></body>
+<body><img src="data:image/png;base64,${logo}" alt="Raiz is opening" width="${LOGO.width}" height="${LOGO.height}">
+<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle cx="22" cy="22" r="20" pathLength="100"/></svg></body>
 </html>`,
     { headers: { "content-type": "text/html; charset=utf-8" } },
   );
+}
 
 /**
  * The same picture for the moment before: an iPhone shows it from the press on the icon until the first page is there.

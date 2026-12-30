@@ -2,8 +2,6 @@
 -- 4 minutes, without a login, so each only answers "go to sign-in". Production only: the db-push workflow runs this file
 -- after the migrations, and it may run any number of times. To stop the visits: select cron.unschedule('keep-awake');
 create extension if not exists pg_cron with schema pg_catalog;
-grant usage on schema cron to postgres;
-grant all privileges on all tables in schema cron to postgres;
 create extension if not exists pg_net with schema extensions;
 
 select cron.schedule(

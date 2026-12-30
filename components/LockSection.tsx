@@ -11,6 +11,10 @@ import type { ActionResult } from "@/lib/actions/auth";
 
 type Props = {
   title: string;
+  /** The part's icon, already drawn: a page on the server cannot hand over a component. */
+  icon?: ReactNode;
+  /** A few words that belong to the title: the year the part is about. */
+  hint?: ReactNode;
   /** Read-only record view, always shown while locked. */
   view: ReactNode;
   /** Inputs shown only while unlocked. */
@@ -46,6 +50,8 @@ const NOT_UNLOCKED: Failure = {
  */
 export function LockSection({
   title,
+  icon,
+  hint,
   view,
   fields,
   onSave,
@@ -149,13 +155,17 @@ export function LockSection({
       // locked, a titled part of the page; unlocked, the one box on it, so what is open to change is plain
       className="min-w-0 data-[unlocked=true]:rounded-lg data-[unlocked=true]:border data-[unlocked=true]:border-primary data-[unlocked=true]:p-4"
       data-surface=""
+      data-part=""
       data-unlocked={unlocked}
     >
       <div
+        data-part-head=""
         className={`relative flex min-h-8 items-center gap-3 md:mb-3 ${fold || !closed ? `max-md:-mt-1 max-md:min-h-11 ${shown ? "max-md:mb-1" : "max-md:-mb-1"}` : "max-md:mb-2"}`}
       >
+        {icon}
         <div data-summary={shown ? undefined : summary} className="contents max-md:block max-md:min-w-0 max-md:flex-1">
           <h2 className={`${SECTION_TITLE} max-md:text-base`}>{title}</h2>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
         <SectionLine />
         {fold && !unlocked && (

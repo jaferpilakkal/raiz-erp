@@ -76,6 +76,7 @@ export function PageHeader({
         {person && (
           <span
             aria-hidden="true"
+            data-initials=""
             className="grid size-14 shrink-0 place-items-center rounded-full bg-tray font-semibold text-brand-deep md:hidden"
           >
             {initials(person)}

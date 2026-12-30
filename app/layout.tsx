@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import localFont from "next/font/local";
 import { Connection } from "@/components/Connection";
 import { startupImages } from "@/lib/opening";
@@ -11,6 +11,9 @@ const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "600"],
 });
+
+// the redesign's typeface, on trial on the pages that carry data-look="v2" (app/globals.css); fetched only where it is used
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], preload: false });
 
 // Poppins' ten digits at one width, so columns of money line up: `tabular-nums` puts it before Poppins
 // (app/globals.css). It holds nothing but the digits. Made from lib/documents/pdf/fonts (its README says how)
@@ -37,7 +40,7 @@ export const viewport: Viewport = { themeColor: "#361f53", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${poppins.variable} ${figures.variable} h-full`}>
+    <html lang="en" className={`${poppins.variable} ${figures.variable} ${inter.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         {children}
         <Connection />

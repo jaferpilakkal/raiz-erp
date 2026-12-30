@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### A new look, tried on one screen first, branch `redesign/ui-v2` (30 Dec)
+- **Asked**: the owner, in a Claude session, with a plan written with ChatGPT and before-and-after pictures of three screens (Students, a student's transport, a student's fees): "this is what I need to do". A redesign on its own branch, phone first; its first phase is the transport detail screen only, looked at on rendered pictures, then a stop for the owner's approval. Functions, permissions, data and history stay as they are.
+- **Plan**: ADR-066: one switch on the page (`data-look="v2"`) under which the shared parts draw themselves anew, so that no second design system appears and no other screen changes.
+- **Built** (no migration, no new dependency): `/transport/students/[enrolmentId]`: Transport details, Parent contact (the name, number, Call and WhatsApp that stood among the facts, now a part of their own), the student's status beside the name, Transport schedule, Activity history (the last three, the older ones when asked for); Inter as the typeface on trial.
+- **Words changed on this screen**: "Months" is "Transport schedule", "Placed by the parent" is "Set by the parent", "Place" on a route is "Assign"; `transport.spec.ts` and `money-back.spec.ts` follow. The windows it opens, the activity's stored sentences and the parent's portal keep the old words until the rollout.
+- **Unlike the owner's pictures**, and why: the student's real status (Approved, Enrolled) in place of "Active"; a pin, not a pencil, on Change area (no "edit" anywhere); Stop transport in soft red, since solid red would be the loudest thing on the screen.
+- **Not merged, not live**: waits for the owner's approval of the look and of the typeface.
+
 ### The app opens quicker, and says how to install it, branch `claude/opening-and-install` (29 Dec)
 - **Asked**: the owner, in a Claude session: "On mobile the app takes like 10+ seconds to open", "Only after a break"; after the measurements, "go ahead" to the visits that keep the server awake and the quicker logo, with three wishes: a ring that fills in 5 seconds under the logo, which shows as soon as the app is pressed; an install button on a phone that tells how, for iPhone and Android; the email kept when the password is wrong.
 - **Found** (28 Dec 20:55 UTC to 22:57 UTC, live site, from the owner's PC): ADR-065 has the figures. The bell and the counts on Portals were suspected first and are not slow.

@@ -2031,3 +2031,20 @@ picture before the page has no ring: it cannot move.
 
 **Alternatives.** Vercel Pro, which keeps servers warm (from USD 20 a month): still the recommendation for a school's daily use, since Hobby's terms
 forbid commercial use (ADR-010). Vercel's own cron: once a day per entry on Hobby. GitHub Actions: ran one in six of its hourly runs (Q48).
+
+## ADR-066 — The redesign's look, on trial on one screen (30 Dec 2026, proposed)
+
+**Context.** The owner finds the screens, on a phone above all, still oversized, wordy and loosely aligned, and wants a complete visual redesign without a
+change to what the system does: one reference screen first (a student's transport), approved by eye, then a rollout module by module.
+
+**Decision (proposed; the owner approves it on the pictures).**
+1. **One switch.** A page takes the look with `data-look="v2"` on its `Page`. The rules stand at the end of `app/globals.css` and restyle the parts that exist
+   (`Section`, `LockSection`, `DescriptionList`, `PageHeader`, `Button`) through data attributes. At the end of the rollout the values take the place of the
+   old ones and the attribute goes. No component exists twice.
+2. **A part of a page is one card**: a thin edge, 8 px corners (10 on a phone), an icon and the title inside above a hairline; facts a line each, parted by
+   hairlines; a long value stands under its label.
+3. **Smaller steps**: text 14 px (15 on a phone), titles of parts the same size in semibold, a person's name 18 px on a phone. Two weights, as before.
+4. **Inter in place of Poppins on the screens** is put to the owner beside Poppins (approved as the brand's face on 13 Dec, ADR-044). Letters, cards and
+   receipts keep Poppins either way.
+
+**Alternatives.** New components beside the old: two systems to keep the same. New values for every page at once: nothing to approve before it is everywhere.

@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Empty } from "@/components/ui/empty";
 
@@ -17,7 +18,8 @@ export function DescriptionList({
   columns = 1,
   inline = false,
 }: {
-  items: { label: string; value: ReactNode; long?: boolean }[];
+  /** `icon` shows in the new look alone (`data-look="v2"`, app/globals.css). */
+  items: { label: string; value: ReactNode; long?: boolean; icon?: LucideIcon }[];
   columns?: 1 | 2 | 3;
   inline?: boolean;
 }) {
@@ -25,12 +27,14 @@ export function DescriptionList({
   const missing = items.filter((i) => none(i.value)).map((i) => i.label);
   return (
     <dl
+      data-facts=""
       data-missing={missing.join(", ") || undefined}
       className={`grid gap-x-6 gap-y-3 ${inline ? "grid-cols-1" : COLS[columns]}`}
     >
-      {items.map(({ label, value, long }) => (
+      {items.map(({ label, value, long, icon: Icon }) => (
         <div
           key={label}
+          data-long={long ? "" : undefined}
           className={`${long ? "" : "max-md:flex max-md:flex-row max-md:items-baseline max-md:justify-between max-md:gap-6"} ${none(value) ? "max-md:hidden" : ""} ${
             inline
               ? "grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr] sm:items-baseline sm:gap-4"
@@ -40,6 +44,7 @@ export function DescriptionList({
           <dt
             className={`text-xs text-muted-foreground ${short(value) || label.length > 24 ? "" : "max-md:shrink-0"} max-md:text-sm`}
           >
+            {Icon && <Icon aria-hidden="true" data-part-icon="" className="hidden size-4 shrink-0" />}
             {label}
           </dt>
           {/* a long email wraps inside its column rather than running under the next one (live check, 23 Dec 2026) */}

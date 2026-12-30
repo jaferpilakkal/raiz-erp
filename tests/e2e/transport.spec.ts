@@ -178,15 +178,18 @@ test("a coordinator places a student, moves them and takes them off the bus", as
   await row.getByRole("link", { name }).click();
   const transport = page.getByTestId("transport");
   await expect(transport).toContainText(`${FIRST}, ${RIDE_BUS}`);
-  await expect(transport.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/971500000000");
-  await expect(page.getByTestId("transport-months")).toContainText("a month");
-  await unlock(page, "Transport");
+  await expect(page.getByTestId("transport-parent").getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+    "href",
+    "https://wa.me/971500000000",
+  );
+  await expect(page.getByTestId("transport-months")).toContainText("/month");
+  await unlock(page, "Transport details");
   await transport.getByLabel("Route").selectOption({ label: `${SECOND}, ${RIDE_BUS}, second trip, 0 of 30 seats` });
   await transport.getByRole("button", { name: "Save" }).click();
   await expect(transport.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(transport).toContainText(`${SECOND}, ${RIDE_BUS}, second trip`);
 
-  await unlock(page, "Transport");
+  await unlock(page, "Transport details");
   await transport.getByLabel("Route").selectOption("off");
   await transport.getByRole("button", { name: "Save" }).click();
   await expect(transport).toContainText("Not assigned");
@@ -223,7 +226,7 @@ test("a coordinator adds a student, changes the area, skips a month and stops tr
   const months = page.getByTestId("transport-months");
   const dialog = page.getByRole("dialog");
   await expect(transport).toContainText("Villa 8, behind the clinic");
-  await expect(months).toContainText("AED 330 a month.");
+  await expect(months).toContainText("AED 330/month");
 
   await page.getByRole("link", { name: "Change area" }).click();
   await dialog.getByLabel("New area").selectOption({ label: "Shamkha, AED 480 a month" });
@@ -234,17 +237,17 @@ test("a coordinator adds a student, changes the area, skips a month and stops tr
   await dialog.getByLabel("Reason").fill("The family moved");
   await dialog.getByRole("button", { name: "Save change" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(months).toContainText("Shamkha, Oct–Mar: AED 480 a month.");
+  await expect(months).toContainText(/Shamkha, Oct–Mar\s*AED 480\/month/);
   await expect(transport).toContainText("Shamkha");
 
-  await unlock(page, "Months");
+  await unlock(page, "Transport schedule");
   await months.getByRole("checkbox", { name: "Jan" }).uncheck();
   await expect(fee).toContainText("Transport fees: −AED 480");
   await expect(fee).toContainText("January is not billed.");
   await months.getByLabel("Reason").fill("Travelling in January");
   await months.getByRole("button", { name: "Save" }).click();
   await expect(months.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  await expect(months).toContainText("Shamkha, Oct–Dec, Feb–Mar: AED 480 a month.");
+  await expect(months).toContainText(/Shamkha, Oct–Dec, Feb–Mar\s*AED 480\/month/);
 
   await page.getByRole("link", { name: "Stop transport" }).click();
   await dialog.getByLabel("Last month").selectOption({ label: "November 2027" });
@@ -252,7 +255,7 @@ test("a coordinator adds a student, changes the area, skips a month and stops tr
   await dialog.getByLabel("Reason").fill("The father drives from December");
   await dialog.getByRole("button", { name: "Stop transport" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(months).toContainText("Shamkha, Oct–Nov: AED 480 a month.");
+  await expect(months).toContainText(/Shamkha, Oct–Nov\s*AED 480\/month/);
   const activity = page.getByTestId("transport-activity");
   await expect(activity).toContainText("Added to transport from April 2027");
   await expect(activity).toContainText("Area changed from Baniyas to Shamkha from October 2027");
@@ -371,7 +374,7 @@ test("a coordinator changes the pick-up order and prints the bus list", async ({
   await page.goto(`/transport/buses/${busId}`);
   await page.getByTestId("trip-1").getByRole("link", { name: names[1]! }).click();
   const transport = page.getByTestId("transport");
-  await expect(transport).toContainText("Placed by the parent, not verified");
+  await expect(transport).toContainText("Set by the parent, not verified");
   expect(outside).toEqual([]); // no map until the window opens
   await transport.getByRole("link", { name: "Verify" }).click();
   const dialog = page.getByRole("dialog");

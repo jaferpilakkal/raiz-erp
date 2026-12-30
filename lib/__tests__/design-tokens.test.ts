@@ -72,6 +72,9 @@ describe("design tokens", () => {
     for (const name of ["--foreground", "--muted-foreground", "--subtle-foreground"])
       expect(contrast(c(name), c("--muted")), `${name} on sunken`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c("--primary-foreground"), c("--primary"))).toBeGreaterThanOrEqual(4.5);
+    const trial = block(':root:has([data-look="v2"])')["--background"]!;
+    for (const name of ["--foreground", "--muted-foreground", "--primary"])
+      expect(contrast(c(name), trial), `${name} on the trial ground`).toBeGreaterThanOrEqual(4.5);
   });
 
   it("control edges are 3:1 on white; the primary is the brand purple", () => {
@@ -101,7 +104,8 @@ describe("design tokens", () => {
     expect(css).toMatch(/--radius-sm:\s*0\.25rem/);
     expect(css).toMatch(/--radius-md:\s*0\.375rem/);
     expect(css).toMatch(/--radius-lg:\s*var\(--corner\)/);
-    expect(css.match(/--corner:\s*[^;]+/g)).toEqual(["--corner: 0.5rem", "--corner: 1rem"]);
+    const trial = ["--corner: 0.5rem", "--corner: 0.625rem"]; // data-look="v2": 8, and 10 on a phone
+    expect(css.match(/--corner:\s*[^;]+/g)).toEqual(["--corner: 0.5rem", "--corner: 1rem", ...trial]);
     expect(root["--shadow-menu"]).toBeTruthy();
     expect(root["--shadow-dialog"]).toBeTruthy();
   });

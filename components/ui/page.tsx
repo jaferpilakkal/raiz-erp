@@ -21,6 +21,8 @@ export function Page({
   children: ReactNode;
   "data-testid"?: string;
   "data-role"?: string;
+  /** The redesign, page by page (app/globals.css). */
+  "data-look"?: "v2";
 }) {
   return (
     <div {...rest} className={`w-full ${PAGE_WIDTH[template]} ${className}`.trim()}>

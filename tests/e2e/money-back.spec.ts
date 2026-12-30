@@ -131,7 +131,7 @@ async function overpay(browser: Browser, viewport: { width: number; height: numb
   const coordinator = await bus.newPage();
   await signIn(coordinator, "transport.lc@raiz.test");
   await coordinator.goto(`/transport/students/${enrolment}`);
-  await unlock(coordinator, "Months");
+  await unlock(coordinator, "Transport schedule");
   const months = coordinator.getByTestId("transport-months");
   await months.getByRole("checkbox", { name: "Dec" }).uncheck();
   await months.getByLabel("Reason").fill("family away in December");

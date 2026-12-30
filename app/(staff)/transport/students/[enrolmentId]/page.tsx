@@ -1,3 +1,17 @@
+import {
+  Bus,
+  CalendarDays,
+  ChevronDown,
+  CircleStop,
+  History,
+  House,
+  ListOrdered,
+  MapPin,
+  MapPinned,
+  Phone,
+  Route,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -9,6 +23,8 @@ import { PinWindow } from "@/components/transport/PinWindow";
 import { PlaceFields } from "@/components/transport/places";
 import { PlaceWindow } from "@/components/transport/PlaceWindow";
 import { routeText } from "@/components/transport/route-text";
+import { WhatsAppIcon } from "@/components/transport/WhatsAppIcon";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
@@ -17,10 +33,12 @@ import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
-import { Section } from "@/components/ui/section";
+import { PartIcon, Section } from "@/components/ui/section";
+import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { savePlaceAction } from "@/lib/actions/bus-places";
 import { skipMonthsAction } from "@/lib/actions/transport-changes";
 import { unlockAction } from "@/lib/actions/unlock";
+import { STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -31,7 +49,7 @@ import { atPin, childStamp, usesOn, whatsappHref } from "@/lib/db/transport/chil
 import { routesFor } from "@/lib/db/transport/places";
 import { studentTransport, type StudentTransport } from "@/lib/db/transport/student";
 import { monthAt, monthColumns, monthRuns } from "@/lib/fees/terms";
-import { formatClass, formatDateTime, formatMoney, formatPhone } from "@/lib/format";
+import { formatClass, formatDateTime, formatMoney, formatPhone, formatYear } from "@/lib/format";
 import { openMonths } from "@/lib/transport/months";
 import { placeStamp } from "@/lib/workflows/transport/places";
 
@@ -60,10 +78,9 @@ export default async function StudentTransportPage({
   const canPlace = manage && open && uses && !place && !child.unbilled && !!child.areaId;
   const canChange = manage && usesOn(child, today()) && !child.unbilled;
   const canVerify = manage && open && uses && child.pinLat !== null && !child.pinVerifiedAt;
-  const header = buttonVariants({ variant: "secondary" });
 
   return (
-    <Page template="record" className="grid gap-5">
+    <Page template="record" data-look="v2" className="grid gap-4 max-md:gap-3">
       <PageHeader
         title={child.name}
         person={child.name}
@@ -75,14 +92,27 @@ export default async function StudentTransportPage({
           },
           { label: child.name },
         ]}
+        status={<Badge role={STATUS_ROLE[child.status]}>{STATUS_LABEL[child.status]}</Badge>}
         actions={
           canChange && (
             <>
-              <Link prefetch={false} scroll={false} href={`${here}?dialog=area`} className={header}>
+              <Link
+                prefetch={false}
+                scroll={false}
+                href={`${here}?dialog=area`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <MapPin aria-hidden="true" />
                 Change area
                 <LinkPending />
               </Link>
-              <Link prefetch={false} scroll={false} href={`${here}?dialog=stop`} className={header}>
+              <Link
+                prefetch={false}
+                scroll={false}
+                href={`${here}?dialog=stop`}
+                className={buttonVariants({ variant: "danger" })}
+              >
+                <CircleStop aria-hidden="true" />
                 Stop transport
                 <LinkPending />
               </Link>
@@ -97,32 +127,19 @@ export default async function StudentTransportPage({
           </MetaList>
         }
       />
-      <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
-        <Transport
-          data={data}
-          manage={manage && open}
-          placeHref={canPlace ? `${here}?place=1` : null}
-          verifyHref={canVerify ? `${here}?dialog=pin` : null}
-        />
-        <div className="grid min-w-0 gap-6">
+      <div className="grid items-start gap-4 max-md:gap-3 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-4 max-md:gap-3">
+          <Transport
+            data={data}
+            manage={manage && open}
+            placeHref={canPlace ? `${here}?place=1` : null}
+            verifyHref={canVerify ? `${here}?dialog=pin` : null}
+          />
+          {uses && <Parent parent={data.parent} />}
+        </div>
+        <div className="grid min-w-0 gap-4 max-md:gap-3">
           <Months data={data} canChange={canChange} />
-          <Section title="Activity" testId="transport-activity">
-            {activity.length ? (
-              <ul className="grid gap-3 text-sm">
-                {activity.map((n) => (
-                  <li key={n.id}>
-                    <p>{n.summary}</p>
-                    {n.reason && <p>Reason: {n.reason}</p>}
-                    <p className="text-xs text-muted-foreground">
-                      {n.by}, {formatDateTime(n.at)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState>Nothing has happened yet.</EmptyState>
-            )}
-          </Section>
+          <Activity notes={activity} />
         </div>
       </div>
       {canVerify && sp.dialog === "pin" && <PinWindow child={child} closeHref={here} />}
@@ -132,6 +149,87 @@ export default async function StudentTransportPage({
         <StopWindow child={child} busNumber={place?.busNumber ?? null} closeHref={here} />
       )}
     </Page>
+  );
+}
+
+/** A value of more letters stands under its label on a phone. */
+const SHORT = 18;
+const named = (place: StudentTransport["place"]) =>
+  place && { name: place.routeName, busNumber: place.busNumber, trip: place.trip };
+
+type Notes = StudentTransport["activity"];
+const LATEST = 3;
+
+/** What happened, the newest first: the last few, and the older ones when asked for. */
+function Activity({ notes }: { notes: Notes }) {
+  const older = notes.slice(LATEST);
+  return (
+    <Section title="Activity history" icon={History} testId="transport-activity">
+      {notes.length ? (
+        <>
+          <Timeline notes={notes.slice(0, LATEST)} />
+          {older.length > 0 && (
+            <details className="mt-4">
+              <summary className="flex w-fit list-none items-center gap-1 text-sm font-semibold text-primary max-md:-my-3 max-md:min-h-11 [&::-webkit-details-marker]:hidden">
+                {older.length} earlier {older.length === 1 ? "change" : "changes"}
+                <ChevronDown aria-hidden="true" className="size-4 in-open:rotate-180" />
+              </summary>
+              <div className="mt-4">
+                <Timeline notes={older} />
+              </div>
+            </details>
+          )}
+        </>
+      ) : (
+        <EmptyState>No changes yet.</EmptyState>
+      )}
+    </Section>
+  );
+}
+
+const Timeline = ({ notes }: { notes: Notes }) => (
+  <ol className="grid gap-4 text-sm">
+    {notes.map((n) => (
+      <li key={n.id} className="group relative grid gap-1 pl-6">
+        <span aria-hidden="true" className="absolute top-2 left-1 size-2 rounded-full bg-primary" />
+        <span aria-hidden="true" className="absolute top-5 -bottom-4 left-2 -ml-px w-px bg-border group-last:hidden" />
+        <p>{n.summary}</p>
+        {n.reason && <p className="text-muted-foreground">Reason: {n.reason}</p>}
+        <MetaList>
+          {formatDateTime(n.at)}
+          {n.by}
+        </MetaList>
+      </li>
+    ))}
+  </ol>
+);
+
+function Parent({ parent }: { parent: StudentTransport["parent"] }) {
+  const whatsapp = whatsappHref(parent);
+  const button = buttonVariants({ variant: "outline", className: "max-md:w-11 max-md:px-0" });
+  return (
+    <Section title="Parent contact" icon={UserRound} testId="transport-parent">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0 text-sm">
+          <p className="font-semibold wrap-anywhere">{parent.name ?? <Empty />}</p>
+          {parent.mobile && <p className="whitespace-nowrap text-muted-foreground">{formatPhone(parent.mobile)}</p>}
+        </div>
+        {whatsapp && (
+          <div className="flex shrink-0 gap-2">
+            {parent.mobile && (
+              <a href={`tel:${parent.mobile}`} className={button}>
+                <Phone aria-hidden="true" />
+                <span className="max-md:sr-only">Call</span>
+              </a>
+            )}
+            <a href={whatsapp} target="_blank" rel="noreferrer" className={button}>
+              <WhatsAppIcon />
+              <span className="max-md:sr-only">WhatsApp</span>
+            </a>
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -146,37 +244,39 @@ async function Transport({
   placeHref: string | null;
   verifyHref: string | null;
 }) {
-  const { child, place, uses, parent, pinVerifiedBy } = data;
-  const whatsapp = whatsappHref(parent);
+  const { child, place, uses, pinVerifiedBy } = data;
   if (!uses)
     return (
-      <Section title="Transport" testId="transport">
+      <Section title="Transport details" icon={Bus} testId="transport">
         <EmptyState>This student does not use transport.</EmptyState>
       </Section>
     );
 
-  const small = buttonVariants({ variant: "secondary", size: "sm" });
-  const named = place && { name: place.routeName, busNumber: place.busNumber, trip: place.trip };
+  const act = buttonVariants({ variant: "link" });
+  const point = place ? place.pickupPoint : child.pickupPoint;
+  const route = named(place);
   // until a new area or point begins, the place shown is the old one and the pin is the new one's
   const ahead = place && !atPin(place, child) && child.pickupPoint ? `For ${child.pickupPoint}: ` : "";
   const view = (
     <DescriptionList
       inline
       items={[
-        { label: "Area", value: place ? place.areaName : child.areaName },
-        { label: "Pick-up and drop point", value: place ? place.pickupPoint : child.pickupPoint },
+        { label: "Area", icon: MapPin, value: place ? place.areaName : child.areaName },
+        { label: "Pick-up and drop-off", icon: House, value: point, long: (point?.length ?? 0) > SHORT },
         {
-          label: "Pick-up pin",
+          label: "Map location",
+          icon: MapPinned,
+          long: child.pinLat !== null,
           value:
             child.pinLat === null ? (
-              "Not placed yet"
+              "Not set"
             ) : child.pinVerifiedAt ? (
               `${ahead}Verified by ${pinVerifiedBy}, ${formatDateTime(child.pinVerifiedAt)}`
             ) : (
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {ahead}Placed by the parent, not verified
+              <span className="flex items-start gap-4 max-md:justify-between">
+                {ahead}Set by the parent, not verified
                 {verifyHref && (
-                  <Link prefetch={false} scroll={false} href={verifyHref} className={small}>
+                  <Link prefetch={false} scroll={false} href={verifyHref} className={act}>
                     Verify
                     <LinkPending />
                   </Link>
@@ -186,54 +286,30 @@ async function Transport({
         },
         {
           label: "Route",
-          value: named ? (
-            routeText(named)
+          icon: Route,
+          long: route ? routeText(route).length > SHORT : !!child.unbilled,
+          value: route ? (
+            routeText(route)
           ) : (
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex flex-wrap items-center gap-x-3">
               {child.unbilled ? `Not assigned. ${child.unbilled}.` : "Not assigned"}
               {placeHref && (
-                <Link prefetch={false} scroll={false} href={placeHref} className={small}>
-                  Place
+                <Link prefetch={false} scroll={false} href={placeHref} className={act}>
+                  Assign
                   <LinkPending />
                 </Link>
               )}
             </span>
           ),
         },
-        { label: "Pick-up order", value: place?.number },
-        {
-          label: "Parent",
-          value: (
-            <span className="grid justify-items-start gap-2">
-              <span>
-                {parent.name ?? <Empty />}
-                {parent.mobile && (
-                  <>
-                    , <span className="whitespace-nowrap">{formatPhone(parent.mobile)}</span>
-                  </>
-                )}
-              </span>
-              {whatsapp && (
-                <span className="flex gap-2">
-                  {parent.mobile && (
-                    <a href={`tel:${parent.mobile}`} className={small}>
-                      Call
-                    </a>
-                  )}
-                  <a href={whatsapp} target="_blank" rel="noreferrer" className={small}>
-                    WhatsApp
-                  </a>
-                </span>
-              )}
-            </span>
-          ),
-        },
+        // only a child on a route has a place in its order
+        ...(place ? [{ label: "Pick-up order", icon: ListOrdered, value: place.number }] : []),
       ]}
     />
   );
-  if (!manage || !place || !named)
+  if (!manage || !place || !route)
     return (
-      <Section title="Transport" testId="transport">
+      <Section title="Transport details" icon={Bus} testId="transport">
         {view}
       </Section>
     );
@@ -252,13 +328,14 @@ async function Transport({
     <div className="min-w-0" data-testid="transport">
       <LockSection
         key={seen}
-        title="Transport"
+        title="Transport details"
+        icon={<PartIcon icon={Bus} />}
         onUnlock={unlockAction.bind(null, "enrolment", "transport", child.id)}
         onSave={savePlaceAction.bind(null, child.id)}
         view={view}
         fields={
           <PlaceFields
-            place={{ ...named, routeId: place.routeId, busId: place.busId, number: place.number, of: place.of }}
+            place={{ ...route, routeId: place.routeId, busId: place.busId, number: place.number, of: place.of }}
             choices={choices}
             firstName={child.name.split(" ")[0]!}
             seen={seen}
@@ -279,17 +356,18 @@ async function Months({ data, canChange }: { data: StudentTransport; canChange: 
     on: (child.ticks & (1 << m.bit)) !== 0,
     past: monthAt(m.bit, child.year.startDate) < thisMonth,
   }));
-  const title = `Months, ${child.yearLabel.replace("-", " to ")}`;
+  const title = "Transport schedule";
+  const hint = `Academic year ${formatYear(child.yearLabel)}`;
   const view = (
     <div className="grid gap-3">
-      <ul className="flex flex-wrap gap-2 text-xs">
+      <ul className="grid grid-cols-6 gap-2 text-xs sm:grid-cols-10 lg:grid-cols-6 xl:grid-cols-10">
         {months.map((m) => (
           <li
             key={m.bit}
             data-on={m.on}
-            className={`min-w-11 rounded-md border px-2 py-1 text-center ${
+            className={`rounded-md border py-1 text-center ${
               !m.on
-                ? "border-border text-subtle-foreground line-through"
+                ? "border-border bg-muted text-subtle-foreground line-through"
                 : m.past
                   ? "border-dashed border-primary text-primary"
                   : "border-primary bg-primary text-primary-foreground"
@@ -301,18 +379,24 @@ async function Months({ data, canChange }: { data: StudentTransport; canChange: 
         ))}
       </ul>
       {child.lines.length > 0 && (
-        <div className="text-xs text-muted-foreground">
-          {months.some((m) => m.on && m.past) && <p>Dashed months are past and billed.</p>}
-          {child.lines.length === 1 ? (
-            <p>{formatMoney(child.lines[0]!.amount)} a month.</p>
-          ) : (
-            child.lines.map((l) => (
-              <p key={l.areaId}>
-                {l.areaName}, {monthRuns(l.monthMask, child.year)}: {formatMoney(l.amount)} a month.
-              </p>
-            ))
+        <ul className="grid gap-1 text-sm">
+          {child.lines.map((l) => (
+            <li key={l.areaId} className="flex flex-wrap justify-between gap-x-4">
+              {child.lines.length > 1 && (
+                <span className="text-muted-foreground">
+                  {l.areaName}, {monthRuns(l.monthMask, child.year)}
+                </span>
+              )}
+              <span>
+                <span className="font-semibold tabular-nums">{formatMoney(l.amount)}</span>
+                <span className="text-muted-foreground">/month</span>
+              </span>
+            </li>
+          ))}
+          {months.some((m) => m.on && m.past) && (
+            <li className="text-xs text-muted-foreground">Dashed months are past and billed.</li>
           )}
-        </div>
+        </ul>
       )}
     </div>
   );
@@ -325,7 +409,12 @@ async function Months({ data, canChange }: { data: StudentTransport; canChange: 
       : [];
   if (!open.length)
     return (
-      <Section title={title} testId="transport-months">
+      <Section
+        title={title}
+        icon={CalendarDays}
+        hint={<p className="text-xs text-muted-foreground">{hint}</p>}
+        testId="transport-months"
+      >
         {view}
       </Section>
     );
@@ -338,6 +427,8 @@ async function Months({ data, canChange }: { data: StudentTransport; canChange: 
       <LockSection
         key={child.ticks}
         title={title}
+        icon={<PartIcon icon={CalendarDays} />}
+        hint={hint}
         onUnlock={unlockAction.bind(null, "enrolment", "transport", child.id)}
         onSave={skipMonthsAction.bind(null, child.id)}
         view={view}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
+import { InstallApp } from "@/components/InstallApp";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { getFamily } from "@/lib/auth/family";
@@ -28,6 +29,7 @@ export default async function FamilySignInPage({
       <Link href="/login" className={buttonVariants({ variant: "link", className: "min-h-11" })}>
         Are you staff? Sign in here
       </Link>
+      <InstallApp />
     </AuthShell>
   );
 }

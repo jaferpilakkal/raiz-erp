@@ -125,6 +125,7 @@ but its columns' places and the few choices below. Never `overflow-x-auto` as th
 | `DescriptionList`, `Val` | the label left, its value right; a label of more than 24 letters may wrap, and an item that is a sentence is `long`, its value under the label; what is empty is named in one line under them ("Nothing entered: ...") |
 | `FilterBar` | the search box with the Filters icon beside it (without a search, a button with the word); the filters in a `Sheet`, what is on as chips that each come off. One or two filters without a search stay on the page |
 | `Sheet` | what comes up from the foot, with its grabber, title and cross; on a computer its content stands on the page as if the sheet were not there |
+| `InstallApp` | a phone only, and not in the installed app: the button and its `Sheet` with the steps for an iPhone and for Android, on both sign-in pages and in the menu behind the initials |
 | `PageHeader` | the way back is in the purple bar; `person` draws the initials of whom it is about; `dock` stands the actions in a bar at the foot, in place of the tabs. Two actions in words or more share the width, one stands beside the title. **`AddLink`** is a list's own "add": a purple + there, with its words for who listens; `ExportMenu` is its icon |
 | `ScopeBar` | the institution is a line under the title, with the arrow that changes it |
 | `Badge` | a soft pill in the status's colour, in place of the dot; on the page's own ground it is white |

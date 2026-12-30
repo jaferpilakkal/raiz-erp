@@ -317,13 +317,16 @@ test("Students stays in the portal one came from; from outside it opens in the f
   await expect(nav.getByRole("link", { name: "Submissions" })).toBeVisible();
 });
 
-test("wrong password shows an error and stays on login", async ({ page }) => {
-  await page.goto("/login");
-  await page.fill('input[name="email"]', "officer@raiz.test");
-  await page.fill('input[name="password"]', "wrong-password-1");
-  await page.click('button:has-text("Sign in")');
-  await expect(page.getByRole("alert")).toBeVisible();
-});
+for (const path of ["/login", "/family/sign-in"])
+  test(`${path}: a wrong password shows an error, keeps the email and empties the password`, async ({ page }) => {
+    await page.goto(path);
+    await page.fill('input[name="email"]', "officer@raiz.test");
+    await page.fill('input[name="password"]', "wrong-password-1");
+    await page.click('button:has-text("Sign in")');
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.locator('input[name="password"]')).toHaveValue("");
+    await expect(page.locator('input[name="email"]')).toHaveValue("officer@raiz.test");
+  });
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });

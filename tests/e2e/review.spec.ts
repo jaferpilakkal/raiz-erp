@@ -19,7 +19,10 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-/** A place for the seed's Omar (RZ-2023-044) in 2027-2028, the form's year; the returned function takes it away. */
+/**
+ * A place for the seed's Omar (RZ-2023-044) in 2027-2028, the form's year, and a login email for his family; the
+ * returned function takes both away.
+ */
 async function placeOmar() {
   const [at] = await sql<
     { year: string; start: string; months: number[]; grade: string; program: string; rlc: string }[]
@@ -37,7 +40,11 @@ async function placeOmar() {
       admission_date, fee_plan_id, status)
     select id, ${at!.year}, ${at!.rlc}, ${at!.program}, ${at!.grade}, 're_registration', ${at!.start}, ${plan!.id},
       'approved' from student where admission_no = 'RZ-2023-044' returning id`;
+  const omarsLogin = (email: string | null) => sql`
+    update family set login_email = ${email} where id = (select family_id from student where admission_no = 'RZ-2023-044')`;
+  await omarsLogin(`e2e-omar-${RUN}@example.com`.toLowerCase());
   return async () => {
+    await omarsLogin(null);
     await sql`delete from enrolment where id = ${e!.id}`;
     await sql`delete from fee_plan where id = ${plan!.id}`;
   };
@@ -357,6 +364,10 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await hit.getByRole("radio").check();
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();
   await expect(page.getByTestId("sibling-verdict")).toHaveText("Verified: Omar Rahman (RZ-2023-044)");
+  // the owner, 30 Dec 2026: Omar's family signs in with another email, so the officer asks the parent; no address shown
+  const otherEmail = page.getByText("This form's email is not the one the sibling's family signs in with.");
+  await expect(otherEmail).toBeVisible();
+  await expect(page.getByText(/e2e-omar-/i)).toHaveCount(0);
   // 13c.3: the form claims no elder sibling but one is verified: a warning, not a block
   await expect(page.getByTestId("sibling-mismatch")).toHaveText(
     "The parent's form says otherwise: check before approving",
@@ -384,6 +395,7 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   );
   // screen 6's header: the "admission no · institution · grade" pill (no number until confirmed) and the tag
   await page.goto(`${url}/fees`);
+  await expect(otherEmail).toBeVisible();
   // MetaList draws the separators; still no admission number before it is confirmed
   await expect(page.getByTestId("review-pill")).toHaveText(/^Raiz Global·KG 1·(New admission|Re-registration)$/);
   await expect(page.getByTestId("review-top")).toContainText("Sibling verified");

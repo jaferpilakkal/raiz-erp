@@ -539,7 +539,10 @@ Added by engineering (12 Nov 2026):
 
 Decided by the owner (23 Nov 2026, after the audit):
 - The two sign-in pages say whose they are, "Staff sign in" and "Parent sign in", and each has a link to the other (the
-  owner, 28 Dec 2026).
+  owner, 28 Dec 2026). A refused sign-in keeps the email that was typed and empties the password (the owner, 29 Dec 2026).
+- On a phone's browser "Install the app" stands on both sign-in pages and in the menu behind one's initials: it lists the
+  steps for an iPhone and for Android. The installed app opens on the logo with a ring that fills in 5 seconds (the owner,
+  29 Dec 2026; ADR-065).
 - Staff sign in by email only. Screen 1's label "Email / staff ID" reads "Email": no staff IDs exist in Phase 1.
 - A division can be renamed behind the division record's switch, and an enrolled student can move to another division
   of the same grade and year behind the student record's switch; the cards get a new version (screen 0: "Everything

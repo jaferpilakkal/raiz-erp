@@ -2006,3 +2006,28 @@ greeting for staff, and "Edit student" (the word appears nowhere; a section has 
 
 **Alternatives.** Pages of their own for a phone: two of each to keep the same, 97 pages. A card for everything: the owner asked not to. Tabs or tables
 that scroll sideways: ADR-062 rules them out.
+
+## ADR-065 — The app opens at once: a visited server, a logo the device keeps, and how to install it (29 Dec 2026)
+
+**Context.** The owner: on a phone the app takes 10 seconds or more to open, "only after a break". Measured on the live site from the owner's PC, signed
+in: the Portals page was answered in 2.7 s after 20 quiet minutes and 2.6 s after 66 (an expired sign-in adds nothing), and in 0.3 to 1.1 s when
+the site was in use. With a visit without a login every 4 minutes for a quarter of an hour, the same opening was answered in 0.9 s and loaded in
+1.1 s. The 10 seconds themselves were not reproduced; no phone was measured. The owner's yes to the visits and the quicker logo, and three wishes:
+a ring that fills in 5 seconds under the logo, shown "as soon as clicked"; a button that tells how to install; the email kept after a wrong password.
+
+**Decision.**
+1. **The database visits the site.** `scripts/ops/keep-awake.sql`: Supabase's own scheduler (`pg_cron`, `pg_net`, free) opens `/portals` and `/family`
+   every 4 minutes. It has no login, so each page answers "go to sign-in" and reads no data. The `db-push` workflow runs the file after the migrations, on
+   production only: a migration would have every local and CI database visit the live site.
+2. **The device keeps the opening page.** `public/sw.js` answers `/` and `/family/open` from the device, and the logo is inside the page, so nothing is
+   asked of the network before it shows. It holds the logo and an address, nothing of anybody's. The browser goes on once the page is complete, so a
+   picture of its own had also delayed the next page. The ring starts again if the wait passes 5 seconds: a full ring that stands still looks stuck.
+3. **Install the app** (`InstallApp`): on a phone's browser, on both sign-in pages and in the menu behind the initials, the steps for an iPhone and for
+   Android; where the browser offers to install, a button that does. The installed app does not show it.
+4. `/brand/` skips the sign-in check in `proxy.ts`: pictures only.
+
+**Consequences.** About 21,600 visits a month, each a short answer. The first opening after installing still comes from the network. An iPhone's own
+picture before the page has no ring: it cannot move.
+
+**Alternatives.** Vercel Pro, which keeps servers warm (from USD 20 a month): still the recommendation for a school's daily use, since Hobby's terms
+forbid commercial use (ADR-010). Vercel's own cron: once a day per entry on Hobby. GitHub Actions: ran one in six of its hourly runs (Q48).

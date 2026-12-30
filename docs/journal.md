@@ -46,6 +46,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found on the way**: the first commit was stopped by `settle-form.test.ts`, which draws a form without a router; `ActionForm` now asks for one, so
   the test gives it one.
 
+### The app opens quicker, and says how to install it, branch `claude/opening-and-install` (29 Dec)
+- **Asked**: the owner, in a Claude session: "On mobile the app takes like 10+ seconds to open", "Only after a break"; after the measurements, "go ahead" to the visits that keep the server awake and the quicker logo, with three wishes: a ring that fills in 5 seconds under the logo, which shows as soon as the app is pressed; an install button on a phone that tells how, for iPhone and Android; the email kept when the password is wrong.
+- **Found** (28 Dec 20:55 UTC to 22:57 UTC, live site, from the owner's PC): ADR-065 has the figures. The bell and the counts on Portals were suspected first and are not slow.
+- **Built** (no migration, no new dependency): `scripts/ops/keep-awake.sql`, run by `db-push` on production; the opening page with its ring and its logo inside, kept by the device; `InstallApp`; both sign-in forms keep the email.
+- **Checked** before the push: the built app at a phone's size in Chrome with the next page held back 6 seconds: the ring fills and starts again, and at the second opening `/` is not asked of the server; the install steps; a wrong password on the staff's page. The parents' page, the menu behind the initials and the SQL need the local database (Docker is off here): CI.
+- **Found by CI** (PR 392, first run): the SQL ran once and failed the second time ("dependent privileges exist"). Supabase gives `postgres` its rights on `cron` itself each time the extension's line runs; two grants of ours on top blocked that. They are gone; tried twice over on a local database, taken back.
+- **Codex** (PR 392, round 1): `db-push` now also starts the visits, a change to `.github/` that AGENTS.md wants the owner to read. Put to the owner on 30 Dec: "Yes, put it live".
+- **Not tried**: a real phone, Safari.
+
 ### The parent's bell and two uneven rows, branch `claude/parent-bell-and-rows` (28 Dec)
 - **One release with the next entry**: [#390](https://github.com/jaferpilakkal/raiz-erp/pull/390) merged at 18:02 UAE and met [#391](https://github.com/jaferpilakkal/raiz-erp/pull/391) in this file and in `status.md`, so #391 had to go through CI and Codex again; this branch was put into it. Its head before that, `d31a4c91`, was green on both (run `52298558437`).
 - **Asked**: the agent walked the parent portal at `app.raizlearning.ae` with the owner signed in (28 Dec, 16:45 to 16:55 UAE) and found two small faults; the owner: "Fix both".

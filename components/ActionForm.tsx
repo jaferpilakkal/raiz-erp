@@ -59,10 +59,9 @@ export function ActionForm({
     const result = await action(prev, form);
     if (result.ok) {
       if (closeOnSuccess) {
-        const dialog = self.current?.closest("dialog");
-        // Dialog's onClose restores the URL. Revalidation may already have removed it.
-        if (dialog?.open) dialog.close();
-        else router.replace(closeOnSuccess, { scroll: false });
+        self.current?.closest("dialog")?.close();
+        // not left to Dialog's onClose: the event comes later, and is lost if revalidation removes the dialog first
+        router.replace(closeOnSuccess, { scroll: false });
       }
       // on a phone the sheet it stands in has done its work, and would cover the toast; elsewhere it is not open
       self.current?.closest<HTMLElement>("[data-sheet]")?.hidePopover?.();

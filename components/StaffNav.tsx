@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { InstallApp } from "@/components/InstallApp";
 import { LinkPending } from "@/components/LinkPending";
 import { NAV_ICONS } from "@/components/nav-icons";
 import { Ribbon } from "@/components/Ribbon";
@@ -266,6 +267,7 @@ export function AccountMenu({
           <span className="block font-semibold text-white">{name}</span>
           <span className="text-xs">{role}</span>
         </p>
+        <InstallApp className="mb-3" />
         {signOut}
       </div>
     </div>

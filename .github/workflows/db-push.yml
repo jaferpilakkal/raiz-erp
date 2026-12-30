@@ -55,3 +55,6 @@ jobs:
         if: inputs.apply
         # --yes: the CLI asks before a remote push and cannot ask on a runner; the dispatch with apply ticked is the yes
         run: pnpm exec supabase db push --remote="$DB_URL" --yes
+      - name: Keep the live site awake (ADR-065; production only, safe to repeat)
+        if: inputs.apply && env.TARGET == 'production'
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction -f scripts/ops/keep-awake.sql

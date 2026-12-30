@@ -25,9 +25,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Verdicts and the plan of the tests left**: `docs/plans/manual-checks.md`. Eleven are real and fixed (1, 3, 4, 6, 8, 10, 11, 13, 14, 15, and
   9, which only a copy or a screen reader showed). Two work as agreed (5 the search, 7 the teacher without an email). 2 worked
   as agreed on 18 Dec (brothers and sisters of different emails are two families), but with one school each neither office can use "Add a
-  child", so the owner chose a flag. 12 (the transport lines on a withdrawn child's admission letter) waits for the owner.
+  child", so the owner chose a flag. 12 (the transport lines on a withdrawn child's admission letter) was the owner's to decide.
 - **Decided** (the owner, 30 Dec, on 2): the same email joins the children by itself; with another email the officer sees a flag, asks the parent
   and decides (requirements, screen 5).
+- **Decided** (the owner, 30 Dec, on 12: "Yes, stop it"): a withdrawal makes no new admission letter. The letter belongs to the approval; the leaving
+  certificate is the paper of the leaving.
 - **Built**
   - [x] 1: `carryOverpaid` refuses while a request waits (`refund_pending`), under the enrolment's lock; the page hides Carry until it is
     decided. `refund.test.ts` (request first, carry first, both at once), `money-back.spec.ts`.
@@ -43,6 +45,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   - [x] 2: the flag `sibling_email` ("Sibling's email differs"), computed on read as the others are (`answerChecks`), so it keeps the form out of
     bulk approve; the note in the sibling box and above Approve says what each choice needs. No new control: the officer corrects the form's
     Email, or approves as it is. `flags.test.ts`, `approve.test.ts` (two schools).
+  - [x] 12: `letterSnapshot` keeps a withdrawn child's fees and Conveyance as it did a paid one's, so neither the withdrawal nor a name corrected
+    later changes them; a return in the same year still prices the letter again. Letters already made this way stay.
+    `students.test.ts`, `withdrawal.test.ts`, `students.spec.ts`.
 - **Found on the way**: the first commit was stopped by `settle-form.test.ts`, which draws a form without a router; `ActionForm` now asks for one, so
   the test gives it one.
 

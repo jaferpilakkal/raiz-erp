@@ -906,6 +906,8 @@ The owner's three answers, and the lead's decisions on the points an independent
 - **The letter** (the owner): until the first payment, a fee or discount change re-issues it, as in Phase 1. After the
   first payment it keeps its fees: a new version for another reason (a name, a photo) prints the previous version's
   fee section, and only a grade, type or date correction (ADR-023) or a return in the same year (§4.10) re-prices it.
+  **A withdrawal makes no new letter**, paid or not (the owner, 30 Dec 2026): the letter is the admission's and keeps its fees and
+  transport as they were; leaving has its certificate, and the lower fees show in Fee collection.
 - **Carry-over at go-live** (the owner): payments taken in the sheet keep their original tax-invoice numbers, recorded
   as paid with no new receipt; each institution's first receipt number is set to continue after the sheet's last.
 - **The original** of a receipt is its first print, download or email; every later one says COPY. COPY and CANCELLED

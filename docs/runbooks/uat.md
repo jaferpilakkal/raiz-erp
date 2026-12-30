@@ -198,8 +198,8 @@ them, and "Cancel" in the question leaves it locked.
 39. "Change status", officer, on Students (set "Status" to "All statuses" and open the student):
     - The Grade 3 student (Approved, no division): New status Withdrawn, no reason, "Update status". — Refused:
       "Write the reason for the withdrawal". With a reason and an "Effective date" of today. — Enrolment and student say
-      Withdrawn. The year has not started, so every monthly fee and one-time fee comes off except registration, and
-      (no payment yet) the letter gets a new version.
+      Withdrawn. The year has not started, so every monthly fee and one-time fee comes off except registration; the
+      letter stays as it is, with no new version.
     - Completed cannot be taken back, so try it on a spare: after step 41, allocate that pupil to a division, then New
       status Completed, "Update status". — Enrolment Completed; the student stays Active. (Not on the first student or
       `OLD-0042`: later steps need them.)

@@ -25,7 +25,7 @@ async function approve(page: Page, name: string) {
   return page.url().match(/applications\/([0-9a-f-]+)\//)![1];
 }
 
-test("an officer withdraws an approved student: reason required, both statuses follow, a withdrawal before any payment re-issues the letter as v2", async ({
+test("an officer withdraws an approved student: reason required, both statuses follow, the letter stays as it was", async ({
   page,
   browser,
   request,
@@ -84,9 +84,9 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await expect(row(page, name)).toContainText("Approved");
   await expect(row(page, name)).toContainText("Active");
 
-  await page.goto(`/applications/${formId}/letter`); // no payment yet: the Health, the withdrawal and the return re-issued it
-  await expect(page.getByTestId("letter-version")).toHaveText("v4");
-  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(4); // all are kept
+  await page.goto(`/applications/${formId}/letter`); // the Health re-issued it; the withdrawal and a return for the whole year did not
+  await expect(page.getByTestId("letter-version")).toHaveText("v2");
+  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(2); // both are kept
 
   const csv = await page.request.get(`/api/students/export?status=all&q=${encodeURIComponent(name)}`);
   expect(csv.status()).toBe(200);

@@ -32,6 +32,7 @@ import { studentRemarksOf } from "@/lib/db/teachers/student";
 import { withActor } from "@/lib/db/with-actor";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
+import { refreshDocuments } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
@@ -183,8 +184,8 @@ describe("enrolment status columns (M9)", () => {
 });
 
 describe("changeStatus (screen 12, data-model §4)", () => {
-  it("Approved → Withdrawn: reason and date kept, the student follows, the letter is re-priced once (M13: the months after the date are unticked)", async () => {
-    const e = await approvedEnrolment();
+  it("Approved → Withdrawn: reason and date kept, the student follows, the letter stays the admission's (the owner, 30 Dec 2026)", async () => {
+    const e = await approvedEnrolment({ transportOptIn: "yes" });
     const before = await documents(e.id);
     expect(before.map((d) => d.kind)).toEqual(["admission_letter"]);
     const log = await lastLogId();
@@ -196,17 +197,26 @@ describe("changeStatus (screen 12, data-model §4)", () => {
       version: e.version + 1,
     });
     expect((await studentRow(e.studentId)).status).toBe("withdrawn");
-    const after = await documents(e.id);
-    expect(after.slice(0, before.length)).toEqual(before); // earlier versions are kept as they were
-    expect(after.map((d) => [d.version, d.reason])).toEqual([
-      [1, "approval"],
-      [2, "change"],
-    ]);
+    expect(await documents(e.id)).toEqual(before);
     const [entry] = await db()
       .select()
       .from(changeLog)
       .where(and(gt(changeLog.id, log), eq(changeLog.tableName, "enrolment")));
     expect(entry).toMatchObject({ actorUserId: OFFICER, reason: "change_status", rowId: e.id });
+
+    // a printed detail corrected later makes a version that still says what was agreed at admission
+    await withActor(OFFICER, "test", async (tx) => {
+      await tx
+        .update(student)
+        .set({ fullName: `${TAG} Corrected` })
+        .where(eq(student.id, e.studentId));
+      await refreshDocuments(tx, e.id);
+    });
+    const [first, second, ...more] = (await documents(e.id)).map((d) => d.snapshot as LetterSnapshot);
+    expect(more).toEqual([]);
+    const conveyance = (x: LetterSnapshot) => x.sections.find((s) => s.title === "Conveyance information");
+    expect(conveyance(first!)!.rows[0]!.value).toBe("YES");
+    expect([second!.fees, conveyance(second!)]).toEqual([first!.fees, conveyance(first!)]);
   });
 
   it("Enrolled → Completed keeps the student Active (Alumni comes with promotion); Enrolled → Withdrawn", async () => {
@@ -232,10 +242,7 @@ describe("changeStatus (screen 12, data-model §4)", () => {
     expect(await withdraw(b)).toEqual({ ok: true });
     expect((await enrolmentRow(b.id)).status).toBe("withdrawn");
     expect((await studentRow(b.studentId)).status).toBe("withdrawn");
-    // the cards print no fee: only the letter has a new version
-    expect((await documents(b.id)).filter((d) => d.kind !== "admission_letter")).toEqual(
-      cards.filter((d) => d.kind !== "admission_letter"),
-    );
+    expect(await documents(b.id)).toEqual(cards); // the letter and the cards stay as they are
   });
 
   it("refuses a move the state machine does not allow, a stale version and an unknown id, writing nothing", async () => {
@@ -256,7 +263,7 @@ describe("changeStatus (screen 12, data-model §4)", () => {
     expect((await enrolmentRow(e.id)).statusReason).toBe("Family moved abroad");
   });
 
-  it("back in the same year: the same enrolment is Approved and waits for a division, with a new letter (C3)", async () => {
+  it("back in the same year: the same enrolment is Approved and waits for a division (C3)", async () => {
     const e = await enrolledEnrolment();
     const letters = async () => (await documents(e.id)).filter((d) => d.kind === "admission_letter");
     expect(await withdraw(e)).toEqual({ ok: true });
@@ -274,14 +281,8 @@ describe("changeStatus (screen 12, data-model §4)", () => {
       version: left.version + 1,
     });
     expect(await studentRow(e.studentId)).toMatchObject({ status: "active", admissionNo: e.no });
-    const all = await letters();
-    expect(all.map((d) => [d.version, d.reason])).toEqual([
-      [1, "approval"],
-      [2, "change"],
-      [3, "return"],
-    ]);
-    // away before the year began and back in April: every month is charged again, so the fees are the first letter's
-    expect((all[2].snapshot as LetterSnapshot).fees).toEqual((all[0].snapshot as LetterSnapshot).fees);
+    // away before the year began and back in April: every month is charged again, so the first letter is still right
+    expect((await letters()).map((d) => [d.version, d.reason])).toEqual([[1, "approval"]]);
     expect(code(await changeStatus(OFFICER, { ...back, reason: null }))).toBe("stale"); // a double click
 
     const r = await allocateDivision(COORD, { divisionId: e.divisionId!, enrolment: [e.id] });

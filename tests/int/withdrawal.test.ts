@@ -541,7 +541,7 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
   const letters = async (id: string) =>
     (await db().select().from(document).where(eq(document.enrolmentId, id))).filter((d) => d.kind === "admission_letter").length; // prettier-ignore
 
-  it("ends the place that day, cancels one not begun, takes the months off with one version, note and letter", async () => {
+  it("ends the place that day, cancels one not begun, takes the months off with one version and note, and leaves the letter", async () => {
     const id = await rides("T1", ["2027-04-01", "2028-01-01"]);
     await withActor(ADMIN_ID, "test", (tx) => refreshDocuments(tx, id, "approval"));
     const v = await planVersion(id);
@@ -559,7 +559,7 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
     expect((await bus_(id)).untickedMask! & DEC_TO_MAR).toBe(DEC_TO_MAR);
     expect(await planVersion(id)).toBe(v + 1);
     expect(await notes(id)).toHaveLength(1);
-    expect(await letters(id)).toBe(2);
+    expect(await letters(id)).toBe(1); // the admission's (the owner, 30 Dec 2026)
     expect(await notesOf(id)).toEqual([{ summary: `Left the school: off the ${route.name} route`, reason: null }]);
 
     expect(await back(id, "2028-01-10")).toEqual({ ok: true });
@@ -571,6 +571,7 @@ describe("leaving and coming back, on a bus (stage 3, task 4.8)", () => {
     ]);
     expect(await placesOf([id])).toMatchObject([{ lastDay: "2027-11-15" }]); // not assigned from the day of return
     expect(await planVersion(id)).toBe(v + 2);
+    expect(await letters(id)).toBe(2); // back for fewer months: a letter with the new fees
     expect(await notes(id)).toHaveLength(2);
     expect((await notesOf(id)).at(-1)!.summary).toBe("Back at the school: a place is needed");
   });

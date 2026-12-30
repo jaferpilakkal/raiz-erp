@@ -480,7 +480,7 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   Withdrawn also withdraws every later year of the child that is Approved or Enrolled, at either institution, with the same day and reason
   (stage 5 PR 2, DR-06): each loses its months, its bus place and its waiting requests as this one does. Locked first, in the one order: the
   student, the years by first day, their plans, then their buses. The student's status follows (§4); Completed leaves the student Active (Alumni
-  comes with the year's end). No document is refreshed: none prints the status. A child who has left gets the leaving certificate in the same
+  comes with the year's end). No document gets a new version: none prints the status, and a withdrawn child's letter keeps its fees (`letterSnapshot`, the owner, 30 Dec 2026). A child who has left gets the leaving certificate in the same
   save (`certifyLeaver`), for the place they were last at school in; none for next year's place alone given up, or for a child who never came.
 - `closeYears` (stage 5 PR 7, `lib/workflows/year-end.ts`; DR-43, DR-63), daily, before anything reads the new year: every institution's year
   whose last day has passed and that is not closed (or has a place given back since), one transaction each. Under the year's places lock
@@ -788,7 +788,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **Withdrawal:** at the status change, every month after the effective date's month is unticked on every monthly
   and tuition line, in the same transaction.
 - **Letter:** until the first payment a fee or discount save re-issues the letter; after it a new version for any
-  other reason carries the previous version's fee section, and only a correction (ADR-023) or a return in the same year re-prices it.
+  other reason carries the previous version's fee section, as a withdrawn child's letter does paid or not, and only a correction (ADR-023) or a return in the same year re-prices it.
 - **Cancel** is refused if it would leave any term with less than zero paid.
 
 ### Collection maths contract (pure, beside the fee engine in `lib/fees`, golden tests)

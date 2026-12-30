@@ -307,8 +307,8 @@ async function leaveYear(
 
 /**
  * Change status (screen 12, data-model §4): one UPDATE … WHERE version and status allow it, so a double click or a
- * stale page cannot apply twice. Withdrawn unticks the plan's months after its date (a withdrawal refreshes the
- * letter) and withdraws the later years' places the same way, named in `alsoWithdrawn`. Approved is a withdrawn child
+ * stale page cannot apply twice. Withdrawn unticks the plan's months after its date (the letter stays the
+ * admission's) and withdraws the later years' places the same way, named in `alsoWithdrawn`. Approved is a withdrawn child
  * back in the same year (C3): the same enrolment, number and fee plan, its division given up and the months ticked from
  * its date. The person's status follows the years (`settleStudent`). Next year's place given up alone is the answer
  * "Not coming back" (Y6), and the 10% of a brother or sister follows a place whose year has not begun, and one given

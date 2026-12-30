@@ -19,7 +19,7 @@ not in this repository; what a code covers is taken from the tester's notes.
 | 9 | Missing space on fee lines | Only in copied or read-aloud text; on screen there was a gap | Spaces added |
 | 10 | Cancel receipt box stays open | Real; every window built the same way could do it | Fixed in the shared form, so for all of them |
 | 11 | Fees flag sticks | Real: a removed added fee still counted as a change | Fixed |
-| 12 | Withdrawn student's letter shows transport | The letter prints what was asked for on the form; the fees on it are right | Nothing yet: the owner decides |
+| 12 | Withdrawn student's letter shows transport | Real before the first payment: the withdrawal made a new admission letter with the lower fees and the old transport lines | The owner, 30 Dec 2026: a withdrawal makes no new admission letter; it stays as it was |
 | 13 | Activity lower-cases fee names | Real | Names are kept as written |
 | 14 | "Both institutions" for one; no withdrawn mark | Real, both | Fixed |
 | 15 | "There is already a division A" stays | Real | It goes when something is changed |

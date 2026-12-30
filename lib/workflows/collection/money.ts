@@ -30,7 +30,8 @@ import type {
   RefundRequestInput,
 } from "@/lib/validators/collection";
 
-export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid" | "cheque_waiting" | "changed";
+export type CarryCode =
+  "out_of_scope" | "no_next_term" | "refund_pending" | "not_overpaid" | "cheque_waiting" | "changed";
 export type CarryResult = { ok: true; carryId: string; amount: number } | { ok: false; code: CarryCode };
 const refuse = (code: CarryCode): CarryResult => ({ ok: false, code });
 
@@ -105,6 +106,21 @@ async function unclearedIn(tx: Tx, enrolmentId: string, term: number): Promise<n
   return r.sum;
 }
 
+/** Called with the enrolment locked, so a request and a carry cannot both pass this check. */
+async function hasPendingRequest(tx: Tx, enrolmentId: string, term: number) {
+  const [pending] = await tx
+    .select({ id: refundRequest.id })
+    .from(refundRequest)
+    .where(
+      and(
+        eq(refundRequest.enrolmentId, enrolmentId),
+        eq(refundRequest.term, term),
+        eq(refundRequest.status, "pending"),
+      ),
+    );
+  return !!pending;
+}
+
 /**
  * Moves the whole overpaid amount of a term to the next one: `carry_out` −x on the term, `carry_in` +x on the next,
  * one `carry_id`. No payment, no number, no VAT, no document (decision 2).
@@ -124,6 +140,7 @@ export async function carryOverpaid(actor: AuthUser, input: CarryInput): Promise
     if (overpaid !== input.amount) return refuse("changed");
     if (await unclearedIn(tx, e.id, term)) return refuse("cheque_waiting");
 
+    if (await hasPendingRequest(tx, e.id, term)) return refuse("refund_pending");
     const carryId = crypto.randomUUID();
     await tx.insert(termEntry).values([
       { enrolmentId: e.id, term, amount: -overpaid, kind: "carry_out" as const, carryId, createdBy: actor.id },
@@ -245,19 +262,7 @@ export async function requestRefund(actor: AuthUser, input: RefundRequestInput):
     if (overpaid <= 0) return refuseRequest("not_overpaid");
     if (input.amount > overpaid) return refuseRequest("over_overpaid");
     if (input.amount > overpaid - (await unclearedIn(tx, e.id, input.term))) return refuseRequest("cheque_waiting");
-    // the enrolment is locked, so no second request slips in between this read and the insert (the partial unique
-    // index refuses it in the database too)
-    const [open] = await tx
-      .select({ id: refundRequest.id })
-      .from(refundRequest)
-      .where(
-        and(
-          eq(refundRequest.enrolmentId, e.id),
-          eq(refundRequest.term, input.term),
-          eq(refundRequest.status, "pending"),
-        ),
-      );
-    if (open) return refuseRequest("already_requested");
+    if (await hasPendingRequest(tx, e.id, input.term)) return refuseRequest("already_requested");
     const [r] = await tx
       .insert(refundRequest)
       .values({

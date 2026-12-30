@@ -86,6 +86,7 @@ export default async function FamiliesPage({
   if (!may(user, "family.manage")) notFound();
   const sp = await searchParams;
   const param = (name: string) => (typeof sp[name] === "string" ? sp[name] : undefined);
+  const both = institutionsFor(user, "family.manage")?.length !== 1;
   const [families, requests] = await Promise.all([familiesOf(user), waitingChanges(user)]);
   // a link from the bell names its request alone, which is on the Requests tab
   const tab = param("tab") === "all" || param("tab") === "none" ? param("tab")! : "requests";
@@ -172,7 +173,7 @@ export default async function FamiliesPage({
         <PageHeader
           title="Families"
           count={families.length}
-          meta={<p className="text-sm text-muted-foreground">Both institutions</p>}
+          meta={both && <p className="text-sm text-muted-foreground">Both institutions</p>}
           actions={
             invite > 0 && (
               <Link
@@ -222,7 +223,7 @@ export default async function FamiliesPage({
           request={answering}
           closeHref="/families"
           declineHref={`/families?decline=${answering.id}`}
-          both={institutionsFor(user, "family.manage")?.length !== 1}
+          both={both}
         />
       )}
       {declining && <DeclineWindow request={declining} closeHref="/families" />}

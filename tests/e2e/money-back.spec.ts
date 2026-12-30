@@ -360,6 +360,7 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     await page.getByLabel("Reason").fill("keyed against the wrong student");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByRole("button", { name: "Cancel receipt" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/fee-collection/${enrolment}$`));
     await expect(page.getByTestId("payment").locator("s").first()).toContainText(no);
     await expect(page.getByTestId("cancelled-note")).toContainText("keyed against the wrong student");
@@ -407,10 +408,11 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
       await box.getByRole("button", { name: "Request refund" }).click();
       await expect(page).toHaveURL(new RegExp(`${f2}$`));
       await expect(page.getByTestId("request-state-2")).toContainText("Refund requested · waiting");
+      await expect(page.getByTestId("carry-2")).toHaveCount(0);
       await expect(page.getByTestId("request-refund-2")).toHaveCount(0); // one waiting request for a term
     };
     await ask("family left in December");
-    await expect(page.getByTestId("carry-2")).toBeVisible(); // carrying stays the officer's
+
     await expect(page.getByTestId("refund-2")).toHaveCount(0);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     expect((await page.goto("/fee-collection/refund-requests"))?.status()).toBe(404); // the approvers' page
@@ -454,6 +456,7 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     await page.goto(f2);
     await expect(page.getByTestId("request-state-2")).toHaveText("Declined: carry it to Term 3 instead");
     await expect(page.getByTestId("refund-row")).toHaveCount(0); // nothing was paid back
+    await expect(page.getByTestId("carry-2")).toBeVisible();
     await ask("the family has left the country", "330", "100"); // a part of it
 
     // approved with how it was paid back: the refund and its credit note, the request closed

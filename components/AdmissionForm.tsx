@@ -469,7 +469,7 @@ export function AdmissionForm({
                     value="re_registration"
                     label={
                       <span>
-                        {formatAdmissionType("re_registration")}
+                        {formatAdmissionType("re_registration")}{" "}
                         <span className={`block text-xs text-muted-foreground ${parentOnly}`}>
                           Already studying at Raiz
                         </span>

@@ -397,6 +397,7 @@ describe("a child who has left (4.4)", () => {
       }
     };
     expect(await atSchool()).toBe(true);
+    expect((await familiesOf(office, [child.familyId]))[0]?.children).toMatchObject([{ status: "withdrawn" }]);
     // 500 given back: paid up
     await withActor(SUPER, "test", async (tx) => {
       await tx.execute(sql`insert into refund (enrolment_id, institution_id, academic_year_id, term, amount, refunded_on, mode, reference, reason, credit_note_no, before_vat_fils, vat_fils, created_by)

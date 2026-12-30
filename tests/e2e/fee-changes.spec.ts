@@ -139,6 +139,7 @@ for (const [size, viewport, acc, off] of [
     const lines = page.getByTestId("fee-lines");
     // transport is Transportation's: no box, no amount, no month figure, nothing under Add fee, and a link there
     const fee = lines.getByTestId("fee-line-open").filter({ hasText: "Transportation fee" });
+    await expect(fee.locator("td").first()).toHaveText(/Transportation fee\s+\S/);
     await expect(fee.locator("input")).toHaveCount(0);
     await expect(fee.locator("td").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "See transport" })).toHaveAttribute(

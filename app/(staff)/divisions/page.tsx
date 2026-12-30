@@ -258,6 +258,7 @@ export default async function DivisionsPage({
                       <ActionForm
                         action={createDivisionAction.bind(null, inst.id, grade.id)}
                         submit="Create division"
+                        clearOnChange
                         primary
                       >
                         {/* one institution is chosen here, so the year on the page is one of its own */}

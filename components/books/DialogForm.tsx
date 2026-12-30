@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { FormEventHandler, ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,7 +24,6 @@ export function DialogForm({
   /** As `ActionForm`'s: `preventDefault()` holds the action back. */
   onSubmit?: FormEventHandler<HTMLFormElement>;
 }) {
-  const router = useRouter();
   return (
     <ActionForm
       submit={submit}
@@ -33,11 +31,8 @@ export function DialogForm({
       danger={danger}
       keeps
       onSubmit={onSubmit}
-      action={async (prev, form) => {
-        const r = await action(prev, form);
-        if (r.ok) router.replace(closeHref, { scroll: false });
-        return r;
-      }}
+      closeOnSuccess={closeHref}
+      action={action}
       after={
         <Link href={closeHref} scroll={false} className={buttonVariants({ variant: "secondary" })}>
           Cancel

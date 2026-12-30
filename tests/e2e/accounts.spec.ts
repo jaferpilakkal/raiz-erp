@@ -220,6 +220,7 @@ test("an entry opens to both its sides, and is reversed once with a reason", asy
   await dialog.getByRole("button", { name: "Reverse" }).click();
   await expect(page.getByText("Reversed: the opposite entry is dated today.")).toBeVisible();
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(entry).toHaveCount(2); // the entry, marked, and its opposite
   await expect(entry.filter({ hasText: "Reversal" })).toContainText("reverses Expense");
   await expect(entry.getByRole("link", { name: "Reverse" })).toHaveCount(0);

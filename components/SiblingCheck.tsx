@@ -18,6 +18,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { formatGrade } from "@/lib/format";
 
+/** The parent decides which it is (the owner, 30 Dec 2026). The other family's address is not shown: it may be the other school's. */
+export function SiblingEmailNote() {
+  return (
+    <Alert tone="warning">
+      This form&apos;s email is not the one the sibling&apos;s family signs in with. Ask the parent. For one login for
+      all the children, correct Email under Student on Details. To keep two logins, approve the form as it is.
+    </Alert>
+  );
+}
+
 /**
  * Sibling verification (screen 5): the parent's claim, a search across every institution (five fields per row) and the
  * officer's verdict. The verdict names the chosen sibling by admission number, or none: checked by hand, for a sibling
@@ -31,6 +41,7 @@ export function SiblingCheck({
   sibling,
   closed,
   claimed = claimText != null,
+  emailDiffers = false,
 }: {
   formId: string;
   /** The form's school year: a hit is "Active" when it has a place in it. */
@@ -41,6 +52,8 @@ export function SiblingCheck({
   closed: boolean;
   /** Whether the parent's form names an elder sibling (default: there is claim text). */
   claimed?: boolean;
+  /** The sibling's family signs in with another email (`siblingEmail`). */
+  emailDiffers?: boolean;
 }) {
   const [hits, setHits] = useState<SiblingHit[] | null>(null);
   const [problem, setProblem] = useState<{ message: string; at: number } | null>(null);
@@ -173,6 +186,7 @@ export function SiblingCheck({
           )}
         </div>
       )}
+      {emailDiffers && <SiblingEmailNote />}
       {!closed &&
         (verdict ? (
           <Disclosure label="Check again" panelClassName="mt-3 flex flex-col gap-3">

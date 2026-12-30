@@ -374,7 +374,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     note number from the credit note format of step 49. Term 1 shows Paid; the refund is among its payments as −330.
 69a. Officer, first student: unlock the fee lines, untick June of the Tuition fee with a reason, Save, then "Request
     refund": Amount up to the overpaid, a Reason, "Request refund". — The term reads "Refund requested · waiting";
-    nothing is paid back yet; Carry stays. Accountant: Fee collection → Refund requests shows a count in the sidebar and
+    nothing is paid back yet and Carry is hidden until the request is decided. Accountant: Fee collection → Refund requests shows a count in the sidebar and
     the request first in the list. "Decline" with a reason. — The officer's F2 reads "Declined: <reason>" and offers
     Request refund again. Ask again; the accountant presses "Approve": Date, "Refund method", Reference, "Approve and
     record refund". — The request reads Approved with its credit note number; F2 shows the refund row with its Refund

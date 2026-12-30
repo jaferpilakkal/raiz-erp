@@ -96,6 +96,8 @@ export function CollectForm({
   return (
     <ActionForm
       action={save}
+      keeps
+      clearOnChange
       onSubmit={ask}
       submit={amount > 0 && !over ? `Save payment \u00b7 ${formatMoney(amount)}` : "Save payment"}
       primary
@@ -155,6 +157,7 @@ export function CollectForm({
                     type="button"
                     variant="secondary"
                     size="sm"
+                    data-clear-refusal
                     onClick={() => setTyped(String(f.value))}
                   >
                     {f.label} {formatMoney(f.value)}
@@ -194,13 +197,13 @@ export function CollectForm({
           <Field
             label={mode === "cheque" ? "Cheque number" : "Reference"}
             htmlFor="reference"
+            error={reference.trim().length > 100 ? "Use at most 100 characters for the reference" : undefined}
             required={mode !== "" && mode !== "cash"}
           >
             <Input
               id="reference"
               name="reference"
               autoComplete="off"
-              maxLength={100}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               required={mode !== "" && mode !== "cash"}

@@ -151,6 +151,12 @@ export const answerChecks = {
       and (e.status = 'withdrawn' or (e.status = 'completed' and e.status_reason is not null)
       or case when r.stays_at is null then n.next_grade_id else e.grade_id end
         is distinct from "application"."grade_id")))`,
+  // an answer for next year keeps the child in their family, whatever its email (`approveApplication`)
+  siblingEmail: sql<boolean>`exists (
+    select 1 from student s join family f on f.id = s.family_id
+    where s.id = "application"."sibling_student_id" and "application"."sibling_verdict" = 'verified'
+      and "application"."status" in ('submitted', 'needs_info') and "application"."student_id" is null
+      and f.login_email <> lower(btrim("application"."email")))`,
 };
 
 const row = {

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/env", () => ({ env: () => ({ APP_TIMEZONE: "Asia/Dubai" }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/lib/actions/books", () => ({ settlePayoutAction: async () => ({ ok: true }) }));
 import { SettleForm } from "@/components/books/SettleForm";
 import type { Waiting } from "@/lib/books/waiting";

@@ -437,7 +437,7 @@ and `status_on` moves with it. Reason is mandatory for `rejected` and `withdrawn
   (`inScope.family`), and a new home is marked for the transport coordinator on every year a child of the family rides. The audit log
   under the family's id is the note of what changed (reason `approve`). Bulk approve
   (`approveMany`) runs one transaction per form, those that claim no sibling first, then in admission-number order, and also refuses forms with open flags
-  (sibling to verify, Emirates ID expired, photo missing, possible duplicate, this year changed).
+  (sibling to verify, Emirates ID expired, photo missing, possible duplicate, this year changed, sibling's email differs).
   **An answer** (stage 5 PR 5; `application.student_id` set) is approved the same way, of that child only: `recordFromAnswer` writes the
   sections in `re_registration.changed` and any new file, `saveContacts` the family's (never `joinFamily`, never the home), and
   `pinForNextYear` the pin. The office's corrections on screen 5 add their sections (`answerCorrected`); columns the parent's page does not

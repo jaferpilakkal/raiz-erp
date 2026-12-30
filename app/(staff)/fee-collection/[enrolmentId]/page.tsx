@@ -111,7 +111,7 @@ export default async function StudentFeesPage({
   const canRefund = authorize(user, "fee.refund", { institutionId: h.institutionId }).ok;
   const canCancel = authorize(user, "receipt.cancel", { institutionId: h.institutionId }).ok;
   const canRequest = !canRefund && authorize(user, "refund.request", { institutionId: h.institutionId }).ok;
-  const requests = canRefund || canRequest ? await termRequests(enrolmentId) : new Map<number, never>();
+  const requests = canCarry || canRefund || canRequest ? await termRequests(enrolmentId) : new Map<number, never>();
   const paymentsStarted = payments.some((p) => !p.cancelled); // as the save rule counts them
   const back = `/fee-collection/${enrolmentId}`;
   // "Payment link" (P12): for who may collect, where paying online is open and something is to pay
@@ -385,7 +385,9 @@ export default async function StudentFeesPage({
             Overpaid <Money value={t.overpaid} /> in Term {t.n}
           </h2>
           <div className="flex flex-wrap items-start gap-2">
-            {canCarry && t.n < 3 && <CarryButton enrolmentId={enrolmentId} term={t.n as 1 | 2} amount={t.overpaid} />}
+            {canCarry && t.n < 3 && requests.get(t.n)?.status !== "pending" && (
+              <CarryButton enrolmentId={enrolmentId} term={t.n as 1 | 2} amount={t.overpaid} />
+            )}
             {canRefund && (
               <Link
                 href={`${back}?refund=${t.n}`}

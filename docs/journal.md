@@ -18,6 +18,34 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Manual checks, branch `claude/manual-checks-30dec` (30 Dec)
+- **Asked** (the owner, 30 Dec): verify the 15 reports of the manual test of 29 and 30 Dec on the live site, since some may be the tester's
+  misunderstanding; fix the real ones, the two serious first, with tests; ask before anything marked "decide first"; no change to production's
+  data; then plan the tests that are left.
+- **Verdicts and the plan of the tests left**: `docs/plans/manual-checks.md`. Eleven are real and fixed (1, 3, 4, 6, 8, 10, 11, 13, 14, 15, and
+  9, which only a copy or a screen reader showed). Two work as agreed (5 the search, 7 the teacher without an email). 2 worked
+  as agreed on 18 Dec (brothers and sisters of different emails are two families), but with one school each neither office can use "Add a
+  child", so the owner chose a flag. 12 (the transport lines on a withdrawn child's admission letter) waits for the owner.
+- **Decided** (the owner, 30 Dec, on 2): the same email joins the children by itself; with another email the officer sees a flag, asks the parent
+  and decides (requirements, screen 5).
+- **Built**
+  - [x] 1: `carryOverpaid` refuses while a request waits (`refund_pending`), under the enrolment's lock; the page hides Carry until it is
+    decided. `refund.test.ts` (request first, carry first, both at once), `money-back.spec.ts`.
+  - [x] 3: `saveFeeLines` refuses the last tuition month (`no_tuition_month`). `fee-lines.test.ts`.
+  - [x] 4, 8, 15: the amount's and the reference's messages; Collect fee and the refund window keep the method after a refusal; the old refusal
+    goes at the next change. `collection.test.ts`, `collect.spec.ts`, `divisions.spec.ts`.
+  - [x] 6: a period that partly overlaps another appraisal of the same employment is refused; the same months again are allowed, since that is how
+    a finished one is put right ("it never changes. Start a new one"). `hr-appraisals.test.ts`.
+  - [x] 10: a window closes itself when its action is done, before the page is loaded again (`ActionForm`'s `closeOnSuccess`), in `DialogForm`, so in
+    every window built on it, and in the money and leave windows. `money-back.spec.ts`, `accounts.spec.ts`.
+  - [x] 9, 11, 13, 14: `FeeLinesForm`, `AdmissionForm`, `feesOf`, `changeSummary`, the Families pages. `students.test.ts`, `fee-plan.test.ts`,
+    `family-children.test.ts`, `login.spec.ts`.
+  - [x] 2: the flag `sibling_email` ("Sibling's email differs"), computed on read as the others are (`answerChecks`), so it keeps the form out of
+    bulk approve; the note in the sibling box and above Approve says what each choice needs. No new control: the officer corrects the form's
+    Email, or approves as it is. `flags.test.ts`, `approve.test.ts` (two schools).
+- **Found on the way**: the first commit was stopped by `settle-form.test.ts`, which draws a form without a router; `ActionForm` now asks for one, so
+  the test gives it one.
+
 ### The parent's bell and two uneven rows, branch `claude/parent-bell-and-rows` (28 Dec)
 - **One release with the next entry**: [#390](https://github.com/jaferpilakkal/raiz-erp/pull/390) merged at 18:02 UAE and met [#391](https://github.com/jaferpilakkal/raiz-erp/pull/391) in this file and in `status.md`, so #391 had to go through CI and Codex again; this branch was put into it. Its head before that, `d31a4c91`, was green on both (run `52298558437`).
 - **Asked**: the agent walked the parent portal at `app.raizlearning.ae` with the owner signed in (28 Dec, 16:45 to 16:55 UAE) and found two small faults; the owner: "Fix both".

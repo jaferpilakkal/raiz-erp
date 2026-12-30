@@ -128,7 +128,12 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   const spare = `Spare${RUN}`;
   const opener = form.getByRole("button", { name: "New division" }); // the panel may still be open from the first
   if ((await opener.getAttribute("aria-expanded")) !== "true") await opener.click();
+  await form.getByLabel("Division").fill(division);
+  await form.getByLabel("Capacity").fill("10");
+  await form.getByRole("button", { name: "Create division" }).click();
+  await expect(form.getByRole("alert")).toContainText("already a division");
   await form.getByLabel("Division").fill(spare);
+  await expect(form.getByRole("alert")).toHaveCount(0);
   await form.getByLabel("Capacity").fill("10");
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${spare} created.` })).toBeVisible();

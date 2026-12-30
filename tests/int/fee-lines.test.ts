@@ -241,7 +241,7 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
     expect(await notes(id)).toMatchObject([
       {
         feePlanVersion: v + 1,
-        summary: "unticked December lunch (330) · Term 2 3,622 → 3,292",
+        summary: "unticked December Lunch (330) · Term 2 3,622 → 3,292",
         note: "family away in December",
         createdBy: ADMIN_ID,
       },
@@ -319,6 +319,18 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
     await assertMoneyHeld(id);
   });
 
+  it("cannot untick every tuition month, even with a reason", async () => {
+    const id = await aishaPaid("A5");
+    const tuition = await lineOf(id, (l) => l.kind === "tuition");
+    const version = await versionOf(id);
+    expect(await lines(id, version, { rows: [{ id: tuition.id, mask: 0 }], reason: "Away" })).toMatchObject({
+      ok: false,
+      code: "no_tuition_month",
+    });
+    expect(await versionOf(id)).toBe(version);
+    expect(await notes(id)).toEqual([]);
+  });
+
   it("an unchanged save writes nothing: no version, no note, no reason asked", async () => {
     const id = await aishaPaid("A4");
     const t = await lunch(id);
@@ -357,8 +369,8 @@ describe("saveFeeLines: + Add fee (15 Nov 2027)", () => {
     expect(await termTotals(id)).toEqual([3317, 3842, 2866]);
     expect((await totals(id)).year.total).toBe(10025);
     expect((await notes(id)).map((n) => n.summary)).toEqual([
-      "added field trip (120) · Term 2 3,622 → 3,742",
-      "added swim club (250) · Term 2 3,742 → 3,842 · Term 3 2,716 → 2,866",
+      "added Field trip (120) · Term 2 3,622 → 3,742",
+      "added Swim club (250) · Term 2 3,742 → 3,842 · Term 3 2,716 → 2,866",
     ]);
   });
 });
@@ -501,7 +513,7 @@ describe("saveFeeLines: amounts, removal and refusals", () => {
     expect(await save(id, { rows: [{ id: t.id, amount: 400 }] })).toMatchObject({ ok: true });
     expect(await lunch(id)).toMatchObject({ amount: 400, standardAmount: 330, isOverridden: true });
     expect((await totals(id)).year.total).toBe(9705 + 700);
-    expect((await notes(id)).at(-1)!.summary).toContain("lunch set to 400");
+    expect((await notes(id)).at(-1)!.summary).toContain("Lunch set to 400");
     expect(await save(id, { rows: [{ id: t.id, amount: 330 }] })).toMatchObject({ ok: true });
     expect((await lunch(id)).isOverridden).toBe(false); // back at the standard
   });
@@ -736,7 +748,7 @@ describe("F2: the activity and the switches (M13 task 8)", () => {
     expect(changes[0]!.notes.slice(0, 2)).toEqual(["officer discount Staff child 5%", "reason: staff child"]);
     expect(changes[0]!.notes[2]).toMatch(/^Term/);
     expect(changes[1]!.notes).toEqual([
-      "unticked December lunch (330)",
+      "unticked December Lunch (330)",
       "reason: family away in December",
       "Term 2 3,622 → 3,292",
     ]);

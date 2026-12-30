@@ -185,7 +185,13 @@ async function feesOf(planIds: string[]) {
     };
     const hint = [
       given.length ? "discount" : null,
-      rows.some((r) => r.isOverridden || r.isRemoved || r.kind === "adhoc") ? "differs from standard" : null,
+      rows.some((r) =>
+        r.kind === "adhoc"
+          ? !r.isRemoved && (r.chargeBasis === "one_time" || r.monthMask !== 0)
+          : r.isOverridden || r.isRemoved,
+      )
+        ? "differs from standard"
+        : null,
     ].filter(Boolean);
     out.set(p.id, { fee: computeFeePlan(feeInput(plan, null)).totals.year, feeHint: hint.join(" · ") || null });
   }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ApproveAction } from "@/components/ApproveAction";
+import { SiblingEmailNote } from "@/components/SiblingCheck";
 import { AddFeeFields, FeeLineRow } from "@/components/FeeLineFields";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
@@ -410,6 +411,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   {/* what this page shows: approval refuses fees that changed since */}
                   {version}
                   <input type="hidden" name="fees" value={feeFingerprint(res)} />
+                  {r.siblingEmail && <SiblingEmailNote />}
                   {askLink && (
                     <Alert tone="warning">
                       <Checkbox

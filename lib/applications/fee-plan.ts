@@ -341,7 +341,13 @@ export function changeSummary(before: FeePlan, after: FeePlan): string {
   const now = new Set(after.lines.map((l) => l.key));
   const { startDate, termMonths } = after.year;
   const nameOf = (l: FeeLine) =>
-    l.kind === "transport" ? (l.key === "transport" ? "transport" : `${l.area} transport`) : l.label.toLowerCase();
+    l.kind === "transport"
+      ? l.key === "transport"
+        ? "transport"
+        : `${l.area} transport`
+      : l.kind === "tuition"
+        ? l.label.toLowerCase()
+        : l.label;
   const parts: string[] = [];
   for (const l of after.lines) {
     const b = was.get(l.key);

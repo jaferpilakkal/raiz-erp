@@ -19,6 +19,7 @@ import {
   enrolment,
   family,
   exportLog,
+  feePlanLine,
   guardian,
   reportCard,
   student,
@@ -742,6 +743,31 @@ describe("screen 12 list and export (studentsList)", () => {
     expect(await byForm(plain)).toMatchObject({ fee: totals.plain, feeHint: null });
     expect(await byForm(changed)).toMatchObject({ fee: totals.changed, feeHint: "discount · differs from standard" });
     expect(totals.changed).not.toBe(totals.plain);
+
+    // An added line stays for the audit trail even once removed. It no longer changes the bill.
+    const original = await byForm(plain);
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, original.id));
+    const hint = async () =>
+      (await studentsList(ADMIN, { yearIds: YEARS, q: TAG })).find((r) => r.id === original.id)?.feeHint;
+    const [extra] = await withActor(OFFICER, "test", (tx) =>
+      tx
+        .insert(feePlanLine)
+        .values({
+          feePlanId: e.feePlanId,
+          kind: "adhoc",
+          label: "Science trip",
+          amount: 120,
+          chargeBasis: "one_time",
+          term: 1,
+          sortOrder: 80,
+        })
+        .returning(),
+    );
+    expect(await hint()).toBe("differs from standard");
+    await withActor(OFFICER, "test", (tx) =>
+      tx.update(feePlanLine).set({ isRemoved: true }).where(eq(feePlanLine.id, extra.id)),
+    );
+    expect(await hint()).toBeNull();
   });
 
   it("the export holds the same rows and is recorded in export_log", async () => {

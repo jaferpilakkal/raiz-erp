@@ -1,4 +1,5 @@
-export type Flag = "sibling_to_verify" | "emirates_id_expired" | "photo_missing" | "duplicate" | "place_moved";
+export type Flag =
+  "sibling_to_verify" | "emirates_id_expired" | "photo_missing" | "duplicate" | "place_moved" | "sibling_email";
 
 export const FLAG_LABEL: Record<Flag, string> = {
   sibling_to_verify: "Sibling to verify",
@@ -6,6 +7,7 @@ export const FLAG_LABEL: Record<Flag, string> = {
   photo_missing: "Photo missing",
   duplicate: "Possible duplicate",
   place_moved: "This year changed",
+  sibling_email: "Sibling's email differs",
 };
 
 export type FlagInput = {
@@ -18,6 +20,8 @@ export type FlagInput = {
   recordPhoto: string | null;
   siblingWaits: boolean;
   placeMoved: boolean;
+  /** The form's email is not the login of the verified sibling's family: approving makes a second family. */
+  siblingEmail: boolean;
 };
 
 /** Flags are computed on every read, never stored, so they cannot go stale. `today` is a YYYY-MM-DD calendar date. */
@@ -28,5 +32,6 @@ export function computeFlags(a: FlagInput, today: string): Flag[] {
   if (!(a.photoPath ?? a.recordPhoto)) flags.push("photo_missing");
   if (a.duplicate) flags.push("duplicate");
   if (a.placeMoved) flags.push("place_moved");
+  if (a.siblingEmail) flags.push("sibling_email");
   return flags;
 }

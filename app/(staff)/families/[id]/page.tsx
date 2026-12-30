@@ -17,10 +17,12 @@ import { InstitutionName } from "@/components/ui/institution-name";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
+import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { saveLoginAction, sendInvitationAction } from "@/lib/actions/families";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
+import { STATUS_LABEL } from "@/lib/applications/labels";
 import { authorize, may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { familiesOf, familyEmails } from "@/lib/db/families";
@@ -121,6 +123,12 @@ export default async function FamilyPage({
               cell: (c) => (
                 <>
                   {c.division ? formatClass(c.grade, c.division) : formatGrade(c.grade)}
+                  {c.status === "withdrawn" && (
+                    <>
+                      {" "}
+                      <Badge role={STATUS_ROLE.withdrawn}>{STATUS_LABEL.withdrawn}</Badge>
+                    </>
+                  )}
                   <span className="block">
                     <InstitutionName name={c.institutionName} tone={c.tone} />
                   </span>

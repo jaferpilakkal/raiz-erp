@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { today } from "@/lib/db/applications";
-import { suggestAdmissionNo } from "@/lib/db/review";
+import { getReview, suggestAdmissionNo } from "@/lib/db/review";
 import { withActor } from "@/lib/db/with-actor";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import {
@@ -740,6 +740,41 @@ describe("approval joins or makes the family", () => {
     expect(second.family.loginEmail).toBe(mail("one").toLowerCase());
     expect((await parentsOf(first.family.id)).map((p) => p[0])).toEqual(["father", "mother"]);
     expect((await approved({ email: mail("other") })).family.id).not.toBe(first.family.id);
+  });
+
+  it("a verified sibling's family with another email is flagged until the emails agree, then the two are one family", async () => {
+    const elder = await approved({ ...(await kg()), email: mail("elder") });
+    const id = await f.submit({ email: mail("younger"), siblingClaimed: "yes" });
+    await f.confirm(id);
+    await withPhoto(id);
+    const differs = async () => (await getReview(id))!.siblingEmail;
+    expect(await differs()).toBe(false); // no sibling verified yet
+    const siblingAdmissionNo = elder.s.admissionNo;
+    expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo }))).toBe("ok");
+    expect(await differs()).toBe(true);
+    expect((await approveMany(OFFICER, [id])).refused[0]!.message).toBe(
+      "Sibling's email differs. Open the form to approve it.",
+    );
+
+    // the parent wants one login: the officer corrects the email, in any case
+    await db()
+      .update(application)
+      .set({ email: mail("elder").toUpperCase() })
+      .where(eq(application.id, id));
+    expect(await differs()).toBe(false);
+    expect(await approveMany(OFFICER, [id])).toMatchObject({ approved: 1, refused: [] });
+    expect((await createdFrom(id))[0]!.familyId).toBe(elder.family.id);
+  });
+
+  it("a flagged form is still approved one at a time, as a family of its own", async () => {
+    const elder = await approved({ ...(await kg()), email: mail("elder2") });
+    const id = await f.submit({ email: mail("younger2"), siblingClaimed: "yes" });
+    await f.confirm(id);
+    const siblingAdmissionNo = elder.s.admissionNo;
+    expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo }))).toBe("ok");
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    expect((await createdFrom(id))[0]!.familyId).not.toBe(elder.family.id);
+    expect((await getReview(id))!.siblingEmail).toBe(false); // decided: nothing left to ask
   });
 
   it("a newer form's phone reaches the family and gives new cards to the approving institution's child only", async () => {

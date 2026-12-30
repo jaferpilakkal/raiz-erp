@@ -103,7 +103,6 @@ export function RefundForm({
 }) {
   const asks = kind !== "approve"; // the amount and the reason
   const pays = kind !== "request"; // the date, the method and the reference
-  const router = useRouter();
   const [mode, setMode] = useState("account_transfer");
   // controlled, so a refused save keeps what was typed
   const [amount, setAmount] = useState(String(overpaid));
@@ -132,11 +131,9 @@ export function RefundForm({
           Cancel
         </Link>
       }
-      action={async (_prev, form) => {
-        const r = await REFUND_KINDS[kind].action(Object.fromEntries(form));
-        if (r.ok) router.replace(closeHref, { scroll: false });
-        return r;
-      }}
+      closeOnSuccess={closeHref}
+      keeps
+      action={async (_prev, form) => REFUND_KINDS[kind].action(Object.fromEntries(form))}
     >
       <div className="grid w-full gap-4">
         {asks ? (
@@ -224,7 +221,6 @@ export function RefundForm({
 
 /** Declining a refund request: the reason the officer will read, then Decline. */
 export function DeclineRequestForm({ requestId, closeHref }: { requestId: string; closeHref: string }) {
-  const router = useRouter();
   const [reason, setReason] = useState("");
   return (
     <ActionForm
@@ -235,11 +231,8 @@ export function DeclineRequestForm({ requestId, closeHref }: { requestId: string
           Keep request
         </Link>
       }
-      action={async (_prev, form) => {
-        const r = await declineRefundRequestAction(Object.fromEntries(form));
-        if (r.ok) router.replace(closeHref, { scroll: false });
-        return r;
-      }}
+      closeOnSuccess={closeHref}
+      action={async (_prev, form) => declineRefundRequestAction(Object.fromEntries(form))}
     >
       <div className="grid w-full gap-4">
         <input type="hidden" name="requestId" value={requestId} />
@@ -269,7 +262,6 @@ export function CancelReceiptForm({
   closeHref: string;
   imported?: boolean;
 }) {
-  const router = useRouter();
   const [reason, setReason] = useState("");
   return (
     <ActionForm
@@ -280,11 +272,8 @@ export function CancelReceiptForm({
           {imported ? "Keep payment" : "Keep receipt"}
         </Link>
       }
-      action={async (_prev, form) => {
-        const r = await cancelReceiptAction(Object.fromEntries(form));
-        if (r.ok) router.replace(closeHref, { scroll: false });
-        return r;
-      }}
+      closeOnSuccess={closeHref}
+      action={async (_prev, form) => cancelReceiptAction(Object.fromEntries(form))}
     >
       <div className="grid w-full gap-4">
         <input type="hidden" name="paymentId" value={paymentId} />

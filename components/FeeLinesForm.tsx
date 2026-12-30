@@ -187,7 +187,12 @@ function Unlocked({
               cell: ({ r }) => (
                 <span className={state[r.id]!.removed ? "line-through" : ""}>
                   {r.label}
-                  {r.areaName && r.kind === "transport" && <span className={`ml-2 ${small}`}>{r.areaName}</span>}
+                  {r.areaName && r.kind === "transport" && (
+                    <>
+                      {" "}
+                      <span className={small}>{r.areaName}</span>
+                    </>
+                  )}
                 </span>
               ),
             },

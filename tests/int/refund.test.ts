@@ -444,12 +444,32 @@ describe("refund requests: requestRefund, approveRefundRequest, declineRefundReq
     expect(await requestsOf(id)).toHaveLength(0);
   });
 
-  it("approving after the overpaid money was carried forward is refused and takes no number; the request is then declined", async () => {
+  const carry = (enrolmentId: string) =>
+    carryOverpaid(COLLECTOR, carryInput.parse({ enrolmentId, term: 2, amount: 760 }));
+
+  it("a pending request blocks the whole carry until declined, and a carry leaves nothing to request", async () => {
+    const id = await overpaidDaniel("Q6");
+    const requestId = await asked(id, { amount: 100 });
+    expect(await carry(id)).toEqual({ ok: false, code: "refund_pending" });
+    expect((await fees(id)).terms[1].overpaid).toBe(760);
+    expect(await decline(requestId)).toEqual({ ok: true });
+    expect(await carry(id)).toMatchObject({ ok: true, amount: 760 });
+    expect(await ask(id)).toEqual({ ok: false, code: "not_overpaid" });
+    await assertMoneyHeld(id);
+  });
+
+  it("a simultaneous request and carry have exactly one winner", async () => {
+    const id = await overpaidDaniel("Q7");
+    const [request, move] = await Promise.all([ask(id), carry(id)]);
+    expect([request.ok, move.ok]).toEqual(request.ok ? [true, false] : [false, true]);
+    expect(request.ok ? move : request).toMatchObject({ code: request.ok ? "refund_pending" : "not_overpaid" });
+    await assertMoneyHeld(id);
+  });
+
+  it("approval rechecks the balance even if a refund was recorded directly, and takes no second number", async () => {
     const id = await overpaidDaniel("Q3");
     const requestId = await asked(id);
-    expect(await carryOverpaid(COLLECTOR, carryInput.parse({ enrolmentId: id, term: 2, amount: 760 }))).toMatchObject({
-      ok: true,
-    });
+    expect(await doRefund(id)).toMatchObject({ ok: true });
     const held = await counters();
     expect(await approve(requestId)).toEqual({ ok: false, code: "not_overpaid" });
     expect(await counters()).toBe(held);
@@ -461,7 +481,7 @@ describe("refund requests: requestRefund, approveRefundRequest, declineRefundReq
       refundId: null,
       decidedBy: ADMIN_ID,
     });
-    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(0);
+    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(1);
     // F2 still reads it, though the term is no longer overpaid; it leaves after 30 days, as on the requests page
     expect((await termRequests(id)).get(2)).toMatchObject({ status: "declined" });
     await db().transaction(async (tx) => {

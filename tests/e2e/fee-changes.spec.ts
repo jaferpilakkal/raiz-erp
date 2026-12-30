@@ -218,7 +218,7 @@ for (const [size, viewport, acc, off] of [
     await lines.getByRole("button", { name: "Save" }).click(); // no payment yet: no reason needed
     await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 }); // relocked: saved
     await expect(page.getByTestId("fee-line").filter({ hasText: "Museum visit" })).toContainText("One-time, Term 3");
-    await expect(page.getByTestId("fee-note")).toContainText("added museum visit (120)");
+    await expect(page.getByTestId("fee-note")).toContainText("added Museum visit (120)");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     // screen 6 after approval: Fee account, no switch

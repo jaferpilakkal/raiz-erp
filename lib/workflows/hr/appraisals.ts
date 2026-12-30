@@ -42,15 +42,23 @@ export function startAppraisal(actorId: string, { employmentId, from, to }: Star
     if (m.lastDay && m.lastDay < today()) return fail("left", `${m.fullName} has left.`);
     if (to < m.joinedOn.slice(0, 7)) return fail("before_joining", `${m.fullName} joined in ${formatMonth(m.joinedOn)}.`); // prettier-ignore
     const own = await tx
-      .select({ state: appraisal.state })
+      .select({ state: appraisal.state, first: appraisal.fromMonth, last: appraisal.toMonth })
       .from(appraisal)
       .where(eq(appraisal.employmentId, employmentId));
     if (own.some((a) => a.state !== "finished"))
       return fail("open", `${m.fullName} has an appraisal that is not finished yet.`);
+    // the same period again is how a finished appraisal is put right (it never changes); any other overlap is a slip
+    const [first, last] = [`${from}-01`, `${to}-01`];
+    const over = own.find((a) => a.first <= last && a.last >= first && !(a.first === first && a.last === last));
+    if (over)
+      return fail(
+        "overlap",
+        `${m.fullName} has an appraisal for ${formatMonth(over.first)} to ${formatMonth(over.last)}. Choose months outside it, or exactly the same months to put it right.`,
+      );
     await tx.insert(appraisal).values({
       employmentId,
-      fromMonth: `${from}-01`,
-      toMonth: `${to}-01`,
+      fromMonth: first,
+      toMonth: last,
       startedOn: today(),
       startedBy: actorId,
     });

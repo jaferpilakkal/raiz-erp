@@ -52,13 +52,14 @@ const amountField = z
     z
       .string({ error: "Enter an amount in whole dirhams" })
       .trim()
-      .regex(/^\d{1,7}$/, "Whole dirhams only, like 350")
+      .regex(/^\d+$/, "Whole dirhams only, like 350")
+      .max(7, "That is too large")
       .transform(Number),
   )
   .pipe(z.number().min(1, "Enter an amount").max(9_999_999, "That is too large"));
 const refundMode = z.enum(["pos", "cash", "nomod", "account_transfer", "other"]);
 const collectMode = z.enum([...refundMode.options, "cheque"]);
-const referenceField = z.string().trim().max(100, "Keep the reference under 100 characters").default("");
+const referenceField = z.string().trim().max(100, "Use at most 100 characters for the reference").default("");
 const needsReference = (d: { mode: string; reference: string }, ctx: z.RefinementCtx) => {
   if (d.mode !== "cash" && !d.reference)
     ctx.addIssue({

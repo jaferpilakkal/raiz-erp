@@ -116,7 +116,8 @@ move, the first institution's too: the owner, 18 Dec 2026, Q18), and the super a
 - **One login per family,** for the student's email: the form's required email (the owner, 18 Dec 2026, Q12). The
   office can change it.
 - **Siblings** are joined into one family, so one login sees every child whose form gives its email (blueprint D1).
-  Siblings with different emails have a login each, and the office can add a child to a login.
+  Siblings with different emails have a login each, and the office can add a child to a login. Before approval the
+  officer sees a flag and asks the parent which it is to be (the owner, 30 Dec 2026).
 - **A parent who is also staff** has two logins, even with one email (the owner, 18 Dec 2026, Q2).
 - **When a child leaves** (the owner, 14 Dec 2026): leave, transport and circulars stop on the leaving day. Fees and documents stay open to
   the parent until nothing is owed either way; then the child is no longer shown, and a family with no other child
@@ -754,8 +755,9 @@ colleagues' feedback, targets and weights.
    keeps two short lists of points, for teachers and for other staff. The coordinator sees the appraisals they fill in
    and never a salary.
 4. **Finish:** HR checks it and presses Finish, or sends it back with a note. Finish makes a PDF, kept in the profile,
-   and the staff member sees it in their login (§3.13). A finished appraisal never changes; HR can start a new one. One
-   that is not finished can be removed.
+   and the staff member sees it in their login (§3.13). A finished appraisal never changes; HR can start a new one, for
+   other months or for exactly the same months to put it right, never for months that only partly overlap (30 Dec 2026).
+   One that is not finished can be removed.
 5. **A raise, if any:** on Finish HR can add the new salary and the month it starts: an ordinary new salary line (§3.3),
    from a month not yet finalized. The appraisal's PDF does not show it.
 

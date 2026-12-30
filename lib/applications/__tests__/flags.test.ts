@@ -10,6 +10,7 @@ const base = {
   recordPhoto: null,
   siblingWaits: false,
   placeMoved: false,
+  siblingEmail: false,
 };
 const today = "2027-03-01";
 
@@ -37,12 +38,17 @@ describe("computeFlags", () => {
     expect(computeFlags({ ...answer, siblingWaits: true }, today)).toEqual([]);
     expect(computeFlags({ ...answer, placeMoved: true }, today)).toEqual(["sibling_to_verify", "place_moved"]);
   });
+  it("flags a verified sibling whose family signs in with another email", () =>
+    expect(
+      computeFlags({ ...base, siblingClaimed: true, siblingVerdict: "verified", siblingEmail: true }, today),
+    ).toEqual(["sibling_email"]));
   it("has a label for every flag", () => {
     expect(Object.keys(FLAG_LABEL).sort()).toEqual([
       "duplicate",
       "emirates_id_expired",
       "photo_missing",
       "place_moved",
+      "sibling_email",
       "sibling_to_verify",
     ]);
   });

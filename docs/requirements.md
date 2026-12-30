@@ -158,6 +158,11 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
   the search means that; stage 5 PR 2, DR-06, year-end drawing Y6); the officer judges it, age is not checked. A sibling not yet in the system is
   verified by hand: Verified with no one chosen (owner, 23 Nov 2026). A child is never its own sibling: its own record is
   refused as the sibling, and the sibling's number as its own.
+- **A sibling with another email** (the owner, 30 Dec 2026): with the same email the children are one family by themselves.
+  When the form's email is not the login of the verified sibling's family, the form is flagged "Sibling's email differs" and
+  the officer asks the parent: for one login the officer corrects the form's email, and approval joins the family; for two
+  the form is approved as it is. The other family's email is not shown, since it may be the other school's. A sibling verified
+  by hand has no family to compare.
 - Checks panel: Emirates ID valid past AY end, duplicate (name + DOB), photo uploaded, sibling claim. Warn, not block.
 - Actions: Request info, Reject, and **Continue to fees** as the one main button from the moment the form arrives (owner,
   13 Dec 2026, P2.13). Tabs: Details, Fees, Letter, Activity log.
@@ -520,7 +525,7 @@ Added by engineering (12 Nov 2026):
   who left as an alumnus may be re-registered with the old number (since stage 5 PR 2, DR-63; refused before). Approve is refused when the fees changed since
   the page was opened (another officer's save or a fee structure change): reload and check them. Bulk approve (Q2
   default) takes forms with a confirmed number and no open flags (sibling to verify, Emirates ID expired, photo
-  missing, possible duplicate), at most 100 at once, approves each on its own and lists the ones it refused with the
+  missing, possible duplicate, sibling's email differs), at most 100 at once, approves each on its own and lists the ones it refused with the
   reason; the header box ticks every row that can be approved.
 - Admission letter (M6): the title reads "ADMISSION FORM <academic year>" as on the template; values print in capitals
   except e-mail addresses, dates as DD-MM-YYYY. A blank field prints an empty line, and a parent the form does not name
@@ -789,6 +794,7 @@ the union, institution by institution.
   not assigned, a new address and next year's transport to check, for the transport coordinator, the institution admin and the super admin;
   Students and Requests carry their numbers in the menu. A mark is listed only for a child who uses transport. The dashboard's Seats shows each
   trip of each bus. The class teacher and the office read "Bus 1, Baniyas route" (of today) on the student's page, or "Not assigned".
+- At least one tuition month stays ticked ("Tick at least one month", 30 Dec 2026); only a withdrawal takes them all off.
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log; a correction after approval
   (ADR-023) too. A **Completed** year's fees and discounts stay as they are; what is owed on it is still collected.
 - **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6
@@ -830,7 +836,8 @@ the union, institution by institution.
 - **Owner, 8 Dec 2026** (P2.12, ADR-041): the **accountant refunds** too (not cancel). The admission officer sees
   **Request refund** on an overpaid term (amount, reason); the accountant, institution admin or super admin of that
   institution approves it (the refund runs as above) or declines it with a reason; they see a count beside "Refund
-  requests" and get an email.
+  requests" and get an email. While a request waits, that term's money is not carried (30 Dec 2026): Carry comes back
+  once the request is declined.
 - A **refund** records amount (up to the overpaid), date, mode, reference and reason, and generates the **refund
   letter** ⚙ with a **credit note** for its VAT. Raiz holds a learning centre licence, not ADEK's: ADEK's refund rules
   do not apply; no refund policy is quoted (one can be added if Raiz writes one).
@@ -899,6 +906,8 @@ The owner's three answers, and the lead's decisions on the points an independent
 - **The letter** (the owner): until the first payment, a fee or discount change re-issues it, as in Phase 1. After the
   first payment it keeps its fees: a new version for another reason (a name, a photo) prints the previous version's
   fee section, and only a grade, type or date correction (ADR-023) or a return in the same year (§4.10) re-prices it.
+  **A withdrawal makes no new letter**, paid or not (the owner, 30 Dec 2026): the letter is the admission's and keeps its fees and
+  transport as they were; leaving has its certificate, and the lower fees show in Fee collection.
 - **Carry-over at go-live** (the owner): payments taken in the sheet keep their original tax-invoice numbers, recorded
   as paid with no new receipt; each institution's first receipt number is set to continue after the sheet's last.
 - **The original** of a receipt is its first print, download or email; every later one says COPY. COPY and CANCELLED

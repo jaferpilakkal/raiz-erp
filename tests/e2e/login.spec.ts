@@ -247,6 +247,17 @@ for (const m of menus) {
   });
 }
 
+test("an officer of one school does not see Both institutions on Families", async ({ page }) => {
+  await page.goto("/login");
+  await page.fill('input[name="email"]', "officer.lc@raiz.test");
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(landed(page)).toBeVisible();
+  await page.goto("/families?tab=all");
+  await expect(page.getByRole("heading", { level: 1, name: /Families/ })).toBeVisible();
+  await expect(page.getByText("Both institutions", { exact: true })).toHaveCount(0);
+});
+
 test("the coordinator has one portal: no menu page, Academics straight away, and no All portals", async ({ page }) => {
   await page.goto("/login");
   await page.fill('input[name="email"]', "coordinator@raiz.test");

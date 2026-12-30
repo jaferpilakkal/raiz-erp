@@ -115,8 +115,14 @@ describe("a teacher's appraisal (H10)", () => {
     expect(code(await removeAppraisal(SUPER, id))).toBe("appraisal_is_finished");
     const changed = db().update(appraisal).set({ improve: "Nothing" }).where(eq(appraisal.id, id));
     expect(await changed.catch((e: { cause?: Error }) => e.cause?.message)).toBe("appraisal_is_finished");
-    expect(await start(salma)).toBe("ok"); // the next one
-    expect(code(await removeAppraisal(SUPER, (await open(salma)).id))).toBe("ok");
+    expect(await start(salma, { to: year + "-06" })).toBe("overlap");
+    const nextYear = String(Number(year) + 1);
+    expect(await start(salma, { from: year + "-12", to: nextYear + "-06" })).toBe("overlap");
+    // the next year's, and the same months again to put a finished one right
+    for (const again of [{ from: nextYear + "-01", to: nextYear + "-12" }, {}]) {
+      expect(await start(salma, again)).toBe("ok");
+      expect(code(await removeAppraisal(SUPER, (await open(salma)).id))).toBe("ok");
+    }
   });
 
   it("HR fills in for other staff, and nobody starts their own", async () => {

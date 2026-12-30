@@ -88,6 +88,7 @@ const FEE_MESSAGE: Record<FeeSaveCode, string> = {
   not_frozen: "This student's fees are not final yet. Approve the form first.",
   stale: "Someone changed these fees since you opened them. Reload the page to see their changes.",
   invalid: "Please check the highlighted fields.",
+  no_tuition_month: "Tick at least one month",
   reason_needed: "Give a reason: payments have started.",
 };
 
@@ -134,6 +135,7 @@ export async function discountAction(input: unknown) {
 
 const CARRY_MESSAGE: Record<CarryCode, string> = {
   out_of_scope: "This student is not available to you.",
+  refund_pending: "A refund is waiting for this term. Wait for a decision before carrying the balance.",
   no_next_term: "Term 3 has no next term to carry to.",
   not_overpaid: "Nothing is overpaid in this term any more.",
   cheque_waiting:

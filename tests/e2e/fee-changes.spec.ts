@@ -139,6 +139,7 @@ for (const [size, viewport, acc, off] of [
     const lines = page.getByTestId("fee-lines");
     // transport is Transportation's: no box, no amount, no month figure, nothing under Add fee, and a link there
     const fee = lines.getByTestId("fee-line-open").filter({ hasText: "Transportation fee" });
+    await expect(fee.locator("td").first()).toHaveText(/Transportation fee\s+\S/);
     await expect(fee.locator("input")).toHaveCount(0);
     await expect(fee.locator("td").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "See transport" })).toHaveAttribute(
@@ -217,7 +218,7 @@ for (const [size, viewport, acc, off] of [
     await lines.getByRole("button", { name: "Save" }).click(); // no payment yet: no reason needed
     await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 }); // relocked: saved
     await expect(page.getByTestId("fee-line").filter({ hasText: "Museum visit" })).toContainText("One-time, Term 3");
-    await expect(page.getByTestId("fee-note")).toContainText("added museum visit (120)");
+    await expect(page.getByTestId("fee-note")).toContainText("added Museum visit (120)");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     // screen 6 after approval: Fee account, no switch

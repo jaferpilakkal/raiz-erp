@@ -202,6 +202,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               verdict={r.siblingVerdict}
               sibling={r.sibling}
               closed={!open}
+              emailDiffers={r.siblingEmail}
             />
           </Section>
 

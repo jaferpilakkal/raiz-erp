@@ -41,6 +41,15 @@ describe("collectInput amount", () => {
         "Whole dirhams only, like 350",
       );
   });
+  it("distinguishes large amounts and overlong references from invalid digits", () => {
+    for (const amount of ["10000000", "99999999", "9".repeat(400)])
+      expect(collectInput.safeParse({ ...ok, amount }).error?.issues[0]?.message).toBe("That is too large");
+    const payment = { ...ok, amount: "350", mode: "pos" };
+    expect(collectInput.safeParse({ ...payment, reference: "a".repeat(100) }).success).toBe(true);
+    expect(collectInput.safeParse({ ...payment, reference: "a".repeat(101) }).error?.issues[0]?.message).toBe(
+      "Use at most 100 characters for the reference",
+    );
+  });
   it("a cheque is taken with its number, and never pays a refund (M17)", () => {
     const cheque = { ...ok, amount: "350", mode: "cheque" };
     expect(collectInput.safeParse(cheque).success).toBe(false);

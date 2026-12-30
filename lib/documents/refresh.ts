@@ -37,19 +37,23 @@ const CONVEYANCE = "Conveyance information";
 const REQUIRED = "Transportation required";
 
 /**
- * The letter's snapshot. Once the enrolment has a payment that is not cancelled (P2.11, M13 decision 8) every field the
+ * The letter's snapshot. Once the enrolment is withdrawn (the owner, 30 Dec 2026: the letter is the admission's, and leaving
+ * has its certificate) or has a payment that is not cancelled (P2.11, M13 decision 8) every field the
  * fee engine produced (the letter lines), and a bus child's Conveyance information, come from the previous version, unless the refresh
  * is the approval, a correction or a return; the rest is fresh. Before that, the plan decides, so an F2 save re-issues the letter.
  */
 async function letterSnapshot(tx: Tx, enrolmentId: string, last: Last, reason: RefreshReason) {
   const snap = buildLetterSnapshot(await letterFacts(tx, enrolmentId));
   if (!last || reason === "approval" || reason === "correction" || reason === "return") return snap;
-  const [paid] = await tx
+  const paid = tx
     .select({ id: payment.id })
     .from(payment)
-    .where(and(eq(payment.enrolmentId, enrolmentId), isNull(payment.cancelledAt)))
-    .limit(1);
-  if (!paid) return snap;
+    .where(and(eq(payment.enrolmentId, enrolmentId), isNull(payment.cancelledAt)));
+  const [keeps] = await tx
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .where(and(eq(enrolment.id, enrolmentId), or(eq(enrolment.status, "withdrawn"), exists(paid))));
+  if (!keeps) return snap;
   const prev = last.snapshot as LetterSnapshot;
   const conveyance = (x: LetterSnapshot) => x.sections.find((s) => s.title === CONVEYANCE);
   const rides = (x: LetterSnapshot) => conveyance(x)?.rows.some((r) => r.label === REQUIRED && r.value === "YES");

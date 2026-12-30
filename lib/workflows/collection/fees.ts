@@ -14,7 +14,8 @@ import { billedMonths, joinTicks } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
 import type { DiscountInput, FeeLinesInput } from "@/lib/validators/collection";
 
-export type FeeSaveCode = "out_of_scope" | "completed" | "not_frozen" | "stale" | "invalid" | "reason_needed";
+export type FeeSaveCode =
+  "out_of_scope" | "completed" | "not_frozen" | "stale" | "invalid" | "reason_needed" | "no_tuition_month";
 /** `changed: false` is a save that changed nothing: no version, no note. */
 type Refusal = { ok: false; code: FeeSaveCode };
 export type FeeSaveResult = { ok: true; version: number; changed: boolean } | Refusal;
@@ -137,6 +138,8 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
       const set: Partial<Line> = {};
       if (r.mask !== undefined) {
         if (oneTime || r.mask & unbilled) return refuse("invalid");
+        // a child withdrawn before the year began has none already, and that is no refusal
+        if (row.kind === "tuition" && !r.mask && row.monthMask) return refuse("no_tuition_month");
         if (r.mask !== row.monthMask) set.monthMask = r.mask;
         if (row.isRemoved && r.mask) set.isRemoved = false; // a line removed on screen 6 comes back by ticking its months
       }

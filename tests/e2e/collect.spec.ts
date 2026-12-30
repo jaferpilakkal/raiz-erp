@@ -395,6 +395,19 @@ test("an amount above Pending asks before saving; above the year's balance is re
   await open();
   const balance = num(await page.getByRole("button", { name: /^Year balance AED / }).textContent());
 
+  // A failed submit keeps the method, and correcting the value clears the refusal.
+  await amount.fill("99999999");
+  await save.click();
+  await expect(page.getByText("That is too large", { exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Cash" })).toBeChecked();
+  await amount.fill("100");
+  await expect(page.getByText("That is too large", { exact: true })).toHaveCount(0);
+  const reference = page.getByLabel("Reference");
+  await reference.fill("R".repeat(101));
+  await expect(page.getByText("Use at most 100 characters for the reference")).toBeVisible();
+  await reference.fill("");
+  await expect(page.getByText("Use at most 100 characters for the reference")).toHaveCount(0);
+
   // above the year's balance: refused as before, with no question
   await amount.fill(String(balance + 1));
   await save.click();

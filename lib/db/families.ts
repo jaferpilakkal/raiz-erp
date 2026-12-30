@@ -98,6 +98,7 @@ export type FamilyChild = {
   institutionId: string;
   institutionName: string;
   tone: Year["tone"];
+  status: Year["status"];
   grade: string;
   division: string | null;
 };
@@ -155,7 +156,7 @@ export async function familiesOf(user: AuthUser, only?: string[]): Promise<Offic
     const children = [...groupBy(byFamily.get(f.id)!, (y) => y.studentId).values()].map((of): FamilyChild => {
       const y = of.find(open) ?? lastLeft(of);
       const { studentId, name, enrolmentId, institutionId, institutionName, tone, grade, division } = y;
-      return { studentId, name, enrolmentId, institutionId, institutionName, tone, grade, division };
+      return { studentId, name, enrolmentId, institutionId, institutionName, tone, grade, division, status: y.status };
     });
     return {
       id: f.id,

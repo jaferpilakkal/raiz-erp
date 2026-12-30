@@ -17,6 +17,7 @@ import {
   grade,
   reRegistration,
   student,
+  transportNote,
 } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
@@ -229,6 +230,7 @@ export function fixtures(tag: string) {
         await tx.execute(sql`set local session_replication_role = replica`);
         await tx.delete(document).where(inArray(document.enrolmentId, enrolments));
         await tx.delete(feeChangeNote).where(inArray(feeChangeNote.enrolmentId, enrolments)); // F2's notes, insert-only
+        await tx.delete(transportNote).where(inArray(transportNote.enrolmentId, enrolments)); // and a leaver's, off the bus
       });
     const pupils = [
       ...(forms.length ? [inArray(student.createdFromApplicationId, forms)] : []),

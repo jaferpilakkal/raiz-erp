@@ -300,7 +300,14 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
       .getByRole("radio", { name: /transfer/i })
       .check();
     await page.getByLabel("Reference").fill(`RF-${RUN}`);
+    // refused by the server: what was typed stays, and the refusal goes at the next change
+    await page.getByLabel("Reason").fill("  ");
+    await page.getByRole("button", { name: "Record refund" }).click();
+    const refusal = page.getByRole("dialog").getByRole("alert");
+    await expect(refusal).toBeVisible();
+    await expect(page.getByLabel("Reference")).toHaveValue(`RF-${RUN}`);
     await page.getByLabel("Reason").fill("family left in December");
+    await expect(refusal).toHaveCount(0);
     // above the overpaid: an inline error, and the form does not submit while it stands
     const amount = page.getByLabel("Amount (AED)");
     await amount.fill("331");

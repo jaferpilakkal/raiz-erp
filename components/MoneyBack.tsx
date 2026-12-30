@@ -133,6 +133,7 @@ export function RefundForm({
       }
       closeOnSuccess={closeHref}
       keeps
+      clearOnChange
       action={async (_prev, form) => REFUND_KINDS[kind].action(Object.fromEntries(form))}
     >
       <div className="grid w-full gap-4">

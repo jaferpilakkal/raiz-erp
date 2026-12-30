@@ -235,6 +235,7 @@ test("the office keeps a family: its requests, its login, a new invitation and a
   await choose(parent, newer, SECOND);
   await parent.getByTestId("account-menu").click(); // on a phone it is behind one's initials
   await parent.getByRole("button", { name: "Sign out" }).click();
+  await expect(parent).toHaveURL(/\/family\/sign-in$/); // still signed in, the sign-in page would send them home
   await familySignIn(parent, NEW, SECOND);
   await expect(parent).toHaveURL(/\/family$/);
 

@@ -143,6 +143,7 @@ Playwright · GitHub Actions (every job on GitHub's own runners, free since the 
 | Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v1.1, approved by the owner on 19 Dec 2026 (v1.0 on 14 Dec) | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
 | How the app looks and works on a phone, and what was measured before and after | `docs/plans/phone.md`, `docs/design-system.md` → On a phone |
 | The portal menu after sign-in (one tile for each portal a login may use, each portal with its own menu): the wireframe v1.0, approved by the owner on 20 Dec 2026 (ADR-052), built 21 Dec 2026; its build plan | `docs/wireframes/raiz-portal-menu-wireframe.html`, `docs/plans/portal-menu.md` |
+| The owner's nine changes of 31 Dec 2026 (the daily sheet on the Accounts dashboard, Pending settlement, Add, six in other portals): the design and its drawing v0.1, waiting for the owner's yes, nothing built | `docs/superpowers/specs/2026-12-31-daily-sheet-and-changes-design.md`, `docs/wireframes/raiz-daily-sheet-wireframe.html` |
 | What the five portals besides Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |

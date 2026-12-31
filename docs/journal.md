@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Daily sheet, Pending settlement, Add, and six more changes: the design, branch `claude/vigilant-bohr-r9vpxx` (31 Dec)
+- **Asked**: the owner, 31 Dec: nine changes, with every question about them answered the same day in a session on the PC; then "give me this in a cloud session now": the requirements written down, three things drawn (the daily sheet with its print, Pending settlement, Add), and a stop for the owner's yes before any code.
+- **Written**: `docs/superpowers/specs/2026-12-31-daily-sheet-and-changes-design.md`: the money rules, which kind of entry stands in which row, the ways weighed, what the agent chose (marked "My call"), what changes in rules agreed before (its §10), and the one open decision, Q49 (`docs/status.md`).
+- **Drawn**: `docs/wireframes/raiz-daily-sheet-wireframe.html` v0.1, ten screens in today's design system, fictional. The figures were worked out by a script from each day's list of transactions, which stops if a column, a breakdown or the next day's opening does not tie.
+- **Looked at**: every screen at 1440 px, the phone screens at 375 px, the sheet printed on one A4 page; no page of the drawing scrolls sideways at 375, 1024 or 1440 px.
+- **Found while designing**: only cash is locked on a closed day today, so a bank entry or an expense paid by a person can still change one; the design closes both (§6.3).
+- **Not built**: no code, migration or test. No pull request.
+
 ### Manual checks, branch `claude/manual-checks-30dec` (30 Dec)
 - **Asked** (the owner, 30 Dec): verify the 15 reports of the manual test of 29 and 30 Dec on the live site, since some may be the tester's
   misunderstanding; fix the real ones, the two serious first, with tests; ask before anything marked "decide first"; no change to production's
@@ -50,6 +58,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     `students.test.ts`, `withdrawal.test.ts`, `students.spec.ts`.
 - **Found on the way**: the first commit was stopped by `settle-form.test.ts`, which draws a form without a router; `ActionForm` now asks for one, so
   the test gives it one.
+- **After merge** ([#393](https://github.com/jaferpilakkal/raiz-erp/pull/393), head `a14355f6`): check and e2e green (run `52824663745`), Codex passed, merged as `d9b40a82` on 30 Dec about 23:55 UAE, smoke test green (`52828511528`), no migration. **Pending**: part A of `docs/plans/manual-checks.md`, the fixed reports tried again on the live site with the owner signing in.
 
 ### The app opens quicker, and says how to install it, branch `claude/opening-and-install` (29 Dec)
 - **Asked**: the owner, in a Claude session: "On mobile the app takes like 10+ seconds to open", "Only after a break"; after the measurements, "go ahead" to the visits that keep the server awake and the quicker logo, with three wishes: a ring that fills in 5 seconds under the logo, which shows as soon as the app is pressed; an install button on a phone that tells how, for iPhone and Android; the email kept when the password is wrong.
@@ -59,6 +68,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found by CI** (PR 392, first run): the SQL ran once and failed the second time ("dependent privileges exist"). Supabase gives `postgres` its rights on `cron` itself each time the extension's line runs; two grants of ours on top blocked that. They are gone; tried twice over on a local database, taken back.
 - **Codex** (PR 392, round 1): `db-push` now also starts the visits, a change to `.github/` that AGENTS.md wants the owner to read. Put to the owner on 30 Dec: "Yes, put it live".
 - **Not tried**: a real phone, Safari.
+- **After merge** ([#392](https://github.com/jaferpilakkal/raiz-erp/pull/392), head `f487a6a6`): check and e2e green (run `52783615067`), Codex's second round without a finding, merged as `2fd1f7b7` on 30 Dec 20:01 UAE, smoke test green (`52787108006`); `db-push` dry run `52786946824`, applied 20:03 (`52787157706`). **Pending**: the menu behind the initials on a phone, a signed-in opening timed after a break, a real phone.
 
 ### The parent's bell and two uneven rows, branch `claude/parent-bell-and-rows` (28 Dec)
 - **One release with the next entry**: [#390](https://github.com/jaferpilakkal/raiz-erp/pull/390) merged at 18:02 UAE and met [#391](https://github.com/jaferpilakkal/raiz-erp/pull/391) in this file and in `status.md`, so #391 had to go through CI and Codex again; this branch was put into it. Its head before that, `d31a4c91`, was green on both (run `52298558437`).
@@ -83,6 +93,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found**: production's Postgres log from 27 Dec 15:13 to 28 Dec 15:12 UAE holds 2,694 errors, all one message, `schema "pg_pgrst_no_exposed_schemas" does not exist`, from `authenticator`, and no other error or warning. It is Supabase's Data API service, which keeps trying every 32 seconds after the Data API was switched off (30 Nov). Nothing of the app's.
 - **Built**: one migration that only adds (`20261228113451_pgrst_empty_schema`): an empty schema for that service (ADR-002, added 28 Dec), and a test that it is the only one the service sees and stays empty.
 - **Checked** on a fresh local database (all 107 migrations): with production's setting the same error came at the same growing gaps, 3 in 20 seconds; after the migration none in 72 seconds, and the service reads "0 Relations". Asked for `student` and `application` with the public key, it refuses both. The new test was seen failing first.
+- **After merge** ([#390](https://github.com/jaferpilakkal/raiz-erp/pull/390), head `e603b671`): check and e2e green (run `52294526407`), Codex without a finding, merged as `470170d8` on 28 Dec 18:02 UAE, smoke test green (`52311084671`); `db-push` dry run `52310745140`, applied 18:04 (`52310887764`), dry run after it up to date (`52311024567`). Production's log: about 2 errors a minute before, none from 18:04 to about 18:16. **Pending**: the signed-in live look at #387, #388 and #389.
 
 ### A phone's own composition, branch `claude/phone-design` (27 Dec)
 - **Asked**: the owner, in a Claude session, with a written brief ("Major Mobile UI/UX Refinement") and one picture of ten phone screens: after #385 and #387 many screens "still look like responsive desktop/web interfaces squeezed into mobile dimensions"; "I want the application to have a genuine mobile-first visual identity"; "Don't make every component a card"; "Do not stop at analysis or suggestions". Functions, permissions, data, branding and the desktop stay.

@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts, release 1 of 5: two dates, the closed day, who pays and who closes, branch `claude/vigilant-bohr-r9vpxx` (1 Jan 2027)
+- **Asked**: the owner, 1 Jan 2027, in the cloud session, word for word: "Yes go ahead. Accountant press paid ans make relative changes in wheraver applicable in the
+  system. Dont make it just a button change", and "a day close with a cash differnece should be able to done by super admin only . That is one change i need. Plan it
+  properly". The yes answers a question that named the five pull requests, each merge between 18:00 and 07:00 UAE, and the one database update on the live site.
+- **Plan**: the plan below with two tasks added (19, 20). This release is Tasks 1, 2, 3, 19 and 20, with the only migration, `20270101175722_accounts_sheets`.
+- **Built**: `e2f810a8` the migration (the invoice date and the day it counts on, `book_set_aside`, `day_count`, a petty-cash box's holder, the accounts' names, the wider
+  guard); `93c2bf7c` two dates on the Add forms, Entries and its export; `12571f42` what reaches a closed day otherwise (a bank charge found late, a reversal, the
+  other institution's half) and the lines a statement shows after its month; `9a7bf30c` Salaries to pay in Accounts, and HR without "Paid"; `9bc301ec` a count with a cash
+  difference goes to the super admin, with the documents (ADR-066).
+- **Decided while building**: an account keeps its old name where the institution already has one with the new name; "Salaries to pay" shows a last salary's bank and IBAN,
+  since the accountant may not open the staff record; HR prints the slips of whoever has no email, since the accountant may not open slips; the institution admin and the
+  super admin may press Paid too, as they may pay out an advance; what a collector handed over against their receipts still stops nobody, since it books nothing.
+- **Found**: three browser tests paid from the bank on a day an earlier test had closed: refused now, as agreed, so they use an open day. Two older tests depended on
+  the day they ran on (`books-setup`, `books-reports`).
+- **Looked at**: Day close (sent, and as the super admin opens it), the dashboard, Salaries to pay, its window and HR's Salaries, at 1366 and 390 px.
+- **Checked** locally: 1,764 unit tests; 1,808 of 1,818 integration tests, and the other ten in three files on a clean database, since rows of the browser tests stood in
+  their way; the browser tests of Accounts, the accountant and HR; `pnpm db:generate` makes nothing new.
+- **Reviewed** by its author only (no subagents, the owner's rule); Codex reviews the pull request.
+
 ### Daily sheet, Pending settlement, Add, and six more changes: the design, branch `claude/vigilant-bohr-r9vpxx` (31 Dec)
 - **Asked**: the owner, 31 Dec: nine changes, with every question about them answered the same day in a session on the PC; then "give me this in a cloud session now": the requirements written down, three things drawn (the daily sheet with its print, Pending settlement, Add), and a stop for the owner's yes before any code.
 - **Written**: `docs/superpowers/specs/2026-12-31-daily-sheet-and-changes-design.md`: the money rules, which kind of entry stands in which row, the ways weighed, what the agent chose (marked "My call"), what changes in rules agreed before (its §10), and the one open decision, Q49 (`docs/status.md`).
@@ -27,7 +46,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved and changed** (1 Jan 2027, reported by the Claude session on the owner's PC, whose branch `claude/accounts-approved-design` is merged here,
   documents and pictures only): one date rule, two dates kept, a filter over the day's transactions, plain accounting words; `docs/design/accounts-sheets/README.md`
   wins over the design above. The same day the owner asked for a print of the filtered list; it is in that README.
-- **Planned** (1 Jan): `docs/superpowers/plans/2027-01-01-accounts-sheets.md`, five pull requests, 18 tasks. Counted by script both ways: each of the 14 decisions and
+- **Planned** (1 Jan): `docs/superpowers/plans/2027-01-01-accounts-sheets.md`, five pull requests, 18 tasks (20 with the owner's two additions, above). Counted by script both ways: each of the 14 decisions and
   the 12 rows of the README's list has a task, and each task a source. The rule that splits a bill's cost over its payments was tried on 200,000 random cases:
   every entry stays balanced, and a bill paid in full leaves nothing behind.
 - **Found while planning**: the built-in accounts' names in the database hold the old words too ("To check", "VAT owed", "Bills owed"), not only "Card and Nomod fees"; the sheet of 31 Dec

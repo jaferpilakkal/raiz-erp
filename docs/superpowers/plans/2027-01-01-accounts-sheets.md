@@ -106,7 +106,7 @@ The hand-written part:
 - `day_count` (Task 20): `id`, `institution_id`, `day`, `counted jsonb` (the form as typed), `sent_by`, `sent_at`; insert-only and audited as `book_set_aside`; a trigger refuses a closed day (`books_day_closed`).
 - New names, in `book_accounts_for()` and `book_account_salaries()` and on the rows that still have the old one: Card waiting → POS, Nomod waiting → Nomod, Cheques waiting → Cheques, To check → Unmatched, Owed by customers → Customers, Owed by people → Advances to people, Owed by the other institution → Due from the other institution, Paid in advance → Prepaid expenses, VAT to reclaim → VAT receivable, Bills owed → Bills payable, Owed to people → People to repay, Owed to the other institution → Due to the other institution, VAT owed → VAT payable, Salaries to pay → Salaries payable, Opening balances → Opening equity, Card and Nomod fees → POS & Nomod charges. Keys keep their names.
 
-- [ ] **Step 1: Write the failing tests** (`b` is a `testBooks` institution with go-live `ago(60)`, its first month closed and the day `D` closed)
+- [x] **Step 1: Write the failing tests** (`b` is a `testBooks` institution with go-live `ago(60)`, its first month closed and the day `D` closed)
 
 ```ts
 it("counts an invoice of a closed month on the first open day", async () => {
@@ -123,10 +123,10 @@ it("gives every institution, old and new, the new names", async () => {
 });
 ```
 
-- [ ] **Step 2:** run, fails (`column "invoice_date" does not exist`)
-- [ ] **Step 3:** write the schema, generate, add the hand-written part, `pnpm db:reset`
-- [ ] **Step 4:** run with the other `tests/int/books-*.test.ts`, passes; `pnpm db:generate` says there is nothing to generate
-- [ ] **Step 5:** commit "feat(accounts): two dates, set-aside money and a closed day that locks the bank"
+- [x] **Step 2:** run, fails (`column "invoice_date" does not exist`)
+- [x] **Step 3:** write the schema, generate, add the hand-written part, `pnpm db:reset`
+- [x] **Step 4:** run with the other `tests/int/books-*.test.ts`, passes; `pnpm db:generate` says there is nothing to generate
+- [x] **Step 5:** commit "feat(accounts): two dates, set-aside money and a closed day that locks the bank"
 
 ### Task 2: Payment date and bill date through Add
 
@@ -139,7 +139,7 @@ it("gives every institution, old and new, the new names", async () => {
 - `EntryInput.invoiceDate?: string`; `EntryInput.date` is set for every form: for `bill` and `income_later` it is the invoice date.
 - `entryDay(input: EntryInput, firstOpenMonth: string, goLive: string): string` in `lib/books/forms.ts`: the input's date, but for `bill` and `income_later` the later of it, the first open month's first day and go-live.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 expect(entryDay({ kind: "bill", date: "2026-12-20" }, "2027-01", "2026-09-01")).toBe("2027-01-01");
@@ -153,10 +153,10 @@ expect(saved).toMatchObject({ entryDate: "2027-01-13", invoiceDate: "2027-01-09"
 expect(theirs).toMatchObject({ invoiceDate: "2027-01-09" });
 ```
 
-- [ ] **Step 2:** run, fails
-- [ ] **Step 3:** implement. In the form, the bill date follows the payment date until somebody changes it. Entries and its export get a column "Bill / invoice date", empty for an older entry
-- [ ] **Step 4:** run, passes
-- [ ] **Step 5:** commit "feat(accounts): payment date and bill date on every income and expense"
+- [x] **Step 2:** run, fails
+- [x] **Step 3:** implement. In the form, the bill date follows the payment date until somebody changes it. Entries and its export get a column "Bill / invoice date", empty for an older entry
+- [x] **Step 4:** run, passes
+- [x] **Step 5:** commit "feat(accounts): payment date and bill date on every income and expense"
 
 ### Task 3: A closed day on every path
 
@@ -170,7 +170,7 @@ expect(theirs).toMatchObject({ invoiceDate: "2027-01-09" });
 - `MatchLine.later: boolean`; `matchOf` of an unfinished match also returns the lines dated after the month up to today, unticked, `later: true`. They stand under "After 31 Dec 2026". This is what lets a movement of a closed day, entered today, be ticked in its own month.
 - `firstBusyDay` counts every day with a line the closed day locks, so that a day with bank entries alone is closed too.
 
-- [ ] **Step 1: Write the failing tests:** one row of `it.each` for each path, each on the closed day `D`: `addEntry` (every form that moves money), `addAdjustment`, `settlePayout`, `chooseAccount`, `payOutAdvance` through HR's `payAdvance`, HR's "Paid on" → `{ code: "day_closed" }`; `bill`, `income_later`, Finalize → ok. And:
+- [x] **Step 1: Write the failing tests:** one row of `it.each` for each path, each on the closed day `D`: `addEntry` (every form that moves money), `addAdjustment`, `settlePayout`, `chooseAccount`, `payOutAdvance` through HR's `payAdvance`, HR's "Paid on" → `{ code: "day_closed" }`; `bill`, `income_later`, Finalize → ok. And:
 
 ```ts
 it("counts a charge found in December's match on today, and ticks it in December", async () => {
@@ -182,10 +182,10 @@ it("ticks a transfer of 20 December, entered on 5 January, in December's match",
 it("leaves that line out of January's match", …);
 ```
 
-- [ ] **Step 2:** run, fails
-- [ ] **Step 3:** implement
-- [ ] **Step 4:** run with `tests/int/{books-*,hr-*}.test.ts` and `tests/e2e/{accounts,accountant,hr}.spec.ts`, passes
-- [ ] **Step 5:** commit "feat(accounts): a closed day locks everything that moves money"
+- [x] **Step 2:** run, fails
+- [x] **Step 3:** implement
+- [x] **Step 4:** run with `tests/int/{books-*,hr-*}.test.ts` and `tests/e2e/{accounts,accountant,hr}.spec.ts`, passes
+- [x] **Step 5:** commit "feat(accounts): a closed day locks everything that moves money"
 
 ### Task 19: The accountant pays the salaries
 
@@ -207,7 +207,7 @@ it("leaves that line out of January's match", …);
 | The window | a person without an email: a link to print the slip | the accountant may not open slips (`hr.read`): it names them, "HR prints their slip" |
 | Before Accounts started | HR marks it, no account asked | the accountant marks it, no account asked |
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // needs: a finalized month or last salary gives HR no line; gives Accounts one
@@ -219,8 +219,8 @@ expect(needsAction({ ...none, salaries: [jan] }, names, "2027-01-30")).toMatchOb
 // bell: the accountant's has it from Finalize until Paid; HR's says it is paid
 ```
 
-- [ ] **Step 2:** run, fails — **Step 3:** implement — **Step 4:** run, passes
-- [ ] **Step 5:** commit "feat(accounts): the accountant pays the salaries HR finalized"
+- [x] **Step 2:** run, fails — **Step 3:** implement — **Step 4:** run, passes
+- [x] **Step 5:** commit "feat(accounts): the accountant pays the salaries HR finalized"
 
 ### Task 20: A day with a cash difference is closed by the super admin
 
@@ -235,7 +235,7 @@ expect(needsAction({ ...none, salaries: [jan] }, names, "2027-01-30")).toMatchOb
 - `waitingCount(q, institutionId, day): { id; input: CloseDayInput; sentBy; sentAt; differences: { box; fils }[] } | null`: the newest count of a day that is not closed.
 - A count is a proposal, never the truth: closing works everything out again, so a figure that has moved since is refused as today.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it("sends a count with a difference to the super admin, and closes nothing", …); // accountant, institution admin
@@ -247,8 +247,8 @@ it("blocks the days after it until it is closed", …"earlier_open");
 it("gives the super admin's bell the count, and nobody else's", …);
 ```
 
-- [ ] **Step 2:** run, fails — **Step 3:** implement — **Step 4:** run, passes
-- [ ] **Step 5:** commit "feat(accounts): only the super admin closes a day with a cash difference"; documents of the whole pull request (`data-model.md`, ADR-042 addition, new ADR "Two dates, a closed day locks all money, who pays salaries, who closes a day with a difference", `remaining-portals.md` §2.2, §2.6, §2.8, §2.9, §2.13, §3.6, `blueprint.md` line of the salary month, `runbooks/{uat,go-live}.md`, the HR and Accounts wireframes' logs); pull request 1
+- [x] **Step 2:** run, fails — **Step 3:** implement — **Step 4:** run, passes
+- [x] **Step 5:** commit "feat(accounts): only the super admin closes a day with a cash difference"; documents of the whole pull request (`data-model.md`, ADR-042 addition, new ADR "Two dates, a closed day locks all money, who pays salaries, who closes a day with a difference", `remaining-portals.md` §2.2, §2.6, §2.8, §2.9, §2.13, §3.6, `blueprint.md` line of the salary month, `runbooks/{uat,go-live}.md`, the HR and Accounts wireframes' logs); pull request 1
 
 After its merge: `db-push` (dry run, apply, dry run), then Add, Day close and Month close looked at live.
 

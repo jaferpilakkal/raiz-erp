@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- No app code, migration or test before the owner's own yes, typed in this session. Circulars by email are not in this plan: they wait for the client's sending service.
+- The owner's own yes, typed in this session: 1 Jan 2027, "Yes go ahead". Circulars by email are not in this plan: they wait for the client's sending service.
 - Money in the books is integer fils, never a float. Fees are whole dirhams.
 - Rows of the books are insert-only. Schema changes only through a migration, which only adds, so that the running version keeps working. RLS on, no policies.
 - "Everything counts on the **payment date**: the sheets, day close, the dashboard, the reports as they open."
@@ -36,10 +36,12 @@
 | Point | Here | Why |
 |---|---|---|
 | VAT paid to the government, and a VAT refund | Under Expenses and Income of the sheet, as "VAT paid to the government" and "VAT refund" | The profit and loss counts them so since the client's rule of 18 Dec 2026, and the month sheet must equal it. Design §5.3 had them under Other transactions. **Yes** (the owner, 1 Jan 2027: "vat paid to gov is expense") |
-| A salary after an advance | The full salary is the expense (10,000); the advance taken back (800) is + under Other transactions; 9,200 leaves the bank | The advance was − under Other transactions when it was given. Otherwise the year's profit would never hold it **Yes** (the owner, 1 Jan 2027: "yes choose A") |
+| A salary after an advance | The full salary is the expense (10,000); the advance taken back (800) is + under Other transactions; 9,200 leaves the bank | The advance was − under Other transactions when it was given. Otherwise the year's profit would never hold it. **Yes** (the owner, 1 Jan 2027: "yes choose A") |
 | A bill from before Accounts started, when paid | A line "Opening payables" under Expenses ("Opening receivables" under Income); salaries under Salary | The opening list has no category for it |
 | Fees due, "Collected" | Up to each term's total; an overpayment stays out | So that Total fees − Collected = Due, always |
 | A bill whose month is closed | Saved with its own date; in the books on the first day of the first open month | README: "counts in the first open month" |
+| Salaries are paid by the accountant (the owner, 1 Jan 2027: "Accountant press paid ans make relative changes in wheraver applicable in the system. Dont make it just a button change") | Whoever may `accounts.use` in the institution marks them paid: the accountant, the institution admin, the super admin. HR prepares and finalizes, and follows (Task 19) | The same hand as a salary advance: who sets the salaries does not pay them out |
+| A day closed with a cash difference (the owner, 1 Jan 2027: "should be able to done by super admin only") | `accounts.manage`, which only the super admin holds. Anybody else's count that does not match is sent to the super admin as it was typed, and the day stays open until they close it or a new count matches (Task 20) | Without the sending, the day would only be refused, and the super admin would have to count the cash again themselves |
 | The names of the built-in accounts in the database | All renamed, not only "Card and Nomod fees" (Task 1) | "To check", "VAT owed", "Bills owed" are rows too and show in the trial balance |
 
 ## How it is released
@@ -48,7 +50,7 @@ Five pull requests, one at a time from `claude/vigilant-bohr-r9vpxx`, which is s
 
 | PR | Tasks | What one sees |
 |---|---|---|
-| 1 | 1–3 | Payment date and bill date on Add; a closed day locks the bank too |
+| 1 | 1–3, 19, 20 | Payment date and bill date on Add; a closed day locks the bank too; the accountant pays the salaries; a cash difference closes only by the super admin |
 | 2 | 4–10 | The sheets with both prints, the filter, and the new dashboard |
 | 3 | 11 | Reports by payment or invoice date |
 | 4 | 12–14 | Pending settlement, Add, and the words on every other Accounts screen |
@@ -77,6 +79,7 @@ Five pull requests, one at a time from `claude/vigilant-bohr-r9vpxx`, which is s
 | README §3: Reserved cash, on hold · Petty cash holder · New words | 1, 10 · 1, 10 · 1, 8, 14 |
 | README §3: Sheets by period · Fees due by term · Side menu · The other portals | 5–9 · 7, 8 · 8 · 15–18 |
 | Design §9: 1 · 3 · 4 · 5 · 6 | 15 · 18 · 16 · 17 · 18 |
+| The owner, 1 Jan 2027, in this session: who pays salaries · who closes a day with a difference | 19 · 20 |
 | Design §9: 2, circulars by email | none: waits for the client |
 
 ---
@@ -100,6 +103,7 @@ The hand-written part:
 - `book_entry_guard` also sets `NEW.invoice_counts_on`: null without `invoice_date`, else `greatest(invoice_date, go_live, first day of the month after the last closed month)`. It holds the lock on `books` there, so a month that closes at the same moment cannot slip in between.
 - `book_line_guard` raises `books_day_closed` on a closed `entry_date` for a line on `cash`, `petty_cash`, `bank`, `waiting` or `to_check`, for a line on an item that a `to_person` entry opened, and for any line of a `person_paid` entry.
 - `book_set_aside`: trigger that refuses an account other than cash or bank (`books_account_fixed`), a `from_day` that is closed (`books_day_closed`) or before go-live; `money_row_immutable`, `money_no_truncate`, `audit_row`; RLS on; `REVOKE ALL … FROM anon, authenticated`.
+- `day_count` (Task 20): `id`, `institution_id`, `day`, `counted jsonb` (the form as typed), `sent_by`, `sent_at`; insert-only and audited as `book_set_aside`; a trigger refuses a closed day (`books_day_closed`).
 - New names, in `book_accounts_for()` and `book_account_salaries()` and on the rows that still have the old one: Card waiting → POS, Nomod waiting → Nomod, Cheques waiting → Cheques, To check → Unmatched, Owed by customers → Customers, Owed by people → Advances to people, Owed by the other institution → Due from the other institution, Paid in advance → Prepaid expenses, VAT to reclaim → VAT receivable, Bills owed → Bills payable, Owed to people → People to repay, Owed to the other institution → Due to the other institution, VAT owed → VAT payable, Salaries to pay → Salaries payable, Opening balances → Opening equity, Card and Nomod fees → POS & Nomod charges. Keys keep their names.
 
 - [ ] **Step 1: Write the failing tests** (`b` is a `testBooks` institution with go-live `ago(60)`, its first month closed and the day `D` closed)
@@ -181,7 +185,70 @@ it("leaves that line out of January's match", …);
 - [ ] **Step 2:** run, fails
 - [ ] **Step 3:** implement
 - [ ] **Step 4:** run with `tests/int/{books-*,hr-*}.test.ts` and `tests/e2e/{accounts,accountant,hr}.spec.ts`, passes
-- [ ] **Step 5:** commit; documents (`data-model.md`, ADR-042 addition, new ADR "A closed day locks all money, and two dates", `remaining-portals.md` §2.2, §2.8, §2.9); pull request 1
+- [ ] **Step 5:** commit "feat(accounts): a closed day locks everything that moves money"
+
+### Task 19: The accountant pays the salaries
+
+**Who does what after it:** HR fills and finalizes the month. From then on the salaries wait for the accountant, as an advance does. The accountant sends the money from the bank and presses Paid. HR is told, and the slips go out by email as today.
+
+**Files:**
+- Modify: `lib/actions/hr.ts` (`markPaidAction`), `lib/db/hr/{salaries,needs}.ts`, `lib/hr/needs.ts`, `lib/books/dashboard.ts` (`Pending.salaries`, `needsAction`), `lib/db/books/dashboard.ts`, `lib/db/bell.ts`, `components/hr/PaidDialog.tsx`, `app/(staff)/accounts/owed/page.tsx`, `app/(staff)/hr/salaries/page.tsx`, `app/(staff)/hr/staff/[id]/last-salary/page.tsx`
+- Test: `lib/hr/__tests__/needs.test.ts`, `lib/books/__tests__/dashboard.test.ts`, `tests/int/{hr-actions,hr-dashboard,books-people}.test.ts`, `tests/e2e/{hr,accountant}.spec.ts`
+
+**Interfaces — Produces:** `salariesToPay(q, institutionId): Promise<{ id; month; kind: "month" | "last"; who: string | null; lastDay: string | null; people: number; bank: number; hand: number; finalizedOn: string; finalizedAt: Date; finalizedBy: string | null; inBooks: boolean }[]>`, oldest first.
+
+| Place | Today | After |
+|---|---|---|
+| Right | `hr.manage` | `accounts.use`; HR alone is refused |
+| Accounts, Owed & advances | salaries stand only in "Owed by the school" | a part "Salaries to pay" beside the advances: what for, finalized by whom and when, bank file, by hand, amount, **Pay** (opens the same window) |
+| Accounts dashboard, Needs action, and the accountant's bell | nothing | "Salaries to pay: Jan 2027, 92,000.00", due the 1st of the next month, the last day the law allows; a last salary due 14 days after the last day |
+| HR's Needs action and bell | "not marked Paid yet" | that line goes, since HR can no longer act on it; the bell says "The salaries of Jan 2027 are paid" |
+| HR, Salaries and Last salary | **Paid** | no button for HR; the state reads "Finalized 30 Jan 2027, to be paid by the accountant". Whoever may `accounts.use` keeps the button |
+| The window | a person without an email: a link to print the slip | the accountant may not open slips (`hr.read`): it names them, "HR prints their slip" |
+| Before Accounts started | HR marks it, no account asked | the accountant marks it, no account asked |
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+// needs: a finalized month or last salary gives HR no line; gives Accounts one
+expect(hrNeeds({ ...nothing, payroll: null }, T)).toEqual([]);
+expect(needsAction({ ...none, salaries: [jan] }, names, "2027-01-30")).toMatchObject([
+  { text: "Salaries to pay: Jan 2027, 92,000.00", link: "Pay", href: "/accounts/owed?institution=i&salary=run" },
+]);
+// action: HR alone "not_found", the other institution's accountant "not_found", the accountant ok, twice "salary_paid_pkey"
+// bell: the accountant's has it from Finalize until Paid; HR's says it is paid
+```
+
+- [ ] **Step 2:** run, fails — **Step 3:** implement — **Step 4:** run, passes
+- [ ] **Step 5:** commit "feat(accounts): the accountant pays the salaries HR finalized"
+
+### Task 20: A day with a cash difference is closed by the super admin
+
+**Who does what after it:** the accountant counts, ticks and types as today. When every box matches, **Close** closes the day. When one does not, the button reads **Send to super admin**: the reason is asked, and the count is kept as typed. The super admin's bell and Needs action say so; the day opens with the accountant's counts, ticks and reason filled in, and they close it, or change it. Meanwhile the accountant can still find the cause: they enter the forgotten purchase, count again, and a count that matches closes the day without the super admin.
+
+**Files:**
+- Modify: `lib/workflows/books/day.ts` (`closeDay`), `lib/actions/books.ts` (`closeDayAction`), `lib/db/books/{day,dashboard}.ts`, `lib/books/dashboard.ts`, `lib/db/bell.ts`, `components/books/DayForm.tsx`, `app/(staff)/accounts/day-close/page.tsx`, `scripts/ops/wipe-test-data.ts`
+- Test: `tests/int/books-day.test.ts`, `lib/books/__tests__/dashboard.test.ts`, `tests/e2e/accountant.spec.ts`
+
+**Interfaces — Produces:**
+- `closeDay(actorId, input, today, { differs: boolean }, now?)`: with a difference and `differs` false nothing is booked and nothing closed; the checks are the same (order, `moved`, `unticked`, `reason`), then the input goes into `day_count`, and the result is `{ ok: true, sent: true }`.
+- `waitingCount(q, institutionId, day): { id; input: CloseDayInput; sentBy; sentAt; differences: { box; fils }[] } | null`: the newest count of a day that is not closed.
+- A count is a proposal, never the truth: closing works everything out again, so a figure that has moved since is refused as today.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+it("sends a count with a difference to the super admin, and closes nothing", …); // accountant, institution admin
+it("needs the reason and the ticks before it is sent", …"reason", "unticked", "moved");
+it("lets the super admin close it, with the difference and who closed it in the history", …);
+it("lets the accountant close it once it matches, and the count waits no more", …);
+it("shows the newest count, and never another institution's", …);
+it("blocks the days after it until it is closed", …"earlier_open");
+it("gives the super admin's bell the count, and nobody else's", …);
+```
+
+- [ ] **Step 2:** run, fails — **Step 3:** implement — **Step 4:** run, passes
+- [ ] **Step 5:** commit "feat(accounts): only the super admin closes a day with a cash difference"; documents of the whole pull request (`data-model.md`, ADR-042 addition, new ADR "Two dates, a closed day locks all money, who pays salaries, who closes a day with a difference", `remaining-portals.md` §2.2, §2.6, §2.8, §2.9, §2.13, §3.6, `blueprint.md` line of the salary month, `runbooks/{uat,go-live}.md`, the HR and Accounts wireframes' logs); pull request 1
 
 After its merge: `db-push` (dry run, apply, dry run), then Add, Day close and Month close looked at live.
 

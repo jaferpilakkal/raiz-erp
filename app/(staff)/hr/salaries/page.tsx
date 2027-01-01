@@ -28,7 +28,7 @@ import {
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { draftOf, leaversOf, salaryMonths, seenIn, sheetOf, type SheetRow } from "@/lib/db/hr/salaries";
+import { draftOf, leaversOf, salaryMonths, seenIn, sheetOf, withoutEmail, type SheetRow } from "@/lib/db/hr/salaries";
 import { hrScope } from "@/lib/db/hr/scope";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import { monthsFrom } from "@/lib/hr/days";
@@ -60,6 +60,7 @@ export default async function SalariesPage({
   const { runs, drafts } = await salaryMonths(one.id, today());
   const reads = authorize(user, "hr.read", { institutionId: one.id }).ok;
   const manages = authorize(user, "hr.manage", { institutionId: one.id }).ok;
+  const pays = authorize(user, "accounts.use", { institutionId: one.id }).ok;
   const months = [...(reads ? drafts : []), ...runs.map((r) => r.month)];
   // the month that still waits for somebody: one finalized and not paid, else the draft
   const month = months.find((m) => m === sp.month) ?? (reads && runs.find((r) => !r.paidOn)?.month) ?? months[0];
@@ -76,6 +77,9 @@ export default async function SalariesPage({
     reads ? leaversOf(one.id, month) : [],
   ]);
 
+  // the slips that no email takes: HR prints them
+  const noEmail = run && reads ? await withoutEmail(rows.map((r) => r.id)) : new Set<string>();
+
   const here = `/hr/salaries?institution=${one.id}&month=${month}`;
   const name = formatMonth(month);
   const open = manages && !run && rows.length > 0;
@@ -84,7 +88,7 @@ export default async function SalariesPage({
   const about = FIGURES.find(([key]) => key === sp.figure);
   const total = (key: Key) => rows.reduce((s, r) => s + r.line[key], 0);
   const finalizes = open && month <= today().slice(0, 7);
-  const paying = manages && run && !run.paidOn && sp.paid !== undefined ? run : null;
+  const paying = pays && run && !run.paidOn && sp.paid !== undefined ? run : null;
 
   const columns: TableColumn<SheetRow>[] = [
     {
@@ -150,7 +154,7 @@ export default async function SalariesPage({
               {run?.paidOn
                 ? `Paid ${formatDate(run.paidOn)}`
                 : run
-                  ? `Finalized ${formatDate(run.finalizedOn)}`
+                  ? `Finalized ${formatDate(run.finalizedOn)}${pays ? "" : ", to be paid by the accountant"}`
                   : "Draft"}
             </Badge>
           </>
@@ -187,7 +191,7 @@ export default async function SalariesPage({
               </a>
             )}
             {run && <ExportMenu href={`/api/hr/salaries/export?institution=${one.id}&month=${month}`} />}
-            {run && !run.paidOn && manages && (
+            {run && !run.paidOn && pays && (
               <Link href={`${here}&paid=1`} scroll={false} prefetch={false} className={buttonVariants()}>
                 Paid
               </Link>
@@ -216,6 +220,21 @@ export default async function SalariesPage({
           </EmptyState>
         }
       />
+      {noEmail.size > 0 && (
+        <p className="mt-3 text-sm text-muted-foreground" data-testid="slips-to-print">
+          Slips to print, no email:{" "}
+          {rows
+            .filter((r) => noEmail.has(r.id))
+            .map((r, i) => (
+              <span key={r.id}>
+                {i > 0 && ", "}
+                <a href={`/api/salary-slips/${r.lineId}`} target="_blank" rel="noreferrer" className="underline">
+                  {r.name}
+                </a>
+              </span>
+            ))}
+        </p>
+      )}
       {leavers.length > 0 && (
         <ul className="mt-3 grid gap-1 text-sm text-muted-foreground" data-testid="leavers">
           {leavers.map((l) => (

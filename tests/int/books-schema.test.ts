@@ -1,5 +1,5 @@
 import "./setup";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
 import {
@@ -8,8 +8,11 @@ import {
   bookEntryCheck,
   bookItem,
   bookLine,
+  bookParty,
   books,
+  bookSetAside,
   dayClose,
+  dayCount,
   institution,
   monthClose,
   payment,
@@ -91,6 +94,18 @@ describe("the accounts list", () => {
       .where(isNull(bookAccount.id));
     expect(without).toEqual([]);
     expect(Object.keys(a.account)).toHaveLength(26);
+  });
+  it("carry the words accounting software has, in a new institution (ADR-066)", async () => {
+    const old = [
+      "Card waiting", "Nomod waiting", "Cheques waiting", "To check", "Owed by customers", "Owed by people",
+      "Owed by the other institution", "Paid in advance", "VAT to reclaim", "Bills owed", "Owed to people",
+      "Owed to the other institution", "VAT owed", "Salaries to pay", "Opening balances", "Card and Nomod fees",
+    ]; // prettier-ignore
+    const names = await db().select().from(bookAccount).where(eq(bookAccount.institutionId, a.id));
+    expect(names.filter((n) => old.includes(n.name))).toEqual([]);
+    const of = Object.fromEntries(names.filter((n) => n.key).map((n) => [n.key, n.name]));
+    expect(of).toMatchObject({ card_waiting: "POS", to_check: "Unmatched", salaries_to_pay: "Salaries payable" });
+    expect(of.card_fees).toBe("POS & Nomod charges");
   });
   it("what an account is never changes, its name may", async () => {
     const set = (v: Partial<typeof bookAccount.$inferInsert>) =>
@@ -177,13 +192,36 @@ describe("the day an entry may be dated", () => {
     const own = [line(none.account.card_fees, 100), line(none.account.fees, -100)];
     expect(await refused(post(none, "2027-09-02", own))).toBe("books_not_started");
     expect(await refused(post(a, "2027-08-31", cash()))).toBe("books_before_go_live");
-    expect(await refused(post(a, GO_LIVE, [line(bank, 100), line(a.account.fees, -100)]))).toBe("");
+    expect(await refused(post(a, GO_LIVE, [line(a.account.card_fees, 100), line(a.account.fees, -100)]))).toBe("");
   });
-  it("refuses cash and petty cash in a closed day, and accepts the bank", async () => {
+  it("refuses everything that moves money in a closed day, the bank too, and accepts what is only owed", async () => {
+    const giveTo = await item(a, "people_owe", 1, "Cash for the trip");
+    const advance = await item(a, "people_owe", 1, "Salary advance");
+    const give = (i: string, kind: "to_person" | "advance") =>
+      post(a, "2027-09-05", [line(a.account.people_owe, 500, i), line(bank, -500)], { kind });
+    await give(giveTo, "to_person");
+    await give(advance, "advance");
     await close(a, "2027-09-06");
-    expect(await refused(post(a, "2027-09-06", cash()))).toBe("books_day_closed");
-    expect(await refused(post(a, "2027-09-06", [line(bank, 100), line(petty, -100)]))).toBe("books_day_closed");
-    expect(await refused(post(a, "2027-09-06", [line(bank, 100), line(a.account.fees, -100)]))).toBe("");
+    const on = (lines: Line[], kind?: "salary" | "bill" | "person_paid" | "expense" | "adjustment") =>
+      refused(post(a, "2027-09-06", lines, kind && { kind, note: "Example" }));
+    const spent = (key: string, itemId?: string) => [line(a.account.refund, 100), line(a.account[key], -100, itemId)];
+    expect(await on(cash())).toBe("books_day_closed");
+    expect(await on([line(a.account.fees, 100), line(petty, -100)])).toBe("books_day_closed");
+    expect(await on([line(bank, 100), line(a.account.fees, -100)])).toBe("books_day_closed");
+    for (const key of ["card_waiting", "nomod_waiting", "cheque_waiting", "to_check"])
+      expect(await on([line(a.account[key], 100, await item(a, key, 1)), line(a.account.fees, -100)])).toBe(
+        "books_day_closed",
+      );
+    // the school's money in somebody's hand, and what somebody paid for the school
+    expect(await on(spent("people_owe", giveTo), "expense")).toBe("books_day_closed");
+    for (const kind of ["person_paid", "expense"] as const)
+      expect(await on(spent("owe_people", await item(a, "owe_people", -1)), kind)).toBe("books_day_closed");
+    // what stands for money: a cash difference used up; and an adjustment, which changes the day's figures as well
+    expect(await on(spent("cash_over_short", await item(a, "cash_over_short", 1)))).toBe("books_day_closed");
+    expect(await on(spent("fees"), "adjustment")).toBe("books_day_closed");
+    // no money moves: a bill to pay later, a salary with an advance it takes back
+    expect(await on(spent("bills", await item(a, "bills", -1)), "bill")).toBe("");
+    expect(await on(spent("people_owe", advance), "salary")).toBe("");
     expect(await refused(post(a, "2027-09-07", cash()))).toBe("");
   });
   it("refuses everything in a closed month, its last day too", async () => {
@@ -202,6 +240,108 @@ describe("the day an entry may be dated", () => {
       );
     expect(await put(a.id, "2027-09-15")).toBe("books_month_order");
     expect(await put(none.id, "2027-10-01")).toBe("books_not_started");
+  });
+});
+
+describe("an entry's invoice date", () => {
+  it("is kept as typed, and counts on the first day open to it", async () => {
+    const c = await testBooks("BKI", "2027-09-10");
+    const counts = async (invoiceDate: string | null) => {
+      const lines = [line(c.account.refund, 100), line(c.account.cash, -100)];
+      const id = await post(c, "2027-11-02", lines, { invoiceDate, invoiceCountsOn: "2020-01-01" });
+      const [e] = await db().select().from(bookEntry).where(eq(bookEntry.id, id));
+      return [e!.invoiceDate, e!.invoiceCountsOn];
+    };
+    expect(await counts("2027-08-20")).toEqual(["2027-08-20", "2027-09-10"]); // before the books
+    expect(await counts("2027-09-20")).toEqual(["2027-09-20", "2027-09-20"]);
+    await closeMonthOf(c, "2027-09");
+    expect(await counts("2027-09-20")).toEqual(["2027-09-20", "2027-10-01"]);
+    expect(await counts("2027-10-20")).toEqual(["2027-10-20", "2027-10-20"]);
+    expect(await counts(null)).toEqual([null, null]);
+    await cleanBooks([c.id]);
+  });
+});
+
+describe("who holds a petty-cash box", () => {
+  it("is a person of the same books, and of a petty-cash box only", async () => {
+    const person = async (inst: TestBooks) =>
+      (
+        await withActor(SUPER, "test", (tx) =>
+          tx
+            .insert(bookParty)
+            .values({ institutionId: inst.id, kind: "director", name: "Kavya Example" })
+            .returning({ id: bookParty.id }),
+        )
+      )[0]!.id;
+    const hold = (accountId: string, holderId: string) =>
+      refused(
+        withActor(SUPER, "test", (tx) => tx.update(bookAccount).set({ holderId }).where(eq(bookAccount.id, accountId))),
+      );
+    const [own, theirs] = [await person(a), await person(b)];
+    expect(await hold(petty, own)).toBe("");
+    expect(await hold(petty, theirs)).toContain("book_account_holder_fk");
+    expect(await hold(bank, own)).toContain("book_account_holder_id");
+  });
+});
+
+describe("rows a day keeps", () => {
+  let c: TestBooks;
+  beforeAll(async () => {
+    c = await testBooks("BKD", GO_LIVE);
+    await close(c, "2027-09-16");
+  });
+  afterAll(() => cleanBooks([c.id]));
+  const aside = (v: Partial<typeof bookSetAside.$inferInsert> = {}) =>
+    refused(
+      withActor(SUPER, "test", (tx) =>
+        tx.insert(bookSetAside).values({
+          institutionId: c.id,
+          accountId: c.account.cash!,
+          amountFils: 500_00,
+          fromDay: "2027-09-20",
+          note: "Change for the gate",
+          createdBy: SUPER,
+          ...v,
+        }),
+      ),
+    );
+  const count = (day: string, institutionId = c.id) =>
+    refused(
+      withActor(SUPER, "test", (tx) =>
+        tx
+          .insert(dayCount)
+          .values({ institutionId, day, counted: {}, sentBy: SUPER, sentAt: new Date(`${day}T20:00:00+04:00`) }),
+      ),
+    );
+  it("money is set aside in the cash box or a bank account, from an open day, with its note", async () => {
+    expect(await aside()).toBe("");
+    expect(await aside({ institutionId: a.id, accountId: bank, amountFils: 0 })).toBe("");
+    expect(await aside({ institutionId: a.id, accountId: petty })).toBe("books_account_fixed");
+    expect(await aside({ accountId: c.account.fees })).toBe("books_account_fixed");
+    expect(await aside({ accountId: b.account.cash })).toContain("book_set_aside_account_fk");
+    expect(await aside({ amountFils: -1 })).toContain("book_set_aside_amount");
+    expect(await aside({ note: " " })).toContain("book_set_aside_note");
+    expect(await aside({ fromDay: "2027-09-16" })).toBe("books_day_closed");
+    expect(await aside({ fromDay: "2027-08-31" })).toBe("books_before_go_live");
+  });
+  it("a count is sent of an open day only", async () => {
+    expect(await count("2027-09-17")).toBe("");
+    expect(await count("2027-09-16")).toBe("books_day_closed");
+    expect(await count("2027-08-31")).toBe("books_before_go_live");
+    expect(await count("2027-09-17", none.id)).toBe("books_not_started");
+  });
+  it("neither changes, and both are in the change log", async () => {
+    const run = (q: ReturnType<typeof sql>) => refused(withActor(SUPER, "test", (tx) => tx.execute(q)));
+    for (const t of ["book_set_aside", "day_count"]) {
+      const kept = `${t} rows are kept: a correction is a new row`;
+      expect(await run(sql`update ${sql.identifier(t)} set institution_id = ${b.id}`)).toBe(kept);
+      expect(await run(sql`delete from ${sql.identifier(t)}`)).toBe(kept);
+      expect(await run(sql`truncate ${sql.identifier(t)}`)).toMatch(/rows are kept/);
+      const [log] = await db().execute<{ n: number }>(
+        sql`select count(*)::int as n from change_log where table_name = ${t}`,
+      );
+      expect(log!.n).toBeGreaterThan(0);
+    }
   });
 });
 

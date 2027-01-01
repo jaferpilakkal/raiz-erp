@@ -63,7 +63,7 @@ export async function openItems(q: Db | Tx, institutionId: string): Promise<Open
 }
 
 /**
- * Salaries to pay typed at Setup and still open, and the months HR has not marked Paid that were finalized before the
+ * Salaries to pay typed at Setup and still open, and the months nobody has marked Paid that were finalized before the
  * books knew them: its Paid takes those off the list. A month finalized since has an item of its own.
  */
 export async function typedSalaries(q: Db | Tx, institutionId: string, open: OpenItem[]) {

@@ -117,7 +117,7 @@ describe("the list", () => {
       kind: "expense",
       fils: 1010_00,
       details: ["Printer toner", "Example Office Supplies", "Utilities - Printer", "from Example Bank"],
-      to: [{ name: "Utilities - Printer", fils: 960_00 }, { name: "VAT to reclaim", fils: 50_00 }], // prettier-ignore
+      to: [{ name: "Utilities - Printer", fils: 960_00 }, { name: "VAT receivable", fils: 50_00 }], // prettier-ignore
       from: [{ name: "Example Bank", fils: 1010_00 }],
       bill: { beforeVat: 1000_00, vat: 50_00, deduction: 50_00, extra: 10_00 },
       deductionReason: "Discount at the till",
@@ -125,7 +125,9 @@ describe("the list", () => {
       reverses: null,
       reversedOn: null,
     });
-    expect((await named(a, "Exercise books")).from).toEqual([{ name: "Bills owed: Example Stationers", fils: 441_00 }]);
+    expect((await named(a, "Exercise books")).from).toEqual([
+      { name: "Bills payable: Example Stationers", fils: 441_00 },
+    ]);
     const fee = rows.find((e) => e.kind === "fee")!;
     expect(fee.details).toEqual([fee.what, expect.stringMatching(/^Example BOOKS-/), "into Cash in hand"]);
   });
@@ -276,13 +278,13 @@ describe("Reverse", () => {
     expect((await list(c)).find((e) => e.reverses?.kind === "vat_paid" && e.date === TODAY)!.fils).toBe(10_00);
   });
 
-  it("waits for tomorrow once today's cash is counted; a bank entry does not", async () => {
+  it("waits for tomorrow once today is closed, a bank entry too", async () => {
     await add(a, "other_income", { category: a.account.fees, money: bank, beforeVat: "10" });
     const transfer = (await list(a)).find((e) => e.kind === "transfer")!;
     const income = (await list(a)).find((e) => e.kind === "other_income")!;
     await close(a, TODAY);
-    expect(await reverse(a, transfer.id)).toBe("books_day_closed");
-    expect(await reverse(a, income.id)).toBe("ok");
+    expect(await reverse(a, transfer.id)).toBe("day_closed");
+    expect(await reverse(a, income.id)).toBe("day_closed");
   });
 });
 
@@ -296,14 +298,15 @@ describe("the export", () => {
     const csv = await get({ institution: a.id, month: "all", category: printer });
     expect(csv.headers.get("content-disposition")).toContain("entries.csv");
     const rows = csvRows(await csv.text());
-    expect(rows[0].slice(0, 4)).toEqual(["Date", "What", "Details", "Person or supplier"]);
-    const toner = rows.find((r) => r[2] === "Printer toner" && r[1].startsWith("Expense"))!;
-    expect(toner[1]).toBe("Expense (reversed)");
-    expect(toner.slice(4, 7)).toEqual(["Utilities - Printer 960.00; VAT to reclaim 50.00", "Example Bank", "1010.00"]);
+    expect(rows[0].slice(0, 5)).toEqual(["Date", "Bill / invoice date", "What", "Details", "Person or supplier"]);
+    const toner = rows.find((r) => r[3] === "Printer toner" && r[2].startsWith("Expense"))!;
+    expect(toner[2]).toBe("Expense (reversed)");
+    expect(toner[1]).toBe(toner[0]);
+    expect(toner.slice(5, 8)).toEqual(["Utilities - Printer 960.00; VAT receivable 50.00", "Example Bank", "1010.00"]);
 
     const xlsx = await get({ institution: a.id, month: "all", format: "xlsx" });
     const sheet = xlsxRows(Buffer.from(await xlsx.arrayBuffer()));
-    expect(sheet.find((r) => r[2] === "Exercise books")![6]).toBe("441");
+    expect(sheet.find((r) => r[3] === "Exercise books")![7]).toBe("441");
 
     const logged = await db().select().from(exportLog).where(eq(exportLog.what, "book_entries")).orderBy(exportLog.at);
     expect(logged).toHaveLength(2);

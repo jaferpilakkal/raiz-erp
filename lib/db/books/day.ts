@@ -1,5 +1,5 @@
 // One day of an institution's books as it is closed (A4): the boxes, who took what, and each document of the day.
-import { and, asc, eq, inArray, isNull, max, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, max, or, sql } from "drizzle-orm";
 import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { nextDay } from "@/lib/books/dates";
 import { boxRows, collectorRows, type BoxMove, type Mode } from "@/lib/books/day";
@@ -12,10 +12,12 @@ import {
   dayClose,
   dayCloseBox,
   dayCloseCollector,
+  dayCount,
   institution,
   receiptFlag,
   userProfile,
 } from "@/lib/db/schema";
+import type { CloseDayInput } from "@/lib/validators/books";
 
 /** The first day still open, from the go-live day on. */
 export async function firstOpenDay(q: Db | Tx, institutionId: string, goLive: string): Promise<string> {
@@ -26,14 +28,20 @@ export async function firstOpenDay(q: Db | Tx, institutionId: string, goLive: st
   return day ? nextDay(day) : goLive;
 }
 
-/** The first day from `from` to `to` with something to count or tick; the others close by themselves with the next. */
+/**
+ * The first day from `from`, the first still open, to `to` with something to count or tick, on which money moved in the
+ * bank, or whose count waits for the super admin: somebody closes it. The others close by themselves with the next.
+ */
 export async function firstBusyDay(q: Db | Tx, institutionId: string, from: string, to: string) {
   const [row] = await q.execute<{ day: string | null }>(sql`
-    select min(e.entry_date)::text as day from book_entry e
-    where e.institution_id = ${institutionId} and e.entry_date between ${from} and ${to}
-      and (e.kind in ('fee', 'refund', 'fee_cancel') or exists (
-        select 1 from book_line l join book_account a on a.id = l.account_id
-        where l.entry_id = e.id and a.type in ('cash', 'petty_cash')))`);
+    select least((
+      select min(e.entry_date) from book_entry e
+      where e.institution_id = ${institutionId} and e.entry_date between ${from} and ${to}
+        and (e.kind in ('fee', 'refund', 'fee_cancel') or exists (
+          select 1 from book_line l where l.entry_id = e.id and book_line_moves(e.id, l.account_id, l.item_id)))
+    ), (
+      select min(c.day) from day_count c where c.institution_id = ${institutionId} and c.day between ${from} and ${to}
+    ))::text as day`);
   return row.day;
 }
 
@@ -124,6 +132,37 @@ export async function dayDocuments(q: Db | Tx, institutionId: string, day: strin
 export const receiptsOf = (documents: DayDocument[]) =>
   collectorRows(documents.filter((d) => d.kind === "fee" && !d.undone));
 
+/** The counts sent to the super admin: of each day still open the newest, as it was typed. */
+export async function waitingCounts(q: Db | Tx, institutionId: string) {
+  const sent = await q
+    .selectDistinctOn([dayCount.day], {
+      id: dayCount.id,
+      day: dayCount.day,
+      input: sql<CloseDayInput>`${dayCount.counted}`,
+      sentAt: dayCount.sentAt,
+      sentBy: userProfile.fullName,
+    })
+    .from(dayCount)
+    .innerJoin(userProfile, eq(userProfile.userId, dayCount.sentBy))
+    .leftJoin(dayClose, and(eq(dayClose.institutionId, dayCount.institutionId), eq(dayClose.day, dayCount.day)))
+    .where(and(eq(dayCount.institutionId, institutionId), isNull(dayClose.id)))
+    .orderBy(dayCount.day, desc(dayCount.sentAt));
+  if (!sent.length) return [];
+  const boxes = await q
+    .select({ id: bookAccount.id, name: bookAccount.name })
+    .from(bookAccount)
+    .where(and(eq(bookAccount.institutionId, institutionId), inArray(bookAccount.type, ["cash", "petty_cash"])))
+    .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt));
+  return sent.map((s) => ({
+    ...s,
+    differences: boxes.flatMap(({ id, name }) => {
+      const c = s.input.box[id];
+      return c && c.counted !== c.shown ? [{ box: name, fils: c.counted - c.shown }] : [];
+    }),
+  }));
+}
+export type WaitingCount = Awaited<ReturnType<typeof waitingCounts>>[number];
+
 /** The page of one day: today when nothing waits, else the first day to close unless another is asked for. */
 export async function dayPage(institutionId: string, goLive: string, today: string, asked?: string) {
   const q = db();
@@ -142,9 +181,10 @@ export async function dayPage(institutionId: string, goLive: string, today: stri
         q.select().from(dayCloseCollector).where(eq(dayCloseCollector.dayCloseId, closed.id)),
       ])
     : [[], []];
-  const [boxes, documents, places] = await Promise.all([
+  const [boxes, documents, counted, places] = await Promise.all([
     boxesOf(q, institutionId, day, closed ? counts.map((c) => c.accountId) : undefined),
     dayDocuments(q, institutionId, day),
+    closed ? [] : waitingCounts(q, institutionId),
     q
       .select({ value: bookAccount.id, label: bookAccount.name })
       .from(bookAccount)
@@ -162,6 +202,8 @@ export async function dayPage(institutionId: string, goLive: string, today: stri
     /** An earlier day that has to be closed first. */
     before: busy && busy < day ? busy : null,
     closed,
+    /** The count that waits for the super admin. */
+    count: counted.find((c) => c.day === day) ?? null,
     boxes: boxes.map((b) => {
       const c = counts.find((x) => x.accountId === b.id);
       return { ...b, counted: c?.countedFils ?? null, reason: c?.reason ?? null };

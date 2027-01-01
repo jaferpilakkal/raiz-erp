@@ -35,6 +35,11 @@ const amount = (mayBeNone: boolean) =>
       return z.NEVER;
     });
 
+const maybeDate = z
+  .union([z.literal(""), z.iso.date()])
+  .default("")
+  .transform((s) => s || undefined);
+
 const chosen = z
   .union([z.literal(""), id])
   .default("")
@@ -62,10 +67,7 @@ export const openingInput = z.object({
           person: chosen,
           what: optional(160),
           amount: amount(false),
-          dueOn: z
-            .union([z.literal(""), z.iso.date()])
-            .default("")
-            .transform((s) => s || undefined),
+          dueOn: maybeDate,
         })
         .superRefine((r, ctx) => {
           const { who } = OPENING_KINDS[r.kind];
@@ -116,11 +118,9 @@ export const entryInput = z
   .object({
     institutionId: id,
     form: z.enum(FORM_KINDS),
-    date: z.iso.date("Choose the date"),
-    dueOn: z
-      .union([z.literal(""), z.iso.date()])
-      .default("")
-      .transform((s) => s || undefined),
+    date: maybeDate,
+    invoiceDate: maybeDate,
+    dueOn: maybeDate,
     reference: optional(60),
     category: chosen,
     person: chosen,
@@ -148,6 +148,7 @@ export const entryInput = z
     const refuse = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     const asks = (a: Ask) => fields.some((f) => f.ask === a);
     const months = Object.keys(d.month);
+    d.invoiceDate ??= d.date; // the payment date, until another is given
     const typed = (a: Ask) =>
       a === "figures" ? d.beforeVat : a === "months" ? months.length : a in d ? d[a as keyof typeof d] : true;
     for (const f of fields) if (!f.optional && !typed(f.ask)) refuse(f.ask, `Fill in: ${f.label}.`);
@@ -167,7 +168,9 @@ export const entryInput = z
     return {
       institutionId: d.institutionId,
       kind: d.form,
-      date: d.date,
+      /** The payment date; of a form that moves no money, the invoice date. */
+      date: (asks("date") ? d.date : d.invoiceDate)!,
+      invoiceDate: kept("invoiceDate"),
       dueOn: kept("dueOn"),
       reference: kept("reference"),
       category: kept("category"),

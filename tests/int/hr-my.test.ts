@@ -123,14 +123,13 @@ describe("a salary slip (H12)", () => {
     expect(await slipsOf(slip.lineId)).toMatchObject({ ownerId: null });
     expect(await sendEmail({ kind: "salary_slip", lineId: slip.lineId }, { id: SUPER })).toEqual({ state: "gone" });
     expect(texts(await bell(as("omar", "teacher")))).toEqual([]);
-    expect(texts(await bell(as("hr", "hr")))).toContain(`Not paid: The salaries of ${formatMonth(month)} are not marked Paid yet`); // prettier-ignore
 
     await ok(markPaid(SUPER, run, paidInput.parse({ paidOn: today() })));
     expect(await slipsOf(slip.lineId)).toMatchObject({ ownerId: login.omar });
     expect(await slipsOf((await personSlips(lina))[0].lineId)).toMatchObject({ ownerId: null }); // she has no login
     expect(await slipsOf(run)).toMatchObject({ ownerId: null }); // everybody's
     expect(await bell(as("omar", "teacher"))).toMatchObject([{ text: `Your salary slip of ${formatMonth(month)}`, href: "/my", fresh: true }]); // prettier-ignore
-    expect(texts(await bell(as("hr", "hr"))).filter((t) => t.startsWith("Not paid"))).toEqual([]);
+    expect(texts(await bell(as("hr", "hr")))).toContain(`The salaries of ${formatMonth(month)} are paid`);
   });
 
   it("goes to whoever has an email, the slip attached, and the mail is on record", async () => {

@@ -1,0 +1,185 @@
+// THROWAWAY preview for the owner (1 Jan 2027). Made-up names and figures; never committed.
+export type Cols = [cash: number, bank: number, pending: number]; // fils
+type Day = { income: Cols; expenses: Cols; other: Cols; transfers: Cols };
+const d = (...n: number[]) => n.map((x) => Math.round(x * 100)) as Cols;
+const Z = d(0, 0, 0);
+export const OPENING = d(6300, 18900, 1500);
+export const DAYS: Record<string, Day> = {
+  "2027-01-04": { income: d(4000, 6000, 3500), expenses: d(0, -9200, -18), other: Z, transfers: d(0, 1482, -1482) },
+  "2027-01-05": { income: d(5200, 0, 2500), expenses: d(-640, 0, -42), other: Z, transfers: d(0, 3458, -3458) },
+  "2027-01-06": { income: d(3100, 2000, 0), expenses: d(0, -7500, -30), other: Z, transfers: d(0, 2470, -2470) },
+  "2027-01-07": { income: d(2600, 0, 1200), expenses: d(-360, 0, 0), other: Z, transfers: Z },
+  "2027-01-08": { income: d(0, 1500, 0), expenses: d(0, -1890, -14), other: Z, transfers: d(0, 1186, -1186) },
+  "2027-01-11": { income: d(1300, 0, 0), expenses: d(-500, -4406, 0), other: Z, transfers: d(-1000, 1000, 0) },
+  "2027-01-12": { income: d(0, 2000, 5000), expenses: d(-200, -3000, 0), other: Z, transfers: Z },
+  "2027-01-13": { income: d(1500, 0, 0), expenses: d(-250, 0, -60), other: d(0, -800, 0), transfers: d(-5000, 9940, -4940) },
+};
+export const LIST = Object.keys(DAYS);
+const add = (...of: Cols[]) => of.reduce((t, c) => t.map((x, i) => x + c[i]!) as Cols, Z);
+export const sum = (c: Cols) => c[0] + c[1] + c[2];
+const net = (day: Day) => add(day.income, day.expenses, day.other, day.transfers);
+
+/** The sheet of one day, or of every day from the first to the last one. */
+export function sheetOf(from: string, to: string) {
+  const before = LIST.filter((x) => x < from).map((x) => DAYS[x]!);
+  const of = LIST.filter((x) => x >= from && x <= to).map((x) => DAYS[x]!);
+  const row = (k: keyof Day) => add(...of.map((x) => x[k]));
+  const opening = add(OPENING, ...before.map(net));
+  const rows = { income: row("income"), expenses: row("expenses"), other: row("other"), transfers: row("transfers") };
+  const closing = add(opening, rows.income, rows.expenses, rows.other, rows.transfers);
+  if (sum(rows.transfers) !== 0) throw new Error("transfers must total 0");
+  return { opening, ...rows, closing };
+}
+
+export type Tx = { type: string; ref: string; who: string; more?: string; mode: string; in?: number; out?: number; other?: number; moved?: number };
+const fee = (n: number, who: string, more: string, mode: string, amount: number): Tx => ({ type: "Fee payment", ref: `RLC-T3-2027-0${n}`, who, more, mode, in: amount * 100 });
+export const TX: Record<string, Tx[]> = {
+  "2027-01-12": [
+    fee(141, "Aisha Sample", "Grade 3 A", "Bank transfer", 2000),
+    fee(142, "Bilal Sample", "Grade 5 B", "Nomod", 1000),
+    fee(143, "Maryam Sample", "Grade 1 A", "Nomod", 800),
+    fee(144, "Hamza Example", "Grade 7 A", "POS", 900),
+    fee(145, "Sara Example", "Grade 4 A", "Nomod", 700),
+    fee(146, "Omar Sample", "Grade 2 A", "POS", 600),
+    fee(147, "Layla Example", "Grade 6 A", "Nomod", 500),
+    fee(148, "Zayd Sample", "Grade 8 A", "POS", 500),
+    { type: "Expense", ref: "", who: "Example Stationery", more: "Printer paper", mode: "Cash", out: 20000 },
+    { type: "Bill payment", ref: "1187", who: "Example Cleaning Company", more: "Cleaning Items", mode: "Bank", out: 300000 },
+  ],
+  "2027-01-13": [
+    fee(149, "Yusuf Sample", "Grade 2 B", "Cash", 1500),
+    { type: "Expense", ref: "", who: "Example Hardware", more: "Light bulbs", mode: "Cash advance", out: 25000 },
+    { type: "Settlement", ref: "4 payments", who: "Nomod", mode: "Pending to bank", out: 3600, moved: 296400 },
+    { type: "Settlement", ref: "3 payments", who: "POS", mode: "Pending to bank", out: 2400, moved: 197600 },
+    { type: "Transfer", ref: "Slip 5521", who: "Cash deposit", mode: "Cash to bank", moved: 500000 },
+    { type: "Salary advance", ref: "", who: "Fatima Example", mode: "Bank", other: -80000 },
+  ],
+};
+export const MODES: Record<string, [string, number, number][]> = {
+  "2027-01-12": [["Cash", 0, 0], ["POS", 3, 200000], ["Nomod", 4, 300000], ["Bank transfer", 1, 200000], ["Cheque", 0, 0], ["Other", 0, 0]],
+  "2027-01-13": [["Cash", 1, 150000], ["POS", 0, 0], ["Nomod", 0, 0], ["Bank transfer", 0, 0], ["Cheque", 0, 0], ["Other", 0, 0]],
+  month: [["Cash", 12, 1770000], ["POS", 7, 520000], ["Nomod", 9, 700000], ["Bank transfer", 6, 1150000], ["Cheque", 0, 0], ["Other", 0, 0]],
+};
+type Part = { label: string; fils: number; update?: true };
+const parts = (cash: number, reserved: number, petty: number, advance: number, bank: number, hold: number, nomod: number, pos: number): [Part[], Part[], Part[]] => [
+  [
+    { label: "Cash in hand", fils: cash * 100 },
+    { label: "Reserved cash", fils: reserved * 100, update: true },
+    { label: "Petty cash box (Fatima Example)", fils: petty * 100 },
+    { label: "Cash advance (Khalid Example)", fils: advance * 100 },
+  ],
+  [{ label: "Available", fils: bank * 100 }, { label: "On hold", fils: hold * 100, update: true }],
+  [{ label: "Nomod", fils: nomod * 100 }, { label: "POS", fils: pos * 100 }, { label: "Cheques", fils: 0 }],
+];
+/** What the closing balance of a day or of a month's last day is made of. */
+export function partsOf(on: string, [cash, bank, pending]: Cols) {
+  if (on === "2027-01-12") return parts(14300, 4000, 500, 1000, 12000, 2000, 3000, 2000);
+  if (on === "2027-01-13") return parts(10800, 4000, 500, 750, 21140, 2000, 0, 0);
+  const pos = Math.round((pending * 0.4) / 10000) * 100;
+  return parts(cash / 100 - 500, 0, 500, 0, bank / 100, 0, pending / 100 - pos, pos);
+}
+export type Unpaid = { who: string; no: string; date: string; due: string; fils: number };
+const JAN: [Unpaid[], Unpaid[]] = [
+  [{ who: "Example Sports Club", no: "INV-012", date: "2027-01-08", due: "2027-01-22", fils: 200000 }],
+  [
+    { who: "Example Bus Company", no: "204", date: "2027-01-05", due: "2027-01-20", fils: 650000 },
+    { who: "Example Print House", no: "88", date: "2027-01-11", due: "2027-01-25", fils: 115000 },
+  ],
+];
+/** Receivables and payables open on a day. */
+export const openOn = (on: string): [Unpaid[], Unpaid[]] =>
+  on > "2027-01-11" ? JAN : on === "2026-12-31"
+    ? [[], [
+        { who: "Example Cleaning Company", no: "1187", date: "2026-12-28", due: "2027-01-12", fils: 300000 },
+        { who: "Salaries", no: "Dec 2026", date: "2026-12-31", due: "2027-01-06", fils: 750000 },
+      ]]
+    : [[], []];
+
+/** Billed by fee type and term, in dirhams; the three terms are the year. */
+export const FEES: [string, [number, number, number]][] = [
+  ["Registration", [4600, 0, 0]],
+  ["Books & activity", [41200, 0, 0]],
+  ["Uniform", [27300, 0, 0]],
+  ["Annual Day", [0, 8000, 0]],
+  ["Tuition", [162300, 162300, 161900]],
+  ["Transport", [18720, 24960, 18720]],
+];
+export const TERM_DUE = ["2026-04-01", "2026-09-01", "2027-01-01"];
+const at = (t: number) => FEES.reduce((n, f) => n + f[1][t]!, 0);
+export const BILLED = [at(0), at(1), at(2)];
+
+// Months before January 2027, in dirhams
+type Month = { fees: number; others: number; other: number; spent: Record<string, number>; cash: number; pending: number };
+const RENT = { Rent: 9200, "Cleaning Items": 3000 };
+const m = (fees: number, others: number, other: number, cash: number, pending: number, spent: Record<string, number>): Month => ({ fees, others, other, cash, pending, spent: { ...RENT, ...spent } });
+const W = "Utilities - Water & Electricity", C = "POS & Nomod charges", T = "Student Transportation", K = "Marketing & Digitalization", N = "Minor Maintenance", O = "Office Items";
+export const PAST: Record<string, Month> = {
+  "2026-04": m(92000, 0, 0, 7000, 2500, { Salary: 24000, [T]: 4400, [W]: 1850, [O]: 6200, [N]: 800, [K]: 2500, [C]: 560 }),
+  "2026-05": m(41500, 2000, 0, 6500, 1200, { Salary: 24000, [T]: 4400, [W]: 1900, [O]: 1100, [N]: 450, [C]: 260 }),
+  "2026-06": m(28500, 1500, -5000, 5200, 800, { Salary: 24000, [T]: 4400, [W]: 2100, [O]: 900, [N]: 300, [C]: 180 }),
+  "2026-07": m(6000, 0, 0, 3000, 0, { Salary: 18000, [W]: 1400, [O]: 300, [N]: 2600, [K]: 1800, [C]: 40 }),
+  "2026-08": m(36000, 0, 0, 2500, 900, { Salary: 18000, [W]: 1200, [O]: 1500, [N]: 3900, [K]: 4200, [C]: 110 }),
+  "2026-09": m(78000, 3000, 0, 8200, 3100, { Salary: 30000, [T]: 4400, [W]: 2150, [O]: 5400, [N]: 700, [K]: 1500, [C]: 600 }),
+  "2026-10": m(62000, 2500, 0, 7400, 2000, { Salary: 30000, [T]: 4400, [W]: 2050, [O]: 1700, [N]: 350, [C]: 390 }),
+  "2026-11": m(51000, 2000, -1200, 6900, 1700, { Salary: 30000, [T]: 4400, [W]: 1950, [O]: 1200, [N]: 500, [C]: 320 }),
+  "2026-12": m(38000, 1800, 1200, 6300, 1500, { Salary: 30000, [T]: 4400, [W]: 1900, [O]: 1300, [N]: 400, [K]: 900, Programs: 9800, [C]: 240 }),
+};
+export const NOW = "2027-01", TODAY = "2027-01-13";
+export const MONTHS = [...Object.keys(PAST), NOW];
+const JANUARY = { income: { Fees: 39900, Others: 1500 }, spent: { Rent: 9200, Salary: 7500, [T]: 4406, "Cleaning Items": 3000, [W]: 1890, [O]: 1700, [N]: 250, [C]: 164 } as Record<string, number> };
+const CASH = [O, N];
+type Flow = { opening: Cols; income: Cols; expenses: Cols; other: Cols; transfers: Cols; closing: Cols };
+const flows: Record<string, Flow> = {};
+let open = d(4000, 20000, 0);
+for (const [k, x] of Object.entries(PAST)) {
+  const got = x.fees + x.others, cash = Math.round(got * 0.4), pos = Math.round(got * 0.3);
+  const spent = Object.entries(x.spent), by = (f: (n: string) => boolean) => spent.filter(([n]) => f(n)).reduce((t, [, v]) => t + v, 0);
+  const income = d(cash, got - cash - pos, pos);
+  const expenses = d(-by((n) => CASH.includes(n)), -by((n) => !CASH.includes(n) && n !== C), -by((n) => n === C));
+  const other = d(0, x.other, 0);
+  const all = sum(open) + sum(income) + sum(expenses) + sum(other);
+  const closing = [x.cash * 100, all - (x.cash + x.pending) * 100, x.pending * 100] as Cols;
+  const transfers = closing.map((c, i) => c - open[i]! - income[i]! - expenses[i]! - other[i]!) as Cols;
+  flows[k] = { opening: open, income, expenses, other, transfers, closing };
+  open = closing;
+}
+if (open.some((x, i) => x !== OPENING[i])) throw new Error("December does not close on January's opening");
+flows[NOW] = sheetOf("2027-01-01", TODAY);
+
+/** The sheet of whole months: the months added up. */
+export function sheetOfMonths(list: string[]): Flow {
+  const of = list.map((k) => flows[k]!);
+  const row = (k: "income" | "expenses" | "other" | "transfers") => add(...of.map((f) => f[k]));
+  return { opening: of[0]!.opening, income: row("income"), expenses: row("expenses"), other: row("other"), transfers: row("transfers"), closing: of.at(-1)!.closing };
+}
+/** Income and expenses by category, largest first, in fils. */
+export function categories(list: string[]) {
+  const income: Record<string, number> = {}, spent: Record<string, number> = {};
+  const put = (to: Record<string, number>, n: string, v: number) => { if (v) to[n] = (to[n] ?? 0) + v * 100; };
+  for (const k of list) {
+    const x = PAST[k];
+    for (const [n, v] of Object.entries(x ? { Fees: x.fees, Others: x.others } : JANUARY.income)) put(income, n, v);
+    for (const [n, v] of Object.entries(x ? x.spent : JANUARY.spent)) put(spent, n, v);
+  }
+  const sorted = (of: Record<string, number>) => Object.entries(of).sort((a, b) => b[1] - a[1]);
+  const s = sheetOfMonths(list), t = (of: Record<string, number>) => Object.values(of).reduce((a, b) => a + b, 0);
+  if (t(income) !== sum(s.income) || t(spent) !== -sum(s.expenses)) throw new Error("categories do not tie to the sheet");
+  return { income: sorted(income), expenses: sorted(spent) };
+}
+/** Income by mode over months. */
+export function modesOf(list: string[]): [string, number, number][] {
+  const each = list.map((k) => {
+    if (k === NOW) return MODES.month!;
+    const [cash, bank, prov] = flows[k]!.income, pos = Math.round(prov * 0.004) * 100;
+    const n = (x: number) => Math.round(x / 130000);
+    return [["Cash", n(cash), cash], ["POS", n(pos), pos], ["Nomod", n(prov - pos), prov - pos], ["Bank transfer", n(bank), bank], ["Cheque", 0, 0], ["Other", 0, 0]] as [string, number, number][];
+  });
+  return each[0]!.map((r, i) => [r[0], each.reduce((t, e) => t + e[i]![1], 0), each.reduce((t, e) => t + e[i]![2], 0)]);
+}
+/** Fees collected for each term up to a day; Term 2 still has 4,400 owing. */
+export function collectedOn(on: string) {
+  const all = on === "2027-01-12" ? 471400 : Object.entries(PAST).filter(([k]) => k <= on.slice(0, 7)).reduce((t, [, x]) => t + x.fees, 0) + (on >= "2027" ? 39900 : 0);
+  const t1 = Math.min(all, BILLED[0]!), t2 = Math.min(all - t1, BILLED[1]! - 4400);
+  return [t1, t2, all - t1 - t2];
+}
+if (collectedOn(TODAY).reduce((a, b) => a + b) !== 472900) throw new Error("fees collected do not tie to the fee income");

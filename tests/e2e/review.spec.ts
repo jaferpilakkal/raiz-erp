@@ -74,9 +74,9 @@ async function openFromList(page: Page, name: string) {
 const section = (page: Page, title: string) =>
   page.locator("section", { has: page.getByRole("heading", { name: title, exact: true }) });
 const continueToFees = (page: Page) => page.getByRole("button", { name: "Confirm and continue" }).first().click();
-/** A confirmation that succeeds opens the Fees tab (M5); these tests carry on from Details. */
+/** The Fees tab once the form is confirmed (its button is gone); these tests carry on from Details. */
 async function backToDetails(page: Page) {
-  await expect(page).toHaveURL(/\/fees$/);
+  await expect(page.getByRole("button", { name: "Confirm and continue" })).toHaveCount(0);
   await page.getByRole("link", { name: "Details", exact: true }).click();
   await expect(page.getByTestId("officer-confirms")).toBeVisible();
 }

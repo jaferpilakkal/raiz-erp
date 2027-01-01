@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { PayAdvanceForm } from "@/components/books/PayAdvanceForm";
+import { PaidDialog } from "@/components/hr/PaidDialog";
 import { Dialog } from "@/components/Dialog";
 import { Badge } from "@/components/ui/badge";
 import { DateText } from "@/components/ui/date-text";
@@ -21,7 +22,8 @@ import { today } from "@/lib/db/applications";
 import { moneyAccounts, owedItems } from "@/lib/db/books/owed";
 import { booksScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
-import { advancesToPay } from "@/lib/db/hr/salaries";
+import { advancesToPay, salariesToPay, sheetOf } from "@/lib/db/hr/salaries";
+import { formatMonth } from "@/lib/format";
 import { parseAge } from "@/lib/validators/books";
 
 type Row = ReturnType<typeof owedRows>[number];
@@ -30,7 +32,7 @@ type Row = ReturnType<typeof owedRows>[number];
 export default async function OwedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ institution?: string; age?: string; pay?: string }>;
+  searchParams: Promise<{ institution?: string; age?: string; pay?: string; salary?: string }>;
 }) {
   const user = await requireUser();
   const q = await searchParams;
@@ -39,14 +41,17 @@ export default async function OwedPage({
   const { one } = scope;
   const age = parseAge(q.age);
   const kept = new URLSearchParams({ institution: one.id, ...(age && { age }) });
-  const [[to, by], advances] = await Promise.all([
+  const [[to, by], advances, salaries] = await Promise.all([
     Promise.all(
       (["owed_to", "owed_by"] as const).map(async (side) => owedRows(await owedItems(db(), one.id, side), today(), age)), // prettier-ignore
     ),
     advancesToPay(db(), one.id),
+    salariesToPay(db(), one.id, today()),
   ]);
   const here = `/accounts/owed?${kept}`;
   const paying = advances.find((a) => a.id === q.pay);
+  const salary = salaries.find((s) => s.id === q.salary);
+  const salaryName = (s: (typeof salaries)[number]) => (s.who ? `Last salary of ${s.who}` : formatMonth(s.month));
   const accounts = paying && one.goLive && one.goLive <= today() ? await moneyAccounts(db(), one.id, today()) : [];
 
   const columns: Column<Row>[] = [
@@ -172,6 +177,80 @@ export default async function OwedPage({
             empty={null}
           />
         </Section>
+      )}
+      {salaries.length > 0 && (
+        <Section
+          title="Salaries to pay"
+          className="mb-8"
+          actions={<Badge role="warning">{`${salaries.length} waiting`}</Badge>}
+        >
+          <Table
+            label="Salaries to pay"
+            testId="salaries-to-pay"
+            rows={salaries}
+            rowId={(s) => s.id}
+            columns={[
+              {
+                key: "of",
+                header: "Salaries",
+                phone: "title",
+                // the month's sheet, with each account: a last salary's is in its window
+                cell: (s) =>
+                  s.who ? (
+                    salaryName(s)
+                  ) : (
+                    <Link
+                      href={`/hr/salaries?${new URLSearchParams({ institution: one.id, month: s.month })}`}
+                      prefetch={false}
+                      className={ROW_LINK}
+                    >
+                      {salaryName(s)}
+                    </Link>
+                  ),
+              },
+              {
+                key: "finalized",
+                header: "Finalized by HR",
+                phone: "line",
+                cell: (s) => (
+                  <MetaList>
+                    <DateText value={s.finalizedOn} />
+                    {s.finalizedBy}
+                  </MetaList>
+                ),
+              },
+              { key: "bank", header: "Bank file", phone: "pair", type: "fils", cell: (s) => s.bank },
+              { key: "hand", header: "By hand", phone: "pair", type: "fils", cell: (s) => s.hand },
+              { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (s) => s.bank + s.hand },
+              {
+                key: "pay",
+                header: "",
+                type: "actions",
+                cell: (s) => (
+                  <Link
+                    href={`${here}&salary=${s.id}`}
+                    scroll={false}
+                    prefetch={false}
+                    className={ROW_LINK}
+                    aria-label={`Pay: ${salaryName(s)}`}
+                  >
+                    Pay
+                  </Link>
+                ),
+              },
+            ]}
+            empty={null}
+          />
+        </Section>
+      )}
+      {salary && (
+        <PaidDialog
+          run={salary}
+          of={salary.who ? `the last salary of ${salary.who}` : salaryName(salary)}
+          rows={await sheetOf(salary.id)}
+          institutionId={one.id}
+          closeHref={here}
+        />
       )}
       {paying && (
         <Dialog title="Pay out an advance" closeHref={here} closeButton={false}>

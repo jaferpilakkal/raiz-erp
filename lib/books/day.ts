@@ -59,3 +59,8 @@ export function collectorRows(received: Received[]): CollectorRow[] {
 /** "Short 50.00", "Over 50.00" or "Matches": what was counted less what it should be. */
 export const differenceText = (fils: number) =>
   fils === 0 ? "Matches" : `${fils < 0 ? "Short" : "Over"} ${formatFils(Math.abs(fils))}`;
+
+export type Difference = { box: string; fils: number };
+/** "Cash in hand short 50.00, Petty cash over 10.00". */
+export const differencesText = (of: Difference[]) =>
+  of.map((d) => `${d.box} ${differenceText(d.fils).toLowerCase()}`).join(", ");

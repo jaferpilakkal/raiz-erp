@@ -5,12 +5,12 @@ import { monthEnd, nextDay } from "@/lib/books/dates";
 import { entry, move, type Line } from "@/lib/books/rules";
 import { banksOf, matchOf, monthToClose } from "@/lib/db/books/month";
 import { db } from "@/lib/db/client";
-import { bankMatch, bookAccount, bookItem, monthClose } from "@/lib/db/schema";
+import { bankMatch, bookAccount, bookEntry, bookItem, dayClose, monthClose } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { openingInput } from "@/lib/validators/books";
 import { cancelInput } from "@/lib/validators/collection";
 import { chooseAccount } from "@/lib/workflows/books/day";
-import { finishMatch, tickLine } from "@/lib/workflows/books/month";
+import { closeMonth, finishMatch, tickLine } from "@/lib/workflows/books/month";
 import { postEntry } from "@/lib/workflows/books/post";
 import { saveOpening } from "@/lib/workflows/books/setup";
 import { cancelReceipt } from "@/lib/workflows/collection/money";
@@ -179,7 +179,7 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
         const line = lines.find((l) => l.fils === f)!.id;
         expect(await tickLine(SUPER, { ...of, month, line, on: true })).toEqual({ ok: true });
       }
-      return lines.map((l) => l.fils);
+      return lines.filter((l) => !l.later).map((l) => l.fils);
     };
     expect(await ticks(MONTH, [2100_00, 1050_00])).toEqual([-2100_00, 2100_00, 1050_00]); // the cancel is this month's
     expect(await finishMatch(SUPER, { ...of, month: MONTH, statement: 3150_00 }, TODAY)).toEqual({ ok: true });
@@ -236,25 +236,76 @@ describe("A finished match, past the screens", () => {
   });
 });
 
+describe("a bank movement whose day is closed (ADR-066)", () => {
+  let one: TestBooks;
+  let account: string;
+  const act = async (action: Action, fields: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ account, month: MONTH, ...fields })) f.set(k, v);
+    const r = await action(one.id, undefined, f);
+    return r.ok ? "ok" : r.error.code;
+  };
+  const of = (month = MONTH) => matchOf(db(), one.id, account, month);
+  const late = async (kind: string) => (await of()).lines.find((l) => l.kind === kind)!;
+  beforeAll(async () => {
+    one = await testBooks("BKL", on(1));
+    session.user = { ...authUserFor(SUPER, "accountant", a.id, one.id) };
+    await withActor(SUPER, "test", async (tx) => {
+      [{ id: account }] = await tx
+        .insert(bookAccount)
+        .values({ institutionId: one.id, type: "bank", name: "Example Bank" })
+        .returning({ id: bookAccount.id });
+      const head = { institutionId: one.id, entryDate: on(1), what: "Opening balances", createdBy: SUPER } as const;
+      await postEntry(tx, { ...head, kind: "opening" }, entry([{ account }, 1000_00], [{ key: "opening" }, -1000_00]));
+    });
+    await close(one, LAST);
+  });
+  afterAll(() => cleanBooks([one.id]));
+
+  it("a charge found in its month's match counts today, keeps the bank's date, and is ticked there", async () => {
+    expect(await act(addBankLineAction as Action, { kind: "bank_charge", date: LAST, amount: "25" })).toBe("ok");
+    const [row] = await db()
+      .select()
+      .from(bookEntry)
+      .where(and(eq(bookEntry.institutionId, one.id), eq(bookEntry.kind, "bank_charge")));
+    expect(row).toMatchObject({ entryDate: TODAY, late: true, invoiceDate: LAST, invoiceCountsOn: LAST });
+    expect(await late("bank_charge")).toMatchObject({ fils: -25_00, ticked: true, later: true });
+  });
+  it("a transfer entered today is ticked in the month the bank shows it, and then no more in this one", async () => {
+    const moved = new FormData();
+    for (const [k, v] of Object.entries({ form: "transfer", date: TODAY, money: account, to: one.account.cash, amount: "100" })) moved.set(k, v); // prettier-ignore
+    expect((await addEntryAction(one.id, undefined, moved)).ok).toBe(true);
+    const transfer = await late("transfer");
+    expect(transfer).toMatchObject({ fils: -100_00, ticked: false, later: true });
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ account, month: MONTH, line: transfer.id, on: "yes" })) f.set(k, v);
+    expect(await tickLineAction(one.id, f)).toEqual({ ok: true });
+    expect(await act(finishMatchAction, { statement: "875" })).toBe("ok");
+    expect((await of(THIS)).lines).toEqual([]);
+    expect((await of(THIS)).carried).toBe(875_00);
+    expect((await of()).lines).toHaveLength(2);
+  });
+});
+
 describe("Month close (A8)", () => {
   it("waits for its days, for To check and for every bank account", async () => {
     await paid(child, 1050, on(27), "other"); // nobody has said where this money went
-    expect(await state()).toMatchObject({ month: MONTH, over: true, openDay: on(27), toCheck: 1, unmatched: [] });
-    expect((await state()).days).toEqual({ closed: 26, of: Number(LAST.slice(8)) });
+    expect(await state()).toMatchObject({ month: MONTH, over: true, openDay: on(20), toCheck: 1, unmatched: [] });
+    expect((await state()).days).toEqual({ closed: 19, of: Number(LAST.slice(8)) });
     expect(await closing()).toBe("day_open");
-    await close(a, on(27));
-    expect(await closing()).toBe("to_check");
-    await withActor(SUPER, "test", (tx) =>
-      tx.update(bookItem).set({ note: "Asked the parent" }).where(eq(bookItem.institutionId, a.id)),
-    );
     const [second] = await withActor(SUPER, "test", (tx) =>
       tx
         .insert(bookAccount)
         .values({ institutionId: a.id, type: "bank", name: "Second Example Bank" })
         .returning({ id: bookAccount.id }),
     );
-    expect((await state()).ready).toBe(true); // nothing in it, so no statement to match
+    expect((await state()).unmatched).toEqual([]); // nothing in it, so no statement to match
     await post(on(28), "Moved", move({ key: "others" }, { account: second.id }, 100_00));
+    await close(a, LAST); // a day only the bank moved on is closed by somebody too
+    expect(await closing()).toBe("to_check");
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(bookItem).set({ note: "Asked the parent" }).where(eq(bookItem.institutionId, a.id)),
+    );
     expect(await state()).toMatchObject({ ready: false, unmatched: [{ name: "Second Example Bank" }] });
     expect(await closing()).toBe("unmatched");
     const [line] = (await matchOf(db(), a.id, second.id, MONTH)).lines;
@@ -265,11 +316,18 @@ describe("Month close (A8)", () => {
     expect(await send(finishMatchAction, { ...of, statement: "100" })).toBe("ok");
   });
 
-  it("closes in order, once, with the quiet days at its end", async () => {
+  it("closes in order, once", async () => {
     expect(await send(closeMonthAction, { month: THIS })).toBe("earlier_open");
     expect(await closing()).toBe("ok");
     expect(await closing()).toBe("closed");
     expect(await state()).toMatchObject({ month: THIS });
+  });
+  it("closes the quiet days at its end with it", async () => {
+    const quiet = await testBooks("BKQ", on(1));
+    await close(quiet, on(10));
+    expect(await closeMonth(SUPER, { institutionId: quiet.id, month: MONTH }, TODAY)).toEqual({ ok: true });
+    expect(await db().$count(dayClose, eq(dayClose.institutionId, quiet.id))).toBe(Number(LAST.slice(8)));
+    await cleanBooks([quiet.id]);
   });
 
   it("a close dated ahead refused by the database, and a month before its turn or its days (DR-36)", async () => {

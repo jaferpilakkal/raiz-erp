@@ -32,22 +32,34 @@ const Difference = ({ fils }: { fils: number | null }) =>
 
 /**
  * The day's three parts (A4). While the day is open they are one form, whose counts and ticks live on the page until
- * Close; the browser points at whatever is not counted or ticked yet. A closed day shows the same, read-only.
+ * Close; the browser points at whatever is not counted or ticked yet. A count sent to the super admin fills it in. A
+ * closed day shows the same, read-only.
  */
 export function DayForm({
   institutionId,
   page,
   modes,
   here,
+  differs,
 }: {
   institutionId: string;
   page: DayPage;
   modes: Record<Mode, string>;
   /** This page's address, for the links that open a dialog over it. */
   here: string;
+  /** Whether the user closes a day whose cash does not match, or sends its count to the super admin. */
+  differs: boolean;
 }) {
   const open = !page.closed;
-  const [typed, setTyped] = useState<Record<string, string>>({});
+  const sent = page.count?.input;
+  const [typed, setTyped] = useState<Record<string, string>>(() =>
+    Object.fromEntries([
+      ...Object.entries(sent?.box ?? {}).map(([id, b]) => [`box.${id}.counted`, formatFils(b.counted)]),
+      ...Object.entries(sent?.handed ?? {}).flatMap(([id, by]) =>
+        Object.entries(by).map(([mode, fils]) => [`handed.${id}.${mode}`, formatFils(fils!)]),
+      ),
+    ]),
+  );
   const amount = (name: string, label: string, required: boolean) => (
     <Input
       name={name}
@@ -62,9 +74,11 @@ export function DayForm({
   );
   const less = (counted: number | null, should: number) => (counted === null ? null : counted - should);
 
+  const differenceOf = (b: DayPage["boxes"][number]) =>
+    less(open ? filsFrom(typed[`box.${b.id}.counted`] ?? "") : b.counted, b.shouldHold);
   const boxes = page.boxes.map((b) => {
     const name = `box.${b.id}.counted`;
-    const difference = less(open ? filsFrom(typed[name] ?? "") : b.counted, b.shouldHold);
+    const difference = differenceOf(b);
     return (
       <div key={b.id} className="grid max-w-xl gap-4" data-testid="box">
         <Table
@@ -98,7 +112,7 @@ export function DayForm({
           {open && <input type="hidden" name={`box.${b.id}.shown`} value={b.shouldHold} />}
           {open && !!difference && (
             <Field label="Reason" required className="sm:col-span-2">
-              <Input name={`box.${b.id}.reason`} required maxLength={300} />
+              <Input name={`box.${b.id}.reason`} defaultValue={sent?.box[b.id]?.reason} required maxLength={300} />
             </Field>
           )}
           {b.reason && <Fact label="Reason">{b.reason}</Fact>}
@@ -166,7 +180,12 @@ export function DayForm({
       header: "Checked",
       cell: (d) =>
         open ? (
-          <Checkbox name={`tick.${d.id}`} required={!d.flag} aria-label={`${documentName(d)} is right`} />
+          <Checkbox
+            name={`tick.${d.id}`}
+            defaultChecked={!!sent?.tick[d.id]}
+            required={!d.flag}
+            aria-label={`${documentName(d)} is right`}
+          />
         ) : d.flag ? null : (
           "Yes"
         ),
@@ -246,7 +265,7 @@ export function DayForm({
   if (!open) return <div className="grid gap-8">{parts}</div>;
   return (
     <ActionForm
-      submit={`Close ${formatDate(page.day)}`}
+      submit={!differs && page.boxes.some(differenceOf) ? "Send to super admin" : `Close ${formatDate(page.day)}`}
       primary
       keeps
       action={closeDayAction.bind(null, institutionId)}

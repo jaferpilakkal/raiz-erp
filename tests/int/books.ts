@@ -179,6 +179,8 @@ export async function cleanBooks(ids: string[]) {
       union select staff_id from staff_employment where ${of}`);
     for (const t of [
       "receipt_flag",
+      "book_set_aside",
+      "day_count",
       "bank_match_line",
       "bank_match",
       "day_close_box",

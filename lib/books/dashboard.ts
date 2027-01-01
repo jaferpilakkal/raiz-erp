@@ -1,6 +1,8 @@
 // The Accounts dashboard (A1): what waits for the accountant, and the figures from sums and open items. Pure: no I/O.
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
+import { daysAfter } from "@/lib/hr/days";
 import { monthEnd, nextMonth } from "./dates";
+import { differencesText, type Difference } from "./day";
 import type { Owed } from "./owed";
 import { includingVat, type Sum } from "./reports";
 import type { AccountKey } from "./rules";
@@ -17,9 +19,13 @@ export type Pending = {
   toCheck: { fils: number }[];
   /** Salary advances HR added that nobody has paid out. */
   advances: { id: string; who: string; fils: number }[];
+  /** The salaries HR finalized that nobody has paid. */
+  salaries: ToPay[];
   owed: Owed[];
   /** The first day before today with something to count that nobody has closed. */
   openDay: string | null;
+  /** The counts with a cash difference, which wait for the super admin: each stands in place of its day. */
+  counts: { day: string; differences: Difference[] }[];
   /** The month after the last closed one. */
   openMonth: string;
   banks: { id: string; name: string; next: string | null }[];
@@ -42,6 +48,14 @@ export const due = (n: number): Pick<Action, "tag" | "role"> =>
       ? { tag: n ? "Tomorrow" : "Today", role: "warning" }
       : { tag: days(n), role: "neutral" };
 
+/** A month's salaries, or one person's last salary, as `salariesToPay` reads them. */
+type ToPay = { id: string; month: string; who: string | null; lastDay: string | null; bank: number; hand: number };
+/** What is to pay, and the last day the law allows: the 1st of the next month, or 14 days after somebody's last day. */
+export const salaryToPay = (s: ToPay) => ({
+  text: `${s.who ? `Last salary to pay: ${s.who}` : `Salaries to pay: ${formatMonth(s.month)}`}, ${formatFils(s.bank + s.hand)}`,
+  dueOn: s.lastDay ? daysAfter(s.lastDay, 14) : `${nextMonth(s.month)}-01`,
+});
+
 /** The work queue: a line is there as long as its cause is, what is late first. */
 export function needsAction(p: Pending, names: Partial<Record<AccountKey, string>>, today: string): Action[] {
   const to = (screen: string, more: Record<string, string> = {}) =>
@@ -57,15 +71,21 @@ export function needsAction(p: Pending, names: Partial<Record<AccountKey, string
     if (late.days !== null)
       list.push({ ...due(-1), text: `${names[key]} for ${days(late.days)}: ${formatFils(late.fils)}`, link: "Settle", href: to("on-its-way") }); // prettier-ignore
   }
-  if (p.openDay)
+  const close = (day: string, text: string) =>
     list.push({
-      ...due(daysTo(today, p.openDay) > 1 ? -1 : 0),
-      text: `${formatDate(p.openDay)} is not closed`,
+      ...due(daysTo(today, day) > 1 ? -1 : 0),
+      text: `${formatDate(day)} ${text}`,
       link: "Day close",
-      href: to("day-close", { day: p.openDay }),
+      href: to("day-close", { day }),
     });
+  if (p.openDay && !p.counts.some((c) => c.day === p.openDay)) close(p.openDay, "is not closed");
+  for (const c of p.counts) close(c.day, `sent to super admin: ${differencesText(c.differences)}`);
   for (const a of p.advances)
     list.push({ ...due(0), text: `Salary advance to pay out: ${a.who}, ${formatFils(a.fils)}`, link: "Pay out", href: to("owed", { pay: a.id }) }); // prettier-ignore
+  for (const s of p.salaries) {
+    const { text, dueOn } = salaryToPay(s);
+    list.push({ ...due(daysTo(dueOn, today)), text, link: "Pay", href: to("owed", { salary: s.id }) });
+  }
   const bills = p.owed.filter((o) => o.key === "bills" && o.dueOn && daysTo(o.dueOn, today) <= BILL_AHEAD);
   for (const b of bills.sort((a, z) => a.dueOn!.localeCompare(z.dueOn!)))
     list.push({

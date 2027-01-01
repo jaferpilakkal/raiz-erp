@@ -45,6 +45,8 @@ export type EntryRow = {
   id: string;
   kind: EntryKind;
   date: string;
+  /** The date on its bill or invoice; null on an entry that has none. */
+  invoiceDate: string | null;
   late: boolean;
   what: string;
   who: string[];
@@ -229,6 +231,7 @@ export async function entriesList(
       kind: e.kind,
       moved: movedOf(left, into),
       date: e.entryDate,
+      invoiceDate: e.invoiceDate,
       late: e.late,
       what: e.what,
       who,

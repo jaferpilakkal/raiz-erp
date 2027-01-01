@@ -100,7 +100,8 @@ export async function confirmFromList(page: Page, name: string) {
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();
-  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  // the button stands on the Fees tab already, so its address says nothing: the form is confirmed once the button is gone
+  await expect(page.getByRole("button", { name: "Confirm and continue" })).toHaveCount(0);
   return page.url();
 }
 

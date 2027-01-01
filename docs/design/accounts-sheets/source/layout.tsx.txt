@@ -1,0 +1,38 @@
+// THROWAWAY preview: the real staff frame with a made-up login. Never committed.
+import { Bell } from "@/components/Bell";
+import { StaffNav } from "@/components/StaffNav";
+import { InstitutionTones } from "@/components/ui/institution-name";
+import type { Portal } from "@/lib/portals";
+
+const link = (href: string, label: string, icon: string) => ({ href, label, icon });
+const portal = {
+  key: "accounts",
+  name: "Accounts",
+  line: "The books of each institution",
+  icon: "accounts-entries",
+  links: [
+    link("/preview", "Dashboard", "accounts"),
+    link("/preview/add", "Add", "accounts-add"),
+    link("/preview/entries", "Entries", "accounts-entries"),
+    link("/preview/day-close", "Day close", "accounts-day-close"),
+    link("/preview/pending", "Pending settlement", "accounts-on-its-way"),
+    link("/preview/owed", "Receivables & payables", "accounts-owed"),
+    link("/preview/money", "Cash & bank", "accounts-money"),
+    link("/preview/month-close", "Month close", "accounts-month"),
+    link("/preview/reports", "Reports", "accounts-reports"),
+  ],
+} as unknown as Portal;
+async function nothing() {
+  "use server";
+}
+
+export default function PreviewLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div data-density="dense" className="flex-1 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:bg-[linear-gradient(to_right,var(--sidebar)_14.5rem,transparent_14.5rem)]">
+      <StaffNav portals={[portal]} home="/preview" bell={<Bell items={[]} openItem={nothing} />} name="Farah Example" role="Accountant" signOut={null} />
+      <main id="content" className="min-w-0 px-4 pt-5 pb-[calc(var(--tabs)+1.5rem)] sm:px-6 lg:px-8 lg:py-7">
+        <InstitutionTones tones={{ "Raiz Learning Centre": "purple" }}>{children}</InstitutionTones>
+      </main>
+    </div>
+  );
+}

@@ -8,7 +8,6 @@ const none: HrOpen = {
   institutionId: "i",
   ending: [],
   payroll: null,
-  unpaid: [],
   leavers: [],
   toComplete: [],
   leaves: [],
@@ -28,7 +27,7 @@ describe("what waits for HR", () => {
           { ...person("Bilal"), paper: "emirates_id", on: "2027-10-20" },
         ],
         payroll: { month: "2027-10", lastWorkingDay: "2027-10-29" },
-        leavers: [{ id: "x", name: "Ibrahim Example", lastDay: "2027-10-15", finalizedAt: null }],
+        leavers: [{ id: "x", name: "Ibrahim Example", lastDay: "2027-10-15" }],
         leaves: [
           { id: "2", name: "Yusuf Example", from: TODAY, to: TODAY, half: false, long: false, at },
           { id: "1", name: "Noor Example", from: "2027-10-21", to: "2027-10-22", half: false, long: false, at },
@@ -75,18 +74,9 @@ describe("what waits for HR", () => {
     expect(new Set([grey.key, amber.key, red.key]).size).toBe(3);
   });
 
-  it("the salaries: late once the month is over, and not paid until Paid is pressed", () => {
+  it("the salaries: late once the month is over", () => {
     expect(lines({ payroll: { month: "2027-10", lastWorkingDay: "2027-10-29" } }, "2027-11-02")).toEqual([
       ["Late", "Finalize the salaries of Oct 2027. The last working day was 29 Oct 2027"],
-    ]);
-    expect(
-      lines({
-        unpaid: [{ month: "2027-10", at }],
-        leavers: [{ id: "x", name: "Ibrahim Example", lastDay: "2027-10-15", finalizedAt: at }],
-      }),
-    ).toEqual([
-      ["Not paid", "The salaries of Oct 2027 are not marked Paid yet"],
-      ["Not paid", "Ibrahim Example's last salary is not marked Paid yet"],
     ]);
   });
 

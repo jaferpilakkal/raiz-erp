@@ -5,7 +5,10 @@ import type { AuthUser } from "@/lib/authz";
 import { nextDay } from "@/lib/books/dates";
 import { entry } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
-import { dayPage, openFlags } from "@/lib/db/books/day";
+import { bell } from "@/lib/db/bell";
+import { accountsDashboard } from "@/lib/db/books/dashboard";
+import { dayPage, openFlags, waitingCounts } from "@/lib/db/books/day";
+import { monthToClose } from "@/lib/db/books/month";
 import { onItsWay } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookItem, dayClose, dayCloseBox, dayCloseCollector, receiptFlag } from "@/lib/db/schema";
@@ -16,6 +19,7 @@ import { postEntry } from "@/lib/workflows/books/post";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt } from "@/lib/workflows/collection/money";
 import { ADMIN, ago, balance, cleanBooks, close, entries, pupil, SUPER, TODAY, testBooks, type TestBooks } from "./books"; // prettier-ignore
+import { OFFICER } from "./forms";
 import { authUserFor } from "./users";
 
 // M17 task 9, Day close (A4): the wireframe's 13 October through the real actions, on the day before today.
@@ -31,8 +35,12 @@ let a: TestBooks;
 let hana: AuthUser;
 let lina: AuthUser;
 let keeper: AuthUser;
+let admin: AuthUser;
+const head = authUserFor(SUPER, "super_admin");
 let banks: string[];
 let children: string[];
+/** The count of DAY, 50 short. */
+let counted: Record<string, string>;
 
 type Action = typeof closeDayAction;
 const send = async (action: Action, fields: Record<string, string>) => {
@@ -76,6 +84,7 @@ beforeAll(async () => {
   hana = authUserFor("dddddddd-dddd-4ddd-8ddd-dddddddddddd", "admission_officer", a.id);
   lina = authUserFor("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "admission_officer", a.id);
   keeper = authUserFor(SUPER, "accountant", a.id);
+  admin = authUserFor("ffffffff-ffff-4fff-8fff-ffffffffffff", "institution_admin", a.id);
   session.user = keeper;
   children = [await pupil(a.id), await pupil(a.id)];
   banks = (
@@ -128,6 +137,45 @@ describe("the database keeps the days' order itself (DR-36)", () => {
   });
 });
 
+/** Day close of other books that hold nothing but their empty cash box. */
+const emptyDay = (b: TestBooks) => async (day: string, counted: string, reason?: string) => {
+  const box = `box.${b.account.cash}`;
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ day, [`${box}.shown`]: "0", [`${box}.counted`]: counted })) f.set(k, v);
+  if (reason) f.set(`${box}.reason`, reason);
+  const r = await closeDayAction(b.id, undefined, f);
+  return r.ok ? r.message : r.error.code;
+};
+
+it("a sent count waits no more once the accountant's next one matches, and is its own institution's", async () => {
+  const b = await testBooks("DAYC", DAY);
+  session.user = authUserFor(OFFICER, "accountant", b.id);
+  const post = emptyDay(b);
+  expect(await post(TODAY, "10")).toBe("reason"); // asked before it is sent, as before it is closed
+  expect(await post(TODAY, "10", "Not known yet")).toBe("Sent to super admin.");
+  expect(await waitingCounts(db(), b.id)).toMatchObject([{ day: TODAY, differences: [{ fils: 10_00 }] }]);
+  expect(await waitingCounts(db(), a.id)).toEqual([]);
+  expect(await post(TODAY, "0")).toBe(`${formatDate(TODAY)} is closed.`);
+  expect(await waitingCounts(db(), b.id)).toEqual([]);
+  session.user = keeper;
+  await cleanBooks([b.id]);
+});
+
+it("a quiet day whose count was sent closes by itself only, never with the next day or the month", async () => {
+  const b = await testBooks("DAYQ", DAY);
+  session.user = authUserFor(OFFICER, "accountant", b.id);
+  const post = emptyDay(b);
+  expect(await post(DAY, "10", "Not known yet")).toBe("Sent to super admin.");
+  expect(await post(TODAY, "0")).toBe("earlier_open");
+  expect((await monthToClose(db(), b.id, DAY, TODAY)).openDay).toBe(DAY);
+  expect(await dayPage(b.id, DAY, TODAY)).toMatchObject({ day: DAY, count: { day: DAY } });
+  session.user = head;
+  expect(await post(DAY, "10", "Left by the bus driver")).toBe(`${formatDate(DAY)} is closed.`);
+  expect(await post(TODAY, "10")).toBe("moved"); // the box holds the 10.00 now: the day is next, and was not closed with it
+  session.user = keeper;
+  await cleanBooks([b.id]);
+});
+
 describe("Day close (A4, plan M17 decision 8)", () => {
   it("takes the days in order, beginning with the first that has something to count", async () => {
     const first = await page();
@@ -158,9 +206,9 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     expect(p.documents.map((d) => [d.mode, d.fils, d.places.join(), !!d.unplaced])).toEqual([
       ["cash", 2100_00, "Cash in hand", false],
       ["cash", 2100_00, "Cash in hand", false],
-      ["pos", 2625_00, "Card waiting", false],
+      ["pos", 2625_00, "POS", false],
       ["cash", 1575_00, "Cash in hand", false],
-      ["account_transfer", 3150_00, "To check", true],
+      ["account_transfer", 3150_00, "Unmatched", true],
     ]);
   });
 
@@ -188,7 +236,60 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     expect(await send(flagReceiptAction, { entryId: short.id, note: "Cash is 50 short" })).toBe("ok");
     expect(await send(flagReceiptAction, { entryId: short.id, note: "Again" })).toBe("receipt_flag_entry_id_unique");
     const handed = { [`handed.${hana.id}.cash`]: "4,200", [`handed.${hana.id}.pos`]: "", [`handed.${lina.id}.cash`]: "1,525" }; // prettier-ignore
-    expect(await send(closeDayAction, { ...unticked, ...handed })).toBe("ok");
+    counted = { ...unticked, ...handed };
+  });
+
+  it("sends a count with a difference to the super admin, and closes nothing", async () => {
+    const first = { ...counted, [`box.${a.account.cash}.counted`]: "14,600.00" };
+    for (const [who, fields] of [
+      [keeper, first],
+      [admin, counted],
+    ] as const) {
+      session.user = who;
+      const f = new FormData();
+      for (const [k, v] of Object.entries(fields)) f.set(k, v);
+      expect(await closeDayAction(a.id, undefined, f)).toEqual({ ok: true, message: "Sent to super admin." });
+    }
+    session.user = keeper;
+    expect((await entries(a.id)).filter((e) => e.kind === "cash_difference")).toEqual([]);
+    expect(await balance(a, "cash")).toBe(14_653);
+    // the newest is the one that waits, as it was typed
+    const p = await page(DAY);
+    expect(p.closed).toBeNull();
+    expect(p.count).toMatchObject({
+      day: DAY,
+      sentBy: "Demo Institution Admin (Learning Centre)",
+      differences: [{ box: "Cash in hand", fils: -50_00 }],
+      input: {
+        box: { [a.account.cash]: { counted: 14_603_00, reason: "Wrong change given" } },
+        handed: { [hana.id]: { cash: 4200_00 }, [lina.id]: { cash: 1525_00 } },
+      },
+    });
+    expect(Object.keys(p.count!.input.tick)).toHaveLength(4);
+    expect(await waitingCounts(db(), a.id)).toHaveLength(1);
+    // and the days after it wait too
+    expect(await send(closeDayAction, await filled(TODAY, "14,603.00"))).toBe("earlier_open");
+  });
+
+  it("tells the super admin, and nobody else, in the bell; and whoever keeps the accounts in Needs action", async () => {
+    const heard = async (user: AuthUser) =>
+      (await bell({ ...user, employmentId: null })).filter((i) => i.href.includes(a.id)).map((i) => i.text);
+    expect(await heard(head)).toContain(`Cash difference to close: ${formatDate(DAY)}, Cash in hand short 50.00`);
+    for (const other of [keeper, admin])
+      expect((await heard(other)).filter((t) => t.startsWith("Cash difference"))).toEqual([]);
+    const { actions } = await accountsDashboard(db(), [{ id: a.id, name: "A", goLive: GO_LIVE, yearMonth: 4 }], TODAY);
+    expect(actions.map((x) => x.text).filter((t) => t.includes(formatDate(DAY)))).toEqual([
+      `${formatDate(DAY)} sent to super admin: Cash in hand short 50.00`,
+    ]);
+  });
+
+  it("closes by the super admin, whose figures are worked out again", async () => {
+    session.user = head;
+    expect(await send(closeDayAction, { ...counted, [`box.${a.account.cash}.shown`]: "1455300" })).toBe("moved");
+    expect(await send(closeDayAction, counted)).toBe("ok");
+    session.user = keeper;
+    expect(await waitingCounts(db(), a.id)).toEqual([]);
+    expect((await page(DAY)).count).toBeNull();
   });
 
   it("books the difference, and closes the empty days before with it", async () => {
@@ -238,7 +339,7 @@ describe("Day close (A4, plan M17 decision 8)", () => {
   it("takes no more cash that day, but a purchase found later takes the place of the shortage", async () => {
     const choices = await formChoices(db(), a.id);
     const tape = { form: "expense", category: choices.categories[0].value, what: "Tape", beforeVat: "40", vat: "" };
-    expect(await send(addEntryAction, { ...tape, date: DAY, money: a.account.cash })).toBe("books_day_closed");
+    expect(await send(addEntryAction, { ...tape, date: DAY, money: a.account.cash })).toBe("day_closed");
     const difference = choices.money.find((m) => m.label === `Cash difference, ${formatDate(DAY)}`)!.value;
     expect(await send(addEntryAction, { ...tape, date: TODAY, money: difference })).toBe("ok");
     expect(await balance(a, "cash")).toBe(14_603);
@@ -308,7 +409,9 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     const box = `box.${a.account.cash}`;
     // the 50 lies in the box already, and the count finds 30 of it
     const counted = await filled(TODAY, "14,683.00", { [`${box}.reason`]: "Not known yet" });
+    session.user = head;
     expect(await send(closeDayAction, counted)).toBe("ok");
+    session.user = keeper;
     expect(await balance(a, "cash_over_short")).toBe(over - 30);
     // money of the evening after the count was not in the box yet: the surplus is not its own
     await take(lina, 0, 40, "other", TODAY);

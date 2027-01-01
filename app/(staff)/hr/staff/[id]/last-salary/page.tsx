@@ -54,6 +54,7 @@ export default async function LastSalaryPage({
 
   const here = `/hr/staff/${id}/last-salary`;
   const manages = authorize(user, "hr.manage", m).ok;
+  const pays = authorize(user, "accounts.use", m).ok;
   const open = manages && !run;
   const ready = open && m.lastDay <= today() && !before && !row.waiting.length;
   const add = open && typeof dialog === "string" && Object.hasOwn(ADD, dialog) ? ADD[dialog as keyof typeof ADD] : null;
@@ -87,7 +88,7 @@ export default async function LastSalaryPage({
             {run?.paidOn
               ? `Paid ${formatDate(run.paidOn)}`
               : run
-                ? `Finalized ${formatDate(run.finalizedOn)}`
+                ? `Finalized ${formatDate(run.finalizedOn)}${pays ? "" : ", to be paid by the accountant"}`
                 : `Due by ${formatDate(daysAfter(m.lastDay, 14))}`}
           </Badge>
         }
@@ -113,7 +114,7 @@ export default async function LastSalaryPage({
                 Salary slip (PDF)
               </a>
             )}
-            {run && !run.paidOn && manages && link("paid", "Paid", true)}
+            {run && !run.paidOn && pays && link("paid", "Paid", true)}
           </div>
         }
       />
@@ -209,7 +210,7 @@ export default async function LastSalaryPage({
           </DialogForm>
         </Dialog>
       )}
-      {manages && run && !run.paidOn && dialog === "paid" && (
+      {pays && run && !run.paidOn && dialog === "paid" && (
         <PaidDialog
           run={run}
           of={`the last salary of ${m.fullName}`}

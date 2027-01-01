@@ -358,7 +358,7 @@ export async function removeAdvanceAction(
   );
 }
 
-/** H8: the month fixed for good, and then marked Paid. */
+/** H8: the month fixed for good. */
 export async function finalizeMonthAction(
   institutionId: string,
   _prev: ActionResult | undefined,
@@ -376,19 +376,21 @@ export async function finalizeLastAction(
     finalizeLast(actorId, employmentId, data),
   );
 }
+/** The accountant's part of it: the money has left the bank (the owner, 1 Jan 2027). */
 export async function markPaidAction(
   runId: string,
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
   const r = await guarded(
-    "hr.manage",
+    "accounts.use",
     paidInput,
     form,
     async () => (isId(runId) ? runInstitution(runId) : null),
     (actorId, data) => markPaid(actorId, runId, data),
   );
   if (r.ok) {
+    revalidatePath("/accounts", "layout");
     const jobs = (await slipLines(runId)).map((lineId) => ({ kind: "salary_slip" as const, lineId }));
     emailAfter(jobs, await requireUser());
   }

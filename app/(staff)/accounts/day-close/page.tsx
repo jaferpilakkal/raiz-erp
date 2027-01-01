@@ -17,6 +17,7 @@ import { Page } from "@/components/ui/page";
 import { ROW_LINK } from "@/components/ui/table";
 import { flagReceiptAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { dayPage } from "@/lib/db/books/day";
 import { booksScope } from "@/lib/db/books/scope";
@@ -88,6 +89,11 @@ export default async function DayClosePage({
             Closed by {page.closed.by}, <DateText value={page.closed.at} />
           </p>
         )}
+        {page.count && (
+          <p className="text-sm text-muted-foreground" data-testid="day-sent">
+            Sent to super admin by {page.count.sentBy}, <DateText value={page.count.sentAt} />
+          </p>
+        )}
         {page.before && (
           <Alert tone="info">
             Days close in order.{" "}
@@ -96,7 +102,14 @@ export default async function DayClosePage({
             </Link>
           </Alert>
         )}
-        <DayForm key={here} institutionId={one.id} page={page} modes={MODE_LABEL} here={here} />
+        <DayForm
+          key={`${here} ${page.count?.id}`}
+          institutionId={one.id}
+          page={page}
+          modes={MODE_LABEL}
+          here={here}
+          differs={authorize(user, "accounts.manage", { institutionId: one.id }).ok}
+        />
       </div>
       {choosing && (
         <ChooseAccountDialog

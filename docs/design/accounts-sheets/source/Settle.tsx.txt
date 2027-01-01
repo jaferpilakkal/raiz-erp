@@ -1,0 +1,60 @@
+"use client";
+// THROWAWAY preview: each payment by name with its own tick, and the payout beside it. Saves nothing. Never committed.
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DateField } from "@/components/ui/date-field";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Money } from "@/components/ui/money";
+import { Section } from "@/components/ui/section";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
+import { Table } from "@/components/ui/table";
+import { formatFils } from "@/lib/format";
+
+const ALL = {
+  nomod: [["0142", "Bilal Sample", "Grade 5 B", 100000], ["0143", "Maryam Sample", "Grade 1 A", 80000], ["0145", "Sara Example", "Grade 4 A", 70000], ["0147", "Layla Example", "Grade 6 A", 50000]],
+  pos: [["0144", "Hamza Example", "Grade 7 A", 90000], ["0146", "Omar Sample", "Grade 2 A", 60000], ["0148", "Zayd Sample", "Grade 8 A", 50000]],
+} as const;
+const NAME = { nomod: "Nomod", pos: "POS" };
+type Kind = keyof typeof ALL;
+
+export function Settle() {
+  const [kind, setKind] = useState<Kind>("nomod");
+  const [off, setOff] = useState<string[]>([]);
+  const rows = ALL[kind] as readonly (readonly [string, string, string, number])[];
+  const on = rows.filter((r) => !off.includes(r[0]));
+  const total = on.reduce((t, r) => t + r[3], 0);
+  const fee = Math.round(total * 0.012);
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <Section title={`${NAME[kind]} payments`} actions={<SegmentedControl name="kind" legend="Provider" value={kind} onChange={(k) => { setKind(k as Kind); setOff([]); }} options={[{ value: "nomod", label: "Nomod" }, { value: "pos", label: "POS" }]} />}>
+        <Table
+          label="Payments" phone="list" rows={[...rows]} rowId={(r) => r[0]} empty={null}
+          columns={[
+            { key: "tick", header: "", phone: "hidden", cell: (r) => <Checkbox label={<span className="sr-only">{r[1]}</span>} checked={!off.includes(r[0])} onChange={(e) => setOff((o) => (e.target.checked ? o.filter((x) => x !== r[0]) : [...o, r[0]]))} /> },
+            { key: "day", header: "Date", type: "date", phone: "line", cell: () => "12 Jan 2027" },
+            { key: "no", header: "Receipt no.", phone: "line", cell: (r) => `RLC-T3-2027-${r[0]}` },
+            { key: "who", header: "Student", phone: "title", cell: (r) => <span className="grid">{r[1]}<span className="text-xs text-muted-foreground">{r[2]}</span></span> },
+            { key: "amount", header: "Amount", type: "fils", phone: "end", cell: (r) => r[3] },
+          ]}
+          totals={{ who: `Total, ${on.length} selected`, amount: <Money value={total} bare fils /> }}
+        />
+      </Section>
+      <Section title={`${NAME[kind]} settlement`}>
+        <div className="grid gap-4">
+          <Field label="Settlement date" required><DateField defaultValue="2027-01-13" /></Field>
+          <Field label="Bank account" required><Select defaultValue="m"><option value="m">Main bank account</option></Select></Field>
+          <Field label="Amount received (AED)" required><Input key={total + kind} defaultValue={formatFils(total - fee)} className="tabular-nums" /></Field>
+          <div className="grid gap-2 rounded-lg bg-muted p-4 text-sm">
+            <p className="flex justify-between gap-4"><span>Payments</span><Money value={total} bare fils /></p>
+            <p className="flex justify-between gap-4"><span>Amount received</span><Money value={total - fee} bare fils /></p>
+            <p className="flex justify-between gap-4"><span>{NAME[kind]} charges</span><Money value={fee} bare fils /></p>
+          </div>
+          <div className="flex gap-2"><Button type="button">Settle</Button><Button type="button" variant="secondary">Cancel</Button></div>
+        </div>
+      </Section>
+    </div>
+  );
+}

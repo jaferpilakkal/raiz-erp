@@ -143,8 +143,7 @@ it("a line goes with its cause, and the next one comes", async () => {
   const seen = seenIn(await draftOf(a.id, "2027-10"));
   await ok(finalizeMonth(SUPER, finalizeInput.parse({ institutionId: a.id, month: "2027-10", seen })));
   const now = await lines("2027-10-29");
-  expect(now).toContainEqual(["Not paid", "The salaries of Oct 2027 are not marked Paid yet"]);
-  expect(now.filter(([, text]) => text.startsWith("Finalize"))).toEqual([]);
+  expect(now.filter(([, text]) => /^(Finalize|The salaries)/.test(text))).toEqual([]); // paying them is the accountant's
   const d = await hrDashboard(a.id, "2027-10-29");
   expect(d.salaries).toMatchObject({ month: "2027-10", run: { paidOn: null }, people: 12, before: { month: "2027-09" } }); // prettier-ignore
 });

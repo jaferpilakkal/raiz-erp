@@ -18,6 +18,46 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts, release 1 of 5: two dates, the closed day, who pays and who closes, branch `claude/vigilant-bohr-r9vpxx` (1 Jan 2027)
+- **Asked**: the owner, 1 Jan 2027, in the cloud session, word for word: "Yes go ahead. Accountant press paid ans make relative changes in wheraver applicable in the
+  system. Dont make it just a button change", and "a day close with a cash differnece should be able to done by super admin only . That is one change i need. Plan it
+  properly". The yes answers a question that named the five pull requests, each merge between 18:00 and 07:00 UAE, and the one database update on the live site.
+- **Plan**: the plan below with two tasks added (19, 20). This release is Tasks 1, 2, 3, 19 and 20, with the only migration, `20270101175722_accounts_sheets`.
+- **Built**: `e2f810a8` the migration (the invoice date and the day it counts on, `book_set_aside`, `day_count`, a petty-cash box's holder, the accounts' names, the wider
+  guard); `93c2bf7c` two dates on the Add forms, Entries and its export; `12571f42` what reaches a closed day otherwise (a bank charge found late, a reversal, the
+  other institution's half) and the lines a statement shows after its month; `9a7bf30c` Salaries to pay in Accounts, and HR without "Paid"; `9bc301ec` a count with a cash
+  difference goes to the super admin, with the documents (ADR-066).
+- **Decided while building**: an account keeps its old name where the institution already has one with the new name; "Salaries to pay" shows a last salary's bank and IBAN,
+  since the accountant may not open the staff record; HR prints the slips of whoever has no email, since the accountant may not open slips; the institution admin and the
+  super admin may press Paid too, as they may pay out an advance; what a collector handed over against their receipts still stops nobody, since it books nothing.
+- **Found**: three browser tests paid from the bank on a day an earlier test had closed: refused now, as agreed, so they use an open day. Two older tests depended on
+  the day they ran on (`books-setup`, `books-reports`).
+- **Taken out before the release** (2 Jan): the line of the migration that renamed the built-in accounts both institutions have already. The owner's yes was to "the one database
+  update", and nobody had said that it rewrites rows, which `docs/workflow.md` §11.5 makes a question of its own. The migration only adds now; the test database takes the new
+  names from its seed.
+- **Looked at**: Day close (sent, and as the super admin opens it), the dashboard, Salaries to pay, its window and HR's Salaries, at 1366 and 390 px.
+- **Checked** locally: 1,764 unit tests; 1,808 of 1,818 integration tests, and the other ten in three files on a clean database, since rows of the browser tests stood in
+  their way; the browser tests of Accounts, the accountant and HR; `pnpm db:generate` makes nothing new.
+- **Reviewed** by its author only (no subagents, the owner's rule), and by Codex on [#394](https://github.com/jaferpilakkal/raiz-erp/pull/394). Round 1, one finding, right
+  and fixed: a count with a difference sent for a day on which nothing was entered did not hold that day open, so the next day's close, or the month's, closed it as if
+  it matched. Such a day is now one that somebody closes (`firstBusyDay`), with a test that showed the fault first.
+
+### Daily sheet, Pending settlement, Add, and six more changes: the design, branch `claude/vigilant-bohr-r9vpxx` (31 Dec)
+- **Asked**: the owner, 31 Dec: nine changes, with every question about them answered the same day in a session on the PC; then "give me this in a cloud session now": the requirements written down, three things drawn (the daily sheet with its print, Pending settlement, Add), and a stop for the owner's yes before any code.
+- **Written**: `docs/superpowers/specs/2026-12-31-daily-sheet-and-changes-design.md`: the money rules, which kind of entry stands in which row, the ways weighed, what the agent chose (marked "My call"), what changes in rules agreed before (its §10), and the one open decision, Q49 (`docs/status.md`).
+- **Drawn**: `docs/wireframes/raiz-daily-sheet-wireframe.html` v0.1, ten screens in today's design system, fictional. The figures were worked out by a script from each day's list of transactions, which stops if a column, a breakdown or the next day's opening does not tie.
+- **Looked at**: every screen at 1440 px, the phone screens at 375 px, the sheet printed on one A4 page; no page of the drawing scrolls sideways at 375, 1024 or 1440 px.
+- **Found while designing**: only cash is locked on a closed day today, so a bank entry or an expense paid by a person can still change one; the design closes both (§6.3).
+- **Approved and changed** (1 Jan 2027, reported by the Claude session on the owner's PC, whose branch `claude/accounts-approved-design` is merged here,
+  documents and pictures only): one date rule, two dates kept, a filter over the day's transactions, plain accounting words; `docs/design/accounts-sheets/README.md`
+  wins over the design above. The same day the owner asked for a print of the filtered list; it is in that README.
+- **Planned** (1 Jan): `docs/superpowers/plans/2027-01-01-accounts-sheets.md`, five pull requests, 18 tasks (20 with the owner's two additions, above). Counted by script both ways: each of the 14 decisions and
+  the 12 rows of the README's list has a task, and each task a source. The rule that splits a bill's cost over its payments was tried on 200,000 random cases:
+  every entry stays balanced, and a bill paid in full leaves nothing behind.
+- **Found while planning**: the built-in accounts' names in the database hold the old words too ("To check", "VAT owed", "Bills owed"), not only "Card and Nomod fees"; the sheet of 31 Dec
+  had VAT paid to the government under Other transactions, while the profit and loss counts it as an expense since the client's rule of 18 Dec, so the two could not be equal.
+- **Not done**: the closed check of the plan by a reader who did not write it. No code, migration or test. No pull request.
+
 ### Manual checks, branch `claude/manual-checks-30dec` (30 Dec)
 - **Asked** (the owner, 30 Dec): verify the 15 reports of the manual test of 29 and 30 Dec on the live site, since some may be the tester's
   misunderstanding; fix the real ones, the two serious first, with tests; ask before anything marked "decide first"; no change to production's
@@ -50,6 +90,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     `students.test.ts`, `withdrawal.test.ts`, `students.spec.ts`.
 - **Found on the way**: the first commit was stopped by `settle-form.test.ts`, which draws a form without a router; `ActionForm` now asks for one, so
   the test gives it one.
+- **After merge** ([#393](https://github.com/jaferpilakkal/raiz-erp/pull/393), head `a14355f6`): check and e2e green (run `52824663745`), Codex passed, merged as `d9b40a82` on 30 Dec about 23:55 UAE, smoke test green (`52828511528`), no migration. **Pending**: part A of `docs/plans/manual-checks.md`, the fixed reports tried again on the live site with the owner signing in.
 
 ### The app opens quicker, and says how to install it, branch `claude/opening-and-install` (29 Dec)
 - **Asked**: the owner, in a Claude session: "On mobile the app takes like 10+ seconds to open", "Only after a break"; after the measurements, "go ahead" to the visits that keep the server awake and the quicker logo, with three wishes: a ring that fills in 5 seconds under the logo, which shows as soon as the app is pressed; an install button on a phone that tells how, for iPhone and Android; the email kept when the password is wrong.
@@ -59,6 +100,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found by CI** (PR 392, first run): the SQL ran once and failed the second time ("dependent privileges exist"). Supabase gives `postgres` its rights on `cron` itself each time the extension's line runs; two grants of ours on top blocked that. They are gone; tried twice over on a local database, taken back.
 - **Codex** (PR 392, round 1): `db-push` now also starts the visits, a change to `.github/` that AGENTS.md wants the owner to read. Put to the owner on 30 Dec: "Yes, put it live".
 - **Not tried**: a real phone, Safari.
+- **After merge** ([#392](https://github.com/jaferpilakkal/raiz-erp/pull/392), head `f487a6a6`): check and e2e green (run `52783615067`), Codex's second round without a finding, merged as `2fd1f7b7` on 30 Dec 20:01 UAE, smoke test green (`52787108006`); `db-push` dry run `52786946824`, applied 20:03 (`52787157706`). **Pending**: the menu behind the initials on a phone, a signed-in opening timed after a break, a real phone.
 
 ### The parent's bell and two uneven rows, branch `claude/parent-bell-and-rows` (28 Dec)
 - **One release with the next entry**: [#390](https://github.com/jaferpilakkal/raiz-erp/pull/390) merged at 18:02 UAE and met [#391](https://github.com/jaferpilakkal/raiz-erp/pull/391) in this file and in `status.md`, so #391 had to go through CI and Codex again; this branch was put into it. Its head before that, `d31a4c91`, was green on both (run `52298558437`).
@@ -83,6 +125,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found**: production's Postgres log from 27 Dec 15:13 to 28 Dec 15:12 UAE holds 2,694 errors, all one message, `schema "pg_pgrst_no_exposed_schemas" does not exist`, from `authenticator`, and no other error or warning. It is Supabase's Data API service, which keeps trying every 32 seconds after the Data API was switched off (30 Nov). Nothing of the app's.
 - **Built**: one migration that only adds (`20261228113451_pgrst_empty_schema`): an empty schema for that service (ADR-002, added 28 Dec), and a test that it is the only one the service sees and stays empty.
 - **Checked** on a fresh local database (all 107 migrations): with production's setting the same error came at the same growing gaps, 3 in 20 seconds; after the migration none in 72 seconds, and the service reads "0 Relations". Asked for `student` and `application` with the public key, it refuses both. The new test was seen failing first.
+- **After merge** ([#390](https://github.com/jaferpilakkal/raiz-erp/pull/390), head `e603b671`): check and e2e green (run `52294526407`), Codex without a finding, merged as `470170d8` on 28 Dec 18:02 UAE, smoke test green (`52311084671`); `db-push` dry run `52310745140`, applied 18:04 (`52310887764`), dry run after it up to date (`52311024567`). Production's log: about 2 errors a minute before, none from 18:04 to about 18:16. **Pending**: the signed-in live look at #387, #388 and #389.
 
 ### A phone's own composition, branch `claude/phone-design` (27 Dec)
 - **Asked**: the owner, in a Claude session, with a written brief ("Major Mobile UI/UX Refinement") and one picture of ten phone screens: after #385 and #387 many screens "still look like responsive desktop/web interfaces squeezed into mobile dimensions"; "I want the application to have a genuine mobile-first visual identity"; "Don't make every component a card"; "Do not stop at analysis or suggestions". Functions, permissions, data, branding and the desktop stay.

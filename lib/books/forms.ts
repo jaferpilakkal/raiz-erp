@@ -16,6 +16,7 @@ import {
 
 export type Ask =
   | "date"
+  | "invoiceDate"
   | "dueOn"
   | "reference"
   | "category"
@@ -54,7 +55,9 @@ export type Form = {
 
 const ask = (what: Ask, label: string): Field => ({ ask: what, label });
 const maybe = (what: Ask, label: string): Field => ({ ask: what, label, optional: true });
-const date = ask("date", "Date");
+const date = ask("date", "Payment date");
+/** Left empty, it is the payment date. */
+const billDate = maybe("invoiceDate", "Bill date");
 const amount = ask("amount", "Amount");
 const paidFrom = ask("money", "Paid from");
 const receivedInto = ask("money", "Received into");
@@ -69,7 +72,7 @@ const forms = {
     hint: "Earned and paid to the school now",
     group: "income",
     moves: "in",
-    fields: [date, ask("category", "Category"), figures, receivedInto, note],
+    fields: [date, maybe("invoiceDate", "Invoice date"), ask("category", "Category"), figures, receivedInto, note],
     note: "Fees here means fees taken outside Raiz: they never reach a student's fees in Fee collection.",
   },
   income_later: {
@@ -77,7 +80,14 @@ const forms = {
     entry: "Income to collect",
     hint: "Earned, not yet paid to the school",
     group: "income",
-    fields: [ask("who", "Customer"), ask("category", "Category"), date, maybe("dueOn", "Due date"), figures, note],
+    fields: [
+      ask("who", "Customer"),
+      ask("category", "Category"),
+      ask("invoiceDate", "Invoice date"),
+      maybe("dueOn", "Due date"),
+      figures,
+      note,
+    ],
     note: "Counts as income on its date. Not for fees a student owes: those stay in Fee collection.",
   },
   receive_owed: {
@@ -98,6 +108,7 @@ const forms = {
     moves: "out",
     fields: [
       date,
+      billDate,
       ask("category", "Category"),
       ask("what", "Particular"),
       maybe("purchasedFrom", "Purchased from"),
@@ -116,7 +127,7 @@ const forms = {
     fields: [
       ask("who", "Supplier"),
       maybe("reference", "Bill number"),
-      ask("date", "Bill date"),
+      ask("invoiceDate", "Bill date"),
       maybe("dueOn", "Due date"),
       ask("category", "Category"),
       ask("what", "Particular"),
@@ -159,6 +170,7 @@ const forms = {
       figures,
       receivedInto,
       date,
+      maybe("invoiceDate", "Credit note date"),
       maybe("photo", "Credit note photo"),
       note,
     ],
@@ -242,6 +254,7 @@ const forms = {
       figures,
       paidFrom,
       date,
+      billDate,
     ],
     note: "Raiz writes the other half in their books: the category and the VAT, against what they now owe this school. Their accountant sees it on their dashboard, to check. Refused if that month is closed in their books.",
   },
@@ -421,6 +434,15 @@ export const accountOptions = (of: { id: string; name: string; type: string }[])
     const twin = of.some((b) => b.id !== a.id && b.name.toLowerCase() === a.name.toLowerCase());
     return { value: a.id, label: twin ? `${a.name} (${a.type})` : a.name };
   });
+
+/**
+ * The day an entry is posted on: its payment date. What moves no money now has only its own date; where that is in a
+ * closed month or before the books started, the first open day stands for it.
+ */
+export function entryDay(a: { kind: FormKind; date: string }, openMonth: string, goLive: string): string {
+  if (FORMS[a.kind].moves) return a.date;
+  return [a.date, `${openMonth}-01`, goLive].sort().at(-1)!;
+}
 
 /** What a form's Category offers. */
 export const categoriesOf = (kind: FormKind, c: Choices): Option[] =>

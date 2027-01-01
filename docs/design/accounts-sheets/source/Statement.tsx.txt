@@ -1,0 +1,26 @@
+// THROWAWAY preview: a statement in groups: a band for each group, its lines indented under it, its total. Never committed.
+import { Fragment } from "react";
+import { Money } from "@/components/ui/money";
+
+export type Group = { title: string; rows: [string, number][]; total: string };
+const sumOf = (g: Group) => g.rows.reduce((t, r) => t + r[1], 0);
+const amount = (fils: number) => <td className="px-3 text-right"><Money value={fils} bare fils /></td>; // prettier-ignore
+
+export function Statement({ label, head, groups, result }: { label: string; head?: [string, string]; groups: Group[]; result?: [string, number] }) {
+  return (
+    <table aria-label={label} className="w-full text-sm [&_td]:h-9">
+      {head && <thead><tr className="text-xs text-muted-foreground"><th className="h-8 px-3 text-left font-normal">{head[0]}</th><th className="px-3 text-right font-normal">{head[1]}</th></tr></thead>}
+      <tbody>
+        {groups.map((g) => (
+          <Fragment key={g.title}>
+            <tr className="bg-accent"><th colSpan={2} scope="rowgroup" className="h-9 px-3 text-left"><span className="text-sm font-semibold text-brand-deep">{g.title}</span></th></tr>
+            {g.rows.map(([name, fils]) => <tr key={name} className="border-b border-border/60"><td className="pr-3 pl-8">{name}</td>{amount(fils)}</tr>)}
+            <tr className="font-semibold"><td className="px-3">{g.total}</td>{amount(sumOf(g))}</tr>
+            <tr aria-hidden="true"><td colSpan={2} className="h-4!" /></tr>
+          </Fragment>
+        ))}
+        {result && <tr className="border-y-2 border-primary text-base font-semibold text-brand-deep [&_td]:h-11"><td className="px-3">{result[0]}</td>{amount(result[1])}</tr>}
+      </tbody>
+    </table>
+  );
+}

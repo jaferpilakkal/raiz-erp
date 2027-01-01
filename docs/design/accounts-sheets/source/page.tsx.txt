@@ -1,0 +1,244 @@
+// THROWAWAY preview: the dashboard with the day, month, quarter, term and year sheets. Never committed.
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { BooksHeader } from "@/components/books/BooksHeader";
+import { PickerForm } from "@/components/PickerForm";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ChartColumns } from "@/components/ui/chart-columns";
+import { DateField } from "@/components/ui/date-field";
+import { DateText } from "@/components/ui/date-text";
+import { Money } from "@/components/ui/money";
+import { Page } from "@/components/ui/page";
+import { PAIRS } from "@/components/ui/figures";
+import { Section } from "@/components/ui/section";
+import { Select } from "@/components/ui/select";
+import { ROW_LINK, Table } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
+import { formatDate, formatFils, formatMonth } from "@/lib/format";
+import { BILLED, categories, collectedOn, FEES, LIST, MODES, modesOf, MONTHS, NOW, openOn, partsOf, sheetOf, sheetOfMonths, sum, TERM_DUE, TODAY, TX, type Cols, type Unpaid } from "./data"; // prettier-ignore
+import { Statement } from "./Statement";
+import { Transactions } from "./Transactions";
+
+const ONE = { id: "rlc", name: "Raiz Learning Centre" };
+type View = "day" | "month" | "quarter" | "term" | "year";
+const TITLE: Record<View, string> = { day: "Daily sheet", month: "Monthly sheet", quarter: "Quarterly sheet", term: "Term sheet", year: "Yearly sheet" };
+const PERIODS: Record<Exclude<View, "day">, { id: string; label: string; months: string[] }[]> = {
+  month: MONTHS.map((m) => ({ id: m, label: formatMonth(m), months: [m] })),
+  quarter: [
+    { id: "q1", label: "Q1, Apr–Jun 2026", months: MONTHS.slice(0, 3) },
+    { id: "q2", label: "Q2, Jul–Sep 2026", months: MONTHS.slice(3, 6) },
+    { id: "q3", label: "Q3, Oct–Dec 2026", months: MONTHS.slice(6, 9) },
+    { id: "q4", label: "Q4, Jan–Mar 2027", months: MONTHS.slice(9) },
+  ],
+  term: [
+    { id: "t1", label: "Term 1, 2026–2027", months: MONTHS.slice(0, 3) },
+    { id: "t2", label: "Term 2, 2026–2027", months: MONTHS.slice(3, 9) },
+    { id: "t3", label: "Term 3, 2026–2027", months: MONTHS.slice(9) },
+  ],
+  year: [{ id: "y", label: "2026–2027", months: MONTHS }],
+};
+const SHOWN = ["2027-01-12", "2027-01-13"];
+const monthEnd = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)), 0)).toISOString().slice(0, 10);
+const signed = (fils: number) => (
+  <span className="whitespace-nowrap tabular-nums">{fils > 0 ? "+" : fils < 0 ? "−" : ""}{formatFils(Math.abs(fils))}</span>
+);
+const ICON = buttonVariants({ variant: "secondary", size: "icon" });
+
+export default async function Preview({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const q = await searchParams;
+  const view = (q.view && q.view in TITLE ? q.view : "day") as View;
+  const list = view === "day" ? [] : PERIODS[view];
+  const i = Math.max(list.findIndex((p) => p.id === q.of), q.of ? 0 : list.length - 1);
+  const period = list[i];
+  const day = SHOWN.includes(q.day ?? "") ? q.day! : TODAY;
+  const last = period?.months.at(-1);
+  const on = !last ? day : last === NOW ? TODAY : monthEnd(last);
+  const isOpen = on === TODAY;
+  const s = period ? sheetOfMonths(period.months) : sheetOf(day, day);
+  const cat = period && categories(period.months);
+  const modes = period ? modesOf(period.months) : MODES[day]!;
+  const parts = partsOf(on, s.closing);
+  const tx = period ? [] : TX[day]!;
+  const of = (k: "in" | "out" | "other") => tx.reduce((t, x) => t + (x[k] ?? 0), 0);
+  // every block says the same as the sheet, or the page does not open
+  parts.forEach((p, n) => { if (p.reduce((t, x) => t + x.fils, 0) !== s.closing[n]) throw new Error(`balances of column ${n} do not tie`); });
+  if (modes.reduce((t, m) => t + m[2], 0) !== sum(s.income)) throw new Error("modes do not tie");
+  if (!period && (of("in") !== sum(s.income) || of("out") !== -sum(s.expenses) || of("other") !== sum(s.other))) throw new Error("transactions do not tie"); // prettier-ignore
+
+  const rows: [string, Cols, plain?: true][] = [["Opening balance", s.opening, true], ["Income", s.income], ["Expenses", s.expenses], ["Other transactions", s.other], ["Transfers", s.transfers]]; // prettier-ignore
+  const cell = (r: (typeof rows)[number], fils: number) => (r[2] ? <Money value={fils} bare fils /> : signed(fils));
+  const total = (fils: number) => <span className="text-base text-brand-deep"><Money value={fils} bare fils /></span>; // prettier-ignore
+  const to = (n: number) => `/preview?view=${view}&of=${list[Math.min(Math.max(n, 0), list.length - 1)]!.id}`;
+  const collected = collectedOn(on);
+  const whole = (of: number[]) => of.reduce((a, b) => a + b, 0);
+  const current = on >= TERM_DUE[2]! ? 2 : on >= "2026-07-01" ? 1 : 0;
+  const [receivables, payables] = openOn(on);
+  const unpaid = (title: string, who: string, doc: string, of: Unpaid[]) => (
+    <Section title={title}>
+      <Table
+        label={title} phone="list" rows={of} rowId={(u) => u.who} empty={<p className="px-3 py-2 text-sm text-muted-foreground">None</p>}
+        columns={[
+          { key: "who", header: who, phone: "title", cell: (u) => u.who },
+          { key: "no", header: `${doc} no.`, phone: "pair", cell: (u) => <span className="whitespace-nowrap">{u.no}</span> },
+          { key: "date", header: `${doc} date`, type: "date", phone: "pair", cell: (u) => <DateText value={u.date} /> },
+          { key: "due", header: "Due date", type: "date", phone: "pair", cell: (u) => <DateText value={u.due} /> },
+          { key: "amount", header: "Amount", type: "fils", phone: "end", cell: (u) => u.fils },
+        ]}
+        totals={{ who: "Total", amount: <Money value={whole(of.map((u) => u.fils))} bare fils /> }}
+      />
+    </Section>
+  );
+  const byMonth = view !== "month";
+  const summary = !period ? [] : byMonth ? period.months.map((m) => ({ id: m, name: formatMonth(m), href: `/preview?view=month&of=${m}`, open: m === NOW, ...sheetOfMonths([m]) })) : LIST.map((x) => ({ id: x, name: formatDate(x), href: `/preview?day=${x}`, open: x === TODAY, ...sheetOf(x, x) })); // prettier-ignore
+
+  return (
+    <Page template="dashboard">
+      <BooksHeader title="Accounts dashboard" all={[ONE]} one={ONE} actions={<Link href="/preview/add" className={buttonVariants()}>Add</Link>} />
+      <div className="grid gap-8 max-md:gap-6">
+        <Section title={TITLE[view]} testId="sheet" actions={<Button type="button" variant="secondary">Print</Button>}>
+          <div className="mb-3 grid gap-3">
+            <Tabs label="Period" items={(["day", "month", "quarter", "term", "year"] as View[]).map((v) => ({ href: v === "day" ? "/preview" : `/preview?view=${v}`, label: v[0]!.toUpperCase() + v.slice(1), current: v === view }))} />
+            <div className="flex items-center gap-3 max-md:flex-wrap">
+              <Link aria-label="Previous" href={period ? to(i - 1) : "/preview?day=2027-01-12"} className={ICON}><ChevronLeft /></Link>
+              <PickerForm key={period?.id ?? day}>
+                {period ? (
+                  <>
+                    <input type="hidden" name="view" value={view} />
+                    <Select name="of" aria-label={TITLE[view]} defaultValue={period.id} className="w-auto">{list.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select>
+                  </>
+                ) : <DateField name="day" aria-label="Day" defaultValue={day} max={TODAY} className="w-auto" />}
+              </PickerForm>
+              <Link aria-label="Next" href={period ? to(i + 1) : "/preview?day=2027-01-13"} className={ICON}><ChevronRight /></Link>
+              <Badge role={isOpen ? "warning" : "success"}>{isOpen ? "Open" : "Closed"}</Badge>
+            </div>
+          </div>
+          <Table
+            label={TITLE[view]} caption="Amounts in AED" rows={rows} rowId={(r) => r[0]} empty={null}
+            columns={[
+              { key: "row", header: "", phone: "title", cell: (r) => <span className="font-semibold">{r[0]}</span> },
+              { key: "cash", header: "Cash", type: "numeric", cell: (r) => cell(r, r[1][0]) },
+              { key: "bank", header: "Bank", type: "numeric", cell: (r) => cell(r, r[1][1]) },
+              { key: "pending", header: "Pending settlement", type: "numeric", cell: (r) => cell(r, r[1][2]) },
+              { key: "total", header: "Total", type: "numeric", shaded: true, phone: "end", cell: (r) => <span className="font-semibold">{cell(r, sum(r[1]))}</span> },
+            ]}
+            totals={{ row: <span className="text-base text-brand-deep">Closing balance</span>, cash: total(s.closing[0]), bank: total(s.closing[1]), pending: total(s.closing[2]), total: total(sum(s.closing)) }}
+          />
+        </Section>
+
+        {cat && (
+          <Section title="Profit and loss">
+            <div className="grid items-start gap-x-8 gap-y-2 lg:grid-cols-2">
+              <Statement label="Income" groups={[{ title: "Income", rows: cat.income, total: "Total income" }]} />
+              <Statement label="Expenses" groups={[{ title: "Expenses", rows: cat.expenses, total: "Total expenses" }]} />
+            </div>
+            <p className="flex min-h-11 items-center justify-between border-y-2 border-primary px-3 text-base font-semibold text-brand-deep"><span>{sum(s.income) + sum(s.expenses) < 0 ? "Net loss" : "Net profit"}</span><Money value={sum(s.income) + sum(s.expenses)} bare fils /></p>
+          </Section>
+        )}
+        {period ? (
+          <Section title={byMonth ? "Monthly summary" : "Daily summary"}>
+            <Table
+              label="Summary" caption="Amounts in AED" rows={summary} rowId={(x) => x.id} empty={null}
+              columns={[
+                { key: "name", header: byMonth ? "Month" : "Date", type: "date", phone: "title", cell: (x) => <Link href={x.href} className={ROW_LINK}>{x.name}</Link> },
+                { key: "opening", header: "Opening", type: "numeric", cell: (x) => <Money value={sum(x.opening)} bare fils /> },
+                { key: "in", header: "Income", type: "numeric", cell: (x) => <Money value={sum(x.income)} bare fils /> },
+                { key: "out", header: "Expenses", type: "numeric", cell: (x) => <Money value={-sum(x.expenses)} bare fils /> },
+                { key: "other", header: "Other transactions", type: "numeric", cell: (x) => <Money value={sum(x.other)} bare fils /> },
+                { key: "closing", header: "Closing", type: "numeric", shaded: true, phone: "end", cell: (x) => <Money value={sum(x.closing)} bare fils /> },
+                { key: "state", header: "Status", type: "status", phone: "hidden", cell: (x) => <Badge role={x.open ? "warning" : "success"}>{x.open ? "Open" : "Closed"}</Badge> },
+              ]}
+              totals={{ name: "Total", opening: <Money value={sum(s.opening)} bare fils />, in: <Money value={sum(s.income)} bare fils />, out: <Money value={-sum(s.expenses)} bare fils />, other: <Money value={sum(s.other)} bare fils />, closing: <Money value={sum(s.closing)} bare fils /> }}
+            />
+          </Section>
+        ) : (
+          <Transactions key={day} rows={tx} />
+        )}
+
+        <Section title="Account balances">
+          <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
+            {parts.map((p, n) => (
+              <div key={n} className="grid content-start gap-2">
+                <div className="flex justify-between gap-3 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-brand-deep"><h3>{["Cash", "Bank", "Pending settlement"][n]}</h3><Money value={s.closing[n]} bare fils /></div>
+                <dl className={`${PAIRS} px-3`}>
+                  {p.filter((x) => x.fils || n === 2).map((x) => (
+                    <div key={x.label} className="contents">
+                      <dt>{x.label}{x.update && isOpen && !period && <a href="#" className="ml-2 font-semibold text-primary">Update</a>}</dt>
+                      <dd><Money value={x.fils} bare fils /></dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <div className="grid items-start gap-x-8 gap-y-6 xl:grid-cols-2">
+          {unpaid("Other receivables", "Customer", "Invoice", receivables)}
+          {unpaid("Payables", "Supplier", "Bill", payables)}
+        </div>
+
+        <Section title="Fees due" hint={<span className="text-sm text-muted-foreground">2026–2027</span>}>
+          <Table
+            label="Fees due" caption="Amounts in AED" rows={FEES} rowId={(f) => f[0]} empty={null}
+            columns={[
+              { key: "what", header: "Fee", phone: "title", cell: (f) => f[0] },
+              ...[0, 1, 2].map((t) => ({ key: `t${t}`, header: `Term ${t + 1}`, sub: <DateText value={TERM_DUE[t]!} />, type: "numeric" as const, shaded: t === current, cell: (f: (typeof FEES)[number]) => <Money value={f[1][t] || null} bare /> })),
+              { key: "year", header: "Full year", type: "numeric", phone: "end", cell: (f) => <span className="font-semibold"><Money value={whole(f[1])} bare /></span> },
+            ]}
+            after={
+              <>
+                {([["Total fees", BILLED], ["Collected", collected]] as const).map(([name, of]) => (
+                  <tr key={name} className="border-b max-md:hidden [&_td]:h-9 [&_td]:px-3 [&_td]:text-right [&_td]:font-semibold">
+                    <td className="text-left!">{name}</td>
+                    {[...of, whole([...of])].map((v, n) => <td key={n}><Money value={v} bare /></td>)}
+                  </tr>
+                ))}
+              </>
+            }
+            totals={{ what: <span className="text-base text-brand-deep">Due</span>, ...Object.fromEntries([0, 1, 2].map((t) => [`t${t}`, <span key={t} className="text-base text-brand-deep"><Money value={BILLED[t]! - collected[t]!} bare /></span>])), year: <span className="text-base text-brand-deep"><Money value={whole(BILLED) - whole(collected)} bare /></span> }}
+          />
+        </Section>
+
+        <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
+          <Section title="Income by payment mode">
+            <Table
+              label="Income by payment mode" rows={modes} rowId={(m) => m[0]} empty={null}
+              columns={[
+                { key: "mode", header: "Mode", cell: (m) => m[0] },
+                { key: "n", header: "Count", type: "numeric", cell: (m) => m[1] },
+                { key: "amount", header: "Amount", type: "fils", cell: (m) => m[2] },
+              ]}
+              totals={{ mode: "Total", n: modes.reduce((t, m) => t + m[1], 0), amount: <Money value={sum(s.income)} bare fils /> }}
+            />
+          </Section>
+          <div className="grid gap-6">
+            <Section title="VAT" actions={<a href="#" className={buttonVariants({ variant: "link" })}>Record refund</a>}>
+              <Table
+                label="VAT" rows={[["VAT receivable", 124000], ["VAT payable", 38000]] as [string, number][]} rowId={(r) => r[0]} empty={null} hideHeader
+                columns={[{ key: "k", header: "VAT", cell: (r) => r[0] }, { key: "a", header: "Amount", type: "fils", cell: (r) => r[1] }]}
+                totals={{ k: "Net VAT receivable", a: <Money value={86000} bare fils /> }}
+              />
+            </Section>
+            <Section title="Tasks">
+              <Table
+                label="Tasks" phone="list" rows={[["Day close", "13 Jan 2027", "Today", "Close"], ["Bill payment", "Example Bus Company", "20 Jan 2027", "Pay"], ["Cash advance", "Khalid Example", "11 Jan 2027", "View"]]} rowId={(r) => r[0]!} empty={null}
+                columns={[
+                  { key: "t", header: "Task", phone: "title", cell: (r) => r[0] }, { key: "d", header: "Details", phone: "line", cell: (r) => r[1] },
+                  { key: "w", header: "Date", phone: "line", type: "date", cell: (r) => r[2] }, { key: "a", header: "", cell: (r) => <a href="#" className={ROW_LINK}>{r[3]}</a> },
+                ]}
+              />
+            </Section>
+          </div>
+        </div>
+        <Section title="Income and expenses" hint={<span className="text-sm text-muted-foreground">2026–2027</span>}>
+          <div className="relative overflow-clip"><ChartColumns
+            label="Income and expenses" head={["Month", "Income", "Expenses"]} empty="No entries"
+            legend={[{ tone: "purple", label: "Income" }, { tone: "neutral", label: "Expenses" }]}
+            columns={MONTHS.map((m) => { const f = sheetOfMonths([m]); const [a, b] = [sum(f.income), -sum(f.expenses)]; return { label: formatMonth(m).slice(0, 3), short: formatMonth(m)[0], name: formatMonth(m), value: a / 100, text: formatFils(a), second: { value: b / 100, text: formatFils(b), tone: "neutral" as const } }; })}
+          /></div>
+        </Section>
+      </div>
+    </Page>
+  );
+}

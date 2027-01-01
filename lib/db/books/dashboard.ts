@@ -4,8 +4,8 @@ import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf, type Witho
 import { yearStart } from "@/lib/books/dates";
 import { oldest, WAITING_KEYS } from "@/lib/books/waiting";
 import type { Db, Tx } from "@/lib/db/client";
-import { advancesToPay } from "@/lib/db/hr/salaries";
-import { firstBusyDay, firstOpenDay } from "./day";
+import { advancesToPay, salariesToPay } from "@/lib/db/hr/salaries";
+import { firstBusyDay, firstOpenDay, waitingCounts } from "./day";
 import { enteredByOther } from "./entries";
 import { banksOf, firstOpenMonth } from "./month";
 import { moneyAccounts, owedItems } from "./owed";
@@ -24,25 +24,40 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
     sumsOf(q, of, { to: today, only: sql`a.key in ('vat_owed', 'vat_reclaim')` }),
     Promise.all(
       of.map(async (i) => {
-        const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open, advances, entered] =
-          await Promise.all([
-            // prettier-ignore
-            onItsWay(q, i.id),
-            owedItems(q, i.id, "owed_to"),
-            owedItems(q, i.id, "owed_by"),
-            moneyAccounts(q, i.id, today),
-            banksOf(q, i.id),
-            firstOpenMonth(q, i.id, i.goLive),
-            firstOpenDay(q, i.id, i.goLive),
-            advancesToPay(q, i.id),
-            enteredByOther(q, i.id),
-          ]);
+        const [
+          { waiting, toCheck, names },
+          to,
+          by,
+          money,
+          banks,
+          openMonth,
+          open,
+          counts,
+          advances,
+          salaries,
+          entered,
+        ] = await Promise.all([
+          // prettier-ignore
+          onItsWay(q, i.id),
+          owedItems(q, i.id, "owed_to"),
+          owedItems(q, i.id, "owed_by"),
+          moneyAccounts(q, i.id, today),
+          banksOf(q, i.id),
+          firstOpenMonth(q, i.id, i.goLive),
+          firstOpenDay(q, i.id, i.goLive),
+          waitingCounts(q, i.id),
+          advancesToPay(q, i.id),
+          salariesToPay(q, i.id, today),
+          enteredByOther(q, i.id),
+        ]);
         const busy = await firstBusyDay(q, i.id, open, today);
         const pending = {
           institutionId: i.id,
           waiting,
           toCheck,
+          counts,
           advances,
+          salaries,
           owed: [...to, ...by],
           openMonth,
           banks,

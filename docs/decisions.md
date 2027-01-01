@@ -1362,6 +1362,9 @@ their Excel exports.
 
 **Note, 25 Dec 2026 (stage 6, DR-61).** Point 3: a salary month posts twice, its expense when HR finalizes it and the money leaving when it is Paid.
 
+**Added 1 Jan 2027 (ADR-066).** An entry has two dates, a closed day locks everything that moves money and not only cash, the accountant
+pays the salaries HR finalized, and only the super admin closes a day with a cash difference.
+
 ---
 
 ## ADR-043 — Accounts is built before go-live, on its own branch
@@ -2031,3 +2034,33 @@ picture before the page has no ring: it cannot move.
 
 **Alternatives.** Vercel Pro, which keeps servers warm (from USD 20 a month): still the recommendation for a school's daily use, since Hobby's terms
 forbid commercial use (ADR-010). Vercel's own cron: once a day per entry on Hobby. GitHub Actions: ran one in six of its hourly runs (Q48).
+
+## ADR-066 — Two dates, a closed day that locks all money, who pays salaries, who closes a day with a difference (1 Jan 2027)
+
+**Context.** The owner looked at the Accounts portal with the client's own daily sheet beside it (nine changes, 31 Dec 2026; approved 1 Jan 2027,
+`docs/design/accounts-sheets/README.md`). A day's sheet can be trusted only if the day stays as it was closed, and until now a bank entry or an
+expense a person paid could still be dated in a closed day. In the same conversation the owner decided who handles the money: "Accountant press paid ans
+make relative changes in wheraver applicable in the system", and "a day close with a cash differnece should be able to done by super admin only".
+
+**Decision.**
+1. **Two dates.** `entry_date` is the payment date and everything counts on it; `invoice_date` is the bill's, equal to it unless it is changed. By invoice
+   date a bill of a closed month counts on the first day of the first open month; the database works that out under the lock of the books.
+2. **A closed day locks everything that moves money.** One database function, `book_line_moves`, says what that is: cash, bank, money on its way and unmatched,
+   a cash difference used in place of money, an expense a person paid, money in a person's hand, an adjustment, and the reversal of any of them. The guard
+   asks it, and so does the question which days somebody has to close, so the two cannot differ. A bill, income still owed and a month's salaries
+   move nothing until they are paid.
+3. **What is found late counts on the day it is found**, marked late, with its own date kept: a bank charge of a closed day, a reversal. The bank match of
+   the earlier month offers it under "After" that month.
+4. **The accountant pays the salaries.** HR prepares and finalizes; "Paid" needs `accounts.use`, as paying out an advance does, so who sets a salary does not
+   pay it out. The accountant finds it under "Salaries to pay", in Needs action and the bell, with the last day the law allows (the 1st of the next month; 14
+   days after a last working day). HR is told once it is paid and keeps the slips.
+5. **Only the super admin closes a day whose cash does not match** (`accounts.manage`). Anybody else's count is kept as typed (`day_count`) and sent to them;
+   nothing is booked and the day stays open. A new count that matches closes it without them. What a collector handed over against their receipts
+   books nothing and stops nobody, as before.
+
+**Consequences.** A bank entry for yesterday is refused once yesterday is closed: it takes today's date, with the bill's date beside it. A day with bank
+movements only now has to be closed by somebody, where it closed by itself. While the super admin is away a day with a difference stays open and
+the days after it wait, so the month does too: that is the owner's rule. Entries from before this have one date, which stands for both.
+
+**Alternatives.** Refusing the accountant's close without keeping the count: the super admin would have to count the cash again. Booking the difference at once
+and asking for a yes afterwards: a second state for an entry, in books whose rows never change.

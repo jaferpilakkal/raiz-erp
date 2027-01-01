@@ -1,0 +1,57 @@
+// THROWAWAY preview: Add's two steps with the real words, groups and fields. Never committed.
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Clock, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { BooksHeader } from "@/components/books/BooksHeader";
+import { PageHeader } from "@/components/ui/page-header";
+import { Page } from "@/components/ui/page";
+import { Section } from "@/components/ui/section";
+import { FORM_GROUPS, FORM_KINDS, FORMS, type FormKind } from "@/lib/books/forms";
+import { ExpenseForm } from "../ExpenseForm";
+
+const ONE = { id: "rlc", name: "Raiz Learning Centre" };
+type Mark = "in" | "out" | "between" | "later";
+const MARKS: Record<Mark, { icon: LucideIcon; text: string; look: string }> = {
+  in: { icon: ArrowDownLeft, text: "Money in", look: "bg-status-success-soft text-status-success-text" },
+  out: { icon: ArrowUpRight, text: "Money out", look: "bg-status-danger-soft text-status-danger-text" },
+  between: { icon: ArrowLeftRight, text: "Transfer", look: "bg-status-info-soft text-status-info-text" },
+  later: { icon: Clock, text: "Not paid", look: "bg-status-neutral-soft text-status-neutral-text" },
+};
+const markOf = (k: FormKind): Mark =>
+  ["transfer", "to_person", "from_person"].includes(k) ? "between" : (FORMS[k].moves ?? "later");
+const Icon = ({ mark }: { mark: Mark }) => {
+  const m = MARKS[mark];
+  return <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${m.look}`}><m.icon aria-hidden="true" className="size-4" /></span>; // prettier-ignore
+};
+
+export default async function Add({ searchParams }: { searchParams: Promise<{ form?: string }> }) {
+  const { form } = await searchParams;
+  if (form)
+    return (
+      <Page template="form">
+        <div className="mb-5"><PageHeader title="Record an expense" breadcrumb={[{ label: "Add", href: "/preview/add" }, { label: "Record an expense" }]} /></div>
+        <ExpenseForm />
+      </Page>
+    );
+  return (
+    <Page template="dashboard">
+      <BooksHeader title="Add" all={[ONE]} one={ONE} />
+      <div className="grid gap-8 max-md:gap-6">
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {(Object.keys(MARKS) as Mark[]).map((m) => <li key={m} className="flex items-center gap-2"><Icon mark={m} />{MARKS[m].text}</li>)}
+        </ul>
+        {FORM_GROUPS.map(([group, title]) => (
+          <Section key={group} title={title}>
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {FORM_KINDS.filter((k) => FORMS[k].group === group).map((k) => (
+                <Link key={k} href="/preview/add?form=expense" className="flex min-h-14 items-center gap-3 rounded-lg border px-3 py-2 hover:border-primary hover:bg-muted">
+                  <Icon mark={markOf(k)} />
+                  <span className="text-sm font-semibold">{FORMS[k].label}</span>
+                </Link>
+              ))}
+            </div>
+          </Section>
+        ))}
+      </div>
+    </Page>
+  );
+}

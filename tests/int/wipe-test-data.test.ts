@@ -9,6 +9,7 @@ import {
   bookItem,
   bookLine,
   bookParty,
+  bookSetAside,
   bus,
   busCrew,
   busCrewTurn,
@@ -19,6 +20,7 @@ import {
   busRouteArea,
   area,
   changeLog,
+  dayCount,
   division,
   circular,
   circularAudience,
@@ -407,6 +409,12 @@ beforeAll(async () => {
       { ...own, entryId: paid!.id, accountId: accounts.account.cash!, amountFils: -100 },
     ]);
     await tx.insert(vatSettledMonth).values({ ...own, month: "2027-05-01", entryId: paid!.id });
+    // a count sent to the super admin, and cash set aside
+    await tx
+      .insert(dayCount)
+      .values({ ...own, day: "2027-06-01", counted: {}, sentBy: OFFICER, sentAt: new Date("2027-06-01T12:00:00Z") });
+    const aside = { accountId: accounts.account.cash!, fromDay: "2027-06-01", amountFils: 100, note: "WIPE" };
+    await tx.insert(bookSetAside).values({ ...own, ...aside, createdBy: OFFICER });
   });
 }, 30_000);
 afterAll(async () => {
@@ -562,6 +570,8 @@ describe("wiping the test data before go-live", () => {
           "book_line",
           "book_item",
           "book_party",
+          "book_set_aside",
+          "day_count",
           "vat_settled_month",
           "acting_class_teacher",
           "staff_leave",
@@ -613,7 +623,7 @@ describe("wiping the test data before go-live", () => {
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
           sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'issued_number_no_change', 'email_send_no_change',
-            'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard',
+            'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard', 'vat_month_guard', 'book_set_aside_no_change', 'day_count_no_change',
             'book_party_guard', 'number_counter_guard', 'certificate_counter_guard', 'staff_leave_no_delete', 'staff_warning_no_delete',
             'acting_class_teacher_no_delete', 'teacher_remark_no_delete', 'student_remark_no_delete',
             'student_absence_no_delete', 'leave_request_no_delete',
@@ -621,7 +631,7 @@ describe("wiping the test data before go-live", () => {
             'bus_crew_no_delete', 'bus_crew_turn_no_delete', 'bus_route_no_delete', 'bus_place_no_delete',
             'transport_note_no_change', 'transport_request_no_delete')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(Array(32).fill("O"));
+        expect(guards.map((g) => g.on)).toEqual(Array(34).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

@@ -6,7 +6,7 @@ import type { Waiting } from "../waiting";
 import { NEEDS_ACTION, OWED_BY, OWED_TO, RESULTS, RESULTS_WITH_VAT } from "./golden";
 
 const TODAY = "2027-10-14";
-const NAMES = { card_waiting: "Card waiting", nomod_waiting: "Nomod waiting", cheque_waiting: "Cheques waiting" };
+const NAMES = { card_waiting: "POS", nomod_waiting: "Nomod", cheque_waiting: "Cheques" };
 const wait = (key: Waiting["key"], day: string, aed: number): Waiting => ({ item: day, key, day, no: "", reference: null, fils: aed * 100 }); // prettier-ignore
 const owe = (key: Owed["key"], who: string | null, aed: number, more: Partial<Owed> = {}): Owed => ({
   ...{ item: `${key} ${who}`, key, partyId: null, who, kind: null, what: "", reference: null, dueOn: null },
@@ -34,8 +34,10 @@ const PENDING: Pending = {
   ],
   toCheck: [{ fils: -315_00 }],
   advances: [{ id: "s1", who: "Omar Example", fils: 800_00 }],
+  salaries: [],
   owed: OWED,
   openDay: "2027-10-13",
+  counts: [],
   openMonth: "2027-09",
   banks: [{ id: "b1", name: "Example Bank", next: "2027-09" }],
   entered: [],
@@ -63,7 +65,16 @@ describe("what needs action (A1, §2.12)", () => {
   });
 
   it("asks for a look at what the other institution entered here (DR-80)", () => {
-    const none = { waiting: [], toCheck: [], advances: [], owed: [], openDay: null, openMonth: "2027-10", banks: [] };
+    const none = {
+      waiting: [],
+      toCheck: [],
+      advances: [],
+      salaries: [],
+      owed: [],
+      openDay: null,
+      openMonth: "2027-10",
+      banks: [],
+    };
     const e = { id: "e1", by: "Raiz Learning Centre", kind: "paid_by_other", what: "cleaning items", fils: 1050_00, on: "2027-10-11" }; // prettier-ignore
     const entered = [e, { ...e, kind: "reversal" }, { ...e, kind: "transfer_in" }];
     expect(texts({ ...none, entered })).toEqual([
@@ -81,13 +92,48 @@ describe("what needs action (A1, §2.12)", () => {
     expect(row).toMatchObject({ link: "Look", look: { institutionId: "i1", entryId: "e1", month: "2027-10" } });
   });
 
+  it("asks for the salaries HR finalized: a month by the 1st after it, a last salary within 14 days", () => {
+    const none = { waiting: [], toCheck: [], advances: [], owed: [], openDay: null, openMonth: "2027-10", banks: [] };
+    const month = { id: "r1", month: "2027-10", who: null, lastDay: null, bank: 88_500_00, hand: 3_500_00 };
+    const last = { ...month, id: "r2", who: "Ibrahim Example", lastDay: "2027-10-15", bank: 1_676_67, hand: 0 };
+    const on = (day: string) => needsAction({ ...PENDING, ...none, salaries: [last, month] }, NAMES, day);
+    expect(on("2027-10-29")).toEqual([
+      { tag: "Today", role: "warning", text: "Last salary to pay: Ibrahim Example, 1,676.67", link: "Pay", href: "/accounts/owed?institution=i1&salary=r2" }, // prettier-ignore
+      { tag: "3 days", role: "neutral", text: "Salaries to pay: Oct 2027, 92,000.00", link: "Pay", href: "/accounts/owed?institution=i1&salary=r1" }, // prettier-ignore
+    ]);
+    expect(
+      on("2027-11-02")
+        .filter((a) => a.link === "Pay")
+        .map((a) => a.tag),
+    ).toEqual(["Late", "Late"]);
+  });
+
+  it("a count sent to the super admin stands in place of its day", () => {
+    const none = { waiting: [], toCheck: [], advances: [], owed: [], openMonth: "2027-10", banks: [] };
+    const count = (day: string) => ({ day, differences: [{ box: "Cash in hand", fils: -50_00 }, { box: "Petty cash", fils: 10_00 }] }); // prettier-ignore
+    const on = (day: string) => needsAction({ ...PENDING, ...none, openDay: "2027-10-13", counts: [count(day)] }, NAMES, TODAY); // prettier-ignore
+    expect(on("2027-10-13")).toEqual([
+      { tag: "Today", role: "warning", text: "13 Oct 2027 sent to super admin: Cash in hand short 50.00, Petty cash over 10.00", link: "Day close", href: "/accounts/day-close?institution=i1&day=2027-10-13" }, // prettier-ignore
+    ]);
+    expect(on(TODAY).map((a) => a.text.slice(0, 11))).toEqual(["13 Oct 2027", "14 Oct 2027"]);
+  });
+
   it("a line goes with its cause", () => {
-    const done = { waiting: [], toCheck: [], advances: [], owed: [], openDay: null, openMonth: "2027-10", banks: [{ id: "b1", name: "Example Bank", next: "2027-10" }] }; // prettier-ignore
+    const done = { waiting: [], toCheck: [], advances: [], salaries: [], owed: [], openDay: null, openMonth: "2027-10", banks: [{ id: "b1", name: "Example Bank", next: "2027-10" }] }; // prettier-ignore
     expect(texts(done)).toEqual([]);
   });
 
   it("a payout is late after 5 days, a bill shows 7 days ahead, a person's balance after 30 days", () => {
-    const only = { toCheck: [], advances: [], openDay: null, openMonth: "2027-10", banks: [], waiting: [], owed: [] };
+    const only = {
+      toCheck: [],
+      advances: [],
+      salaries: [],
+      openDay: null,
+      openMonth: "2027-10",
+      banks: [],
+      waiting: [],
+      owed: [],
+    };
     expect(texts({ ...only, waiting: [wait("card_waiting", "2027-10-09", 100)] })).toEqual([]);
     expect(texts({ ...only, waiting: [wait("card_waiting", "2027-10-08", 100)] })).toHaveLength(1);
     const bill = (dueOn: string) => texts({ ...only, owed: [owe("bills", "Example", -100, { dueOn })] })[0]?.[0];

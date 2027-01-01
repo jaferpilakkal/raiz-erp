@@ -5,6 +5,7 @@ import {
   and,
   asc,
   between,
+  count,
   desc,
   eq,
   exists,
@@ -448,6 +449,52 @@ export const advancesToPay = (q: Db | Tx, institutionId: string) =>
     .leftJoin(userProfile, eq(userProfile.userId, salaryAdvance.addedBy))
     .where(and(eq(staffEmployment.institutionId, institutionId), isNull(salaryAdvance.paidOn)))
     .orderBy(asc(salaryAdvance.addedOn), asc(salaryAdvance.id));
+
+/**
+ * The runs HR finalized that nobody has paid yet, the oldest first: what the accountant is asked for (A1, A6). `who` and
+ * `lastDay` are of somebody's last salary; the net pay is split as it leaves, by the bank's file and by hand.
+ */
+export const salariesToPay = (q: Db | Tx, institutionId: string, today: string) => {
+  const net = (byHand: boolean) =>
+    sql<number>`coalesce(sum(${salaryLine.net}) filter (where ${salaryLine.byHand} = ${byHand}), 0)`.mapWith(Number);
+  const ofLast = <T>(c: typeof staffMember.fullName | typeof staffEmployment.lastDay) =>
+    sql<T>`case when ${salaryRun.kind} = 'last' then min(${c}) end`;
+  return q
+    .select({
+      id: salaryRun.id,
+      kind: salaryRun.kind,
+      month: ym(salaryRun.month),
+      who: ofLast<string | null>(staffMember.fullName),
+      lastDay: ofLast<string | null>(staffEmployment.lastDay),
+      people: count(salaryLine.id),
+      bank: net(false),
+      hand: net(true),
+      finalizedOn: salaryRun.finalizedOn,
+      finalizedAt: salaryRun.finalizedAt,
+      finalizedBy: userProfile.fullName,
+      inBooks: inBooks(today),
+    })
+    .from(salaryRun)
+    .innerJoin(salaryLine, eq(salaryLine.runId, salaryRun.id))
+    .innerJoin(staffEmployment, eq(staffEmployment.id, salaryLine.employmentId))
+    .innerJoin(staffMember, itsPerson)
+    .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryRun.id))
+    .leftJoin(userProfile, eq(userProfile.userId, salaryRun.finalizedBy))
+    .where(and(eq(salaryRun.institutionId, institutionId), isNull(salaryPaid.runId)))
+    .groupBy(salaryRun.id, userProfile.userId)
+    .orderBy(asc(salaryRun.finalizedAt), asc(salaryRun.id));
+};
+export type SalaryToPay = Awaited<ReturnType<typeof salariesToPay>>[number];
+
+/** Who of these employments has no email: their slip is printed. */
+export async function withoutEmail(employmentIds: string[]): Promise<Set<string>> {
+  const rows = await db()
+    .select({ id: staffEmployment.id })
+    .from(staffEmployment)
+    .innerJoin(staffMember, itsPerson)
+    .where(and(isNull(staffMember.email), inArray(staffEmployment.id, employmentIds)));
+  return new Set(rows.map((r) => r.id));
+}
 
 /**
  * Whether a month's salaries are in the books, before Accounts closes it (plan M18, decision 8): "none" where nobody

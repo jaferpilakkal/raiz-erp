@@ -117,7 +117,9 @@ ways, or, when no child of the family has such a year anywhere, where one of the
 | Fees change after payments | Fee collection | show pending or overpaid | Parents |
 | Transport starts, stops, skips a month, or the area changes | Transportation | change the fee plan's months and amount, with the reason; a new OT card for a new area; before the first payment a new letter; once the child has re-registered, next year's place follows by itself (the owner, 18 Dec 2026, Q6) | Fee collection, Admission, Parents |
 | An area's price changes | Masters | nothing for children already approved (their plan keeps its price); count for new placings and next year | Transportation |
-| A salary month is finalized, then Paid | HR | post the expense, take back advances; then take the money from the bank and show the slips | Accounts, My page |
+| A salary month is finalized | HR | post the expense, take back advances, ask the accountant to pay it | Accounts |
+| The accountant marks it Paid | Accounts | take the money from the bank, show and mail the slips, tell HR | HR, My page |
+| A day is counted with a cash difference | Accounts | wait for the super admin, who alone closes it | the bell |
 | An advance is added | HR | ask the accountant to pay it out; Finalize is refused until then | Accounts |
 | A month is closed | Accounts | be refused while that month's salaries are not finalized; after it, a salary change is an arrear | HR |
 

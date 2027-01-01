@@ -36,7 +36,7 @@
 | Point | Here | Why |
 |---|---|---|
 | VAT paid to the government, and a VAT refund | Under Expenses and Income of the sheet, as "VAT paid to the government" and "VAT refund" | The profit and loss counts them so since the client's rule of 18 Dec 2026, and the month sheet must equal it. Design §5.3 had them under Other transactions. **Yes** (the owner, 1 Jan 2027: "vat paid to gov is expense") |
-| A salary after an advance | The full salary is the expense (10,000); the advance taken back (800) is + under Other transactions; 9,200 leaves the bank | The advance was − under Other transactions when it was given. Otherwise the year's profit would never hold it |
+| A salary after an advance | The full salary is the expense (10,000); the advance taken back (800) is + under Other transactions; 9,200 leaves the bank | The advance was − under Other transactions when it was given. Otherwise the year's profit would never hold it **Yes** (the owner, 1 Jan 2027: "yes choose A") |
 | A bill from before Accounts started, when paid | A line "Opening payables" under Expenses ("Opening receivables" under Income); salaries under Salary | The opening list has no category for it |
 | Fees due, "Collected" | Up to each term's total; an overpayment stays out | So that Total fees − Collected = Due, always |
 | A bill whose month is closed | Saved with its own date; in the books on the first day of the first open month | README: "counts in the first open month" |

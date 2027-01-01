@@ -59,6 +59,16 @@ export function termStart(term: Term, { startDate, termMonths }: FeeYear): strin
   return first > startDate ? first : startDate;
 }
 
+/**
+ * The days of a term, as `termOf` counts them: the months between two terms are the next one's. Term 1 begins with the
+ * year and Term 3 ends with it.
+ */
+export function termSpan(term: Term, year: FeeYear & { endDate: string }): { from: string; to: string } {
+  const after = (t: 1 | 2) => `${monthAt(lastBit(year.termMonths[t - 1]!) + 1, year.startDate)}-01`;
+  const last = (t: 1 | 2) => new Date(Date.parse(after(t)) - 86_400_000).toISOString().slice(0, 10);
+  return { from: term === 1 ? year.startDate : after(term === 2 ? 1 : 2), to: term === 3 ? year.endDate : last(term) };
+}
+
 /** A year's pattern from its ticked months ("2027-04") and the ones Terms 2 and 3 start in; null unless every term has one. */
 export function termMonthsOf(startDate: string, billed: string[], term2: string | null, term3: string | null) {
   if (!term2 || !term3 || !billed.includes(term2) || !billed.includes(term3)) return null;

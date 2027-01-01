@@ -386,7 +386,7 @@ export function periodOf(by: By, key: string | undefined, c: Calendar): Period; 
 export const besides = (p: Period, c: Calendar): { previous?: string; next?: string };
 ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // every day of an April year and of a September year: termOf(day) is the term whose span holds it
@@ -398,7 +398,7 @@ expect(periodOf("day", "2027-02-01", c).key).toBe("2027-01-13"); // after today
 expect(besides(periodOf("day", c.goLive, c), c).previous).toBeUndefined();
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the periods of a sheet"
+- [x] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the periods of a sheet"
 
 ### Task 7: The sheet's reads
 

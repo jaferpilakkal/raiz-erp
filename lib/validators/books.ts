@@ -5,8 +5,10 @@ import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { AGES, type Age } from "@/lib/books/owed";
 import type { WithoutVat } from "@/lib/books/dashboard";
+import { BYS, type By } from "@/lib/books/period";
 import { REPORTS, TICKS, type ReportName, type Tick } from "@/lib/books/reports";
 import { billTotals } from "@/lib/books/rules";
+import { SHOWS, type Show } from "@/lib/books/sheet";
 import { WAITING_KEYS } from "@/lib/books/waiting";
 import { partTokens } from "@/lib/validators/documents";
 
@@ -349,6 +351,16 @@ const entryQuery = z.object({
   tick,
 });
 export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string; tick?: Tick };
+
+/** The query string of a sheet on the dashboard: which time, and which of a day's transactions; `periodOf` checks `on`. */
+export const parseSheetQuery = (
+  sp: Record<string, string | string[] | undefined>,
+): { by: By; on?: string; show?: Show } => ({
+  // prettier-ignore
+  by: picked(z.enum(Object.keys(BYS) as [By, ...By[]])).parse(sp.by) ?? "day",
+  on: picked(z.string().max(10)).parse(sp.on),
+  show: picked(z.enum(Object.keys(SHOWS) as [Show, ...Show[]])).parse(sp.show),
+});
 
 /** The query string of the bank match (A8): a bank account and a month. */
 export const parseMatchQuery = (sp: Record<string, string | string[] | undefined>) => ({

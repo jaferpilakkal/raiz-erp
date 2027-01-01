@@ -8,6 +8,7 @@ import { formChoices } from "@/lib/db/books/add";
 import { bell } from "@/lib/db/bell";
 import { accountsDashboard } from "@/lib/db/books/dashboard";
 import { dayPage, openFlags, waitingCounts } from "@/lib/db/books/day";
+import { monthToClose } from "@/lib/db/books/month";
 import { onItsWay } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookItem, dayClose, dayCloseBox, dayCloseCollector, receiptFlag } from "@/lib/db/schema";
@@ -136,22 +137,41 @@ describe("the database keeps the days' order itself (DR-36)", () => {
   });
 });
 
+/** Day close of other books that hold nothing but their empty cash box. */
+const emptyDay = (b: TestBooks) => async (day: string, counted: string, reason?: string) => {
+  const box = `box.${b.account.cash}`;
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ day, [`${box}.shown`]: "0", [`${box}.counted`]: counted })) f.set(k, v);
+  if (reason) f.set(`${box}.reason`, reason);
+  const r = await closeDayAction(b.id, undefined, f);
+  return r.ok ? r.message : r.error.code;
+};
+
 it("a sent count waits no more once the accountant's next one matches, and is its own institution's", async () => {
   const b = await testBooks("DAYC", DAY);
   session.user = authUserFor(OFFICER, "accountant", b.id);
-  const box = `box.${b.account.cash}`;
-  const post = async (fields: Record<string, string>) => {
-    const f = new FormData();
-    for (const [k, v] of Object.entries({ day: TODAY, [`${box}.shown`]: "0", ...fields })) f.set(k, v);
-    const r = await closeDayAction(b.id, undefined, f);
-    return r.ok ? r.message : r.error.code;
-  };
-  expect(await post({ [`${box}.counted`]: "10" })).toBe("reason"); // asked before it is sent, as before it is closed
-  expect(await post({ [`${box}.counted`]: "10", [`${box}.reason`]: "Not known yet" })).toBe("Sent to super admin.");
+  const post = emptyDay(b);
+  expect(await post(TODAY, "10")).toBe("reason"); // asked before it is sent, as before it is closed
+  expect(await post(TODAY, "10", "Not known yet")).toBe("Sent to super admin.");
   expect(await waitingCounts(db(), b.id)).toMatchObject([{ day: TODAY, differences: [{ fils: 10_00 }] }]);
   expect(await waitingCounts(db(), a.id)).toEqual([]);
-  expect(await post({ [`${box}.counted`]: "0" })).toBe(`${formatDate(TODAY)} is closed.`);
+  expect(await post(TODAY, "0")).toBe(`${formatDate(TODAY)} is closed.`);
   expect(await waitingCounts(db(), b.id)).toEqual([]);
+  session.user = keeper;
+  await cleanBooks([b.id]);
+});
+
+it("a quiet day whose count was sent closes by itself only, never with the next day or the month", async () => {
+  const b = await testBooks("DAYQ", DAY);
+  session.user = authUserFor(OFFICER, "accountant", b.id);
+  const post = emptyDay(b);
+  expect(await post(DAY, "10", "Not known yet")).toBe("Sent to super admin.");
+  expect(await post(TODAY, "0")).toBe("earlier_open");
+  expect((await monthToClose(db(), b.id, DAY, TODAY)).openDay).toBe(DAY);
+  expect(await dayPage(b.id, DAY, TODAY)).toMatchObject({ day: DAY, count: { day: DAY } });
+  session.user = head;
+  expect(await post(DAY, "10", "Left by the bus driver")).toBe(`${formatDate(DAY)} is closed.`);
+  expect(await post(TODAY, "10")).toBe("moved"); // the box holds the 10.00 now: the day is next, and was not closed with it
   session.user = keeper;
   await cleanBooks([b.id]);
 });

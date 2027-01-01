@@ -29,15 +29,19 @@ export async function firstOpenDay(q: Db | Tx, institutionId: string, goLive: st
 }
 
 /**
- * The first day from `from` to `to` with something to count or tick, or on which money moved in the bank: somebody
- * closes it. The others close by themselves with the next.
+ * The first day from `from`, the first still open, to `to` with something to count or tick, on which money moved in the
+ * bank, or whose count waits for the super admin: somebody closes it. The others close by themselves with the next.
  */
 export async function firstBusyDay(q: Db | Tx, institutionId: string, from: string, to: string) {
   const [row] = await q.execute<{ day: string | null }>(sql`
-    select min(e.entry_date)::text as day from book_entry e
-    where e.institution_id = ${institutionId} and e.entry_date between ${from} and ${to}
-      and (e.kind in ('fee', 'refund', 'fee_cancel') or exists (
-        select 1 from book_line l where l.entry_id = e.id and book_line_moves(e.id, l.account_id, l.item_id)))`);
+    select least((
+      select min(e.entry_date) from book_entry e
+      where e.institution_id = ${institutionId} and e.entry_date between ${from} and ${to}
+        and (e.kind in ('fee', 'refund', 'fee_cancel') or exists (
+          select 1 from book_line l where l.entry_id = e.id and book_line_moves(e.id, l.account_id, l.item_id)))
+    ), (
+      select min(c.day) from day_count c where c.institution_id = ${institutionId} and c.day between ${from} and ${to}
+    ))::text as day`);
   return row.day;
 }
 

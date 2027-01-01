@@ -35,7 +35,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Looked at**: Day close (sent, and as the super admin opens it), the dashboard, Salaries to pay, its window and HR's Salaries, at 1366 and 390 px.
 - **Checked** locally: 1,764 unit tests; 1,808 of 1,818 integration tests, and the other ten in three files on a clean database, since rows of the browser tests stood in
   their way; the browser tests of Accounts, the accountant and HR; `pnpm db:generate` makes nothing new.
-- **Reviewed** by its author only (no subagents, the owner's rule); Codex reviews the pull request.
+- **Reviewed** by its author only (no subagents, the owner's rule), and by Codex on [#394](https://github.com/jaferpilakkal/raiz-erp/pull/394). Round 1, one finding, right
+  and fixed: a count with a difference sent for a day on which nothing was entered did not hold that day open, so the next day's close, or the month's, closed it as if
+  it matched. Such a day is now one that somebody closes (`firstBusyDay`), with a test that showed the fault first.
 
 ### Daily sheet, Pending settlement, Add, and six more changes: the design, branch `claude/vigilant-bohr-r9vpxx` (31 Dec)
 - **Asked**: the owner, 31 Dec: nine changes, with every question about them answered the same day in a session on the PC; then "give me this in a cloud session now": the requirements written down, three things drawn (the daily sheet with its print, Pending settlement, Add), and a stop for the owner's yes before any code.

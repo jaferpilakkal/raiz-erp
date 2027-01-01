@@ -348,7 +348,7 @@ export function shown(all: Transaction[], show?: Show): { title: string; rows: T
 for (const [row, amount] of [["income", income], ["expenses", -expenses], ["other", sum(cols) - income + expenses]]) { … }
 ```
 
-- [ ] **Step 1: Write the failing tests** (README's and the owner's examples, in fils as dirhams × 100)
+- [x] **Step 1: Write the failing tests** (README's and the owner's examples, in fils as dirhams × 100)
 
 ```ts
 expect(rows({ cols: [0, 4940, -5000], expenses: 60 })).toEqual({ expenses: [0, 0, -60], transfers: [0, 4940, -4940] });
@@ -365,7 +365,7 @@ expect(shown(all, "expenses").columns).toEqual(["expenses"]);
 expect(shown(all).title).toBe("Transactions");
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the sheet's rows and columns"
+- [x] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the sheet's rows and columns"
 
 ### Task 6: Day, month, quarter, term, year
 

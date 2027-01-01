@@ -5,7 +5,6 @@ import { db } from "@/lib/db/client";
 import {
   appraisal,
   salaryLine,
-  salaryPaid,
   salaryRun,
   staffFile,
   staffLeave,
@@ -73,14 +72,13 @@ async function payrollDue(institutionId: string, runs: { month: string }[], draf
   return { month, lastWorkingDay: lastWorkingDay(month, holidays) };
 }
 
-/** Whoever left and is still to get their last salary, or to have it marked Paid. */
+/** Whoever left and whose last salary HR has not finalized yet. */
 async function leavers(institutionId: string, today: string): Promise<HrOpen["leavers"]> {
   const q = db();
-  const paid = q
+  const finalized = q
     .select({ id: salaryLine.id })
     .from(salaryLine)
     .innerJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
-    .innerJoin(salaryPaid, eq(salaryPaid.runId, salaryRun.id))
     .where(
       and(
         eq(salaryLine.employmentId, staffEmployment.id),
@@ -103,14 +101,12 @@ async function leavers(institutionId: string, today: string): Promise<HrOpen["le
         eq(staffEmployment.institutionId, institutionId),
         isNotNull(staffEmployment.joinedOn),
         lte(staffEmployment.lastDay, today),
-        notExists(paid),
+        notExists(finalized),
       ),
     )
     .orderBy(asc(staffEmployment.lastDay), asc(staffEmployment.id));
   const found = await Promise.all(left.map(async (m) => ({ ...m, last: await lastSalaryOf(m, today) })));
-  return found.flatMap(({ id, name, lastDay, last }) =>
-    last ? [{ id, name, lastDay: lastDay!, finalizedAt: last.run?.finalizedAt ?? null }] : [],
-  );
+  return found.flatMap(({ id, name, lastDay, last }) => (last ? [{ id, name, lastDay: lastDay! }] : []));
 }
 
 export async function needsOf(institutionId: string, today: string): Promise<Need[]> {
@@ -185,9 +181,5 @@ export async function needsOf(institutionId: string, today: string): Promise<Nee
       .having(sql`bool_and(${appraisal.id} is null or ${appraisal.state} = 'finished') and ${due} <= ${today}`)
       .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffEmployment.id)),
   ]);
-  const unpaid = runs.filter((r) => !r.paidOn).map((r) => ({ month: r.month, at: r.finalizedAt }));
-  return hrNeeds(
-    { institutionId, ending, payroll, unpaid, leavers: gone, toComplete, leaves, toFinish, noAppraisal },
-    today,
-  );
+  return hrNeeds({ institutionId, ending, payroll, leavers: gone, toComplete, leaves, toFinish, noAppraisal }, today);
 }

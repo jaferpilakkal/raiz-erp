@@ -1,18 +1,17 @@
-import { and, inArray, isNull } from "drizzle-orm";
 import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
 import { DateField } from "@/components/ui/date-field";
+import { DescriptionList } from "@/components/ui/description-list";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { markPaidAction } from "@/lib/actions/hr";
 import { today } from "@/lib/db/applications";
 import { moneyAccounts } from "@/lib/db/books/owed";
 import { db } from "@/lib/db/client";
-import { itsPerson } from "@/lib/db/hr/staff";
-import { staffEmployment, staffMember } from "@/lib/db/schema";
+import { withoutEmail } from "@/lib/db/hr/salaries";
 import { formatFils } from "@/lib/format";
 
-/** H8, step 3: the bank has sent the money, so it leaves the accounts chosen here. */
+/** The accountant has sent the salaries HR finalized (A6): the money leaves the accounts chosen here. */
 export async function PaidDialog({
   run,
   of,
@@ -23,19 +22,16 @@ export async function PaidDialog({
   run: { id: string; finalizedOn: string; inBooks: boolean };
   /** "Oct 2027", or whose last salary it is. */
   of: string;
-  rows: { id: string; name: string; lineId?: string; byHand: boolean; line: { net: number } }[];
+  rows: { id: string; name: string; byHand: boolean; bank?: string; iban?: string; line: { net: number } }[];
   institutionId: string;
   closeHref: string;
 }) {
-  const accounts = run.inBooks ? await moneyAccounts(db(), institutionId, today()) : [];
-  const noEmail = new Set(
-    (await db()
-        .select({ id: staffEmployment.id })
-        .from(staffEmployment)
-        .innerJoin(staffMember, itsPerson)
-        .where(and(isNull(staffMember.email), inArray(staffEmployment.id, rows.map((r) => r.id))))) // prettier-ignore
-      .map((m) => m.id),
-  );
+  const [accounts, noEmail] = await Promise.all([
+    run.inBooks ? moneyAccounts(db(), institutionId, today()) : [],
+    withoutEmail(rows.map((r) => r.id)),
+  ]);
+  const [only] = rows; // a last salary's own account: a month's are on its sheet
+  const printed = rows.filter((r) => noEmail.has(r.id)).map((r) => r.name);
   const banks = accounts.filter((a) => a.type === "bank");
   const from = (label: string, field: string, byHand: boolean) => {
     const fils = rows.reduce((s, r) => s + (r.byHand === byHand ? r.line.net : 0), 0);
@@ -59,28 +55,21 @@ export async function PaidDialog({
   return (
     <Dialog title={`Is ${of} paid?`} closeHref={closeHref} closeButton={false}>
       <DialogForm action={markPaidAction.bind(null, run.id)} submit="Paid" closeHref={closeHref}>
+        {rows.length === 1 && !only.byHand && only.iban && (
+          <DescriptionList
+            inline
+            items={[
+              { label: "Bank", value: only.bank },
+              { label: "IBAN", value: only.iban },
+            ]}
+          />
+        )}
         <Field label="Paid on" required>
           <DateField name="paidOn" defaultValue={today()} min={run.finalizedOn} max={today()} required />
         </Field>
         {from("Bank file", "bankFrom", false)}
         {from("By hand", "handFrom", true)}
-        <p className="text-sm text-muted-foreground">
-          Press Paid once the bank has sent the money. The 1st of the next month is the last day the law allows.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Raiz then emails each person their salary slip. Whoever has a login also sees it on My page.
-        </p>
-        {rows
-          .filter((r) => noEmail.has(r.id))
-          .map((r) => (
-            <p key={r.id} className="text-sm">
-              {`${r.name} has no email: `}
-              <a href={`/api/salary-slips/${r.lineId}`} target="_blank" rel="noreferrer" className="underline">
-                print their slip
-              </a>
-              .
-            </p>
-          ))}
+        {printed.length > 0 && <p className="text-sm">{`No email, HR prints the slip: ${printed.join(", ")}`}</p>}
       </DialogForm>
     </Dialog>
   );

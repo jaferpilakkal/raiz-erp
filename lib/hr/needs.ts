@@ -17,9 +17,8 @@ export type HrOpen = {
   ending: Ending[];
   /** The month to finalize next: null while there is nobody in it, or it is not time yet. */
   payroll: { month: string; lastWorkingDay: string | null } | null;
-  unpaid: { month: string; at: Date }[];
-  /** Who left and has not had their last salary; `finalizedAt` once only Paid is missing. */
-  leavers: { id: string; name: string; lastDay: string; finalizedAt: Date | null }[];
+  /** Who left and whose last salary is not finalized; from then on it is the accountant's to pay. */
+  leavers: { id: string; name: string; lastDay: string }[];
   /** Moved here from the other institution, and still without a job or a salary: in no draft until HR completes it. */
   toComplete: { id: string; name: string; joinedOn: string; at: Date }[];
   leaves: { id: string; name: string; from: string; to: string; half: boolean; long: boolean; at: Date }[];
@@ -36,7 +35,6 @@ const paperName = (paper: Ending["paper"]) => {
   return label.startsWith("Emirates") ? label : label[0].toLowerCase() + label.slice(1);
 };
 const late = { tag: "Late", role: "danger" } as const;
-const notPaid = { tag: "Not paid", role: "warning" } as const;
 
 /** What has ended, or ends within 60 days, the soonest first: the dashboard's lines and HR's email (§3.7). */
 export const endingNeeds = (ending: Ending[], today: string): Need[] =>
@@ -74,24 +72,13 @@ export function hrNeeds(o: HrOpen, today: string): Need[] {
       href: to("salaries", { month }),
     });
   }
-  for (const u of o.unpaid)
-    list.push({
-      key: `unpaid:${o.institutionId}:${u.month}`,
-      at: u.at,
-      ...notPaid,
-      text: `The salaries of ${formatMonth(u.month)} are not marked Paid yet`,
-      link: "Salaries",
-      href: to("salaries", { month: u.month }),
-    });
   for (const l of o.leavers) {
     const by = daysAfter(l.lastDay, 14);
     list.push({
-      key: `last:${l.id}:${l.lastDay}:${l.finalizedAt ? "paid" : "due"}`,
-      at: l.finalizedAt ?? start(l.lastDay),
-      ...(l.finalizedAt ? notPaid : due(daysLeft(today, by))),
-      text: l.finalizedAt
-        ? `${l.name}'s last salary is not marked Paid yet`
-        : `${l.name}'s last salary is due by ${formatDate(by)} (left on ${formatDate(l.lastDay)})`,
+      key: `last:${l.id}:${l.lastDay}:due`,
+      at: start(l.lastDay),
+      ...due(daysLeft(today, by)),
+      text: `${l.name}'s last salary is due by ${formatDate(by)} (left on ${formatDate(l.lastDay)})`,
       link: "Last salary",
       href: `/hr/staff/${l.id}/last-salary`,
     });

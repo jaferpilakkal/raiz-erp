@@ -3,12 +3,13 @@
 import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { may, type Action, type AuthUser } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
+import { salaryToPay } from "@/lib/books/dashboard";
 import { today } from "@/lib/db/applications";
 import { waitingChanges } from "@/lib/db/families";
 import { db } from "@/lib/db/client";
 import { appraisalsOf, appraisalsToFill } from "@/lib/db/hr/appraisals";
 import { needsOf } from "@/lib/db/hr/needs";
-import { advancesToPay } from "@/lib/db/hr/salaries";
+import { advancesToPay, salariesToPay } from "@/lib/db/hr/salaries";
 import { itsPerson } from "@/lib/db/hr/staff";
 import { ABOUT } from "@/lib/families/labels";
 import { myCirculars } from "@/lib/db/teachers/circulars";
@@ -21,6 +22,7 @@ import {
   salaryAdvance,
   salaryLine,
   salaryPaid,
+  salaryRun,
   staffEmployment,
   staffMember,
   staffWarning,
@@ -131,9 +133,9 @@ async function toMatch(institutionId: string): Promise<Item[]> {
   }));
 }
 
-/** HR's: the same lines as its dashboard, and each advance the accountant has paid out. */
+/** HR's: the same lines as its dashboard, and each advance and salary the accountant has paid. */
 async function ofHr(institutionId: string, since: Date, day: string): Promise<Item[]> {
-  const [needs, paidOut] = await Promise.all([
+  const [needs, paidOut, salaries] = await Promise.all([
     needsOf(institutionId, day),
     db()
       .select({ id: salaryAdvance.id, name: staffMember.fullName, fils: salaryAdvance.fils, at: salaryAdvance.paidAt })
@@ -147,6 +149,21 @@ async function ofHr(institutionId: string, since: Date, day: string): Promise<It
           gt(salaryAdvance.paidAt, since),
         ),
       ),
+    db()
+      .selectDistinctOn([salaryRun.id], {
+        id: salaryRun.id,
+        kind: salaryRun.kind,
+        month: salaryRun.month,
+        employmentId: staffEmployment.id,
+        name: staffMember.fullName,
+        at: salaryPaid.paidAt,
+      })
+      .from(salaryPaid)
+      .innerJoin(salaryRun, eq(salaryRun.id, salaryPaid.runId))
+      .innerJoin(salaryLine, eq(salaryLine.runId, salaryRun.id))
+      .innerJoin(staffEmployment, eq(staffEmployment.id, salaryLine.employmentId))
+      .innerJoin(staffMember, itsPerson)
+      .where(and(eq(salaryPaid.institutionId, institutionId), gt(salaryPaid.paidAt, since))),
   ]);
   return [
     ...needs.map(asItem),
@@ -156,6 +173,12 @@ async function ofHr(institutionId: string, since: Date, day: string): Promise<It
       text: `The advance of ${formatFils(a.fils)} to ${a.name} is paid out`,
       href: `/hr/advances?institution=${institutionId}`,
     })),
+    ...salaries.map(
+      (s) =>
+      s.kind === "last"
+        ? { key: `salary-paid:${s.id}`, at: s.at, text: `The last salary of ${s.name} is paid`, href: `/hr/staff/${s.employmentId}/last-salary` } // prettier-ignore
+        : { key: `salary-paid:${s.id}`, at: s.at, text: `The salaries of ${formatMonth(s.month)} are paid`, href: `/hr/salaries?${new URLSearchParams({ institution: institutionId, month: s.month.slice(0, 7) })}` }, // prettier-ignore
+    ),
   ];
 }
 
@@ -177,13 +200,29 @@ const ofFamilies = async (user: AuthUser): Promise<Item[]> =>
     href: `/families?answer=${r.id}`,
   }));
 
-const toPayOut = async (institutionId: string): Promise<Item[]> =>
-  (await advancesToPay(db(), institutionId)).map((a) => ({
-    key: `advance:${a.id}`,
-    at: a.addedAt,
-    text: `Salary advance to pay out: ${a.who}, ${formatFils(a.fils)}`,
-    href: `/accounts/owed?${new URLSearchParams({ institution: institutionId, pay: a.id })}`,
-  }));
+/** The accountant's from HR: each advance to pay out and the salaries to pay. */
+async function toPay(institutionId: string, day: string): Promise<Item[]> {
+  const [advances, salaries] = await Promise.all([
+    advancesToPay(db(), institutionId),
+    salariesToPay(db(), institutionId, day),
+  ]);
+  const owed = (more: Record<string, string>) =>
+    `/accounts/owed?${new URLSearchParams({ institution: institutionId, ...more })}`;
+  return [
+    ...advances.map((a) => ({
+      key: `advance:${a.id}`,
+      at: a.addedAt,
+      text: `Salary advance to pay out: ${a.who}, ${formatFils(a.fils)}`,
+      href: owed({ pay: a.id }),
+    })),
+    ...salaries.map((s) => ({
+      key: `salary:${s.id}`,
+      at: s.finalizedAt,
+      text: salaryToPay(s).text,
+      href: owed({ salary: s.id }),
+    })),
+  ];
+}
 
 const toFillIn = async (user: AuthUser): Promise<Item[]> =>
   (await appraisalsToFill())
@@ -217,7 +256,7 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
     ofFamilies(user),
     ...[...new Set([...collects, ...refunds])].map(toMatch),
     ...hr.map((id) => ofHr(id, since, day)),
-    ...books.map(toPayOut),
+    ...books.map((id) => toPay(id, day)),
     ...academics.map((id) => ofAcademics(user, id, day)),
     ...transport.map((id) => ofTransport(id, day)),
   ]);

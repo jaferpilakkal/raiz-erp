@@ -296,19 +296,25 @@ test("the month is finalized and paid, and the slip is the person's own", async 
   await expect(finalize).toContainText("has no ministry number and is left out of the bank file");
   await finalize.getByRole("button", { name: `Finalize ${MONTH}` }).click();
   await expect(page.getByText(/^Finalized /)).toBeVisible();
-  await page.goto("/hr");
-  await expect(page.getByTestId("needs-action")).toContainText(`The salaries of ${MONTH} are not marked Paid yet`);
-  await page.getByRole("link", { name: `Open the salaries of ${MONTH}` }).click();
+  // from here it is the accountant's: HR has the slips, and no Paid
+  await expect(page.getByText(/^Finalized .*, to be paid by the accountant$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Paid", exact: true })).toHaveCount(0);
   const [slips] = await Promise.all([
     page.waitForEvent("popup"),
     page.getByRole("link", { name: "Salary slips (PDF)" }).click(),
   ]);
   await slips.close();
-  await page.getByRole("link", { name: "Paid", exact: true }).click();
+  await signOut(page);
+
+  await signIn(page, "admin.lc@raiz.test"); // keeps the accounts too
+  await page.goto("/accounts/owed");
+  const salaries = page.getByTestId("salaries-to-pay");
+  await expect(salaries.getByRole("row", { name: new RegExp(MONTH) })).toHaveCount(1);
+  await salaries.getByRole("link", { name: `Pay: ${MONTH}` }).click();
   const paid = page.getByRole("dialog", { name: `Is ${MONTH} paid?` });
   await paid.getByRole("button", { name: "Paid", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Paid", exact: true })).toHaveCount(0);
+  await expect(salaries).toHaveCount(0);
   await signOut(page);
 
   // the slip comes by email, once

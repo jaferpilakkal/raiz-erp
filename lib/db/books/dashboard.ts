@@ -4,7 +4,7 @@ import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf, type Witho
 import { yearStart } from "@/lib/books/dates";
 import { oldest, WAITING_KEYS } from "@/lib/books/waiting";
 import type { Db, Tx } from "@/lib/db/client";
-import { advancesToPay } from "@/lib/db/hr/salaries";
+import { advancesToPay, salariesToPay } from "@/lib/db/hr/salaries";
 import { firstBusyDay, firstOpenDay } from "./day";
 import { enteredByOther } from "./entries";
 import { banksOf, firstOpenMonth } from "./month";
@@ -24,7 +24,7 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
     sumsOf(q, of, { to: today, only: sql`a.key in ('vat_owed', 'vat_reclaim')` }),
     Promise.all(
       of.map(async (i) => {
-        const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open, advances, entered] =
+        const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open, advances, salaries, entered] =
           await Promise.all([
             // prettier-ignore
             onItsWay(q, i.id),
@@ -35,6 +35,7 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
             firstOpenMonth(q, i.id, i.goLive),
             firstOpenDay(q, i.id, i.goLive),
             advancesToPay(q, i.id),
+            salariesToPay(q, i.id, today),
             enteredByOther(q, i.id),
           ]);
         const busy = await firstBusyDay(q, i.id, open, today);
@@ -43,6 +44,7 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
           waiting,
           toCheck,
           advances,
+          salaries,
           owed: [...to, ...by],
           openMonth,
           banks,

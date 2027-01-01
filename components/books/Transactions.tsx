@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PrintButton } from "@/components/PrintButton";
 import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -66,8 +67,8 @@ export function TransactionsTable({ list: { title, rows, columns, totals } }: { 
   );
 }
 
-/** The day's transactions with their filter, which the address keeps for a reload and for the print. */
-export function Transactions({ rows, show: first }: { rows: Transaction[]; show?: Show }) {
+/** The day's transactions with their filter, which the address keeps for a reload, and their print as it is chosen. */
+export function Transactions({ rows, show: first, print }: { rows: Transaction[]; show?: Show; print: string }) {
   const [show, setShow] = useState(first);
   const choose = (value: string) => {
     const next = value === ALL ? undefined : (value as Show);
@@ -97,6 +98,11 @@ export function Transactions({ rows, show: first }: { rows: Transaction[]; show?
               </option>
             ))}
           </Select>
+          <PrintButton
+            variant="secondary"
+            aria-label={`Print ${shown([], show).title}`}
+            href={show ? `${print}&show=${show}` : print}
+          />
         </>
       }
     >

@@ -13,6 +13,7 @@ describe("the periods of a sheet", () => {
     expect(periodOf("day", "2027-02-01", c).key).toBe("2027-01-13");
     expect(periodOf("day", "2026-01-01", c).key).toBe("2026-04-10");
     expect(periodOf("day", "not a day", c).key).toBe("2027-01-13");
+    for (const none of ["2026-06-31", "2026-13-01", "2026"]) expect(periodOf("day", none, c).key).toBe("2027-01-13");
   });
   it("a month, cut to the days there are", () => {
     expect(periodOf("month", undefined, c)).toMatchObject({ key: "2027-01", label: "Jan 2027", title: "Monthly sheet", from: "2027-01-01", to: "2027-01-13", ends: "2027-01-31" }); // prettier-ignore

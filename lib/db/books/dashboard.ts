@@ -1,15 +1,20 @@
 // What the Accounts dashboard (A1) shows besides its sheet: the tasks of each institution, and what stood open.
 import { sql } from "drizzle-orm";
 import { byMonth, lateFirst, tasksOf, type Task } from "@/lib/books/dashboard";
-import { periodsOf } from "@/lib/books/period";
-import type { Db, Tx } from "@/lib/db/client";
+import type { AuthUser } from "@/lib/authz";
+import { periodOf, periodsOf, type By } from "@/lib/books/period";
+import { db, type Db, type Tx } from "@/lib/db/client";
 import { advancesToPay, salariesToPay } from "@/lib/db/hr/salaries";
+import { yearsOf } from "@/lib/db/years";
+import { formatYear } from "@/lib/format";
 import { firstBusyDay, firstOpenDay, waitingCounts } from "./day";
 import { enteredByOther } from "./entries";
 import { banksOf, firstOpenMonth } from "./month";
 import { owedItems } from "./owed";
+import { feesDue } from "./fees-due";
 import { resultSums, sumsOf } from "./reports";
 import type { Started } from "./scope";
+import { balances, sheet, transactions } from "./sheet";
 import { onItsWay } from "./waiting";
 
 /** What waits for somebody in each of these books, each of which has started by `today`. */
@@ -56,4 +61,19 @@ export async function underSheet(q: Db | Tx, of: Started, on: string, today: str
     year,
     months: byMonth(sums, year.from, year.to),
   };
+}
+
+/** One institution's sheet of the time asked for, with what the screen and its print show of it. */
+export async function sheetView(user: AuthUser, of: Started, asked: { by: By; on?: string }, today: string) {
+  const academic = await yearsOf([of.id]);
+  const calendar = { ...of, today, years: academic.map((y) => ({ ...y, label: formatYear(y.label) })) };
+  const period = periodOf(asked.by, asked.on, calendar);
+  const school = academic.findLast((y) => y.startDate <= period.to) ?? academic[0];
+  const [s, listed, parts, fees] = await Promise.all([
+    sheet(db(), of, period),
+    period.by === "day" ? transactions(db(), of, period.key) : [],
+    balances(db(), of.id, period.to),
+    school ? feesDue(user, of.id, school.id, period.to) : null,
+  ]);
+  return { calendar, period, sheet: s, listed, parts, fees };
 }

@@ -255,3 +255,11 @@ export function vatSummary(
     ],
   };
 }
+
+/** A profit and loss of one time as its two sides and what is left: the last figure of each row, which is the whole of it. */
+export function sidesOf(result: Report): { income: ReportRow[]; expenses: ReportRow[]; net: number } {
+  const rows = result.rows.map((r) => ({ ...r, fils: r.fils.slice(-1) }));
+  const at = rows.findIndex((r) => r.total) + 1;
+  const rest = rows.slice(at).filter((r) => !r.small);
+  return { income: rows.slice(0, at), expenses: rest.slice(0, -1), net: rest.at(-1)!.fils[0]! };
+}

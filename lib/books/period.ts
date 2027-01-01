@@ -27,6 +27,11 @@ export type Calendar = {
   years: (FeeYear & { label: string; endDate: string })[];
 };
 
+/** A day there is, as an address says it: not 31 February. */
+const isDay = (key: string) => {
+  const at = new Date(key);
+  return !isNaN(+at) && at.toISOString().slice(0, 10) === key;
+};
 const before = (day: string) => new Date(Date.parse(day) - 86_400_000).toISOString().slice(0, 10);
 
 /** Every month, quarter, term or year with a day in it between the books' first day and today, the oldest first. */
@@ -72,7 +77,7 @@ export function periodsOf(by: Exclude<By, "day">, { today, goLive, yearMonth, ye
 /** The period an address names, or the current one; a month where no term has begun. */
 export function periodOf(by: By, key: string | undefined, c: Calendar): Period {
   if (by === "day") {
-    const asked = key && /^\d{4}-\d\d-\d\d$/.test(key) ? key : c.today;
+    const asked = key && isDay(key) ? key : c.today;
     const day = asked > c.today ? c.today : asked < c.goLive ? c.goLive : asked;
     return { by, key: day, label: formatDate(day), title: TITLES.day, from: day, to: day, ends: day };
   }

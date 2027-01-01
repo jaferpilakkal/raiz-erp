@@ -517,6 +517,16 @@ test("the dashboard shows each day, month, quarter, term and year on one sheet",
     ).toHaveText(of);
   }
   await expect(page).toHaveURL(/show=transfers/);
+  // the print at the top is the whole sheet whatever is chosen, the one beside the filter the list as it is shown
+  const paper = page.frameLocator("#print-frame").getByRole("main");
+  await sheet.getByRole("button", { name: "Print" }).click();
+  await expect(paper.getByRole("heading", { level: 1 })).toContainText("Daily sheet, ");
+  await expect(paper.getByRole("row", { name: /^Opening balance/ })).toBeAttached(); // the frame itself is invisible
+  await expect(paper.getByRole("row", { name: /^Fee payment/ }).first()).toBeAttached();
+  await page.getByRole("button", { name: "Print Transfers" }).click();
+  await expect(paper.getByRole("heading", { level: 1 })).toContainText("Transfers, ");
+  await expect(paper.getByRole("columnheader")).toHaveText(["Type", "Reference", "Particulars", "Mode", "Transfers"]);
+  await expect(paper.getByText(/Opening balance|Fee payment/)).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("radio", { name: "Transfers" })).toBeChecked();
 

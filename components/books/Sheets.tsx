@@ -7,6 +7,7 @@ import { Statement } from "@/components/books/Statement";
 import { Tasks } from "@/components/books/Tasks";
 import { Transactions } from "@/components/books/Transactions";
 import { PickerForm } from "@/components/PickerForm";
+import { PrintButton } from "@/components/PrintButton";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ChartColumns } from "@/components/ui/chart-columns";
@@ -19,17 +20,15 @@ import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import type { AuthUser } from "@/lib/authz";
 import type { Owed } from "@/lib/books/owed";
-import { besides, BYS, periodOf, periodsOf, type By, type Period } from "@/lib/books/period";
-import type { Report } from "@/lib/books/reports";
+import { besides, BYS, periodsOf, type By, type Period } from "@/lib/books/period";
+import { sidesOf, type Report } from "@/lib/books/reports";
 import { total } from "@/lib/books/sheet";
 import { today } from "@/lib/db/applications";
-import { underSheet } from "@/lib/db/books/dashboard";
-import { feesDue } from "@/lib/db/books/fees-due";
+import { sheetView, underSheet } from "@/lib/db/books/dashboard";
 import type { Started } from "@/lib/db/books/scope";
-import { balances, sheet, transactions } from "@/lib/db/books/sheet";
+import type { sheet } from "@/lib/db/books/sheet";
 import { db } from "@/lib/db/client";
-import { yearsOf } from "@/lib/db/years";
-import { formatDate, formatFils, formatMonth, formatYear } from "@/lib/format";
+import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import type { parseSheetQuery } from "@/lib/validators/books";
 
 type Of = Awaited<ReturnType<typeof sheet>>;
@@ -49,19 +48,12 @@ export async function Sheets({
   asked: ReturnType<typeof parseSheetQuery>;
 }) {
   const now = today();
-  const academic = await yearsOf([of.id]);
-  const calendar = { ...of, today: now, years: academic.map((y) => ({ ...y, label: formatYear(y.label) })) };
-  const p = periodOf(asked.by, asked.on, calendar);
+  const { calendar, period: p, sheet: s, listed, parts, fees } = await sheetView(user, of, asked, now);
+  const under = await underSheet(db(), of, p.to, now);
   const beside = besides(p, calendar);
-  const school = academic.findLast((y) => y.startDate <= p.to) ?? academic[0];
-  const [s, listed, parts, under, fees] = await Promise.all([
-    sheet(db(), of, p),
-    p.by === "day" ? transactions(db(), of, p.key) : [],
-    balances(db(), of.id, p.to),
-    underSheet(db(), of, p.to, now),
-    school && feesDue(user, of.id, school.id, p.to),
-  ]);
   const to = (by: By, on?: string) => `/accounts?${new URLSearchParams({ institution: of.id, by, ...(on && { on }) })}`;
+  const print = (what: string, q: Record<string, string>) =>
+    `/print/accounts-${what}?${new URLSearchParams({ institution: of.id, ...q })}`;
   const arrow = (name: string, on: string | undefined, Icon: typeof ChevronLeft) =>
     on ? (
       <Link
@@ -82,7 +74,11 @@ export async function Sheets({
 
   return (
     <>
-      <Section title={p.title} testId="sheet">
+      <Section
+        title={p.title}
+        testId="sheet"
+        actions={<PrintButton variant="secondary" href={print("sheet", { by: p.by, on: p.key })} />}
+      >
         <div className="mb-3 grid gap-3">
           <Tabs
             label="Period"
@@ -121,7 +117,7 @@ export async function Sheets({
       </Section>
 
       {p.by === "day" ? (
-        <Transactions key={p.key} rows={listed} show={asked.show} />
+        <Transactions key={p.key} rows={listed} show={asked.show} print={print("transactions", { on: p.key })} />
       ) : (
         <>
           <Result result={s.result!} />
@@ -214,10 +210,7 @@ export async function Sheets({
 
 /** The profit and loss of a time longer than a day: what the whole of it came to. */
 function Result({ result }: { result: Report }) {
-  const rows = result.rows.map((r) => ({ ...r, fils: r.fils.slice(-1) }));
-  const at = rows.findIndex((r) => r.total) + 1;
-  const [income, rest] = [rows.slice(0, at), rows.slice(at).filter((r) => !r.small)];
-  const [expenses, net] = [rest.slice(0, -1), rest.at(-1)!.fils[0]!];
+  const { income, expenses, net } = sidesOf(result);
   return (
     <Section title="Profit and loss">
       <div className="grid items-start gap-x-8 gap-y-2 lg:grid-cols-2">

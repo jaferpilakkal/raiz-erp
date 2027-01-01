@@ -4,7 +4,7 @@ import { total, type Cols, type Sheet } from "@/lib/books/sheet";
 import { formatFils } from "@/lib/format";
 
 /** What came in or went out, with its sign. */
-const Signed = ({ value }: { value: number }) => (
+export const Signed = ({ value }: { value: number }) => (
   <span className="whitespace-nowrap tabular-nums">
     {value > 0 ? "+" : value < 0 ? "−" : ""}
     {formatFils(Math.abs(value))}

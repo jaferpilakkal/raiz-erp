@@ -485,7 +485,7 @@ export async function printTransactions(user: AuthUser, o: { institutionId: stri
 
 Both return null for an institution the login has no `accounts.use` in, and record one row in `export_log`: `what` `"accounts_sheet"` with `{ institutionId, by, from, to }`, or `"accounts_transactions"` with `{ institutionId, day, show }`, and the number of rows. `PrintButton` opens them. A4 upright, as the bus list.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 const p = await printTransactions(ACCOUNTANT, { institutionId, day: "2027-01-13", show: "expenses" });
@@ -498,7 +498,7 @@ expect(await printSheet(COORDINATOR, …)).toBeNull(); expect(await printSheet(A
 // browser: the sheet's Print with a filter chosen still prints the whole sheet; the list's print has no "Opening balance"
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes, each print one A4 page for an ordinary day; commit "feat(accounts): print the sheet, and the transactions as filtered"
+- [x] **Steps 2–5:** run, fails; implement; run, passes, each print one A4 page for an ordinary day; commit "feat(accounts): print the sheet, and the transactions as filtered"
 
 ### Task 10: Reserved cash, on hold, and who holds a petty cash box
 

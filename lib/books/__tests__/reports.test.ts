@@ -7,20 +7,20 @@ const RZG = { id: "rzg", name: "Raiz Global" };
 const TYPE: Record<string, [Sum["type"], string | null]> = {
   "Cash in hand": ["cash", "cash"],
   "Example Bank": ["bank", null],
-  "Card waiting": ["waiting", "card_waiting"],
-  "Nomod waiting": ["waiting", "nomod_waiting"],
-  "Cheques waiting": ["waiting", "cheque_waiting"],
-  "To check": ["to_check", "to_check"],
-  "Owed by customers": ["owed_to", "customers"],
-  "Owed by people": ["owed_to", "people_owe"],
-  "Owed by the other institution": ["owed_to", "other_owes"],
+  POS: ["waiting", "card_waiting"],
+  Nomod: ["waiting", "nomod_waiting"],
+  Cheques: ["waiting", "cheque_waiting"],
+  Unmatched: ["to_check", "to_check"],
+  Customers: ["owed_to", "customers"],
+  "Advances to people": ["owed_to", "people_owe"],
+  "Due from the other institution": ["owed_to", "other_owes"],
   "Deposits paid": ["owed_to", "deposits_paid"],
-  "VAT to reclaim": ["owed_to", "vat_reclaim"],
-  "Bills owed": ["owed_by", "bills"],
-  "Owed to people": ["owed_by", "owe_people"],
+  "VAT receivable": ["owed_to", "vat_reclaim"],
+  "Bills payable": ["owed_by", "bills"],
+  "People to repay": ["owed_by", "owe_people"],
   "Deposits held": ["owed_by", "deposits_held"],
-  "VAT owed": ["owed_by", "vat_owed"],
-  "Opening balances": ["own", "opening"],
+  "VAT payable": ["owed_by", "vat_owed"],
+  "Opening equity": ["own", "opening"],
 };
 let sort = 0;
 const sum = (name: string, type: Sum["type"], key: string | null, month: string, aed: number, institutionId = RLC.id) =>
@@ -34,10 +34,10 @@ const COUNTS = [...counts("income", INCOME, -1), ...counts("expense", EXPENSES, 
 const OURS = [...Object.entries(BALANCES).map(([n, aed]) => sum(n, ...TYPE[n], "2027-10", aed)), ...COUNTS];
 const THEIRS = [
   sum("Cash in hand", "cash", "cash", "2027-10", 72_000, RZG.id),
-  sum("VAT to reclaim", "owed_to", "vat_reclaim", "2027-10", 50, RZG.id),
-  sum("Owed to the other institution", "owed_by", "owe_other", "2027-10", -1_050, RZG.id),
-  sum("Bills owed", "owed_by", "bills", "2027-10", -3_000, RZG.id),
-  sum("Opening balances", "own", "opening", "2027-09", -51_000, RZG.id),
+  sum("VAT receivable", "owed_to", "vat_reclaim", "2027-10", 50, RZG.id),
+  sum("Due to the other institution", "owed_by", "owe_other", "2027-10", -1_050, RZG.id),
+  sum("Bills payable", "owed_by", "bills", "2027-10", -3_000, RZG.id),
+  sum("Opening equity", "own", "opening", "2027-09", -51_000, RZG.id),
   sum("Fees", "income", "fees", "2027-10", -17_000, RZG.id),
 ];
 const aed = (fils: (number | null)[]) => fils.map((f) => f && f / 100);
@@ -80,13 +80,13 @@ describe("the reports (A9), the wireframe's September and October", () => {
   it("the trial balance comes to the same on both sides", () => {
     const r = trialBalance(OURS, "2027-10-14", [RLC]);
     expect(aed(r.rows.at(-1)!.fils)).toEqual([TRIAL_TOTAL, TRIAL_TOTAL]);
-    expect(r.rows.find((x) => x.label === "VAT owed")!.fils).toEqual([null, 12_735_00]);
+    expect(r.rows.find((x) => x.label === "VAT payable")!.fils).toEqual([null, 12_735_00]);
     expect(r.rows.map((x) => x.label)).not.toContain("Profit kept from earlier years");
   });
   it("from 1 April the profit of the year before is kept, with nothing posted", () => {
     const r = trialBalance(OURS, "2028-04-01", [RLC]);
     const labels = r.rows.map((x) => x.label);
-    expect(labels.slice(-3)).toEqual(["Opening balances", "Profit kept from earlier years", "Total"]);
+    expect(labels.slice(-3)).toEqual(["Opening equity", "Profit kept from earlier years", "Total"]);
     expect(aed(r.rows.at(-2)!.fils)).toEqual([null, 132_271.5]);
     expect(r.rows.at(-1)!.fils[0]).toBe(r.rows.at(-1)!.fils[1]);
     const sheet = balanceSheet(OURS, "2028-04-01", [RLC]);
@@ -124,15 +124,15 @@ describe("the reports (A9), the wireframe's September and October", () => {
   it("together, the trial balance leaves the two accounts out, and one half alone stays", () => {
     const names = (sums: Sum[]) => trialBalance(sums, "2027-10-14", [RLC, RZG]).rows.map((x) => x.label);
     expect(names([...OURS, ...THEIRS]).filter((n) => n.includes("other institution"))).toEqual([]);
-    expect(names(OURS)).toContain("Owed by the other institution");
+    expect(names(OURS)).toContain("Due from the other institution");
   });
 
   it("the VAT of each month", () => {
     const vat = [
-      sum("VAT owed", "owed_by", "vat_owed", "2027-09", -7_010),
-      sum("VAT owed", "owed_by", "vat_owed", "2027-10", -3_825),
-      sum("VAT to reclaim", "owed_to", "vat_reclaim", "2027-09", 221),
-      sum("VAT to reclaim", "owed_to", "vat_reclaim", "2027-10", 84),
+      sum("VAT payable", "owed_by", "vat_owed", "2027-09", -7_010),
+      sum("VAT payable", "owed_by", "vat_owed", "2027-10", -3_825),
+      sum("VAT receivable", "owed_to", "vat_reclaim", "2027-09", 221),
+      sum("VAT receivable", "owed_to", "vat_reclaim", "2027-10", 84),
     ];
     const rows = vatSummary(vat, "2027-09-01", "2027-10-14", [], [RLC]).rows;
     expect(rows.slice(0, 3).map((x) => aed(x.fils))).toEqual(VAT);

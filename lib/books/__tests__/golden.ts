@@ -17,7 +17,7 @@ export const EXPENSES: Record<string, [number, number]> = {
   Refreshments: [120, 80],
   "Car Fuel": [0, 180],
   "Utilities - Printer": [0, 960],
-  "Card and Nomod fees": [997.5, 126],
+  "POS & Nomod charges": [997.5, 126],
   "Bank charges": [25, 0],
   "Cash over/short": [20, 0],
 };
@@ -47,20 +47,20 @@ export const WITH_VAT: Record<string, [number, number, number]> = {
 export const BALANCES: Record<string, number> = {
   "Cash in hand": 15_913,
   "Example Bank": 200_689.5,
-  "Card waiting": 6_825,
-  "Nomod waiting": 10_500,
-  "Cheques waiting": 2_100,
-  "To check": -315,
-  "Owed by customers": 840,
-  "Owed by people": 1_000,
-  "Owed by the other institution": 1_050,
+  POS: 6_825,
+  Nomod: 10_500,
+  Cheques: 2_100,
+  Unmatched: -315,
+  Customers: 840,
+  "Advances to people": 1_000,
+  "Due from the other institution": 1_050,
   "Deposits paid": 12_000,
-  "VAT to reclaim": 705,
-  "Bills owed": -2_751,
-  "Owed to people": -200,
+  "VAT receivable": 705,
+  "Bills payable": -2_751,
+  "People to repay": -200,
   "Deposits held": -2_000,
-  "VAT owed": -12_735,
-  "Opening balances": -101_350,
+  "VAT payable": -12_735,
+  "Opening equity": -101_350,
 };
 export const TRIAL_TOTAL = 337_551;
 
@@ -105,7 +105,7 @@ export const RESULTS = {
 };
 /** What waits for somebody. An advance to pay out comes with HR; the bank's September is not matched here. */
 export const NEEDS_ACTION = [
-  ["Late", "Nomod waiting for 9 days: 6,300.00"],
+  ["Late", "Nomod for 9 days: 6,300.00"],
   ["Today", "13 Oct 2027 is not closed"],
   ["Today", "Salary advance to pay out: Omar Example, 800.00"],
   ["Tomorrow", "Bill due 15 Oct 2027: Example Bus Company, 2,310.00"],
@@ -116,9 +116,9 @@ export const NEEDS_ACTION = [
   ["Open", "Sep 2027 is not closed"],
 ];
 export const ON_ITS_WAY = [
-  ["Card waiting", 6_825, 3, false],
-  ["Nomod waiting", 10_500, 9, true],
-  ["Cheques waiting", 2_100, 7, false],
+  ["POS", 6_825, 3, false],
+  ["Nomod", 10_500, 9, true],
+  ["Cheques", 2_100, 7, false],
 ];
 export const OWED_TO = { "Raiz Global": 1_050, People: 1_000, Customers: 840, "Deposits paid": 12_000 };
 export const OWED_BY = { Suppliers: 2_751, "Deposits held": 2_000, People: 200 };

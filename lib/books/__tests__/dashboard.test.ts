@@ -6,7 +6,7 @@ import type { Waiting } from "../waiting";
 import { NEEDS_ACTION, OWED_BY, OWED_TO, RESULTS, RESULTS_WITH_VAT } from "./golden";
 
 const TODAY = "2027-10-14";
-const NAMES = { card_waiting: "Card waiting", nomod_waiting: "Nomod waiting", cheque_waiting: "Cheques waiting" };
+const NAMES = { card_waiting: "POS", nomod_waiting: "Nomod", cheque_waiting: "Cheques" };
 const wait = (key: Waiting["key"], day: string, aed: number): Waiting => ({ item: day, key, day, no: "", reference: null, fils: aed * 100 }); // prettier-ignore
 const owe = (key: Owed["key"], who: string | null, aed: number, more: Partial<Owed> = {}): Owed => ({
   ...{ item: `${key} ${who}`, key, partyId: null, who, kind: null, what: "", reference: null, dueOn: null },

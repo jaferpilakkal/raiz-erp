@@ -7,6 +7,7 @@ import {
   date,
   foreignKey,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   smallint,
@@ -78,8 +79,9 @@ export const bookAccount = pgTable(
     name: text("name").notNull(),
     /** Every line names an open item: who owes it, which payment it is. */
     byItem: boolean("by_item").notNull().default(false),
-    /** The person who keeps a petty-cash box. */
+    /** The person who keeps a petty-cash box, as its name was typed; `holderId` is who that is in the people list. */
     holder: text("holder"),
+    holderId: uuid("holder_id"),
     sort: smallint("sort").notNull().default(1000),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -95,6 +97,12 @@ export const bookAccount = pgTable(
     ),
     check("book_account_named", notBlank(t.name)),
     check("book_account_holder", sql`(${t.type} = 'petty_cash') = (${t.holder} is not null)`),
+    foreignKey({
+      name: "book_account_holder_fk",
+      columns: [t.holderId, t.institutionId],
+      foreignColumns: [bookParty.id, bookParty.institutionId],
+    }),
+    check("book_account_holder_id", sql`${t.holderId} is null or ${t.type} = 'petty_cash'`),
     check("book_account_cash", sql`(${t.type} = 'cash') = (${t.key} is not distinct from 'cash')`),
   ],
 );
@@ -243,8 +251,12 @@ export const bookEntry = pgTable(
       .notNull()
       .references(() => institution.id),
     kind: bookEntryKind("kind").notNull(),
-    /** The day it counts on. */
+    /** The day it counts on: the payment date, or for what is only owed the day it is in the books. */
     entryDate: date("entry_date").notNull(),
+    /** The date on the invoice or the bill, as typed; null where there is none. */
+    invoiceDate: date("invoice_date"),
+    /** The day it counts on by invoice date: in a closed month, the first open day after it. Written by the trigger. */
+    invoiceCountsOn: date("invoice_counts_on"),
     /** Its own day was closed already, so it counts on the day it was recorded (§2.2). */
     late: boolean("late").notNull().default(false),
     what: text("what").notNull(),
@@ -385,7 +397,37 @@ export const bookLine = pgTable(
   ],
 );
 
-/** A closed day: nothing that moves cash can be dated in it. Days close in order (triggers), none before it has come. */
+/**
+ * Money set aside in the cash box or a bank account, from a day on: the school's own, and not to be spent. Each row is
+ * the whole amount from its day (none: 0) until the next; a change is a new row (trigger).
+ */
+export const bookSetAside = pgTable(
+  "book_set_aside",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    amountFils: fils("amount_fils").notNull(),
+    fromDay: date("from_day").notNull(),
+    note: text("note").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "book_set_aside_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    index("book_set_aside_from").on(t.accountId, t.fromDay),
+    check("book_set_aside_amount", sql`${t.amountFils} >= 0`),
+    check("book_set_aside_note", notBlank(t.note)),
+  ],
+);
+
+/** A closed day: nothing that moves money can be dated in it. Days close in order (triggers), none before it has come. */
 export const dayClose = pgTable(
   "day_close",
   {
@@ -403,6 +445,30 @@ export const dayClose = pgTable(
     unique("day_close_once").on(t.institutionId, t.day),
     unique("day_close_id_institution").on(t.id, t.institutionId),
     check("day_close_come", sql`${t.day} <= (${t.closedAt} at time zone 'Asia/Dubai')::date`),
+  ],
+);
+
+/**
+ * A count that does not match, sent to the super admin, who alone closes such a day: the form as it was typed. It is a
+ * proposal: closing the day works everything out again. The newest of a day still open is the one that waits.
+ */
+export const dayCount = pgTable(
+  "day_count",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    day: date("day").notNull(),
+    counted: jsonb("counted").notNull(),
+    sentBy: uuid("sent_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("day_count_day").on(t.institutionId, t.day),
+    check("day_count_come", sql`${t.day} <= (${t.sentAt} at time zone 'Asia/Dubai')::date`),
   ],
 );
 

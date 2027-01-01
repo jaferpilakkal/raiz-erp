@@ -5,17 +5,17 @@ import { FORM_GROUPS, FORM_KINDS, FORMS, formLines, moneyOf, needsNote, openOf, 
 const choices: Choices = {
   names: {
     cash: "Cash in hand",
-    to_check: "To check",
-    vat_reclaim: "VAT to reclaim",
-    bills: "Bills owed",
-    people_owe: "Owed by people",
-    owe_people: "Owed to people",
-    other_owes: "Owed by the other institution",
-    owe_other: "Owed to the other institution",
+    to_check: "Unmatched",
+    vat_reclaim: "VAT receivable",
+    bills: "Bills payable",
+    people_owe: "Advances to people",
+    owe_people: "People to repay",
+    other_owes: "Due from the other institution",
+    owe_other: "Due to the other institution",
     deposits_paid: "Deposits paid",
     deposits_held: "Deposits held",
-    customers: "Owed by customers",
-    vat_owed: "VAT owed",
+    customers: "Customers",
+    vat_owed: "VAT payable",
     vat_difference: "VAT difference",
     others: "Others",
   },
@@ -72,27 +72,27 @@ describe("each form posts what the wireframe shows under it", () => {
     [
       "expense",
       { category: "printer", money: "bank", bill: { ...bill, deduction: 50_00, extra: 10_00 } },
-      { "Utilities - Printer": 960, "VAT to reclaim": 50 },
+      { "Utilities - Printer": 960, "VAT receivable": 50 },
       { "Bank, Example Bank": 1010 },
     ],
-    ["pay_bill", { party: "bus", items: ["sep"], fils: 2310_00, money: "bank" }, { "Bills owed: Example Bus Company": 2310 }, { "Bank, Example Bank": 2310 }], // prettier-ignore
+    ["pay_bill", { party: "bus", items: ["sep"], fils: 2310_00, money: "bank" }, { "Bills payable: Example Bus Company": 2310 }, { "Bank, Example Bank": 2310 }], // prettier-ignore
     ["transfer", { money: "cash", to: "bank", fils: 20000_00 }, { "Bank, Example Bank": 20000 }, { "Cash in hand": 20000 }], // prettier-ignore
     ["to_person", { person: "khalid", fils: 500_00, money: "bank" }, { "Owed by Khalid Example": 500 }, { "Bank, Example Bank": 500 }], // prettier-ignore
     ["repay_person", { party: "sara", fils: 200_00, money: "cash" }, { "Owed to Sara Example": 200 }, { "Cash in hand": 200 }], // prettier-ignore
     ["deposit_paid", { who: "Example Landlord", fils: 1500_00, money: "bank" }, { "Deposits paid: Example Landlord": 1500 }, { "Bank, Example Bank": 1500 }], // prettier-ignore
     ["deposit_return", { party: "canteen", fils: 2000_00, money: "bank" }, { "Deposits held: Example Canteen Services": 2000 }, { "Bank, Example Bank": 2000 }], // prettier-ignore
     ["paid_for_other", { category: "their-cleaning", money: "bank", bill }, { "Owed by Raiz Global": 1050 }, { "Bank, Example Bank": 1050 }], // prettier-ignore
-    ["other_income", { category: "others", money: "bank", bill: { ...bill, beforeVat: 1200_00, vat: 60_00 } }, { "Bank, Example Bank": 1260 }, { Others: 1200, "VAT owed": 60 }], // prettier-ignore
+    ["other_income", { category: "others", money: "bank", bill: { ...bill, beforeVat: 1200_00, vat: 60_00 } }, { "Bank, Example Bank": 1260 }, { Others: 1200, "VAT payable": 60 }], // prettier-ignore
     ["receive_owed", { party: "club", items: ["hall"], fils: 840_00, money: "bank" }, { "Bank, Example Bank": 840 }, { "Owed by Community Club Example": 840 }], // prettier-ignore
     ["from_person", { party: "khalid", fils: 500_00, money: "bank" }, { "Bank, Example Bank": 500 }, { "Owed by Khalid Example": 500 }], // prettier-ignore
     ["deposit_back", { party: "dewa", fils: 2000_00, money: "bank" }, { "Bank, Example Bank": 2000 }, { "Deposits paid: DEWA": 2000 }], // prettier-ignore
     ["deposit_taken", { who: "Example Canteen Services", fils: 2000_00, money: "bank" }, { "Bank, Example Bank": 2000 }, { "Deposits held: Example Canteen Services": 2000 }], // prettier-ignore
-    ["bill", { who: "Example Stationers", category: "printer", bill: { ...bill, beforeVat: 420_00, vat: 21_00 } }, { "Utilities - Printer": 420, "VAT to reclaim": 21 }, { "Bills owed: Example Stationers": 441 }], // prettier-ignore
-    ["income_later", { who: "Community Club Example", category: "others", bill: { ...bill, beforeVat: 800_00, vat: 40_00 } }, { "Owed by Community Club Example": 840 }, { Others: 800, "VAT owed": 40 }], // prettier-ignore
-    ["expense", { money: "khalid", category: "printer", bill: { ...bill, beforeVat: 300_00, vat: 15_00 } }, { "Utilities - Printer": 300, "VAT to reclaim": 15 }, { "Owed by Khalid Example": 315 }], // prettier-ignore
-    ["from_supplier", { who: "Example Office Supplies", category: "printer", money: "bank", bill: { ...bill, beforeVat: 200_00, vat: 10_00 } }, { "Bank, Example Bank": 210 }, { "Utilities - Printer": 200, "VAT to reclaim": 10 }], // prettier-ignore
-    ["vat_paid", { months: ["2027-09"], fils: 8300_00, money: "bank" }, { "VAT owed": 8910, "VAT difference": 11 }, { "VAT to reclaim": 621, "Bank, Example Bank": 8300 }], // prettier-ignore
-    ["vat_refunded", { months: ["2027-10"], fils: 52_00, money: "bank" }, { "Bank, Example Bank": 52, "VAT owed": 50 }, { "VAT difference": 2, "VAT to reclaim": 100 }], // prettier-ignore
+    ["bill", { who: "Example Stationers", category: "printer", bill: { ...bill, beforeVat: 420_00, vat: 21_00 } }, { "Utilities - Printer": 420, "VAT receivable": 21 }, { "Bills payable: Example Stationers": 441 }], // prettier-ignore
+    ["income_later", { who: "Community Club Example", category: "others", bill: { ...bill, beforeVat: 800_00, vat: 40_00 } }, { "Owed by Community Club Example": 840 }, { Others: 800, "VAT payable": 40 }], // prettier-ignore
+    ["expense", { money: "khalid", category: "printer", bill: { ...bill, beforeVat: 300_00, vat: 15_00 } }, { "Utilities - Printer": 300, "VAT receivable": 15 }, { "Owed by Khalid Example": 315 }], // prettier-ignore
+    ["from_supplier", { who: "Example Office Supplies", category: "printer", money: "bank", bill: { ...bill, beforeVat: 200_00, vat: 10_00 } }, { "Bank, Example Bank": 210 }, { "Utilities - Printer": 200, "VAT receivable": 10 }], // prettier-ignore
+    ["vat_paid", { months: ["2027-09"], fils: 8300_00, money: "bank" }, { "VAT payable": 8910, "VAT difference": 11 }, { "VAT receivable": 621, "Bank, Example Bank": 8300 }], // prettier-ignore
+    ["vat_refunded", { months: ["2027-10"], fils: 52_00, money: "bank" }, { "Bank, Example Bank": 52, "VAT payable": 50 }, { "VAT difference": 2, "VAT receivable": 100 }], // prettier-ignore
   ])("%s", (kind, answers, to, from) => expect(shown(kind, answers)).toEqual([to, from]));
 
   it("is in the menu under the drawing's groups and names, its entries under what happened", () => {

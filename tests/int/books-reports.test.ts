@@ -138,7 +138,7 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     expect([...on.keys()].sort()).toEqual([...ticked, "Expenses", "VAT inside expenses"].sort());
     expect(on.get("VAT inside expenses")).toEqual([221, 84, 305]);
     expect([...off.keys()]).toContain("Rent");
-    for (const k of ["Salary", "Refund", "Card and Nomod fees", "Income", "Profit"])
+    for (const k of ["Salary", "Refund", "POS & Nomod charges", "Income", "Profit"])
       expect([on.has(k), off.has(k)]).toEqual([false, false]);
     expect(off.get("VAT inside expenses")).toEqual([0, 0, 0]);
   });
@@ -261,7 +261,7 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     expect(await year()).toEqual({ vat, year: [income, expenses + 8_300, left - 8_300] });
     expect((await year(PLAIN)).year).toEqual([plainIncome, plainExpenses + 11, plainLeft - 11]);
     const balances = await rows("trial-balance");
-    expect([balances.get("VAT owed"), balances.get("VAT to reclaim")]).toEqual([
+    expect([balances.get("VAT payable"), balances.get("VAT receivable")]).toEqual([
       [null, 3_825],
       [84, null],
     ]);
@@ -308,7 +308,7 @@ describe("a report's export", () => {
     const lines = (await r.text()).split(/\r?\n/);
     expect(lines[0]).toContain("Sep 2027,1 to 14 Oct 2027,Total");
     expect(lines).toContain("Profit,74026.50,68775.00,142801.50");
-    const [log] = await db().select().from(exportLog).where(eq(exportLog.what, "book_profit_and_loss"));
+    const [log] = await db().select().from(exportLog).where(eq(exportLog.what, "book_profit_and_loss")).orderBy(desc(exportLog.at)); // prettier-ignore
     expect(log.filters).toEqual({ from: GO_LIVE, to: DAY, institutionId: school.id, format: "csv" });
     expect((await get("day-close-history", { institution: school.id })).status).toBe(200);
   });

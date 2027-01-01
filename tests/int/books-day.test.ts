@@ -158,9 +158,9 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     expect(p.documents.map((d) => [d.mode, d.fils, d.places.join(), !!d.unplaced])).toEqual([
       ["cash", 2100_00, "Cash in hand", false],
       ["cash", 2100_00, "Cash in hand", false],
-      ["pos", 2625_00, "Card waiting", false],
+      ["pos", 2625_00, "POS", false],
       ["cash", 1575_00, "Cash in hand", false],
-      ["account_transfer", 3150_00, "To check", true],
+      ["account_transfer", 3150_00, "Unmatched", true],
     ]);
   });
 

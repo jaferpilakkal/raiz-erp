@@ -14,7 +14,7 @@ import { leavingInput, paidInput } from "@/lib/validators/hr";
 import { openBooks, postEntry } from "@/lib/workflows/books/post";
 import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { removeStaff } from "@/lib/workflows/hr/leaving";
-import { cleanBooks, entries, opened, SUPER, testBooks, type TestBooks } from "./books";
+import { ago, cleanBooks, entries, opened, SUPER, testBooks, type TestBooks } from "./books";
 import { advance } from "./october";
 import { cleanStaff, personOf, testStaff } from "./staff";
 import { rolesFor } from "./users";
@@ -199,7 +199,7 @@ describe("the opening balances", () => {
     expect(names.map((n) => n.name).sort()).toEqual(["Ejari, DEWA", "Example Bus Company"]);
   });
   it("keeps its date, and refuses a date far from today and another institution's account", async () => {
-    expect(code(await actions.saveOpeningAction(a.id, opening(a, bank, { goLive: "2027-01-01" })))).toBe("date_fixed");
+    expect(code(await actions.saveOpeningAction(a.id, opening(a, bank, { goLive: ago(40) })))).toBe("date_fixed");
     expect(code(await actions.saveOpeningAction(b.id, form({ goLive: "2001-09-01" })))).toBe("date_far");
     const theirs = form({ goLive: DAY, [`balance.${bank}`]: "5" });
     expect(code(await actions.saveOpeningAction(b.id, theirs))).toBe("invalid");

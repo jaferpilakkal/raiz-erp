@@ -435,12 +435,12 @@ describe("entered by the other institution (DR-80)", () => {
 });
 
 describe("a closed day", () => {
-  it("refuses cash, takes the bank, and offers the day's cash difference for a purchase found later", async () => {
+  it("refuses cash and the bank, and offers the day's cash difference for a purchase found later", async () => {
     const day = ago(3);
     await close(a, day, -84_00); // 84.00 short
     const water = { category: await account(a, "Refreshments"), what: "Drinking water", beforeVat: "84" };
     expect(await add(a, "expense", { ...water, money: a.account.cash, date: day })).toBe("books_day_closed");
-    expect(await add(a, "expense", { ...water, what: "Bank water", money: bank, date: day })).toBe("ok");
+    expect(await add(a, "expense", { ...water, what: "Bank water", money: bank, date: day })).toBe("books_day_closed"); // prettier-ignore
 
     const cash = await balance(a, "cash");
     const short = (await formChoices(db(), a.id)).money.find((m) => m.left === 84_00)!;

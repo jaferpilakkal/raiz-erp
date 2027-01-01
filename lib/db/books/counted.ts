@@ -101,7 +101,7 @@ const asPaid = (of: ReportOf[], o: { from: string; to: string; tick?: Tick }) =>
 export function counted(of: ReportOf[], o: { from: string; to: string; basis: Basis; tick?: Tick }): SQL {
   return sql`${o.basis === "payment" ? asPaid(of, o) : sql`line as (select *, false as start from (${asEntered(of, INVOICED, o)}) own)`}
   , worth as (
-    select n.*, a.key, a.type, (select v.kind::text from book_entry e join book_entry v on v.id = coalesce(e.reverses_id, e.id)
+    select n.*, a.key, a.type, a.institution_id, (select v.kind::text from book_entry e join book_entry v on v.id = coalesce(e.reverses_id, e.id)
       where e.id = n.entry_id and v.kind in ('vat_paid', 'vat_refunded')) as settled
     from line n join book_account a on a.id = n.account_id
     where n.fils <> 0 and (n.start or a.type in ('income', 'expense') or a.key in ('vat_owed', 'vat_reclaim'))
@@ -122,8 +122,7 @@ export function counted(of: ReportOf[], o: { from: string; to: string; basis: Ba
     where n.key in ('vat_owed', 'vat_reclaim')
     union all
     select n.entry_id, n.source_id, n.day, d.id, d.type::text, n.settled, false, false, 0, n.fils
-    from worth n join book_account v on v.id = n.account_id
-      join book_account d on d.institution_id = v.institution_id and d.key = 'vat_difference'
+    from worth n join book_account d on d.institution_id = n.institution_id and d.key = 'vat_difference'
     where n.settled is not null and n.key in ('vat_owed', 'vat_reclaim')
   )`;
 }

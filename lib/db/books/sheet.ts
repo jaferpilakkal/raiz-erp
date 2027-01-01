@@ -44,10 +44,10 @@ async function movedIn(q: Db | Tx, of: Started, from: string, to: string) {
       select entry_id, sum(fils) filter (where col = 'cash') as cash, sum(fils) filter (where col = 'bank') as bank,
         sum(fils) filter (where col = 'pending') as pending, sum(greatest(fils, 0)) as "into"
       from held where col is not null group by 1
-    ), came as (
-      select entry_id, -sum(fils + vat) filter (where type = 'income') as income,
-        sum(fils + vat) filter (where type = 'expense') as expenses
-      from counted group by 1
+    ), came as ( -- a VAT refund is income, as includingVat() has it
+      select entry_id, -sum(fils + vat) filter (where side = 'income') as income,
+        sum(fils + vat) filter (where side = 'expense') as expenses
+      from (select *, case settled when 'vat_refunded' then 'income' else type end as side from counted) c group by 1
     )
     select e.id, e.entry_date::text as day, coalesce(p.mode, r.mode)::text as mode, m.cash, m.bank, m.pending, m."into",
       c.income, c.expenses

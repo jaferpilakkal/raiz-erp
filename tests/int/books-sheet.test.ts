@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextDay } from "@/lib/books/dates";
 import type { FormKind } from "@/lib/books/forms";
 import { periodOf, type By, type Calendar } from "@/lib/books/period";
+import { includingVat } from "@/lib/books/reports";
 import { move, type Place } from "@/lib/books/rules";
 import { shown, type Cols, type Sheet } from "@/lib/books/sheet";
 import { formChoices } from "@/lib/db/books/add";
@@ -159,6 +160,8 @@ async function everyKind() {
   await add("deposit_return", { ...pays(open("deposits_held")), amount: "1000", money: bank });
   await closeMonthOf(school, "2027-09");
   await add("vat_paid", { amount: "6000", money: bank, month: { "2027-09": "on" } });
+  await undo(await last()); // it was a refund
+  await add("vat_refunded", { amount: "40", money: bank, month: { "2027-09": "on" } });
   await post("bank_charge", { account: bank }, { key: "bank_charges" }, 25_00);
   await post("bank_interest", { key: "others" }, { account: bank }, 12_34);
   await post("adjustment", { key: "others" }, { account: office }, 75_00); // no money moves
@@ -212,8 +215,8 @@ describe("with an entry of every kind", () => {
         expect(s.rows[row]).toEqual(addUp(own, row));
       expect([s.opening, s.closing, s.difference, s.closed]).toEqual([own[0]!.opening, today.closing, 0, false]);
       expect(s.parts.at(-1)).toMatchObject({ closing: sum(s.closing), closed: false });
-      const counted = await resultSums(db(), [one], { ...periodOf(by, undefined, calendar), basis: "payment" });
-      const come = (type: string) => counted.filter((c) => c.type === type).reduce((t, c) => t + c.fils + (c.vat ?? 0), 0); // prettier-ignore
+      const counted = includingVat(await resultSums(db(), [one], { ...periodOf(by, undefined, calendar), basis: "payment" })); // prettier-ignore
+      const come = (type: string) => counted.filter((c) => c.type === type).reduce((t, c) => t + c.fils, 0);
       expect(sum(s.rows.income)).toBe(0 - come("income"));
       expect(sum(s.rows.expenses)).toBe(0 - come("expense"));
       expect(s.result!.rows.find((r) => r.label === "Profit")!.fils.at(-1)).toBe(sum(s.rows.income) + sum(s.rows.expenses)); // prettier-ignore
@@ -231,6 +234,7 @@ describe("with an entry of every kind", () => {
       expect(s.modes.map((m) => m.mode)).toEqual(["Cash", "POS", "Nomod", "Bank transfer", "Cheque", "Other"]);
       expect(s.modes.reduce((t, m) => t + m.fils, 0)).toBe(sum(s.rows.income));
     }
+    expect(await facts(DAY, "VAT refund received")).toMatchObject([{ income: 40_00, expenses: null, other: null }]);
     for (const d of days) {
       const [s, all] = [await of("day", d), await list(d)];
       const totals = shown(all).totals;
@@ -251,7 +255,7 @@ describe("with an entry of every kind", () => {
     const all = await list(DAY);
     expect(all.every((t) => [t.income, t.expenses, t.other, t.transfers].some(Boolean))).toBe(true);
     const back = all.filter((t) => t.type === "Reversal");
-    expect(back.map((t) => t.more)).toEqual(["Expense", "Settlement", "Settlement", "Transfer"]);
+    expect(back.map((t) => t.more)).toEqual(["Expense", "VAT paid", "Settlement", "Settlement", "Transfer"]);
     expect(back.at(-1)).toMatchObject({ mode: "Bank to cash", transfers: 2000000 });
     expect(all.find((t) => t.particulars === "Khalid Example")).toMatchObject({
       mode: "Cash advance",

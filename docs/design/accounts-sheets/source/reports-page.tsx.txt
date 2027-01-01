@@ -1,0 +1,73 @@
+// THROWAWAY preview: reports in groups, by payment or invoice date. Never committed.
+import { BooksHeader } from "@/components/books/BooksHeader";
+import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
+import { Field } from "@/components/ui/field";
+import { Page } from "@/components/ui/page";
+import { Section } from "@/components/ui/section";
+import { Select } from "@/components/ui/select";
+import { Tabs } from "@/components/ui/tabs";
+import { categories, NOW } from "../data";
+import { Statement, type Group } from "../Statement";
+
+const ONE = { id: "rlc", name: "Raiz Learning Centre" };
+const f = (rows: [string, number][]) => rows.map(([n, v]) => [n, v * 100] as [string, number]);
+const total = (g: Group) => g.rows.reduce((t, r) => t + r[1], 0);
+const T = "Student Transportation";
+
+export default async function Reports({ searchParams }: { searchParams: Promise<{ by?: string; report?: string }> }) {
+  const q = await searchParams;
+  const invoice = q.by === "invoice", balance = q.report === "balance-sheet";
+  const paid = categories([NOW]);
+  // by invoice date: December's salary and cleaning bill leave, January's unpaid bills and hall rental come in
+  const income = invoice ? paid.income.map(([n, v]) => [n, n === "Others" ? v + 200000 : v] as [string, number]) : paid.income;
+  const expenses = invoice
+    ? [...paid.expenses.filter(([n]) => n !== "Salary" && n !== "Cleaning Items").map(([n, v]) => [n, n === T ? v + 650000 : v] as [string, number]), ["Marketing & Digitalization", 115000] as [string, number]].sort((a, b) => b[1] - a[1]) // prettier-ignore
+    : paid.expenses;
+  const pl: Group[] = [
+    { title: "Income", rows: income, total: "Total income" },
+    { title: "Expenses", rows: expenses, total: "Total expenses" },
+  ];
+  const assets: Group[] = [
+    { title: "Cash and bank", rows: f([["Cash in hand", 14800], ["Petty cash box", 500], ["Main bank account", 23140]]), total: "Total cash and bank" },
+    { title: "Receivables", rows: f([["Customers", 2000], ["Cash advances", 750], ["Salary advances", 800], ["Deposits paid", 5000], ["VAT receivable", 1240]]), total: "Total receivables" },
+  ];
+  const owed: Group = { title: "Liabilities", rows: f([["Supplier bills", 7650], ["VAT payable", 380]]), total: "Total liabilities" };
+  const has = total(assets[0]!) + total(assets[1]!);
+  const equity: Group = { title: "Equity", rows: [["Opening balance", 2400000], ["Net profit, 2026–2027", has - total(owed) - 2400000]], total: "Total equity" };
+  const to = (report: string) => `/preview/reports${report ? `?report=${report}` : ""}`;
+  return (
+    <Page template="list">
+      <BooksHeader
+        title="Reports" all={[ONE]} one={ONE} keep={balance ? { report: "balance-sheet" } : {}}
+        pick={
+          balance ? <Field label="Date"><DateField name="on" defaultValue="2027-01-13" /></Field> : (
+            <>
+              <Field label="From"><DateField name="from" defaultValue="2027-01-01" /></Field>
+              <Field label="To"><DateField name="to" defaultValue="2027-01-13" /></Field>
+              <Field label="Basis"><Select name="by" defaultValue={invoice ? "invoice" : ""} className="w-auto"><option value="">Payment date</option><option value="invoice">Invoice date</option></Select></Field>
+              <Field label="VAT"><Select name="vat" defaultValue="" className="w-auto"><option value="">Included</option><option value="no">Excluded</option></Select></Field>
+            </>
+          )
+        }
+      />
+      <Tabs label="Reports" className="mb-5" items={[["Profit and loss", ""], ["Trial balance", "trial"], ["Balance sheet", "balance-sheet"], ["VAT summary", "vat"], ["Day close history", "days"]].map(([label, r]) => ({ href: to(r!), label, current: r === (balance ? "balance-sheet" : "") }))} />
+      <div className="max-w-[880px]">
+        <Section
+          title={balance ? "Balance sheet" : "Profit and loss"}
+          hint={<span className="text-sm text-muted-foreground">{balance ? "13 Jan 2027" : invoice ? "By invoice date" : "By payment date"}</span>}
+          actions={<Button type="button" variant="secondary">Export</Button>}
+        >
+          {balance ? (
+            <div className="grid gap-5">
+              <Statement label="Assets" head={["Assets", "Amount (AED)"]} groups={assets} result={["Total assets", has]} />
+              <Statement label="Liabilities and equity" head={["Liabilities and equity", "Amount (AED)"]} groups={[owed, equity]} result={["Total liabilities and equity", total(owed) + total(equity)]} />
+            </div>
+          ) : (
+            <Statement label="Profit and loss" head={["Category", "Amount (AED)"]} groups={pl} result={["Net profit", total(pl[0]!) - total(pl[1]!)]} />
+          )}
+        </Section>
+      </div>
+    </Page>
+  );
+}

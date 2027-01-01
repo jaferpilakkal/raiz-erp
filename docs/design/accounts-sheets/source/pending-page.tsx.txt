@@ -1,0 +1,25 @@
+// THROWAWAY preview: Pending settlement (was "Money on its way"). Never committed.
+import { BooksHeader } from "@/components/books/BooksHeader";
+import { Figure, Figures } from "@/components/ui/figures";
+import { Money } from "@/components/ui/money";
+import { Page } from "@/components/ui/page";
+import { Settle } from "../Settle";
+
+const ONE = { id: "rlc", name: "Raiz Learning Centre" };
+export default function Pending() {
+  const figure = (label: string, fils: number, note: string) => <Figure label={label} value={<Money value={fils} fils />}><p className="text-xs text-muted-foreground">{note}</p></Figure>; // prettier-ignore
+  return (
+    <Page template="list">
+      <BooksHeader title="Pending settlement" all={[ONE]} one={ONE} />
+      <div className="grid gap-8 max-md:gap-6">
+        <Figures>
+          {figure("Nomod", 300000, "4 payments")}
+          {figure("POS", 200000, "3 payments")}
+          {figure("Cheques", 0, "0 payments")}
+          {figure("Total pending", 500000, "7 payments")}
+        </Figures>
+        <Settle />
+      </div>
+    </Page>
+  );
+}

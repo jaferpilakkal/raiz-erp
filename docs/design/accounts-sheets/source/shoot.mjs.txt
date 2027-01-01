@@ -1,0 +1,23 @@
+import { chromium } from "@playwright/test";
+const out = process.argv[2];
+const b = await chromium.launch();
+const pages = { "01-day": "", "02-day-before": "?day=2027-01-12", "03-month": "?view=month", "04-quarter": "?view=quarter&of=q3", "05-term": "?view=term&of=t2", "06-year": "?view=year", "07-reports-pl": "/reports", "08-reports-pl-invoice": "/reports?by=invoice", "09-balance-sheet": "/reports?report=balance-sheet", "10-pending": "/pending", "11-add": "/add", "12-expense": "/add?form=expense", "15-wording": "/wording" };
+const shoot = async (name, path, viewport, scale) => {
+  const c = await b.newContext({ viewport, deviceScaleFactor: scale, isMobile: viewport.width < 768, hasTouch: viewport.width < 768 });
+  const p = await c.newPage();
+  const errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto("http://localhost:3020/preview" + path, { waitUntil: "load", timeout: 40000 });
+  await p.addStyleTag({ content: "nextjs-portal{display:none}" });
+  await p.evaluate(() => document.fonts.ready);
+  const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const size = () => p.evaluate(() => Math.ceil(document.querySelector("main").lastElementChild.getBoundingClientRect().bottom + scrollY) + 28);
+  if (viewport.width > 767) for (let n = 0; n < 2; n++) await p.setViewportSize({ width: viewport.width, height: Math.max(800, await size()) });
+  await p.screenshot({ path: `${out}/${name}.png`, fullPage: viewport.width > 767 });
+  console.log(name, "sideways:", wide, errs.slice(0, 2).join(" | ").slice(0, 300));
+  await c.close();
+};
+const only = process.argv[3]?.split(",");
+const jobs = [...Object.entries(pages).map(([n, p]) => [n, p, { width: 1366, height: 800 }, 1]), ["13-phone-day", "", { width: 390, height: 844 }, 2], ["14-phone-year", "?view=year", { width: 390, height: 844 }, 2]].filter((j) => !only || only.some((o) => j[0].startsWith(o)));
+for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map((j) => shoot(...j)));
+await b.close();

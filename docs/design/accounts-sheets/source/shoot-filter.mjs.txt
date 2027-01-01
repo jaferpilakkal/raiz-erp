@@ -1,0 +1,13 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch(), out = process.argv[2];
+await Promise.all([["16-filter-all", 1366, null], ["17-filter-income", 1366, "Income"], ["18-filter-expenses", 1366, "Expenses"], ["19-filter-phone", 390, "Expenses"]].map(async ([name, width, pick]) => {
+  const p = await b.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: width < 700 ? 2 : 1 });
+  await p.goto("http://localhost:3020/preview", { waitUntil: "networkidle", timeout: 40000 });
+  const s = p.locator("section", { has: p.getByRole("heading", { name: "Transactions", exact: true }) }).last();
+  if (pick && width < 700) await s.getByLabel("Show").last().selectOption({ label: pick });
+  else if (pick) await s.getByText(pick, { exact: true }).first().click();
+  const text = (await s.innerText()).replace(/\s+/g, " ").slice(-130);
+  await s.screenshot({ path: `${out}/${name}.png` });
+  console.log(name, "|", text, "| sideways", await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
+}));
+await b.close();

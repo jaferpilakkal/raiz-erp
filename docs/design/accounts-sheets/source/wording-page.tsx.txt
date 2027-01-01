@@ -1,0 +1,60 @@
+// THROWAWAY preview: every wording of Accounts, now and new. Never committed.
+import { Fragment } from "react";
+import { PageHeader } from "@/components/ui/page-header";
+import { Page } from "@/components/ui/page";
+
+const X = "Removed";
+const WORDS: [string, [string, string][]][] = [
+  ["Menu", [
+    ["Money on its way", "Pending settlement"], ["Owed & advances", "Receivables & payables"], ["Money accounts", "Cash & bank"], ["Bank match & month close", "Month close"], ["Setup & categories", "Settings"],
+  ]],
+  ["Dashboard", [
+    ["Money today", "Account balances"], ["On its way to the bank", "Pending settlement (column)"], ["Income less expenses; Left today; Left in January so far; Left this year", "Net profit, on the month, quarter, term and year sheets"],
+    ["Owed to the school", "Other receivables"], ["Owed by the school", "Payables"], ["VAT not settled yet; VAT owed; VAT to reclaim", "VAT; VAT payable; VAT receivable"], ["To pay when filed; To receive when filed", "Net VAT payable; Net VAT receivable"],
+    ["Needs action", "Tasks"], ["Main bank account is not matched for Dec 2026", "Bank reconciliation · Main bank account · Dec 2026"], ["Income and expenses by month", "Income and expenses"],
+    ["Including VAT, income is the money received and expenses the money spent, VAT and all.", X], ["Fees still owed are in Fee collection, not here.", X], ["Nobody owes the school now. The school owes nobody now. Nothing waits for you.", "None"],
+  ]],
+  ["Add", [
+    ["Record money earned by the school; Record school costs and purchases; and the line under every other group", X], ["Earned and paid to the school now; Bought now, paid by the school or by a person; and the line under every other form", X],
+    ["Date", "Payment date, and Bill date or Invoice date"], ["Purchased from", "Supplier"], ["Paid by", "Paid from"], ["Amount before VAT; or type the total", "Amount"], ["VAT applicable, 5%", "VAT 5%"], ["Total, with VAT; or type this first", "Total"], ["Bill photo", "Attachment"], ["Deduction and extra charges", "Deductions and charges"],
+    ["What will be saved; Where it went; Where it came from", "Journal entry; Debit; Credit"], ["Not income now: it already counted on its own date; and the note under every other form", X], ["Make an adjustment entry; For a correction no form covers.", "Adjustment entry"],
+  ]],
+  ["Entries", [["Nothing in the books here.", "No entries"], ["Payout settled", "Settlement"], ["Card and Nomod fees", "POS & Nomod charges"], ["Put right by an adjustment entry", "Use an adjustment entry"]]],
+  ["Day close", [
+    ["The box should hold", "Expected cash"], ["Cash counted", "Counted cash"], ["Days close in order. Close 11 Jan 2027 first.", "Close 11 Jan 2027 first"], ["What is not right", "Reason"], ["(Collector) sees it in Payments until it is settled.", X], ["How it was settled", "Resolution"], ["No payments that day.", "No payments"],
+  ]],
+  ["Pending settlement", [
+    ["Settle a payout", "Nomod settlement; POS settlement"], ["Reached the bank on", "Settlement date"], ["Into", "Bank account"], ["Amount that arrived", "Amount received"], ["Provider’s fee", "Nomod charges; POS charges"], ["Only some of them", "A tick beside each payment"],
+    ["Nothing is on its way: every payment has reached the bank.", "No pending payments"], ["To check", "Unmatched"], ["A payout that matches no payment, a chargeback, money the provider holds back …", X], ["Sort out; What is known so far", "Resolve; Note"],
+  ]],
+  ["Receivables & payables", [["Nothing of that age.", "None"], ["Salary advances to pay out; Pay out", "Salary advances; Pay"], ["Taken back over", "Deduction period"], ["They owe now; The school owes them now", "Balance"]]],
+  ["Cash & bank", [["Balance today", "Balance"], ["Held by (name)", "Petty cash box (name)"], ["The balance is what they owe the school", X], ["Book", "Ledger"]]],
+  ["Month close", [
+    ["Bank match; Finish the match", "Bank reconciliation; Reconcile"], ["On the statement", "Matched"], ["Statement’s closing balance", "Statement balance"], ["Raiz’s balance of ticked lines", "Book balance"], ["Every day is closed; Every bank account is matched; HR has finalized the salaries of Dec 2026", "Days closed; Banks reconciled; Salaries finalized"], ["Nothing in To check without a note", "Unmatched items noted"], ["The month can be closed from …, once all …", "Available from …"],
+  ]],
+  ["Reports", [
+    ["Figures: Including VAT; Without VAT", "VAT: Included; Excluded"], ["Profit", "Net profit"], ["VAT inside income; VAT inside expenses", "VAT on income; VAT on expenses"], ["What the school has", "Total assets"], ["What it owes and its own money", "Total liabilities and equity"], ["Profit kept from earlier years", "Retained earnings"],
+    ["VAT owed, on fees and other income, less refunds", "VAT on income"], ["VAT to reclaim, on bills", "VAT on expenses"], ["No day closed in these dates.", "No closed days"],
+  ]],
+  ["Settings", [
+    ["Accounts has not started here yet. The super admin starts it in Setup & categories.", "Accounts not started"], ["What it is for; Who holds the box", "Purpose; Holder"], ["Has; Owes", "Debit; Credit"], ["A petty-cash box is a small box of cash for daily buying …", X], ["One already used is switched off, never deleted.", X], ["No directors yet. A director is a name only, with no login.", "No directors"], ["Worked out by Raiz: what the school has, less what it owes.", "Opening equity"],
+  ]],
+];
+export default function Wording() {
+  return (
+    <Page template="list">
+      <PageHeader title="Wording, Accounts" />
+      <table className="mt-5 w-full max-w-[1040px] text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top">
+        <thead><tr className="text-left text-xs text-muted-foreground"><th className="w-3/5 px-3 py-2 font-normal">Now</th><th className="px-3 py-2 font-normal">New</th></tr></thead>
+        <tbody>
+          {WORDS.map(([screen, rows]) => (
+            <Fragment key={screen}>
+              <tr className="bg-accent"><th colSpan={2} scope="rowgroup" className="px-3 py-2 text-left"><span className="text-sm font-semibold text-brand-deep">{screen}</span></th></tr>
+              {rows.map(([now, next]) => <tr key={now} className="border-b"><td>{now}</td><td className={next === X ? "text-muted-foreground" : "font-semibold"}>{next}</td></tr>)}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </Page>
+  );
+}

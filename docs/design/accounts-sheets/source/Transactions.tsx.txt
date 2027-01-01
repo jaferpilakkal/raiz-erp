@@ -1,0 +1,43 @@
+"use client";
+// THROWAWAY preview: the day's transactions with their filter. Never committed to main.
+import { useState } from "react";
+import { Money } from "@/components/ui/money";
+import { Section } from "@/components/ui/section";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
+import { Table } from "@/components/ui/table";
+import type { Tx } from "./data";
+
+const KINDS = [["in", "Income"], ["out", "Expenses"], ["other", "Other transactions"], ["moved", "Transfers"]] as const;
+type Kind = (typeof KINDS)[number][0];
+const SHOW = [{ value: "all", label: "All" }, ...KINDS.map(([value, label]) => ({ value, label }))];
+
+export function Transactions({ rows }: { rows: Tx[] }) {
+  const [show, setShow] = useState<"all" | Kind>("all");
+  const seen = show === "all" ? rows : rows.filter((t) => t[show]);
+  const kinds = KINDS.filter(([k]) => show === "all" || k === show);
+  const money = (fils?: number) => (fils ? <Money value={fils} bare fils /> : "");
+  return (
+    <Section
+      title="Transactions"
+      actions={
+        <>
+          <div className="max-md:hidden"><SegmentedControl name="show" legend="Show" value={show} onChange={(v) => setShow(v as typeof show)} options={SHOW} /></div>
+          <Select aria-label="Show" className="w-auto md:hidden" value={show} onChange={(e) => setShow(e.target.value as typeof show)}>{SHOW.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select>
+        </>
+      }
+    >
+      <Table
+        label="Transactions" caption="Amounts in AED" rows={seen} rowId={(t) => t.type + t.ref + t.who} empty={<p className="px-3 py-2 text-sm text-muted-foreground">None</p>}
+        columns={[
+          { key: "type", header: "Type", phone: "line", cell: (t) => <span className="whitespace-nowrap">{t.type}</span> },
+          { key: "ref", header: "Reference", phone: "line", cell: (t) => t.ref && <span className="whitespace-nowrap">{t.ref}</span> },
+          { key: "who", header: "Particulars", phone: "title", cell: (t) => <span className="grid">{t.who}{t.more && <span className="text-xs text-muted-foreground">{t.more}</span>}</span> },
+          { key: "mode", header: "Mode", phone: "line", cell: (t) => <span className="whitespace-nowrap">{t.mode}</span> },
+          ...kinds.map(([k, label]) => ({ key: k, header: label, type: "numeric" as const, cell: (t: Tx) => money(t[k]) })),
+        ]}
+        totals={{ type: "Total", ...Object.fromEntries(kinds.map(([k]) => [k, <Money key={k} value={seen.reduce((n, t) => n + (t[k] ?? 0), 0)} bare fils />])) }}
+      />
+    </Section>
+  );
+}

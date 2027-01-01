@@ -1,0 +1,48 @@
+"use client";
+// THROWAWAY preview: Record an expense, filled in, with the new Bill date. Saves nothing. Never committed.
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DateField } from "@/components/ui/date-field";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { FileInput } from "@/components/ui/file-input";
+
+export function ExpenseForm() {
+  const [paid, setPaid] = useState("2027-01-13");
+  const [bill, setBill] = useState("2027-01-09");
+  return (
+    <form onSubmit={(e) => e.preventDefault()} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid gap-4">
+        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          <Field label="Payment date" required><DateField value={paid} max="2027-01-13" onChange={(e) => setPaid(e.target.value)} /></Field>
+          <Field label="Bill date"><DateField value={bill} max="2027-01-13" onChange={(e) => setBill(e.target.value)} /></Field>
+          <Field label="Category" required><Select defaultValue="o"><option value="o">Office Items</option><option>Cleaning Items</option></Select></Field>
+          <Field label="Particulars" required><Input defaultValue="Printer paper" /></Field>
+          <Field label="Supplier"><Input defaultValue="Example Stationery" /></Field>
+          <Field label="Paid from" required><Select defaultValue="c"><option value="c">Cash in hand</option><option>Main bank account</option><option>Khalid Example</option></Select></Field>
+          <Field label="Amount (AED)" required><Input defaultValue="190.48" className="tabular-nums" /></Field>
+          <div className="grid content-start gap-1 text-sm"><Checkbox label="VAT 5%" defaultChecked /><Input defaultValue="9.52" aria-label="VAT (AED)" className="tabular-nums" /></div>
+          <Field label="Total (AED)" required><Input defaultValue="200.00" className="tabular-nums" /></Field>
+          <Field label="Attachment"><FileInput /></Field>
+        </div>
+        <details className="text-sm"><summary className="min-h-6 cursor-pointer font-semibold text-primary">Deductions and charges</summary></details>
+        <details className="text-sm"><summary className="min-h-6 cursor-pointer font-semibold text-primary">Note</summary></details>
+        <div className="flex gap-2"><Button type="button">Save</Button><Button type="button" variant="secondary">Cancel</Button></div>
+      </div>
+      <div className="grid gap-3 rounded-lg border p-4 text-sm [&_td:first-child]:whitespace-nowrap">
+        <h3 className="font-semibold">Journal entry</h3>
+        <table className="w-full [&_td]:h-8 [&_td:not(:first-child)]:text-right [&_td:not(:first-child)]:tabular-nums">
+          <thead className="text-xs text-muted-foreground"><tr><th className="text-left font-normal">Account</th><th className="text-right font-normal">Debit</th><th className="text-right font-normal">Credit</th></tr></thead>
+          <tbody>
+            <tr><td>Office Items</td><td>190.48</td><td /></tr>
+            <tr><td>VAT receivable</td><td>9.52</td><td /></tr>
+            <tr><td>Cash in hand</td><td /><td>200.00</td></tr>
+            <tr className="border-t font-semibold"><td>Total</td><td>200.00</td><td>200.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </form>
+  );
+}

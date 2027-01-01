@@ -34,13 +34,13 @@ export const VAT_IN: Record<string, [number, number]> = {
   "Car Fuel": [0, 9],
   "Utilities - Printer": [0, 50],
 };
-/** Including VAT: the totals, then the two rows below the profit. */
+/** Including VAT: the totals with the VAT inside each, and what is left. */
 export const WITH_VAT: Record<string, [number, number, number]> = {
-  Income: [148_260, 80_850, 229_110],
-  Expenses: [74_233.5, 12_075, 86_308.5],
-  Profit: [74_026.5, 68_775, 142_801.5],
-  "VAT inside income": [7_060, 3_850, 10_910],
-  "VAT inside expenses": [271, 109, 380],
+  "Total income": [148_260, 80_850, 229_110],
+  "Total expenses": [74_233.5, 12_075, 86_308.5],
+  "Net profit": [74_026.5, 68_775, 142_801.5],
+  "VAT on income": [7_060, 3_850, 10_910],
+  "VAT on expenses": [271, 109, 380],
 };
 
 /** The trial balance on 14 October 2027 without the income and expenses: more than zero is a debit. */
@@ -73,14 +73,31 @@ export const VAT = [
 
 /** The balance sheet's rows: Raiz Learning Centre, Raiz Global, owed to each other, together. */
 export const SHEET: [string, (number | null)[]][] = [
-  ["Money: cash and bank", [216_602.5, 72_000, null, 288_602.5]],
-  ["Money on its way", [19_425, 0, null, 19_425]],
-  ["Owed to the school, with VAT to reclaim", [15_595, 50, -1_050, 14_595]],
-  ["What the school has", [251_622.5, 72_050, -1_050, 322_622.5]],
-  ["Owed by the school, with VAT and To check", [18_001, 4_050, -1_050, 21_001]],
-  ["Opening balances", [101_350, 51_000, null, 152_350]],
-  ["Profit this year", [132_271.5, 17_000, null, 149_271.5]],
-  ["What it owes and its own money", [251_622.5, 72_050, -1_050, 322_622.5]],
+  ["Cash in hand", [15_913, 72_000, null, 87_913]],
+  ["Example Bank", [200_689.5, 0, null, 200_689.5]],
+  ["Total cash and bank", [216_602.5, 72_000, null, 288_602.5]],
+  ["POS", [6_825, 0, null, 6_825]],
+  ["Nomod", [10_500, 0, null, 10_500]],
+  ["Cheques", [2_100, 0, null, 2_100]],
+  ["Total pending settlement", [19_425, 0, null, 19_425]],
+  ["Customers", [840, 0, null, 840]],
+  ["Advances to people", [1_000, 0, null, 1_000]],
+  ["Due from the other institution", [1_050, 0, -1_050, 0]],
+  ["Deposits paid", [12_000, 0, null, 12_000]],
+  ["VAT receivable", [705, 50, null, 755]],
+  ["Total receivables", [15_595, 50, -1_050, 14_595]],
+  ["Total assets", [251_622.5, 72_050, -1_050, 322_622.5]],
+  ["Unmatched", [315, 0, null, 315]],
+  ["Bills payable", [2_751, 2_000, null, 4_751]],
+  ["People to repay", [200, 0, null, 200]],
+  ["Deposits held", [2_000, 0, null, 2_000]],
+  ["Due to the other institution", [0, 1_050, -1_050, 0]],
+  ["VAT payable", [12_735, 1_000, null, 13_735]],
+  ["Total liabilities", [18_001, 4_050, -1_050, 21_001]],
+  ["Opening equity", [101_350, 51_000, null, 152_350]],
+  ["Net profit, 2027–2028", [132_271.5, 17_000, null, 149_271.5]],
+  ["Total equity", [233_621.5, 68_000, null, 301_621.5]],
+  ["Total liabilities and equity", [251_622.5, 72_050, -1_050, 322_622.5]],
 ];
 
 /**

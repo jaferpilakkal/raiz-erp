@@ -1,31 +1,31 @@
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
+import { Statement } from "@/components/books/Statement";
 import { DateField } from "@/components/ui/date-field";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
 import { InstitutionName } from "@/components/ui/institution-name";
-import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
-import { Table, type Column } from "@/components/ui/table";
+import { Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { differenceText } from "@/lib/books/day";
-import { ON_A_DAY, REPORTS, TICKS, type Report, type ReportName, type ReportRow } from "@/lib/books/reports";
+import { BASES, ON_A_DAY, REPORTS, TICKS, type Report, type ReportName, type ReportRow } from "@/lib/books/reports";
 import { today } from "@/lib/db/applications";
 import { closedDays, reportOf, type ClosedDay } from "@/lib/db/books/reports";
 import { ALL, firstDay, reportScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
 import { parseReportQuery, WITHOUT } from "@/lib/validators/books";
 
-/** What the first column of each report lists. */
+/** What the first column of each report lists; of a balance sheet, its first part. */
 const LISTED: Record<Exclude<ReportName, "day-close-history">, string> = {
   "profit-and-loss": "Category",
   "trial-balance": "Account",
-  "balance-sheet": "Part",
+  "balance-sheet": "Assets",
   "vat-summary": "VAT",
 };
 
@@ -58,11 +58,17 @@ export default async function ReportsPage({
     );
 
   const asked = parseReportQuery(q, today(), of);
-  const { report, from, to, on, withoutVat, tick } = asked;
-  // the profit and loss's two, kept while another report is open
-  const vat = { ...(withoutVat && { vat: WITHOUT }), ...(tick && { tick }) };
-  const days = { institution: together ? ALL : one.id, from, to, on, ...vat };
+  const { report, from, to, on, basis, withoutVat, tick } = asked;
+  // the profit and loss's own, kept while another report is open
+  const own = { ...(basis === "invoice" && { basis }), ...(withoutVat && { vat: WITHOUT }), ...(tick && { tick }) };
+  const days = { institution: together ? ALL : one.id, from, to, on, ...own };
   const query = (name: ReportName) => new URLSearchParams({ ...days, report: name });
+  const figures = report === "day-close-history" ? null : await reportOf(db(), report, of, asked);
+  const hint = ON_A_DAY.includes(report) ? (
+    <DateText value={on} />
+  ) : (
+    report === "profit-and-loss" && `By ${BASES[basis].toLowerCase()}`
+  );
 
   return (
     <Page template="list">
@@ -71,11 +77,11 @@ export default async function ReportsPage({
         keep={{
           report,
           ...(ON_A_DAY.includes(report) ? { from, to } : { on }),
-          ...(report !== "profit-and-loss" && vat),
+          ...(report !== "profit-and-loss" && own),
         }}
         pick={
           ON_A_DAY.includes(report) ? (
-            <Field label="On">
+            <Field label="Date">
               <DateField name="on" defaultValue={on} min={firstDay(of)} max={today()} />
             </Field>
           ) : (
@@ -88,10 +94,19 @@ export default async function ReportsPage({
               </Field>
               {report === "profit-and-loss" && (
                 <>
-                  <Field label="Figures">
+                  <Field label="Basis">
+                    <Select name="basis" defaultValue={basis} className="w-auto">
+                      {Object.entries(BASES).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="VAT">
                     <Select name="vat" defaultValue={withoutVat ? WITHOUT : ""} className="w-auto">
-                      <option value="">Including VAT</option>
-                      <option value={WITHOUT}>Without VAT</option>
+                      <option value="">Included</option>
+                      <option value={WITHOUT}>Excluded</option>
                     </Select>
                   </Field>
                   <Field label="VAT on the expense">
@@ -121,43 +136,43 @@ export default async function ReportsPage({
       />
       <Section
         title={REPORTS[report]}
+        hint={hint && <span className="text-sm text-muted-foreground">{hint}</span>}
+        // amounts stand near their names, unless there are many columns of them
+        className={figures && figures.columns.length <= 2 ? "max-w-[880px]" : undefined}
         actions={<ExportMenu href={`/api/books/${report}/export?${new URLSearchParams(days)}`} />}
       >
-        {report === "day-close-history" ? (
+        {report === "day-close-history" || !figures ? (
           <ClosedDays days={await closedDays(db(), of, asked)} together={of.length > 1} />
         ) : (
-          <Figures report={report} {...await reportOf(db(), report, of, asked)} />
+          <Figures report={report} {...figures} />
         )}
       </Section>
     </Page>
   );
 }
 
+/** A report's rows as one statement; a balance sheet's as two, its assets, then its liabilities and equity. */
 function Figures({ report, columns, rows }: Report & { report: keyof typeof LISTED }) {
-  // a month each and their sum: a phone shows the sum, and the months once they are asked for
-  const summed = columns.length > 2 && columns.at(-1) === "Total";
-  const strong = (r: ReportRow) => (r.total ? "font-semibold" : r.small ? "text-xs text-muted-foreground" : undefined);
+  const assets = rows.findIndex((r) => r.total === "report") + 1;
+  const parts: [head: string, rows: ReportRow[]][] =
+    report === "balance-sheet"
+      ? [
+          ["Assets", rows.slice(0, assets)],
+          ["Liabilities and equity", rows.slice(assets)],
+        ]
+      : [[LISTED[report], rows]];
   return (
-    <Table
-      label={REPORTS[report]}
-      testId="report"
-      caption="Amounts in AED"
-      tiles={summed ? "Show each month" : undefined}
-      rows={rows}
-      rowId={(r) => r.label}
-      empty={null}
-      columns={[
-        { key: "label", header: LISTED[report], cell: (r) => <span className={strong(r)}>{r.label}</span> },
-        ...columns.map((header, i): Column<ReportRow> => ({
-          key: header,
-          header,
-          phone: !summed ? undefined : i === columns.length - 1 ? "end" : "more",
-          type: "numeric",
-          // a side or a column with nothing to say stays blank, as the outside accountant is used to
-          cell: (r) => r.text?.[i] ?? (r.fils[i] !== null && <span className={strong(r)}><Money value={r.fils[i]} bare fils /></span>), // prettier-ignore
-        })),
-      ]}
-    />
+    <div data-testid="report" className="grid gap-5">
+      {parts.map(([head, part]) => (
+        <Statement
+          key={head}
+          label={parts.length > 1 ? head : REPORTS[report]}
+          head={head}
+          columns={columns.length > 1 ? columns : ["Amount"]}
+          rows={part}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -168,7 +183,7 @@ function ClosedDays({ days, together }: { days: ClosedDay[]; together: boolean }
       testId="report"
       rows={days}
       rowId={(d) => d.id}
-      empty={<EmptyState centered>No day closed in these dates.</EmptyState>}
+      empty={<EmptyState centered>No closed days</EmptyState>}
       columns={[
         { key: "day", header: "Day", type: "date", cell: (d) => <DateText value={d.day} /> },
         ...(together

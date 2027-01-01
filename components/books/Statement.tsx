@@ -1,43 +1,51 @@
 import { Money } from "@/components/ui/money";
+import { Table, type Column } from "@/components/ui/table";
 import type { ReportRow } from "@/lib/books/reports";
 
-const amounts = (r: ReportRow) =>
-  r.fils.map((f, n) => (
-    <td key={n} className="px-3 text-right">
-      <Money value={f} bare fils />
-    </td>
-  ));
-
-/** A statement in groups: a band with the group's name, its lines under it, its total. A row that is a `total` ends a group. */
-export function Statement({ label, rows }: { label: string; rows: ReportRow[] }) {
-  const groups: { lines: ReportRow[]; total: ReportRow }[] = [];
-  let lines: ReportRow[] = [];
-  for (const r of rows)
-    if (r.total) {
-      groups.push({ lines, total: r });
-      lines = [];
-    } else lines.push(r);
+/**
+ * A statement in groups: a band with the group's name, its lines under it, its total, and what the whole comes to.
+ * With `head` its columns are named: what the first one lists, then each of `columns`.
+ */
+export function Statement({
+  label,
+  rows,
+  head,
+  columns = ["Amount"],
+  testId,
+}: {
+  label: string;
+  rows: ReportRow[];
+  head?: string;
+  columns?: string[];
+  testId?: string;
+}) {
+  const one = columns.length === 1;
+  // a month each and their sum: a phone shows the sum, and the months once they are asked for
+  const summed = columns.length > 2 && columns.at(-1) === "Total";
+  const named = (r: ReportRow) => (r.small ? "text-xs text-muted-foreground" : r.group && !r.total ? "md:pl-5" : undefined); // prettier-ignore
   return (
-    <table aria-label={label} className="w-full text-sm [&_td]:h-9">
-      {groups.map((g) => (
-        <tbody key={g.total.label}>
-          <tr className="bg-accent">
-            <th colSpan={1 + g.total.fils.length} scope="rowgroup" className="h-9 px-3 text-left">
-              <span className="text-sm font-semibold text-brand-deep">{g.total.label}</span>
-            </th>
-          </tr>
-          {g.lines.map((r) => (
-            <tr key={r.label} className="border-b border-border/60">
-              <td className="pr-3 pl-8">{r.label}</td>
-              {amounts(r)}
-            </tr>
-          ))}
-          <tr className="font-semibold">
-            <td className="px-3">Total {g.total.label.toLowerCase()}</td>
-            {amounts(g.total)}
-          </tr>
-        </tbody>
-      ))}
-    </table>
+    <Table
+      label={label}
+      testId={testId}
+      hideHeader={!head}
+      caption={one ? undefined : "Amounts in AED"}
+      tiles={summed ? "Show each month" : undefined}
+      rows={rows}
+      rowId={(r) => r.label}
+      group={(r) => r.group}
+      sum={(r) => r.total}
+      empty={null}
+      columns={[
+        { key: "label", header: head ?? "", cell: (r) => <span className={named(r)}>{r.label}</span> },
+        ...columns.map((header, i): Column<ReportRow> => ({
+          key: header,
+          header,
+          phone: !summed ? undefined : i === columns.length - 1 ? "end" : "more",
+          type: one ? "fils" : "numeric",
+          // a side or a column with nothing to say stays blank, as the outside accountant is used to
+          cell: (r) => r.text?.[i] ?? (r.fils[i] !== null && <span className={r.small ? named(r) : undefined}><Money value={r.fils[i]} bare fils /></span>), // prettier-ignore
+        })),
+      ]}
+    />
   );
 }

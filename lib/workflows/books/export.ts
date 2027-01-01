@@ -2,7 +2,7 @@
 import type { Side } from "@/lib/books/forms";
 import { entryLabel } from "@/lib/books/kinds";
 import { AGES, owedRows } from "@/lib/books/owed";
-import { ON_A_DAY, REPORTS, TICKS, type ReportName } from "@/lib/books/reports";
+import { BASES, ON_A_DAY, REPORTS, TICKS, type ReportName } from "@/lib/books/reports";
 import { entriesList, entryFilters } from "@/lib/db/books/entries";
 import { bookOf, owedItems } from "@/lib/db/books/owed";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
@@ -106,13 +106,13 @@ const book: List = async (of, q, today, w) => {
 /** A report as its screen shows it; the closed days name each box beside its difference. */
 async function reportList(report: ReportName, of: Started[], q: Query, today: string, w: Write): Promise<Listed> {
   const asked = parseReportQuery(q, today, of);
-  const { from, to, on, withoutVat, tick } = asked;
-  const title = REPORTS[report];
+  const { from, to, on, basis, withoutVat, tick } = asked;
   const day = ON_A_DAY.includes(report);
   const days = day ? `On ${formatDate(on)}` : `${formatDate(from)} to ${formatDate(to)}`;
   const profit = report === "profit-and-loss";
-  const filters = profit ? [days, withoutVat ? "Without VAT" : "Including VAT", ticked(tick)] : [days];
-  const chosen = day ? { on } : { from, to, ...(profit && { withoutVat: withoutVat || undefined, tick }) };
+  const title = profit ? `${REPORTS[report]}, by ${BASES[basis].toLowerCase()}` : REPORTS[report];
+  const filters = profit ? [days, withoutVat ? "VAT excluded" : "VAT included", ticked(tick)] : [days];
+  const chosen = day ? { on } : { from, to, ...(profit && { basis, withoutVat: withoutVat || undefined, tick }) };
   if (report === "day-close-history")
     return {
       title,
@@ -136,7 +136,11 @@ async function reportList(report: ReportName, of: Started[], q: Query, today: st
     filters,
     chosen,
     columns: ["AED", ...columns],
-    rows: rows.map((r) => [r.label, ...(r.text ?? r.fils.map((f) => (f === null ? "" : w.fils(f))))]),
+    rows: rows.flatMap((r, i) => [
+      // each heading over its lines
+      ...(r.group && r.group !== rows[i - 1]?.group ? [[r.group, ...columns.map(() => "")]] : []),
+      [r.label, ...(r.text ?? r.fils.map((f) => (f === null ? "" : w.fils(f))))],
+    ]),
   };
 }
 

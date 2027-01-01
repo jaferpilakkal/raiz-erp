@@ -4,13 +4,14 @@
 import { and, eq, inArray, isNotNull, sum } from "drizzle-orm";
 import { OPENING_KINDS } from "@/lib/books/opening";
 import type { Line } from "@/lib/books/rules";
+import { pickable } from "@/lib/db/books/people";
 import { currentOpening } from "@/lib/db/books/setup";
 import type { Tx } from "@/lib/db/client";
 import { bankMatch, bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
 import type { MoneyAccountsInput, NamesInput, OpeningInput } from "@/lib/validators/books";
 import { oneAtATime } from "@/lib/workflows/hr/books";
-import { partyNamed, partyPicked } from "./party";
-import { changedSince, done, fail, run, type BooksResult } from "./run";
+import { partyNamed, partyOfStaff, partyPicked } from "./party";
+import { changedSince, done, fail, Refused, run, type BooksResult } from "./run";
 import { repostOpening, startBooks } from "./start";
 
 const REFUSALS: Record<string, string> = {
@@ -124,10 +125,21 @@ export function saveMoneyAccounts(actorId: string, input: MoneyAccountsInput): P
       .for("update");
     const stale = changedSince(own, input);
     if (stale) return stale;
-    const next = own
-      .filter((a) => name[a.id])
-      .map((a) => ({ a, name: name[a.id], isActive: a.id in active, holder: a.holder && (holder[a.id] ?? a.holder) }))
-      .filter((n) => n.name !== n.a.name || n.isActive !== n.a.isActive || n.holder !== n.a.holder);
+    const offered = newBoxHolder || Object.values(holder).some(Boolean) ? await pickable(tx, institutionId) : [];
+    /** Who was picked, as the box keeps them: the party, and the name they have today. */
+    const held = async (person: string) => {
+      const p = offered.find((o) => o.value === person);
+      if (!p) throw new Refused("invalid", "Choose who holds the petty cash box");
+      const holderId = p.kind === "staff" ? await partyOfStaff(tx, institutionId, person) : person;
+      return { holder: p.name, holderId };
+    };
+    const next = [];
+    for (const a of own) {
+      if (!name[a.id]) continue;
+      const person = a.type === "petty_cash" && holder[a.id];
+      const n = { a, name: name[a.id], isActive: a.id in active, ...(person && (await held(person))) };
+      if (Object.entries(n).some(([k, v]) => k !== "a" && v !== a[k as keyof typeof a])) next.push(n);
+    }
     for (const { a, isActive } of next) {
       if (isActive || !a.isActive) continue;
       const [{ fils }] = await tx
@@ -138,7 +150,7 @@ export function saveMoneyAccounts(actorId: string, input: MoneyAccountsInput): P
     }
     for (const { a, ...set } of next) await tx.update(bookAccount).set(set).where(eq(bookAccount.id, a.id));
     if (newBank) await tx.insert(bookAccount).values({ institutionId, type: "bank", name: newBank });
-    if (newBox) await tx.insert(bookAccount).values({ institutionId, type: "petty_cash", name: newBox, holder: newBoxHolder }); // prettier-ignore
+    if (newBox && newBoxHolder) await tx.insert(bookAccount).values({ institutionId, type: "petty_cash", name: newBox, ...(await held(newBoxHolder)) }); // prettier-ignore
     return done;
   });
 }

@@ -20,7 +20,7 @@
 - "Labels as accounting software has them, no sentences that explain, no helper texts." The words are README §5, word for word. The word "edit" never appears in the UI.
 - One institution at a time on a sheet; every read and write checks `accounts.use` for that institution.
 - Made-up names and figures only, in code, tests, docs and pictures: the repository is public.
-- Merges only between 18:00 and 07:00 UAE. `db-push` only through its workflow: dry run, apply, dry run.
+- Merges at any hour (the owner, 2 Jan 2027). `db-push` only through its workflow: dry run, apply, dry run.
 - Each pull request carries its documents (the "Documents" column of README §3), its journal entry and the status; `pnpm db:generate` makes nothing new; screens compared with the pictures at 1366 and 390 px.
 
 ## Review Focus
@@ -286,7 +286,7 @@ line j becomes  for each k, on x(k)'s account: −[(R(k,b(j)) − R(k−1,b(j)))
 The first line is j = 1 with b(0) = 0: it takes out of the first entry what was not paid at once. The order of posting, not of dates, is what keeps a printed day: a later entry never changes an earlier line. `source_id` is the item's first entry: its VAT goes with its category and `tick` is asked of it, so that one payment of two bills keeps both categories.
 An item with N = 0 is left as it is (a transfer between the institutions). Items of an `opening` entry: a line on `bills`, `owe_people`, `owe_other` is an expense and on `customers` an income with `start = true` ("Opening payables", "Opening receivables"), on `salaries_to_pay` it is Salary. So is the line on `opening` that a `salary_paid` entry has. `opening` entries and their reversals themselves are never counted.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // a bill of 1,000.00 + VAT 50.00 on 9 Jan, paid 350.00 on the 13th and 700.00 on the 20th
@@ -306,10 +306,10 @@ expect(await byInvoice("2027-01-09")).toEqual({ "Office Items": 100000, vat: 500
 // an entry without an invoice date: the same day by both
 ```
 
-- [ ] **Step 2:** run, fails
-- [ ] **Step 3:** implement with window functions over the items' lines; `reportOf` passes `basis: "invoice"`, so the reports stay as they are until PR 3; the dashboard passes `"payment"`
-- [ ] **Step 4:** run with `tests/int/books-reports.test.ts` (unchanged figures), passes
-- [ ] **Step 5:** commit "feat(accounts): income and expenses on the day they are paid"
+- [x] **Step 2:** run, fails
+- [x] **Step 3:** implement with window functions over the items' lines; `reportOf` passes `basis: "invoice"`, so the reports stay as they are until PR 3; the dashboard passes `"payment"`
+- [x] **Step 4:** run with `tests/int/books-reports.test.ts` (unchanged figures), passes
+- [x] **Step 5:** commit "feat(accounts): income and expenses on the day they are paid"
 
 ### Task 5: The sheet's arithmetic
 
@@ -348,7 +348,7 @@ export function shown(all: Transaction[], show?: Show): { title: string; rows: T
 for (const [row, amount] of [["income", income], ["expenses", -expenses], ["other", sum(cols) - income + expenses]]) { … }
 ```
 
-- [ ] **Step 1: Write the failing tests** (README's and the owner's examples, in fils as dirhams × 100)
+- [x] **Step 1: Write the failing tests** (README's and the owner's examples, in fils as dirhams × 100)
 
 ```ts
 expect(rows({ cols: [0, 4940, -5000], expenses: 60 })).toEqual({ expenses: [0, 0, -60], transfers: [0, 4940, -4940] });
@@ -365,7 +365,7 @@ expect(shown(all, "expenses").columns).toEqual(["expenses"]);
 expect(shown(all).title).toBe("Transactions");
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the sheet's rows and columns"
+- [x] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the sheet's rows and columns"
 
 ### Task 6: Day, month, quarter, term, year
 
@@ -386,7 +386,7 @@ export function periodOf(by: By, key: string | undefined, c: Calendar): Period; 
 export const besides = (p: Period, c: Calendar): { previous?: string; next?: string };
 ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // every day of an April year and of a September year: termOf(day) is the term whose span holds it
@@ -398,7 +398,7 @@ expect(periodOf("day", "2027-02-01", c).key).toBe("2027-01-13"); // after today
 expect(besides(periodOf("day", c.goLive, c), c).previous).toBeUndefined();
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the periods of a sheet"
+- [x] **Steps 2–5:** run, fails; implement; run, passes; commit "feat(accounts): the periods of a sheet"
 
 ### Task 7: The sheet's reads
 
@@ -424,7 +424,7 @@ export function lineByTerm(line: FeeLine, plan: FeePlan): [Aed, Aed, Aed]; // di
 
   Cash is cash in hand, petty cash and the items a `to_person` entry opened; Pending is Nomod, POS, cheques and Unmatched. Cash and bank lists leave "Reserved cash" and "On hold" out while they are 0. Modes, in order: Cash, POS, Nomod, Bank transfer, Cheque, Other.
 
-- [ ] **Step 1: Write the failing tests** on `fictionalMonth` with one entry added of each kind it lacks
+- [x] **Step 1: Write the failing tests** on `fictionalMonth` with one entry added of each kind it lacks
 
 ```ts
 for (const day of days) expect(closingOf(day)).toEqual(openingOf(nextDay(day)));
@@ -440,7 +440,7 @@ expect(openingOf(GO_LIVE)).toEqual(theOpeningList); // not a movement
 expect(sum(plan.lines.map((l) => lineByTerm(l, plan)))).toEqual(plan.terms);
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes (a year's sheet under 300 ms on `tests/int/scale.test.ts`'s data); commit "feat(accounts): reads of the sheets"
+- [x] **Steps 2–5:** run, fails; implement; run, passes (a year's sheet under 300 ms on `tests/int/scale.test.ts`'s data); commit "feat(accounts): reads of the sheets"
 
 ### Task 8: The dashboard
 
@@ -452,7 +452,7 @@ expect(sum(plan.lines.map((l) => lineByTerm(l, plan)))).toEqual(plan.terms);
 From the preview's source (`docs/design/accounts-sheets/source/page.tsx.txt` and its parts) with the data of Task 7. Blocks in its order: the sheet with its tabs, period picker, state and Print; Transactions (day) or Profit and loss and the Daily or Monthly summary; Account balances; Other receivables and Payables; Fees due; Income by payment mode; VAT; Tasks; Income and expenses. Address: `?institution=&by=&on=&show=`.
 "All institutions" keeps Tasks and asks for one institution for the sheet (design §5.1). `resultOf`, `WithoutVat` and the three VAT switches go. `Statement` takes `Report["rows"]` and is used again by Task 11.
 
-- [ ] **Step 1: Write the failing browser test**
+- [x] **Step 1: Write the failing browser test**
 
 ```ts
 await expect(page.getByTestId("sheet")).toContainText("Closing balance");
@@ -465,10 +465,10 @@ await expect(page.getByText(/Needs action|Money today|On its way|Left today/)).t
 // at 390 px the filter is a select and nothing is wider than the screen
 ```
 
-- [ ] **Step 2:** run, fails
-- [ ] **Step 3:** implement; the chart's hidden table goes into a `relative overflow-clip` box, and the page behind the menu takes the menu's colour. The menu's words change together with the titles of the pages they lead to
-- [ ] **Step 4:** run, passes; each period photographed at 1366 and 390 px and compared with pictures 01 to 06, 13, 14 and 17 to 19
-- [ ] **Step 5:** commit "feat(accounts): the sheets on the dashboard"
+- [x] **Step 2:** run, fails
+- [x] **Step 3:** implement; the chart's hidden table goes into a `relative overflow-clip` box, and the page behind the menu takes the menu's colour. The menu's words change together with the titles of the pages they lead to
+- [x] **Step 4:** run, passes; each period photographed at 1366 and 390 px and compared with pictures 01 to 06, 13, 14 and 17 to 19
+- [x] **Step 5:** commit "feat(accounts): the sheets on the dashboard"
 
 ### Task 9: The two prints
 
@@ -485,7 +485,7 @@ export async function printTransactions(user: AuthUser, o: { institutionId: stri
 
 Both return null for an institution the login has no `accounts.use` in, and record one row in `export_log`: `what` `"accounts_sheet"` with `{ institutionId, by, from, to }`, or `"accounts_transactions"` with `{ institutionId, day, show }`, and the number of rows. `PrintButton` opens them. A4 upright, as the bus list.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 const p = await printTransactions(ACCOUNTANT, { institutionId, day: "2027-01-13", show: "expenses" });
@@ -498,7 +498,7 @@ expect(await printSheet(COORDINATOR, …)).toBeNull(); expect(await printSheet(A
 // browser: the sheet's Print with a filter chosen still prints the whole sheet; the list's print has no "Opening balance"
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes, each print one A4 page for an ordinary day; commit "feat(accounts): print the sheet, and the transactions as filtered"
+- [x] **Steps 2–5:** run, fails; implement; run, passes, each print one A4 page for an ordinary day; commit "feat(accounts): print the sheet, and the transactions as filtered"
 
 ### Task 10: Reserved cash, on hold, and who holds a petty cash box
 
@@ -509,7 +509,7 @@ expect(await printSheet(COORDINATOR, …)).toBeNull(); expect(await printSheet(A
 
 **Interfaces — Produces:** `setAside(actorId: string, input: { institutionId; account; amount: number; fromDay: string; note: string }, today: string): Promise<BooksResult>`; `moneyAccountsInput` takes `holderId` from `pickable` (`partyOfStaff` makes the party of a member of staff). Saving a holder also writes their name into `holder`, which an older box shows until then.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 expect(await setAside(ADMIN, { account: cash, amount: 200000, fromDay: TODAY, note: "School trip" }, TODAY)).toEqual(done);
@@ -520,7 +520,7 @@ expect(expectedCash(TODAY)).toBe(held); // Day close still counts all of the cas
 // a box held by "Driver" keeps that text until somebody is chosen; a closed box keeps its history
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes; commit; documents (`requirements.md`, `data-model.md`, `blueprint.md`, `design-system.md` with the wording rule, `remaining-portals.md` §2.7, §2.12, the wireframe's notes, `CLAUDE.md`'s maps); pull request 2
+- [x] **Steps 2–5:** run, fails; implement; run, passes; commit; documents (`requirements.md`, `data-model.md`, `blueprint.md`, `design-system.md` with the wording rule, `remaining-portals.md` §2.7, §2.12, the wireframe's notes, `CLAUDE.md`'s maps); pull request 2
 
 ---
 

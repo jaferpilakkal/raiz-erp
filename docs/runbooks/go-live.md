@@ -22,7 +22,7 @@ mail. Steps 1 to 6 were done on 30 Nov 2026 ("Done so far" below); of step 5 the
    `docs/plans/uat-e2e.md`); the script has been rewritten since, and sections R to W have not been walked yet.
 9. **Owner, the wipe (B9)** with the client's OK at the time. Before it the autopilot is switched off (issue #52
    closed) until staging exists, so no run's live check writes test data to real production; the test accounts deleted; the agent reads the advisors.
-   Then Accounts > Setup again for each institution with the real details (B9).
+   Then Accounts > Settings again for each institution with the real details (B9).
 10. **Client, the carry-over's applications (B12)** by manual entry. The payments import may follow go-live, before
     the first real receipt.
 11. **Client, the real staff (B10, B12a)**, each invited to their own address; then the other portals' own data (B12a).
@@ -207,10 +207,10 @@ Previews must never reach production: set these for the Production environment o
       the UAT's payments, receipts, refunds, term entries and receipt and credit-note counters (the count line lists
       each). Owner runs it; the client gives the OK.
 - [ ] Accounts set up again with the real details, by each institution's super admin. The wipe deletes the books'
-      start date, opening balances and every entry, so Setup asks for them again; it keeps the accounts list, so the
-      practice bank accounts and petty-cash boxes are renamed to the real ones or switched off in Setup, before the
+      start date, opening balances and every entry, so Settings asks for them again; it keeps the accounts list, so the
+      practice bank accounts and petty cash boxes are renamed to the real ones or switched off in Settings, before the
       carry-over (B12).
-      - **The directors go with the wipe**, unlike the money accounts and the categories: type them again in Setup.
+      - **The directors go with the wipe**, unlike the money accounts and the categories: type them again in Settings.
         The test staff accounts stay: delete them as in B10.
       - **The go-live date cannot change once it is saved.** Read it twice before Save; a wrong one needs the wipe again,
         so it must be noticed before real data goes in.
@@ -313,7 +313,7 @@ students. None of it stops admission or fee collection from starting.
       joining date, salary and papers. Then once, "Once, when HR starts" in HR setup (super admin): the logins of B10 joined to their records.
       From then on a new login starts from a staff record.
 - [ ] **Classes** (coordinator): the divisions stayed; each one's class teacher and timetable, then the students allocated.
-- [ ] **Accounts** (each institution's super admin): Setup with the real details, as B9 says, before the first salaries are finalized.
+- [ ] **Accounts** (each institution's super admin): Settings with the real details, as B9 says, before the first salaries are finalized.
 - [ ] **Transportation** (transport coordinator): the buses with their papers and crew, the routes, then each student who uses the bus.
 - [ ] **Families** (officer), last: B2's limit on sign-ins raised, three families' records checked against
       their forms; then Admission → Families → "Invite all … who have no login". They go out about 40 at a time, once an hour. Paying

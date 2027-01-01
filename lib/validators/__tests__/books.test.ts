@@ -5,7 +5,6 @@ import {
   entryInput,
   parseEntryFilters,
   parseReportQuery,
-  parseWithoutVat,
   moneyAccountsInput,
   openingInput,
 } from "../books";
@@ -40,8 +39,9 @@ describe("moneyAccountsInput", () => {
   it("a new petty-cash box needs its name and who holds it", () => {
     const box = (over: object) => moneyAccountsInput.safeParse({ institutionId: ID, ...over }).success;
     expect(box({ newBox: "Petty cash" })).toBe(false);
-    expect(box({ newBoxHolder: "Kavya Example" })).toBe(false);
-    expect(box({ newBox: "Petty cash", newBoxHolder: "Kavya Example" })).toBe(true);
+    expect(box({ newBoxHolder: ID })).toBe(false);
+    expect(box({ newBox: "Petty cash", newBoxHolder: ID })).toBe(true);
+    expect(box({ newBox: "Petty cash", newBoxHolder: "Kavya Example" })).toBe(false); // picked, not typed
     expect(box({ newBox: "", newBoxHolder: "", newBank: "" })).toBe(true);
   });
 });
@@ -190,6 +190,5 @@ describe("the days of a report (A9)", () => {
     expect(read({ vat: "without", tick: "no" })).toMatchObject({ withoutVat: true, tick: "no" });
     expect(read({ vat: "x", tick: "x" })).toMatchObject({ withoutVat: false, tick: undefined });
     expect(parseEntryFilters({ tick: "with" }, "2027-10-14").tick).toBe("with");
-    expect(parseWithoutVat({ left: "without", income: "x" })).toEqual({ income: false, expenses: false, left: true });
   });
 });

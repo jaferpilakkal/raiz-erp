@@ -8,10 +8,12 @@ import {
   monthColumns,
   moveMonths,
   termMonthsOf,
+  termSpan,
   paidAhead,
   chargedLabel,
   vatSplit,
   isDue,
+  lineByTerm,
   joinTicks,
   monthAt,
   monthFigures,
@@ -346,6 +348,15 @@ describe("moveJoin: ticks follow a moved join month (plan M13, decision 11)", ()
 
 // ADR-041 (the owner, 8 Dec 2026): fees stay due by term; a month's figure is what a monthly payer should have paid
 // up to and including that month. One-time fees count in their term's first month.
+describe("lineByTerm: a line's part of each term", () => {
+  it.each(Object.entries({ aisha, daniel, hannah }))("adds up to the three terms: %s", (_, input) => {
+    const plan = computeFeePlan(input);
+    const parts = plan.lines.map((l) => lineByTerm(l, plan));
+    expect([0, 1, 2].map((t) => parts.reduce((sum, p) => sum + p[t]!, 0))).toEqual(plan.terms);
+    expect(parts.map((p) => p[0] + p[1] + p[2])).toEqual(plan.lines.map((l) => l.annual));
+  });
+});
+
 describe("owedThroughMonth: what each term owes up to a month (ADR-041)", () => {
   /** Through the nth billed month, as the sheet counts them: 1 = April … 10 = March. */
   const through = (input: FeeInput, month: number, terms?: [number, number, number]) => {
@@ -483,5 +494,27 @@ describe("a year's months on the screens (ADR-050)", () => {
     const fromMarch: FeeYear = { startDate: "2027-03-01", termMonths: [0b1111, 0b1111 << 6, 0b111 << 10] };
     expect(moveMonths(0b111 << 9, aprilYear, fromMarch)).toBe(0b111 << 10);
     expect(moveMonths(EVERY_MONTH, aprilYear, septemberYear)).toBe(EVERY_MONTH);
+  });
+});
+
+describe("the days of a term", () => {
+  const april = {
+    startDate: "2026-04-01",
+    endDate: "2027-03-31",
+    termMonths: [7, 480, 3584] as [number, number, number],
+  };
+  const september = { startDate: "2026-09-07", endDate: "2027-06-30", termMonths: [15, 112, 896] as [number, number, number] }; // prettier-ignore
+
+  it("are those `termOf` counts to it, each day to one term", () => {
+    expect(termSpan(2, april)).toEqual({ from: "2026-07-01", to: "2026-12-31" }); // July and August are in Term 2
+    expect(termSpan(3, september)).toEqual({ from: "2027-04-01", to: "2027-06-30" });
+    for (const year of [april, september]) {
+      const spans = ([1, 2, 3] as const).map((t) => termSpan(t, year));
+      expect([spans[0]!.from, spans[2]!.to]).toEqual([year.startDate, year.endDate]);
+      for (let d = Date.parse(year.startDate); d <= Date.parse(year.endDate); d += 86_400_000) {
+        const day = new Date(d).toISOString().slice(0, 10);
+        expect(spans.findIndex((s) => s.from <= day && day <= s.to) + 1).toBe(termOf(day, year));
+      }
+    }
   });
 });

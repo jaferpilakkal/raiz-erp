@@ -6,7 +6,7 @@ export type EntryKind = (typeof bookEntry.$inferSelect)["kind"];
 /** The kinds no Add form makes. */
 const LABEL: Record<Exclude<EntryKind, FormKind>, string> = {
   person_paid: "Expense", // a form of its own until stage 1; now Record an expense, paid by a person
-  settle: "Payout settled",
+  settle: "Settlement",
   bank_charge: "Bank charge",
   bank_interest: "Bank interest",
   adjustment: "Adjustment entry",
@@ -31,7 +31,7 @@ export const entryLabel = (kind: EntryKind) =>
 const ADJUSTED = "Put right by an adjustment entry";
 /** What Raiz posts by itself has no Reverse: what puts it right instead, or nothing when there is nothing to do. */
 export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
-  opening: "Set in Setup & categories",
+  opening: "Set in Settings",
   fee: "Cancel in Fee collection",
   fee_cancel: "",
   refund: ADJUSTED,

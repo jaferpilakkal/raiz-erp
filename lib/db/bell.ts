@@ -226,12 +226,11 @@ async function toPay(institutionId: string, day: string): Promise<Item[]> {
       text: `Salary advance to pay out: ${a.who}, ${formatFils(a.fils)}`,
       href: owed({ pay: a.id }),
     })),
-    ...salaries.map((s) => ({
-      key: `salary:${s.id}`,
-      at: s.finalizedAt,
-      text: salaryToPay(s).text,
-      href: owed({ salary: s.id }),
-    })),
+    ...salaries.map((s) => {
+      const { task, details } = salaryToPay(s);
+      const text = `${task} to pay: ${details}`;
+      return { key: `salary:${s.id}`, at: s.finalizedAt, text, href: owed({ salary: s.id }) };
+    }),
   ];
 }
 

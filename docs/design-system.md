@@ -245,8 +245,8 @@ a yellow icon; the thin ribbon above the account) holds one portal at a time: "A
 one, the portal's name in white (16 px, 600), that portal's links, then My page under "Me". The portals and their links:
 Admission (Dashboard, Submissions, Students); Academics (Dashboard; under "Classes": Allocation, Divisions, Students; under
 "From HR", for the coordinator: Appraisals); Fee collection (Dashboard, Fee accounts, Payments, Refund requests for whoever
-may refund, with a yellow count of what waits); Accounts (Dashboard, Add, Entries, Day close, Money on its way, Owed &
-advances, Money accounts, Bank match & month close, Reports, Setup & categories; under "From HR", for the accountant:
+may refund, with a yellow count of what waits); Accounts (Dashboard, Add, Entries, Day close, Pending settlement,
+Receivables & payables, Cash & bank, Month close, Reports, Settings; under "From HR", for the accountant:
 Salaries); HR (Dashboard, Staff, Leave, Salaries, Advances, Appraisals, Warnings, HR setup); Settings (Masters, Fee
 structure). A page that two portals list (Students) stays in the portal one came from. Addresses do not change; Fee
 structure is still `/masters/fees`; the three dashboards that were one page are `/dashboard/admission`,
@@ -306,6 +306,7 @@ portals" its first line. Content sits in a column with a skip link to it.
 | Leaving without saving | "Cancel", a secondary button beside the primary one; "Close" on a dialog that only informs; a way back is a breadcrumb |
 | Voiding a receipt | "Cancel receipt"; in its dialog "Keep receipt" and "Cancel receipt" (red) |
 | The lock switch | no label; tooltip "Unlock to change" |
+| Accounts (the owner, 1 Jan 2027) | accounting's own words, as on the client's daily sheet: "Pending settlement", "Unmatched", "Receivables", "Payables", "POS", "VAT payable", "VAT receivable", "Closing balance"; the whole list is `docs/design/accounts-sheets/README.md` §5. A screen carries labels and figures, **no sentence that explains it** |
 
 ## When something goes wrong
 
@@ -437,7 +438,7 @@ Every printed document is drawn by `@react-pdf/renderer`, which reads none of th
   current ids are `letter-4`, `card-3`, `receipt-v2`, `refund-letter-v2`, `credit-note-v2`; the older ids, on test
   data only, print in them until the go-live wipe (ADR-035).
 - **Screens that mirror paper.** The Letter tab (`LetterView`), the card previews (`CardView`) and the term statement
-  (`TermStatementSheet`, printed from `app/print/statement` on A4 with the same margins) follow the frame; they are
+  (`TermStatementSheet`, printed from `app/print/statement` on A4 with the same margins), like the Accounts sheets (`app/print/accounts-paper.tsx`), follow the frame; they are
   exempt from the 13 px floor.
 
 ## Checking a screen

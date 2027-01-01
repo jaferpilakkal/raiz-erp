@@ -44,7 +44,7 @@ export default async function DayClosePage({
               Accounts starts here on <DateText value={one.goLive} />.
             </>
           ) : (
-            <>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</>
+            <>Accounts not started</>
           )}
         </EmptyState>
       </Page>

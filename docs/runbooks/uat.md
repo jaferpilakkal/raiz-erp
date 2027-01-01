@@ -485,9 +485,9 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     "Fee collection", "Accounts" and "My page" only. A yellow number on a tile is what waits inside; no number, nothing
     waits. Open "Accounts": the menu shows only Accounts pages, with "All portals" at the top. Sign in as the
     coordinator. — No tiles: they arrive straight in "Academics".
-102. Super admin, Accounts → "Setup & categories", Raiz Learning Centre. — "Accounts has not started here yet."
+102. Super admin, Accounts → "Settings", Raiz Learning Centre. — "Accounts has not started here yet."
     Under "Money accounts": "Cash in hand" ("Cash payments land here"), "Practice Bank" ("Account transfers land here")
-    and "Practice petty cash" ("Held by …"). These two were made in an earlier practice: use them, add nothing. (If one
+    and "Practice petty cash" with its holder's name. These two were made in an earlier practice: use them, add nothing. (If one
     is missing, unlock and use "Add bank account" or "Add petty-cash box".) Money accounts and categories stay after
     the wipe: before real use the practice ones are renamed to the real ones or switched off.
 103. Same page, unlock "Go-live" (answer "Unlock"). Keep "Financial year starts" at 1 April. Type Cash in hand
@@ -513,16 +513,16 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     VAT, "Save". In "Entries" press "Reverse" on it. — "Reverse this entry?"; it cannot be done without a "Reason".
     Type `Entered twice`, "Reverse". — "Reversed: the opposite entry is dated today." Both rows stay: the first marked
     "Reversed", the second "Reversal". Neither offers "Reverse", and nothing can be changed or deleted.
-107. A bill owed. "Owed & advances". — "Owed by the school": Example Bus Company 1,050.00, "from go-live". "Add" →
+107. A bill owed. "Receivables & payables". — "Owed by the school": Example Bus Company 1,050.00, "from go-live". "Add" →
     "Pay a bill": Supplier Example Bus Company. — The bill is ticked and the amount reads 1,050.00. "Paid from"
     Practice Bank, amount 1,050.01, "Save". — "Not more than 1,050.00." and "That is more than is open now. Look at the
-    amount again." Change to 1,000.00, "Save". — "Bill paid: saved."; "Owed & advances" shows 50.00.
-108. The card money reaches the bank. "Money on its way". — "POS" AED 500.00; one "Card (POS)" row,
+    amount again." Change to 1,000.00, "Save". — "Bill payment: saved."; "Receivables & payables" shows 50.00.
+108. The card money reaches the bank. "Pending settlement". — "POS" AED 500.00; one "Card (POS)" row,
     "1 receipt". Under "Settle a payout": "Card", "Reached the bank on" today, "Into" Practice Bank. "Amount that
     arrived" 500.01. — "Not more than 500.00." Type 492.50. — "Provider's fee" AED 7.50; "Where it went": "Practice
     Bank" 492.50 and "POS & Nomod charges" 7.50. "Settle". — "Settled."; the row is gone and "POS" is
     AED 0.00.
-109. "Bank match & month close", Practice Bank, this month. — "Matched before" 60,000.00. "Add bank charge or
+109. "Month close", Practice Bank, this month. — "Matched before" 60,000.00. "Add bank charge or
     interest": "Bank charge", today, 25.00, "Add and tick". — "Raiz's balance of ticked lines" 59,975.00. Tick every
     other line. — 58,417.50. Type it in "Statement's closing balance". — "0.00, matched". "Finish the match". —
     Refused: "… is not over yet: match it once it is." Under "Close <this month>" the days and the bank account are
@@ -537,8 +537,9 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     <today>, Cash in hand short 50.00". Open it. — The counts, the reason and the ticks are filled in. "Close <today>". —
     "<today> is closed.", "Closed", and nothing on the day can be changed.
 111. After the close. "Add" → "Record an expense": "Refreshments", `Tape`, "Paid by" Cash in hand, 10, "Save". —
-    Refused: "<today> is closed"; nothing is saved. The same with "Paid by" Practice Bank. "Dashboard", "Money today". — Cash in
-    hand 3,050.00, Practice petty cash 300.00, Practice Bank 58,417.50, "Total" 61,767.50. Then the officer, Fee
+    Refused: "<today> is closed"; nothing is saved. The same with "Paid by" Practice Bank. "Dashboard", today. —
+    "Closed"; the sheet's "Closing balance": Cash 3,350.00, Bank 58,417.50, Pending settlement 0.00, Total 61,767.50; under "Account balances", Cash in hand 3,050.00
+    and the petty cash box 300.00. "Month". — The same closing balance, with the month's income and expenses by category. "Print" on the sheet. — The same figures on paper. Then the officer, Fee
     collection → "Payments". — "Flagged at the day close: to settle" with the note. "Settle", "How it was settled"
     `Change agreed`, "Settle". — "Flag settled."
 112. "Reports" → "Profit and loss", leaving "From" and "To" as they are. — "Fees" 600.00 and "Income" 600.00;
@@ -548,10 +549,10 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     VAT". — "Fees" 571.43, "Expenses" 1,082.50, "Profit" −511.07. "Export" → "Excel". — The file has the same figures.
     "Trial balance". — In "Total", "Debit" equals "Credit".
 113. Who may not. Officer: no "Accounts" tile; add `/accounts`, then `/accounts/day-close`, after the address. —
-    "Page not found" both times. Accountant, "Setup & categories". — No 🔒 on "Go-live", "Money
+    "Page not found" both times. Accountant, "Settings". — No 🔒 on "Go-live", "Money
     accounts" or "Directors"; there is one on each list of categories (save nothing there: what is added stays after
     the wipe). "Add" has no "Make an adjustment entry", and "Reports" has no "All institutions". — After the wipe
-    (step 88) the start date, opening balances, entries and directors are gone, and Setup is done again with the real
+    (step 88) the start date, opening balances, entries and directors are gone, and Settings is done again with the real
     ones; the money accounts and categories are still there.
 
 ## S. HR and My page (HR, super admin, a staff member)
@@ -596,14 +597,14 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     leave −400.00 (6,000 ÷ 30 × 2) · Bonus 300.00 · Deduction −100.00 · Gross pay 7,900.00 · Advance repayment −500.00
     · Net pay 7,400.00. Press the 7,400.00. — Each part is listed, the advance as "Loan repayment", part 1 of 2.
 207. HR, same month: "Finalize". — Refused: "Dec 2026 cannot be finalized yet. These advances are not paid out: Sara
-    Example, 1,000.00". Close it. The accountant: Accounts → Owed & advances, Raiz Learning Centre, under "Salary
+    Example, 1,000.00". Close it. The accountant: Accounts → Receivables & payables, Raiz Learning Centre, under "Salary
     advances to pay out" press "Pay out", then "Pay out" again (today; once Accounts has started there, "Paid from"
     is asked: Practice Bank; if today is closed already in step 110, do it the next day). — Sara leaves the list. HR: "Finalize" again. — "Look at these first" says Sara has no ministry
     number and is left out of the bank file: pay AED 7,400.00 by hand. "Finalize Dec 2026". — The month says
     "Finalized" with today's date; the "Add …" buttons are gone. Beside it: "to be paid by the accountant"; HR has no "Paid" button.
-    The accountant's bell and "Needs action" say "Salaries to pay: Dec 2026, 7,400.00". If Accounts has started for Raiz Learning Centre, Owed & advances now owes these
+    The accountant's bell and "Tasks" say "Salaries to pay: Dec 2026, 7,400.00". If Accounts has started for Raiz Learning Centre, Receivables & payables now owes these
     salaries under "Owed by the school"; if not, nothing appears in Accounts.
-208. The accountant: Accounts → Owed & advances, under "Salaries to pay" on Dec 2026 press "Pay", "Paid on" today; with
+208. The accountant: Accounts → Receivables & payables, under "Salaries to pay" on Dec 2026 press "Pay", "Paid on" today; with
     Accounts started, under "By hand, 7,400.00, from" choose Practice Bank instead of "Cash in hand"; "Paid". — It leaves
     the list. HR → Salaries, Dec 2026 says "Paid" and the date, and HR's bell "The salaries of Dec 2026 are paid". Sara gets "Salary slip · Dec 2026" by email with the PDF
     (mail, B5). "Salary slips (PDF)". — Sara's page: PAYSLIP, pay period Dec 2026, worked days 28, Net pay AED
@@ -626,7 +627,7 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     December 2026, "Reason" "Resigned", "Remove staff member". — "Inactive"; "Needs action" says his last salary is
     due by 3 Jan 2027. "Last salary" → "Add deduction": 100, "Uniform not returned", "Add". — 20 days of 30: 2,600.00;
     the deduction −100.00; Net pay 2,500.00. "Finalize last salary", "Finalize last salary". — "Finalized", "to be paid by the accountant". The
-    accountant: Owed & advances, "Last salary of Omar Example", "Pay", with Accounts started "By hand, 2,500.00, from"
+    accountant: Receivables & payables, "Last salary of Omar Example", "Pay", with Accounts started "By hand, 2,500.00, from"
     Practice Bank again, "Paid"; the window said "No email, HR prints the slip: Omar Example". HR, on his "Last salary":
     "Paid"; the slip opens there.
 213. Who may not. Officer and coordinator: add `/hr/salaries`, then `/hr/staff`, after the address. — "Page not

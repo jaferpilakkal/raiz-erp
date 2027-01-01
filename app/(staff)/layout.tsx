@@ -20,7 +20,10 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const portals = portalsOf(user, counts, classes);
 
   return (
-    <div data-density="dense" className="flex-1 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+    <div
+      data-density="dense"
+      className="flex-1 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:bg-[linear-gradient(to_right,var(--sidebar)_14.5rem,transparent_14.5rem)]"
+    >
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2"

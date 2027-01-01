@@ -890,7 +890,7 @@ where it came from. Every table is audited and has RLS on with no policy.
   the income categories, once among the expense categories and once among all other accounts. The built-in names are accounting's own words
   since ADR-066 ("VAT payable", "Bills payable", "POS"), set by `book_account_names(institution)` for each new institution; the keys did not change. The two
   institutions on the live site keep the old names until the owner says yes to renaming them. `holder_id`: who
-  holds a petty-cash box, a `book_party`; `holder` is the older text.
+  holds a petty cash box, a `book_party` of a director or of somebody on the staff; `holder` is their name, and alone on a box from before they were picked.
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
   institution take their name from their own record; a staff party is the person, who may be employed by the other
   institution and have only a role here. Never deleted, and its kind and institution never change (trigger); a name put
@@ -906,8 +906,8 @@ where it came from. Every table is audited and has RLS on with no policy.
   changes by it. The kind `person_paid` is only on entries from before stage 1: it is now an `expense` whose party is the person who paid.
 - **day_count**: a day's count that did not match, sent to the super admin: the form as it was typed. Insert-only, and only for an open day;
   the newest of a day is the one that waits. It is a proposal: the close works everything out again.
-- **book_set_aside**: money of an account kept apart (reserved cash, money on hold) from a day on, with a note; the newest counts. It moves
-  no balance.
+- **book_set_aside**: money of an account kept apart (reserved cash, money on hold) from a day on, with a note; of the rows up to a day the newest
+  counts, and an amount of 0 releases it. It moves no balance. Insert-only, never on a closed day (`book_day_open_guard`).
 - **day_close**, **day_close_box**, **day_close_collector**: a closed day, what each box should have held and what was
   counted, what each collector handed over. **receipt_flag**: a receipt that is not right, until a note settles it.
 - **bank_match**, **bank_match_line**: a bank account's month against its statement; a line is ticked once, and what is

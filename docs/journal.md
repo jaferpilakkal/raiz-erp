@@ -18,6 +18,27 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts, release 2 of 5: the daily sheet, branch `claude/vigilant-bohr-r9vpxx` (2 Jan 2027)
+- **Asked**: the owner, 31 Dec and 1 Jan (the two entries below): the client's own daily sheet in place of the Accounts dashboard.
+- **Plan**: Tasks 4 to 10 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration: what it needs came with release 1.
+- **Release 1 went live** before it: [#394](https://github.com/jaferpilakkal/raiz-erp/pull/394) merged 2 Jan, 02:05 UAE as `c53d6e47`, CI green and Codex without a finding on `931f6b57`. `db-push`: dry run `53206661805`
+  named exactly `20270101175722_accounts_sheets`, applied in `53206757170`, dry run after it `53206845141` ("Remote database is up to date."). Smoke test `53206903289` green at 02:07 UAE. **Not looked at signed in**: Add, Day close
+  and Month close, which need the owner's browser.
+  Its first CI run failed in `e2e` on a shared test helper (`confirmFromList`, which did not wait for its page), a fault already on `main`; put right there, no app code changed.
+- **Built**: `f17c56a3` income and expenses on the day they are paid, one SQL that every sheet and report reads (the reports still count by invoice date until release 3); `c9d40927` the sheet's arithmetic;
+  `a0515113` day, month, quarter, term, year; `21a1b56e` its reads (balances, transactions, payment modes, fees due by term); `7985980b` the dashboard; `5776ddd9` the two prints, recorded in the export log;
+  `0b2629ae` reserved cash, money on hold, and a petty cash box's holder picked from the directors and the staff.
+- **Decided while building**: a day without a term yet shows the month under Term; Collected under "Fees due by term" is counted up to what each term comes to, so Total less Collected is Due as Fee collection lists it; a payment
+  counts on the day it was received, a cancelled receipt on the day it was cancelled; a badge "Difference" stands on a sheet that ever fails to tie; the printed sheet leaves out receivables, payables, VAT, tasks and the
+  chart, as its drawing does; more than an account holds cannot be set aside.
+- **Checked** locally: types, lint, 1,790 unit tests (1 skipped, the sample printer run by hand); the whole integration suite, 1,855 of 1,861 (the other 6, all in `rereg-office`, met rows left by a browser run and pass on a clean
+  database, 18 of 18); the browser tests of Accounts (28), the accountant and the phone (6); the dashboard, both prints and the new window looked at on fictional data, the screens at 1366 and 390 px, without sideways scroll or console error.
+- **Reviewed** by its author only (no subagents, the owner's rule); Codex on the pull request.
+- **PR** [#395](https://github.com/jaferpilakkal/raiz-erp/pull/395), opened 2 Jan, 02:41 UAE; CI green on `f8aa5f9b` (`check` and `e2e`). **Codex**, round 1, one finding (P1): a VAT refund was a negative expense on the sheet, while the profit and loss has it as income. True; fixed in
+  `98b69a6e`, with a refund in the test month, which failed first. In the same commit the step for VAT settled with the government reads its list once, not once for every account: a year's sheet of 10,000 entries took 327 ms on a fresh
+  database and takes 163 (the test allows 300). The database tests of the books 320 of 320. Round 2 did not run: "You have reached your Codex usage limits for code reviews" (03:03 UAE).
+- **Paused** 2 Jan, 03:15 UAE: the owner, "Stop on some finish line as soon as possible". Not merged, since the gate asks for Codex on the last commit. What is left is in `docs/status.md`.
+
 ### Accounts, release 1 of 5: two dates, the closed day, who pays and who closes, branch `claude/vigilant-bohr-r9vpxx` (1 Jan 2027)
 - **Asked**: the owner, 1 Jan 2027, in the cloud session, word for word: "Yes go ahead. Accountant press paid ans make relative changes in wheraver applicable in the
   system. Dont make it just a button change", and "a day close with a cash differnece should be able to done by super admin only . That is one change i need. Plan it

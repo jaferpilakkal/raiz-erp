@@ -1,13 +1,19 @@
 // What waits for HR (H1, remaining-portals §1.6): the dashboard's "Needs action", and through `at` the bell's items.
 // A line is there as long as its cause is. Pure: no I/O.
-import { due, type Action } from "@/lib/books/dashboard";
 import { formatDate, formatMonth } from "@/lib/format";
 import { daysAfter } from "./days";
 import { daysLeft, expiryStep, leftText } from "./expiry";
 import { FILE_LABEL, type StaffFileKind } from "./labels";
 
 /** `at` is when it came up, so the bell knows what is new to whom. */
-export type Need = Extract<Action, { href: string }> & { key: string; at: Date };
+type Tag = { tag: string; role: "danger" | "warning" | "neutral" };
+export type Need = Tag & { text: string; link: string; href: string; key: string; at: Date };
+const due = (n: number): Tag =>
+  n < 0
+    ? { tag: "Late", role: "danger" }
+    : n < 2
+      ? { tag: n ? "Tomorrow" : "Today", role: "warning" }
+      : { tag: `${n} days`, role: "neutral" };
 
 /** A person's document or contract with its last day. */
 export type Ending = { employmentId: string; name: string; paper: StaffFileKind | "contract"; on: string };

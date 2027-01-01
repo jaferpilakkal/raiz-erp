@@ -28,7 +28,7 @@ import { matchWaiting } from "@/lib/db/online";
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
-/** A5, Money on its way: paid by the parent, not in the bank yet; a payout is settled here, or waits in To check. */
+/** A5, Pending settlement: paid by the parent, not in the bank yet; a payout is settled here, or waits in To check. */
 export default async function OnItsWayPage({
   searchParams,
 }: {
@@ -42,8 +42,8 @@ export default async function OnItsWayPage({
   if (one.goLive === null)
     return (
       <Page template="list">
-        <BooksHeader title="Money on its way" {...scope} />
-        <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
+        <BooksHeader title="Pending settlement" {...scope} />
+        <EmptyState>Accounts not started</EmptyState>
       </Page>
     );
   const { waiting, toCheck, into, places, names } = await onItsWay(db(), one.id);
@@ -109,7 +109,7 @@ export default async function OnItsWayPage({
   return (
     <Page template="list">
       <BooksHeader
-        title="Money on its way"
+        title="Pending settlement"
         {...scope}
         actions={
           <a href="#settle" className={buttonVariants()}>
@@ -136,7 +136,7 @@ export default async function OnItsWayPage({
           })}
         </Figures>
         <Table
-          label="Money on its way"
+          label="Pending settlement"
           testId="waiting"
           columns={columns}
           rows={rows}

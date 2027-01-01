@@ -10,6 +10,7 @@ import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Hint } from "@/components/ui/help";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { Table } from "@/components/ui/table";
@@ -106,6 +107,11 @@ export default async function BooksSetupPage({
   const people = [...offered, ...new Map(gone.map((r) => [r.person, { value: r.person, label: r.who }])).values()];
   // the order of the drawing: what the school has, then what it owes, the rest last
   const list = [...s.opening].sort((a, b) => Number(a.key === "opening") - Number(b.key === "opening") || Number(a.fils < 0) - Number(b.fils < 0)); // prettier-ignore
+  const holders = offered.map((p) => (
+    <option key={p.value} value={p.value}>
+      {p.label}
+    </option>
+  ));
   const banks = s.money.filter((a) => a.type === "bank" && a.isActive);
   const lands = (a: BooksSetup["money"][number]) => {
     if (!a.isActive) return <Tag>Not in use</Tag>;
@@ -117,7 +123,7 @@ export default async function BooksSetupPage({
 
   return (
     <Page template="settings">
-      <BooksHeader title="Setup & categories" all={all} one={one} />
+      <BooksHeader title="Settings" all={all} one={one} />
       <div className="flex flex-col gap-5">
         <LockSection
           key={`opening-${one.id}`}
@@ -226,17 +232,23 @@ export default async function BooksSetupPage({
                   },
                   {
                     key: "holder",
-                    header: "Held by",
-                    cell: (a) =>
-                      a.type === "petty_cash" && (
-                        <Input
-                          name={`holder.${a.id}`}
-                          defaultValue={a.holder ?? ""}
-                          aria-label={`${a.name}, held by`}
-                          maxLength={80}
-                          required
-                        />
-                      ),
+                    header: "Holder",
+                    cell: (a) => {
+                      // a name typed once, or somebody who has left since, stays until another is chosen
+                      const listed = offered.some((p) => p.value === a.held);
+                      return (
+                        a.type === "petty_cash" && (
+                          <Select
+                            name={`holder.${a.id}`}
+                            defaultValue={listed ? a.held! : ""}
+                            aria-label={`${a.name}, holder`}
+                          >
+                            {!listed && <option value="">{a.holder}</option>}
+                            {holders}
+                          </Select>
+                        )
+                      );
+                    },
                   },
                   {
                     key: "active",
@@ -271,12 +283,10 @@ export default async function BooksSetupPage({
                             />
                           </td>
                           <td colSpan={2}>
-                            <Input
-                              name="newBoxHolder"
-                              aria-label="Who holds the box"
-                              placeholder="Held by"
-                              maxLength={80}
-                            />
+                            <Select name="newBoxHolder" defaultValue="" aria-label="Holder of the new box">
+                              <option value="">Holder</option>
+                              {holders}
+                            </Select>
                           </td>
                         </>
                       }

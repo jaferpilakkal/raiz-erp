@@ -5,14 +5,24 @@ import type { Option } from "@/lib/books/forms";
 import { bookRows, type Owed } from "@/lib/books/owed";
 import type { Db, Tx } from "@/lib/db/client";
 import { bookAccount, bookEntry, bookItem, bookLine, bookParty, institution, staffMember } from "@/lib/db/schema";
+import { inHand, opens } from "./counted";
 import { entriesList } from "./entries";
 import { currentOpening } from "./setup";
 
 const who = (of: ReturnType<typeof alias<typeof institution, "of">>) =>
   sql<string | null>`coalesce(${bookParty.name}, ${staffMember.fullName}, ${of.name})`;
 
-/** Every open item of one side, the oldest first: `owed_to` the school, or `owed_by` it. */
-export async function owedItems(q: Db | Tx, institutionId: string, side: "owed_to" | "owed_by"): Promise<Owed[]> {
+/**
+ * Every open item of one side, the oldest first: `owed_to` the school, or `owed_by` it. Of a `day`: what was open that
+ * evening, beside its sheet, so without the school's money in somebody's hand, which is in the sheet's Cash.
+ */
+export async function owedItems(
+  q: Db | Tx,
+  institutionId: string,
+  side: "owed_to" | "owed_by",
+  day?: string,
+): Promise<Owed[]> {
+  const then = sql`(${bookEntry.entryDate} <= ${day} or ${opens(sql`${bookEntry.kind}`, sql`${bookEntry.reversesId}`)})`;
   const of = alias(institution, "of");
   const rows = await q
     .select({
@@ -35,7 +45,13 @@ export async function owedItems(q: Db | Tx, institutionId: string, side: "owed_t
     .leftJoin(bookParty, eq(bookParty.id, bookItem.partyId))
     .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
     .leftJoin(of, eq(of.id, bookParty.otherId))
-    .where(and(eq(bookItem.institutionId, institutionId), eq(bookAccount.type, side)))
+    .where(
+      and(
+        eq(bookItem.institutionId, institutionId),
+        eq(bookAccount.type, side),
+        day ? and(then, sql`not ${inHand(sql`${bookItem.id}`)}`) : undefined,
+      ),
+    )
     .groupBy(bookItem.id, bookAccount.key, bookParty.name, bookParty.kind, staffMember.fullName, of.name)
     .having(ne(sum(bookLine.amountFils), "0"))
     .orderBy(asc(bookItem.openedOn), asc(bookItem.createdAt));

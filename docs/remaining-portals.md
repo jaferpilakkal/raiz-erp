@@ -290,18 +290,22 @@ admin can also see them combined (§2.12).
   database rule refuses an entry whose two sides differ.
 
 ### 2.2 When things count
+- **Everything counts on its payment date** (the owner, 1 Jan 2027, in place of the bill-date rule of 12 Dec). A bill not paid yet is a payable, not
+  an expense; the part of a bill that is paid is the expense of that day. The dashboard counts so since release 2. **Reports** still count by
+  invoice date until release 3, which gives the profit and loss a switch between the two.
 - **Fees count when paid**, on the payment's date (the owner, 12 Dec). A fee recorded late, for a day or month already
   closed, counts on the day it is recorded and is marked "late" (the owner, 13 Dec). Fees still owed stay in Fee
   collection's "fees owed" list, not in the books, so the same debt is never shown twice.
-- **Everything else counts on its bill date:** a supplier bill is an expense on the day it is billed, even if paid
-  later; income billed to someone else (a hall rental) is income on the day it is billed, even if received later.
-  Until paid, each sits on an "owed" list (§2.5).
+- **By invoice date**, a supplier bill is an expense on the day it is billed, even if paid later, and income billed to someone else (a hall
+  rental) is income on the day it is billed. Until paid, each sits under Receivables & payables (§2.5).
 - **Two dates on every income and expense** (the owner, 1 Jan 2027, ADR-066): the **payment date**, when the money moved, and the
   **bill (or invoice) date**, which starts equal to it. A bill of a closed month counts by invoice date on the first day of the first
   open month. An entry made before this has one date, which stands for both.
-- **Salary counts in the month worked** (the owner, 13 Dec, replacing "in the month it is paid"): September's salary is a
-  September expense, whether the bank sends it on 30 September or 1 October. From Finalize until Paid it stands on the
+- **Salary counts on the day it is paid**, like everything else; by invoice date it counts in the month worked (the owner, 13 Dec): September's
+  salary is a September expense, whether the bank sends it on 30 September or 1 October. After an advance, the full salary is the expense on
+  payday and what is taken back is a plus under Other transactions (the owner, 1 Jan 2027). From Finalize until Paid it stands on the
   owed list as **Salaries to pay** (§2.6).
+- **VAT paid to the government is an expense** on the day it is paid (the owner, 1 Jan 2027).
 - **A move of money is not income or expense:** cash taken to the bank, a payout settled, a deposit paid, money lent
   to a person and returned.
 
@@ -440,7 +444,7 @@ zero, and every debt is an open item paid off by its own form, as today; what th
 | **Receipt cancelled** | The opposite entry, dated the day of the cancel, so a closed day never changes. |
 | **Refund** paid in Fee collection | Refund (expense) and VAT owed reduced, against the account it was paid from. Checked at the day close. |
 | **Salary month, or one person's last salary, finalized** in HR (§3.6) | Salary expense for the month's pay (after unpaid leave and deductions, before advances come off); each advance recovered lowers Owed by that person; the net goes to Salaries to pay. Dated in the month worked: the day of Finalize, or that month's last day when Finalize comes after it. The accountant sees the salary sheet behind it, read-only. |
-| **The same marked Paid** by the accountant, in Owed & advances (the owner, 1 Jan 2027) | Salaries to pay goes down, and so does each account they pick, on the day paid. No expense: it was counted at Finalize. |
+| **The same marked Paid** by the accountant, in Receivables & payables (the owner, 1 Jan 2027) | Salaries to pay goes down, and so does each account they pick, on the day paid. No expense: it was counted at Finalize. |
 | **Cash difference** at the day close | Cash over/short, with the reason (§2.8). |
 | **Payout settled** | Card or Nomod waiting goes down by the payments covered, the bank goes up by what arrived, and the gap is a Card and Nomod fees expense. |
 | **Paid for the other institution** | The matching entry in the other institution's books (§2.7, case 4). |
@@ -473,7 +477,8 @@ after a set number of days (default 5).
    - each purchase from it is entered as Record an expense, paid by the box;
    - counted at its own close; a difference goes to Cash over/short with a reason.
 
-   There is none at the start; the super admin adds a box, with its holder's name, when the school wants one.
+   There is none at the start; the super admin adds a box when the school wants one and picks its holder from the directors and the staff (the
+   owner, 1 Jan 2027). A box whose holder was typed before that keeps the name until somebody is picked.
 6. **A card chargeback, or money the provider holds back:** To check until sorted.
 7. **Bank interest or charges** seen only on the statement: added at the bank match (§2.9).
 8. **Wrong account picked** (entered as cash, but the bank paid): reversed and entered again.
@@ -539,12 +544,22 @@ after a set number of days (default 5).
   month.
 
 ### 2.12 Dashboard and reports
-- **Dashboard:** money in each account today; money on its way with days waiting; owed to and owed by the school
-  (customers, suppliers, people, deposits, the other institution) with the late ones first; the day's, month's and year's
-  income and expenses with a chart, each of income, expenses and what is left switched between **Including VAT** (the
-  default) and **Without VAT** (the client, 18 Dec 2026); VAT owed and VAT to reclaim not settled yet; **Needs action:** advances to pay out, days not closed, To check items, payouts
-  waiting more than 5 days (in red), bills due within 7 days, people's balances open over 30 days, bank accounts not matched for last month, months not
-  closed, and entries the other institution made in these books, to check.
+- **Dashboard** (rebuilt on 1 Jan 2027 after the client's own daily sheet; `docs/design/accounts-sheets/README.md`, ADR-066), one institution at a time:
+  - **the sheet** of a **Day, Month, Quarter, Term or Year**, with arrows, a picker and Open or Closed: opening balance, Income, Expenses, Other
+    transactions, Transfers, closing balance, each for Cash, Bank, Pending settlement and the Total. Opening plus the four rows is the closing, and
+    the next day opens with it. Everything counts on its payment date, VAT included;
+  - under a day, its **transactions** one by one, filtered by All, Income, Expenses, Other transactions or Transfers; under a longer time, its
+    profit and loss by category and a summary by day or by month;
+  - **account balances** (cash in hand, petty cash boxes, cash advances by person; bank; Nomod, POS, Cheques, Unmatched). Part of the cash in hand
+    can be kept as **reserved cash**, and part of a bank account as **on hold**: an amount, a date and a note behind "Update", on an open day, up to what the
+    account holds. It only splits the balance: no total moves, and Day close still counts all of the cash;
+  - **other receivables** and **payables**, **fees due by term** (Total, Collected, Due, with Discount and Waived; read from Fee collection, never
+    copied), **income by payment mode**, **VAT** paid and collected, and the year's income and expenses month by month;
+  - **Tasks** first, in place of Needs action: salaries and advances to pay, days not closed, a count waiting for the super admin, Unmatched, payouts
+    waiting more than 5 days, bills due within 7 days, people's balances open over 30 days, bank accounts not matched and months not closed, entries
+    the other institution made here;
+  - **Print**: the sheet with its parts on one A4 page where it fits, or a day's filtered transactions. Each print is recorded in the export log.
+  For all institutions together the super admin sees the tasks of both; a sheet is one institution's.
 - **Reports**, each for any dates and exported to Excel (recorded in the export log):
   - profit and loss, by category and month, including VAT by default or without VAT, with the VAT inside each shown
     below it;
@@ -693,7 +708,7 @@ day is paid in full, probation included (owner, 13 Dec 2026).
      removes the advance.
    - Finalizing makes each person's **salary slip** (PDF), the bank's **WPS salary file** and an Excel sheet.
 4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"; **pressed by the accountant, not HR, since 1 Jan 2027**, the owner):
-   - a finalized run stands under **Salaries to pay** in Accounts, Owed & advances, and in the accountant's bell and Needs action, with the
+   - a finalized run stands under **Salaries to pay** in Accounts, Receivables & payables, and in the accountant's bell and Needs action, with the
      last day the law allows. Once the bank has sent the salaries (the same day or the 1st), the accountant presses **Paid**, picks the account the money left (one for the bank file and, when
      somebody is paid by hand, one for that money) and the date
      (today by default);

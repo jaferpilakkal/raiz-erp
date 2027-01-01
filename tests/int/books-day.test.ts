@@ -6,7 +6,7 @@ import { nextDay } from "@/lib/books/dates";
 import { entry } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
 import { bell } from "@/lib/db/bell";
-import { accountsDashboard } from "@/lib/db/books/dashboard";
+import { tasks } from "@/lib/db/books/dashboard";
 import { dayPage, openFlags, waitingCounts } from "@/lib/db/books/day";
 import { monthToClose } from "@/lib/db/books/month";
 import { onItsWay } from "@/lib/db/books/waiting";
@@ -277,9 +277,9 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     expect(await heard(head)).toContain(`Cash difference to close: ${formatDate(DAY)}, Cash in hand short 50.00`);
     for (const other of [keeper, admin])
       expect((await heard(other)).filter((t) => t.startsWith("Cash difference"))).toEqual([]);
-    const { actions } = await accountsDashboard(db(), [{ id: a.id, name: "A", goLive: GO_LIVE, yearMonth: 4 }], TODAY);
-    expect(actions.map((x) => x.text).filter((t) => t.includes(formatDate(DAY)))).toEqual([
-      `${formatDate(DAY)} sent to super admin: Cash in hand short 50.00`,
+    const list = await tasks(db(), [{ id: a.id, name: "A", goLive: GO_LIVE, yearMonth: 4 }], TODAY);
+    expect(list.map((t) => t.details).filter((t) => t.includes(formatDate(DAY)))).toEqual([
+      `${formatDate(DAY)}, sent to super admin: Cash in hand short 50.00`,
     ]);
   });
 

@@ -51,7 +51,7 @@ export default async function ReportsPage({
               Accounts starts here on <DateText value={firstDay(of)} />.
             </>
           ) : (
-            <>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</>
+            <>Accounts not started</>
           )}
         </EmptyState>
       </Page>

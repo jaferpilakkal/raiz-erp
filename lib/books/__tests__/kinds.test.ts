@@ -15,7 +15,7 @@ describe("what Entries (A3) says of an entry", () => {
 
   it("names every kind a form makes by what happened (remaining-portals §2.5)", () =>
     expect(FORM_KINDS.map(entryLabel).join(" · ")).toBe(
-      "Income received · Income to collect · Owed income received · Expense · Bill · Bill paid · Person repaid · " +
+      "Income received · Income to collect · Owed income received · Expense · Bill · Bill payment · Person repaid · " +
         "Money back from supplier · Transfer · Money given to a person · Money back from a person · Deposit paid · " +
         "Deposit back · Deposit taken · Deposit returned · Paid for the other institution · VAT paid · " +
         "VAT refund received",
@@ -39,7 +39,7 @@ describe("what Entries (A3) says of an entry", () => {
     expect(putRight("fee", false)).toBe("Cancel in Fee collection");
     expect(putRight("fee", true)).toBe("");
     expect(putRight("reversal", false)).toBe(""); // for everyone: the page says "Super admin only" where there is no note
-    expect(putRight("opening", true)).toBe("Set in Setup & categories");
+    expect(putRight("opening", true)).toBe("Set in Settings");
     expect(putRight("expense", false)).toBeUndefined();
   });
 

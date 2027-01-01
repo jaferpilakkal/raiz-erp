@@ -194,7 +194,7 @@ export default async function EntriesPage({
         }
       />
       {one.goLive === null ? (
-        <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
+        <EmptyState>Accounts not started</EmptyState>
       ) : (
         <div className="grid gap-4">
           <ReloadOnChange>

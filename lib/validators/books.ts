@@ -4,9 +4,10 @@ import { yearStart } from "@/lib/books/dates";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { AGES, type Age } from "@/lib/books/owed";
-import type { WithoutVat } from "@/lib/books/dashboard";
+import { BYS, type By } from "@/lib/books/period";
 import { REPORTS, TICKS, type ReportName, type Tick } from "@/lib/books/reports";
 import { billTotals } from "@/lib/books/rules";
+import { SHOWS, type Show } from "@/lib/books/sheet";
 import { WAITING_KEYS } from "@/lib/books/waiting";
 import { partTokens } from "@/lib/validators/documents";
 
@@ -97,18 +98,29 @@ export const list = {
 export const moneyAccountsInput = z
   .object({
     ...list,
-    holder: z.record(id, name).default({}),
+    /** Who is picked to hold each box; nobody picked leaves the name it has. */
+    holder: z.record(id, chosen).default({}),
     newBank: optional(80),
     newBox: optional(80),
-    newBoxHolder: optional(80),
+    newBoxHolder: chosen,
   })
   .superRefine((d, ctx) => {
     if (d.newBox && !d.newBoxHolder)
-      ctx.addIssue({ code: "custom", path: ["newBoxHolder"], message: "Say who holds the petty-cash box" });
+      ctx.addIssue({ code: "custom", path: ["newBoxHolder"], message: "Choose who holds the petty cash box" });
     if (d.newBoxHolder && !d.newBox)
-      ctx.addIssue({ code: "custom", path: ["newBox"], message: "Give the petty-cash box a name" });
+      ctx.addIssue({ code: "custom", path: ["newBox"], message: "Give the petty cash box a name" });
   });
 export type MoneyAccountsInput = z.output<typeof moneyAccountsInput>;
+
+/** "Update" in Account balances: what is set aside of the cash in hand or a bank account; 0 releases it. */
+export const setAsideInput = z.object({
+  institutionId: id,
+  account: id,
+  amount: amount(true),
+  fromDay: z.iso.date("Choose the date"),
+  note: text(300, "Write a note"),
+});
+export type SetAsideInput = z.output<typeof setAsideInput>;
 
 export const namesInput = z.object({ ...list, newName: optional(80) });
 export type NamesInput = z.output<typeof namesInput>;
@@ -335,12 +347,6 @@ const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
 const tick = picked(z.enum(Object.keys(TICKS) as [Tick, ...Tick[]]));
 /** What a switch between Including VAT and Without VAT sends when it is set to the second. */
 export const WITHOUT = "without";
-/** The dashboard's three switches. */
-export const parseWithoutVat = (sp: Record<string, string | string[] | undefined>): WithoutVat => ({
-  income: sp.income === WITHOUT,
-  expenses: sp.expenses === WITHOUT,
-  left: sp.left === WITHOUT,
-});
 const entryQuery = z.object({
   month: picked(z.union([z.literal("all"), month])),
   category: picked(id),
@@ -349,6 +355,17 @@ const entryQuery = z.object({
   tick,
 });
 export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string; tick?: Tick };
+
+/** The query string of a sheet on the dashboard: which time, and which of a day's transactions; `periodOf` checks `on`. */
+export const parseSheetQuery = (
+  sp: Record<string, string | string[] | undefined>,
+): { by: By; on?: string; show?: Show; update?: string } => ({
+  // prettier-ignore
+  by: picked(z.enum(Object.keys(BYS) as [By, ...By[]])).parse(sp.by) ?? "day",
+  on: picked(z.string().max(10)).parse(sp.on),
+  show: picked(z.enum(Object.keys(SHOWS) as [Show, ...Show[]])).parse(sp.show),
+  update: picked(id).parse(sp.update), // the account whose set-aside amount is being changed
+});
 
 /** The query string of the bank match (A8): a bank account and a month. */
 export const parseMatchQuery = (sp: Record<string, string | string[] | undefined>) => ({

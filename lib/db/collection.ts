@@ -6,6 +6,7 @@ import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import { MODE, ONLINE_TAKER } from "@/lib/documents/receipt";
+import { env } from "@/lib/env";
 import { formatAed } from "@/lib/format";
 import {
   isDue,
@@ -75,14 +76,23 @@ export type CollectionFilters = {
 
 export type TermCell = { total: number; paid: number; due: boolean; state: TermState };
 
-/** Paid per term (1-3) for each enrolment: Σ term_entry, ONE grouped query for any number of enrolments (plan M12 decision 14). */
-async function paidByTerm(enrolmentIds: string[], q: Db | Tx = db()) {
+/** The day a term entry is from: what its receipt or its refund says; a carry has only the day it was done. */
+const entryDay = () => sql`case ${termEntry.kind}
+  when 'payment' then (select received_on from payment where id = ${termEntry.paymentId})
+  when 'refund' then (select refunded_on from refund where id = ${termEntry.refundId})
+  else (coalesce((select cancelled_at from payment where id = ${termEntry.paymentId}), ${termEntry.createdAt}) at time zone ${env().APP_TIMEZONE})::date end`;
+
+/**
+ * Paid per term (1-3) for each enrolment, up to a day when it is given: Σ term_entry, ONE grouped query for any number
+ * of enrolments (plan M12 decision 14).
+ */
+async function paidByTerm(enrolmentIds: string[], q: Db | Tx = db(), until?: string) {
   const paid = new Map<string, [number, number, number]>();
   if (!enrolmentIds.length) return paid;
   const rows = await q
     .select({ id: termEntry.enrolmentId, term: termEntry.term, paid: sql<number>`sum(${termEntry.amount})::int` })
     .from(termEntry)
-    .where(inArray(termEntry.enrolmentId, enrolmentIds))
+    .where(and(inArray(termEntry.enrolmentId, enrolmentIds), until ? sql`${entryDay()} <= ${until}` : undefined))
     .groupBy(termEntry.enrolmentId, termEntry.term);
   for (const r of rows) {
     const p = paid.get(r.id) ?? [0, 0, 0];
@@ -155,9 +165,16 @@ const mother = alias(guardian, "mother");
 /**
  * Enrolments as Fee accounts counts them: each one's three terms from its frozen plan and what is paid, and `pending`:
  * what is due and unpaid on `today`, or with `month` what is owed up to it. No scope of its own: `where` is the scope
- * (F1's, or a family's own years). `q` is a transaction when the figures must be those under its locks.
+ * (F1's, or a family's own years). `q` is a transaction when the figures must be those under its locks; `until` leaves
+ * out what was paid after that day.
  */
-export async function feeRows(where: (SQL | undefined)[], today: string, month?: string, q: Db | Tx = db()) {
+export async function feeRows(
+  where: (SQL | undefined)[],
+  today: string,
+  month?: string,
+  q: Db | Tx = db(),
+  until?: string,
+) {
   const enrolments = await q
     .select({
       id: enrolment.id,
@@ -209,6 +226,7 @@ export async function feeRows(where: (SQL | undefined)[], today: string, month?:
       paidByTerm(
         enrolments.map((e) => e.id),
         q,
+        until,
       ),
   ] as const;
   // one at a time inside a transaction: it has one connection
@@ -246,7 +264,7 @@ export async function feeRows(where: (SQL | undefined)[], today: string, month?:
             0,
           )
         : 0;
-    return { ...e, terms, pending: month ? toMonth : pendingOf(terms) };
+    return { ...e, terms, plan: fees, pending: month ? toMonth : pendingOf(terms) };
   });
   return rows;
 }

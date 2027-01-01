@@ -43,7 +43,7 @@ Everything in `CLAUDE.md` holds; what matters most here:
 - One sheet per institution, never both together. Amounts are integer fils; fees due is in whole dirhams.
 - Entries, payments and what is set aside are insert-only. Schema changes only by migration; RLS on, no policies; reads and writes on the server.
 - The word "edit" nowhere. Fictional data only: the repository is public, and the client's own sheet is not in it.
-- Handover is 3 January 2027 (ADR-045). The school's test runs: merges and releases only between 18:00 and 07:00 UAE.
+- Handover is 3 January 2027 (ADR-045). Merges and releases at any hour (the owner, 2 Jan 2027; until then only between 18:00 and 07:00 UAE).
 
 ## 4. Approaches
 

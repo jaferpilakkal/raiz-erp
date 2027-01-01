@@ -20,7 +20,7 @@
 - "Labels as accounting software has them, no sentences that explain, no helper texts." The words are README §5, word for word. The word "edit" never appears in the UI.
 - One institution at a time on a sheet; every read and write checks `accounts.use` for that institution.
 - Made-up names and figures only, in code, tests, docs and pictures: the repository is public.
-- Merges only between 18:00 and 07:00 UAE. `db-push` only through its workflow: dry run, apply, dry run.
+- Merges at any hour (the owner, 2 Jan 2027). `db-push` only through its workflow: dry run, apply, dry run.
 - Each pull request carries its documents (the "Documents" column of README §3), its journal entry and the status; `pnpm db:generate` makes nothing new; screens compared with the pictures at 1366 and 390 px.
 
 ## Review Focus

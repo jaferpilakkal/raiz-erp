@@ -16,6 +16,7 @@ import { entryInput, parseReportQuery } from "@/lib/validators/books";
 import { addEntry } from "@/lib/workflows/books/entries";
 import { postEntry } from "@/lib/workflows/books/post";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
+import { PDFDocument } from "pdf-lib";
 import { ADMIN, cleanBooks, closeMonthOf, SUPER, testBooks, type TestBooks } from "./books";
 import { DAY, fictionalMonth, GO_LIVE } from "./fictional-month";
 import { cleanStaff, testStaff } from "./staff";
@@ -186,6 +187,13 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     expect([...(await rows("vat-summary")).values()]).toEqual([...VAT, []]);
   });
 
+  it("the VAT summary, the trial balance and the balance sheet are the same under both bases", async () => {
+    for (const report of ["vat-summary", "trial-balance", "balance-sheet"] as const)
+      expect(await reportOf(db(), report, of, days({ basis: "payment" }))).toEqual(
+        await reportOf(db(), report, of, days({ basis: "invoice" })),
+      );
+  });
+
   it("the day closes, with the one that was short", async () => {
     const closed = await closedDays(db(), of.slice(0, 1), days());
     expect(closed).toHaveLength(42);
@@ -313,7 +321,7 @@ describe("a report's export", () => {
   it("has the screen's rows, and is in the export log", async () => {
     session.user = authUserFor(SUPER, "accountant", school.id);
     const r = await get("profit-and-loss", { institution: school.id, format: "csv" });
-    expect(r.headers.get("content-disposition")).toContain("profit-and-loss.csv");
+    expect(r.headers.get("content-disposition")).toContain("profit-and-loss-by-payment-date.csv");
     const lines = (await r.text()).split(/\r?\n/);
     expect(lines[0]).toContain("Sep 2027,1 to 14 Oct 2027,Total");
     expect(lines).toContain("Income,,,"); // the heading over its categories
@@ -321,6 +329,18 @@ describe("a report's export", () => {
     const [log] = await db().select().from(exportLog).where(eq(exportLog.what, "book_profit_and_loss")).orderBy(desc(exportLog.at)); // prettier-ignore
     expect(log.filters).toEqual({ from: GO_LIVE, to: DAY, basis: "payment", institutionId: school.id, format: "csv" });
     expect((await get("day-close-history", { institution: school.id })).status).toBe(200);
+  });
+
+  it("names the basis of a profit and loss: in the file's name, and in the PDF's title", async () => {
+    session.user = authUserFor(SUPER, "accountant", school.id);
+    for (const basis of ["payment", "invoice"])
+      for (const format of ["csv", "xlsx"]) {
+        const r = await get("profit-and-loss", { institution: school.id, basis, format });
+        expect(r.headers.get("content-disposition")).toContain(`profit-and-loss-by-${basis}-date.${format}`);
+      }
+    const pdf = await get("profit-and-loss", { institution: school.id, format: "pdf" });
+    const doc = await PDFDocument.load(await pdf.arrayBuffer(), { updateMetadata: false });
+    expect(doc.getTitle()).toBe("Profit and loss, by payment date");
   });
 
   it("of all institutions together is the super admin's alone", async () => {

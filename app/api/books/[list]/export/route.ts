@@ -24,5 +24,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ list
   const file = isReport(list)
     ? await exportReport(user.id, list, scope.of, sp, today(), format)
     : isBooksList(list) && (await exportList(user.id, list, scope.one, sp, today(), format));
-  return file ? exportResponse(file, format, list) : new NextResponse(null, { status: 404 });
+  // a CSV and an .xlsx have no title: the file's name says by which date a profit and loss counts
+  const name = list === "profit-and-loss" ? `${list}-by-${sp.basis === "invoice" ? "invoice" : "payment"}-date` : list;
+  return file ? exportResponse(file, format, name) : new NextResponse(null, { status: 404 });
 }

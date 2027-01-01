@@ -43,6 +43,9 @@ const THEIRS = [
   sum("Fees", "income", "fees", "2027-10", -17_000, RZG.id),
 ];
 const aed = (fils: (number | null)[]) => fils.map((f) => f && f / 100);
+/** Categories as the profit and loss lists them: the largest whole first, equal ones as Settings has them. */
+const bySize = (of: Record<string, [number, number]>) =>
+  Object.keys(of).sort((a, b) => of[b]![0] + of[b]![1] - (of[a]![0] + of[a]![1]));
 
 describe("the reports (A9), the wireframe's September and October", () => {
   it("profit and loss including VAT, as it opens, with the VAT inside below it", () => {
@@ -66,8 +69,11 @@ describe("the reports (A9), the wireframe's September and October", () => {
     const of = { onlyExpenses: true };
     const labels = (r: typeof of & { withoutVat?: boolean }) =>
       profitAndLoss(COUNTS, "2027-09-01", "2027-10-14", r).rows.map((x) => x.label);
-    expect(labels(of)).toEqual([...Object.keys(EXPENSES), "Total expenses", "VAT on expenses"]);
-    expect(labels({ ...of, withoutVat: true })).toEqual([...Object.keys(EXPENSES), "Total expenses"]);
+    const withVat = Object.fromEntries(
+      Object.entries(EXPENSES).map(([n, [a, b]]) => [n, [a + (VAT_IN[n]?.[0] ?? 0), b + (VAT_IN[n]?.[1] ?? 0)]]),
+    ) as Record<string, [number, number]>;
+    expect(labels(of)).toEqual([...bySize(withVat), "Total expenses", "VAT on expenses"]);
+    expect(labels({ ...of, withoutVat: true })).toEqual([...bySize(EXPENSES), "Total expenses"]);
   });
   it("profit and loss without VAT, by category and month", () => {
     const r = profitAndLoss(COUNTS, "2027-09-01", "2027-10-14", { withoutVat: true });
@@ -79,12 +85,31 @@ describe("the reports (A9), the wireframe's September and October", () => {
     expect(rows.get("Total expenses")).toEqual([73_962.5, 11_966, 85_928.5]);
     expect(rows.get("Net profit")).toEqual(PROFIT);
     expect(r.rows.map((x) => x.label)).toEqual([
-      ...Object.keys(INCOME),
+      ...bySize(INCOME),
       "Total income",
-      ...Object.keys(EXPENSES),
+      ...bySize(EXPENSES),
       "Total expenses",
       "Net profit",
     ]);
+  });
+  it("lists the categories by amount, the largest first, equal ones as Settings has them", () => {
+    const some = [
+      sum("Books", "expense", null, "2027-09", 10),
+      sum("Rent", "expense", null, "2027-09", 90),
+      sum("Water", "expense", null, "2027-09", 10),
+      sum("Salary", "expense", null, "2027-10", 500),
+    ];
+    const rows = profitAndLoss(some, "2027-09-01", "2027-10-14").rows.filter((x) => x.group === "Expenses" && !x.total && !x.small); // prettier-ignore
+    expect(rows.map((x) => x.label)).toEqual(["Salary", "Rent", "Books", "Water"]);
+  });
+  it("the balance sheet has petty cash before the bank", () => {
+    const some = [
+      sum("Main bank account", "bank", null, "2027-09", 10),
+      sum("Petty cash box", "petty_cash", null, "2027-09", 5),
+      sum("Cash in hand", "cash", "cash", "2027-09", 1),
+    ];
+    const labels = balanceSheet(some, "2027-09-30", [RLC]).rows.map((x) => x.label);
+    expect(labels.slice(0, 3)).toEqual(["Cash in hand", "Petty cash box", "Main bank account"]);
   });
   it("below zero what is left is a loss, by the whole of the time", () => {
     const some = [sum("Fees", "income", "fees", "2027-09", -100), sum("Rent", "expense", null, "2027-10", 17_000)];

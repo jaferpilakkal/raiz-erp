@@ -168,7 +168,8 @@ function Figures({ report, columns, rows }: Report & { report: keyof typeof LIST
           key={head}
           label={parts.length > 1 ? head : REPORTS[report]}
           head={head}
-          columns={columns.length > 1 ? columns : ["Amount"]}
+          // the VAT summary of one month keeps the month over its column
+          columns={columns.length > 1 || report === "vat-summary" ? columns : ["Amount"]}
           rows={part}
         />
       ))}

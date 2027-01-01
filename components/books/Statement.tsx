@@ -19,7 +19,8 @@ export function Statement({
   columns?: string[];
   testId?: string;
 }) {
-  const one = columns.length === 1;
+  // one column of amounts alone is money; beside words ("month open") it is not, or a phone writes AED before them
+  const money = columns.length === 1 && !rows.some((r) => r.text);
   // a month each and their sum: a phone shows the sum, and the months once they are asked for
   const summed = columns.length > 2 && columns.at(-1) === "Total";
   const named = (r: ReportRow) => (r.small ? "text-xs text-muted-foreground" : r.group && !r.total ? "md:pl-5" : undefined); // prettier-ignore
@@ -28,7 +29,7 @@ export function Statement({
       label={label}
       testId={testId}
       hideHeader={!head}
-      caption={one ? undefined : "Amounts in AED"}
+      caption={money ? undefined : "Amounts in AED"}
       tiles={summed ? "Show each month" : undefined}
       rows={rows}
       rowId={(r) => r.label}
@@ -41,7 +42,7 @@ export function Statement({
           key: header,
           header,
           phone: !summed ? undefined : i === columns.length - 1 ? "end" : "more",
-          type: one ? "fils" : "numeric",
+          type: money ? "fils" : "numeric",
           // a side or a column with nothing to say stays blank, as the outside accountant is used to
           cell: (r) => r.text?.[i] ?? (r.fils[i] !== null && <span className={r.small ? named(r) : undefined}><Money value={r.fils[i]} bare fils /></span>), // prettier-ignore
         })),

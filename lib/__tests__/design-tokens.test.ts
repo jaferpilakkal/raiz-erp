@@ -134,6 +134,10 @@ describe("design tokens", () => {
     expect(rule).toMatch(/opacity:\s*1;/);
   });
 
+  it("a phone takes the line under a table's last row, never from what the whole comes to", () => {
+    expect(css).toContain("& > tbody:last-child > tr:last-child:not(.border-y-2) {");
+  });
+
   it("tables: no row hover, no filled header, 8 px cells", () => {
     expect(css).not.toMatch(/tbody tr:hover/);
     expect(css.match(/\n {2}th \{([^}]*)\}/)?.[1]).not.toMatch(/background/);

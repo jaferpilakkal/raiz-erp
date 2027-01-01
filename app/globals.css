@@ -546,7 +546,7 @@
     & > thead th {
       padding-top: 0.75rem;
     }
-    & > tbody:last-child > tr:last-child {
+    & > tbody:last-child > tr:last-child:not(.border-y-2) {
       border-bottom: 0;
     }
     & > tfoot > tr,

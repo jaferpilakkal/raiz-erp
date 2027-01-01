@@ -62,8 +62,8 @@ export type ReportRow = {
 };
 export type Report = { columns: string[]; rows: ReportRow[] };
 
-// in the order the reports list them
-const TYPES: AccountType[] = ["cash", "bank", "petty_cash", "waiting", "to_check", "owed_to", "owed_by", "own", "income", "expense"]; // prettier-ignore
+// in the order the reports list them; income and expenses of a profit and loss go by amount instead
+const TYPES: AccountType[] = ["cash", "petty_cash", "bank", "waiting", "to_check", "owed_to", "owed_by", "own", "income", "expense"]; // prettier-ignore
 const total = (sums: { fils: number }[]) => sums.reduce((t, s) => t + s.fils, 0);
 const ofType = (sums: Sum[], ...types: AccountType[]) => sums.filter((s) => types.includes(s.type));
 const netLabel = (fils: (number | null)[]) => (fils.at(-1)! < 0 ? "Net loss" : "Net profit");
@@ -120,7 +120,8 @@ export function profitAndLoss(
     return [
       ...byAccount(own)
         .map((a) => ({ label: a.name, fils: read(a.sums, sign), group }))
-        .filter((r) => r.fils.some((f) => f !== 0)),
+        .filter((r) => r.fils.some((f) => f !== 0))
+        .sort((a, b) => b.fils.at(-1)! - a.fils.at(-1)!), // the largest of the whole time first
       { label: `Total ${name}`, fils: read(own, sign), group, total: "group" },
       ...(withoutVat ? [] : [{ label: `VAT on ${name}`, fils: read([...own, ...without], sign), group, small: true }]),
     ];

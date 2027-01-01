@@ -198,6 +198,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "day_close",
     "day_close_box",
     "day_close_collector",
+    "day_count",
+    "book_set_aside",
     "receipt_flag",
     "month_close",
     "bank_match",

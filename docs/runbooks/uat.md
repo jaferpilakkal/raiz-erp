@@ -502,12 +502,12 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
 104. Officer, the first student, "Collect fee": 500, "POS", reference `007001`, "Save payment"; answer "Pay ahead?"
     with "Save payment". Collect again the same way: 100, "Cash". Then the accountant, Accounts → "Entries". — Beside "Opening balances", two rows "Fee
     payment", 500.00 and 100.00, which arrived by themselves; neither has "Reverse" (they read "Cancel in Fee
-    collection"). Click "Fee payment" on the 500.00 row. — "Where it went": "Card waiting" 500.00. "Where it came
-    from": "Fees" 476.19 and "VAT owed" 23.81.
+    collection"). Click "Fee payment" on the 500.00 row. — "Where it went": "POS" 500.00. "Where it came
+    from": "Fees" 476.19 and "VAT payable" 23.81.
 105. Accountant, "Add" → "Record an expense": Category "Utilities - Printer", Particular `Printer toner`, "Purchased
     from" `Example Office Supplies`, "Paid by" Practice Bank, "Amount before VAT" 1,000.00, tick "VAT applicable, 5%",
     choose the "Bill photo". — Before saving: VAT 50.00, total 1,050.00; "Where it went": "Utilities - Printer"
-    1,000.00 and "VAT to reclaim" 50.00; "Where it came from": "Practice Bank" 1,050.00. "Save". — "Expense: saved."
+    1,000.00 and "VAT receivable" 50.00; "Where it came from": "Practice Bank" 1,050.00. "Save". — "Expense: saved."
     In "Entries", open the row: "Bill photo" opens your photo, and it says who saved it.
 106. A wrong entry. "Add" → "Record an expense": "Refreshments", `Water bottles`, "Paid by" Practice Bank, 84, no
     VAT, "Save". In "Entries" press "Reverse" on it. — "Reverse this entry?"; it cannot be done without a "Reason".
@@ -517,10 +517,10 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     "Pay a bill": Supplier Example Bus Company. — The bill is ticked and the amount reads 1,050.00. "Paid from"
     Practice Bank, amount 1,050.01, "Save". — "Not more than 1,050.00." and "That is more than is open now. Look at the
     amount again." Change to 1,000.00, "Save". — "Bill paid: saved."; "Owed & advances" shows 50.00.
-108. The card money reaches the bank. "Money on its way". — "Card waiting" AED 500.00; one "Card (POS)" row,
+108. The card money reaches the bank. "Money on its way". — "POS" AED 500.00; one "Card (POS)" row,
     "1 receipt". Under "Settle a payout": "Card", "Reached the bank on" today, "Into" Practice Bank. "Amount that
     arrived" 500.01. — "Not more than 500.00." Type 492.50. — "Provider's fee" AED 7.50; "Where it went": "Practice
-    Bank" 492.50 and "Card and Nomod fees" 7.50. "Settle". — "Settled."; the row is gone and "Card waiting" is
+    Bank" 492.50 and "POS & Nomod charges" 7.50. "Settle". — "Settled."; the row is gone and "POS" is
     AED 0.00.
 109. "Bank match & month close", Practice Bank, this month. — "Matched before" 60,000.00. "Add bank charge or
     interest": "Bank charge", today, 25.00, "Add and tick". — "Raiz's balance of ticked lines" 59,975.00. Tick every
@@ -532,15 +532,17 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     3,000.00, "The box should hold" 3,100.00; "Practice petty cash" should hold 300.00. Under "Collectors" the
     officer has Cash 100.00 and POS 500.00 ("Handed over" beside them may stay empty). "Cash counted": 3,050.00 in Cash in hand, 300.00 in the petty cash. —
     "Short 50.00" and "Matches". Type the "Reason" `Wrong change given`. On the cash receipt press "Flag", write
-    `Cash is 50 short`, "Flag". Tick "Checked" on the other payment, then "Close <today>". — "<today> is closed.",
-    "Closed", and nothing on the day can be changed.
+    `Cash is 50 short`, "Flag". Tick "Checked" on the other payment. — The button reads "Send to super admin":
+    press it. — "Sent to super admin."; the day stays "Open". The super admin: the bell says "Cash difference to close:
+    <today>, Cash in hand short 50.00". Open it. — The counts, the reason and the ticks are filled in. "Close <today>". —
+    "<today> is closed.", "Closed", and nothing on the day can be changed.
 111. After the close. "Add" → "Record an expense": "Refreshments", `Tape`, "Paid by" Cash in hand, 10, "Save". —
-    Refused: "The cash of that day is counted and closed. …"; nothing is saved. "Dashboard", "Money today". — Cash in
+    Refused: "<today> is closed"; nothing is saved. The same with "Paid by" Practice Bank. "Dashboard", "Money today". — Cash in
     hand 3,050.00, Practice petty cash 300.00, Practice Bank 58,417.50, "Total" 61,767.50. Then the officer, Fee
     collection → "Payments". — "Flagged at the day close: to settle" with the note. "Settle", "How it was settled"
     `Change agreed`, "Settle". — "Flag settled."
 112. "Reports" → "Profit and loss", leaving "From" and "To" as they are. — "Fees" 600.00 and "Income" 600.00;
-    "Utilities - Printer" 1,050.00, "Card and Nomod fees" 7.50, "Bank charges" 25.00, "Cash over/short" 50.00,
+    "Utilities - Printer" 1,050.00, "POS & Nomod charges" 7.50, "Bank charges" 25.00, "Cash over/short" 50.00,
     "Expenses" 1,132.50; "Profit" −532.50; "VAT inside income" 28.57, "VAT inside expenses" 50.00. The reversed 84
     and the bill paid in step 107 are not there (the bill was owed before the books started). "Figures" → "Without
     VAT". — "Fees" 571.43, "Expenses" 1,082.50, "Profit" −511.07. "Export" → "Excel". — The file has the same figures.
@@ -596,13 +598,14 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
 207. HR, same month: "Finalize". — Refused: "Dec 2026 cannot be finalized yet. These advances are not paid out: Sara
     Example, 1,000.00". Close it. The accountant: Accounts → Owed & advances, Raiz Learning Centre, under "Salary
     advances to pay out" press "Pay out", then "Pay out" again (today; once Accounts has started there, "Paid from"
-    is asked: Practice Bank, since the cash of a closed day takes nothing more). — Sara leaves the list. HR: "Finalize" again. — "Look at these first" says Sara has no ministry
+    is asked: Practice Bank; if today is closed already in step 110, do it the next day). — Sara leaves the list. HR: "Finalize" again. — "Look at these first" says Sara has no ministry
     number and is left out of the bank file: pay AED 7,400.00 by hand. "Finalize Dec 2026". — The month says
-    "Finalized" with today's date; the "Add …" buttons are gone. The dashboard's "Needs action" says the salaries of
-    Dec 2026 are not marked Paid yet. If Accounts has started for Raiz Learning Centre, Owed & advances now owes these
+    "Finalized" with today's date; the "Add …" buttons are gone. Beside it: "to be paid by the accountant"; HR has no "Paid" button.
+    The accountant's bell and "Needs action" say "Salaries to pay: Dec 2026, 7,400.00". If Accounts has started for Raiz Learning Centre, Owed & advances now owes these
     salaries under "Owed by the school"; if not, nothing appears in Accounts.
-208. HR → Salaries, Dec 2026: "Paid", "Paid on" today; with Accounts started, under "By hand, 7,400.00, from" choose
-    Practice Bank instead of "Cash in hand"; "Paid". — The month says "Paid" and the date. Sara gets "Salary slip · Dec 2026" by email with the PDF
+208. The accountant: Accounts → Owed & advances, under "Salaries to pay" on Dec 2026 press "Pay", "Paid on" today; with
+    Accounts started, under "By hand, 7,400.00, from" choose Practice Bank instead of "Cash in hand"; "Paid". — It leaves
+    the list. HR → Salaries, Dec 2026 says "Paid" and the date, and HR's bell "The salaries of Dec 2026 are paid". Sara gets "Salary slip · Dec 2026" by email with the PDF
     (mail, B5). "Salary slips (PDF)". — Sara's page: PAYSLIP, pay period Dec 2026, worked days 28, Net pay AED
     7,400.00 and the same in words. On the slip "Gross pay" is 8,400.00 (salary and bonus) and "Total deductions"
     1,000.00; on the screen "Gross pay" is 7,900.00 (after the leave and the deduction). The net pay is the same.
@@ -622,11 +625,13 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     1 December 2026, basic 3000, Housing 900, Transport 0. On his profile "Remove staff member": "Last working day" 20
     December 2026, "Reason" "Resigned", "Remove staff member". — "Inactive"; "Needs action" says his last salary is
     due by 3 Jan 2027. "Last salary" → "Add deduction": 100, "Uniform not returned", "Add". — 20 days of 30: 2,600.00;
-    the deduction −100.00; Net pay 2,500.00. "Finalize last salary", "Finalize last salary". — "Finalized". Then
-    "Paid", with Accounts started "By hand, 2,500.00, from" Practice Bank again, "Paid". — "Paid"; it had said "Omar Example has no email: print their slip."
+    the deduction −100.00; Net pay 2,500.00. "Finalize last salary", "Finalize last salary". — "Finalized", "to be paid by the accountant". The
+    accountant: Owed & advances, "Last salary of Omar Example", "Pay", with Accounts started "By hand, 2,500.00, from"
+    Practice Bank again, "Paid"; the window said "No email, HR prints the slip: Omar Example". HR, on his "Last salary":
+    "Paid"; the slip opens there.
 213. Who may not. Officer and coordinator: add `/hr/salaries`, then `/hr/staff`, after the address. — "Page not
     found". The accountant: Accounts → Salaries (under "From HR"), Raiz Learning Centre. — Finalized months only, with
-    "Export"; no draft, no "Add …", no "Paid", no slips; `/hr/staff` is not found. The institution admin of Raiz
+    "Export"; no draft, no "Add …", no slips, and "Paid" only on a month not paid yet; `/hr/staff` is not found. The institution admin of Raiz
     Learning Centre opens HR → Staff and Sara. — Reads everything; no "Add staff"; the only lock switch is "Login and
     roles".
 

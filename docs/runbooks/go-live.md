@@ -218,7 +218,7 @@ Previews must never reach production: set these for the Production environment o
         the day Accounts started, and Accounts refuses to start on or before an imported payment; each names the rows.
       - **The opening list** takes the salary advances HR has paid out by itself: do not type them. Type "Salaries to pay"
         for a month that is not paid yet, with the month's name ("Salaries to pay, December"): a month HR finalized goes
-        down when HR marks it Paid, one HR never had is paid with Add > Pay a bill.
+        down when the accountant marks it Paid, one HR never had is paid with Add > Pay a bill.
       - **With a go-live in the middle of a month,** salaries of an earlier month finalized after it count on the go-live
         day, and take back an advance paid out since then as usual. Starting on the 1st keeps each month's cost in its month.
 

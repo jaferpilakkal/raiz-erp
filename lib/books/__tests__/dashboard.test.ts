@@ -37,6 +37,7 @@ const PENDING: Pending = {
   salaries: [],
   owed: OWED,
   openDay: "2027-10-13",
+  counts: [],
   openMonth: "2027-09",
   banks: [{ id: "b1", name: "Example Bank", next: "2027-09" }],
   entered: [],
@@ -105,6 +106,16 @@ describe("what needs action (A1, §2.12)", () => {
         .filter((a) => a.link === "Pay")
         .map((a) => a.tag),
     ).toEqual(["Late", "Late"]);
+  });
+
+  it("a count sent to the super admin stands in place of its day", () => {
+    const none = { waiting: [], toCheck: [], advances: [], owed: [], openMonth: "2027-10", banks: [] };
+    const count = (day: string) => ({ day, differences: [{ box: "Cash in hand", fils: -50_00 }, { box: "Petty cash", fils: 10_00 }] }); // prettier-ignore
+    const on = (day: string) => needsAction({ ...PENDING, ...none, openDay: "2027-10-13", counts: [count(day)] }, NAMES, TODAY); // prettier-ignore
+    expect(on("2027-10-13")).toEqual([
+      { tag: "Today", role: "warning", text: "13 Oct 2027 sent to super admin: Cash in hand short 50.00, Petty cash over 10.00", link: "Day close", href: "/accounts/day-close?institution=i1&day=2027-10-13" }, // prettier-ignore
+    ]);
+    expect(on(TODAY).map((a) => a.text.slice(0, 11))).toEqual(["13 Oct 2027", "14 Oct 2027"]);
   });
 
   it("a line goes with its cause", () => {

@@ -14,6 +14,7 @@ import {
   dayClose,
   dayCloseBox,
   dayCloseCollector,
+  dayCount,
   payment,
   receiptFlag,
   refund,
@@ -57,10 +58,21 @@ export async function closeDays(
   return closed.find((d) => d.day === last)!.id;
 }
 
-/** `now` is the instant the day is closed at, which the database checks the day against, as `collectPayment`'s. */
-export function closeDay(actorId: string, input: CloseDayInput, today: string, now = new Date()): Promise<BooksResult> {
+/**
+ * Closes a day, or sends its count to the super admin: cash that does not match is booked only by whoever may close
+ * with a difference, `differs` (the owner, 1 Jan 2027; ADR-066). What is sent is a proposal: closing works everything
+ * out again. `now` is the instant of it, which the database checks the day against, as `collectPayment`'s.
+ */
+export async function closeDay(
+  actorId: string,
+  input: CloseDayInput,
+  today: string,
+  { differs }: { differs: boolean },
+  now = new Date(),
+): Promise<BooksResult & { sent?: boolean }> {
   const { institutionId, day } = input;
-  return run(actorId, "books", async (tx) => {
+  let sent = false;
+  const r = await run(actorId, "books", async (tx) => {
     // held for the writers: nothing is posted between the count and the close
     const [b] = await tx
       .select({ goLive: books.goLive })
@@ -87,6 +99,11 @@ export function closeDay(actorId: string, input: CloseDayInput, today: string, n
     });
     const unsaid = counts.find((c) => c.difference && !c.reason);
     if (unsaid) return fail("reason", `${unsaid.name} does not match the books. Give the reason.`);
+    if (!differs && counts.some((c) => c.difference)) {
+      await tx.insert(dayCount).values({ institutionId, day, counted: input, sentBy: actorId, sentAt: now });
+      sent = true;
+      return done;
+    }
 
     for (const c of counts)
       if (c.difference)
@@ -106,6 +123,7 @@ export function closeDay(actorId: string, input: CloseDayInput, today: string, n
     if (handed.length) await tx.insert(dayCloseCollector).values(handed);
     return done;
   });
+  return r.ok ? { ...r, sent } : r;
 }
 
 /** The day a payment or refund was recorded, where the school is. */

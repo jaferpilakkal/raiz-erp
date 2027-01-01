@@ -29,6 +29,9 @@ so that no page of it can reach the app): to open it, copy the files to `app/pre
 12. **The purple side menu reaches the end of the page** on every portal (§3, last row).
 13. Settling Nomod or POS lists each payment with date, receipt number, name and amount. Their charges are an expense on the day the money arrives.
 14. Petty cash stays: changeable, closable, held by a member of staff or a director. Money given to a person shows on the sheet until it is settled.
+15. **The accountant pays the salaries**, not HR (added 1 Jan 2027, with the go-ahead to build). "Salaries to pay" stands in Receivables & payables, Needs action
+   and the bell; HR finalizes, follows and prints the slips.
+16. **Only the super admin closes a day with a cash difference** (the same). Anybody else's count is sent to them as it was typed.
 
 **The lead's calls, told to the owner, not objected to:** the payment date cannot lie in a closed day; the bill date starts equal to it and is changed
 only when it differs; an entry made before this has one date, which stands for both; by invoice date, a bill of a month already closed counts in the first open month; fees

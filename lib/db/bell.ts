@@ -4,7 +4,9 @@ import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { may, type Action, type AuthUser } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { salaryToPay } from "@/lib/books/dashboard";
+import { differencesText } from "@/lib/books/day";
 import { today } from "@/lib/db/applications";
+import { waitingCounts } from "@/lib/db/books/day";
 import { waitingChanges } from "@/lib/db/families";
 import { db } from "@/lib/db/client";
 import { appraisalsOf, appraisalsToFill } from "@/lib/db/hr/appraisals";
@@ -200,6 +202,15 @@ const ofFamilies = async (user: AuthUser): Promise<Item[]> =>
     href: `/families?answer=${r.id}`,
   }));
 
+/** The super admin's: each day counted with a cash difference, which nobody else closes (ADR-066). */
+const toClose = async (institutionId: string): Promise<Item[]> =>
+  (await waitingCounts(db(), institutionId)).map((c) => ({
+    key: `count:${c.id}`,
+    at: c.sentAt,
+    text: `Cash difference to close: ${formatDate(c.day)}, ${differencesText(c.differences)}`,
+    href: `/accounts/day-close?${new URLSearchParams({ institution: institutionId, day: c.day })}`,
+  }));
+
 /** The accountant's from HR: each advance to pay out and the salaries to pay. */
 async function toPay(institutionId: string, day: string): Promise<Item[]> {
   const [advances, salaries] = await Promise.all([
@@ -240,9 +251,10 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
   const day = today();
   const at = async (action: Action) =>
     may(user, action) ? (await visibleInstitutions(user, action)).map((i) => i.id) : [];
-  const [hr, books, academics, transport, [read], collects, refunds] = await Promise.all([
+  const [hr, books, closes, academics, transport, [read], collects, refunds] = await Promise.all([
     at("hr.manage"),
     at("accounts.use"),
+    at("accounts.manage"),
     at("teachers.manage"),
     at("transport.manage"),
     db().select({ to: bellRead.readTo }).from(bellRead).where(eq(bellRead.userId, user.id)),
@@ -257,6 +269,7 @@ export async function bell(user: AuthUser & { employmentId: string | null }, now
     ...[...new Set([...collects, ...refunds])].map(toMatch),
     ...hr.map((id) => ofHr(id, since, day)),
     ...books.map((id) => toPay(id, day)),
+    ...closes.map(toClose),
     ...academics.map((id) => ofAcademics(user, id, day)),
     ...transport.map((id) => ofTransport(id, day)),
   ]);

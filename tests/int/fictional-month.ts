@@ -106,7 +106,7 @@ export async function fictionalMonth(admin: AuthUser, school: string, other: str
       };
       await must(
         `close ${day}`,
-        closeDay(actor, v.closeDayInput.parse(input), last, new Date(`${last}T20:00:00+04:00`)),
+        closeDay(actor, v.closeDayInput.parse(input), last, { differs: true }, new Date(`${last}T20:00:00+04:00`)),
       );
     }
   };

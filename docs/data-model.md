@@ -887,18 +887,26 @@ where it came from. Every table is audited and has RLS on with no policy.
   `to_check`, `owed_to`, `owed_by`, `own`, `income`, `expense`. Raiz's own accounts are made with the institution (trigger) and found
   by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
   changes; its name, its holder and whether it is in use do. An account is never deleted (trigger). A name is used once among
-  the income categories, once among the expense categories and once among all other accounts.
+  the income categories, once among the expense categories and once among all other accounts. The built-in names are accounting's own words
+  since ADR-066 ("VAT payable", "Bills payable", "POS"), set by `book_account_names(institution)`; the keys did not change. `holder_id`: who
+  holds a petty-cash box, a `book_party`; `holder` is the older text.
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
   institution take their name from their own record; a staff party is the person, who may be employed by the other
   institution and have only a role here. Never deleted, and its kind and institution never change (trigger); a name put
   right stays in the change log.
 - **book_item**: one thing still open (a bill, a debt, a deposit, a payment on its way to the bank, an amount to check, a cash
   difference). Its balance is the sum of its lines. Only `note` changes.
-- **book_entry** and **book_line**: one event and its sides. A mistake is a new entry of the kind `reversal`. `late`: its own
+- **book_entry** and **book_line**: one event and its sides. `entry_date` is the payment date, `invoice_date` the date of the bill (empty on
+  entries from before ADR-066), `invoice_counts_on` the day it counts by invoice date: the first day of the first open month when its own
+  is closed (trigger). A mistake is a new entry of the kind `reversal`. `late`: its own
   day was closed already. `pair_id` is the first half's id on both halves of an event between the institutions. A payment, its cancel,
   the choice of its account and a refund each post once (partial unique indexes). `by_other`: the other institution's half, or its
   reversal, written here by them. **book_entry_check**: who here looked at such an entry on the dashboard, and when; once, and no figure
   changes by it. The kind `person_paid` is only on entries from before stage 1: it is now an `expense` whose party is the person who paid.
+- **day_count**: a day's count that did not match, sent to the super admin: the form as it was typed. Insert-only, and only for an open day;
+  the newest of a day is the one that waits. It is a proposal: the close works everything out again.
+- **book_set_aside**: money of an account kept apart (reserved cash, money on hold) from a day on, with a note; the newest counts. It moves
+  no balance.
 - **day_close**, **day_close_box**, **day_close_collector**: a closed day, what each box should have held and what was
   counted, what each collector handed over. **receipt_flag**: a receipt that is not right, until a note settles it.
 - **bank_match**, **bank_match_line**: a bank account's month against its statement; a line is ticked once, and what is
@@ -912,7 +920,8 @@ where it came from. Every table is audited and has RLS on with no policy.
 **What the database refuses** (triggers; the message is the name the workflows turn into a sentence): an entry whose
 lines do not add up to zero, checked at commit (`books_not_balanced`); a line added to an entry of an earlier
 transaction (`books_entry_sealed`); a date before the go-live (`books_before_go_live`) or in a closed month
-(`books_month_closed`); cash dated in a closed day (`books_day_closed`); an open item past zero (`books_item_passed`);
+(`books_month_closed`); anything that moves money dated in a closed day (`books_day_closed`; `book_line_moves` says what
+moves money); an open item past zero (`books_item_passed`);
 any change to an entry, a line, a close, a finished match or a settled flag; a settled month without its VAT entry, changed, or
 freed by anything but the reversal of that entry (`vat_month_fixed`); a day closed before its turn (`books_day_order`) or before it has
 come (`day_close_come`); a month closed before its turn (`books_month_order`), before its last day (`books_days_open`) or before it is

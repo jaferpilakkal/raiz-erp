@@ -136,9 +136,15 @@ export async function closeDayAction(
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  const r = await guarded("accounts.use", closeDayInput, institutionId, form, (id, d) => closeDay(id, d, today()));
+  let sent: boolean | undefined;
+  const r = await guarded("accounts.use", closeDayInput, institutionId, form, async (id, d, user) => {
+    const closed = await closeDay(id, d, today(), { differs: authorize(user, "accounts.manage", d).ok });
+    sent = closed.sent;
+    return closed;
+  });
   if (!r.ok && r.error.code === "moved") revalidatePath("/accounts", "layout");
-  return r.ok ? { ok: true, message: `${formatDate(String(form.get("day")))} is closed.` } : r;
+  if (!r.ok) return r;
+  return { ok: true, message: sent ? "Sent to super admin." : `${formatDate(String(form.get("day")))} is closed.` };
 }
 export async function chooseAccountAction(
   institutionId: string,

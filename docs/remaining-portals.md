@@ -215,13 +215,14 @@ an hour**: a rolling hour, set by the sender's reputation.
   - **transport coordinator** (and super admin): new transport requests, students not assigned, a new address saved by the
     office for a child on the bus;
   - **class teacher:** new leave requests;
-  - **accountant:** salary advances to pay out (§3.6);
+  - **accountant:** salary advances to pay out and finalized salaries to pay (§3.6);
+  - **super admin:** a day counted with a cash difference, to close (§2.8);
   - **office:** contact and health requests, online payments to match (§10.1), re-registration answers to approve.
 - **Things that happened:**
   - **parent:** a new circular, a leave or transport request decided, a new remark or appreciation about their child,
     an absence recorded without an approved request (§10.3), a new report card, a contact or health request answered,
     the monthly fee reminder (§10.2), re-registration opened or approved (§10.4);
-  - **HR:** a salary advance paid out;
+  - **HR:** a salary advance paid out, a month's or a last salary paid;
   - **teacher:** a new teachers' circular, a new remark or appreciation about them;
   - **every staff member with a login:** a new salary slip, a finished appraisal, a warning (§3.13).
 
@@ -295,6 +296,9 @@ admin can also see them combined (§2.12).
 - **Everything else counts on its bill date:** a supplier bill is an expense on the day it is billed, even if paid
   later; income billed to someone else (a hall rental) is income on the day it is billed, even if received later.
   Until paid, each sits on an "owed" list (§2.5).
+- **Two dates on every income and expense** (the owner, 1 Jan 2027, ADR-066): the **payment date**, when the money moved, and the
+  **bill (or invoice) date**, which starts equal to it. A bill of a closed month counts by invoice date on the first day of the first
+  open month. An entry made before this has one date, which stands for both.
 - **Salary counts in the month worked** (the owner, 13 Dec, replacing "in the month it is paid"): September's salary is a
   September expense, whether the bank sends it on 30 September or 1 October. From Finalize until Paid it stands on the
   owed list as **Salaries to pay** (§2.6).
@@ -436,7 +440,7 @@ zero, and every debt is an open item paid off by its own form, as today; what th
 | **Receipt cancelled** | The opposite entry, dated the day of the cancel, so a closed day never changes. |
 | **Refund** paid in Fee collection | Refund (expense) and VAT owed reduced, against the account it was paid from. Checked at the day close. |
 | **Salary month, or one person's last salary, finalized** in HR (§3.6) | Salary expense for the month's pay (after unpaid leave and deductions, before advances come off); each advance recovered lowers Owed by that person; the net goes to Salaries to pay. Dated in the month worked: the day of Finalize, or that month's last day when Finalize comes after it. The accountant sees the salary sheet behind it, read-only. |
-| **The same marked Paid** in HR | Salaries to pay goes down, and so does each account HR picks, on the day paid. No expense: it was counted at Finalize. |
+| **The same marked Paid** by the accountant, in Owed & advances (the owner, 1 Jan 2027) | Salaries to pay goes down, and so does each account they pick, on the day paid. No expense: it was counted at Finalize. |
 | **Cash difference** at the day close | Cash over/short, with the reason (§2.8). |
 | **Payout settled** | Card or Nomod waiting goes down by the payments covered, the bank goes up by what arrived, and the gap is a Card and Nomod fees expense. |
 | **Paid for the other institution** | The matching entry in the other institution's books (§2.7, case 4). |
@@ -487,17 +491,19 @@ after a set number of days (default 5).
   - Nomod and account transfer: listed, nothing to count (they are checked when settled or matched).
 - **Each payment, refund and cancelled receipt of the day** is ticked, or flagged with a note. A flag shows to the
   collector and the admins until a note or a cancelled receipt settles it.
-- **A cash-box difference** needs a reason before the day closes; Raiz books it to Cash over/short, so the cash book
-  matches the box from the next day. The admin sees every difference in one list, with who closed the day.
+- **A cash-box difference** needs a reason, and **only the super admin closes such a day** (the owner, 1 Jan 2027, ADR-066). Anybody else's
+  count is sent to them as it was typed (**Send to super admin**): their bell and Needs action show it, and the day opens with the
+  counts, ticks and reasons filled in. It stays open until they close it, or until a new count matches. On the close Raiz books the
+  difference to Cash over/short, so the cash book matches the box from the next day. The admin sees every difference in one list, with who closed the day.
 - The open account choices (a second bank, mode Other) are made here.
-- **Closed** by the accountant or an admin; a closed day is read-only. Each petty-cash box has the same count.
-- **Nothing that moves cash can be dated in a closed day** (a database rule, like the month's). A cash purchase found
-  later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid by" offers
+- **Closed** by the accountant or an admin when the cash matches; a closed day is read-only. Each petty-cash box has the same count.
+- **Nothing that moves money can be dated in a closed day** (a database rule, like the month's; the owner, 1 Jan 2027, ADR-066, before it
+  only cash): cash, bank, money on its way, an expense a person paid, a salary, an adjustment. A bill or income still owed moves none and
+  can be. A cash purchase found later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid by" offers
   **Cash difference, 13 Oct** in place of the cash box, up to the amount still open: the purchase takes the place of the
   shortage, and the cash book does not go down twice. **A cash fee recorded late is the same the other way round:** if
   the closed day it was received on booked a surplus, Raiz posts the fee against that surplus ⚙, up to the amount still
-  open, and only the rest to Cash in hand, so the same notes are not counted twice. Bank entries can still be dated in a closed day until its month
-  is closed, because the bank match adds them.
+  open, and only the rest to Cash in hand, so the same notes are not counted twice. A bank charge found while matching counts on the day it is found, with the bank's own date kept as its invoice date.
 - Income counts on the day paid, so a fee paid on Tuesday is in Tuesday's close and Tuesday's count, whatever day the
   money reaches the bank. Cash taken to the bank the next day is a transfer.
 
@@ -505,7 +511,8 @@ after a set number of days (default 5).
 - **Bank match (each bank account, each month):** the accountant types the statement's closing balance, ticks the
   entries the statement shows, and adds what only the statement has (bank charges, interest, a card surcharge) as
   entries. A line the statement does not show yet (a transfer made on the last day) stays unticked and moves to the
-  next month's match. The month's match is done when Raiz's balance of ticked lines, carried on from the last match,
+  next month's match. An entry made after the month for something its statement already shows (a charge found late) stands under "After"
+  the month's last day, and can be ticked there. The month's match is done when Raiz's balance of ticked lines, carried on from the last match,
   equals the statement's. Uploading the statement and matching it by itself comes later (§2.14).
 - **Month close** is open once:
   - every day in the month is closed;
@@ -554,11 +561,11 @@ after a set number of days (default 5).
   All, With VAT (the tick was on) or No VAT (the client, 18 Dec 2026), the totals following it.
 
 ### 2.13 Who does what, setup and go-live
-- **Accountant and institution admin,** own institution: every form in §2.5 except adjustment entries; day close,
-  bank match, month close; reports; add, rename and switch off categories, customers and suppliers.
+- **Accountant and institution admin,** own institution: every form in §2.5 except adjustment entries; day close (with a cash difference the count goes to the super admin, §2.8), bank match, month close; paying out advances and
+  salaries; reports; add, rename and switch off categories, customers and suppliers.
 - **Super admin:** all of that in both institutions, plus setup (money accounts, petty-cash boxes, directors by name,
-  the go-live date, the financial year's start, opening balances) and adjustment entries.
-- **HR:** posts salary only through Finalize and Paid (§3.6). **Collectors** take fees in Fee collection as today and see their
+  the go-live date, the financial year's start, opening balances), adjustment entries, and closing a day with a cash difference.
+- **HR:** posts salary only through Finalize; the accountant presses Paid (§3.6). **Collectors** take fees in Fee collection as today and see their
   own flags. Others: no access.
 - **Go-live, per institution:** the super admin sets a go-live date and enters the opening balances on it: each money
   account, deposits paid and held, people's open balances, unpaid bills and owed income, VAT owed or to reclaim. The rest goes
@@ -685,13 +692,15 @@ day is paid in full, probation included (owner, 13 Dec 2026).
      makes the bank file, so it would take back money the person never got. The accountant records the payout, or HR
      removes the advance.
    - Finalizing makes each person's **salary slip** (PDF), the bank's **WPS salary file** and an Excel sheet.
-4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"):
-   - once the bank has sent the salaries (the same day or the 1st), HR presses **Paid**, picks the account the money left (one for the bank file and, when
+4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"; **pressed by the accountant, not HR, since 1 Jan 2027**, the owner):
+   - a finalized run stands under **Salaries to pay** in Accounts, Owed & advances, and in the accountant's bell and Needs action, with the
+     last day the law allows. Once the bank has sent the salaries (the same day or the 1st), the accountant presses **Paid**, picks the account the money left (one for the bank file and, when
      somebody is paid by hand, one for that money) and the date
      (today by default);
    - Raiz then takes the money out of that account in Accounts by itself. The month's pay was already counted at
      Finalize, as that month's Salary expense, with each advance recovered off what that person owes (§2.6);
-   - a finalized month not yet marked Paid shows in HR's "Needs action" list.
+   - HR has no Paid button. Its month reads "to be paid by the accountant", its bell says when it is paid, and its Salaries page lists the
+     slips to print for whoever has no email.
 5. **After finalizing the month is fixed.**
    - Only leave records can still change. A leave verified late or reversed becomes an **arrear**, plus or minus, in
      the next month.
@@ -707,7 +716,7 @@ months, with no interest.
 | **Add advance** | HR | state **To pay out**; the accountant's bell and Needs action show it | nothing yet |
 | **Pay out** | Accountant | asks the account and date; state **Paid out**; HR's bell and the draft show it | the account goes down; **Owed by that person** goes up |
 | **Finalize** | HR | takes off this month's part; refused while the advance is still To pay out; state **Recovered** once nothing is left | Salary expense for the month's pay before the advance comes off; **Owed by that person** goes down by the part; the net waits in Salaries to pay |
-| **Paid** | HR | nothing more on the advance | Salaries to pay goes down, the bank too |
+| **Paid** | Accountant | nothing more on the advance | Salaries to pay goes down, the bank too |
 
 - **Add advance** asks over how many months it comes back and from which month (this one unless HR chooses another).
 - HR can remove an advance only while it is To pay out. After that it comes back through payroll, or as Money back from
@@ -767,7 +776,7 @@ colleagues' feedback, targets and weights.
 - It changes nothing else: a deduction is added by hand (§3.6).
 
 ### 3.13 Salary slip and what staff see in their login (the owner, 14 Dec 2026)
-- Finalize makes each person's salary slip (§3.6). Once HR presses **Paid**, the staff member sees it in their login, and
+- Finalize makes each person's salary slip (§3.6). Once the accountant presses **Paid**, the staff member sees it in their login, and
   Raiz emails it to whoever has an email address. HR prints it for the others. A last salary's slip is emailed or
   printed, because the login has ended by then (§1.2).
 - **My page**, for every staff member with a login: their own salary slips, finished appraisals and warnings, the earlier

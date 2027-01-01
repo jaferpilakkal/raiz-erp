@@ -2,6 +2,7 @@
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import { daysAfter } from "@/lib/hr/days";
 import { monthEnd, nextMonth } from "./dates";
+import { differencesText, type Difference } from "./day";
 import type { Owed } from "./owed";
 import { includingVat, type Sum } from "./reports";
 import type { AccountKey } from "./rules";
@@ -23,6 +24,8 @@ export type Pending = {
   owed: Owed[];
   /** The first day before today with something to count that nobody has closed. */
   openDay: string | null;
+  /** The counts with a cash difference, which wait for the super admin: each stands in place of its day. */
+  counts: { day: string; differences: Difference[] }[];
   /** The month after the last closed one. */
   openMonth: string;
   banks: { id: string; name: string; next: string | null }[];
@@ -68,13 +71,15 @@ export function needsAction(p: Pending, names: Partial<Record<AccountKey, string
     if (late.days !== null)
       list.push({ ...due(-1), text: `${names[key]} for ${days(late.days)}: ${formatFils(late.fils)}`, link: "Settle", href: to("on-its-way") }); // prettier-ignore
   }
-  if (p.openDay)
+  const close = (day: string, text: string) =>
     list.push({
-      ...due(daysTo(today, p.openDay) > 1 ? -1 : 0),
-      text: `${formatDate(p.openDay)} is not closed`,
+      ...due(daysTo(today, day) > 1 ? -1 : 0),
+      text: `${formatDate(day)} ${text}`,
       link: "Day close",
-      href: to("day-close", { day: p.openDay }),
+      href: to("day-close", { day }),
     });
+  if (p.openDay && !p.counts.some((c) => c.day === p.openDay)) close(p.openDay, "is not closed");
+  for (const c of p.counts) close(c.day, `sent to super admin: ${differencesText(c.differences)}`);
   for (const a of p.advances)
     list.push({ ...due(0), text: `Salary advance to pay out: ${a.who}, ${formatFils(a.fils)}`, link: "Pay out", href: to("owed", { pay: a.id }) }); // prettier-ignore
   for (const s of p.salaries) {

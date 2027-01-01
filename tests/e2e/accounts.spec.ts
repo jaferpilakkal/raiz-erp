@@ -19,6 +19,7 @@ test.afterAll(async () => {
       "bank_match_line",
       "bank_match",
       "receipt_flag",
+      "day_count",
       "day_close_box",
       "day_close_collector",
       "day_close",
@@ -313,7 +314,7 @@ test("a card payment waits until its payout is settled; one that matches nothing
   await expect(waiting).toHaveCount(0);
 
   // nothing to tick: the money waits under its note, and is sorted out from there
-  await page.getByText("Nomod", { exact: true }).click();
+  await page.locator("label", { hasText: /^Nomod$/ }).click(); // the account above has the name too
   await page.getByLabel("Into").selectOption({ label: "Example Bank" });
   await page.getByLabel("Amount that arrived (AED)").fill("315");
   await page.getByLabel("Note").fill("Asked Nomod support");
@@ -330,8 +331,8 @@ test("a card payment waits until its payout is settled; one that matches nothing
   await signOut(page);
 });
 
-test("a day closes once its cash is counted and every receipt is ticked or flagged", async ({ page }) => {
-  test.setTimeout(90_000);
+test("a day is counted, ticked and flagged; with a cash difference the super admin closes it", async ({ page }) => {
+  test.setTimeout(120_000);
   await signIn(page, "officer.lc@raiz.test");
   const no = await take100(page, "Cash");
   await signOut(page);
@@ -344,7 +345,7 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await expect(box.getByRole("row")).toHaveText([
     "In the box in the morning0.00",
     "Cash received: 1 fee payment100.00",
-    "Opening equity2,000.00",
+    "Opening balances2,000.00",
     "The box should hold2,100.00",
   ]);
   await expect(page.getByTestId("collectors").getByRole("row", { name: /Cash/ })).toContainText("100.00");
@@ -354,6 +355,7 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await page.getByLabel("Cash counted in Cash in hand (AED)").fill("2,050.00");
   await expect(page.getByTestId("difference")).toHaveText("Short 50.00");
   await page.getByLabel("Reason").fill("Wrong change given");
+  await expect(close).toHaveCount(0); // not theirs to close: the count is sent
 
   const receipt = page.getByTestId("day-documents").getByRole("row", { name: new RegExp(no) });
   await receipt.getByRole("link", { name: `Flag ${no}` }).click();
@@ -364,13 +366,29 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await expect(receipt).toContainText("Cash is 50 short");
   await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00"); // the count is kept
   for (const line of await page.getByTestId("day-documents").getByRole("checkbox").all()) await line.check();
+  await page.getByRole("button", { name: "Send to super admin" }).click();
+  await expect(page.getByText("Sent to super admin.")).toBeVisible();
+  await expect(page.getByTestId("day-state")).toHaveText("Open");
+  await expect(page.getByTestId("day-sent")).toContainText("Sent to super admin by Demo Institution Admin");
+  await signOut(page);
+
+  // the super admin is led to the day by the bell, and finds it as it was counted
+  await signIn(page, "admin@raiz.test");
+  await openPortal(page, "Accounts");
+  await page.getByTestId("bell").click();
+  await page.getByRole("button", { name: /Cash difference to close: .*, Cash in hand short 50\.00/ }).click();
+  await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00");
+  await expect(page.getByLabel("Reason")).toHaveValue("Wrong change given");
+  for (const line of await page.getByTestId("day-documents").getByRole("checkbox").all())
+    await expect(line).toBeChecked();
   await close.click();
   await expect(page.getByText(/ is closed\.$/)).toBeVisible();
   await expect(page.getByTestId("day-state")).toHaveText("Closed");
+  await expect(page.getByTestId("day-sent")).toHaveCount(0);
   await expect(box).toContainText("Wrong change given");
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   // no more money today, cash or bank
-  await page.goto("/accounts/add?form=expense");
+  await page.goto(`/accounts/add?form=expense&institution=${RLC}`);
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
   await page.getByLabel("Particular").fill("Tape");
   await page.getByLabel("Paid by").selectOption({ label: "Cash in hand" });
@@ -540,6 +558,9 @@ test("VAT is paid for a closed month, and the gap to the books settles itself", 
     const [{ started_by: by }] = await tx`update books set go_live = ${month} where institution_id = ${RLC} returning started_by`; // prettier-ignore
     await tx`update book_entry set entry_date = ${month} where institution_id = ${RLC} and kind = 'opening'`;
     await tx`insert into month_close (institution_id, month, closed_by) values (${RLC}, ${month}, ${by})`;
+    // today was closed above, and a closed day takes no payment from the bank either
+    for (const t of ["day_close_box", "day_close_collector", "day_close"])
+      await tx`delete from ${tx(t)} where institution_id = ${RLC}`;
   });
   await page.reload();
   await page.getByRole("group", { name: "Months it settles" }).getByRole("checkbox").first().check();
@@ -596,7 +617,7 @@ test.describe("on a phone", () => {
   });
   test("Day close fits the width", async ({ page }) => {
     await signIn(page, "admin.lc@raiz.test");
-    await page.goto("/accounts/day-close");
+    await page.goto(`/accounts/day-close?day=${TODAY}`);
     await expect(page.getByTestId("day-documents")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });

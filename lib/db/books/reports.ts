@@ -1,10 +1,10 @@
 // The reports (A9): the books' lines summed by account and month, and the maths of lib/books/reports on them.
 import { and, between, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { balanceSheet, profitAndLoss, trialBalance, vatSummary, type Report, type ReportOf, type Sum, type Tick } from "@/lib/books/reports"; // prettier-ignore
+import { balanceSheet, profitAndLoss, trialBalance, vatSummary, type Basis, type Report, type ReportOf, type Sum, type Tick } from "@/lib/books/reports"; // prettier-ignore
 import type { Db, Tx } from "@/lib/db/client";
 import { bookAccount, dayClose, dayCloseBox, institution, userProfile } from "@/lib/db/schema";
 import type { ReportQuery } from "@/lib/validators/books";
-import { counted, idsOf, INVOICED, type Basis } from "./counted";
+import { counted, idsOf, INVOICED } from "./counted";
 import { SETTLES, vatStates } from "./vat";
 
 /** What each account's lines come to, month by month, up to a day and from another one when it is given; by `day` of `e`. */
@@ -53,10 +53,10 @@ export async function reportOf(
   q: Db | Tx,
   report: Exclude<ReportQuery["report"], "day-close-history">,
   of: ReportOf[],
-  { from, to, on, withoutVat, tick }: ReportQuery,
+  { from, to, on, basis, withoutVat, tick }: ReportQuery,
 ): Promise<Report> {
   if (report === "profit-and-loss")
-    return profitAndLoss(await resultSums(q, of, { from, to, tick, basis: "invoice" }), from, to, {
+    return profitAndLoss(await resultSums(q, of, { from, to, tick, basis }), from, to, {
       withoutVat,
       onlyExpenses: !!tick,
     });

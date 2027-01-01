@@ -58,6 +58,13 @@ const ALIGN: Record<ColumnType, string> = {
   actions: "text-right whitespace-nowrap",
 };
 
+/** A statement's sums: a group's, and the whole's between two lines. */
+const SUM = {
+  none: "",
+  group: "h-9 font-semibold",
+  report: "h-11 border-y-2 border-primary text-base font-semibold text-brand-deep",
+};
+
 /** What happened, as a mark before an entry on a phone; the entry's own words say the same. */
 export type Mark = { icon: LucideIcon; role: Role };
 const MARK: Record<Role, string> = {
@@ -119,6 +126,8 @@ export function Table<R>({
   person,
   mark,
   day,
+  group,
+  sum,
   tiles,
 }: {
   label: string;
@@ -155,6 +164,10 @@ export function Table<R>({
   mark?: (row: R) => Mark;
   /** The day a row is of, in words, in a list in the order of days: a phone says it once, over that day's entries. */
   day?: (row: R) => string;
+  /** The heading a row of a statement stands under: a band over its rows, which a list on a phone says as it does a day. */
+  group?: (row: R) => string | undefined;
+  /** A row that is what its group comes to, or the whole statement. */
+  sum?: (row: R) => "group" | "report" | undefined;
   /** The `tile` or `more` columns are many: a phone shows them once this is ticked ("Show each month"). */
   tiles?: string;
 }) {
@@ -163,10 +176,10 @@ export function Table<R>({
   const picked = new Set(selected);
   const place = places(columns);
   const rowH = columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
-  // the rows of each day are a body of their own; without days there is one
+  // the rows of each day, or group, are a body of their own; without them there is one
   const days: { day?: string; rows: R[] }[] = [];
   for (const r of rows) {
-    const of = day?.(r);
+    const of = (day ?? group)?.(r);
     const open = days.at(-1);
     if (open && open.day === of) open.rows.push(r);
     else days.push({ day: of, rows: [r] });
@@ -251,6 +264,23 @@ export function Table<R>({
           )}
           {days.map((d, i) => (
             <tbody key={i} role="rowgroup" data-day={d.day}>
+              {group && i > 0 && (
+                <tr data-band="" aria-hidden="true">
+                  <td colSpan={columns.length} className="h-4" />
+                </tr>
+              )}
+              {group && d.day && (
+                <tr role="row" data-band="" className="h-9 bg-accent">
+                  <th
+                    role="rowheader"
+                    scope="rowgroup"
+                    colSpan={columns.length}
+                    className="px-3 text-left font-semibold text-brand-deep"
+                  >
+                    <span className="text-sm">{d.day}</span>
+                  </th>
+                </tr>
+              )}
               {d.rows.map((r) => {
                 const id = rowId(r);
                 const on = picked.has(id);
@@ -261,7 +291,7 @@ export function Table<R>({
                       aria-selected={selectable ? on : undefined}
                       aria-current={rowCurrent?.(r) ? "true" : undefined}
                       data-testid={rowTestId?.(r)}
-                      className={`${rowH} border-b border-border ${on || rowCurrent?.(r) ? "bg-accent" : ""}`}
+                      className={`${SUM[sum?.(r) ?? "none"] || `${rowH} border-b border-border`} ${on || rowCurrent?.(r) ? "bg-accent" : ""}`}
                     >
                       {selectable && (
                         <td role="cell" data-cell="select" className="w-8 px-2 py-0">

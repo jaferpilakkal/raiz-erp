@@ -213,8 +213,8 @@ export default async function MonthClosePage({
         <Section title="Year end">
           <p className="text-sm text-muted-foreground">
             The year runs from {formatYearStart(one.yearMonth)} to the end of {MONTH_NAMES[(one.yearMonth + 10) % 12]}{" "}
-            here, as set in Setup. On {formatYearStart(one.yearMonth)} the year&apos;s profit moves to &quot;Profit kept
-            from earlier years&quot; by itself: there is nothing to press.
+            here, as set in Setup. On {formatYearStart(one.yearMonth)} the year&apos;s profit moves to &quot;Retained
+            earnings&quot; by itself: there is nothing to press.
           </p>
         </Section>
       </div>

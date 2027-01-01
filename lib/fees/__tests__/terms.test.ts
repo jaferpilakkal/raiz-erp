@@ -13,6 +13,7 @@ import {
   chargedLabel,
   vatSplit,
   isDue,
+  lineByTerm,
   joinTicks,
   monthAt,
   monthFigures,
@@ -347,6 +348,15 @@ describe("moveJoin: ticks follow a moved join month (plan M13, decision 11)", ()
 
 // ADR-041 (the owner, 8 Dec 2026): fees stay due by term; a month's figure is what a monthly payer should have paid
 // up to and including that month. One-time fees count in their term's first month.
+describe("lineByTerm: a line's part of each term", () => {
+  it.each(Object.entries({ aisha, daniel, hannah }))("adds up to the three terms: %s", (_, input) => {
+    const plan = computeFeePlan(input);
+    const parts = plan.lines.map((l) => lineByTerm(l, plan));
+    expect([0, 1, 2].map((t) => parts.reduce((sum, p) => sum + p[t]!, 0))).toEqual(plan.terms);
+    expect(parts.map((p) => p[0] + p[1] + p[2])).toEqual(plan.lines.map((l) => l.annual));
+  });
+});
+
 describe("owedThroughMonth: what each term owes up to a month (ADR-041)", () => {
   /** Through the nth billed month, as the sheet counts them: 1 = April … 10 = March. */
   const through = (input: FeeInput, month: number, terms?: [number, number, number]) => {

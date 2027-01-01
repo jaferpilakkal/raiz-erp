@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partsOf, rowsOf, sheetOf, shown, type Cols, type Moved, type Transaction } from "../sheet";
+import { partsOf, rowsOf, sheetOf, shown, transferOf, type Cols, type Moved, type Transaction } from "../sheet";
 
 const sum = (c: Cols) => c[0] + c[1] + c[2];
 const moved = (m: Partial<Moved>): Moved => ({ id: "1", day: "2027-01-13", cols: [0, 0, 0], income: 0, expenses: 0, into: 0, ...m }); // prettier-ignore
@@ -38,6 +38,22 @@ describe("which row and column each part of an entry stands in (design README §
       const back = rowsOf(moved({ cols: cols.map((c) => 0 - c) as Cols, income: 0 - income, expenses: 0 - expenses }));
       for (const row of Object.keys(r) as (keyof typeof r)[]) expect(back[row]).toEqual(r[row].map((c) => 0 - c));
     }
+  });
+});
+
+describe("the amount a transaction shows under Transfers", () => {
+  const moves = (m: Partial<Moved>) => transferOf(moved(m));
+  it("what reached the other account, also when both are in one column or it is taken back", () => {
+    expect(moves({ cols: [-5000, 5000, 0], into: 5000 })).toBe(5000);
+    expect(moves({ cols: [0, 0, 0], into: 500 })).toBe(500); // cash in hand to petty cash
+    expect(moves({ cols: [0, 4940, -5000], expenses: 60, into: 4940 })).toBe(4940);
+    expect(moves({ cols: [0, -4940, 5000], expenses: -60, into: 5000 })).toBe(4940);
+  });
+  it("nothing for money that came in or went out", () => {
+    expect(moves({ cols: [1500, 0, 0], income: 1500, into: 1500 })).toBe(0);
+    expect(moves({ cols: [0, -9200, 0], expenses: 10000 })).toBe(0);
+    expect(moves({ cols: [0, 2000, 0], into: 2000 })).toBe(0); // a deposit taken
+    expect(moves({ cols: [0, 0, 0], income: 100, expenses: 100 })).toBe(0);
   });
 });
 

@@ -169,7 +169,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
     "Example Bank3,000.00",
   ]);
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Bill paid: saved.")).toBeVisible();
+  await expect(page.getByText("Bill payment: saved.")).toBeVisible();
 
   await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Repay a person" }).click();
   await expect(page.getByText("The school owes nobody now.")).toBeVisible();

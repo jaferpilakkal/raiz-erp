@@ -140,7 +140,7 @@ const forms = {
   },
   pay_bill: {
     label: "Pay a bill",
-    entry: "Bill paid",
+    entry: "Bill payment",
     hint: "A bill entered earlier",
     group: "expenses",
     moves: "out",

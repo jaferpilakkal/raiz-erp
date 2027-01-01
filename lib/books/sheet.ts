@@ -42,6 +42,12 @@ export function rowsOf({ cols, income, expenses }: Moved): Record<Row, Cols> {
   return rows;
 }
 
+/** What one account gave another: what came into an account, less what the other rows put into the columns. */
+export function transferOf(m: Moved): number {
+  const { transfers } = rowsOf(m);
+  return m.cols.reduce((left, c, n) => left - Math.max(c - transfers[n]!, 0), m.into);
+}
+
 export type Sheet = { opening: Cols; rows: Record<Row, Cols>; closing: Cols; difference: number };
 /**
  * `closing` is read from the accounts on its own; `difference` is what the movements do not explain, column by column:

@@ -424,7 +424,7 @@ export function lineByTerm(line: FeeLine, plan: FeePlan): [Aed, Aed, Aed]; // di
 
   Cash is cash in hand, petty cash and the items a `to_person` entry opened; Pending is Nomod, POS, cheques and Unmatched. Cash and bank lists leave "Reserved cash" and "On hold" out while they are 0. Modes, in order: Cash, POS, Nomod, Bank transfer, Cheque, Other.
 
-- [ ] **Step 1: Write the failing tests** on `fictionalMonth` with one entry added of each kind it lacks
+- [x] **Step 1: Write the failing tests** on `fictionalMonth` with one entry added of each kind it lacks
 
 ```ts
 for (const day of days) expect(closingOf(day)).toEqual(openingOf(nextDay(day)));
@@ -440,7 +440,7 @@ expect(openingOf(GO_LIVE)).toEqual(theOpeningList); // not a movement
 expect(sum(plan.lines.map((l) => lineByTerm(l, plan)))).toEqual(plan.terms);
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes (a year's sheet under 300 ms on `tests/int/scale.test.ts`'s data); commit "feat(accounts): reads of the sheets"
+- [x] **Steps 2–5:** run, fails; implement; run, passes (a year's sheet under 300 ms on `tests/int/scale.test.ts`'s data); commit "feat(accounts): reads of the sheets"
 
 ### Task 8: The dashboard
 

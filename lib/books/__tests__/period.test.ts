@@ -8,14 +8,14 @@ const c: Calendar = { today: "2027-01-13", goLive: "2026-04-10", yearMonth: 4, y
 
 describe("the periods of a sheet", () => {
   it("a day: today unless another is asked for, never after today or before the books started", () => {
-    expect(periodOf("day", undefined, c)).toEqual({ by: "day", key: "2027-01-13", label: "13 Jan 2027", title: "Daily sheet", from: "2027-01-13", to: "2027-01-13" }); // prettier-ignore
+    expect(periodOf("day", undefined, c)).toEqual({ by: "day", key: "2027-01-13", label: "13 Jan 2027", title: "Daily sheet", from: "2027-01-13", to: "2027-01-13", ends: "2027-01-13" }); // prettier-ignore
     expect(periodOf("day", "2026-12-31", c).from).toBe("2026-12-31");
     expect(periodOf("day", "2027-02-01", c).key).toBe("2027-01-13");
     expect(periodOf("day", "2026-01-01", c).key).toBe("2026-04-10");
     expect(periodOf("day", "not a day", c).key).toBe("2027-01-13");
   });
   it("a month, cut to the days there are", () => {
-    expect(periodOf("month", undefined, c)).toMatchObject({ key: "2027-01", label: "Jan 2027", title: "Monthly sheet", from: "2027-01-01", to: "2027-01-13" }); // prettier-ignore
+    expect(periodOf("month", undefined, c)).toMatchObject({ key: "2027-01", label: "Jan 2027", title: "Monthly sheet", from: "2027-01-01", to: "2027-01-13", ends: "2027-01-31" }); // prettier-ignore
     expect(periodOf("month", "2026-04", c)).toMatchObject({ from: "2026-04-10", to: "2026-04-30" });
     expect(periodOf("month", "2026-03", c).key).toBe("2027-01"); // before the books started: the current one
     expect(periodsOf("month", c)).toHaveLength(10);

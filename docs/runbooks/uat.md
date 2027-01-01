@@ -516,7 +516,7 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
 107. A bill owed. "Owed & advances". — "Owed by the school": Example Bus Company 1,050.00, "from go-live". "Add" →
     "Pay a bill": Supplier Example Bus Company. — The bill is ticked and the amount reads 1,050.00. "Paid from"
     Practice Bank, amount 1,050.01, "Save". — "Not more than 1,050.00." and "That is more than is open now. Look at the
-    amount again." Change to 1,000.00, "Save". — "Bill paid: saved."; "Owed & advances" shows 50.00.
+    amount again." Change to 1,000.00, "Save". — "Bill payment: saved."; "Owed & advances" shows 50.00.
 108. The card money reaches the bank. "Money on its way". — "POS" AED 500.00; one "Card (POS)" row,
     "1 receipt". Under "Settle a payout": "Card", "Reached the bank on" today, "Into" Practice Bank. "Amount that
     arrived" 500.01. — "Not more than 500.00." Type 492.50. — "Provider's fee" AED 7.50; "Where it went": "Practice

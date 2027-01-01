@@ -6,7 +6,7 @@ export type EntryKind = (typeof bookEntry.$inferSelect)["kind"];
 /** The kinds no Add form makes. */
 const LABEL: Record<Exclude<EntryKind, FormKind>, string> = {
   person_paid: "Expense", // a form of its own until stage 1; now Record an expense, paid by a person
-  settle: "Payout settled",
+  settle: "Settlement",
   bank_charge: "Bank charge",
   bank_interest: "Bank interest",
   adjustment: "Adjustment entry",

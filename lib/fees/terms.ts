@@ -230,6 +230,18 @@ export function monthFigures(
   return out;
 }
 
+/** What a line comes to in each term, its discounts in tuition: the lines add up to the plan's `terms`. */
+export function lineByTerm(line: FeeLine, plan: Pick<FeePlan, "year" | "tuition">): [Aed, Aed, Aed] {
+  const figures = monthFigures(line, plan);
+  return plan.year.termMonths.map((months, t) =>
+    line.basis === "one_time"
+      ? (line.term ?? 1) === t + 1
+        ? line.amount
+        : 0
+      : bitsOf(months).reduce((sum, b) => sum + (figures[b] ?? 0), 0),
+  ) as [Aed, Aed, Aed];
+}
+
 /** The fee list's amount column: "Pending", or in the monthly view "Due to Oct" (`month` is "YYYY-MM"). */
 export const amountLabel = (month?: string) => (month ? `Due to ${monthName(0, month, true)}` : "Pending");
 

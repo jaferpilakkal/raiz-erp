@@ -13,8 +13,11 @@ const TITLES: Record<By, string> = {
   term: "Term sheet",
   year: "Yearly sheet",
 };
-/** `key` is what its address says: a day, or the month a longer time starts in. */
-export type Period = { by: By; key: string; label: string; title: string; from: string; to: string };
+/**
+ * `key` is what its address says: a day, or the month a longer time starts in. `from` and `to` are the days there are,
+ * `ends` its last day, which may be still to come.
+ */
+export type Period = { by: By; key: string; label: string; title: string; from: string; to: string; ends: string };
 export type Calendar = {
   today: string;
   goLive: string;
@@ -62,6 +65,7 @@ export function periodsOf(by: Exclude<By, "day">, { today, goLive, yearMonth, ye
       title: TITLES[by],
       from: from < goLive ? goLive : from,
       to: to > today ? today : to,
+      ends: to,
     }));
 }
 
@@ -70,7 +74,7 @@ export function periodOf(by: By, key: string | undefined, c: Calendar): Period {
   if (by === "day") {
     const asked = key && /^\d{4}-\d\d-\d\d$/.test(key) ? key : c.today;
     const day = asked > c.today ? c.today : asked < c.goLive ? c.goLive : asked;
-    return { by, key: day, label: formatDate(day), title: TITLES.day, from: day, to: day };
+    return { by, key: day, label: formatDate(day), title: TITLES.day, from: day, to: day, ends: day };
   }
   const all = periodsOf(by, c);
   return all.find((p) => p.key === key) ?? all.at(-1) ?? periodOf("month", key, c);

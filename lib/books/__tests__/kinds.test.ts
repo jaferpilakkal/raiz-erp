@@ -15,7 +15,7 @@ describe("what Entries (A3) says of an entry", () => {
 
   it("names every kind a form makes by what happened (remaining-portals §2.5)", () =>
     expect(FORM_KINDS.map(entryLabel).join(" · ")).toBe(
-      "Income received · Income to collect · Owed income received · Expense · Bill · Bill paid · Person repaid · " +
+      "Income received · Income to collect · Owed income received · Expense · Bill · Bill payment · Person repaid · " +
         "Money back from supplier · Transfer · Money given to a person · Money back from a person · Deposit paid · " +
         "Deposit back · Deposit taken · Deposit returned · Paid for the other institution · VAT paid · " +
         "VAT refund received",

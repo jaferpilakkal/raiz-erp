@@ -111,7 +111,7 @@ describe("each form posts what the wireframe shows under it", () => {
         "Expenses",
         "Record an expense → Expense",
         "Record a bill to pay later → Bill",
-        "Pay a bill → Bill paid",
+        "Pay a bill → Bill payment",
         "Repay a person → Person repaid",
         "Get money back from a supplier → Money back from supplier",
       ],
@@ -271,7 +271,7 @@ describe("what a form refuses or takes besides", () => {
     expect(whatOf("pay_bill", { party: "bus", items: ["sep", "oct"] }, choices)).toBe("September, October");
     expect(whatOf("transfer", { note: "Cash taken to the bank" }, choices)).toBe("Cash taken to the bank");
     expect(whatOf("transfer", {}, choices)).toBe("Transfer");
-    expect(whatOf("pay_bill", {}, choices)).toBe("Bill paid"); // never the form's verb
+    expect(whatOf("pay_bill", {}, choices)).toBe("Bill payment"); // never the form's verb
     expect(whatOf("vat_paid", { months: ["2027-10", "2027-09"] }, choices)).toBe("Sep 2027, Oct 2027");
   });
 

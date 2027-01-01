@@ -120,9 +120,26 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
 
   await signIn(page, "officer.lc@raiz.test");
   for (const n of [first, second]) await approve(page, n);
+  await page.goto(`/students?status=all&q=${encodeURIComponent(first)}`);
+  const feeColumn = page.getByTestId("students").getByRole("columnheader", { name: /^Fee/ });
+  await expect(feeColumn).toHaveCount(1);
+  const fee = (await row(page, first).innerText()).match(/\d{1,2},\d{3}/)![0]; // the year's total, as an officer reads it
   await signOut(page);
 
   await signIn(page, "coordinator@raiz.test");
+  // a coordinator is sent no fee: not in the page, its source or its file (design §9.1)
+  const found = `status=all&q=${encodeURIComponent(first)}`;
+  await page.goto(`/students?${found}`);
+  await expect(row(page, first)).toContainText("Approved");
+  await expect(feeColumn).toHaveCount(0);
+  const feeless = async (url: string) => {
+    const text = await (await page.request.get(url)).text();
+    expect(text).toContain(first);
+    for (const figure of [fee, fee.replace(",", ""), "fee-tag"]) expect(text).not.toContain(figure);
+    return text;
+  };
+  await feeless(page.url());
+  expect((await feeless(`/api/students/export?${found}`)).split("\r\n")[0]).not.toContain("Fee");
   await page.goto("/divisions");
   await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
@@ -149,6 +166,8 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await officeParts(page); // Health is read here, not changed
   await expect(page.getByRole("switch", { name: "Unlock Health" })).toHaveCount(0);
   await expect(page.getByTestId("opened")).toContainText("Photo missing");
+  await expect(feeColumn).toHaveCount(0);
+  await feeless(page.url()); // nor in the opened record
 
   const renamed = `${first} Renamed`;
   const lock = (title: string) =>

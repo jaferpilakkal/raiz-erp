@@ -24,7 +24,7 @@ Status: written 24 Nov 2026 (asked for by the owner); **checked against all the 
 ## 2. The portals
 | Portal (client no.) | Who uses it | What it does (client's list) | State |
 |---|---|---|---|
-| Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built; goes live with Fee collection (Release 1) |
+| Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees (the coordinator is sent none, design of 31 Dec 2026 §9), letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built; goes live with Fee collection (Release 1) |
 | Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: built; goes live with Admission (Release 1) |
 | Accounts (8) | Accountant, super admin | Full books per institution (ADR-042): what comes in and goes out, what is owed both ways and on its way, day and month close, balance sheet and other reports, the VAT summary | Built (M17) |
 | HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Built (M18) |

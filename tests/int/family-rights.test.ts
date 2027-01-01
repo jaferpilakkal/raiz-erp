@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inspect } from "node:util";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import type { AuthUser } from "@/lib/authz";
 import sharp from "sharp";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -235,7 +236,7 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
     expect(total).toBeGreaterThan(0);
 
     officer(RZG);
-    expect((await studentRecord(old.id))!.holds).toEqual({ child: true, family: true });
+    expect((await studentRecord(old.id, session.user as AuthUser))!.holds).toEqual({ child: true, family: true });
     expect(await unlockAction("enrolment", "father", old.id)).toEqual({ ok: true });
     expect(await actions.saveRecordAction(old.id, "father", await father(child, "+971 50 111 0001"))).toEqual({
       ok: true,
@@ -273,7 +274,7 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
     });
     expect(await leftBalance(old.id)).toBe(0);
     officer(RZG);
-    expect((await studentRecord(old.id))!.holds).toEqual({ child: false, family: false });
+    expect((await studentRecord(old.id, session.user as AuthUser))!.holds).toEqual({ child: false, family: false });
     const before = await written(child);
     const area = (await enrolmentRow(old.id)).areaId!;
     for (const [section, form] of [
@@ -294,7 +295,7 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
     expect(await written(child)).toEqual(before);
 
     officer(RLC);
-    expect((await studentRecord(now.id))!.holds).toEqual({ child: true, family: true });
+    expect((await studentRecord(now.id, session.user as AuthUser))!.holds).toEqual({ child: true, family: true });
     expect(await unlockAction("enrolment", "father", now.id)).toEqual({ ok: true });
     expect(await actions.saveRecordAction(now.id, "father", await father(child, "+971 50 111 0004"))).toEqual({
       ok: true,
@@ -305,7 +306,7 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
   it("with a younger sibling at Raiz Global the parents may be changed from the old page, the child's own not", async () => {
     await approved({ email, institutionId: RZG, gradeId: await gradeId("KG-1"), dob: "2022-05-01" });
     officer(RZG);
-    expect((await studentRecord(old.id))!.holds).toEqual({ child: false, family: true });
+    expect((await studentRecord(old.id, session.user as AuthUser))!.holds).toEqual({ child: false, family: true });
     expect(await unlockAction("enrolment", "mother", old.id)).toEqual({ ok: true });
     expect(await actions.saveRecordAction(old.id, "father", await father(child, "+971 50 111 0005"))).toEqual({
       ok: true,
@@ -324,11 +325,11 @@ describe("a child who moved from Raiz Global to Raiz Learning Centre", () => {
     made.push(now.id); // its payment goes with the triggers off too
     await insertPayment({ ...money(now, await leftBalance(now.id)), receivedOn: "2026-12-01", receiptNo: `${TAG}-R2` });
     officer(RZG); // the first of the two offices, where nothing is owed
-    expect((await studentRecord(old.id))!.holds).toEqual({ child: false, family: true });
+    expect((await studentRecord(old.id, session.user as AuthUser))!.holds).toEqual({ child: false, family: true });
     expect(await actions.saveRecordAction(old.id, "health", await health(child))).toEqual(elsewhere);
 
     officer(RLC); // the last one; the younger sibling is at Raiz Global
-    expect((await studentRecord(now.id))!.holds).toEqual({ child: true, family: false });
+    expect((await studentRecord(now.id, session.user as AuthUser))!.holds).toEqual({ child: true, family: false });
     expect(await actions.saveRecordAction(now.id, "health", await health(child))).toEqual({ ok: true });
     expect(await unlockAction("enrolment", "father", now.id)).toEqual(familyElsewhere);
     const before = await written(child);

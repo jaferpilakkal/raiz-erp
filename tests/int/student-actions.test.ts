@@ -1,6 +1,6 @@
 import "./setup";
 import { rolesFor } from "./users";
-import type { Role } from "@/lib/authz";
+import type { AuthUser, Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -262,8 +262,8 @@ describe("what is the family's, saved from one child's page (DR-05, DR-42)", () 
     const father = { fatherName: "Fictional Father", fatherMobile: "+971 50 111 2222" };
     const posted = fd({ ...(await versionsOf(mine.studentId)), ...father });
     expect(await actions.saveRecordAction(mine.id, "father", posted)).toEqual({ ok: true });
-    expect((await studentRecord(here.id))!.record.fatherMobile).toBe("+971501112222");
-    expect((await studentRecord(there.id))!.record.fatherMobile).toBe("+971501112222");
+    expect((await studentRecord(here.id, session.user as AuthUser))!.record.fatherMobile).toBe("+971501112222");
+    expect((await studentRecord(there.id, session.user as AuthUser))!.record.fatherMobile).toBe("+971501112222");
     expect(await versions(here.id)).toEqual({ admission_letter: 2, id_card: 2, ot_card: 2 });
     expect(await versions(there.id)).toEqual(others);
     expect(await marks([here.id, there.id])).toEqual([null, null]);
@@ -285,7 +285,7 @@ describe("what is the family's, saved from one child's page (DR-05, DR-42)", () 
     const mine = await approved({ email });
     const sibling = await approved({ email });
     session.user = as("admission_officer", RLC);
-    expect((await studentRecord(sibling.id))!.record.email).toBe(email.toLowerCase());
+    expect((await studentRecord(sibling.id, session.user as AuthUser))!.record.email).toBe(email.toLowerCase());
     const written = async () => [await studentRow(mine.studentId), await familyRow(mine.studentId)];
     const before = await written();
     const posted = await studentForm(mine.studentId, { email: `${TAG}-other@example.com` });

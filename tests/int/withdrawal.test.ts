@@ -291,13 +291,18 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
   });
 
   it("the record says what is still owed or due back, and a refund request waiting for the child says it too (gap 8)", async () => {
-    const balance = async (id: string) => (await studentRecord(id))!.balance;
+    const balance = async (id: string, who = COLLECTOR) => (await studentRecord(id, who))!.balance;
     const owes = await pupil("W8");
     expect(await balance(owes)).toBeNull(); // not withdrawn: nothing to settle
     expect(await pay(owes, 1000, "2027-04-10")).toMatchObject({ ok: true });
     expect(await withdraw(owes, "2027-11-15")).toEqual({ ok: true, certificate: owes });
     const charged = (await studentFees(COLLECTOR, owes, TODAY))!.terms.reduce((n, t) => n + t.total, 0);
     expect(await balance(owes)).toBe(charged - 1000);
+    // not to who reads no fees here, as an officer elsewhere or not (design §9.1)
+    const coordinator = rolesFor("academic_coordinator", [RLC]);
+    expect(await balance(owes, { ...COLLECTOR, ...coordinator })).toBeNull();
+    const elsewhere = [...coordinator.grants, { institutionId: RZG, role: "admission_officer" as const }];
+    expect(await balance(owes, { ...COLLECTOR, grants: elsewhere })).toBeNull();
 
     const paidAll = await pupil("W9");
     expect(await pay(paidAll, 9655, "2027-04-10")).toMatchObject({ ok: true }); // the whole year

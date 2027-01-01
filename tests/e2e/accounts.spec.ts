@@ -19,6 +19,7 @@ test.afterAll(async () => {
       "bank_match_line",
       "bank_match",
       "receipt_flag",
+      "book_set_aside",
       "day_count",
       "day_close_box",
       "day_close_collector",
@@ -328,6 +329,32 @@ test("a card payment waits until its payout is settled; one that matches nothing
   await dialog.getByRole("button", { name: "Save note" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(check).toContainText("They answer on Monday");
+  await signOut(page);
+});
+
+test("cash is reserved on an open day, and released", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.goto("/accounts");
+  const balance = page.getByTestId("balance").filter({ has: page.getByRole("heading", { name: "Cash", exact: true }) });
+  const reserve = async (amount: string, note: string) => {
+    await balance.getByRole("link", { name: "Update Reserved cash" }).click();
+    const dialog = page.getByRole("dialog", { name: "Reserved cash" });
+    await dialog.getByLabel("Amount (AED)").fill(amount);
+    await dialog.getByLabel("Note").fill(note);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    return dialog;
+  };
+  const closing = page.getByTestId("sheet").getByRole("row", { name: /^Closing balance/ });
+  const before = await closing.innerText();
+  const dialog = await reserve("999,999", "School trip");
+  await expect(dialog.getByRole("alert")).toContainText("The balance is ");
+  await dialog.getByLabel("Amount (AED)").fill("250");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(balance).toContainText(/Reserved cash\s*Update\s*250\.00/);
+  expect(await closing.innerText()).toBe(before); // no total moves
+  await expect(await reserve("0", "Trip paid")).toHaveCount(0);
+  await expect(balance).toContainText(/Reserved cash\s*Update\s*0\.00/);
   await signOut(page);
 });
 

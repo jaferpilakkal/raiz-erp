@@ -509,7 +509,7 @@ expect(await printSheet(COORDINATOR, …)).toBeNull(); expect(await printSheet(A
 
 **Interfaces — Produces:** `setAside(actorId: string, input: { institutionId; account; amount: number; fromDay: string; note: string }, today: string): Promise<BooksResult>`; `moneyAccountsInput` takes `holderId` from `pickable` (`partyOfStaff` makes the party of a member of staff). Saving a holder also writes their name into `holder`, which an older box shows until then.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 expect(await setAside(ADMIN, { account: cash, amount: 200000, fromDay: TODAY, note: "School trip" }, TODAY)).toEqual(done);
@@ -520,7 +520,7 @@ expect(expectedCash(TODAY)).toBe(held); // Day close still counts all of the cas
 // a box held by "Driver" keeps that text until somebody is chosen; a closed box keeps its history
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes; commit; documents (`requirements.md`, `data-model.md`, `blueprint.md`, `design-system.md` with the wording rule, `remaining-portals.md` §2.7, §2.12, the wireframe's notes, `CLAUDE.md`'s maps); pull request 2
+- [x] **Steps 2–5:** run, fails; implement; run, passes; commit; documents (`requirements.md`, `data-model.md`, `blueprint.md`, `design-system.md` with the wording rule, `remaining-portals.md` §2.7, §2.12, the wireframe's notes, `CLAUDE.md`'s maps); pull request 2
 
 ---
 

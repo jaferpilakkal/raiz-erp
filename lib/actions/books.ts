@@ -23,6 +23,7 @@ import {
   namesInput,
   openingInput,
   reverseInput,
+  setAsideInput,
   settleFlagInput,
   settleInput,
   tickInput,
@@ -33,6 +34,7 @@ import { addAdjustment, addEntry, lookedAt } from "@/lib/workflows/books/entries
 import { addBankLine, closeMonth, finishMatch, tickLine } from "@/lib/workflows/books/month";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
 import type { BooksResult } from "@/lib/workflows/books/run";
+import { setAside } from "@/lib/workflows/books/set-aside";
 import { saveItemNote, settlePayout } from "@/lib/workflows/books/settle";
 import {
   saveCategories,
@@ -86,6 +88,11 @@ export async function saveIncomeCategoriesAction(institutionId: string, form: Fo
 /** A supplier's or customer's name, behind the switch on their book (A7). */
 export async function saveSupplierAction(institutionId: string, form: FormData) {
   return guarded("accounts.use", namesInput, institutionId, form, saveSupplier);
+}
+
+/** Update (A1): reserved cash, or what the bank holds. */
+export async function setAsideAction(institutionId: string, _prev: ActionResult | undefined, form: FormData) {
+  return guarded("accounts.use", setAsideInput, institutionId, form, (id, d) => setAside(id, d, today()));
 }
 
 /** One of the Add forms (A2): the form's name travels in it, so one action serves them all. */

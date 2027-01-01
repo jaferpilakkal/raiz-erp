@@ -329,14 +329,42 @@ describe("the lists", () => {
     const save = async (f: Record<string, string>) => actions.saveMoneyAccountsAction(a.id, form(await opened(f)));
     expect(code(await save({ [`name.${bank}`]: "Example Bank" }))).toBe("has_money"); // not ticked: switched off
     expect(code(await save({ newBank: "example bank" }))).toBe("book_account_name");
-    expect(code(await save({ newBox: "Petty cash", newBoxHolder: "Kavya Example" }))).toBe("ok");
-    const box = await account(a, "Petty cash");
-    expect(box).toMatchObject({ type: "petty_cash", holder: "Kavya Example", isActive: true });
-    expect(code(await save({ [`name.${box.id}`]: "Petty cash", [`holder.${box.id}`]: "Omar Example" }))).toBe("ok");
-    expect(await account(a, "Petty cash")).toMatchObject({ holder: "Omar Example", isActive: false });
     // cash in hand is not on this list: a crafted name leaves it as it is
     expect(code(await save({ [`name.${a.account.cash}`]: "Mine" }))).toBe("ok");
     expect((await account(a, "Cash in hand")).id).toBe(a.account.cash);
+  });
+  it("a petty cash box is held by a director or somebody on the staff, who are picked", async () => {
+    const save = async (f: Record<string, string>) => actions.saveMoneyAccountsAction(a.id, form(await opened(f)));
+    const box = () => account(a, "Petty cash");
+    const kavya = await personOf(await testStaff(a.id, { fullName: "Kavya Example" }));
+    const away = await personOf(await testStaff(b.id, { fullName: "Hadi Example" }));
+    const [director, outsider] = await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookParty)
+        .values([
+          { institutionId: a.id, kind: "director", name: "Salma Example" },
+          { institutionId: a.id, kind: "outside", name: "Example Shop" },
+        ])
+        .returning({ id: bookParty.id }),
+    );
+    for (const nobody of [away, outsider!.id, SUPER.replace(/a/g, "9")])
+      expect(code(await save({ newBox: "Petty cash", newBoxHolder: nobody }))).toBe("invalid");
+    expect(code(await save({ newBox: "Petty cash", newBoxHolder: kavya }))).toBe("ok");
+    const made = await box();
+    const [party] = await db().select().from(bookParty).where(eq(bookParty.id, made!.holderId!));
+    expect([made!.holder, made!.isActive, party!.staffId]).toEqual(["Kavya Example", true, kavya]);
+
+    const row = { [`name.${made!.id}`]: "Petty cash", [`active.${made!.id}`]: "on" };
+    expect(code(await save({ ...row, [`holder.${made!.id}`]: director!.id }))).toBe("ok");
+    expect(await box()).toMatchObject({ holder: "Salma Example", holderId: director!.id });
+    expect(code(await save({ ...row, [`holder.${made!.id}`]: away }))).toBe("invalid");
+
+    // a box whose holder was typed before they were picked keeps that name until somebody is chosen, also once closed
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(bookAccount).set({ holder: "Driver", holderId: null }).where(eq(bookAccount.id, made!.id)),
+    );
+    expect(code(await save({ [`name.${made!.id}`]: "Petty cash", [`holder.${made!.id}`]: "" }))).toBe("ok");
+    expect(await box()).toMatchObject({ holder: "Driver", holderId: null, isActive: false });
   });
   it("an account being switched off waits for the entry that is reaching it", async () => {
     expect(code(await actions.saveMoneyAccountsAction(a.id, form({ newBank: "Second Bank" })))).toBe("ok");

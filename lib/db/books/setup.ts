@@ -28,6 +28,10 @@ export async function booksSetup(institutionId: string) {
       .select({
         ...getTableColumns(bookAccount),
         used: sql<boolean>`exists (select 1 from book_line l where l.account_id = book_account.id)`,
+        /** Who holds a petty cash box, by the value they are picked by; null while it has only the name once typed. */
+        held: sql<
+          string | null
+        >`(select coalesce(p.staff_id, p.id) from book_party p where p.id = book_account.holder_id)`,
       })
       .from(bookAccount)
       .where(ofInstitution)

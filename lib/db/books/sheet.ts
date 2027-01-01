@@ -131,7 +131,11 @@ export async function sheet(
   };
 }
 
-export type Balance = { label: string; fils: number; setAside?: { account: string; kind: "reserved" | "hold" } };
+export type Balance = {
+  label: string;
+  fils: number;
+  setAside?: { account: string; kind: "reserved" | "hold"; note: string | null };
+};
 const PENDING: Record<string, string> = { nomod_waiting: "Nomod", card_waiting: "POS", cheque_waiting: "Cheques", to_check: "Unmatched" }; // prettier-ignore
 
 /** What the closing balance of a day is made of: every account that holds money, and what people hold of the school's. */
@@ -146,6 +150,7 @@ export async function balances(q: Db | Tx, institutionId: string, day: string): 
     col: Column;
     fils: string | null;
     aside: string | null;
+    note: string | null;
   }>(sql`
     with held as (
       select l.account_id, case when a.key = 'people_owe' then i.party_id end as party_id, ${COLUMN} as col, l.amount_fils as fils
@@ -155,10 +160,11 @@ export async function balances(q: Db | Tx, institutionId: string, day: string): 
     ), balance as (select account_id, party_id, sum(fils) as fils from held where col is not null group by 1, 2)
     select a.id, a.key, a.type, a.name, coalesce(p.name, s.full_name, a.holder) as holder, a.is_active as active,
       case a.type when 'bank' then 'bank' when 'waiting' then 'pending' when 'to_check' then 'pending' else 'cash' end as col,
-      b.fils, (select x.amount_fils from book_set_aside x where x.account_id = a.id and x.from_day <= ${day}
-        order by x.from_day desc, x.created_at desc limit 1) as aside
+      b.fils, x.amount_fils as aside, x.note
     from book_account a left join balance b on b.account_id = a.id left join book_party p on p.id = b.party_id
       left join staff_member s on s.id = p.staff_id
+      left join lateral (select amount_fils, note from book_set_aside where account_id = a.id and from_day <= ${day}
+        order by from_day desc, created_at desc limit 1) x on true
     where a.institution_id = ${institutionId}
       and (b.fils <> 0 or a.is_active and a.type in ('cash', 'petty_cash', 'bank', 'waiting'))
     order by a.type <> 'cash', a.type <> 'petty_cash', a.sort, a.created_at, holder`);
@@ -175,7 +181,7 @@ export async function balances(q: Db | Tx, institutionId: string, day: string): 
     const named = (label: string) => (banks.length > 1 && r.col === "bank" ? `${label} (${r.name})` : label);
     return [
       { label: named(held), fils: fils - aside },
-      { label: named(kept), fils: aside, setAside: { account: r.id, kind } },
+      { label: named(kept), fils: aside, setAside: { account: r.id, kind, note: aside ? r.note : null } },
     ];
   };
   const pending = rows.filter((r) => r.col === "pending").sort((a, b) => order(a.key) - order(b.key));

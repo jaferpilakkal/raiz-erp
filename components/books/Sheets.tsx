@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Balances } from "@/components/books/Balances";
 import { FeesDue } from "@/components/books/FeesDue";
+import { SetAsideDialog } from "@/components/books/SetAsideDialog";
 import { SheetTable } from "@/components/books/SheetTable";
 import { Statement } from "@/components/books/Statement";
 import { Tasks } from "@/components/books/Tasks";
@@ -69,6 +70,11 @@ export async function Sheets({
         <Icon />
       </Button>
     );
+  // what is set aside changes on an open day only
+  const open = p.by === "day" && !s.closed;
+  const here = `${to("day", p.key)}${asked.show ? `&show=${asked.show}` : ""}`;
+  const changing =
+    (open && asked.update && [...parts.cash, ...parts.bank].find((x) => x.setAside?.account === asked.update)) || null;
   const net = under.vat.receivable - under.vat.payable;
   const settling = net > 0 ? { form: "vat_refunded", label: "Record refund" } : { form: "vat_paid", label: "Pay VAT" };
 
@@ -124,7 +130,23 @@ export async function Sheets({
           <Summary of={s} by={p.by} to={to} />
         </>
       )}
-      <Balances closing={s.closing} of={parts} />
+      <Balances
+        closing={s.closing}
+        of={parts}
+        update={open ? (account) => `${here}&${new URLSearchParams({ update: account })}` : undefined}
+      />
+      {changing?.setAside && (
+        <SetAsideDialog
+          institutionId={of.id}
+          label={changing.label}
+          fils={changing.fils}
+          account={changing.setAside.account}
+          note={changing.setAside.note}
+          day={p.key}
+          today={now}
+          closeHref={here}
+        />
+      )}
       <div className="grid items-start gap-x-8 gap-y-6 xl:grid-cols-2">
         <Unpaid title="Other receivables" who="Customer" doc="Invoice" items={under.receivables} />
         <Unpaid title="Payables" who="Supplier" doc="Bill" items={under.payables} />

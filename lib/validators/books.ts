@@ -98,18 +98,29 @@ export const list = {
 export const moneyAccountsInput = z
   .object({
     ...list,
-    holder: z.record(id, name).default({}),
+    /** Who is picked to hold each box; nobody picked leaves the name it has. */
+    holder: z.record(id, chosen).default({}),
     newBank: optional(80),
     newBox: optional(80),
-    newBoxHolder: optional(80),
+    newBoxHolder: chosen,
   })
   .superRefine((d, ctx) => {
     if (d.newBox && !d.newBoxHolder)
-      ctx.addIssue({ code: "custom", path: ["newBoxHolder"], message: "Say who holds the petty-cash box" });
+      ctx.addIssue({ code: "custom", path: ["newBoxHolder"], message: "Choose who holds the petty cash box" });
     if (d.newBoxHolder && !d.newBox)
-      ctx.addIssue({ code: "custom", path: ["newBox"], message: "Give the petty-cash box a name" });
+      ctx.addIssue({ code: "custom", path: ["newBox"], message: "Give the petty cash box a name" });
   });
 export type MoneyAccountsInput = z.output<typeof moneyAccountsInput>;
+
+/** "Update" in Account balances: what is set aside of the cash in hand or a bank account; 0 releases it. */
+export const setAsideInput = z.object({
+  institutionId: id,
+  account: id,
+  amount: amount(true),
+  fromDay: z.iso.date("Choose the date"),
+  note: text(300, "Write a note"),
+});
+export type SetAsideInput = z.output<typeof setAsideInput>;
 
 export const namesInput = z.object({ ...list, newName: optional(80) });
 export type NamesInput = z.output<typeof namesInput>;
@@ -348,11 +359,12 @@ export type EntryFilters = { month: string | null; category?: string; account?: 
 /** The query string of a sheet on the dashboard: which time, and which of a day's transactions; `periodOf` checks `on`. */
 export const parseSheetQuery = (
   sp: Record<string, string | string[] | undefined>,
-): { by: By; on?: string; show?: Show } => ({
+): { by: By; on?: string; show?: Show; update?: string } => ({
   // prettier-ignore
   by: picked(z.enum(Object.keys(BYS) as [By, ...By[]])).parse(sp.by) ?? "day",
   on: picked(z.string().max(10)).parse(sp.on),
   show: picked(z.enum(Object.keys(SHOWS) as [Show, ...Show[]])).parse(sp.show),
+  update: picked(id).parse(sp.update), // the account whose set-aside amount is being changed
 });
 
 /** The query string of the bank match (A8): a bank account and a month. */

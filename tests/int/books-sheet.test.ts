@@ -267,8 +267,12 @@ describe("with an entry of every kind", () => {
       ]),
     );
     const b = await balances(db(), school.id, DAY);
-    expect(b.cash[1]).toEqual({ label: "Reserved cash", fils: 400_00, setAside: { account: school.account.cash, kind: "reserved" } }); // prettier-ignore
-    expect(b.bank[1]).toEqual({ label: "On hold", fils: 2_000_00, setAside: { account: bank, kind: "hold" } });
+    expect(b.cash[1]).toEqual({ label: "Reserved cash", fils: 400_00, setAside: { account: school.account.cash, kind: "reserved", note: "Trip" } }); // prettier-ignore
+    expect(b.bank[1]).toEqual({
+      label: "On hold",
+      fils: 2_000_00,
+      setAside: { account: bank, kind: "hold", note: "Cheque book" },
+    });
     expect(b.cash.reduce((t, x) => t + x.fils, 0)).toBe(today.closing[0]);
     expect((await balances(db(), school.id, LAST_CLOSED)).cash[1]!.fils).toBe(0); // not before its day
     expect(await of("day", DAY)).toEqual(today);

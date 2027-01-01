@@ -39,8 +39,9 @@ describe("moneyAccountsInput", () => {
   it("a new petty-cash box needs its name and who holds it", () => {
     const box = (over: object) => moneyAccountsInput.safeParse({ institutionId: ID, ...over }).success;
     expect(box({ newBox: "Petty cash" })).toBe(false);
-    expect(box({ newBoxHolder: "Kavya Example" })).toBe(false);
-    expect(box({ newBox: "Petty cash", newBoxHolder: "Kavya Example" })).toBe(true);
+    expect(box({ newBoxHolder: ID })).toBe(false);
+    expect(box({ newBox: "Petty cash", newBoxHolder: ID })).toBe(true);
+    expect(box({ newBox: "Petty cash", newBoxHolder: "Kavya Example" })).toBe(false); // picked, not typed
     expect(box({ newBox: "", newBoxHolder: "", newBank: "" })).toBe(true);
   });
 });

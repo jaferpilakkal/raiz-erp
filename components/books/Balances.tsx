@@ -1,11 +1,20 @@
+import Link from "next/link";
 import { PAIRS } from "@/components/ui/figures";
 import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
 import type { Cols } from "@/lib/books/sheet";
 import type { balances } from "@/lib/db/books/sheet";
 
-/** What the closing balance of each column is made of. */
-export function Balances({ closing, of }: { closing: Cols; of: Awaited<ReturnType<typeof balances>> }) {
+/** What the closing balance of each column is made of; `update` opens the window of what an account keeps aside. */
+export function Balances({
+  closing,
+  of,
+  update,
+}: {
+  closing: Cols;
+  of: Awaited<ReturnType<typeof balances>>;
+  update?: (account: string) => string;
+}) {
   return (
     <Section title="Account balances" testId="balances">
       <div className="grid gap-x-8 gap-y-6 md:grid-cols-3">
@@ -23,10 +32,22 @@ export function Balances({ closing, of }: { closing: Cols; of: Awaited<ReturnTyp
             </div>
             <dl className={`${PAIRS} px-3`}>
               {parts
-                .filter((p, i) => p.fils || !i || parts === of.pending)
+                .filter((p, i) => p.fils || !i || parts === of.pending || (update && p.setAside))
                 .map((p) => (
                   <div key={p.label} className="contents">
-                    <dt>{p.label}</dt>
+                    <dt>
+                      {p.label}
+                      {update && p.setAside && (
+                        <Link
+                          href={update(p.setAside.account)}
+                          scroll={false}
+                          aria-label={`Update ${p.label}`}
+                          className="ml-2 font-semibold text-primary underline-offset-4 hover:underline"
+                        >
+                          Update
+                        </Link>
+                      )}
+                    </dt>
                     <dd>
                       <Money value={p.fils} bare fils />
                     </dd>

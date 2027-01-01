@@ -34,6 +34,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checked** locally: types, lint, 1,790 unit tests (1 skipped, the sample printer run by hand); the whole integration suite, 1,855 of 1,861 (the other 6, all in `rereg-office`, met rows left by a browser run and pass on a clean
   database, 18 of 18); the browser tests of Accounts (28), the accountant and the phone (6); the dashboard, both prints and the new window looked at on fictional data, the screens at 1366 and 390 px, without sideways scroll or console error.
 - **Reviewed** by its author only (no subagents, the owner's rule); Codex on the pull request.
+- **PR** [#395](https://github.com/jaferpilakkal/raiz-erp/pull/395), opened 2 Jan, 02:41 UAE; CI green on `f8aa5f9b` (`check` and `e2e`). **Codex**, round 1, one finding (P1): a VAT refund was a negative expense on the sheet, while the profit and loss has it as income. True; fixed in
+  `98b69a6e`, with a refund in the test month, which failed first. In the same commit the step for VAT settled with the government reads its list once, not once for every account: a year's sheet of 10,000 entries took 327 ms on a fresh
+  database and takes 163 (the test allows 300). The database tests of the books 320 of 320. Round 2 did not run: "You have reached your Codex usage limits for code reviews" (03:03 UAE).
+- **Paused** 2 Jan, 03:15 UAE: the owner, "Stop on some finish line as soon as possible". Not merged, since the gate asks for Codex on the last commit. What is left is in `docs/status.md`.
 
 ### Accounts, release 1 of 5: two dates, the closed day, who pays and who closes, branch `claude/vigilant-bohr-r9vpxx` (1 Jan 2027)
 - **Asked**: the owner, 1 Jan 2027, in the cloud session, word for word: "Yes go ahead. Accountant press paid ans make relative changes in wheraver applicable in the

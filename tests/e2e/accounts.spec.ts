@@ -46,8 +46,8 @@ test.afterAll(async () => {
 test("the super admin sets up the accounts and starts the books", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
   await openPortal(page, "Accounts");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Setup & categories" }).click();
-  await expect(page.getByRole("heading", { name: "Setup & categories", level: 1 })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
   await expect(page).toHaveURL(new RegExp(`institution=${RLC}`));
   await expect(page.getByText("Accounts has not started here yet.")).toBeVisible();
@@ -284,7 +284,7 @@ test("a card payment waits until its payout is settled; one that matches nothing
 
   await signIn(page, "admin.lc@raiz.test");
   await openPortal(page, "Accounts");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Money on its way" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pending settlement" }).click();
   await expect(page.getByTestId("totals")).toContainText("POSAED 200.00oldest 0 days");
   const waiting = page.getByTestId("waiting").getByRole("row", { name: /Card \(POS\)/ });
   await expect(waiting).toContainText("2 receipts");
@@ -407,7 +407,7 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await expect(page.getByText("Flag settled.")).toBeVisible();
   await expect(page.getByTestId("flags")).toHaveCount(0);
 
-  // money taken another way after the close: where it is, is still said on Money on its way
+  // money taken another way after the close: where it is, is still said on Pending settlement
   const late = await take100(page, "Other");
   await signOut(page);
   await signIn(page, "admin.lc@raiz.test");
@@ -423,7 +423,7 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
 test("Owed leads to a supplier's book, and a money account to its own", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await openPortal(page, "Accounts");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Owed & advances" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Receivables & payables" }).click();
   const by = page.getByTestId("owed-by-the-school");
   await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("150.00"); // 3,150 less 3,000 paid
   await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("from go-live");
@@ -440,7 +440,7 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Book of Example Bus Company LLC", level: 1 })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Money accounts" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cash & bank" }).click();
   const accounts = page.getByTestId("money-accounts");
   await expect(accounts.getByRole("row", { name: /Example Bank/ })).toContainText("150,000.00");
   await accounts.getByRole("link", { name: "Example Bank" }).click();
@@ -455,8 +455,8 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
 test("the bank's lines are ticked against its statement, and the month says what it waits for", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await openPortal(page, "Accounts");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Bank match & month close" }).click();
-  await expect(page.getByRole("heading", { name: "Bank match & month close", level: 1 })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Month close" }).click();
+  await expect(page.getByRole("heading", { name: "Month close", level: 1 })).toBeVisible();
   const ticked = page.getByTestId("ticked");
   await expect(ticked).toContainText("150,000.00"); // the opening balance of the one bank account
 
@@ -480,31 +480,87 @@ test("the bank's lines are ticked against its statement, and the month says what
   await expect(page.getByTestId("month-checks").getByRole("link", { name: /^Close / })).toHaveCount(0);
 });
 
-test("the dashboard says what waits and leads there", async ({ page }) => {
+/** How far the page goes on under what it shows: 0 or so, or the purple menu ends before the page does. */
+const emptyFoot = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight - document.querySelector("main")!.getBoundingClientRect().bottom - window.scrollY); // prettier-ignore
+
+test("the dashboard shows each day, month, quarter, term and year on one sheet", async ({ page }) => {
+  test.setTimeout(90_000);
   await signIn(page, "admin.lc@raiz.test");
   await openPortal(page, "Accounts");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" }).click();
   await expect(page.getByRole("heading", { name: "Accounts dashboard", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("money-today").getByRole("row", { name: /^Total/ })).toContainText(/\d\.\d\d$/);
-  await expect(page.getByTestId("on-its-way").getByRole("row")).toHaveCount(4); // the heading and the three kinds
-  for (const id of ["result-today", "result-month", "result-year"])
-    await expect(page.getByTestId(id)).toContainText("Income");
-  // each figure switches on its own between Including VAT and Without VAT
-  const year = page.getByTestId("result-year");
-  const left = await year.locator("[data-value]").innerText();
-  const income = await year.locator("dd").first().innerText();
-  await page.getByRole("group", { name: "VAT in the figures" }).getByLabel("Income").selectOption("Without VAT");
-  await expect(page).toHaveURL(/income=without/);
-  await expect(year.locator("dd").first()).not.toHaveText(income);
-  await expect(year.locator("[data-value]")).toHaveText(left);
-  await expect(page.getByTestId("owed-to")).toContainText("Deposits paid");
-  await page.getByRole("link", { name: "Owed by the school, all" }).click();
-  await expect(page.getByRole("heading", { name: "Owed & advances", level: 1 })).toBeVisible();
+  const sheet = page.getByTestId("sheet");
+  const amount = (row: string, n: number) => sheet.getByRole("row", { name: new RegExp(`^${row}`) }).getByRole("cell").nth(n); // prettier-ignore
+  await expect(sheet.getByRole("heading", { name: "Daily sheet" })).toBeVisible();
+  await expect(sheet.getByRole("columnheader")).toHaveText(["", "Cash", "Bank", "Pending settlement", "Total"]);
+  await expect(amount("Closing balance", 4)).toHaveText(/\d\.\d\d$/);
+
+  // the day's list: the filter leaves one amount column, and its total is that row of the sheet
+  const list = page.getByTestId("transactions");
+  const all = await list.getByRole("row").count();
+  for (const show of ["Income", "Expenses", "Other transactions", "Transfers"]) {
+    await page.locator("label", { hasText: new RegExp(`^${show}$`) }).click();
+    if (show === "Other transactions") {
+      await expect(amount(show, 4)).toHaveText("0.00"); // none on this day
+      await expect(list).toHaveCount(0);
+      continue;
+    }
+    await expect(list.getByRole("columnheader")).toHaveText(["Type", "Reference", "Particulars", "Mode", show]);
+    expect(await list.getByRole("row").count()).toBeLessThan(all);
+    if (show === "Transfers") continue; // the sheet's Transfers come to 0: the list says how much was moved
+    const of = (await amount(show, 4).innerText()).replace(/^[+−]/, "");
+    await expect(
+      list
+        .getByRole("row", { name: /^Total/ })
+        .getByRole("cell")
+        .last(),
+    ).toHaveText(of);
+  }
+  await expect(page).toHaveURL(/show=transfers/);
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Transfers" })).toBeChecked();
+
+  // what the day's balances are made of comes to the sheet's closing row
+  const balances = page.getByTestId("balances");
+  for (const [n, name] of ["Cash", "Bank", "Pending settlement"].entries())
+    await expect(balances.getByTestId("balance").nth(n)).toContainText(`${name}${await amount("Closing balance", n + 1).innerText()}`); // prettier-ignore
+  await expect(page.getByTestId("fees-due").getByRole("row", { name: /^Due/ })).toBeVisible();
+  // today is closed already, so it is no task; what reached the bank without a payment is
+  await expect(page.getByTestId("tasks").getByRole("row")).toHaveCount(2);
+  await expect(page.getByTestId("tasks").getByRole("row", { name: /^Unmatched/ }).getByRole("link")).toHaveText("Resolve"); // prettier-ignore
+  await expect(page.getByText(/Needs action|Money today|On its way|Left today|Without VAT/)).toHaveCount(0);
+  expect(await emptyFoot(page)).toBeLessThan(8);
+
+  // Accounts started today: there is no day to either side. The longer times
+  await expect(sheet.getByRole("link", { name: /^(Previous|Next)$/ })).toHaveCount(0);
+  for (const [by, title, summary] of [
+    ["Month", "Monthly sheet", "Daily summary"],
+    ["Quarter", "Quarterly sheet", "Monthly summary"],
+    ["Term", "Term sheet", "Monthly summary"],
+    ["Year", "Yearly sheet", "Monthly summary"],
+  ]) {
+    await sheet.getByRole("link", { name: by, exact: true }).click();
+    await expect(sheet.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByTestId("transactions")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: summary })).toBeVisible();
+    // net profit is the income less the expenses of the sheet above it
+    const fils = async (row: string) => Number((await amount(row, 4).innerText()).replace("−", "-").replace(/[+,]/g, "")); // prettier-ignore
+    const net = await page.getByTestId("net").locator("span").last().innerText();
+    expect(Number(net.replace("−", "-").replace(/,/g, ""))).toBeCloseTo((await fils("Income")) + (await fils("Expenses")), 2); // prettier-ignore
+  }
+  await page.getByTestId("summary").getByRole("link").last().click(); // a month of the year opens its own sheet
+  await expect(sheet.getByRole("heading", { name: "Monthly sheet" })).toBeVisible();
+  await page.getByTestId("summary").getByRole("link").last().click();
+  await expect(sheet.getByRole("heading", { name: "Daily sheet" })).toBeVisible();
   await signOut(page);
 
+  // all institutions together keep their tasks; the sheet is one institution's
   await signIn(page, "admin@raiz.test");
   await page.goto("/accounts?institution=all");
-  await expect(page.getByTestId("money-today")).toContainText("Raiz Learning Centre");
+  await expect(page.getByTestId("tasks")).toContainText("Raiz Learning Centre");
+  await expect(page.getByTestId("sheet")).toHaveCount(0);
+  await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
+  await expect(page.getByTestId("sheet")).toBeVisible();
 });
 
 test("the reports read the same books, and all institutions together is the super admin's", async ({ page }) => {
@@ -545,7 +601,7 @@ test("the reports read the same books, and all institutions together is the supe
 test("VAT is paid for a closed month, and the gap to the books settles itself", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await page.goto("/accounts");
-  await expect(page.getByTestId("vat-not-settled")).toContainText("To pay when filed");
+  await expect(page.getByTestId("vat")).toContainText("Net VAT payable");
   await page.getByRole("link", { name: "Pay VAT" }).click();
   await expect(page.getByText(/^Every closed month is settled\./)).toBeVisible();
 
@@ -621,13 +677,21 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("day-documents")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
-  test("Money on its way fits the width", async ({ page }) => {
+  test("Pending settlement fits the width", async ({ page }) => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/on-its-way");
     await expect(page.getByTestId("to-check")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
-  for (const path of ["", "owed", "money", "money/book", "month-close", "reports"])
+  test("the day's transactions are filtered by a select", async ({ page }) => {
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto("/accounts");
+    await expect(page.getByRole("radio", { name: "Expenses" })).toBeHidden();
+    await page.getByRole("combobox", { name: "Show" }).selectOption("Expenses");
+    await expect(page.getByTestId("transactions")).not.toContainText("Fee payment");
+    await expect(page.getByTestId("transactions")).toContainText("Total");
+  });
+  for (const path of ["", "?by=month", "?by=year", "owed", "money", "money/book", "month-close", "reports"])
     test(`${path || "the dashboard"} fits the width`, async ({ page }) => {
       await signIn(page, "admin.lc@raiz.test");
       await page.goto(`/accounts/${path}`);

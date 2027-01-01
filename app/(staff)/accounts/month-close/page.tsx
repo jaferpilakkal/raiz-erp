@@ -27,7 +27,7 @@ import { db } from "@/lib/db/client";
 import { formatMonth, formatYearStart, MONTH_NAMES } from "@/lib/format";
 import { parseMatchQuery } from "@/lib/validators/books";
 
-const TITLE = "Bank match & month close";
+const TITLE = "Month close";
 
 /** The months an account's match is there for: those matched, and the next once it has begun. */
 function monthsOf(bank: Bank, goLive: string): string[] {
@@ -38,7 +38,7 @@ function monthsOf(bank: Bank, goLive: string): string[] {
   return months;
 }
 
-/** A8, Bank match & month close: a bank account against its statement, then the month closed for good. */
+/** A8, Month close: a bank account against its statement, then the month closed for good. */
 export default async function MonthClosePage({
   searchParams,
 }: {
@@ -59,7 +59,7 @@ export default async function MonthClosePage({
               Accounts starts here on <DateText value={one.goLive} />.
             </>
           ) : (
-            <>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</>
+            <>Accounts not started</>
           )}
         </EmptyState>
       </Page>

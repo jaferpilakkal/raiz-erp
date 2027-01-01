@@ -13,6 +13,9 @@ export const MONEY = sql`a.type in ('cash', 'bank', 'petty_cash', 'waiting', 'to
 /** The open item `id` is the school's money in somebody's hand: Give money to a person opened it. */
 export const inHand = (id: SQL) => sql`exists (
   select 1 from book_line g join book_entry t on t.id = g.entry_id where g.item_id = ${id} and t.kind = 'to_person')`;
+/** An entry of this kind is the opening list, or takes one back: what the books began with, whatever day it was typed. */
+export const opens = (kind: SQL, reverses: SQL) =>
+  sql`coalesce((select o.kind from book_entry o where o.id = ${reverses}), ${kind}) = 'opening'`;
 /** What is only owed until it is paid: the income or the expense it stands for counts with the money. */
 const WAITS = sql`a.key in ('bills', 'customers', 'owe_people', 'salaries_to_pay', 'owe_other')`;
 

@@ -192,7 +192,7 @@ const forms = {
     group: "other",
     moves: "out",
     fields: [ask("person", "Person"), amount, paidFrom, date, ask("what", "Reason")],
-    note: "Not an expense: they owe it back. A salary advance does not start here: HR adds it, and it waits on Owed & advances to be paid out.",
+    note: "Not an expense: they owe it back. A salary advance does not start here: HR adds it, and it waits on Receivables & payables to be paid out.",
   },
   from_person: {
     label: "Get money back from a person",

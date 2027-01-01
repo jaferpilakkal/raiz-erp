@@ -35,12 +35,12 @@ const ACCOUNTS = [
   "Add",
   "Entries",
   "Day close",
-  "Money on its way",
-  "Owed & advances",
-  "Money accounts",
-  "Bank match & month close",
+  "Pending settlement",
+  "Receivables & payables",
+  "Cash & bank",
+  "Month close",
   "Reports",
-  "Setup & categories",
+  "Settings",
 ];
 const HR = ["Dashboard", "Staff", "Leave", "Salaries", "Advances", "Appraisals", "Warnings", "HR setup"];
 const CLASSES = [

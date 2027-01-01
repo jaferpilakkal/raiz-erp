@@ -31,7 +31,7 @@ export const entryLabel = (kind: EntryKind) =>
 const ADJUSTED = "Put right by an adjustment entry";
 /** What Raiz posts by itself has no Reverse: what puts it right instead, or nothing when there is nothing to do. */
 export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
-  opening: "Set in Setup & categories",
+  opening: "Set in Settings",
   fee: "Cancel in Fee collection",
   fee_cancel: "",
   refund: ADJUSTED,

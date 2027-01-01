@@ -1,7 +1,6 @@
 // The sheets (design README §1, §3): a day, month, quarter, term or year read out of the books' lines. Nothing of them
 // is stored; the arithmetic is lib/books/sheet.
 import { eq, max, sql, type SQL } from "drizzle-orm";
-import { monthEnd } from "@/lib/books/dates";
 import { entryLabel, type EntryKind } from "@/lib/books/kinds";
 import type { Period } from "@/lib/books/period";
 import { profitAndLoss, type Report } from "@/lib/books/reports";
@@ -11,15 +10,14 @@ import type { Db, Tx } from "@/lib/db/client";
 import { dayClose } from "@/lib/db/schema";
 import type { PaymentMode } from "@/lib/documents/receipt";
 import { formatClass } from "@/lib/format";
-import { counted, inHand } from "./counted";
+import { counted, inHand, opens } from "./counted";
 import { resultSums } from "./reports";
 import type { Started } from "./scope";
 
 /** The column of a sheet the line `l` on the account `a` moves; null for one that is not money. */
 const COLUMN = sql`case when a.type in ('cash', 'petty_cash') then 'cash' when a.type = 'bank' then 'bank'
   when a.type in ('waiting', 'to_check') then 'pending' when a.key = 'people_owe' and ${inHand(sql`l.item_id`)} then 'cash' end`;
-/** The entry `e` is the opening list, or takes one back: what the books began with, on whatever day it was typed. */
-const OPENS = sql`coalesce((select o.kind from book_entry o where o.id = e.reverses_id), e.kind) = 'opening'`;
+const OPENS = opens(sql`e.kind`, sql`e.reverses_id`);
 type Column = "cash" | "bank" | "pending";
 const COLUMNS: Column[] = ["cash", "bank", "pending"];
 const num = (x: string | null | undefined) => Number(x ?? 0);
@@ -101,29 +99,33 @@ function modesOf(moved: (Moved & { mode: PaymentMode | null })[]): Mode[] {
 
 /**
  * The sheet of a time, with its summary by day (a month) or by month (longer), its income by payment mode, and the
- * profit and loss of anything longer than a day. Closed is a time whose last day is.
+ * profit and loss of anything longer than a day. A day is closed by Day close, a longer time by its last Month close.
  */
 export async function sheet(
   q: Db | Tx,
   of: Started,
   { by, from, to, ends }: Period,
 ): Promise<Sheet & { closed: boolean; parts: (Part & { closed: boolean })[]; modes: Mode[]; result: Report | null }> {
-  const [moved, { opening, closing }, [{ closedTo }], sums] = await Promise.all([
+  const [moved, { opening, closing }, [last], sums] = await Promise.all([
     movedIn(q, of, from, to),
     endsOf(q, of.id, from, to),
     q
-      .select({ closedTo: max(dayClose.day) })
+      .select({
+        day: max(dayClose.day),
+        month: sql<
+          string | null
+        >`(select to_char(max(month), 'YYYY-MM') from month_close where institution_id = ${of.id})`,
+      })
       .from(dayClose)
       .where(eq(dayClose.institutionId, of.id)),
     by === "day" ? null : resultSums(q, [of], { from, to, basis: "payment" }),
   ]);
-  const closed = (day: string) => closedTo !== null && day <= closedTo;
-  const last = (key: string) => (key.length > 7 ? key : monthEnd(key) < ends ? monthEnd(key) : ends);
+  const closed = (key: string) => key <= ((key.length > 7 ? last!.day : last!.month) ?? "");
   const parts = by === "day" ? [] : partsOf(total(opening), moved, by === "month" ? "day" : "month", from, to);
   return {
     ...sheetOf(opening, moved, closing),
-    closed: closed(ends),
-    parts: parts.map((p) => ({ ...p, closed: closed(last(p.key)) })),
+    closed: closed(by === "day" ? to : ends.slice(0, 7)),
+    parts: parts.map((p) => ({ ...p, closed: closed(p.key) })),
     modes: modesOf(moved),
     result: sums && profitAndLoss(sums, from, to),
   };

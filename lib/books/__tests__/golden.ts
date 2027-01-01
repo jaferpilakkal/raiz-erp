@@ -84,46 +84,38 @@ export const SHEET: [string, (number | null)[]][] = [
 ];
 
 /**
- * The dashboard (A1) on 14 October 2027 by payment date: income, expenses, what is left; Including VAT. Against the
+ * The dashboard (A1) on 14 October 2027 by payment date, the VAT in it: each month's income and expenses. Against the
  * profit and loss above, September has August's salaries (58,000) and the opening list's bill (3,150) in it, and neither
  * its own salaries (58,000, paid on 1 October) nor the bill not paid yet (2,310); October has September's salaries, and
  * neither Bill 2291 (441), nor what Sara paid (200), nor the hall hire to collect (840).
  */
-export const RESULTS_WITH_VAT = {
-  today: [1_260, 1_010, 250],
-  month: [80_010, 69_434, 10_576],
-  year: [228_270, 144_507.5, 83_762.5],
-  months: [
-    ["2027-09", 148_260, 75_073.5],
-    ["2027-10", 80_010, 69_434],
-  ],
-};
-/** The same Without VAT. */
-export const RESULTS = {
-  today: [1_200, 960, 240],
-  month: [76_200, 69_346, 6_854],
-  year: [217_400, 144_258.5, 73_141.5],
-  months: [
-    ["2027-09", 141_200, 74_912.5],
-    ["2027-10", 76_200, 69_346],
-  ],
-};
-/** What waits for somebody. An advance to pay out comes with HR; the bank's September is not matched here. */
-export const NEEDS_ACTION = [
-  ["Late", "Nomod for 9 days: 6,300.00"],
-  ["Today", "13 Oct 2027 is not closed"],
-  ["Today", "Salary advance to pay out: Omar Example, 800.00"],
-  ["Tomorrow", "Bill due 15 Oct 2027: Example Bus Company, 2,310.00"],
-  ["6 days", "Bill due 20 Oct 2027: Example Stationers, 441.00"],
-  ["Open", "1 item in To check: 315.00 not explained"],
-  ["34 days", "Ahmed Example owes 500.00"],
-  ["Open", "Example Bank is not matched for Sep 2027"],
-  ["Open", "Sep 2027 is not closed"],
+export const MONTHS = [
+  ["2027-09", 148_260, 75_073.5],
+  ["2027-10", 80_010, 69_434],
 ];
-export const ON_ITS_WAY = [
-  ["POS", 6_825, 3, false],
-  ["Nomod", 10_500, 9, true],
-  ["Cheques", 2_100, 7, false],
+/** Tasks: what waits for somebody, when, and whether it is late. An advance to pay out comes with HR. */
+export const TASKS = [
+  ["Nomod settlement", "6,300.00", "5 Oct 2027", true],
+  ["Day close", "13 Oct 2027", "Today", false],
+  ["Salary advance", "Omar Example, 800.00", "Today", false],
+  ["Bill payment", "Example Bus Company, 2,310.00", "15 Oct 2027", false],
+  ["Bill payment", "Example Stationers, 441.00", "20 Oct 2027", false],
+  ["Unmatched", "1 item, 315.00", "", false],
+  ["Salary advance", "Ahmed Example, 500.00", "10 Sep 2027", false],
+  ["Bank reconciliation", "Example Bank", "Sep 2027", false],
+  ["Month close", "Sep 2027", "", false],
 ];
-export const OWED_TO = { "Raiz Global": 1_050, People: 1_000, Customers: 840, "Deposits paid": 12_000 };
-export const OWED_BY = { Suppliers: 2_751, "Deposits held": 2_000, People: 200 };
+/** Other receivables and Payables, by name: what is open, without the cash people hold, which is in the sheet's Cash. */
+export const RECEIVABLES = [
+  ["Ahmed Example", 500],
+  ["Community Club Example", 840],
+  ["DEWA", 2_000],
+  ["Example Landlord", 10_000],
+  ["Raiz Global", 1_050],
+];
+export const PAYABLES = [
+  ["Example Bus Company", 2_310],
+  ["Example Canteen Services", 2_000],
+  ["Example Stationers", 441],
+  ["Sara Example", 200],
+];

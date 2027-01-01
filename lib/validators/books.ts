@@ -4,7 +4,6 @@ import { yearStart } from "@/lib/books/dates";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { AGES, type Age } from "@/lib/books/owed";
-import type { WithoutVat } from "@/lib/books/dashboard";
 import { BYS, type By } from "@/lib/books/period";
 import { REPORTS, TICKS, type ReportName, type Tick } from "@/lib/books/reports";
 import { billTotals } from "@/lib/books/rules";
@@ -337,12 +336,6 @@ const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
 const tick = picked(z.enum(Object.keys(TICKS) as [Tick, ...Tick[]]));
 /** What a switch between Including VAT and Without VAT sends when it is set to the second. */
 export const WITHOUT = "without";
-/** The dashboard's three switches. */
-export const parseWithoutVat = (sp: Record<string, string | string[] | undefined>): WithoutVat => ({
-  income: sp.income === WITHOUT,
-  expenses: sp.expenses === WITHOUT,
-  left: sp.left === WITHOUT,
-});
 const entryQuery = z.object({
   month: picked(z.union([z.literal("all"), month])),
   category: picked(id),

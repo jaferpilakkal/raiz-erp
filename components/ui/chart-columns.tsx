@@ -47,7 +47,8 @@ export function ChartColumns({
   const max = Math.max(...columns.flatMap((c) => [c.value, c.second?.value ?? 0]), 1);
   const figure = columns.every((c) => compact(c.value).length <= 3) ? "" : "hidden @min-[31rem]:block";
   return (
-    <div className="@container">
+    // relative and clipped: the hidden table is as long as its rows and would make the page longer than it is
+    <div className="@container relative overflow-clip">
       {legend && <Legend items={legend} />}
       <ol className="flex h-40 items-end gap-1" aria-hidden="true">
         {columns.map((c) => (

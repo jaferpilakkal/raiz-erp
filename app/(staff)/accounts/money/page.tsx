@@ -14,7 +14,7 @@ import { booksScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
 import { formatDate } from "@/lib/format";
 
-/** A7, Money accounts: where the money is, at go-live and today. An account opens its book. */
+/** A7, Cash & bank: where the money is, at go-live and today. An account opens its book. */
 export default async function MoneyAccountsPage({ searchParams }: { searchParams: Promise<{ institution?: string }> }) {
   const user = await requireUser();
   const scope = await booksScope(user, (await searchParams).institution);
@@ -26,7 +26,7 @@ export default async function MoneyAccountsPage({ searchParams }: { searchParams
   return (
     <Page template="list">
       <BooksHeader
-        title="Money accounts"
+        title="Cash & bank"
         {...scope}
         actions={
           one.goLive && (
@@ -40,10 +40,10 @@ export default async function MoneyAccountsPage({ searchParams }: { searchParams
         }
       />
       {one.goLive === null ? (
-        <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
+        <EmptyState>Accounts not started</EmptyState>
       ) : (
         <Table
-          label="Money accounts"
+          label="Cash & bank"
           testId="money-accounts"
           phone="list"
           rows={rows}

@@ -39,7 +39,7 @@ describe("what Entries (A3) says of an entry", () => {
     expect(putRight("fee", false)).toBe("Cancel in Fee collection");
     expect(putRight("fee", true)).toBe("");
     expect(putRight("reversal", false)).toBe(""); // for everyone: the page says "Super admin only" where there is no note
-    expect(putRight("opening", true)).toBe("Set in Setup & categories");
+    expect(putRight("opening", true)).toBe("Set in Settings");
     expect(putRight("expense", false)).toBeUndefined();
   });
 

@@ -452,7 +452,7 @@ expect(sum(plan.lines.map((l) => lineByTerm(l, plan)))).toEqual(plan.terms);
 From the preview's source (`docs/design/accounts-sheets/source/page.tsx.txt` and its parts) with the data of Task 7. Blocks in its order: the sheet with its tabs, period picker, state and Print; Transactions (day) or Profit and loss and the Daily or Monthly summary; Account balances; Other receivables and Payables; Fees due; Income by payment mode; VAT; Tasks; Income and expenses. Address: `?institution=&by=&on=&show=`.
 "All institutions" keeps Tasks and asks for one institution for the sheet (design §5.1). `resultOf`, `WithoutVat` and the three VAT switches go. `Statement` takes `Report["rows"]` and is used again by Task 11.
 
-- [ ] **Step 1: Write the failing browser test**
+- [x] **Step 1: Write the failing browser test**
 
 ```ts
 await expect(page.getByTestId("sheet")).toContainText("Closing balance");
@@ -465,10 +465,10 @@ await expect(page.getByText(/Needs action|Money today|On its way|Left today/)).t
 // at 390 px the filter is a select and nothing is wider than the screen
 ```
 
-- [ ] **Step 2:** run, fails
-- [ ] **Step 3:** implement; the chart's hidden table goes into a `relative overflow-clip` box, and the page behind the menu takes the menu's colour. The menu's words change together with the titles of the pages they lead to
-- [ ] **Step 4:** run, passes; each period photographed at 1366 and 390 px and compared with pictures 01 to 06, 13, 14 and 17 to 19
-- [ ] **Step 5:** commit "feat(accounts): the sheets on the dashboard"
+- [x] **Step 2:** run, fails
+- [x] **Step 3:** implement; the chart's hidden table goes into a `relative overflow-clip` box, and the page behind the menu takes the menu's colour. The menu's words change together with the titles of the pages they lead to
+- [x] **Step 4:** run, passes; each period photographed at 1366 and 390 px and compared with pictures 01 to 06, 13, 14 and 17 to 19
+- [x] **Step 5:** commit "feat(accounts): the sheets on the dashboard"
 
 ### Task 9: The two prints
 

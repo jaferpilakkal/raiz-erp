@@ -2,11 +2,11 @@ import "./setup";
 import { and, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BALANCES, EXPENSES, INCOME, NEEDS_ACTION, ON_ITS_WAY, OWED_BY, OWED_TO, PROFIT, RESULTS, RESULTS_WITH_VAT, SHEET, TRIAL_TOTAL, VAT, VAT_IN, WITH_VAT } from "@/lib/books/__tests__/golden"; // prettier-ignore
+import { BALANCES, EXPENSES, INCOME, MONTHS, PAYABLES, PROFIT, RECEIVABLES, SHEET, TASKS, TRIAL_TOTAL, VAT, VAT_IN, WITH_VAT } from "@/lib/books/__tests__/golden"; // prettier-ignore
 import type { ReportName } from "@/lib/books/reports";
 import { move, type Place } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
-import { accountsDashboard } from "@/lib/db/books/dashboard";
+import { tasks, underSheet } from "@/lib/db/books/dashboard";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, exportLog, institution, salaryAdvance } from "@/lib/db/schema";
@@ -60,48 +60,42 @@ afterAll(async () => {
   await cleanBooks([school.id, other.id]);
 });
 
+const started = (n: number, yearMonth = 4) => ({ ...of[n]!, goLive: GO_LIVE, yearMonth });
+const aedOf = (months: { month: string; income: number; expenses: number }[]) =>
+  months.map((m) => [m.month, m.income / 100, m.expenses / 100]);
+
 describe("the dashboard on 14 October 2027 (A1)", () => {
-  const started = () => of.map((i) => ({ ...i, goLive: GO_LIVE, yearMonth: 4 }));
-  const result = (r: { income: number; expenses: number; left: number }) => aed([r.income, r.expenses, r.left]);
-  const kinds = (list: { label: string; fils: number }[]) => Object.fromEntries(list.map((o) => [o.label, o.fils / 100])); // prettier-ignore
+  const open = (items: { who: string | null; fils: number }[]) =>
+    items.map((o) => [o.who === of[1]!.name ? "Raiz Global" : o.who!, Math.abs(o.fils) / 100] as const).sort(([a], [b]) => a.localeCompare(b)); // prettier-ignore
 
-  it("is the wireframe's, figure by figure", async () => {
-    const d = await accountsDashboard(db(), started().slice(0, 1), DAY);
-    const own = ([name, amount]: [string, number]) => [name === of[1].name ? "Raiz Global" : name, amount];
-    expect(d.actions.map((a) => [a.tag, a.text.replace(/ \(.*\)$/, "")])).toEqual(NEEDS_ACTION);
-    expect(d.money.map((m) => [m.name, m.fils / 100])).toEqual([
-      ["Cash in hand", BALANCES["Cash in hand"]],
-      ["Example Bank", BALANCES["Example Bank"]],
-    ]);
-    expect(d.waiting.map((w) => [w.name, w.fils / 100, w.days, w.late])).toEqual(ON_ITS_WAY);
-    expect({ today: result(d.today), month: result(d.month), year: result(d.year) }).toEqual({ today: RESULTS_WITH_VAT.today, month: RESULTS_WITH_VAT.month, year: RESULTS_WITH_VAT.year }); // prettier-ignore
-    expect(d.since).toBe(GO_LIVE);
-    expect(d.vat).toEqual({ owed: 12_735_00, reclaim: 705_00 }); // to pay when filed: 12,030.00
-    expect(d.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS_WITH_VAT.months);
-    const without = { income: true, expenses: true, left: true };
-    const plain = await accountsDashboard(db(), started().slice(0, 1), DAY, without);
-    expect([plain.today, plain.month, plain.year].map(result)).toEqual([RESULTS.today, RESULTS.month, RESULTS.year]);
-    expect(plain.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS.months);
-    expect(Object.fromEntries(Object.entries(kinds(d.owedTo)).map(own))).toEqual(OWED_TO);
-    expect(kinds(d.owedBy)).toEqual(OWED_BY);
+  it("has the day's tasks, and under the sheet what is open, the VAT and the year's months", async () => {
+    const list = await tasks(db(), [started(0)], DAY);
+    expect(list.map((t) => [t.task, t.details, t.when, t.late])).toEqual(TASKS);
+    const d = await underSheet(db(), started(0), DAY, DAY);
+    expect(open(d.receivables)).toEqual(RECEIVABLES); // Khalid's 500.00 is in the sheet's Cash
+    expect(open(d.payables)).toEqual(PAYABLES);
+    expect(d.vat).toEqual({ payable: 12_735_00, receivable: 705_00 }); // to pay when filed: 12,030.00
+    expect(d.year).toMatchObject({ label: "2027–2028", from: GO_LIVE });
+    expect(aedOf(d.months)).toEqual(MONTHS);
   });
 
-  it("counts each institution's year from its own first month (A11)", async () => {
-    const [ours, theirs] = started();
-    const year = async (...at: number[]) =>
-      (await accountsDashboard(db(), [ours!, theirs!].slice(0, at.length).map((i, n) => ({ ...i, yearMonth: at[n]! })), DAY)).year; // prettier-ignore
-    const [own, other] = [await year(4), (await year(4, 4)).income - (await year(4)).income];
-    const october = await year(10); // only what counted since 1 October
-    expect([own.income, october.income].map((f) => f / 100)).toEqual([RESULTS_WITH_VAT.year[0], RESULTS_WITH_VAT.month[0]]); // prettier-ignore
-    expect((await year(10, 4)).income).toBe(october.income + other);
+  it("an earlier day is as it was then", async () => {
+    const d = await underSheet(db(), started(0), "2027-09-30", DAY);
+    const names = d.payables.map((o) => o.who ?? o.what);
+    expect(names).toContain("Salaries to pay, September"); // paid on 1 October
+    expect(names).not.toContain("Example Stationers"); // billed in October
+    expect(d.vat).toEqual({ payable: 8_910_00, receivable: 621_00 });
+    expect(aedOf(d.months)).toEqual(MONTHS); // the chart is the whole year
   });
 
-  it("shows the super admin both, each line with its institution, without what they owe each other", async () => {
-    const d = await accountsDashboard(db(), started(), DAY, { left: true });
-    expect(new Set(d.actions.map((a) => a.institution))).toEqual(new Set(of.map((i) => i.name)));
-    expect(d.money.reduce((t, m) => t + m.fils, 0) / 100).toBe(SHEET[0][1][3]);
-    expect(d.year.left / 100).toBe(RESULTS.year[2]! + 20_000); // Raiz Global's fees: neither of its bills is paid
-    expect(kinds(d.owedTo)).toEqual({ People: 1_000, Customers: 840, "Deposits paid": 12_000 });
+  it("the chart's year begins in the institution's own first month (A11)", async () => {
+    const d = await underSheet(db(), started(0, 10), DAY, DAY);
+    expect(aedOf(d.months)).toEqual(MONTHS.slice(1));
+  });
+
+  it("shows the super admin both institutions' tasks, each with its own name", async () => {
+    const list = await tasks(db(), [started(0), started(1)], DAY);
+    expect(new Set(list.map((t) => t.institution))).toEqual(new Set(of.map((i) => i.name)));
   });
 });
 
@@ -230,13 +224,12 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     expect(await reverseEntry(SUPER, input, DAY, false)).toEqual({ ok: true });
   };
   const settled = async () => (await reportOf(db(), "vat-summary", of.slice(0, 1), days())).rows.at(-1)!;
-  const year = async (without?: { income: boolean; expenses: boolean; left: boolean }) => {
-    const d = await accountsDashboard(db(), [{ ...of[0]!, goLive: GO_LIVE, yearMonth: 4 }], DAY, without);
-    return { vat: d.vat, year: aed([d.year.income, d.year.expenses, d.year.left]) };
+  const year = async () => {
+    const { vat, months } = await underSheet(db(), started(0), DAY, DAY);
+    const all = (k: "income" | "expenses") => months.reduce((t, m) => t + m[k], 0) / 100;
+    return { vat, year: [all("income"), all("expenses")] };
   };
-  const PLAIN = { income: true, expenses: true, left: true };
-  const [income, expenses, left] = RESULTS_WITH_VAT.year as [number, number, number];
-  const [plainIncome, plainExpenses, plainLeft] = RESULTS.year as [number, number, number];
+  const [income, expenses] = [228_270, 144_507.5];
 
   it("a month is open, then closed and not settled yet", async () => {
     expect(await settled()).toEqual({ label: "Settled", fils: [], text: ["month open", "month open"] });
@@ -257,9 +250,8 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     expect(plain.get("VAT difference")).toEqual([0, 11, 11]);
     expect(plain.has("VAT paid to the government")).toBe(false);
     // what is left to settle is October's alone
-    const vat = { owed: 3_825_00, reclaim: 84_00 };
-    expect(await year()).toEqual({ vat, year: [income, expenses + 8_300, left - 8_300] });
-    expect((await year(PLAIN)).year).toEqual([plainIncome, plainExpenses + 11, plainLeft - 11]);
+    const vat = { payable: 3_825_00, receivable: 84_00 };
+    expect(await year()).toEqual({ vat, year: [income, expenses + 8_300] });
     const balances = await rows("trial-balance");
     expect([balances.get("VAT payable"), balances.get("VAT receivable")]).toEqual([
       [null, 3_825],
@@ -271,7 +263,7 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     await back();
     expect((await settled()).text).toEqual(["not yet", "month open"]);
     expect((await rows("profit-and-loss")).get("Profit")).toEqual(WITH_VAT.Profit);
-    expect(await year()).toEqual({ vat: { owed: 12_735_00, reclaim: 705_00 }, year: [income, expenses, left] });
+    expect(await year()).toEqual({ vat: { payable: 12_735_00, receivable: 705_00 }, year: [income, expenses] });
   });
 
   it("a refund is income with the VAT in it, and only the difference without", async () => {
@@ -280,7 +272,7 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     expect((await rows("profit-and-loss")).get("VAT refund")).toEqual([0, 100, 100]);
     const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));
     expect(plain.get("VAT difference")).toEqual([0, -8_389, -8_389]);
-    expect((await year()).year).toEqual([income + 100, expenses, left + 100]);
+    expect((await year()).year).toEqual([income + 100, expenses]);
     await back();
   });
 
@@ -290,7 +282,7 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     const plus = await rows("profit-and-loss");
     expect(plus.get("VAT paid to the government")).toEqual([0, 20, 20]);
     expect(plus.get("Cash over/short")).toEqual([20, -20, 0]);
-    expect((await year()).year).toEqual([income, expenses, left]); // the shortage was counted already
+    expect((await year()).year).toEqual([income, expenses]); // the shortage was counted already
     await back();
   });
 });

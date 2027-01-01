@@ -73,6 +73,12 @@ describe("the fictional month", () => {
     expect(all.map((s) => s.closed)).toEqual(days.map((d) => d <= LAST_CLOSED));
   });
 
+  it("a month whose days are all closed stays open until its month close is done", async () => {
+    const sept = await of("month", "2027-09");
+    expect([sept.closed, sept.parts.every((p) => p.closed)]).toEqual([false, true]);
+    expect((await of("year")).parts.map((p) => p.closed)).toEqual([false, false]);
+  });
+
   it("puts a payout's charges under Expenses where the money waited, and the rest under Transfers", async () => {
     const s = await of("day", "2027-09-20");
     expect(aed(s.rows.expenses)).toEqual([0, 0, -472.5]);
@@ -215,6 +221,7 @@ describe("with an entry of every kind", () => {
     const sept = await of("month", "2027-09");
     expect(sept.closed).toBe(true);
     expect(sept.parts.map((p) => p.closed)).toEqual(sept.parts.map(() => true));
+    expect((await of("year")).parts.map((p) => p.closed)).toEqual([true, false]);
     expect((await of("day")).result).toBeNull();
   });
 

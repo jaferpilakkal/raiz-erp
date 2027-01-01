@@ -28,7 +28,7 @@ import { parseAge } from "@/lib/validators/books";
 
 type Row = ReturnType<typeof owedRows>[number];
 
-/** A6, Owed & advances: who owes the school, whom the school owes, and for how long. A name opens their book. */
+/** A6, Receivables & payables: who owes the school, whom the school owes, and for how long. A name opens their book. */
 export default async function OwedPage({
   searchParams,
 }: {
@@ -108,7 +108,7 @@ export default async function OwedPage({
   return (
     <Page template="list">
       <BooksHeader
-        title="Owed & advances"
+        title="Receivables & payables"
         {...scope}
         pick={
           one.goLive && (
@@ -263,7 +263,7 @@ export default async function OwedPage({
         </Dialog>
       )}
       {one.goLive === null ? (
-        <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
+        <EmptyState>Accounts not started</EmptyState>
       ) : (
         <div className="grid gap-8">
           {list("Owed to the school", "owed-to-the-school", to, "Nobody owes the school now.")}

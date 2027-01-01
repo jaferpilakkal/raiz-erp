@@ -56,7 +56,7 @@ export default async function AddPage({
     <Page template="form">
       <BooksHeader title="Add" {...scope} keep={{ form: chosen }} />
       {one.goLive === null ? (
-        <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
+        <EmptyState>Accounts not started</EmptyState>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[14rem_1fr]">
           <nav aria-label="Forms" className="hidden gap-4 lg:grid">

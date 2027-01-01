@@ -2,19 +2,19 @@ import "./setup";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { Role } from "@/lib/authz";
 import { bell } from "@/lib/db/bell";
-import { accountsDashboard } from "@/lib/db/books/dashboard";
+import { tasks } from "@/lib/db/books/dashboard";
 import { db } from "@/lib/db/client";
 import { draftOf, lastSalaryOf, salariesToPay, seenIn, withoutEmail } from "@/lib/db/hr/salaries";
 import { needsOf } from "@/lib/db/hr/needs";
 import { staffRecord } from "@/lib/db/hr/staff";
-import { bookAccount, staffMember } from "@/lib/db/schema";
+import { bookAccount } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { finalizeInput, leavingInput } from "@/lib/validators/hr";
 import { finalizeLast, finalizeMonth } from "@/lib/workflows/hr/finalize";
 import { removeStaff } from "@/lib/workflows/hr/leaving";
 import { balance, cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
-import { cleanStaff, personOf, testStaff } from "./staff";
+import { cleanStaff, testStaff } from "./staff";
 import { rolesFor } from "./users";
 
 // HR finalizes, the accountant pays (the owner, 1 Jan 2027; ADR-066): who may press Paid, and what each of them is told.
@@ -74,12 +74,12 @@ it("what HR finalized waits for the accountant, the oldest first, the bank file 
   expect(await withoutEmail([who.Rana, who.Lina])).toEqual(new Set([who.Lina]));
 });
 
-it("is the accountant's in Needs action and the bell, and no longer HR's", async () => {
-  const { actions } = await accountsDashboard(db(), [{ id: a.id, name: "Example", goLive: "2027-10-01", yearMonth: 4 } as never], "2027-10-29"); // prettier-ignore
+it("is the accountant's in Tasks and the bell, and no longer HR's", async () => {
+  const list = await tasks(db(), [{ id: a.id, name: "Example", goLive: "2027-10-01", yearMonth: 4 } as never], "2027-10-29"); // prettier-ignore
   const [last, month] = await runs();
-  expect(actions.filter((x) => x.text.includes("to pay"))).toMatchObject([
-    { tag: "Today", text: "Last salary to pay: Ibrahim Example, 1,750.00", link: "Pay", href: `/accounts/owed?institution=${a.id}&salary=${last.id}` }, // prettier-ignore
-    { tag: "3 days", text: "Salaries to pay: Oct 2027, 7,000.00", href: `/accounts/owed?institution=${a.id}&salary=${month.id}` }, // prettier-ignore
+  expect(list.filter((t) => t.link === "Pay")).toMatchObject([
+    { task: "Last salary", details: "Ibrahim Example, 1,750.00", when: "Today", href: `/accounts/owed?institution=${a.id}&salary=${last.id}` }, // prettier-ignore
+    { task: "Salaries", details: "Oct 2027, 7,000.00", when: "1 Nov 2027", href: `/accounts/owed?institution=${a.id}&salary=${month.id}` }, // prettier-ignore
   ]);
   expect(await waits("accountant", a.id)).toEqual(["Salaries to pay: Oct 2027, 7,000.00", "Last salary to pay: Ibrahim Example, 1,750.00"]); // prettier-ignore
   expect(await waits("accountant", b.id)).toEqual([]);

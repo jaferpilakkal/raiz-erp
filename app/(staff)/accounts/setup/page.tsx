@@ -117,7 +117,7 @@ export default async function BooksSetupPage({
 
   return (
     <Page template="settings">
-      <BooksHeader title="Setup & categories" all={all} one={one} />
+      <BooksHeader title="Settings" all={all} one={one} />
       <div className="flex flex-col gap-5">
         <LockSection
           key={`opening-${one.id}`}

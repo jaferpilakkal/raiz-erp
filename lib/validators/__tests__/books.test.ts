@@ -5,7 +5,6 @@ import {
   entryInput,
   parseEntryFilters,
   parseReportQuery,
-  parseWithoutVat,
   moneyAccountsInput,
   openingInput,
 } from "../books";
@@ -190,6 +189,5 @@ describe("the days of a report (A9)", () => {
     expect(read({ vat: "without", tick: "no" })).toMatchObject({ withoutVat: true, tick: "no" });
     expect(read({ vat: "x", tick: "x" })).toMatchObject({ withoutVat: false, tick: undefined });
     expect(parseEntryFilters({ tick: "with" }, "2027-10-14").tick).toBe("with");
-    expect(parseWithoutVat({ left: "without", income: "x" })).toEqual({ income: false, expenses: false, left: true });
   });
 });

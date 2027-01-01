@@ -32,7 +32,7 @@ export class Refused extends Error {
 
 /** The rules the database keeps (`supabase/migrations/…_m17_books.sql`), in the words of whoever runs into one. */
 const REFUSALS: Record<string, string> = {
-  books_not_started: "Accounts has not started here yet. The super admin starts it in Setup & categories.",
+  books_not_started: "Accounts not started",
   books_before_go_live: "That date is before Accounts started.",
   books_month_closed: "That month is closed. Use a date in an open month.",
   books_match_finished: "That month is matched already. Reload the page.",

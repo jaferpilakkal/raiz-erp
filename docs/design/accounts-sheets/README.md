@@ -33,7 +33,14 @@ so that no page of it can reach the app): to open it, copy the files to `app/pre
 **The lead's calls, told to the owner, not objected to:** the payment date cannot lie in a closed day; the bill date starts equal to it and is changed
 only when it differs; an entry made before this has one date, which stands for both; by invoice date, a bill of a month already closed counts in the first open month; fees
 count on the day paid in both; the VAT summary stays on the invoice date (the school's accountant confirms it, and whether the AED 3 million covers both
-institutions); quarter and year follow the financial year set in Settings, a term is the academic year's (July and August fall in Term 2). **New, not yet told:** Print always prints the whole day, whatever the filter shows, so that the paper ties.
+institutions); quarter and year follow the financial year set in Settings, a term is the academic year's (July and August fall in Term 2).
+
+**Two prints** (the owner, 1 Jan 2027: "so what if they want to print by filtered data?"). The Print at the top prints the whole sheet, whatever
+the filter shows. The day's Transactions have their **own Print beside the filter**, which prints the list as it is shown: institution, date, the
+day's state (Open or Closed), the filter as the title ("Expenses, 13 Jan 2027"; "Transactions, 13 Jan 2027" for All), the columns of the screen and the
+list's total, and no opening or closing balance. On a phone it stands beside the select. Each print is recorded in `export_log` with the day and the
+filter. Proof: for each filter the printed rows and total are the screen's, and the totals of Income, Expenses and Other transactions are those
+rows of the day's sheet.
 
 ## 2. What this changes in the design of 31 Dec
 

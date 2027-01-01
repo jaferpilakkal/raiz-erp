@@ -24,7 +24,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Drawn**: `docs/wireframes/raiz-daily-sheet-wireframe.html` v0.1, ten screens in today's design system, fictional. The figures were worked out by a script from each day's list of transactions, which stops if a column, a breakdown or the next day's opening does not tie.
 - **Looked at**: every screen at 1440 px, the phone screens at 375 px, the sheet printed on one A4 page; no page of the drawing scrolls sideways at 375, 1024 or 1440 px.
 - **Found while designing**: only cash is locked on a closed day today, so a bank entry or an expense paid by a person can still change one; the design closes both (§6.3).
-- **Not built**: no code, migration or test. No pull request.
+- **Approved and changed** (1 Jan 2027, reported by the Claude session on the owner's PC, whose branch `claude/accounts-approved-design` is merged here,
+  documents and pictures only): one date rule, two dates kept, a filter over the day's transactions, plain accounting words; `docs/design/accounts-sheets/README.md`
+  wins over the design above. The same day the owner asked for a print of the filtered list; it is in that README.
+- **Planned** (1 Jan): `docs/superpowers/plans/2027-01-01-accounts-sheets.md`, five pull requests, 18 tasks. Counted by script both ways: each of the 14 decisions and
+  the 12 rows of the README's list has a task, and each task a source. The rule that splits a bill's cost over its payments was tried on 200,000 random cases:
+  every entry stays balanced, and a bill paid in full leaves nothing behind.
+- **Found while planning**: the built-in accounts' names in the database hold the old words too ("To check", "VAT owed", "Bills owed"), not only "Card and Nomod fees"; the sheet of 31 Dec
+  had VAT paid to the government under Other transactions, while the profit and loss counts it as an expense since the client's rule of 18 Dec, so the two could not be equal.
+- **Not done**: the closed check of the plan by a reader who did not write it. No code, migration or test. No pull request.
 
 ### Manual checks, branch `claude/manual-checks-30dec` (30 Dec)
 - **Asked** (the owner, 30 Dec): verify the 15 reports of the manual test of 29 and 30 Dec on the live site, since some may be the tester's

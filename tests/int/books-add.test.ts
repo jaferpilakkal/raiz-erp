@@ -452,8 +452,8 @@ describe("a closed day", () => {
     const day = ago(3);
     await close(a, day, -84_00); // 84.00 short
     const water = { category: await account(a, "Refreshments"), what: "Drinking water", beforeVat: "84" };
-    expect(await add(a, "expense", { ...water, money: a.account.cash, date: day })).toBe("books_day_closed");
-    expect(await add(a, "expense", { ...water, what: "Bank water", money: bank, date: day })).toBe("books_day_closed"); // prettier-ignore
+    expect(await add(a, "expense", { ...water, money: a.account.cash, date: day })).toBe("day_closed");
+    expect(await add(a, "expense", { ...water, what: "Bank water", money: bank, date: day })).toBe("day_closed"); // prettier-ignore
 
     const cash = await balance(a, "cash");
     const short = (await formChoices(db(), a.id)).money.find((m) => m.left === 84_00)!;

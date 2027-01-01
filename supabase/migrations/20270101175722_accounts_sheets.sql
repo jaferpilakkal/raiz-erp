@@ -51,25 +51,34 @@ BEGIN
   RETURN NEW;
 END $$;
 --> statement-breakpoint
+-- Whether a line changes what its day shows of money: an account that holds money or a cash difference standing for it;
+-- an expense somebody paid with their own; the school's money in somebody's hand; an adjustment. A reversal does what
+-- its entry did. A bill, income to collect and a month's salaries move none until they are paid. A day with such a line
+-- has to be closed (`firstBusyDay`), and takes no other after that (`book_line_guard`).
+CREATE FUNCTION public.book_line_moves(p_entry uuid, p_account uuid, p_item uuid) RETURNS boolean LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+  SELECT a.type IN ('cash', 'petty_cash', 'bank', 'waiting', 'to_check')
+    OR a.key IS NOT DISTINCT FROM 'cash_over_short'
+    OR coalesce(o.kind, e.kind) IN ('expense', 'person_paid', 'adjustment')
+    OR EXISTS (SELECT 1 FROM book_line l JOIN book_entry g ON g.id = l.entry_id
+               WHERE l.item_id = p_item AND g.kind = 'to_person')
+  FROM book_account a, book_entry e LEFT JOIN book_entry o ON o.id = e.reverses_id
+  WHERE a.id = p_account AND e.id = p_entry
+$$;
+--> statement-breakpoint
 CREATE OR REPLACE FUNCTION public.book_line_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   v_date date;
-  v_kind book_entry_kind;
   v_created timestamptz;
-  v_type book_account_type;
   v_by_item boolean;
   v_side smallint;
   v_sum numeric;
 BEGIN
-  SELECT entry_date, kind, created_at INTO v_date, v_kind, v_created FROM book_entry WHERE id = NEW.entry_id;
+  SELECT entry_date, created_at INTO v_date, v_created FROM book_entry WHERE id = NEW.entry_id;
   IF v_created IS DISTINCT FROM now() THEN RAISE EXCEPTION 'books_entry_sealed'; END IF;
-  SELECT type, by_item INTO v_type, v_by_item FROM book_account WHERE id = NEW.account_id;
+  SELECT by_item INTO v_by_item FROM book_account WHERE id = NEW.account_id;
   IF EXISTS (SELECT 1 FROM day_close WHERE institution_id = NEW.institution_id AND day = v_date)
-     AND (v_type IN ('cash', 'petty_cash', 'bank', 'waiting', 'to_check')
-       OR v_kind = 'person_paid' -- money all the same, out of somebody's own pocket
-       OR EXISTS (SELECT 1 FROM book_line l JOIN book_entry e ON e.id = l.entry_id -- the school's money in their hand
-                  WHERE l.item_id = NEW.item_id AND e.kind = 'to_person')) THEN
-    RAISE EXCEPTION 'books_day_closed';
+     AND book_line_moves(NEW.entry_id, NEW.account_id, NEW.item_id) THEN
+    RAISE EXCEPTION 'books_day_closed' USING DETAIL = v_date::text;
   END IF;
   IF v_by_item AND NEW.item_id IS NULL THEN RAISE EXCEPTION 'books_item_missing'; END IF;
   IF NEW.item_id IS NOT NULL THEN
@@ -90,7 +99,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'books_not_started'; END IF;
   IF v_day < v_go_live THEN RAISE EXCEPTION 'books_before_go_live'; END IF;
   IF EXISTS (SELECT 1 FROM day_close WHERE institution_id = NEW.institution_id AND day = v_day) THEN
-    RAISE EXCEPTION 'books_day_closed';
+    RAISE EXCEPTION 'books_day_closed' USING DETAIL = v_day::text;
   END IF;
   IF TG_TABLE_NAME = 'book_set_aside' THEN
     IF (SELECT type FROM book_account WHERE id = NEW.account_id) NOT IN ('cash', 'bank') THEN
@@ -159,4 +168,4 @@ END $$;
 --> statement-breakpoint
 SELECT public.book_account_names(id) FROM public.institution;
 --> statement-breakpoint
-REVOKE EXECUTE ON FUNCTION public.book_day_open_guard(), public.book_account_names(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.book_line_moves(uuid, uuid, uuid), public.book_day_open_guard(), public.book_account_names(uuid) FROM PUBLIC, anon, authenticated;

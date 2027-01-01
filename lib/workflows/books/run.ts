@@ -2,6 +2,7 @@
 import { seenOf } from "@/lib/books/seen";
 import type { Tx } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
+import { formatDate } from "@/lib/format";
 import { pgError } from "@/lib/workflows/form";
 
 export type Refusal = { ok: false; error: { code: string; message: string } };
@@ -34,8 +35,6 @@ const REFUSALS: Record<string, string> = {
   books_not_started: "Accounts has not started here yet. The super admin starts it in Setup & categories.",
   books_before_go_live: "That date is before Accounts started.",
   books_month_closed: "That month is closed. Use a date in an open month.",
-  books_day_closed:
-    "The cash of that day is counted and closed. Use the day you found it; if that count was short, take it from that day's cash difference.",
   books_match_finished: "That month is matched already. Reload the page.",
   vat_settled_month_once: "One of those months is settled already. Reload the page.",
   books_item_passed: "That is more than is still open. Somebody may have entered it already: look again.",
@@ -59,7 +58,9 @@ export async function run(
   } catch (e) {
     if (e instanceof Refused) return fail(e.code, e.message);
     const { code, constraint } = pgError(e);
-    const raised = String((e as { cause?: Error }).cause?.message ?? "");
+    const { message, detail } = (e as { cause?: Error & { detail?: string } }).cause ?? {};
+    const raised = String(message ?? "");
+    if (raised === "books_day_closed") return fail("day_closed", `${formatDate(detail!)} is closed`);
     const words = { ...REFUSALS, ...refusals };
     const known = Object.keys(words).find((k) => k === constraint || k === raised);
     if (known) return fail(known, words[known]);

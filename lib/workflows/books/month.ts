@@ -1,7 +1,7 @@
 // Bank match and month close (A8, plan M17 decision 10): the statement's lines ticked, each bank account matched for the
 // month, then the month closed for good. Nothing at all can be dated in it after that (trigger).
 import { and, eq } from "drizzle-orm";
-import { monthEnd } from "@/lib/books/dates";
+import { countsOn, monthEnd } from "@/lib/books/dates";
 import { entryLabel } from "@/lib/books/kinds";
 import { move } from "@/lib/books/rules";
 import { boxesOf, firstOpenDay } from "@/lib/db/books/day";
@@ -79,18 +79,20 @@ export function finishMatch(actorId: string, input: FinishMatchInput, today: str
   });
 }
 
-/** A charge or interest only the statement has: entered, and ticked at once. */
+/** A charge or interest only the statement has: entered, and ticked at once. On a closed day it counts today, marked late. */
 export function addBankLine(actorId: string, input: BankLineInput, today: string): Promise<BooksResult> {
   const { institutionId, account, month, kind, date, amount } = input;
   if (date.slice(0, 7) !== month) return Promise.resolve(fail("date", `Use a date in ${formatMonth(month)}.`));
   if (date > today) return Promise.resolve(fail("after_today", "The date is after today."));
   return run(actorId, "books", async (tx) => {
-    if (!(await openBooks(tx, institutionId))) return refused("books_not_started");
+    const b = await openBooks(tx, institutionId);
+    if (!b) return refused("books_not_started");
     const matchId = await nextMatch(tx, input);
+    const { date: entryDate, late } = countsOn(date, today, b.closedTo);
     const bank = { account };
     const entryId = await postEntry(
       tx,
-      { institutionId, kind, entryDate: date, what: entryLabel(kind), createdBy: actorId },
+      { institutionId, kind, entryDate, late, invoiceDate: date, what: entryLabel(kind), createdBy: actorId },
       kind === "bank_charge" ? move(bank, { key: "bank_charges" }, amount) : move({ key: "others" }, bank, amount),
     );
     const [line] = await tx

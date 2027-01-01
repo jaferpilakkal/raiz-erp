@@ -24,7 +24,7 @@ import { saveOpening } from "@/lib/workflows/books/setup";
 import { exportSheet } from "@/lib/workflows/hr/export";
 import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { addAdjustments } from "@/lib/workflows/hr/salary";
-import { balance, cleanBooks, entries, SUPER, testBooks, type TestBooks } from "./books";
+import { balance, cleanBooks, close, entries, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance, leaveTaken, octoberEntries, octoberStaff, unpaid, type Staff } from "./october";
 import { cleanStaff, testStaff } from "./staff";
@@ -163,8 +163,17 @@ describe("October 2027 (H8)", () => {
     expect(logged.some((l) => (l.filters as { institutionId: string }).institutionId === a.id)).toBe(true);
   });
 
-  it("marked Paid, the money leaves the accounts chosen, once", async () => {
+  it("no salary and no advance is paid on a day the accountant has closed", async () => {
     on("2027-10-29");
+    await close(a, "2027-10-28");
+    const said = { ok: false, error: { code: "day_closed", message: "28 Oct 2027 is closed" } };
+    const salma = payAdvanceInput.parse({ date: "2027-10-28", from: bank });
+    expect(await payAdvance(SUPER, advanceOf.Salma, salma)).toEqual(said);
+    const october28 = paidInput.parse({ paidOn: "2027-10-28", bankFrom: bank, handFrom: a.account.cash });
+    expect(await markPaid(SUPER, october, october28)).toEqual(said);
+  });
+
+  it("marked Paid, the money leaves the accounts chosen, once", async () => {
     expect(await paid(october, { paidOn: "2027-10-24" })).toBe("before");
     expect(await paid(october, { paidOn: "2027-10-30" })).toBe("future");
     expect(await paid(october, { bankFrom: a.account.cash })).toBe("account"); // the bank's file leaves from a bank

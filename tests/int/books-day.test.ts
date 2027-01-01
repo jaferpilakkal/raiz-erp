@@ -238,7 +238,7 @@ describe("Day close (A4, plan M17 decision 8)", () => {
   it("takes no more cash that day, but a purchase found later takes the place of the shortage", async () => {
     const choices = await formChoices(db(), a.id);
     const tape = { form: "expense", category: choices.categories[0].value, what: "Tape", beforeVat: "40", vat: "" };
-    expect(await send(addEntryAction, { ...tape, date: DAY, money: a.account.cash })).toBe("books_day_closed");
+    expect(await send(addEntryAction, { ...tape, date: DAY, money: a.account.cash })).toBe("day_closed");
     const difference = choices.money.find((m) => m.label === `Cash difference, ${formatDate(DAY)}`)!.value;
     expect(await send(addEntryAction, { ...tape, date: TODAY, money: difference })).toBe("ok");
     expect(await balance(a, "cash")).toBe(14_603);

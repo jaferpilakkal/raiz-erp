@@ -2,11 +2,12 @@
 // institutions' books is reversed in both.
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
+import { countsOn } from "@/lib/books/dates";
 import { mayReverse } from "@/lib/books/kinds";
 import { opposite } from "@/lib/books/rules";
 import { bookEntry, vatSettledMonth } from "@/lib/db/schema";
 import type { ReverseInput } from "@/lib/validators/books";
-import { linesOf, postEntry } from "./post";
+import { linesOf, openBooks, postEntry } from "./post";
 import { done, fail, run, type BooksResult } from "./run";
 
 export async function reverseEntry(
@@ -37,25 +38,31 @@ export async function reverseEntry(
             .orderBy(asc(bookEntry.institutionId))
         : [entry];
       const first = randomUUID();
-      for (const [i, e] of halves.entries())
+      for (const [i, e] of halves.entries()) {
+        const byOther = e.institutionId !== institutionId;
+        // the other institution may have closed today already: its half counts tomorrow there
+        const there = byOther && (await openBooks(tx, e.institutionId));
+        const { date: entryDate, late } = countsOn(today, today, there ? there.closedTo : null);
         await postEntry(
           tx,
           {
             id: i ? undefined : first,
             institutionId: e.institutionId,
             kind: "reversal",
-            entryDate: today,
+            entryDate,
+            late,
             what: e.what,
             partyId: e.partyId,
             purchasedFrom: e.purchasedFrom,
             note: reason,
             reversesId: e.id,
-            byOther: e.institutionId !== institutionId,
+            byOther,
             pairId: entry.pairId && first,
             createdBy: actorId,
           },
           opposite(await linesOf(tx, e.id)),
         );
+      }
       // the months a VAT payment or refund settled can be settled again
       await tx.update(vatSettledMonth).set({ freedBy: first }).where(eq(vatSettledMonth.entryId, entry.id));
       return done;
@@ -63,7 +70,6 @@ export async function reverseEntry(
     {
       book_entry_reverses_id_unique: "This entry is reversed already.",
       books_item_passed: "Something was already paid or settled against this entry. Reverse that entry first.",
-      books_day_closed: "Today's cash is counted and closed. Reverse it tomorrow.",
     },
   );
 }

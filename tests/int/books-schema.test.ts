@@ -202,8 +202,8 @@ describe("the day an entry may be dated", () => {
     await give(giveTo, "to_person");
     await give(advance, "advance");
     await close(a, "2027-09-06");
-    const on = (lines: Line[], kind?: "salary" | "bill" | "person_paid" | "expense") =>
-      refused(post(a, "2027-09-06", lines, kind && { kind }));
+    const on = (lines: Line[], kind?: "salary" | "bill" | "person_paid" | "expense" | "adjustment") =>
+      refused(post(a, "2027-09-06", lines, kind && { kind, note: "Example" }));
     const spent = (key: string, itemId?: string) => [line(a.account.refund, 100), line(a.account[key], -100, itemId)];
     expect(await on(cash())).toBe("books_day_closed");
     expect(await on([line(a.account.fees, 100), line(petty, -100)])).toBe("books_day_closed");
@@ -214,7 +214,11 @@ describe("the day an entry may be dated", () => {
       );
     // the school's money in somebody's hand, and what somebody paid for the school
     expect(await on(spent("people_owe", giveTo), "expense")).toBe("books_day_closed");
-    expect(await on(spent("owe_people", await item(a, "owe_people", -1)), "person_paid")).toBe("books_day_closed");
+    for (const kind of ["person_paid", "expense"] as const)
+      expect(await on(spent("owe_people", await item(a, "owe_people", -1)), kind)).toBe("books_day_closed");
+    // what stands for money: a cash difference used up; and an adjustment, which changes the day's figures as well
+    expect(await on(spent("cash_over_short", await item(a, "cash_over_short", 1)))).toBe("books_day_closed");
+    expect(await on(spent("fees"), "adjustment")).toBe("books_day_closed");
     // no money moves: a bill to pay later, a salary with an advance it takes back
     expect(await on(spent("bills", await item(a, "bills", -1)), "bill")).toBe("");
     expect(await on(spent("people_owe", advance), "salary")).toBe("");

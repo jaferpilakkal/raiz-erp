@@ -283,8 +283,8 @@ describe("Reverse", () => {
     const transfer = (await list(a)).find((e) => e.kind === "transfer")!;
     const income = (await list(a)).find((e) => e.kind === "other_income")!;
     await close(a, TODAY);
-    expect(await reverse(a, transfer.id)).toBe("books_day_closed");
-    expect(await reverse(a, income.id)).toBe("books_day_closed");
+    expect(await reverse(a, transfer.id)).toBe("day_closed");
+    expect(await reverse(a, income.id)).toBe("day_closed");
   });
 });
 

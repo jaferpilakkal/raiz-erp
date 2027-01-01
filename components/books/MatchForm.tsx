@@ -15,6 +15,7 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { Table, type Column } from "@/components/ui/table";
 import { finishMatchAction, tickLineAction } from "@/lib/actions/books";
+import { monthEnd } from "@/lib/books/dates";
 import { entryLabel } from "@/lib/books/kinds";
 import { filsFrom } from "@/lib/books/money";
 import type { MatchLine } from "@/lib/db/books/month";
@@ -132,12 +133,14 @@ export function MatchForm({
       </Fact>
     </div>
   );
+  // a movement of a closed day was entered later: it stands apart, to be ticked if this statement has it
+  const later = finished ? [] : shown.filter((l) => l.later);
   const table = (
     <Table
       label={`${account.name}, lines of the statement`}
       testId="match-lines"
       columns={columns}
-      rows={shown}
+      rows={finished ? shown : shown.filter((l) => !l.later)}
       rowId={(l) => l.id}
       caption={
         <>
@@ -173,6 +176,23 @@ export function MatchForm({
       <input type="hidden" name="month" value={month} />
       {figures}
       <div className="w-full">{table}</div>
+      {later.length > 0 && (
+        <div className="w-full">
+          <Table
+            label={`${account.name}, after the month`}
+            testId="match-later"
+            columns={columns}
+            rows={later}
+            rowId={(l) => l.id}
+            empty={null}
+            caption={
+              <>
+                After <DateText value={monthEnd(month)} />
+              </>
+            }
+          />
+        </div>
+      )}
       {refusal && (
         <Alert tone="danger" refusal>
           {refusal}

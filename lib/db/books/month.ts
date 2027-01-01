@@ -71,8 +71,10 @@ export type MatchLine = {
   details: string[];
   fils: number;
   ticked: boolean;
+  /** Counted after the month: what moved on a day already closed was entered later, and this statement may show it. */
+  later: boolean;
 };
-/** One account and month: finished, the lines it holds; else every line the statement may show. */
+/** One account and month: finished, the lines it holds; else every line the statement may show, the later ones last. */
 export async function matchOf(q: Db | Tx, institutionId: string, accountId: string, month: string) {
   const [match] = await q
     .select({
@@ -93,17 +95,17 @@ export async function matchOf(q: Db | Tx, institutionId: string, accountId: stri
   const finished = match?.finishedAt ? { by: match.by!, at: match.finishedAt, statement: match.statement! } : null;
   const [carried, found] = await Promise.all([
     carriedTo(q, accountId, month),
-    q.execute<{ id: string; entryId: string; fils: string; ticked: boolean }>(sql`
-      select l.id, l.entry_id as "entryId", l.amount_fils as fils, t.id is not null as ticked
+    q.execute<{ id: string; entryId: string; fils: string; ticked: boolean; later: boolean }>(sql`
+      select l.id, l.entry_id as "entryId", l.amount_fils as fils, t.id is not null as ticked,
+        ${SHOWN} > ${monthEnd(month)} as later
       from book_line l join book_entry e on e.id = l.entry_id left join bank_match_line t on t.line_id = l.id
       where l.institution_id = ${institutionId} and l.account_id = ${accountId}
         and ${
           finished
             ? sql`t.match_id = ${match.id}`
-            : sql`not ${OPENING} and ${SHOWN} <= ${monthEnd(month)}
-          and (t.id is null or t.match_id = ${match?.id ?? null})`
+            : sql`not ${OPENING} and (t.id is null or t.match_id = ${match?.id ?? null})`
         }
-      order by e.entry_date, e.created_at, l.id`),
+      order by later, e.entry_date, e.created_at, l.id`),
   ]);
   const entries = found.length
     ? await entriesList(q, institutionId, { month: null, ids: [...new Set(found.map((l) => l.entryId))] })

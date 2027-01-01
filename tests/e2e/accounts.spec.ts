@@ -62,8 +62,8 @@ test("the super admin sets up the accounts and starts the books", async ({ page 
   await expect(page.getByLabel("Financial year starts")).toHaveValue("4");
   await page.getByLabel("Cash in hand, amount").fill("2,000.00");
   await page.getByLabel("Example Bank, amount").fill("150,000.00");
-  await page.getByLabel("VAT to reclaim, amount").fill("400.00");
-  await page.getByLabel("VAT owed, amount").fill("1,900.00");
+  await page.getByLabel("VAT receivable, amount").fill("400.00");
+  await page.getByLabel("VAT payable, amount").fill("1,900.00");
   await page.getByRole("button", { name: "Add a balance" }).click();
   await page.getByLabel("Unpaid bill, who").fill("Example Bus Company");
   await page.getByLabel("Unpaid bill, what for").fill("August transport");
@@ -138,7 +138,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await page.getByLabel("Extra charges (AED)").fill("10");
   await expect(sides.getByRole("listitem")).toHaveText([
     "Utilities - Printer960.00",
-    "VAT to reclaim50.00",
+    "VAT receivable50.00",
     "Example Bank1,010.00",
   ]);
   // a missing reason is refused by the form itself, and nothing typed is lost
@@ -164,7 +164,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(supplier).toHaveValue(/.+/); // a refusal keeps what was chosen
   await page.getByLabel("Amount (AED)").fill("3,000");
   await expect(sides.getByRole("listitem")).toHaveText([
-    "Bills owed: Example Bus Company3,000.00",
+    "Bills payable: Example Bus Company3,000.00",
     "Example Bank3,000.00",
   ]);
   await page.getByRole("button", { name: "Save" }).click();
@@ -173,7 +173,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Repay a person" }).click();
   await expect(page.getByText("The school owes nobody now.")).toBeVisible();
 
-  // Income under Others wants its note; the VAT goes to VAT owed
+  // Income under Others wants its note; the VAT goes to VAT payable
   await page
     .getByRole("navigation", { name: "Forms" })
     .getByRole("link", { name: "Receive income", exact: true })
@@ -184,7 +184,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await page.getByLabel("Received into").selectOption({ label: "Example Bank" });
   await expect(page.getByLabel("Note")).toHaveAttribute("required", "");
   await page.getByLabel("Note").fill("Hall hire for a community event");
-  await expect(sides.getByRole("listitem")).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT owed60.00"]);
+  await expect(sides.getByRole("listitem")).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT payable60.00"]);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Income received: saved.")).toBeVisible();
 
@@ -284,7 +284,7 @@ test("a card payment waits until its payout is settled; one that matches nothing
   await signIn(page, "admin.lc@raiz.test");
   await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Money on its way" }).click();
-  await expect(page.getByTestId("totals")).toContainText("Card waitingAED 200.00oldest 0 days");
+  await expect(page.getByTestId("totals")).toContainText("POSAED 200.00oldest 0 days");
   const waiting = page.getByTestId("waiting").getByRole("row", { name: /Card \(POS\)/ });
   await expect(waiting).toContainText("2 receipts");
   // the oldest day is ticked already; more than what is left ticked comes to is refused
@@ -298,8 +298,8 @@ test("a card payment waits until its payout is settled; one that matches nothing
   await page.getByLabel("Amount that arrived (AED)").fill("98.50");
   await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText([
     "Example Bank98.50",
-    "Card and Nomod fees1.50",
-    "Card waiting100.00",
+    "POS & Nomod charges1.50",
+    "POS100.00",
   ]);
   await page.getByRole("button", { name: "Settle", exact: true }).click();
   await expect(page.getByText("Settled.")).toBeVisible();
@@ -344,7 +344,7 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await expect(box.getByRole("row")).toHaveText([
     "In the box in the morning0.00",
     "Cash received: 1 fee payment100.00",
-    "Opening balances2,000.00",
+    "Opening equity2,000.00",
     "The box should hold2,100.00",
   ]);
   await expect(page.getByTestId("collectors").getByRole("row", { name: /Cash/ })).toContainText("100.00");
@@ -369,16 +369,14 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await expect(page.getByTestId("day-state")).toHaveText("Closed");
   await expect(box).toContainText("Wrong change given");
   await expect(page.getByRole("checkbox")).toHaveCount(0);
-  // no more cash today
+  // no more money today, cash or bank
   await page.goto("/accounts/add?form=expense");
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
   await page.getByLabel("Particular").fill("Tape");
   await page.getByLabel("Paid by").selectOption({ label: "Cash in hand" });
   await page.getByLabel("Amount before VAT (AED)").fill("10");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "The cash of that day is counted and closed." }),
-  ).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: / is closed$/ })).toBeVisible();
   await signOut(page);
 
   // the collector sees the flag, and settles it with a note
@@ -550,9 +548,9 @@ test("VAT is paid for a closed month, and the gap to the books settles itself", 
   await expect(page.getByText("Paid more than the books say")).toBeVisible();
   await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
   await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText([
-    "VAT owed1,900.00",
+    "VAT payable1,900.00",
     "VAT difference10.00",
-    "VAT to reclaim400.00",
+    "VAT receivable400.00",
     "Example Bank1,510.00",
   ]);
   await page.getByRole("button", { name: "Save" }).click();

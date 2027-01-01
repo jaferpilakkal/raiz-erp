@@ -26,14 +26,16 @@ export async function firstOpenDay(q: Db | Tx, institutionId: string, goLive: st
   return day ? nextDay(day) : goLive;
 }
 
-/** The first day from `from` to `to` with something to count or tick; the others close by themselves with the next. */
+/**
+ * The first day from `from` to `to` with something to count or tick, or on which money moved in the bank: somebody
+ * closes it. The others close by themselves with the next.
+ */
 export async function firstBusyDay(q: Db | Tx, institutionId: string, from: string, to: string) {
   const [row] = await q.execute<{ day: string | null }>(sql`
     select min(e.entry_date)::text as day from book_entry e
     where e.institution_id = ${institutionId} and e.entry_date between ${from} and ${to}
       and (e.kind in ('fee', 'refund', 'fee_cancel') or exists (
-        select 1 from book_line l join book_account a on a.id = l.account_id
-        where l.entry_id = e.id and a.type in ('cash', 'petty_cash')))`);
+        select 1 from book_line l where l.entry_id = e.id and book_line_moves(e.id, l.account_id, l.item_id)))`);
   return row.day;
 }
 

@@ -85,6 +85,19 @@ describe("an Add form", () => {
     ]);
   });
 
+  it("the bill date is the payment date until another is given; a bill has only its own", () => {
+    const dates = (over: object) => {
+      const { date, invoiceDate } = entryInput.parse({ ...expense, ...over });
+      return [date, invoiceDate];
+    };
+    expect(dates({})).toEqual(["2027-10-14", "2027-10-14"]);
+    expect(dates({ invoiceDate: "2027-10-09" })).toEqual(["2027-10-14", "2027-10-09"]);
+    expect(dates({ form: "bill", who: "Example Stationers", date: "", invoiceDate: "2027-10-09" })).toEqual(["2027-10-09", "2027-10-09"]); // prettier-ignore
+    expect(dates({ form: "deposit_paid", who: "Example Landlord", amount: "5", invoiceDate: "2027-10-09" })).toEqual(["2027-10-14", undefined]); // prettier-ignore
+    expect(refusals({ date: "" })).toContain("Fill in: Payment date.");
+    expect(refusals({ form: "bill", who: "Example Stationers", date: "" })).toEqual(["Fill in: Bill date."]);
+  });
+
   it("drops what its form does not ask", () => {
     const d = entryInput.parse({ ...expense, form: "deposit_paid", who: "Example Landlord", amount: "1,500", deduction: "9" }); // prettier-ignore
     expect(d).toMatchObject({ who: "Example Landlord", fils: 1500_00, bill: undefined, category: undefined });

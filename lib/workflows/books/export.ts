@@ -41,10 +41,11 @@ const entries: List = async (of, q, today, w) => {
     title: "Entries",
     filters: [period(f.month), label(f.category), label(f.account), f.who, ticked(f.tick)],
     chosen: f,
-    columns: ["Date", "What", "Details", "Person or supplier", "Where it went", "Where it came from", "Amount", "Note", "Saved by", "Saved at"], // prettier-ignore
+    columns: ["Date", "Bill / invoice date", "What", "Details", "Person or supplier", "Where it went", "Where it came from", "Amount", "Note", "Saved by", "Saved at"], // prettier-ignore
     rows: [
       ...rows.map((e) => [
         w.date(e.date),
+        w.date(e.invoiceDate),
         `${entryLabel(e.kind)}${e.late ? " (late)" : ""}${e.reversedOn ? " (reversed)" : ""}`,
         e.what,
         e.who.join(", "),
@@ -56,7 +57,7 @@ const entries: List = async (of, q, today, w) => {
         formatDateTime(e.savedAt),
       ]),
       ...(f.tick
-        ? [["Total spent", "", "", "", "", "", w.fils(rows.reduce((sum, e) => sum + e.spent, 0)), "", "", ""]]
+        ? [["Total spent", "", "", "", "", "", "", w.fils(rows.reduce((sum, e) => sum + e.spent, 0)), "", "", ""]]
         : []),
     ],
   };

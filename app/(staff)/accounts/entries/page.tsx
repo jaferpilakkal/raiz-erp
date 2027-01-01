@@ -72,6 +72,13 @@ export default async function EntriesPage({
   const columns: Column<EntryRow>[] = [
     { key: "date", header: "Date", phone: "day", type: "date", cell: (e) => <DateText value={e.date} /> },
     {
+      key: "invoiceDate",
+      header: "Bill / invoice date",
+      phone: "hidden",
+      type: "date",
+      cell: (e) => e.invoiceDate && <DateText value={e.invoiceDate} />,
+    },
+    {
       key: "what",
       header: "What",
       phone: "title",
@@ -315,6 +322,11 @@ function EntryDetail({ entry: e, institutionId }: { entry: EntryRow; institution
           <a href={`/api/books/bill/${e.id}`} target="_blank" rel="noreferrer" className={ROW_LINK}>
             Bill photo
           </a>
+        )}
+        {e.invoiceDate && (
+          <>
+            Bill / invoice date <DateText value={e.invoiceDate} />
+          </>
         )}
         <>
           saved by {e.savedBy}, <DateText value={e.savedAt} />

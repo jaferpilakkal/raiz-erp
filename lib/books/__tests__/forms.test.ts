@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORM_GROUPS, FORM_KINDS, FORMS, formLines, moneyOf, needsNote, openOf, personOf, sides, TO_CHECK, whatOf, whoOf, type Answers, type Choices, type FormKind } from "../forms"; // prettier-ignore
+import { entryDay, FORM_GROUPS, FORM_KINDS, FORMS, formLines, moneyOf, needsNote, openOf, personOf, sides, TO_CHECK, whatOf, whoOf, type Answers, type Choices, type FormKind } from "../forms"; // prettier-ignore
 
 // M17 task 6: under each form, the two sides the wireframe (A2) shows, with its names and figures.
 const choices: Choices = {
@@ -165,6 +165,28 @@ describe("money back from a supplier", () => {
       "Off an open bill: October",
     ]);
     expect(offered("")).toHaveLength(3);
+  });
+});
+
+describe("the two dates", () => {
+  it("income and expenses ask both, what is not paid yet only its own, everything else only the payment date", () => {
+    const dates = (kind: FormKind) =>
+      FORMS[kind].fields.flatMap((f) => (["date", "invoiceDate"].includes(f.ask) ? [f.label] : []));
+    expect(dates("expense")).toEqual(["Payment date", "Bill date"]);
+    expect(dates("paid_for_other")).toEqual(["Payment date", "Bill date"]);
+    expect(dates("other_income")).toEqual(["Payment date", "Invoice date"]);
+    expect(dates("from_supplier")).toEqual(["Payment date", "Credit note date"]);
+    expect([dates("bill"), dates("income_later")]).toEqual([["Bill date"], ["Invoice date"]]);
+    for (const kind of ["receive_owed", "pay_bill", "repay_person", "transfer", "to_person", "vat_paid"] as const)
+      expect(dates(kind)).toEqual(["Payment date"]);
+  });
+  it("a bill of a closed month, or from before the books, counts on the first open day; money stays on its day", () => {
+    const on = (kind: FormKind, date: string) => entryDay({ kind, date }, "2027-01", "2026-09-01");
+    expect(on("bill", "2026-12-20")).toBe("2027-01-01");
+    expect(on("income_later", "2026-12-20")).toBe("2027-01-01");
+    expect(on("bill", "2027-01-09")).toBe("2027-01-09");
+    expect(entryDay({ kind: "bill", date: "2026-08-30" }, "2026-09", "2026-09-14")).toBe("2026-09-14");
+    expect(on("expense", "2026-12-20")).toBe("2026-12-20"); // the database refuses it
   });
 });
 

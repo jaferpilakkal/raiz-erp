@@ -3,7 +3,17 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { countsOn } from "@/lib/books/dates";
-import { FORMS, formLines, needsNote, openOf, payeeOf, personOf, whatOf, type Choices } from "@/lib/books/forms";
+import {
+  entryDay,
+  FORMS,
+  formLines,
+  needsNote,
+  openOf,
+  payeeOf,
+  personOf,
+  whatOf,
+  type Choices,
+} from "@/lib/books/forms";
 import { expense, payOff, type Line } from "@/lib/books/rules";
 import { adjustmentPlaces, formChoices, openItems } from "@/lib/db/books/add";
 import type { Tx } from "@/lib/db/client";
@@ -79,7 +89,7 @@ async function otherHalf(
     const { what, purchasedFrom } = head;
     await postEntry(
       tx,
-      { ...theirs, kind: "paid_by_other", what, purchasedFrom, ...figures(input) },
+      { ...theirs, kind: "paid_by_other", invoiceDate: input.invoiceDate, what, purchasedFrom, ...figures(input) },
       expense(input.bill!, { account: input.category! }, { opens: { key: "owe_other", what, partyId } }),
     );
     return;
@@ -94,8 +104,8 @@ async function otherHalf(
 
 /** Saves one Add form. The photo is stored first and taken away again if the entry is refused. */
 export async function addEntry(actorId: string, input: EntryInput, today: string): Promise<BooksResult> {
-  const { institutionId, kind, date } = input;
-  if (date > today) return fail("after_today", "The date is after today.");
+  const { institutionId, kind, date, invoiceDate } = input;
+  if (date > today || (invoiceDate && invoiceDate > today)) return fail("after_today", "The date is after today.");
   const pdf = input.photo.length ? await joinStaged(input.photo) : null;
   if (input.photo.length && !pdf) return fail("photo_gone", "Bill photo: choose the file again.");
   const photo = pdf ? [{ path: `books/${institutionId}/${randomUUID()}.pdf`, pdf, tokens: input.photo }] : [];
@@ -103,7 +113,8 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
   let saved = false;
   try {
     const r = await run(actorId, "books", async (tx) => {
-      if (!(await openBooks(tx, institutionId))) return refused("books_not_started");
+      const books = await openBooks(tx, institutionId);
+      if (!books) return refused("books_not_started");
       const c = await formChoices(tx, institutionId);
       if (needsNote(kind, input, c) && !input.note) return fail("no_note", "Say in the note what it is for.");
       const partyId = await partyFor(tx, input, c);
@@ -125,7 +136,8 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
         id,
         institutionId,
         kind,
-        entryDate: date,
+        entryDate: entryDay(input, c.vat.open, books.goLive),
+        invoiceDate,
         what: whatOf(kind, input, c),
         partyId: partyId ?? openOf(kind, input, c)[0]?.partyId,
         purchasedFrom: input.purchasedFrom,

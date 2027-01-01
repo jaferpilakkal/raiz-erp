@@ -3,6 +3,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/lib/authz";
+import { nextMonth } from "@/lib/books/dates";
 import { type FormKind } from "@/lib/books/forms";
 import { formChoices } from "@/lib/db/books/add";
 import { db } from "@/lib/db/client";
@@ -268,6 +269,18 @@ describe("no money moving now", () => {
     expect(row.reference).toBe("2291");
   });
 
+  it("a bill of a closed month keeps its own date and counts on the first open day", async () => {
+    const c = await testBooks("ADDC", ago(70));
+    made.push(c.id);
+    as("accountant", c.id);
+    const old = ago(45);
+    await closeMonthOf(c, old.slice(0, 7));
+    const fields = { who: "Example Stationers", category: await account(c, "Utilities - Printer"), what: "Old toner", beforeVat: "100" }; // prettier-ignore
+    expect(await add(c, "bill", { ...fields, date: "", invoiceDate: old })).toBe("ok");
+    const first = `${nextMonth(old.slice(0, 7))}-01`;
+    expect((await rows(c)).at(-1)).toMatchObject({ entryDate: first, invoiceDate: old, invoiceCountsOn: first });
+  });
+
   it("an expense a person paid comes off what they owe from Give money to a person, the rest is owed to them", async () => {
     const khalid = (await formChoices(db(), a.id)).people.find((p) => p.name === "Khalid Example")!;
     expect(await add(a, "to_person", { person: khalid.value, amount: "500", money: bank, what: "Company card" })).toBe("ok"); // prettier-ignore
@@ -449,6 +462,16 @@ describe("a closed day", () => {
     expect((await last(a)).lines).toEqual({ Refreshments: 84, cash_over_short: -84 });
     expect([await balance(a, "cash"), await balance(a, "cash_over_short")]).toEqual([cash, 0]);
     expect(await add(a, "expense", { ...water, money: short.value })).toBe("not_offered");
+  });
+
+  it("keeps the payment date and the bill date of an expense, in both institutions' books", async () => {
+    const fields = { category: printer, what: "Two dates", beforeVat: "100", money: bank, invoiceDate: ago(6) };
+    expect(await add(a, "expense", fields)).toBe("ok");
+    expect((await rows(a)).at(-1)).toMatchObject({ entryDate: TODAY, invoiceDate: ago(6), invoiceCountsOn: ago(6) });
+    expect(await add(a, "expense", { ...fields, invoiceDate: ago(-1) })).toBe("after_today");
+    expect(await add(a, "paid_for_other", { ...fields, category: theirCleaning })).toBe("ok");
+    expect((await rows(a)).at(-1)).toMatchObject({ entryDate: TODAY, invoiceDate: ago(6) });
+    expect((await rows(b)).at(-1)).toMatchObject({ kind: "paid_by_other", entryDate: TODAY, invoiceDate: ago(6) });
   });
 
   it("refuses a date after today or before the books started", async () => {

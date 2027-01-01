@@ -298,14 +298,15 @@ describe("the export", () => {
     const csv = await get({ institution: a.id, month: "all", category: printer });
     expect(csv.headers.get("content-disposition")).toContain("entries.csv");
     const rows = csvRows(await csv.text());
-    expect(rows[0].slice(0, 4)).toEqual(["Date", "What", "Details", "Person or supplier"]);
-    const toner = rows.find((r) => r[2] === "Printer toner" && r[1].startsWith("Expense"))!;
-    expect(toner[1]).toBe("Expense (reversed)");
-    expect(toner.slice(4, 7)).toEqual(["Utilities - Printer 960.00; VAT receivable 50.00", "Example Bank", "1010.00"]);
+    expect(rows[0].slice(0, 5)).toEqual(["Date", "Bill / invoice date", "What", "Details", "Person or supplier"]);
+    const toner = rows.find((r) => r[3] === "Printer toner" && r[2].startsWith("Expense"))!;
+    expect(toner[2]).toBe("Expense (reversed)");
+    expect(toner[1]).toBe(toner[0]);
+    expect(toner.slice(5, 8)).toEqual(["Utilities - Printer 960.00; VAT receivable 50.00", "Example Bank", "1010.00"]);
 
     const xlsx = await get({ institution: a.id, month: "all", format: "xlsx" });
     const sheet = xlsxRows(Buffer.from(await xlsx.arrayBuffer()));
-    expect(sheet.find((r) => r[2] === "Exercise books")![6]).toBe("441");
+    expect(sheet.find((r) => r[3] === "Exercise books")![7]).toBe("441");
 
     const logged = await db().select().from(exportLog).where(eq(exportLog.what, "book_entries")).orderBy(exportLog.at);
     expect(logged).toHaveLength(2);

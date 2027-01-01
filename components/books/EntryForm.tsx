@@ -149,6 +149,18 @@ export function EntryForm({
             <DateField name="date" value={v.date ?? ""} onChange={take()} max={today} required />
           </Field>
         );
+      case "invoiceDate":
+        return (
+          <Field label={label} required={!optional}>
+            <DateField
+              name="invoiceDate"
+              value={v.invoiceDate ?? v.date ?? ""}
+              onChange={take()}
+              max={today}
+              required={!optional}
+            />
+          </Field>
+        );
       case "category":
         return select(ask, label, categoriesOf(kind, choices));
       case "dueOn":

@@ -4,71 +4,40 @@ import { balanceSheet, profitAndLoss, trialBalance, vatSummary, type Report, typ
 import type { Db, Tx } from "@/lib/db/client";
 import { bookAccount, dayClose, dayCloseBox, institution, userProfile } from "@/lib/db/schema";
 import type { ReportQuery } from "@/lib/validators/books";
-import { vatTick } from "./entries";
+import { counted, idsOf, INVOICED, type Basis } from "./counted";
 import { SETTLES, vatStates } from "./vat";
 
-const idsOf = (of: ReportOf[]) =>
-  sql.join(
-    of.map((i) => sql`${i.id}::uuid`),
-    sql`, `,
-  );
-
-/** What each account's lines come to, month by month, up to a day and from another one when it is given. */
+/** What each account's lines come to, month by month, up to a day and from another one when it is given; by `day` of `e`. */
 export async function sumsOf(
   q: Db | Tx,
   of: ReportOf[],
-  { from, to, only = sql`true` }: { from?: string; to: string; only?: SQL },
+  { from, to, only = sql`true`, day = sql`e.entry_date` }: { from?: string; to: string; only?: SQL; day?: SQL },
 ): Promise<Sum[]> {
   const rows = await q.execute<Omit<Sum, "fils"> & { fils: string }>(sql`
     select a.institution_id as "institutionId", a.key, a.name, a.type, a.sort,
-      to_char(e.entry_date, 'YYYY-MM') as month, sum(l.amount_fils) as fils
+      to_char(${day}, 'YYYY-MM') as month, sum(l.amount_fils) as fils
     from book_line l join book_entry e on e.id = l.entry_id join book_account a on a.id = l.account_id
-    where a.institution_id in (${idsOf(of)}) and e.entry_date <= ${to}
-      ${from ? sql`and e.entry_date >= ${from}` : sql``} and ${only}
+    where a.institution_id in (${idsOf(of)}) and ${day} <= ${to}
+      ${from ? sql`and ${day} >= ${from}` : sql``} and ${only}
     group by a.id, month`);
   return rows.map((r) => ({ ...r, fils: Number(r.fils) }));
 }
 
-/**
- * Income and expenses by category and month, each with the VAT its entries put in VAT owed and VAT to reclaim: an entry's
- * VAT goes with its one category (a fee's with Fees, a refund's with Refund). An adjustment entry over several
- * categories does not say whose its VAT is, so that stands on a line of its own. What settles VAT with the government
- * is marked, all of it with the VAT difference; a cash difference that stood in for its money stays a cash difference.
- */
+/** Income and expenses by category and month, each with its VAT, by the payment date or the invoice date (`counted`). */
 export async function resultSums(
   q: Db | Tx,
   of: ReportOf[],
-  { from, to, tick }: { from: string; to: string; tick?: Tick },
+  o: { from: string; to: string; basis: Basis; tick?: Tick },
 ): Promise<Sum[]> {
   const rows = await q.execute<Omit<Sum, "fils" | "vat"> & { fils: string; vat: string }>(sql`
-    with line as (
-      select l.entry_id, l.account_id, l.amount_fils as fils, a.key, a.type, to_char(e.entry_date, 'YYYY-MM') as month,
-        (select o.kind::text from book_entry o where o.id = coalesce(e.reverses_id, e.id)
-          and o.kind in ('vat_paid', 'vat_refunded')) as settled
-      from book_entry e join book_line l on l.entry_id = e.id join book_account a on a.id = l.account_id
-      where e.institution_id in (${idsOf(of)}) and e.entry_date between ${from} and ${to}
-        and ${tick ? vatTick(tick, sql`e.id`, sql`e.reverses_id`) : sql`true`}
-    ), category as (
-      select entry_id, min(account_id::text)::uuid as account_id, count(distinct account_id) > 1 as several
-      from line where type in ('income', 'expense') and settled is null group by entry_id
-    ), counted as (
-      select account_id, month, case when key = 'vat_difference' then settled end as settled, false as apart, fils, 0 as vat
-      from line where type in ('income', 'expense')
-      union all
-      select case when c.several then l.account_id else c.account_id end, l.month, null, c.several, 0, l.fils
-      from line l join category c on c.entry_id = l.entry_id where l.key in ('vat_owed', 'vat_reclaim')
-      union all
-      select d.id, l.month, l.settled, false, 0, l.fils
-      from line l join book_account v on v.id = l.account_id
-        join book_account d on d.institution_id = v.institution_id and d.key = 'vat_difference'
-      where l.settled is not null and l.key in ('vat_owed', 'vat_reclaim')
-    )
-    select a.institution_id as "institutionId", a.key, c.month, c.settled, sum(c.fils) as fils, sum(c.vat) as vat,
-      case when c.apart then 'VAT on adjustment entries' else a.name end as name,
-      case when not c.apart then a.type::text when a.key = 'vat_owed' then 'income' else 'expense' end as type,
-      case when c.apart then 9999 else a.sort end as sort
+    with ${counted(of, o)}
+    select a.institution_id as "institutionId", case when not c.start then a.key end as key, c.type, c.settled,
+      to_char(c.day, 'YYYY-MM') as month, sum(c.fils) as fils, sum(c.vat) as vat,
+      case when c.apart then 'VAT on adjustment entries' when not c.start then a.name
+        when c.type = 'income' then 'Opening receivables' else 'Opening payables' end as name,
+      case when c.apart then 9999 when c.start then 9997 else a.sort end as sort
     from counted c join book_account a on a.id = c.account_id
-    group by a.id, c.apart, c.settled, c.month`);
+    group by a.id, c.type, c.apart, c.start, c.settled, month`);
   return rows.map((r) => ({ ...r, fils: Number(r.fils), vat: Number(r.vat) }));
 }
 
@@ -87,10 +56,16 @@ export async function reportOf(
   { from, to, on, withoutVat, tick }: ReportQuery,
 ): Promise<Report> {
   if (report === "profit-and-loss")
-    return profitAndLoss(await resultSums(q, of, { from, to, tick }), from, to, { withoutVat, onlyExpenses: !!tick });
+    return profitAndLoss(await resultSums(q, of, { from, to, tick, basis: "invoice" }), from, to, {
+      withoutVat,
+      onlyExpenses: !!tick,
+    });
   if (report === "vat-summary") {
     const ids = of.map((i) => i.id);
-    const [sums, states] = await Promise.all([sumsOf(q, of, { from, to, only: VAT }), vatStates(q, ids)]);
+    const [sums, states] = await Promise.all([
+      sumsOf(q, of, { from, to, only: VAT, day: INVOICED }),
+      vatStates(q, ids),
+    ]);
     return vatSummary(sums, from, to, states, of);
   }
   const sums = await sumsOf(q, of, { to: on });

@@ -286,7 +286,7 @@ line j becomes  for each k, on x(k)'s account: −[(R(k,b(j)) − R(k−1,b(j)))
 The first line is j = 1 with b(0) = 0: it takes out of the first entry what was not paid at once. The order of posting, not of dates, is what keeps a printed day: a later entry never changes an earlier line. `source_id` is the item's first entry: its VAT goes with its category and `tick` is asked of it, so that one payment of two bills keeps both categories.
 An item with N = 0 is left as it is (a transfer between the institutions). Items of an `opening` entry: a line on `bills`, `owe_people`, `owe_other` is an expense and on `customers` an income with `start = true` ("Opening payables", "Opening receivables"), on `salaries_to_pay` it is Salary. So is the line on `opening` that a `salary_paid` entry has. `opening` entries and their reversals themselves are never counted.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // a bill of 1,000.00 + VAT 50.00 on 9 Jan, paid 350.00 on the 13th and 700.00 on the 20th
@@ -306,10 +306,10 @@ expect(await byInvoice("2027-01-09")).toEqual({ "Office Items": 100000, vat: 500
 // an entry without an invoice date: the same day by both
 ```
 
-- [ ] **Step 2:** run, fails
-- [ ] **Step 3:** implement with window functions over the items' lines; `reportOf` passes `basis: "invoice"`, so the reports stay as they are until PR 3; the dashboard passes `"payment"`
-- [ ] **Step 4:** run with `tests/int/books-reports.test.ts` (unchanged figures), passes
-- [ ] **Step 5:** commit "feat(accounts): income and expenses on the day they are paid"
+- [x] **Step 2:** run, fails
+- [x] **Step 3:** implement with window functions over the items' lines; `reportOf` passes `basis: "invoice"`, so the reports stay as they are until PR 3; the dashboard passes `"payment"`
+- [x] **Step 4:** run with `tests/int/books-reports.test.ts` (unchanged figures), passes
+- [x] **Step 5:** commit "feat(accounts): income and expenses on the day they are paid"
 
 ### Task 5: The sheet's arithmetic
 

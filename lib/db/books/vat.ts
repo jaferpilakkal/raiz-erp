@@ -4,6 +4,7 @@ import type { VatMonth } from "@/lib/books/forms";
 import type { VatState } from "@/lib/books/reports";
 import type { Db, Tx } from "@/lib/db/client";
 import { books } from "@/lib/db/schema";
+import { INVOICED } from "./counted";
 import { firstOpenMonth } from "./month";
 
 /** The entry `e` settles VAT, or takes back one that did: what it moves belongs to the months it names, not to its own. */
@@ -12,7 +13,8 @@ export const SETTLES = sql`exists (select 1 from book_entry o
 
 /**
  * The closed months no payment or refund has settled, the oldest first, with everything their entries put in VAT owed
- * and VAT to reclaim: the first one with what the books opened with. A closed month takes nothing new, so the figures stand.
+ * and VAT to reclaim by its invoice date: the first one with what the books opened with. A closed month takes nothing new,
+ * so the figures stand.
  */
 export async function unsettledVat(q: Db | Tx, institutionId: string): Promise<{ months: VatMonth[]; open: string }> {
   const [b] = await q.select({ goLive: books.goLive }).from(books).where(eq(books.institutionId, institutionId));
@@ -24,7 +26,7 @@ export async function unsettledVat(q: Db | Tx, institutionId: string): Promise<{
       coalesce(sum(l.amount_fils) filter (where a.key = 'vat_reclaim'), 0) as reclaim
     from month_close c
       left join book_entry e on e.institution_id = c.institution_id and not ${SETTLES}
-        and e.entry_date >= c.month and e.entry_date < c.month + interval '1 month'
+        and ${INVOICED} >= c.month and ${INVOICED} < c.month + interval '1 month'
       left join book_line l on l.entry_id = e.id
       left join book_account a on a.id = l.account_id
     where c.institution_id = ${institutionId} and not exists (

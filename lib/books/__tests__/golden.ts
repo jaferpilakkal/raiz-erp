@@ -83,24 +83,29 @@ export const SHEET: [string, (number | null)[]][] = [
   ["What it owes and its own money", [251_622.5, 72_050, -1_050, 322_622.5]],
 ];
 
-/** The dashboard (A1) on 14 October 2027: income, expenses, what is left; Including VAT, as it opens. */
+/**
+ * The dashboard (A1) on 14 October 2027 by payment date: income, expenses, what is left; Including VAT. Against the
+ * profit and loss above, September has August's salaries (58,000) and the opening list's bill (3,150) in it, and neither
+ * its own salaries (58,000, paid on 1 October) nor the bill not paid yet (2,310); October has September's salaries, and
+ * neither Bill 2291 (441), nor what Sara paid (200), nor the hall hire to collect (840).
+ */
 export const RESULTS_WITH_VAT = {
   today: [1_260, 1_010, 250],
-  month: [80_850, 12_075, 68_775],
-  year: [229_110, 86_308.5, 142_801.5],
+  month: [80_010, 69_434, 10_576],
+  year: [228_270, 144_507.5, 83_762.5],
   months: [
-    ["2027-09", 148_260, 74_233.5],
-    ["2027-10", 80_850, 12_075],
+    ["2027-09", 148_260, 75_073.5],
+    ["2027-10", 80_010, 69_434],
   ],
 };
 /** The same Without VAT. */
 export const RESULTS = {
   today: [1_200, 960, 240],
-  month: [77_000, 11_966, 65_034],
-  year: [218_200, 85_928.5, 132_271.5],
+  month: [76_200, 69_346, 6_854],
+  year: [217_400, 144_258.5, 73_141.5],
   months: [
-    ["2027-09", 141_200, 73_962.5],
-    ["2027-10", 77_000, 11_966],
+    ["2027-09", 141_200, 74_912.5],
+    ["2027-10", 76_200, 69_346],
   ],
 };
 /** What waits for somebody. An advance to pay out comes with HR; the bank's September is not matched here. */

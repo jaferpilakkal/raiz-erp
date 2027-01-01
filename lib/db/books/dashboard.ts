@@ -19,8 +19,10 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
   const own = of.map((i) => ({ i, from: [yearStart(today, i.yearMonth), i.goLive].sort()[1] }));
   const since = own.map((o) => o.from).sort()[0];
   const [year, day, vat, each] = await Promise.all([
-    Promise.all(own.map(({ i, from }) => resultSums(q, [i], { from, to: today }))).then((sums) => sums.flat()),
-    resultSums(q, of, { from: today, to: today }),
+    Promise.all(own.map(({ i, from }) => resultSums(q, [i], { from, to: today, basis: "payment" }))).then((sums) =>
+      sums.flat(),
+    ),
+    resultSums(q, of, { from: today, to: today, basis: "payment" }),
     sumsOf(q, of, { to: today, only: sql`a.key in ('vat_owed', 'vat_reclaim')` }),
     Promise.all(
       of.map(async (i) => {

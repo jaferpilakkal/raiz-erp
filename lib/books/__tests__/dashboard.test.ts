@@ -165,7 +165,7 @@ describe("the dashboard's figures", () => {
     expect(resultOf([])).toEqual({ income: 0, expenses: 0, left: 0 });
   });
   it("each figure has the VAT in it unless it is switched, on its own", () => {
-    const vat = { income: -10_910_00, expense: 380_00 };
+    const vat = { income: -10_870_00, expense: 249_00 };
     const [income, expenses, left] = RESULTS.year;
     const sums = [
       { ...sum("income", "2027-10", -income), vat: vat.income },

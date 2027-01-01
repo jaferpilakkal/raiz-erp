@@ -100,7 +100,7 @@ describe("the dashboard on 14 October 2027 (A1)", () => {
     const d = await accountsDashboard(db(), started(), DAY, { left: true });
     expect(new Set(d.actions.map((a) => a.institution))).toEqual(new Set(of.map((i) => i.name)));
     expect(d.money.reduce((t, m) => t + m.fils, 0) / 100).toBe(SHEET[0][1][3]);
-    expect(d.year.left / 100).toBe(SHEET[6][1][3]);
+    expect(d.year.left / 100).toBe(RESULTS.year[2]! + 20_000); // Raiz Global's fees: neither of its bills is paid
     expect(kinds(d.owedTo)).toEqual({ People: 1_000, Customers: 840, "Deposits paid": 12_000 });
   });
 });

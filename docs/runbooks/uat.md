@@ -542,12 +542,14 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     and the petty cash box 300.00. "Month". — The same closing balance, with the month's income and expenses by category. "Print" on the sheet. — The same figures on paper. Then the officer, Fee
     collection → "Payments". — "Flagged at the day close: to settle" with the note. "Settle", "How it was settled"
     `Change agreed`, "Settle". — "Flag settled."
-112. "Reports" → "Profit and loss", leaving "From" and "To" as they are. — "Fees" 600.00 and "Income" 600.00;
-    "Utilities - Printer" 1,050.00, "POS & Nomod charges" 7.50, "Bank charges" 25.00, "Cash over/short" 50.00,
-    "Expenses" 1,132.50; "Profit" −532.50; "VAT inside income" 28.57, "VAT inside expenses" 50.00. The reversed 84
-    and the bill paid in step 107 are not there (the bill was owed before the books started). "Figures" → "Without
-    VAT". — "Fees" 571.43, "Expenses" 1,082.50, "Profit" −511.07. "Export" → "Excel". — The file has the same figures.
-    "Trial balance". — In "Total", "Debit" equals "Credit".
+112. "Reports" → "Profit and loss", leaving "From" and "To" as they are. — "Basis" reads "Payment date". Under "Income":
+    "Fees" 600.00, "Total income" 600.00, "VAT on income" 28.57. Under "Expenses": "Utilities - Printer" 1,050.00,
+    "POS & Nomod charges" 7.50, "Bank charges" 25.00, "Cash over/short" 50.00, "Opening payables" 1,000.00 (the bill
+    paid in step 107, owed before the books started), "Total expenses" 2,132.50, "VAT on expenses" 50.00. Then "Net
+    loss" −1,532.50. The reversed 84 is not there. "Basis" → "Invoice date". — No "Opening payables"; "Total expenses"
+    1,132.50, "Net loss" −532.50. "Basis" → "Payment date", "VAT" → "Excluded". — "Total income" 571.43, "Total
+    expenses" 2,082.50, "Net loss" −1,511.07. "Export" → "Excel". — The file has the same figures. "Balance sheet". — "Total assets" equals
+    "Total liabilities and equity". "Trial balance". — In "Total", "Debit" equals "Credit".
 113. Who may not. Officer: no "Accounts" tile; add `/accounts`, then `/accounts/day-close`, after the address. —
     "Page not found" both times. Accountant, "Settings". — No 🔒 on "Go-live", "Money
     accounts" or "Directors"; there is one on each list of categories (save nothing there: what is added stays after

@@ -534,7 +534,7 @@ expect(expectedCash(TODAY)).toBe(held); // Day close still counts all of the cas
 
 **Interfaces — Produces:** `ReportQuery.basis: Basis` (`?basis=invoice`, else payment) for the profit and loss alone; `ReportRow.group?: "income" | "expenses" | "assets" | "liabilities" | "equity"`. The trial balance and the balance sheet stay the books' own; the VAT summary stays on the invoice date.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 expect(labels(pl)).toEqual(["Fees", "Others", "Total income", "Cleaning Items", …, "Total expenses", "Net profit"]);
@@ -545,7 +545,8 @@ expect(exported.title).toBe("Profit and loss, by payment date");
 // for the fictional month: P&L by payment date = the month sheet; by invoice date = the figures of today's golden test
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes, compared with pictures 07 to 09; commit; documents; pull request 3
+- [x] **Steps 2–5:** implement; commit; documents
+- [ ] Run, passes, compared with pictures 07 to 09; pull request 3
 
 ---
 

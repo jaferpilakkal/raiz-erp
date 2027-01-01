@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts, release 3 of 5: the reports, branch `claude/accounts-reports-release-3` (2 Jan 2027)
+- **Asked**: the owner, 31 Dec and 1 Jan: reports by payment date or invoice date, categories in groups, net profit (`docs/design/accounts-sheets/README.md` §1, line 10).
+- **Plan**: Task 11 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration.
+- **Built**: `23c1f6fe` the profit and loss by **Basis** (Payment date as it opens, or Invoice date), VAT Included or Excluded, Income and Expenses each with its total, then Net profit or Net loss; the balance sheet as Assets,
+  then Liabilities and Equity, account by account; "Retained earnings"; `Statement` on the shared `Table` (`group`, `sum`). The trial balance and the balance sheet stay the books' own, the VAT summary on the invoice date.
+  The export writes each heading over its lines, and its PDF title names the basis. UAT step 112 rewritten.
+
 ### Accounts, release 2 of 5: the daily sheet, branch `claude/vigilant-bohr-r9vpxx` (2 Jan 2027)
 - **Asked**: the owner, 31 Dec and 1 Jan (the two entries below): the client's own daily sheet in place of the Accounts dashboard.
 - **Plan**: Tasks 4 to 10 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration: what it needs came with release 1.

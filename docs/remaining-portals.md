@@ -291,8 +291,8 @@ admin can also see them combined (§2.12).
 
 ### 2.2 When things count
 - **Everything counts on its payment date** (the owner, 1 Jan 2027, in place of the bill-date rule of 12 Dec). A bill not paid yet is a payable, not
-  an expense; the part of a bill that is paid is the expense of that day. The dashboard counts so since release 2. **Reports** still count by
-  invoice date until release 3, which gives the profit and loss a switch between the two.
+  an expense; the part of a bill that is paid is the expense of that day. The dashboard counts so since release 2, and the profit and loss since
+  release 3: its **Basis** is **Payment date**, as it opens, or **Invoice date**. The VAT summary stays on the invoice date.
 - **Fees count when paid**, on the payment's date (the owner, 12 Dec). A fee recorded late, for a day or month already
   closed, counts on the day it is recorded and is marked "late" (the owner, 13 Dec). Fees still owed stay in Fee
   collection's "fees owed" list, not in the books, so the same debt is never shown twice.
@@ -319,7 +319,7 @@ are shown everywhere; the accounting group is shown only in the reports.
 | **Money on its way** | Card waiting (POS) · Nomod waiting (counter and payment link) · Cheques waiting · To check |
 | **Owed to the school** | Owed by customers (one per customer) · Owed by people (one per person: a director's or staff member's personal use, salary advances) · Owed by the other institution · Deposits paid (Ejari, DEWA, a supplier's deposit) · Paid in advance (rent paid ahead) · VAT to reclaim |
 | **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · Salaries to pay (one per salary run) · VAT owed |
-| **School's own money** | Opening balances (Profit kept from earlier years is worked out for the reports, never posted, §2.11) |
+| **School's own money** | Opening balances (Retained earnings are worked out for the reports, never posted, §2.11) |
 | **Income** | Income categories, a list per institution like the expense categories: Fees and Others (a note is required) are Raiz's own, and more are added in Setup (the owner, 18 Dec 2026, overriding the client's "no more are added" of 11 Dec). Fees can be renamed but never switched off: Fee collection posts to it. |
 | **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short · VAT difference (VAT paid or refunded, more or less than the books say, §2.5) |
 
@@ -422,7 +422,8 @@ zero, and every debt is an open item paid off by its own form, as today; what th
    supplier's money back with its category). The sums read lines by entry, by category and month; the reports and
    the dashboard sum by type today, and gain that join. An adjustment entry with VAT across several categories shows
    its VAT on a line of its own; opening balances count in no income or expense. Including VAT, a VAT payment counts
-   as an expense and a VAT refund as income; without VAT, only their VAT difference does. The trial balance, the
+   as an expense and a VAT refund as income; without VAT, only their VAT difference does. The profit and loss calls the
+   two choices VAT: Included and Excluded. The trial balance, the
    balance sheet and the profit moved at year end are the books themselves: always without VAT.
 8. **The VAT tick both ways.** Typed from the total: before VAT = the total × 100 ÷ 105, rounded to the fils (halves up),
    and VAT = the total less that, so the two always add up to the total typed. The server checks the same sum.
@@ -539,8 +540,8 @@ after a set number of days (default 5).
 
 ### 2.11 Year end
 - The financial year runs **1 April to 31 March** by default, a setting each institution keeps (the lead, 18 Dec 2026,
-  from Q10). The year's profit moves to "Profit kept from earlier
-  years" by itself on the first day of the new year; nothing to press. The last month of the year is closed like any
+  from Q10). The year's profit moves to "Retained
+  earnings" by itself on the first day of the new year; nothing to press. The last month of the year is closed like any
   month.
 
 ### 2.12 Dashboard and reports
@@ -561,14 +562,17 @@ after a set number of days (default 5).
   - **Print**: the sheet with its parts on one A4 page where it fits, or a day's filtered transactions. Each print is recorded in the export log.
   For all institutions together the super admin sees the tasks of both; a sheet is one institution's.
 - **Reports**, each for any dates and exported to Excel (recorded in the export log):
-  - profit and loss, by category and month, including VAT by default or without VAT, with the VAT inside each shown
-    below it;
-  - balance sheet (what the school has and owes on a date);
+  - profit and loss, by category and month, by **Basis** (Payment date, as it opens, or Invoice date), with **VAT** Included
+    (the default) or Excluded. The categories stand under Income and Expenses, each with its total and, with VAT included,
+    "VAT on income" or "VAT on expenses"; then **Net profit** (Net loss when the whole time comes out below zero);
+  - balance sheet on a date, account by account: **Assets** (Cash and bank, Pending settlement, Receivables), then
+    **Liabilities** and **Equity** (Opening equity, Retained earnings, the year's net profit). Like the trial balance it
+    is the books themselves, so the Basis does not change it;
   - trial balance;
   - the book of any account (every line, with a running balance), including the cash book of each money account;
   - owed to and owed by the school, by age (under 30 days, 30–60, over 60);
-  - VAT summary: VAT owed on fees and other income against VAT to reclaim on bills, for whoever files the return, and
-    which months are settled;
+  - VAT summary: VAT on income against VAT on expenses, by invoice date, for whoever files the return, and which months
+    are settled;
   - day close history, with every difference and who closed the day.
 - **Combined:** the super admin can open every report for one institution or all together; combined figures leave
   out what the institutions owe each other.

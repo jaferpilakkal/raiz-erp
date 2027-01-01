@@ -95,14 +95,14 @@ describe("the accounts list", () => {
     expect(without).toEqual([]);
     expect(Object.keys(a.account)).toHaveLength(26);
   });
-  it("carry the words accounting software has, in every institution (ADR-066)", async () => {
+  it("carry the words accounting software has, in a new institution (ADR-066)", async () => {
     const old = [
       "Card waiting", "Nomod waiting", "Cheques waiting", "To check", "Owed by customers", "Owed by people",
       "Owed by the other institution", "Paid in advance", "VAT to reclaim", "Bills owed", "Owed to people",
       "Owed to the other institution", "VAT owed", "Salaries to pay", "Opening balances", "Card and Nomod fees",
     ]; // prettier-ignore
-    expect(await db().$count(bookAccount, inArray(bookAccount.name, old))).toBe(0);
     const names = await db().select().from(bookAccount).where(eq(bookAccount.institutionId, a.id));
+    expect(names.filter((n) => old.includes(n.name))).toEqual([]);
     const of = Object.fromEntries(names.filter((n) => n.key).map((n) => [n.key, n.name]));
     expect(of).toMatchObject({ card_waiting: "POS", to_check: "Unmatched", salaries_to_pay: "Salaries payable" });
     expect(of.card_fees).toBe("POS & Nomod charges");

@@ -131,8 +131,9 @@ ALTER TABLE public.day_count ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 REVOKE ALL ON public.book_set_aside, public.day_count FROM anon, authenticated;
 --> statement-breakpoint
--- The built-in accounts in the words accounting software has: those there are now, and each new institution's. Only a
--- name nobody has changed, and never onto one that is taken. The keys stay, so no posting notices.
+-- The built-in accounts in the words accounting software has, for each new institution: only a name nobody has changed,
+-- and never onto one that is taken. The keys stay, so no posting notices. The institutions there are now keep their
+-- names: a migration that rewrites rows is asked of the owner on its own (docs/workflow.md §11.5).
 CREATE FUNCTION public.book_account_names(p_institution uuid) RETURNS void LANGUAGE sql SET search_path = public, pg_temp AS $$
   UPDATE book_account a SET name = n.name
   FROM (VALUES
@@ -165,7 +166,5 @@ BEGIN
   PERFORM book_account_names(NEW.id);
   RETURN NULL;
 END $$;
---> statement-breakpoint
-SELECT public.book_account_names(id) FROM public.institution;
 --> statement-breakpoint
 REVOKE EXECUTE ON FUNCTION public.book_line_moves(uuid, uuid, uuid), public.book_day_open_guard(), public.book_account_names(uuid) FROM PUBLIC, anon, authenticated;

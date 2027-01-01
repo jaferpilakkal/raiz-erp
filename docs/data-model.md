@@ -888,7 +888,8 @@ where it came from. Every table is audited and has RLS on with no policy.
   by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
   changes; its name, its holder and whether it is in use do. An account is never deleted (trigger). A name is used once among
   the income categories, once among the expense categories and once among all other accounts. The built-in names are accounting's own words
-  since ADR-066 ("VAT payable", "Bills payable", "POS"), set by `book_account_names(institution)`; the keys did not change. `holder_id`: who
+  since ADR-066 ("VAT payable", "Bills payable", "POS"), set by `book_account_names(institution)` for each new institution; the keys did not change. The two
+  institutions on the live site keep the old names until the owner says yes to renaming them. `holder_id`: who
   holds a petty-cash box, a `book_party`; `holder` is the older text.
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
   institution take their name from their own record; a staff party is the person, who may be employed by the other

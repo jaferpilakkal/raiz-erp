@@ -32,6 +32,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   super admin may press Paid too, as they may pay out an advance; what a collector handed over against their receipts still stops nobody, since it books nothing.
 - **Found**: three browser tests paid from the bank on a day an earlier test had closed: refused now, as agreed, so they use an open day. Two older tests depended on
   the day they ran on (`books-setup`, `books-reports`).
+- **Taken out before the release** (2 Jan): the line of the migration that renamed the built-in accounts both institutions have already. The owner's yes was to "the one database
+  update", and nobody had said that it rewrites rows, which `docs/workflow.md` §11.5 makes a question of its own. The migration only adds now; the test database takes the new
+  names from its seed.
 - **Looked at**: Day close (sent, and as the super admin opens it), the dashboard, Salaries to pay, its window and HR's Salaries, at 1366 and 390 px.
 - **Checked** locally: 1,764 unit tests; 1,808 of 1,818 integration tests, and the other ten in three files on a clean database, since rows of the browser tests stood in
   their way; the browser tests of Accounts, the accountant and HR; `pnpm db:generate` makes nothing new.

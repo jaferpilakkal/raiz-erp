@@ -117,3 +117,7 @@ with teacher (institution_id, full_name) as (values
 person as (insert into public.staff_member (full_name) select full_name from teacher returning id, full_name)
 insert into public.staff_employment (staff_id, institution_id)
 select person.id, teacher.institution_id from person join teacher using (full_name);
+
+-- The built-in accounts under their new names, as a new institution has them. The two institutions on the live site keep
+-- their old names until the owner has said yes to renaming them, which is a migration of its own.
+select public.book_account_names(id) from public.institution;

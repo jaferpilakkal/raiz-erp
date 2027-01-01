@@ -9,7 +9,7 @@ import { bell } from "@/lib/db/bell";
 import { tasks } from "@/lib/db/books/dashboard";
 import { dayPage, openFlags, waitingCounts } from "@/lib/db/books/day";
 import { monthToClose } from "@/lib/db/books/month";
-import { onItsWay } from "@/lib/db/books/waiting";
+import { pendingOf } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookItem, dayClose, dayCloseBox, dayCloseCollector, receiptFlag } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -423,7 +423,7 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "account_choice", lines: { cash: 40, to_check: -40 } });
     expect(await balance(a, "cash_over_short")).toBe(over - 30);
     // the day is closed: Money on its way still offers the choice, and no Add form offers the amount instead
-    const { toCheck, places } = await onItsWay(db(), a.id);
+    const { toCheck, places } = await pendingOf(db(), a.id);
     expect(toCheck).toMatchObject([{ item, fils: 50_00, receipt: true }]);
     expect(places.map((p) => p.value)).toContain(a.account.cash);
     expect((await formChoices(db(), a.id)).money.map((m) => m.value)).not.toContain(item);

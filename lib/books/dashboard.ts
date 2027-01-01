@@ -5,7 +5,7 @@ import { nextMonth } from "./dates";
 import { differencesText, type Difference } from "./day";
 import type { Owed } from "./owed";
 import { includingVat, type Sum } from "./reports";
-import { daysTo, isLate, WAITING_KEYS, type Waiting, type WaitingKey } from "./waiting";
+import { daysTo, isLate, settlementOf, WAITING_KEYS, type Waiting } from "./waiting";
 
 /** A bill shows this many days before it is due, a person's balance once it is this old (§2.12). */
 const BILL_AHEAD = 7;
@@ -40,11 +40,6 @@ export type Task = {
   link: "Settle" | "Close" | "View" | "Pay" | "Resolve" | "Reconcile";
 } & ({ href: string } | { look: { institutionId: string; entryId: string; month: string } });
 
-const SETTLEMENT: Record<WaitingKey, string> = {
-  card_waiting: "POS settlement",
-  nomod_waiting: "Nomod settlement",
-  cheque_waiting: "Cheque settlement",
-};
 const sum = (of: { fils: number }[]) => of.reduce((t, o) => t + o.fils, 0);
 
 /** A month's salaries, or one person's last salary, as `salariesToPay` reads them. */
@@ -67,7 +62,7 @@ export function tasksOf(p: Pending, today: string): Task[] {
     const late = p.waiting.filter((w) => w.key === key && w.fils > 0 && isLate(w, today));
     const [first] = late.map((w) => w.day).sort();
     if (first)
-      list.push({ task: SETTLEMENT[key], details: formatFils(sum(late)), when: formatDate(first), late: true, link: "Settle", href: to("on-its-way") }); // prettier-ignore
+      list.push({ task: settlementOf(key), details: formatFils(sum(late)), when: formatDate(first), late: true, link: "Settle", href: to("pending") }); // prettier-ignore
   }
   // yesterday is closed today, if it was not in the evening
   const close = (day: string, link: "Close" | "View", sent = "") => {
@@ -101,7 +96,7 @@ export function tasksOf(p: Pending, today: string): Task[] {
   if (p.toCheck.length) {
     const n = p.toCheck.length;
     const fils = p.toCheck.reduce((t, c) => t + Math.abs(c.fils), 0);
-    list.push({ task: "Unmatched", details: `${n} item${n === 1 ? "" : "s"}, ${formatFils(fils)}`, ...later, link: "Resolve", href: to("on-its-way") }); // prettier-ignore
+    list.push({ task: "Unmatched", details: `${n} item${n === 1 ? "" : "s"}, ${formatFils(fils)}`, ...later, link: "Resolve", href: to("pending") }); // prettier-ignore
   }
   for (const o of p.owed.filter((o) => o.key === "people_owe" || o.key === "owe_people"))
     if (daysTo(today, o.openedOn) > PERSON_AFTER) {

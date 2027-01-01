@@ -477,7 +477,11 @@ describe("every staff page looks like Raiz (ADR-044)", () => {
   it("declares one of the five page templates, itself or in a layout above it", () => {
     const framed = files.filter((f) => /(^|\/)layout\.tsx$/.test(f) && src(f).includes("<Page ")).map(dirname);
     const bare = files.filter(
-      (f) => /(^|\/)page\.tsx$/.test(f) && !src(f).includes("<Page ") && !framed.some((d) => f.startsWith(`${d}/`)),
+      (f) =>
+        /(^|\/)page\.tsx$/.test(f) &&
+        !src(f).includes("<Page ") &&
+        !src(f).includes("  permanentRedirect(") && // an old address draws nothing
+        !framed.some((d) => f.startsWith(`${d}/`)),
     );
     expect(bare).toEqual([]);
   });

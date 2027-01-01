@@ -6,7 +6,7 @@ import type { Waiting } from "../waiting";
 import { MONTHS, TASKS } from "./golden";
 
 const TODAY = "2027-10-14";
-const wait = (key: Waiting["key"], day: string, aed: number): Waiting => ({ item: day, key, day, no: "", reference: null, fils: aed * 100 }); // prettier-ignore
+const wait = (key: Waiting["key"], day: string, aed: number): Waiting => ({ item: day, key, day, no: "", reference: null, fils: aed * 100, student: null, className: null }); // prettier-ignore
 const owe = (key: Owed["key"], who: string | null, aed: number, more: Partial<Owed> = {}): Owed => ({
   ...{ item: `${key} ${who}`, key, partyId: null, who, kind: null, what: "", reference: null, dueOn: null },
   ...{ openedOn: "2027-10-08", atStart: false, fils: aed * 100, ...more },
@@ -50,12 +50,12 @@ describe("Tasks (A1, §2.12)", () => {
 
   it("leads to the screen that settles it, in the books it is about", () => {
     expect(tasksOf(PENDING, TODAY).map((t) => [t.link, "href" in t && t.href.replace("institution=i1", "i")])).toEqual([
-      ["Settle", "/accounts/on-its-way?i"],
+      ["Settle", "/accounts/pending?i"],
       ["Close", "/accounts/day-close?i&day=2027-10-13"],
       ["Pay", "/accounts/owed?i&pay=s1"],
       ["Pay", "/accounts/add?i&form=pay_bill"],
       ["Pay", "/accounts/add?i&form=pay_bill"],
-      ["Resolve", "/accounts/on-its-way?i"],
+      ["Resolve", "/accounts/pending?i"],
       ["View", "/accounts/owed?i"],
       ["Reconcile", "/accounts/month-close?i&account=b1&month=2027-09"],
       ["Close", "/accounts/month-close?i"],

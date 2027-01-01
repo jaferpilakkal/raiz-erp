@@ -29,9 +29,9 @@ export type Column<R> = {
    * line of its own, its header left and its value right. `line`: needs no header, so it joins the line under the
    * title. `tile`: one of many short figures, its header above it, three to a row. `pill`: a status that needs no header, beside the others under
    * the entry's facts. `more`: a line of its own once the table's `tiles` is ticked. `actions`: what to do with it, last. `hidden`: what the entry's own page
-   * says, or another column has said already. `day`: with `day` on the table, which says it once over the day's entries.
+   * says, or another column has said already. `select`: a box to tick, before the entry. `day`: with `day` on the table, which says it once over the day's entries.
    */
-  phone?: "title" | "end" | "line" | "pair" | "tile" | "more" | "pill" | "actions" | "hidden" | "day";
+  phone?: "title" | "end" | "line" | "pair" | "tile" | "more" | "pill" | "actions" | "hidden" | "select" | "day";
   cell: (row: R) => ReactNode | CellSpan;
 };
 

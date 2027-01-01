@@ -13,7 +13,7 @@ import { owedItems } from "@/lib/db/books/owed";
 import { resultSums } from "@/lib/db/books/reports";
 import type { Started } from "@/lib/db/books/scope";
 import { balances, sheet, transactions } from "@/lib/db/books/sheet";
-import { onItsWay } from "@/lib/db/books/waiting";
+import { pendingOf } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { collectionList } from "@/lib/db/collection";
 import { bookAccount, bookEntry, bookSetAside, enrolment, payment, student } from "@/lib/db/schema";
@@ -178,7 +178,7 @@ async function everyKind() {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${DAY}T08:00:00Z`) });
   await fee(300, "2027-10-05", "cash");
   await fee(200, DAY, "other");
-  const { toCheck } = await onItsWay(db(), school.id);
+  const { toCheck } = await pendingOf(db(), school.id);
   const chosen = { institutionId: school.id, item: toCheck.find((t) => t.receipt)!.item, account: bank };
   await done(chooseAccount(SUPER, chosen, DAY));
   for (const name of ["Mariam Example", "Noura Example", "Omar Example"]) {

@@ -291,13 +291,13 @@ export const settleFlagInput = z.object({
 });
 export type SettleFlagInput = z.output<typeof settleFlagInput>;
 
-/** A payout, or a cheque that cleared (A5): the payments it covers, or a note when none matches. */
+/** A settlement, or a cheque that cleared (A5): the payments it covers, or a note when none matches. */
 export const settleInput = z
   .object({
     institutionId: id,
     kind: z.enum(WAITING_KEYS),
     date: z.iso.date("Choose the date"),
-    into: z.uuid("Choose the account it reached."),
+    into: z.uuid("Choose the bank account."),
     arrived: amount(true),
     item: z.record(id, z.literal("on")).default({}),
     note: optional(300),

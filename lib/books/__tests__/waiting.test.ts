@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { byDay, oldest, payoutLines, suggested, type Waiting, netOf, shareFee } from "../waiting";
+import { isLate, netOf, payoutLines, settlementOf, shareFee, suggested, type Waiting, WAITING_KEYS } from "../waiting";
 
 const TODAY = "2027-10-14";
-const wait = (item: string, key: Waiting["key"], day: string, aed: number, reference: string | null = null): Waiting => ({ item, key, day, no: `RLC-${item}`, reference, fils: aed * 100 }); // prettier-ignore
+const wait = (item: string, key: Waiting["key"], day: string, aed: number, reference: string | null = null): Waiting => ({ item, key, day, no: `RLC-${item}`, reference, fils: aed * 100, student: "Aisha Example", className: "Grade 2 A" }); // prettier-ignore
 // the wireframe's A5
 const ALL = [
   wait("0385", "nomod_waiting", "2027-10-05", 2100),
@@ -17,27 +17,16 @@ const ALL = [
 ];
 const of = (key: Waiting["key"]) => ALL.filter((w) => w.key === key);
 
-describe("money on its way (A5)", () => {
-  it("totals each kind with its oldest, and red is after 5 days, never for a cheque", () => {
-    expect(oldest(of("card_waiting"), TODAY)).toEqual({ fils: 6825_00, days: 3, late: false });
-    expect(oldest(of("nomod_waiting"), TODAY)).toEqual({ fils: 10_500_00, days: 9, late: true });
-    expect(oldest(of("cheque_waiting"), TODAY)).toEqual({ fils: 2100_00, days: 7, late: false });
-    expect(oldest([], TODAY)).toEqual({ fils: 0, days: null, late: false });
-    expect(oldest([wait("1", "card_waiting", "2027-10-09", 1)], TODAY).late).toBe(false);
+describe("Pending settlement (A5)", () => {
+  it("is late after 5 days, a cheque never", () => {
+    const late = (w: Waiting) => isLate(w, TODAY);
+    expect(ALL.filter(late).map((w) => w.item)).toEqual(["0385", "0386", "0387"]);
+    expect(late(wait("1", "card_waiting", "2027-10-09", 1))).toBe(false);
+    expect(late(wait("1", "card_waiting", "2027-10-08", 1))).toBe(true);
   });
 
-  it("is a row a day and kind, a cheque by itself", () => {
-    expect(byDay(ALL, TODAY).map((r) => [r.day, r.key, r.receipts, r.fils / 100, r.days])).toEqual([
-      ["2027-10-05", "nomod_waiting", "3 receipts", 6300, 9],
-      ["2027-10-07", "cheque_waiting", "RLC-0391, cheque 000123", 2100, 7],
-      ["2027-10-11", "card_waiting", "2 receipts", 4200, 3],
-      ["2027-10-12", "nomod_waiting", "1 receipt", 2100, 2],
-      ["2027-10-13", "card_waiting", "1 receipt", 2625, 1],
-      ["2027-10-13", "nomod_waiting", "1 receipt", 2100, 1],
-    ]);
-    const cancelled = wait("0301", "card_waiting", "2027-10-11", -1050);
-    expect(byDay([...of("card_waiting"), cancelled], TODAY)[1].receipts).toBe("1 receipt cancelled after its payout");
-  });
+  it("settles Nomod, POS and cheques, each by its name", () =>
+    expect(WAITING_KEYS.map(settlementOf)).toEqual(["Nomod settlement", "POS settlement", "Cheque settlement"]));
 
   it("suggests the payments of the oldest day, with what the next payout takes back", () => {
     const back = wait("0301", "card_waiting", "2027-10-13", -1050);
@@ -75,14 +64,14 @@ describe("settling", () => {
       { at: BANK, fils: -2100_00 },
       { at: { item: "0391" }, fils: 2100_00 },
     ]));
-  it("keeps a payout that matches nothing in To check, with its note", () => {
+  it("keeps a payout that matches nothing in Unmatched, with its note", () => {
     expect(payoutLines("nomod_waiting", [], 315_00, BANK)).toBeNull();
     expect(payoutLines("nomod_waiting", [], 0, BANK, "asked")).toBeNull();
     expect(payoutLines("cheque_waiting", [], 315_00, BANK, "asked")).toBeNull();
-    expect(payoutLines("nomod_waiting", [], 315_00, { item: "x" }, "asked")).toBeNull(); // it is in To check already
+    expect(payoutLines("nomod_waiting", [], 315_00, { item: "x" }, "asked")).toBeNull(); // it is in Unmatched already
     expect(payoutLines("nomod_waiting", [], 315_00, BANK, "Asked Nomod support")).toEqual([
       { at: BANK, fils: 315_00 },
-      { at: { opens: { key: "to_check", what: "Nomod payout", note: "Asked Nomod support" } }, fils: -315_00 },
+      { at: { opens: { key: "to_check", what: "Nomod settlement", note: "Asked Nomod support" } }, fils: -315_00 },
     ]);
   });
 });
@@ -111,6 +100,8 @@ describe("Nomod's fee", () => {
       day: "2027-10-01",
       no: "n",
       reference: null,
+      student: null,
+      className: null,
       fils,
       feeFils,
     });

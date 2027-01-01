@@ -58,7 +58,7 @@ export const NAV_ICONS = {
   "accounts-add": CirclePlus,
   "accounts-entries": BookText,
   "accounts-day-close": CalendarCheck,
-  "accounts-on-its-way": Hourglass,
+  "accounts-pending": Hourglass,
   "accounts-owed": Scale,
   "accounts-money": Landmark,
   "accounts-month": CalendarRange,

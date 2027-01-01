@@ -167,10 +167,7 @@ export default async function MonthClosePage({
               <Done done={!close.toCheck}>
                 Nothing in To check without a note
                 {!!close.toCheck && (
-                  <Link
-                    href={`/accounts/on-its-way?${new URLSearchParams({ institution: one.id })}`}
-                    className={ROW_LINK}
-                  >
+                  <Link href={`/accounts/pending?${new URLSearchParams({ institution: one.id })}`} className={ROW_LINK}>
                     {close.toCheck} to look at
                   </Link>
                 )}

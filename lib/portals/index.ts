@@ -33,7 +33,7 @@ export type NavIcon =
   | "accounts-add"
   | "accounts-entries"
   | "accounts-day-close"
-  | "accounts-on-its-way"
+  | "accounts-pending"
   | "accounts-owed"
   | "accounts-money"
   | "accounts-month"
@@ -246,7 +246,7 @@ const PORTALS: readonly PortalDef[] = [
       accounts("/accounts/add", "Add", "accounts-add"),
       accounts("/accounts/entries", "Entries", "accounts-entries"),
       accounts("/accounts/day-close", "Day close", "accounts-day-close"),
-      accounts("/accounts/on-its-way", "Pending settlement", "accounts-on-its-way"),
+      accounts("/accounts/pending", "Pending settlement", "accounts-pending"),
       accounts("/accounts/owed", "Receivables & payables", "accounts-owed"),
       accounts("/accounts/money", "Cash & bank", "accounts-money"),
       accounts("/accounts/month-close", "Month close", "accounts-month"),

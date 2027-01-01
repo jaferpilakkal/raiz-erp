@@ -15,7 +15,7 @@ import { feesDue } from "./fees-due";
 import { resultSums, sumsOf } from "./reports";
 import type { Started } from "./scope";
 import { balances, sheet, transactions } from "./sheet";
-import { onItsWay } from "./waiting";
+import { pendingOf } from "./waiting";
 
 /** What waits for somebody in each of these books, each of which has started by `today`. */
 export async function tasks(q: Db | Tx, of: Started[], today: string): Promise<(Task & { institution: string })[]> {
@@ -23,7 +23,7 @@ export async function tasks(q: Db | Tx, of: Started[], today: string): Promise<(
     of.map(async (i) => {
       const [{ waiting, toCheck }, to, by, banks, openMonth, openDay, counts, advances, salaries, entered] =
         await Promise.all([
-          onItsWay(q, i.id),
+          pendingOf(q, i.id),
           owedItems(q, i.id, "owed_to"),
           owedItems(q, i.id, "owed_by"),
           banksOf(q, i.id),

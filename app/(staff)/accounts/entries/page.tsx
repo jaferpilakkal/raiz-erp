@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { DialogForm } from "@/components/books/DialogForm";
+import { PaymentsTable } from "@/components/books/PaymentsTable";
 import { Sides } from "@/components/books/Sides";
 import { Dialog } from "@/components/Dialog";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
@@ -26,9 +27,11 @@ import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { BY_RAIZ, entryLabel, mayReverse, putRight } from "@/lib/books/kinds";
 import { TICKS } from "@/lib/books/reports";
+import type { Waiting } from "@/lib/books/waiting";
 import { today } from "@/lib/db/applications";
 import { entriesList, entryFilters, type EntryRow } from "@/lib/db/books/entries";
 import { booksScope } from "@/lib/db/books/scope";
+import { settledPayments } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { formatDay, formatMonth } from "@/lib/format";
 import { cn } from "cn";
@@ -58,6 +61,7 @@ export default async function EntriesPage({
     `/accounts/entries?${new URLSearchParams([...kept, ...Object.entries(more)])}`;
   const mayUndo = (e: EntryRow) => mayReverse(e.kind) && (e.kind !== "adjustment" || may(user, "accounts.manage"));
   const opened = rows.find((e) => e.id === q.open);
+  const covered = opened?.kind === "settle" ? await settledPayments(db(), opened.id) : [];
   const reversing = rows.find((e) => e.id === q.reverse && mayUndo(e) && !e.reversedOn);
   const back = href(opened && { open: opened.id });
   const label = (id?: string) => [...offered.categories, ...offered.accounts].find((o) => o.value === id)?.label;
@@ -246,7 +250,7 @@ export default async function EntriesPage({
               e === opened && (
                 <tr className="border-b border-border" data-testid="entry-open">
                   <td colSpan={columns.length} className="px-3 py-4">
-                    <EntryDetail entry={e} institutionId={one.id} />
+                    <EntryDetail entry={e} covered={covered} institutionId={one.id} />
                   </td>
                 </tr>
               )
@@ -286,11 +290,26 @@ export default async function EntriesPage({
   );
 }
 
-/** Both sides of an entry, the bill as it was typed, its photo, and who saved it when. */
-function EntryDetail({ entry: e, institutionId }: { entry: EntryRow; institutionId: string }) {
+/** Both sides of an entry, the payments a settlement covered, the bill as it was typed, its photo, and who saved it when. */
+function EntryDetail({
+  entry: e,
+  covered,
+  institutionId,
+}: {
+  entry: EntryRow;
+  covered: Waiting[];
+  institutionId: string;
+}) {
   return (
     <div className="grid gap-3">
       <Sides to={e.to} from={e.from} />
+      {covered.length > 0 && (
+        <PaymentsTable
+          testId="covered"
+          rows={covered}
+          totalLabel={`Total, ${covered.length} ${covered.length === 1 ? "payment" : "payments"}`}
+        />
+      )}
       {e.bill && (e.deductionReason || e.extraReason) && (
         <MetaList>
           <>

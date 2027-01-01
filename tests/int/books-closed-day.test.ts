@@ -6,7 +6,7 @@ import { entry, type Line } from "@/lib/books/rules";
 import type { FormKind } from "@/lib/books/forms";
 import { formChoices } from "@/lib/db/books/add";
 import { dayPage, firstBusyDay } from "@/lib/db/books/day";
-import { onItsWay } from "@/lib/db/books/waiting";
+import { pendingOf } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, bookParty } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -113,7 +113,7 @@ describe("a closed day", () => {
   it("refuses an expense somebody paid with their own money, a payout settled, and an adjustment", async () => {
     const own = { form: "expense", date: DAY, category, what: "Tape", beforeVat: "10", money: director };
     expect(await send(addEntryAction, own)).toEqual(CLOSED);
-    const { waiting } = await onItsWay(db(), a.id);
+    const { waiting } = await pendingOf(db(), a.id);
     const payout = { kind: "card_waiting", into: bank, arrived: "490", [`item.${waiting[0].item}`]: "on" };
     expect(await send(settlePayoutAction, { ...payout, date: DAY })).toEqual(CLOSED);
     const rows = { "row.0.place": category, "row.0.to": "10", "row.1.place": a.account.others, "row.1.from": "10" };
@@ -129,7 +129,7 @@ describe("a closed day", () => {
   });
 
   it("gives the account chosen for one of its payments to today, and keeps its own figures", async () => {
-    const { toCheck } = await onItsWay(db(), a.id);
+    const { toCheck } = await pendingOf(db(), a.id);
     expect(await send(chooseAccountAction, { item: toCheck[0].item, account: bank })).toBe("ok");
     expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "account_choice", day: TODAY, late: true });
     expect(await balance(a, "to_check")).toBe(0);

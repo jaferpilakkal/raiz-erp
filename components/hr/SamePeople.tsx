@@ -60,7 +60,14 @@ export function SamePeople({ institutionId }: { institutionId: string }) {
               </li>
             ))}
           </ul>
-          {!inUse && <Checkbox name="anyway" label="Save anyway" className="mt-2 font-semibold" />}
+          {!inUse && (
+            <Checkbox
+              key={found.map((p) => p.id).join()}
+              name="anyway"
+              label="Save anyway"
+              className="mt-2 font-semibold"
+            />
+          )}
         </Alert>
       )}
     </div>

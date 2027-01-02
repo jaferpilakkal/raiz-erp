@@ -28,6 +28,7 @@ describe.each([
 
 it("has the iPhone's home screen icon", async () => {
   expect(await size("app/apple-icon.png")).toBe("180x180");
+  expect(await size("app/icon.png")).toBe("256x256");
 });
 
 it("opens on a page that needs nothing from the network, with a ring that fills in 5 seconds", async () => {

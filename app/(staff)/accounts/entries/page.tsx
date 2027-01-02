@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { DialogForm } from "@/components/books/DialogForm";
-import { Sides } from "@/components/books/Sides";
+import { PaymentsTable } from "@/components/books/PaymentsTable";
+import { Journal } from "@/components/books/Journal";
+import { journalRows } from "@/lib/books/forms";
 import { Dialog } from "@/components/Dialog";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Badge } from "@/components/ui/badge";
@@ -26,9 +28,11 @@ import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { BY_RAIZ, entryLabel, mayReverse, putRight } from "@/lib/books/kinds";
 import { TICKS } from "@/lib/books/reports";
+import type { Waiting } from "@/lib/books/waiting";
 import { today } from "@/lib/db/applications";
 import { entriesList, entryFilters, type EntryRow } from "@/lib/db/books/entries";
 import { booksScope } from "@/lib/db/books/scope";
+import { settledPayments } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { formatDay, formatMonth } from "@/lib/format";
 import { cn } from "cn";
@@ -58,6 +62,7 @@ export default async function EntriesPage({
     `/accounts/entries?${new URLSearchParams([...kept, ...Object.entries(more)])}`;
   const mayUndo = (e: EntryRow) => mayReverse(e.kind) && (e.kind !== "adjustment" || may(user, "accounts.manage"));
   const opened = rows.find((e) => e.id === q.open);
+  const covered = opened?.kind === "settle" ? await settledPayments(db(), opened.id) : [];
   const reversing = rows.find((e) => e.id === q.reverse && mayUndo(e) && !e.reversedOn);
   const back = href(opened && { open: opened.id });
   const label = (id?: string) => [...offered.categories, ...offered.accounts].find((o) => o.value === id)?.label;
@@ -246,20 +251,14 @@ export default async function EntriesPage({
               e === opened && (
                 <tr className="border-b border-border" data-testid="entry-open">
                   <td colSpan={columns.length} className="px-3 py-4">
-                    <EntryDetail entry={e} institutionId={one.id} />
+                    <EntryDetail entry={e} covered={covered} institutionId={one.id} />
                   </td>
                 </tr>
               )
             }
-            empty={
-              <EmptyList what="entries" none="Nothing in the books here." applied={applied} clearHref={clearHref} />
-            }
+            empty={<EmptyList what="entries" none="No entries" applied={applied} clearHref={clearHref} />}
           />
-          {rows.length === MOST && (
-            <p className="text-sm text-muted-foreground">
-              These are the newest {MOST}. Choose a month, or use Export for all of them.
-            </p>
-          )}
+          {rows.length === MOST && <p className="text-sm text-muted-foreground">Newest {MOST}</p>}
         </div>
       )}
       {reversing && (
@@ -276,9 +275,6 @@ export default async function EntriesPage({
             <Field label="Reason" htmlFor="reverse-reason" required>
               <Textarea id="reverse-reason" name="reason" required maxLength={300} rows={2} />
             </Field>
-            <p className="text-sm text-muted-foreground">
-              The opposite entry is added today; this one stays. Then add the right one.
-            </p>
           </DialogForm>
         </Dialog>
       )}
@@ -286,11 +282,26 @@ export default async function EntriesPage({
   );
 }
 
-/** Both sides of an entry, the bill as it was typed, its photo, and who saved it when. */
-function EntryDetail({ entry: e, institutionId }: { entry: EntryRow; institutionId: string }) {
+/** Both sides of an entry, the payments a settlement covered, the bill as it was typed, its photo, and who saved it when. */
+function EntryDetail({
+  entry: e,
+  covered,
+  institutionId,
+}: {
+  entry: EntryRow;
+  covered: Waiting[];
+  institutionId: string;
+}) {
   return (
     <div className="grid gap-3">
-      <Sides to={e.to} from={e.from} />
+      <Journal rows={journalRows(e)} />
+      {covered.length > 0 && (
+        <PaymentsTable
+          testId="covered"
+          rows={covered}
+          totalLabel={`Total, ${covered.length} ${covered.length === 1 ? "payment" : "payments"}`}
+        />
+      )}
       {e.bill && (e.deductionReason || e.extraReason) && (
         <MetaList>
           <>
@@ -320,7 +331,7 @@ function EntryDetail({ entry: e, institutionId }: { entry: EntryRow; institution
         )}
         {e.hasPhoto && (
           <a href={`/api/books/bill/${e.id}`} target="_blank" rel="noreferrer" className={ROW_LINK}>
-            Bill photo
+            Attachment
           </a>
         )}
         {e.invoiceDate && (

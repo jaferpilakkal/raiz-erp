@@ -198,6 +198,9 @@ describe("the forms between this school's own accounts", () => {
     expect(await add(a, "transfer", fields)).toBe("no_note");
     expect(await add(a, "transfer", { ...fields, note: "Chargeback, receipt 12" })).toBe("ok");
     expect(await open(a, "Chargeback, receipt 12")).toMatchObject({ key: "to_check", fils: 90_00 });
+    // offered afterwards as a place the money comes from, named as what it is
+    const stands = (await formChoices(db(), a.id)).money.find((m) => m.left === 90_00);
+    expect(stands?.label).toBe("Unmatched: Chargeback, receipt 12");
   });
 });
 

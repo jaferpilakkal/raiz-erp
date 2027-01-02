@@ -5,7 +5,7 @@ import { entryLabel, type EntryKind } from "@/lib/books/kinds";
 import type { Period } from "@/lib/books/period";
 import { profitAndLoss, type Report } from "@/lib/books/reports";
 import { partsOf, rowsOf, sheetOf, total, transferOf, type Cols, type Moved, type Part, type Sheet, type Transaction } from "@/lib/books/sheet"; // prettier-ignore
-import { WAITING } from "@/lib/books/waiting";
+import { settlementOf, WAITING_KEYS } from "@/lib/books/waiting";
 import type { Db, Tx } from "@/lib/db/client";
 import { dayClose } from "@/lib/db/schema";
 import type { PaymentMode } from "@/lib/documents/receipt";
@@ -210,7 +210,13 @@ type Fact = {
   /** The accounts its money left and reached, each once. */
   places: { name: string; place: string; fils: number }[] | null;
 };
-const PROVIDER = new Map(Object.entries(WAITING).map(([key, w]) => [w.payout as string, PENDING[key]!]));
+/** Whose settlement it is, by what the entry says; the first three are what one said until January 2027. */
+const PROVIDER = new Map([
+  ["Nomod payout", PENDING.nomod_waiting!],
+  ["Card payout", PENDING.card_waiting!],
+  ["Cheque cleared", PENDING.cheque_waiting!],
+  ...WAITING_KEYS.map((key): [string, string] => [settlementOf(key), PENDING[key]!]),
+]);
 
 /** Who or what a transaction is about, in the words of the day's list; what nothing else says is the account it moved. */
 function about(f: Fact): Pick<Transaction, "reference" | "particulars" | "more"> {

@@ -174,7 +174,7 @@ export const entryInput = z
     }
     // both amounts are on the form, whichever was typed: they have to say the same
     if (bill?.beforeVat && d.total && d.total !== d.beforeVat + d.vat)
-      refuse("total", "The amount before VAT and the VAT do not come to the total.");
+      refuse("total", "Amount and VAT do not add up to the total.");
     if (bill?.beforeVat && billTotals(bill).cost <= 0) refuse("deduction", "The deduction takes the whole bill away.");
     const kept = <K extends Ask & keyof typeof d>(a: K) => (asks(a) ? d[a] : undefined);
     return {
@@ -220,7 +220,7 @@ export const adjustmentInput = z.object({
     .default({})
     .transform((rows) => Object.values(rows).map((r) => ({ place: r.place, fils: r.to - r.from })))
     .refine((rows) => rows.length > 1, "Choose two or more accounts.")
-    .refine((rows) => rows.reduce((sum, r) => sum + r.fils, 0) === 0, "Both sides have to be equal."),
+    .refine((rows) => rows.reduce((sum, r) => sum + r.fils, 0) === 0, "Debit and credit must be equal."),
 });
 export type AdjustmentInput = z.output<typeof adjustmentInput>;
 
@@ -291,13 +291,13 @@ export const settleFlagInput = z.object({
 });
 export type SettleFlagInput = z.output<typeof settleFlagInput>;
 
-/** A payout, or a cheque that cleared (A5): the payments it covers, or a note when none matches. */
+/** A settlement, or a cheque that cleared (A5): the payments it covers, or a note when none matches. */
 export const settleInput = z
   .object({
     institutionId: id,
     kind: z.enum(WAITING_KEYS),
     date: z.iso.date("Choose the date"),
-    into: z.uuid("Choose the account it reached."),
+    into: z.uuid("Choose the bank account."),
     arrived: amount(true),
     item: z.record(id, z.literal("on")).default({}),
     note: optional(300),

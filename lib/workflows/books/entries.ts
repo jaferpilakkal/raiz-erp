@@ -107,9 +107,9 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
   const { institutionId, kind, date, invoiceDate } = input;
   if (date > today || (invoiceDate && invoiceDate > today)) return fail("after_today", "The date is after today.");
   const pdf = input.photo.length ? await joinStaged(input.photo) : null;
-  if (input.photo.length && !pdf) return fail("photo_gone", "Bill photo: choose the file again.");
+  if (input.photo.length && !pdf) return fail("photo_gone", "Attachment: choose the file again.");
   const photo = pdf ? [{ path: `books/${institutionId}/${randomUUID()}.pdf`, pdf, tokens: input.photo }] : [];
-  if (!(await storeDocuments(photo))) return fail("photo_not_stored", "We could not keep the bill photo. Try again.");
+  if (!(await storeDocuments(photo))) return fail("photo_not_stored", "We could not keep the attachment. Try again.");
   let saved = false;
   try {
     const r = await run(actorId, "books", async (tx) => {

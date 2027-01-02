@@ -40,17 +40,14 @@ export type Form = {
   label: string;
   /** What happened, wherever its entries are listed (remaining-portals §2.5). */
   entry: string;
-  hint: string;
   group: "income" | "expenses" | "other" | "vat";
   /** Whether money comes in or goes out; not set where none moves now. */
   moves?: "in" | "out";
   fields: Field[];
-  /** Shown under the fields. */
-  note?: string;
-  /** It settles months of VAT (`Answers.months`): what the difference of their VAT owed and VAT to reclaim is called. */
+  /** It settles months of VAT (`Answers.months`): what the difference of their VAT payable and VAT receivable is called. */
   settles?: string;
-  /** The open items it pays off: of which account, what their total is called, whether each is ticked, and the words when there are none. */
-  pays?: { key: AccountKey; total: string; ticks?: true; none: string };
+  /** The open items it pays off: of which account, what their total is called, whether each is ticked. */
+  pays?: { key: AccountKey; total: string; ticks?: true };
 };
 
 const ask = (what: Ask, label: string): Field => ({ ask: what, label });
@@ -61,24 +58,21 @@ const billDate = maybe("invoiceDate", "Bill date");
 const amount = ask("amount", "Amount");
 const paidFrom = ask("money", "Paid from");
 const receivedInto = ask("money", "Received into");
-const figures = ask("figures", "Amount before VAT");
-const extras = maybe("extras", "Deduction and extra charges");
+const figures = ask("figures", "Amount");
+const extras = maybe("extras", "Deductions and charges");
 const note = maybe("note", "Note");
 
 const forms = {
   other_income: {
     label: "Receive income",
     entry: "Income received",
-    hint: "Earned and paid to the school now",
     group: "income",
     moves: "in",
     fields: [date, maybe("invoiceDate", "Invoice date"), ask("category", "Category"), figures, receivedInto, note],
-    note: "Fees here means fees taken outside Raiz: they never reach a student's fees in Fee collection.",
   },
   income_later: {
     label: "Record income to collect later",
     entry: "Income to collect",
-    hint: "Earned, not yet paid to the school",
     group: "income",
     fields: [
       ask("who", "Customer"),
@@ -88,41 +82,36 @@ const forms = {
       figures,
       note,
     ],
-    note: "Counts as income on its date. Not for fees a student owes: those stay in Fee collection.",
   },
   receive_owed: {
     label: "Receive income owed",
     entry: "Owed income received",
-    hint: "A customer pays what they owe",
     group: "income",
     moves: "in",
     fields: [ask("party", "Customer"), amount, receivedInto, date],
-    note: "Not income now: it already counted on its own date.",
-    pays: { key: "customers", total: "Open items", ticks: true, none: "No customer owes the school now." },
+    pays: { key: "customers", total: "Open items", ticks: true },
   },
   expense: {
     label: "Record an expense",
     entry: "Expense",
-    hint: "Bought now, paid by the school or by a person",
     group: "expenses",
     moves: "out",
     fields: [
       date,
       billDate,
       ask("category", "Category"),
-      ask("what", "Particular"),
-      maybe("purchasedFrom", "Purchased from"),
-      ask("money", "Paid by"),
+      ask("what", "Particulars"),
+      maybe("purchasedFrom", "Supplier"),
+      paidFrom,
       figures,
+      maybe("photo", "Attachment"),
       extras,
-      maybe("photo", "Bill photo"),
       note,
     ],
   },
   bill: {
     label: "Record a bill to pay later",
     entry: "Bill",
-    hint: "The bill is here, the payment is not",
     group: "expenses",
     fields: [
       ask("who", "Supplier"),
@@ -130,179 +119,152 @@ const forms = {
       ask("invoiceDate", "Bill date"),
       maybe("dueOn", "Due date"),
       ask("category", "Category"),
-      ask("what", "Particular"),
+      ask("what", "Particulars"),
       figures,
+      maybe("photo", "Attachment"),
       extras,
-      maybe("photo", "Bill photo"),
       note,
     ],
-    note: "Counts as an expense on the bill date.",
   },
   pay_bill: {
     label: "Pay a bill",
     entry: "Bill payment",
-    hint: "A bill entered earlier",
     group: "expenses",
     moves: "out",
     fields: [ask("party", "Supplier"), amount, paidFrom, date],
-    note: "Not an expense now: it already counted on the bill date.",
-    pays: { key: "bills", total: "Open bills", ticks: true, none: "No bill is waiting to be paid." },
+    pays: { key: "bills", total: "Open bills", ticks: true },
   },
   repay_person: {
     label: "Repay a person",
     entry: "Person repaid",
-    hint: "Give back what they paid for the school",
     group: "expenses",
     moves: "out",
     fields: [ask("party", "Person"), amount, paidFrom, date],
-    note: "The expense already counted on the day they bought it, with Record an expense, paid by them.",
-    pays: { key: "owe_people", total: "The school owes them now", none: "The school owes nobody now." },
+    pays: { key: "owe_people", total: "Balance" },
   },
   from_supplier: {
     label: "Get money back from a supplier",
     entry: "Money back from supplier",
-    hint: "A refund or credit note from a supplier",
     group: "expenses",
     moves: "in",
     fields: [
       ask("who", "Supplier"),
-      ask("category", "Expense category it comes off"),
+      ask("category", "Category"),
       figures,
       receivedInto,
       date,
       maybe("invoiceDate", "Credit note date"),
-      maybe("photo", "Credit note photo"),
+      maybe("photo", "Attachment"),
       note,
     ],
-    note: "The opposite of Record an expense. Taken off an open bill, what the school owes that supplier goes down in place of the bank, never by more than the bill has left.",
   },
   transfer: {
     label: "Transfer between accounts",
     entry: "Transfer",
-    hint: "Between two accounts of the school",
     group: "other",
     moves: "out",
     fields: [ask("money", "From"), ask("to", "To"), amount, date, note],
-    note: "Also fills a petty-cash box. Choosing the other institution under To settles what the school owes it: the money waits in their To check until their accountant picks the account it reached.",
   },
   to_person: {
     label: "Give money to a person",
     entry: "Money given to a person",
-    hint: "Personal use by a director or staff member",
     group: "other",
     moves: "out",
     fields: [ask("person", "Person"), amount, paidFrom, date, ask("what", "Reason")],
-    note: "Not an expense: they owe it back. A salary advance does not start here: HR adds it, and it waits on Receivables & payables to be paid out.",
   },
   from_person: {
     label: "Get money back from a person",
     entry: "Money back from a person",
-    hint: "They return what they owe",
     group: "other",
     moves: "in",
     fields: [ask("party", "Person"), amount, receivedInto, date],
-    note: "Any way of paying back goes here: cash, card or transfer.",
-    pays: { key: "people_owe", total: "They owe now", none: "No person owes the school now." },
+    pays: { key: "people_owe", total: "Balance" },
   },
   deposit_paid: {
     label: "Pay a deposit",
     entry: "Deposit paid",
-    hint: "A deposit the school gives",
     group: "other",
     moves: "out",
     fields: [ask("who", "Paid to"), ask("what", "For"), amount, paidFrom, date],
-    note: "Not an expense: it comes back.",
   },
   deposit_back: {
     label: "Get a deposit back",
     entry: "Deposit back",
-    hint: "A deposit the school gave comes back",
     group: "other",
     moves: "in",
     fields: [ask("party", "From"), amount, receivedInto, date],
-    pays: { key: "deposits_paid", total: "Paid earlier", none: "The school has no deposit out now." },
+    pays: { key: "deposits_paid", total: "Balance" },
   },
   deposit_taken: {
     label: "Take a deposit",
     entry: "Deposit taken",
-    hint: "A deposit given to the school",
     group: "other",
     moves: "in",
     fields: [ask("who", "From"), ask("what", "For"), amount, receivedInto, date],
-    note: "Not income: the school has to give it back. None are taken from parents.",
   },
   deposit_return: {
     label: "Return a deposit",
     entry: "Deposit returned",
-    hint: "Give back a deposit the school holds",
     group: "other",
     moves: "out",
-    fields: [ask("party", "Who gave it"), amount, paidFrom, date],
-    pays: { key: "deposits_held", total: "The school holds now", none: "The school holds no deposit now." },
+    fields: [ask("party", "From"), amount, paidFrom, date],
+    pays: { key: "deposits_held", total: "Balance" },
   },
   paid_for_other: {
     label: "Pay for the other institution",
     entry: "Paid for the other institution",
-    hint: "One pays the other's cost",
     group: "other",
     moves: "out",
     fields: [
       ask("other", "For"),
       ask("category", "Their category"),
-      ask("what", "Particular"),
-      maybe("purchasedFrom", "Purchased from"),
+      ask("what", "Particulars"),
+      maybe("purchasedFrom", "Supplier"),
       figures,
       paidFrom,
       date,
       billDate,
     ],
-    note: "Raiz writes the other half in their books: the category and the VAT, against what they now owe this school. Their accountant sees it on their dashboard, to check. Refused if that month is closed in their books.",
   },
   vat_paid: {
     label: "Pay VAT to the government",
     entry: "VAT paid",
-    hint: "The return says the school owes VAT",
     group: "vat",
     moves: "out",
-    fields: [
-      ask("months", "Months it settles"),
-      ask("amount", "Amount paid"),
-      paidFrom,
-      date,
-      maybe("photo", "Return or payment receipt"),
-      note,
-    ],
-    note: "After the return is filed outside Raiz. The ticked months are settled whole, whatever amount is typed: the gap between the books and the return is the VAT difference.",
-    settles: "The books say to pay",
+    fields: [ask("months", "Months"), ask("amount", "Amount paid"), paidFrom, date, maybe("photo", "Attachment"), note],
+    settles: "Net VAT payable",
   },
   vat_refunded: {
     label: "Receive a VAT refund",
     entry: "VAT refund received",
-    hint: "The return says VAT comes back to the school",
     group: "vat",
     moves: "in",
     fields: [
-      ask("months", "Months it settles"),
+      ask("months", "Months"),
       ask("amount", "Amount received"),
       receivedInto,
       date,
-      maybe("photo", "Return or bank advice"),
+      maybe("photo", "Attachment"),
       note,
     ],
-    note: "After the return is filed outside Raiz. The ticked months are settled whole, whatever amount is typed: the gap between the books and the return is the VAT difference.",
-    settles: "The books say to receive",
+    settles: "Net VAT receivable",
   },
 } satisfies Record<string, Form>;
 export type FormKind = keyof typeof forms;
 export const FORMS: Record<FormKind, Form> = forms;
 export const FORM_KINDS = Object.keys(forms) as [FormKind, ...FormKind[]];
-/** The menu's groups, each with what it is for. Accounting adjustments, the super admin's, comes after them. */
-export const FORM_GROUPS: [Form["group"], string, string][] = [
-  ["income", "Income", "Record money earned by the school"],
-  ["expenses", "Expenses", "Record school costs and purchases"],
-  ["other", "Other transactions", "Record transfers, deposits, and money lent and paid back"],
-  ["vat", "VAT", "Settle VAT with the government, after the return is filed"],
+/** The menu's groups. Accounting adjustments, the super admin's, comes after them. */
+export const FORM_GROUPS: [Form["group"], string][] = [
+  ["income", "Income"],
+  ["expenses", "Expenses"],
+  ["other", "Other transactions"],
+  ["vat", "VAT"],
 ];
+
+/** What a form does to the money, for the mark beside it on Add: moving it to or from a person is a transfer. */
+export type FormMark = "in" | "out" | "between" | "later";
+export const markOf = (kind: FormKind): FormMark =>
+  kind === "transfer" || kind === "to_person" || kind === "from_person" ? "between" : (FORMS[kind].moves ?? "later");
 
 export type Option = { value: string; label: string };
 /** A money account; or, with what is `left` of it, a cash difference, an amount to check or a bill standing in for one. */
@@ -529,10 +491,11 @@ export function bySide(lines: Side[]): { to: Side[]; from: Side[] } {
   return { to: side(1), from: side(-1) };
 }
 
-/** The two sides of what a form is about to post, by name. */
-export function sides(lines: Line[], c: Pick<Choices, "names" | "money" | "open"> & Partial<Choices>, who?: string) {
-  const offered = [...c.money, ...(c.categories ?? []), ...(c.income ?? []), ...(c.other?.categories ?? [])];
-  const nameOf = (at: Place) => {
+/** What a place a form posts to is called, `who` being whom the entry is with. */
+export const namer =
+  (c: Pick<Choices, "names" | "money" | "open"> & Partial<Choices>, who?: string) =>
+  (at: Place): string => {
+    const offered = [...c.money, ...(c.categories ?? []), ...(c.income ?? []), ...(c.other?.categories ?? [])];
     if ("key" in at) return c.names[at.key] ?? at.key;
     if ("opens" in at) return sideName(at.opens.key, c.names[at.opens.key] ?? at.opens.key, who);
     const id = "item" in at ? at.item : at.account;
@@ -541,5 +504,19 @@ export function sides(lines: Line[], c: Pick<Choices, "names" | "money" | "open"
       ? sideName(open.key, c.names[open.key] ?? open.key, open.who)
       : (offered.find((o) => o.value === id)?.label ?? "");
   };
-  return bySide(lines.map(({ at, fils }) => ({ name: nameOf(at), fils })));
-}
+
+const named = (lines: Line[], name: (at: Place) => string): Side[] =>
+  lines.map(({ at, fils }) => ({ name: name(at), fils }));
+
+/** The two sides of what a form is about to post, by name. */
+export const sides = (lines: Line[], c: Parameters<typeof namer>[0], who?: string) =>
+  bySide(named(lines, namer(c, who)));
+
+export type JournalRow = { account: string; debit: number | null; credit: number | null };
+/** The two sides as a journal entry reads them: the debits first. */
+export const journalRows = ({ to, from }: { to: Side[]; from: Side[] }): JournalRow[] => [
+  ...to.map((r) => ({ account: r.name, debit: r.fils, credit: null })),
+  ...from.map((r) => ({ account: r.name, debit: null, credit: r.fils })),
+];
+export const journal = (lines: Line[], name: (at: Place) => string): JournalRow[] =>
+  journalRows(bySide(named(lines, name)));

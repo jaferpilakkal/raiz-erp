@@ -51,13 +51,13 @@ test("the super admin sets up the accounts and starts the books", async ({ page 
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
   await expect(page).toHaveURL(new RegExp(`institution=${RLC}`));
-  await expect(page.getByText("Accounts has not started here yet.")).toBeVisible();
+  await expect(page.getByText("Accounts not started")).toBeVisible();
 
-  await unlock(page, "Money accounts");
+  await unlock(page, "Cash & bank");
   await page.getByRole("button", { name: "Add bank account" }).click();
   await page.getByLabel("New bank account").fill("Example Bank");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("row", { name: /Example Bank/ })).toContainText("Account transfers land here");
+  await expect(page.getByRole("row", { name: /Example Bank/ })).toContainText("Account transfers");
 
   await unlock(page, "Go-live");
   await page.getByLabel("Accounts starts on").fill(TODAY);
@@ -75,13 +75,13 @@ test("the super admin sets up the accounts and starts the books", async ({ page 
   await page.getByLabel("Deposit paid, who").fill("Ejari, DEWA");
   await page.getByLabel("Deposit paid, amount").fill("12,000.00");
   // the rest and the total follow what is typed
-  await expect(page.getByRole("row", { name: /The rest/ })).toContainText("159,350.00");
+  await expect(page.getByRole("row", { name: /Opening equity/ })).toContainText("159,350.00");
   await expect(page.getByRole("row", { name: /^Total/ })).toContainText("164,400.00");
   await page.getByRole("button", { name: "Save" }).click();
 
   const list = page.getByTestId("opening");
   await expect(list.getByRole("row", { name: /Unpaid bill: Example Bus Company/ })).toContainText("3,150.00");
-  await expect(list.getByRole("row", { name: /The rest/ })).toContainText("159,350.00");
+  await expect(list.getByRole("row", { name: /Opening equity/ })).toContainText("159,350.00");
   await expect(list.getByRole("row", { name: /^Total/ })).toHaveText("Total164,400.00164,400.00");
   await expect(page.getByText("Financial year starts 1 April")).toBeVisible();
 
@@ -118,42 +118,41 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Add", level: 1 })).toBeVisible();
-  const sides = page.getByTestId("sides");
+  const journal = page.getByTestId("journal").locator("tbody tr");
+  const crumb = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Add" });
 
+  await page.getByRole("link", { name: "Record an expense" }).click();
   // Record an expense: the VAT is worked out, and both sides show before saving
   await page.getByLabel("Category").selectOption({ label: "Utilities - Printer" });
-  await page.getByLabel("Particular").fill("Printer toner");
-  await page.getByLabel("Purchased from").fill("Example Office Supplies");
-  await page.getByLabel("Paid by").selectOption({ label: "Example Bank" });
-  await page.getByLabel("Amount before VAT (AED)").fill("1,000.00");
-  await page.getByLabel("VAT applicable, 5%").check();
-  await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("50.00");
+  await page.getByLabel("Particulars").fill("Printer toner");
+  await page.getByLabel("Supplier").fill("Example Office Supplies");
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount (AED)").fill("1,000.00");
+  await page.getByLabel("VAT 5%").check();
+  await expect(page.getByLabel("VAT (AED)")).toHaveValue("50.00");
   // or the total first: the amount before VAT follows it, and the other way round
-  const [before, total] = [page.getByLabel("Amount before VAT (AED)"), page.getByLabel("Total, with VAT (AED)")];
+  const [before, total] = [page.getByLabel("Amount (AED)"), page.getByLabel("Total (AED)")];
   await expect(total).toHaveValue("1,050.00");
   await total.fill("100");
   await expect(before).toHaveValue("95.24");
-  await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("4.76");
+  await expect(page.getByLabel("VAT (AED)")).toHaveValue("4.76");
   await before.fill("1,000.00");
   await expect(total).toHaveValue("1,050.00");
+  await page.getByText("Deductions and charges").click();
   await page.getByLabel("Deduction (AED)").fill("50");
   await page.getByLabel("Extra charges (AED)").fill("10");
-  await expect(sides.getByRole("listitem")).toHaveText([
-    "Utilities - Printer960.00",
-    "VAT receivable50.00",
-    "Example Bank1,010.00",
-  ]);
+  await expect(journal).toHaveText(["Utilities - Printer960.00", "VAT receivable50.00", "Example Bank1,010.00"]);
   // a missing reason is refused by the form itself, and nothing typed is lost
   await page.getByRole("button", { name: "Save" }).click();
-  await page.getByLabel("Why part of the bill is not paid").fill("Discount at the till");
-  await page.getByLabel("What they are for").fill("Delivery");
+  await page.getByLabel("Deduction reason").fill("Discount at the till");
+  await page.getByLabel("Charges reason").fill("Delivery");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Expense: saved.")).toBeVisible();
-  await expect(page.getByLabel("Particular")).toHaveValue("");
+  await expect(page.getByLabel("Particulars")).toHaveValue("");
 
   // Pay a bill: the supplier's one open bill is ticked and its amount filled in; more than that is refused
-  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Pay a bill" }).click();
-  // by its role: the phone's picker of forms has "supplier" among its names
+  await crumb.click();
+  await page.getByRole("link", { name: "Pay a bill" }).click();
   const supplier = page.getByRole("combobox", { name: "Supplier" });
   await supplier.selectOption({ label: "Example Bus Company" });
   await expect(page.getByRole("checkbox", { name: /August transport/ })).toBeChecked();
@@ -165,51 +164,97 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(page.getByRole("alert").filter({ hasText: "That is more than is open now." })).toBeVisible();
   await expect(supplier).toHaveValue(/.+/); // a refusal keeps what was chosen
   await page.getByLabel("Amount (AED)").fill("3,000");
-  await expect(sides.getByRole("listitem")).toHaveText([
-    "Bills payable: Example Bus Company3,000.00",
-    "Example Bank3,000.00",
-  ]);
+  await expect(journal).toHaveText(["Bills payable: Example Bus Company3,000.00", "Example Bank3,000.00"]);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Bill payment: saved.")).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Repay a person" }).click();
-  await expect(page.getByText("The school owes nobody now.")).toBeVisible();
+  await crumb.click();
+  await page.getByRole("link", { name: "Repay a person" }).click();
+  await expect(page.getByText("None", { exact: true })).toBeVisible();
 
   // Income under Others wants its note; the VAT goes to VAT payable
-  await page
-    .getByRole("navigation", { name: "Forms" })
-    .getByRole("link", { name: "Receive income", exact: true })
-    .click();
+  await crumb.click();
+  await page.getByRole("link", { name: "Receive income", exact: true }).click();
   await page.getByLabel("Category").selectOption({ label: "Others" });
-  await page.getByLabel("Amount before VAT (AED)").fill("1,200");
-  await page.getByLabel("VAT applicable, 5%").check();
+  await page.getByLabel("Amount (AED)").fill("1,200");
+  await page.getByLabel("VAT 5%").check();
   await page.getByLabel("Received into").selectOption({ label: "Example Bank" });
   await expect(page.getByLabel("Note")).toHaveAttribute("required", "");
   await page.getByLabel("Note").fill("Hall hire for a community event");
-  await expect(sides.getByRole("listitem")).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT payable60.00"]);
+  await expect(journal).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT payable60.00"]);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Income received: saved.")).toBeVisible();
 
   // no adjustment entry for them
-  await expect(page.getByRole("link", { name: "Make an adjustment entry" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Adjustment entry" })).toHaveCount(0);
+});
+
+test("a form left half filled keeps what was typed, and its date only where it was changed", async ({ page }) => {
+  const before = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_000).toISOString().slice(0, 10);
+  await signIn(page, "admin.lc@raiz.test");
+  await page.goto("/accounts/add");
+  const form = page.getByRole("link", { name: "Record an expense" });
+  const leave = async () => {
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Add" }).click();
+    await expect(form).toBeVisible();
+  };
+  // yesterday: the server says another day is today
+  await page.route("**/accounts/add**", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll(TODAY, before(1)) });
+  });
+  await form.click();
+  await expect(page.getByLabel("Payment date")).toHaveValue(before(1));
+  await page.getByLabel("Particulars").fill("Left half filled");
+  await leave();
+  await page.unrouteAll({ behavior: "wait" });
+  // the next day
+  await form.click();
+  await expect(page.getByLabel("Particulars")).toHaveValue("Left half filled");
+  await expect(page.getByLabel("Payment date")).toHaveValue(TODAY);
+  await expect(page.getByLabel("Bill date")).toHaveValue(TODAY);
+  await page.getByLabel("Payment date").fill(before(2));
+  await leave();
+  await form.click();
+  await expect(page.getByLabel("Payment date")).toHaveValue(before(2));
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByLabel("Payment date")).toHaveValue(TODAY);
+  await leave();
+  await form.click();
+  await expect(page.getByLabel("Particulars")).toHaveValue("");
 });
 
 test("an entry opens to both its sides, and is reversed once with a reason", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await page.goto("/accounts/add?form=expense");
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
-  await page.getByLabel("Particular").fill("Drinking water for e2e");
-  await page.getByLabel("Paid by").selectOption({ label: "Example Bank" });
-  await page.getByLabel("Amount before VAT (AED)").fill("84");
+  await page.getByLabel("Particulars").fill("Drinking water for e2e");
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount (AED)").fill("84");
+  // left before the save answers: once it is saved, the form does not come back filled in
+  let answer = () => {};
+  const held = new Promise<void>((go) => (answer = go));
+  await page.route("**/accounts/add**", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
   await page.getByRole("button", { name: "Save" }).click();
+  const left = page.waitForResponse((r) => r.request().method() === "GET" && r.url().includes("/accounts/add"));
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Add" }).click();
+  await (await left).finished();
+  answer();
   await expect(page.getByText("Expense: saved.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add", level: 1 })).toBeVisible();
+  await page.unrouteAll({ behavior: "wait" });
+  await page.getByRole("link", { name: "Record an expense" }).click();
+  await expect(page.getByLabel("Particulars")).toHaveValue("");
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Entries" }).click();
   const entry = page.getByTestId("entries").getByRole("row", { name: /Drinking water for e2e/ });
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("84.00");
   await entry.getByRole("link", { name: "Expense", exact: true }).click();
-  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText(["Refreshments84.00", "Example Bank84.00"]);
+  await expect(page.getByTestId("journal").locator("tbody tr")).toHaveText(["Refreshments84.00", "Example Bank84.00"]);
   await expect(page.getByTestId("entry-open")).toContainText("saved by");
 
   await entry.getByRole("link", { name: "Reverse" }).click();
@@ -241,13 +286,13 @@ test("the super admin saves an adjustment entry once both sides are equal", asyn
   await signIn(page, "admin@raiz.test");
   await page.goto(`/accounts/add?institution=${RLC}&form=adjustment`);
   await page.getByLabel("Row 1, account").selectOption({ label: "Furniture - Assets" });
-  await page.getByLabel("Row 1, where it went").fill("860.00");
+  await page.getByLabel("Row 1, debit").fill("860.00");
   await page.getByLabel("Row 2, account").selectOption({ label: "Office Items" });
-  await page.getByLabel("Row 2, where it came from").fill("800.00");
+  await page.getByLabel("Row 2, credit").fill("800.00");
   await page.getByLabel("Note").fill("The office items were a table");
-  await expect(page.getByText("Both sides have to be equal.")).toBeVisible();
-  await page.getByLabel("Row 2, where it came from").fill("860.00");
-  await expect(page.getByText("Both sides have to be equal.")).toHaveCount(0);
+  await expect(page.getByText("Debit and credit must be equal.")).toBeVisible();
+  await page.getByLabel("Row 2, credit").fill("860.00");
+  await expect(page.getByText("Debit and credit must be equal.")).toHaveCount(0);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Adjustment entry: saved.")).toBeVisible();
 });
@@ -265,7 +310,7 @@ async function take100(page: Page, mode: "Cash" | "POS" | "Other") {
   return no;
 }
 
-test("a card payment waits until its payout is settled; one that matches nothing waits in To check", async ({
+test("a card payment waits until it is settled; a settlement that matches nothing waits in Unmatched", async ({
   page,
   browser,
 }) => {
@@ -286,49 +331,77 @@ test("a card payment waits until its payout is settled; one that matches nothing
   await signIn(page, "admin.lc@raiz.test");
   await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pending settlement" }).click();
-  await expect(page.getByTestId("totals")).toContainText("POSAED 200.00oldest 0 days");
-  const waiting = page.getByTestId("waiting").getByRole("row", { name: /Card \(POS\)/ });
-  await expect(waiting).toContainText("2 receipts");
+  await expect(page.getByTestId("totals")).toContainText("POSAED 200.002 payments");
+  const waiting = page.getByTestId("waiting");
+  await expect(waiting.getByRole("row", { name: new RegExp(second) })).toContainText(name);
   // the oldest day is ticked already; more than what is left ticked comes to is refused
-  const covers = page.getByTestId("covers");
-  await expect(covers.getByRole("checkbox")).toBeChecked();
-  await covers.getByText("Only some of them").click();
-  await covers.getByRole("checkbox", { name: second }).uncheck();
-  await page.getByLabel("Into").selectOption({ label: "Example Bank" });
-  await page.getByLabel("Amount that arrived (AED)").fill("100.01");
+  const all = page.getByRole("checkbox", { name: "All" });
+  const one = waiting.getByRole("checkbox", { name: `Select ${second}` });
+  await expect(all).toBeChecked();
+  await one.uncheck();
+  await expect(all).not.toBeChecked();
+  await all.check();
+  await expect(one).toBeChecked();
+  await one.uncheck();
+  await expect(waiting).toContainText("Total, 1 selected");
+  await page.getByLabel("Bank account").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount received (AED)").fill("100.01");
   await expect(page.getByText("Not more than 100.00.")).toBeVisible();
-  await page.getByLabel("Amount that arrived (AED)").fill("98.50");
-  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText([
-    "Example Bank98.50",
-    "POS & Nomod charges1.50",
-    "POS100.00",
+  await page.getByLabel("Amount received (AED)").fill("98.50");
+  await expect(page.getByTestId("settlement").locator("dt, dd")).toHaveText([
+    "Payments",
+    "100.00",
+    "Amount received",
+    "98.50",
+    "POS charges",
+    "1.50",
   ]);
   await page.getByRole("button", { name: "Settle", exact: true }).click();
   await expect(page.getByText("Settled.")).toBeVisible();
-  await expect(waiting).toContainText("1 receipt");
+  await expect(page.getByTestId("totals")).toContainText("POSAED 100.001 payment");
 
-  // the next payout of the same kind, with nothing reloaded: what is left is ticked
-  await expect(covers.getByRole("checkbox")).toBeChecked();
-  await page.getByLabel("Into").selectOption({ label: "Example Bank" });
-  await page.getByLabel("Amount that arrived (AED)").fill("98.50");
+  // the next one of the same kind, with nothing reloaded: what is left is ticked
+  await expect(one).toBeChecked();
+  await page.getByLabel("Bank account").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount received (AED)").fill("98.50");
   await page.getByRole("button", { name: "Settle", exact: true }).click();
-  await expect(waiting).toHaveCount(0);
+  await expect(page.getByText("No pending payments")).toBeVisible();
 
-  // nothing to tick: the money waits under its note, and is sorted out from there
-  await page.locator("label", { hasText: /^Nomod$/ }).click(); // the account above has the name too
-  await page.getByLabel("Into").selectOption({ label: "Example Bank" });
-  await page.getByLabel("Amount that arrived (AED)").fill("315");
+  // Entries keeps what a settlement covered
+  await page.goto(`/accounts/entries?institution=${RLC}`);
+  await page.getByTestId("entries").getByRole("link", { name: "Settlement", exact: true }).first().click();
+  const covered = page.getByTestId("covered").getByRole("row", { name: new RegExp(second) });
+  await expect(covered).toContainText(name);
+  await expect(covered).toContainText("100.00");
+
+  // the old address leads to the new one, with what it asked for
+  await page.goto(`/accounts/on-its-way?institution=${RLC}`);
+  await expect(page).toHaveURL(`/accounts/pending?institution=${RLC}`);
+
+  // nothing to tick: the money waits under its note, and is resolved from there
+  await page.locator("label", { hasText: /^Nomod$/ }).click();
+  await page.getByLabel("Bank account").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount received (AED)").fill("315");
   await page.getByLabel("Note").fill("Asked Nomod support");
   await page.getByRole("button", { name: "Settle", exact: true }).click();
-  const check = page.getByTestId("to-check").getByRole("row", { name: /Nomod payout/ });
+  const check = page.getByTestId("to-check").getByRole("row", { name: /Nomod settlement/ });
   await expect(check).toContainText("Asked Nomod support");
   await expect(check).toContainText("315.00");
-  await check.getByRole("link", { name: "Sort out Nomod payout" }).click();
-  const dialog = page.getByRole("dialog", { name: "Sort out" });
-  await dialog.getByLabel("What is known so far").fill("They answer on Monday");
+  await check.getByRole("link", { name: "Resolve Nomod settlement" }).click();
+  const dialog = page.getByRole("dialog", { name: "Resolve" });
+  await dialog.getByLabel("Note").fill("They answer on Monday");
   await dialog.getByRole("button", { name: "Save note" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(check).toContainText("They answer on Monday");
+  // found out: the form it is resolved with takes the money from there, not from the bank a second time
+  await check.getByRole("link", { name: "Resolve Nomod settlement" }).click();
+  await dialog.getByRole("link", { name: "Receive income" }).click();
+  await expect(page.getByLabel("Received into").locator("option:checked")).toHaveText(
+    "Unmatched: Nomod settlement (315.00 left)",
+  );
+  await page.getByLabel("Category").selectOption({ label: "Example category" });
+  await page.getByLabel("Amount (AED)").fill("315");
+  await expect(page.getByTestId("journal").locator("tbody tr").first()).toHaveText("Unmatched315.00");
   await signOut(page);
 });
 
@@ -370,16 +443,16 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await expect(page.getByTestId("day-state")).toHaveText("Open");
   const box = page.getByTestId("box");
   await expect(box.getByRole("row")).toHaveText([
-    "In the box in the morning0.00",
+    "Opening balance0.00",
     "Cash received: 1 fee payment100.00",
     "Opening balances2,000.00",
-    "The box should hold2,100.00",
+    "Expected cash2,100.00",
   ]);
   await expect(page.getByTestId("collectors").getByRole("row", { name: /Cash/ })).toContainText("100.00");
   // nothing counted: the browser points at it and the day stays open
   const close = page.getByRole("button", { name: /^Close / });
   await close.click();
-  await page.getByLabel("Cash counted in Cash in hand (AED)").fill("2,050.00");
+  await page.getByLabel("Counted cash in Cash in hand (AED)").fill("2,050.00");
   await expect(page.getByTestId("difference")).toHaveText("Short 50.00");
   await page.getByLabel("Reason").fill("Wrong change given");
   await expect(close).toHaveCount(0); // not theirs to close: the count is sent
@@ -387,11 +460,11 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   const receipt = page.getByTestId("day-documents").getByRole("row", { name: new RegExp(no) });
   await receipt.getByRole("link", { name: `Flag ${no}` }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("What is not right").fill("Cash is 50 short");
+  await dialog.getByLabel("Reason").fill("Cash is 50 short");
   await dialog.getByRole("button", { name: "Flag" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(receipt).toContainText("Cash is 50 short");
-  await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00"); // the count is kept
+  await expect(page.getByLabel("Counted cash in Cash in hand (AED)")).toHaveValue("2,050.00"); // the count is kept
   for (const line of await page.getByTestId("day-documents").getByRole("checkbox").all()) await line.check();
   await page.getByRole("button", { name: "Send to super admin" }).click();
   await expect(page.getByText("Sent to super admin.")).toBeVisible();
@@ -404,7 +477,7 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await openPortal(page, "Accounts");
   await page.getByTestId("bell").click();
   await page.getByRole("button", { name: /Cash difference to close: .*, Cash in hand short 50\.00/ }).click();
-  await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00");
+  await expect(page.getByLabel("Counted cash in Cash in hand (AED)")).toHaveValue("2,050.00");
   await expect(page.getByLabel("Reason")).toHaveValue("Wrong change given");
   for (const line of await page.getByTestId("day-documents").getByRole("checkbox").all())
     await expect(line).toBeChecked();
@@ -417,9 +490,9 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   // no more money today, cash or bank
   await page.goto(`/accounts/add?form=expense&institution=${RLC}`);
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
-  await page.getByLabel("Particular").fill("Tape");
-  await page.getByLabel("Paid by").selectOption({ label: "Cash in hand" });
-  await page.getByLabel("Amount before VAT (AED)").fill("10");
+  await page.getByLabel("Particulars").fill("Tape");
+  await page.getByLabel("Paid from").selectOption({ label: "Cash in hand" });
+  await page.getByLabel("Amount (AED)").fill("10");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert").filter({ hasText: / is closed$/ })).toBeVisible();
   await signOut(page);
@@ -429,7 +502,7 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await page.goto("/fee-collection/payments");
   await expect(page.getByTestId("flags")).toContainText("Cash is 50 short");
   await page.getByRole("link", { name: `Settle the flag on ${no}` }).click();
-  await dialog.getByLabel("How it was settled").fill("Wrong change, agreed");
+  await dialog.getByLabel("Resolution").fill("Wrong change, agreed");
   await dialog.getByRole("button", { name: "Settle" }).click();
   await expect(page.getByText("Flag settled.")).toBeVisible();
   await expect(page.getByTestId("flags")).toHaveCount(0);
@@ -438,13 +511,13 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   const late = await take100(page, "Other");
   await signOut(page);
   await signIn(page, "admin.lc@raiz.test");
-  await page.goto("/accounts/on-its-way");
-  await page.getByRole("link", { name: `Sort out ${late}` }).click();
-  await dialog.getByRole("link", { name: "Choose its account" }).click();
-  await dialog.getByLabel("Where the money is").selectOption({ label: "Cash in hand" });
+  await page.goto("/accounts/pending");
+  await page.getByRole("link", { name: `Resolve ${late}` }).click();
+  await dialog.getByRole("link", { name: "Choose account" }).click();
+  await dialog.getByLabel("Account").selectOption({ label: "Cash in hand" });
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("link", { name: `Sort out ${late}` })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: `Resolve ${late}` })).toHaveCount(0);
 });
 
 test("Owed leads to a supplier's book, and a money account to its own", async ({ page }) => {
@@ -455,8 +528,7 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
   await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("150.00"); // 3,150 less 3,000 paid
   await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("from go-live");
   await by.getByRole("link", { name: "Example Bus Company" }).click();
-  await expect(page.getByRole("heading", { name: "Book of Example Bus Company", level: 1 })).toBeVisible();
-  await expect(page.getByText("The balance is what the school owes them.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ledger of Example Bus Company", level: 1 })).toBeVisible();
   const book = page.getByTestId("book");
   await expect(book.getByRole("row")).toHaveCount(4); // the heading, brought forward, the opening bill, the payment
   await expect(book.getByRole("row").last()).toContainText("150.00");
@@ -465,13 +537,13 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
   await unlock(page, "Name");
   await page.getByLabel("Name", { exact: true }).fill("Example Bus Company LLC");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "Book of Example Bus Company LLC", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ledger of Example Bus Company LLC", level: 1 })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cash & bank" }).click();
   const accounts = page.getByTestId("money-accounts");
   await expect(accounts.getByRole("row", { name: /Example Bank/ })).toContainText("150,000.00");
   await accounts.getByRole("link", { name: "Example Bank" }).click();
-  await expect(page.getByRole("heading", { name: "Book of Example Bank", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ledger of Example Bank", level: 1 })).toBeVisible();
   await expect(book).toContainText("Drinking water for e2e");
   const download = page.waitForEvent("download");
   await page.getByTestId("export").click();
@@ -492,7 +564,7 @@ test("the bank's lines are ticked against its statement, and the month says what
   await dialog.getByLabel("Amount (AED)").fill("25");
   await dialog.getByRole("button", { name: "Add and tick" }).click();
   await expect(ticked).toContainText("149,975.00");
-  const charge = page.getByRole("checkbox", { name: /^Bank charge of .* is on the statement$/ });
+  const charge = page.getByRole("checkbox", { name: /^Bank charge of .* is matched$/ });
   await expect(charge).toBeChecked();
   const saved = page.waitForResponse((r) => r.request().method() === "POST");
   await charge.click();
@@ -501,10 +573,13 @@ test("the bank's lines are ticked against its statement, and the month says what
   await page.reload();
   await expect(charge).not.toBeChecked(); // kept as it was made
 
-  await page.getByLabel("Statement's closing balance (AED)").fill("150,000.00");
+  await page.getByLabel("Statement balance (AED)").fill("150,000.00");
   await expect(page.getByTestId("difference")).toContainText("0.00, matched");
-  await expect(page.getByTestId("month-checks")).toContainText("Every bank account is matched");
+  await expect(page.getByTestId("month-checks")).toContainText("Banks reconciled");
   await expect(page.getByTestId("month-checks").getByRole("link", { name: /^Close / })).toHaveCount(0);
+  const [year, month] = TODAY.split("-").map(Number);
+  const next = new Date(Date.UTC(year!, month!, 1)).toISOString().slice(0, 10); // the month has to be over
+  await expect(page.getByTestId("month-checks").getByText("Available from").locator("time")).toHaveAttribute("datetime", next); // prettier-ignore
 });
 
 /** How far the page goes on under what it shows: 0 or so, or the purple menu ends before the page does. */
@@ -657,7 +732,7 @@ test("VAT is paid for a closed month, and the gap to the books settles itself", 
   await page.goto("/accounts");
   await expect(page.getByTestId("vat")).toContainText("Net VAT payable");
   await page.getByRole("link", { name: "Pay VAT" }).click();
-  await expect(page.getByText(/^Every closed month is settled\./)).toBeVisible();
+  await expect(page.getByText("No closed months to settle")).toBeVisible();
 
   // the books began last month, with 1,900.00 of VAT owed and 400.00 to reclaim, and that month is closed
   const before = new Date(`${TODAY.slice(0, 7)}-01T00:00:00Z`);
@@ -673,12 +748,11 @@ test("VAT is paid for a closed month, and the gap to the books settles itself", 
       await tx`delete from ${tx(t)} where institution_id = ${RLC}`;
   });
   await page.reload();
-  await page.getByRole("group", { name: "Months it settles" }).getByRole("checkbox").first().check();
-  await expect(page.getByText("The books say to pay").locator("..")).toContainText("1,500.00");
+  await page.getByRole("group", { name: "Months" }).getByRole("checkbox").first().check();
+  await expect(page.getByText("Net VAT payable").locator("..")).toContainText("1,500.00");
   await page.getByLabel("Amount paid").fill("1,510.00");
-  await expect(page.getByText("Paid more than the books say")).toBeVisible();
   await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
-  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText([
+  await expect(page.getByTestId("journal").locator("tbody tr")).toHaveText([
     "VAT payable1,900.00",
     "VAT difference10.00",
     "VAT receivable400.00",
@@ -701,6 +775,7 @@ test("an officer has no Accounts", async ({ page }) => {
     "/accounts/add",
     "/accounts/entries",
     "/accounts/day-close",
+    "/accounts/pending",
     "/accounts/on-its-way",
     "/accounts/owed",
     "/accounts/money",
@@ -733,8 +808,8 @@ test.describe("on a phone", () => {
   });
   test("Pending settlement fits the width", async ({ page }) => {
     await signIn(page, "admin.lc@raiz.test");
-    await page.goto("/accounts/on-its-way");
-    await expect(page.getByTestId("to-check")).toBeVisible();
+    await page.goto("/accounts/pending");
+    await expect(page.getByTestId("totals")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
   test("the day's transactions are filtered by a select", async ({ page }) => {
@@ -754,11 +829,35 @@ test.describe("on a phone", () => {
         0,
       );
     });
-  test("Add fits the width, its forms in a picker", async ({ page }) => {
+  test("Add is two steps, and Back keeps what was typed", async ({ page }) => {
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/add");
-    await page.locator("select[name=form]").selectOption({ label: "Transfer between accounts" });
-    await expect(page.getByRole("heading", { name: "Transfer between accounts", level: 2 })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    expect(await wide()).toBeLessThanOrEqual(0);
+    await page.getByRole("link", { name: "Transfer between accounts" }).click();
+    await expect(page.getByRole("heading", { name: "Transfer between accounts", level: 1 })).toBeVisible();
+    await page.getByLabel("Amount (AED)").fill("123");
+    await page.getByText("Note", { exact: true }).click();
+    await page.getByLabel("Note").fill("Cash to the bank");
+    expect(await wide()).toBeLessThanOrEqual(0);
+    await page.goBack();
+    await page.getByRole("link", { name: "Transfer between accounts" }).click();
+    await expect(page.getByLabel("Amount (AED)")).toHaveValue("123");
+    await expect(page.getByLabel("Note")).toHaveValue("Cash to the bank");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByLabel("Amount (AED)")).toHaveValue("");
+  });
+
+  test("every form link opens its form", async ({ page }) => {
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto("/accounts/add");
+    const links = await page
+      .locator('main a[href*="form="]')
+      .evaluateAll((all) => all.map((a) => [a.getAttribute("href")!, a.textContent!.trim()]));
+    expect(links).toHaveLength(18);
+    for (const [href, label] of links) {
+      await page.goto(href);
+      await expect(page.getByRole("heading", { name: label, level: 1 })).toBeVisible();
+    }
   });
 });

@@ -65,7 +65,7 @@ export function MatchForm({
   const columns: Column<MatchLine>[] = [
     {
       key: "tick",
-      header: "On the statement",
+      header: "Matched",
       cell: (l) =>
         finished ? (
           "Yes"
@@ -73,7 +73,7 @@ export function MatchForm({
           <Checkbox
             checked={l.ticked}
             onChange={(e) => change(l.id, e.target.checked)}
-            aria-label={`${entryLabel(l.kind)} of ${l.date} is on the statement`}
+            aria-label={`${entryLabel(l.kind)} of ${l.date} is matched`}
           />
         ),
     },
@@ -100,11 +100,11 @@ export function MatchForm({
   const figures = (
     <div className="grid w-full max-w-4xl gap-4 text-sm lg:grid-cols-3">
       {finished ? (
-        <Fact label="Statement's closing balance">
+        <Fact label="Statement balance">
           <Money value={finished.statement} bare fils />
         </Fact>
       ) : (
-        <Field label="Statement's closing balance (AED)" required>
+        <Field label="Statement balance (AED)" required>
           <Input
             name="statement"
             value={typed}
@@ -116,7 +116,7 @@ export function MatchForm({
           />
         </Field>
       )}
-      <Fact label="Raiz's balance of ticked lines">
+      <Fact label="Book balance">
         <output data-testid="ticked">
           <Money value={balance} bare fils />
         </output>
@@ -147,9 +147,7 @@ export function MatchForm({
           Matched before <Money value={carried} bare fils />
         </>
       }
-      empty={
-        <EmptyState centered>Nothing in this account {finished ? "that month" : "waits to be matched"}.</EmptyState>
-      }
+      empty={<EmptyState centered>No entries</EmptyState>}
     />
   );
   if (finished)
@@ -161,7 +159,7 @@ export function MatchForm({
     );
   return (
     <ActionForm
-      submit="Finish the match"
+      submit="Reconcile"
       primary
       keeps
       action={finishMatchAction.bind(null, institutionId)}

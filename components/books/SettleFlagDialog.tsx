@@ -25,7 +25,7 @@ export function SettleFlagDialog({
       </div>
       <DialogForm action={settleFlagAction.bind(null, flag.institutionId)} submit="Settle" closeHref={closeHref}>
         <input type="hidden" name="flagId" value={flag.id} />
-        <Field label="How it was settled" htmlFor="settle-note" required>
+        <Field label="Resolution" htmlFor="settle-note" required>
           <Textarea id="settle-note" name="note" required maxLength={300} rows={2} />
         </Field>
       </DialogForm>

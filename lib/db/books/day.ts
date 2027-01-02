@@ -3,7 +3,6 @@ import { and, asc, desc, eq, inArray, isNull, max, or, sql } from "drizzle-orm";
 import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { nextDay } from "@/lib/books/dates";
 import { boxRows, collectorRows, type BoxMove, type Mode } from "@/lib/books/day";
-import type { EntryKind } from "@/lib/books/kinds";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { ONLINE_TAKER } from "@/lib/documents/receipt";
 import {
@@ -57,8 +56,11 @@ export async function boxesOf(q: Db | Tx, institutionId: string, day: string, co
       where l.account_id = a.id and e.entry_date < ${day}) as morning
     from book_account a where a.institution_id = ${institutionId} and a.type in ('cash', 'petty_cash')
     order by a.sort, a.created_at`);
-  const moves = await q.execute<{ box: string; kind: EntryKind; what: string; fils: string; other: string | null }>(sql`
+  type Move = { box: string; fils: string } & Omit<BoxMove, "fils">;
+  const moves = await q.execute<Move>(sql`
     select l.account_id as box, e.kind, e.what, l.amount_fils as fils, (
+      select coalesce(p.name, s.full_name) from book_party p left join staff_member s on s.id = p.staff_id
+      where p.id = e.party_id) as who, (
       select oa.name from book_line o join book_account oa on oa.id = o.account_id
       where o.entry_id = e.id and o.account_id <> l.account_id order by abs(o.amount_fils) desc limit 1) as other
     from book_line l join book_entry e on e.id = l.entry_id join book_account a on a.id = l.account_id

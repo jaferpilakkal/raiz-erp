@@ -7,7 +7,7 @@ import type { WaitingKey } from "@/lib/books/waiting";
 import { formChoices } from "@/lib/db/books/add";
 import { dayPage, firstBusyDay, firstOpenDay } from "@/lib/db/books/day";
 import { owedItems } from "@/lib/db/books/owed";
-import { onItsWay } from "@/lib/db/books/waiting";
+import { pendingOf } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { bookAccount } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -80,7 +80,7 @@ export async function fictionalMonth(admin: AuthUser, school: string, other: str
     covers: (paidOn: string) => boolean,
     note = "",
   ) => {
-    const waiting = (await onItsWay(db(), school)).waiting.filter((w) => w.key === kind && covers(w.day));
+    const waiting = (await pendingOf(db(), school)).waiting.filter((w) => w.key === kind && covers(w.day));
     const item = Object.fromEntries(waiting.map((w) => [w.item, "on"]));
     const input = v.settleInput.parse({ institutionId: school, kind, date: day, into: bank, arrived, item, note });
     await must(`settle ${day}`, settlePayout(actor, input, day));

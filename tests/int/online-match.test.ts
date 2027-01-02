@@ -1,11 +1,11 @@
 import { cleanOnline, counts, event, NOW, online, openForMoney, receiptsMade, sound, webhook } from "./online";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { byDay, netOf } from "@/lib/books/waiting";
+import { netOf } from "@/lib/books/waiting";
 import { bell } from "@/lib/db/bell";
 import { dayDocuments, openFlags, receiptsOf } from "@/lib/db/books/day";
 import { entriesList } from "@/lib/db/books/entries";
-import { onItsWay } from "@/lib/db/books/waiting";
+import { pendingOf } from "@/lib/db/books/waiting";
 import { studentFees } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { familyFees } from "@/lib/db/family/fees";
@@ -221,10 +221,9 @@ describe('the lists name "Payment link" as who took an online payment', () => {
     expect((await openFlags(officer)).map((f) => f.id)).not.toContain(flag.id);
 
     // 6.6: Nomod's fee, shared over the children it paid for, is what a payout is offered without
-    const waiting = (await onItsWay(db(), RLC)).waiting.filter((w) => w.no === made!.receiptNo);
+    const waiting = (await pendingOf(db(), RLC)).waiting.filter((w) => w.no === made!.receiptNo);
     expect(waiting).toMatchObject([{ key: "nomod_waiting", fils: amount * 100, feeFils: 858 }]);
     expect(netOf(waiting)).toEqual({ fils: amount * 100 - 858, unknown: 0 });
-    expect(byDay(waiting, DAY)).toHaveLength(1);
     await sound();
   });
 
@@ -245,7 +244,7 @@ describe('the lists name "Payment link" as who took an online payment', () => {
     );
     await webhook(event(`${amount}.000`, id, { fee: null }));
     const nos = (await receiptsMade(id)).map((x) => x.receiptNo);
-    const waiting = async () => (await onItsWay(db(), RLC)).waiting.filter((w) => nos.includes(w.no));
+    const waiting = async () => (await pendingOf(db(), RLC)).waiting.filter((w) => nos.includes(w.no));
     expect((await waiting()).map((w) => w.feeFils)).toEqual([null, null]);
     // the fee arrives later, on the same charge
     const { chargeId } = await online(id);

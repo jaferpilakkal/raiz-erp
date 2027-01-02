@@ -5,7 +5,7 @@ import { Select } from "@/components/ui/select";
 import { chooseAccountAction } from "@/lib/actions/books";
 import type { Option } from "@/lib/books/forms";
 
-/** Where a receipt's money is: on Day close (A4), and on Money on its way (A5) once its day is closed. */
+/** Where a receipt's money is: on Day close (A4), and on Pending settlement (A5) once its day is closed. */
 export function ChooseAccountDialog({
   institutionId,
   item,
@@ -23,7 +23,7 @@ export function ChooseAccountDialog({
     <Dialog title={`Account of ${no}`} closeHref={closeHref} closeButton={false}>
       <DialogForm action={chooseAccountAction.bind(null, institutionId)} submit="Save" closeHref={closeHref}>
         <input type="hidden" name="item" value={item} />
-        <Field label="Where the money is" required>
+        <Field label="Account" required>
           <Select name="account" defaultValue="" required>
             <option value="">Choose</option>
             {places.map((p) => (

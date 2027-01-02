@@ -85,7 +85,7 @@ export async function closeDay(
     const first = await firstOpenDay(tx, institutionId, b.goLive);
     if (day < first) return fail("closed", "That day is closed already.");
     const busy = await firstBusyDay(tx, institutionId, first, day);
-    if (busy && busy < day) return fail("earlier_open", `Close ${formatDate(busy)} first: days close in order.`);
+    if (busy && busy < day) return fail("earlier_open", `Close ${formatDate(busy)} first`);
 
     const boxes = await boxesOf(tx, institutionId, day);
     const documents = await dayDocuments(tx, institutionId, day);

@@ -19,7 +19,7 @@ import { Select } from "@/components/ui/select";
 import { ROW_LINK } from "@/components/ui/table";
 import { addBankLineAction, closeMonthAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
-import { monthEnd, nextMonth } from "@/lib/books/dates";
+import { monthEnd, nextDay, nextMonth } from "@/lib/books/dates";
 import { today } from "@/lib/db/applications";
 import { banksOf, matchOf, monthToClose, type Bank } from "@/lib/db/books/month";
 import { booksScope } from "@/lib/db/books/scope";
@@ -56,7 +56,7 @@ export default async function MonthClosePage({
         <EmptyState>
           {one.goLive ? (
             <>
-              Accounts starts here on <DateText value={one.goLive} />.
+              Accounts starts on <DateText value={one.goLive} />
             </>
           ) : (
             <>Accounts not started</>
@@ -77,7 +77,6 @@ export default async function MonthClosePage({
   const at = (more: Record<string, string> = {}) =>
     `/accounts/month-close?${new URLSearchParams({ institution: one.id, ...(bank && { account: bank.id }), ...(month && { month }), ...more })}`;
   const closing = formatMonth(close.month);
-  const checks = close.salaries === "none" ? "three" : "four";
 
   return (
     <Page template="list">
@@ -113,11 +112,11 @@ export default async function MonthClosePage({
       />
       <div className="grid gap-8">
         <Section
-          title="Bank match"
+          title="Bank reconciliation"
           actions={
             match && (
               <Badge role={match.finished ? "success" : "warning"} testId="match-state">
-                {match.finished ? "Matched" : "Open"}
+                {match.finished ? "Reconciled" : "Open"}
               </Badge>
             )
           }
@@ -126,7 +125,7 @@ export default async function MonthClosePage({
             <div className="grid gap-4">
               {match.finished && (
                 <p className="text-sm text-muted-foreground">
-                  Matched by {match.finished.by}, <DateText value={match.finished.at} />
+                  Reconciled by {match.finished.by}, <DateText value={match.finished.at} />
                 </p>
               )}
               <MatchForm
@@ -139,14 +138,9 @@ export default async function MonthClosePage({
                 finished={match.finished && { statement: match.finished.statement }}
                 addHref={at({ add: "1" })}
               />
-              {!match.finished && (
-                <p className="text-sm text-muted-foreground">
-                  A line the statement does not show yet stays unticked and moves to next month&apos;s match.
-                </p>
-              )}
             </div>
           ) : (
-            <EmptyState>Nothing is in a bank account yet.</EmptyState>
+            <EmptyState>No bank entries</EmptyState>
           )}
         </Section>
 
@@ -154,7 +148,7 @@ export default async function MonthClosePage({
           <div className="grid justify-items-start gap-4 text-sm" data-testid="month-checks">
             <ul className="grid gap-2">
               <Done done={close.days.closed === close.days.of}>
-                Every day is closed ({close.days.closed} of {close.days.of})
+                Days closed ({close.days.closed} of {close.days.of})
                 {close.openDay && (
                   <Link
                     href={`/accounts/day-close?${new URLSearchParams({ institution: one.id, day: close.openDay })}`}
@@ -165,18 +159,15 @@ export default async function MonthClosePage({
                 )}
               </Done>
               <Done done={!close.toCheck}>
-                Nothing in To check without a note
+                Unmatched items noted
                 {!!close.toCheck && (
-                  <Link
-                    href={`/accounts/on-its-way?${new URLSearchParams({ institution: one.id })}`}
-                    className={ROW_LINK}
-                  >
-                    {close.toCheck} to look at
+                  <Link href={`/accounts/pending?${new URLSearchParams({ institution: one.id })}`} className={ROW_LINK}>
+                    {close.toCheck} without a note
                   </Link>
                 )}
               </Done>
               <Done done={!close.unmatched.length}>
-                Every bank account is matched
+                Banks reconciled
                 {close.unmatched.map((b) => (
                   <Link
                     key={b.id}
@@ -187,34 +178,25 @@ export default async function MonthClosePage({
                   </Link>
                 ))}
               </Done>
-              {close.salaries !== "none" && (
-                <Done done={close.salaries === "done"}>HR has finalized the salaries of {closing}</Done>
-              )}
+              {close.salaries !== "none" && <Done done={close.salaries === "done"}>Salaries finalized</Done>}
             </ul>
             {close.ready ? (
               <Link href={at({ close: close.month })} scroll={false} prefetch={false} className={buttonVariants()}>
                 Close {closing}
               </Link>
             ) : (
-              <p className="text-muted-foreground">
-                {close.over ? (
-                  `The month can be closed once all ${checks} are done.`
-                ) : (
-                  <>
-                    The month can be closed from <DateText value={monthEnd(close.month)} />, once all {checks} are done.
-                  </>
-                )}{" "}
-                Card, Nomod or cheque money still waiting does not stop it.
-              </p>
+              !close.over && (
+                <p className="text-muted-foreground">
+                  Available from <DateText value={nextDay(monthEnd(close.month))} />
+                </p>
+              )
             )}
           </div>
         </Section>
 
         <Section title="Year end">
           <p className="text-sm text-muted-foreground">
-            The year runs from {formatYearStart(one.yearMonth)} to the end of {MONTH_NAMES[(one.yearMonth + 10) % 12]}{" "}
-            here, as set in Setup. On {formatYearStart(one.yearMonth)} the year&apos;s profit moves to &quot;Retained
-            earnings&quot; by itself: there is nothing to press.
+            Financial year: {formatYearStart(one.yearMonth)} to the end of {MONTH_NAMES[(one.yearMonth + 10) % 12]}
           </p>
         </Section>
       </div>
@@ -249,10 +231,7 @@ export default async function MonthClosePage({
         <Dialog title={`Close ${closing}?`} closeHref={at()} closeButton={false}>
           <DialogForm action={closeMonthAction.bind(null, one.id)} submit={`Close ${closing}`} closeHref={at()}>
             <input type="hidden" name="month" value={close.month} />
-            <p className="text-sm">
-              Nothing dated in {closing} can be added after this, and the month is never opened again. A mistake found
-              later is put right with an entry in an open month.
-            </p>
+            <p className="text-sm">This cannot be undone.</p>
           </DialogForm>
         </Dialog>
       )}

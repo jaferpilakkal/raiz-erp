@@ -91,7 +91,7 @@ export default async function OwedPage({
     { key: "age", header: "Age", phone: "line", cell: (r) => r.age },
     { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (r) => r.fils },
   ];
-  const list = (title: string, name: string, rows: Row[], none: string) => (
+  const list = (title: string, name: string, rows: Row[]) => (
     <Section title={title} actions={<ExportMenu href={`/api/books/${name}/export?${kept}`} />}>
       <Table
         label={title}
@@ -100,7 +100,7 @@ export default async function OwedPage({
         rows={rows}
         rowId={(r) => r.item}
         totals={{ who: "Total", amount: <Money value={rows.reduce((sum, r) => sum + r.fils, 0)} bare fils /> }}
-        empty={<EmptyState centered>{age ? "Nothing of that age." : none}</EmptyState>}
+        empty={<EmptyState centered>None</EmptyState>}
       />
     </Section>
   );
@@ -127,14 +127,13 @@ export default async function OwedPage({
       />
       {advances.length > 0 && (
         <Section
-          title="Salary advances to pay out"
+          title="Salary advances"
           className="mb-8"
           actions={<Badge role="warning">{`${advances.length} waiting`}</Badge>}
         >
           <Table
-            label="Salary advances to pay out"
+            label="Salary advances"
             testId="advances-to-pay"
-            caption="Added by HR. The month's salaries wait until each one is paid out."
             rows={advances}
             rowId={(a) => a.id}
             person={(a) => a.who}
@@ -153,7 +152,7 @@ export default async function OwedPage({
               { key: "amount", header: "Amount", phone: "end", type: "fils", cell: (a) => a.fils },
               {
                 key: "over",
-                header: "Taken back over",
+                header: "Deduction period",
                 phone: "pair",
                 cell: (a) => `${a.months} month${a.months === 1 ? "" : "s"}`,
               },
@@ -167,9 +166,9 @@ export default async function OwedPage({
                     scroll={false}
                     prefetch={false}
                     className={ROW_LINK}
-                    aria-label={`Pay out the advance of ${a.who}`}
+                    aria-label={`Pay the advance of ${a.who}`}
                   >
-                    Pay out
+                    Pay
                   </Link>
                 ),
               },
@@ -253,7 +252,7 @@ export default async function OwedPage({
         />
       )}
       {paying && (
-        <Dialog title="Pay out an advance" closeHref={here} closeButton={false}>
+        <Dialog title="Salary advance" closeHref={here} closeButton={false}>
           <PayAdvanceForm
             advance={paying}
             accounts={accounts.map((a) => ({ value: a.id, label: a.name }))}
@@ -266,8 +265,8 @@ export default async function OwedPage({
         <EmptyState>Accounts not started</EmptyState>
       ) : (
         <div className="grid gap-8">
-          {list("Owed to the school", "owed-to-the-school", to, "Nobody owes the school now.")}
-          {list("Owed by the school", "owed-by-the-school", by, "The school owes nobody now.")}
+          {list("Other receivables", "owed-to-the-school", to)}
+          {list("Payables", "owed-by-the-school", by)}
         </div>
       )}
     </Page>

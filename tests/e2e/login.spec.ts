@@ -139,7 +139,7 @@ const menus: { email: string; tiles: RegExp[]; portals: Menu[] }[] = [
           ["Add", "/accounts/add"],
           ["Entries", "/accounts/entries"],
           ["Day close", "/accounts/day-close"],
-          ["Pending settlement", "/accounts/on-its-way"],
+          ["Pending settlement", "/accounts/pending"],
           ["Receivables & payables", "/accounts/owed"],
           ["Cash & bank", "/accounts/money"],
           ["Month close", "/accounts/month-close"],

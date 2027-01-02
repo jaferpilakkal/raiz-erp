@@ -13,11 +13,17 @@ export const OPENING_KINDS = {
   people_owe: { label: "Owed by a person", side: 1, who: "person" },
   owe_people: { label: "Owed to a person", side: -1, who: "person" },
   salaries_to_pay: { label: "Salaries to pay", side: -1, who: false },
-  card_waiting: { label: "Card money on its way", side: 1, who: false },
-  nomod_waiting: { label: "Nomod money on its way", side: 1, who: false },
-  cheque_waiting: { label: "Cheque on its way", side: 1, who: false },
+  card_waiting: { label: "POS pending settlement", side: 1, who: false },
+  nomod_waiting: { label: "Nomod pending settlement", side: 1, who: false },
+  cheque_waiting: { label: "Cheque pending settlement", side: 1, who: false },
 } as const;
 export type OpeningKind = keyof typeof OPENING_KINDS;
+
+/** What the last three were called before, kept as the text of the rows saved then. */
+const EARLIER = ["Card money on its way", "Nomod money on its way", "Cheque on its way"];
+/** What a row says of itself, beside its kind: nothing where its text is the kind's name, today's or an earlier one. */
+export const ownText = (what: string | null, kind: OpeningKind) =>
+  !what || what === OPENING_KINDS[kind].label || EARLIER.includes(what) ? "" : what;
 
 /** An advance HR has paid out, with what the salaries took back of it and when. */
 export type PaidAdvance = {

@@ -72,7 +72,7 @@ describe("an Add form", () => {
     }));
 
   it("names what is missing", () => {
-    expect(refusals({ category: "", beforeVat: "" })).toEqual(["Fill in: Category.", "Fill in: Amount before VAT."]);
+    expect(refusals({ category: "", beforeVat: "" })).toEqual(["Fill in: Category.", "Fill in: Amount."]);
     expect(refusals({ form: "pay_bill", party: "", amount: "" })).toEqual(["Fill in: Supplier.", "Fill in: Amount."]);
     expect(refusals({ purchasedFrom: "", note: "" })).toEqual([]);
   });
@@ -119,7 +119,7 @@ describe("an adjustment entry", () => {
   it("signs where it went as plus and where it came from as minus", () =>
     expect(refusals([row("860.00", ""), row("", "500"), row("", "360.00")])).toEqual([860_00, -500_00, -360_00]));
   it.each([
-    ["sides that differ by 1 fils", [row("860", ""), row("", "859.99")], {}, "Both sides have to be equal."],
+    ["sides that differ by 1 fils", [row("860", ""), row("", "859.99")], {}, "Debit and credit must be equal."],
     ["one account", [row("860", "")], {}, "Choose two or more accounts."],
     ["a row with both sides", [row("1", "1"), row("", "1")], {}, "Give each row an amount on one side."],
     ["a row with neither", [row("", ""), row("", "1")], {}, "Give each row an amount on one side."],

@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import { DialogForm } from "@/components/books/DialogForm";
-import { Sides } from "@/components/books/Sides";
+import { Journal } from "@/components/books/Journal";
 import { DateField } from "@/components/ui/date-field";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Field } from "@/components/ui/field";
 import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { payAdvanceAction } from "@/lib/actions/hr";
-import type { Option } from "@/lib/books/forms";
+import { journalRows, type Option } from "@/lib/books/forms";
 
-/** Pay out an advance HR added (A6). Before Accounts has started there is no account to choose: only the day counts. */
+/** Pays out an advance HR added (A6). Before Accounts has started there is no account to choose: only the day counts. */
 export function PayAdvanceForm({
   advance,
   accounts,
@@ -26,7 +26,7 @@ export function PayAdvanceForm({
   const [from, setFrom] = useState(accounts.length === 1 ? accounts[0].value : "");
   const account = accounts.find((a) => a.value === from);
   return (
-    <DialogForm action={payAdvanceAction.bind(null, advance.id)} submit="Pay out" closeHref={closeHref}>
+    <DialogForm action={payAdvanceAction.bind(null, advance.id)} submit="Pay" closeHref={closeHref}>
       <DescriptionList
         inline
         items={[
@@ -46,13 +46,15 @@ export function PayAdvanceForm({
           </Select>
         </Field>
       )}
-      <Field label="Date" required>
+      <Field label="Payment date" required>
         <DateField name="date" defaultValue={today} max={today} required />
       </Field>
       {account && (
-        <Sides
-          to={[{ name: `Owed by ${advance.who}`, fils: advance.fils }]}
-          from={[{ name: account.label, fils: advance.fils }]}
+        <Journal
+          rows={journalRows({
+            to: [{ name: `Owed by ${advance.who}`, fils: advance.fils }],
+            from: [{ name: account.label, fils: advance.fils }],
+          })}
         />
       )}
     </DialogForm>

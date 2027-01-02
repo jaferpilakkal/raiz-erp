@@ -28,7 +28,7 @@ export const entryLabel = (kind: EntryKind) =>
   kind in FORMS ? FORMS[kind as FormKind].entry : LABEL[kind as keyof typeof LABEL];
 
 /** Money that left on the wrong day or account: HR and Fee collection keep what was paid as it is. */
-const ADJUSTED = "Put right by an adjustment entry";
+const ADJUSTED = "Use an adjustment entry";
 /** What Raiz posts by itself has no Reverse: what puts it right instead, or nothing when there is nothing to do. */
 export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
   opening: "Set in Settings",
@@ -39,7 +39,7 @@ export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
   cash_difference: "",
   paid_by_other: "Reversed where it was entered",
   transfer_in: "Reversed where it was entered",
-  salary: "Put right by an arrear in HR",
+  salary: "Use an arrear in HR",
   advance: ADJUSTED,
   salary_paid: ADJUSTED,
 };

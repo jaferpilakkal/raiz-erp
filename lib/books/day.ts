@@ -4,7 +4,7 @@ import { formatFils } from "@/lib/format";
 import type { EntryKind } from "./kinds";
 
 /** One entry's effect on a box; `other` names the account on its other side. */
-export type BoxMove = { kind: EntryKind; what: string; fils: number; other: string | null };
+export type BoxMove = { kind: EntryKind; what: string; fils: number; other: string | null; who?: string | null };
 
 /** Fee collection's entries are one row per kind; the rest are named one by one. */
 const COUNTED = {
@@ -14,9 +14,10 @@ const COUNTED = {
 } as const;
 const isCounted = (kind: EntryKind): kind is keyof typeof COUNTED => kind in COUNTED;
 
-function label({ kind, what, fils, other }: BoxMove): string {
+function label({ kind, what, fils, other, who }: BoxMove): string {
   if (kind === "opening") return what;
   if (kind === "reversal") return `Reversed: ${what}`;
+  if (kind === "to_person" && who) return `Given to ${who}`;
   if (kind === "transfer") return `${fils < 0 ? "Taken to" : "Taken from"} ${other}`;
   return `${fils < 0 ? "Cash spent" : "Cash received"}: ${what}`;
 }
@@ -31,7 +32,7 @@ export function boxRows(morning: number, moves: BoxMove[]): { label: string; fil
       : [];
   });
   return [
-    { label: "In the box in the morning", fils: morning },
+    { label: "Opening balance", fils: morning },
     ...counted,
     ...moves.filter((m) => !isCounted(m.kind)).map((m) => ({ label: label(m), fils: m.fils })),
   ];

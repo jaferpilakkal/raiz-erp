@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advancesOn, canHold, salariesOf, type PaidAdvance } from "../opening";
+import { advancesOn, canHold, ownText, salariesOf, type PaidAdvance } from "../opening";
 
 describe("the advances on the opening list (DR-65)", () => {
   const parts = [
@@ -38,4 +38,16 @@ describe("what the opening list holds of a month's salaries (DR-13)", () => {
     expect(salariesOf("2027-12", 2000_00, typed)).toEqual([{ item: "dec", fils: 500_00 }, { item: "any", fils: 1000_00 }]); // prettier-ignore
     expect(salariesOf("2027-11", 100_00, typed.slice(1))).toEqual([]);
   });
+});
+
+describe("what a row of the opening list says of itself", () => {
+  it("nothing where its text is the kind's name, today's or the earlier one", () => {
+    expect(ownText(null, "bills")).toBe("");
+    expect(ownText("POS pending settlement", "card_waiting")).toBe("");
+    expect(ownText("Card money on its way", "card_waiting")).toBe("");
+    expect(ownText("Nomod money on its way", "nomod_waiting")).toBe("");
+    expect(ownText("Cheque on its way", "cheque_waiting")).toBe("");
+  });
+  it("whatever somebody typed, however it ends", () =>
+    expect(ownText("Printer on its way", "bills")).toBe("Printer on its way"));
 });

@@ -35,7 +35,7 @@ const REFUSALS: Record<string, string> = {
   books_not_started: "Accounts not started",
   books_before_go_live: "That date is before Accounts started.",
   books_month_closed: "That month is closed. Use a date in an open month.",
-  books_match_finished: "That month is matched already. Reload the page.",
+  books_match_finished: "That month is reconciled already. Reload the page.",
   vat_settled_month_once: "One of those months is settled already. Reload the page.",
   books_item_passed: "That is more than is still open. Somebody may have entered it already: look again.",
 };

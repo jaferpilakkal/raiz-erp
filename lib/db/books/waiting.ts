@@ -1,39 +1,72 @@
-// What is on its way to the bank, what nobody has placed yet, and where it can arrive (A5).
-import { asc, eq, sql } from "drizzle-orm";
-import type { Choices, MoneyOption } from "@/lib/books/forms";
-import { shareFee, WAITING, type Waiting, type WaitingKey } from "@/lib/books/waiting";
+// Pending settlement (A5): what is not in the bank yet, what nobody has placed, and where it can arrive.
+import { asc, eq, sql, type SQL } from "drizzle-orm";
+import type { MoneyOption } from "@/lib/books/forms";
+import { shareFee, type Waiting, type WaitingKey } from "@/lib/books/waiting";
 import type { Db, Tx } from "@/lib/db/client";
 import { bookAccount } from "@/lib/db/schema";
+import { formatClass } from "@/lib/format";
 
 /** `receipt`: the money of a payment or refund, which only its account choice may place. */
 export type ToCheck = { item: string; day: string; what: string; note: string | null; fils: number; receipt: boolean };
 
-export async function onItsWay(q: Db | Tx, institutionId: string) {
+const PENDING_KEYS = sql`('card_waiting', 'nomod_waiting', 'cheque_waiting', 'to_check')`;
+
+/** The payments and unmatched amounts `of` names (`item_id`, `fils`), the oldest first, each with whose it is. */
+async function itemsOf(q: Db | Tx, of: SQL) {
+  const rows = await q.execute<{
+    item: string;
+    key: WaitingKey | "to_check";
+    day: string;
+    no: string;
+    reference: string | null;
+    note: string | null;
+    receipt: boolean;
+    payment: string | null;
+    student: string | null;
+    grade: string | null;
+    division: string | null;
+    fils: string;
+  }>(sql`
+    select i.id as item, a.key, case when i.side = 1 then p.id end as payment, i.what as no, i.reference, i.note,
+      coalesce(case when i.side = 1 then p.received_on end, i.opened_on)::text as day,
+      i.payment_id is not null or i.refund_id is not null as receipt,
+      s.full_name as student, g.name as grade, d.name as division, o.fils
+    from (${of}) o join book_item i on i.id = o.item_id join book_account a on a.id = i.account_id
+      left join payment p on p.id = i.payment_id left join refund r on r.id = i.refund_id
+      left join enrolment e on e.id = coalesce(p.enrolment_id, r.enrolment_id)
+      left join student s on s.id = e.student_id left join grade g on g.id = e.grade_id
+      left join division d on d.id = e.division_id
+    where a.key in ${PENDING_KEYS}
+    order by day, i.created_at, i.id`);
+  return rows.map(({ grade, division, fils, ...r }) => ({
+    ...r,
+    className: grade && formatClass(grade, division),
+    fils: Number(fils),
+  }));
+}
+
+/** The payments a settlement covered, read from its lines. */
+export async function settledPayments(q: Db | Tx, entryId: string): Promise<Waiting[]> {
+  const items = await itemsOf(
+    q,
+    sql`select item_id, -sum(amount_fils) as fils from book_line where entry_id = ${entryId} group by item_id`,
+  );
+  return items.flatMap(({ key, item, day, no, reference, student, className, fils }) =>
+    key === "to_check" ? [] : [{ item, key, day, no, reference, student, className, fils }],
+  );
+}
+
+export async function pendingOf(q: Db | Tx, institutionId: string) {
   const [open, accounts] = await Promise.all([
-    q.execute<{
-      item: string;
-      key: string;
-      day: string;
-      no: string;
-      reference: string | null;
-      note: string | null;
-      receipt: boolean;
-      payment: string | null;
-      fils: string;
-    }>(sql`
-      select i.id as item, a.key, p.id as payment, coalesce(p.received_on, i.opened_on)::text as day, i.what as no, i.reference, i.note,
-        i.payment_id is not null or i.refund_id is not null as receipt,
-        sum(l.amount_fils) as fils
-      from book_item i join book_account a on a.id = i.account_id join book_line l on l.item_id = i.id
-        left join payment p on p.id = i.payment_id and i.side = 1
-      where i.institution_id = ${institutionId}
-        and a.key in ('card_waiting', 'nomod_waiting', 'cheque_waiting', 'to_check')
-      group by i.id, a.key, p.id having sum(l.amount_fils) <> 0
-      order by 3, i.created_at, i.id`),
+    itemsOf(
+      q,
+      sql`select item_id, sum(amount_fils) as fils from book_line where account_id in (
+          select id from book_account where institution_id = ${institutionId} and key in ${PENDING_KEYS})
+        group by item_id having sum(amount_fils) <> 0`,
+    ),
     q
       .select({
         id: bookAccount.id,
-        key: bookAccount.key,
         type: bookAccount.type,
         name: bookAccount.name,
         isActive: bookAccount.isActive,
@@ -48,15 +81,12 @@ export async function onItsWay(q: Db | Tx, institutionId: string) {
   );
   const waiting: Waiting[] = [];
   const toCheck: ToCheck[] = [];
-  for (const { note, key, receipt, payment, ...w } of open) {
-    const fils = Number(w.fils);
-    if (key in WAITING) waiting.push({ ...w, key: key as WaitingKey, fils, feeFils: fees.get(payment ?? "") ?? null });
-    else toCheck.push({ item: w.item, day: w.day, what: w.no, note, fils, receipt });
-  }
+  for (const { note, key, receipt, payment, ...w } of open)
+    if (key === "to_check") toCheck.push({ item: w.item, day: w.day, what: w.no, note, fils: w.fils, receipt });
+    else waiting.push({ ...w, key, feeFils: fees.get(payment ?? "") ?? null });
   return {
     waiting,
     toCheck,
-    names: Object.fromEntries(accounts.filter((a) => a.key).map((a) => [a.key, a.name])) as Choices["names"],
     /** Where a receipt's money can be. */
     places: accounts
       .filter((a) => (a.type === "cash" || a.type === "bank") && a.isActive)
@@ -66,7 +96,7 @@ export async function onItsWay(q: Db | Tx, institutionId: string) {
       ...accounts.filter((a) => a.type === "bank" && a.isActive).map((a) => ({ value: a.id, label: a.name })),
       ...toCheck
         .filter((t) => t.fils < 0 && !t.receipt)
-        .map((t) => ({ value: t.item, label: `To check: ${t.what}`, left: t.fils })),
+        .map((t) => ({ value: t.item, label: `Unmatched: ${t.what}`, left: t.fils })),
     ] as MoneyOption[],
   };
 }

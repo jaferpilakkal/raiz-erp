@@ -518,11 +518,11 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     "Pay a bill": Supplier Example Bus Company. — The bill is ticked and the amount reads 1,050.00. "Paid from"
     Practice Bank, amount 1,050.01, "Save". — "Not more than 1,050.00." and "That is more than is open now. Look at the
     amount again." Change to 1,000.00, "Save". — "Bill payment: saved."; "Receivables & payables" shows 50.00.
-108. The card money reaches the bank. "Pending settlement". — "POS" AED 500.00; one "Card (POS)" row,
-    "1 receipt". Under "Settle a payout": "Card", "Reached the bank on" today, "Into" Practice Bank. "Amount that
-    arrived" 500.01. — "Not more than 500.00." Type 492.50. — "Provider's fee" AED 7.50; "Where it went": "Practice
-    Bank" 492.50 and "POS & Nomod charges" 7.50. "Settle". — "Settled."; the row is gone and "POS" is
-    AED 0.00.
+108. The card money reaches the bank. "Pending settlement". — "POS" AED 500.00, "1 payment", and "Total pending" AED
+    500.00. "POS payments" lists the payment with its date, receipt number and student, ticked already; "Total, 1
+    selected" 500.00. Under "POS settlement": "Settlement date" today, "Bank account" Practice Bank, "Amount received"
+    500.01. — "Not more than 500.00." Type 492.50. — "Payments" 500.00, "Amount received" 492.50, "POS charges" 7.50.
+    "Settle". — "Settled."; the list says "No pending payments" and "POS" is AED 0.00.
 109. "Month close", Practice Bank, this month. — "Matched before" 60,000.00. "Add bank charge or
     interest": "Bank charge", today, 25.00, "Add and tick". — "Book balance" 59,975.00. Tick every
     other line. — 58,417.50. Type it in "Statement balance". — "0.00, matched". "Reconcile". —

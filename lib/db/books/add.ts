@@ -116,7 +116,7 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
       ...own.filter((a) => MONEY.includes(a.type) && a.isActive).map((a) => ({ value: a.id, label: a.name })),
       ...open
         .filter((o) => STAND_INS.includes(o.key) && !o.receipt)
-        .map((o) => ({ value: o.item, label: o.what, left: o.fils })),
+        .map((o) => ({ value: o.item, label: o.key === "to_check" ? `Unmatched: ${o.what}` : o.what, left: o.fils })),
     ],
     categories: categoriesOf(institutionId),
     income: own.filter((a) => a.type === "income" && a.isActive).map((a) => ({ value: a.id, label: a.name })),

@@ -189,6 +189,41 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(page.getByRole("link", { name: "Adjustment entry" })).toHaveCount(0);
 });
 
+test("a form left half filled keeps what was typed, and its date only where it was changed", async ({ page }) => {
+  const before = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_000).toISOString().slice(0, 10);
+  await signIn(page, "admin.lc@raiz.test");
+  await page.goto("/accounts/add");
+  const form = page.getByRole("link", { name: "Record an expense" });
+  const leave = async () => {
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Add" }).click();
+    await expect(form).toBeVisible();
+  };
+  // yesterday: the server says another day is today
+  await page.route("**/accounts/add**", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll(TODAY, before(1)) });
+  });
+  await form.click();
+  await expect(page.getByLabel("Payment date")).toHaveValue(before(1));
+  await page.getByLabel("Particulars").fill("Left half filled");
+  await leave();
+  await page.unrouteAll({ behavior: "wait" });
+  // the next day
+  await form.click();
+  await expect(page.getByLabel("Particulars")).toHaveValue("Left half filled");
+  await expect(page.getByLabel("Payment date")).toHaveValue(TODAY);
+  await expect(page.getByLabel("Bill date")).toHaveValue(TODAY);
+  await page.getByLabel("Payment date").fill(before(2));
+  await leave();
+  await form.click();
+  await expect(page.getByLabel("Payment date")).toHaveValue(before(2));
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByLabel("Payment date")).toHaveValue(TODAY);
+  await leave();
+  await form.click();
+  await expect(page.getByLabel("Particulars")).toHaveValue("");
+});
+
 test("an entry opens to both its sides, and is reversed once with a reason", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await page.goto("/accounts/add?form=expense");
@@ -196,8 +231,23 @@ test("an entry opens to both its sides, and is reversed once with a reason", asy
   await page.getByLabel("Particulars").fill("Drinking water for e2e");
   await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
   await page.getByLabel("Amount (AED)").fill("84");
+  // left before the save answers: once it is saved, the form does not come back filled in
+  let answer = () => {};
+  const held = new Promise<void>((go) => (answer = go));
+  await page.route("**/accounts/add**", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
   await page.getByRole("button", { name: "Save" }).click();
+  const left = page.waitForResponse((r) => r.request().method() === "GET" && r.url().includes("/accounts/add"));
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Add" }).click();
+  await (await left).finished();
+  answer();
   await expect(page.getByText("Expense: saved.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add", level: 1 })).toBeVisible();
+  await page.unrouteAll({ behavior: "wait" });
+  await page.getByRole("link", { name: "Record an expense" }).click();
+  await expect(page.getByLabel("Particulars")).toHaveValue("");
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Entries" }).click();
   const entry = page.getByTestId("entries").getByRole("row", { name: /Drinking water for e2e/ });
@@ -343,6 +393,15 @@ test("a card payment waits until it is settled; a settlement that matches nothin
   await dialog.getByRole("button", { name: "Save note" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(check).toContainText("They answer on Monday");
+  // found out: the form it is resolved with takes the money from there, not from the bank a second time
+  await check.getByRole("link", { name: "Resolve Nomod settlement" }).click();
+  await dialog.getByRole("link", { name: "Receive income" }).click();
+  await expect(page.getByLabel("Received into").locator("option:checked")).toHaveText(
+    "Unmatched: Nomod settlement (315.00 left)",
+  );
+  await page.getByLabel("Category").selectOption({ label: "Example category" });
+  await page.getByLabel("Amount (AED)").fill("315");
+  await expect(page.getByTestId("journal").locator("tbody tr").first()).toHaveText("Unmatched315.00");
   await signOut(page);
 });
 
@@ -518,6 +577,9 @@ test("the bank's lines are ticked against its statement, and the month says what
   await expect(page.getByTestId("difference")).toContainText("0.00, matched");
   await expect(page.getByTestId("month-checks")).toContainText("Banks reconciled");
   await expect(page.getByTestId("month-checks").getByRole("link", { name: /^Close / })).toHaveCount(0);
+  const [year, month] = TODAY.split("-").map(Number);
+  const next = new Date(Date.UTC(year!, month!, 1)).toISOString().slice(0, 10); // the month has to be over
+  await expect(page.getByTestId("month-checks").getByText("Available from").locator("time")).toHaveAttribute("datetime", next); // prettier-ignore
 });
 
 /** How far the page goes on under what it shows: 0 or so, or the purple menu ends before the page does. */

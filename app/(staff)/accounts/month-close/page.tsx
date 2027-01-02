@@ -19,7 +19,7 @@ import { Select } from "@/components/ui/select";
 import { ROW_LINK } from "@/components/ui/table";
 import { addBankLineAction, closeMonthAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
-import { monthEnd, nextMonth } from "@/lib/books/dates";
+import { monthEnd, nextDay, nextMonth } from "@/lib/books/dates";
 import { today } from "@/lib/db/applications";
 import { banksOf, matchOf, monthToClose, type Bank } from "@/lib/db/books/month";
 import { booksScope } from "@/lib/db/books/scope";
@@ -187,7 +187,7 @@ export default async function MonthClosePage({
             ) : (
               !close.over && (
                 <p className="text-muted-foreground">
-                  Available from <DateText value={monthEnd(close.month)} />
+                  Available from <DateText value={nextDay(monthEnd(close.month))} />
                 </p>
               )
             )}

@@ -50,7 +50,7 @@ const GRID = "grid gap-3 md:grid-cols-2 lg:grid-cols-3";
 export default async function AddPage({
   searchParams,
 }: {
-  searchParams: Promise<{ institution?: string; form?: string }>;
+  searchParams: Promise<{ institution?: string; form?: string; money?: string }>;
 }) {
   const user = await requireUser();
   const q = await searchParams;
@@ -64,6 +64,8 @@ export default async function AddPage({
 
   if (one.goLive !== null && (kind || adjusting)) {
     const title = kind ? FORMS[kind].label : "Adjustment entry";
+    const choices = kind && (await formChoices(db(), one.id));
+    const money = choices && choices.money.find((o) => o.value === q.money)?.value;
     return (
       <Page template="form">
         <div className="mb-5">
@@ -80,14 +82,15 @@ export default async function AddPage({
             }
           />
         </div>
-        {kind ? (
+        {choices ? (
           <EntryForm
-            key={`${one.id} ${kind}`}
-            draft={`${user.id} ${one.id} ${kind}`}
+            key={`${one.id} ${kind} ${money}`}
+            draft={`${user.id} ${one.id} ${kind} ${money}`}
             kind={kind}
             institutionId={one.id}
             today={today()}
-            choices={await formChoices(db(), one.id)}
+            choices={choices}
+            money={money}
           />
         ) : (
           <AdjustmentForm

@@ -94,7 +94,7 @@ export function SettleForm({
       />
     );
   };
-  const days = [...Map.groupBy(rows, (w) => w.day)];
+  const days = [...new Set(rows.map((w) => w.day))]; // not Map.groupBy, which Safari has only since 17.4
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 max-md:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -113,7 +113,15 @@ export function SettleForm({
         {!cheque && rows.length > 1 && (
           <div role="group" aria-label="Select" className="mb-1 flex flex-wrap items-center gap-x-5 gap-y-1 md:px-3">
             {many("All", rows)}
-            {days.length > 1 && days.map(([day, of]) => <span key={day}>{many(<DateText value={day} />, of)}</span>)}
+            {days.length > 1 &&
+              days.map((day) => (
+                <span key={day}>
+                  {many(
+                    <DateText value={day} />,
+                    rows.filter((w) => w.day === day),
+                  )}
+                </span>
+              ))}
           </div>
         )}
         <PaymentsTable

@@ -51,7 +51,8 @@ export default async function PendingPage({
   const choosing = toCheck.find((t) => t.receipt && t.item === q.choose);
   const href = (more: Record<string, string> = {}) =>
     `/accounts/pending?${new URLSearchParams({ institution: one.id, ...more })}`;
-  const add = (form: string) => `/accounts/add?${new URLSearchParams({ institution: one.id, form })}`;
+  const add = (form: string, money: string) =>
+    `/accounts/add?${new URLSearchParams({ institution: one.id, form, money })}`;
 
   const checkColumns: Column<ToCheck>[] = [
     { key: "day", header: "Since", phone: "line", type: "date", cell: (t) => <DateText value={t.day} /> },
@@ -159,16 +160,16 @@ export default async function PendingPage({
                 <Link href={`${href({ from: sorting.item })}#settle`} className={ROW_LINK}>
                   Settle payments
                 </Link>
-                <Link href={add("other_income")} className={ROW_LINK}>
+                <Link href={add("other_income", sorting.item)} className={ROW_LINK}>
                   {FORMS.other_income.label}
                 </Link>
               </>
             ) : (
               <>
-                <Link href={add("transfer")} className={ROW_LINK}>
+                <Link href={add("transfer", sorting.item)} className={ROW_LINK}>
                   {FORMS.transfer.label}
                 </Link>
-                <Link href={add("expense")} className={ROW_LINK}>
+                <Link href={add("expense", sorting.item)} className={ROW_LINK}>
                   {FORMS.expense.label}
                 </Link>
               </>

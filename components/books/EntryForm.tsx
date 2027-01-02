@@ -47,6 +47,7 @@ export function EntryForm({
   today,
   choices,
   draft,
+  money,
 }: {
   /** Whose typed answers these are: one login, one institution, one form. */
   draft: string;
@@ -54,19 +55,25 @@ export function EntryForm({
   institutionId: string;
   today: string;
   choices: Choices;
+  /** The money account it opens with: the unmatched amount it resolves. */
+  money?: string;
 }) {
   const form = FORMS[kind];
-  const [v, setV] = useState<Record<string, string>>(() => drafts.get(draft)?.v ?? { date: today });
+  const [own, setV] = useState<Record<string, string>>(() => drafts.get(draft)?.v ?? {}); // only what was typed
+  const v: Record<string, string> = { date: today, ...(money && { money }), ...own };
   const [ticks, setTicks] = useState<string[]>(() => drafts.get(draft)?.ticks ?? []);
   const [hasVat, setHasVat] = useState(() => drafts.get(draft)?.hasVat ?? false);
   const [round, setRound] = useState(0); // a new round empties the photo box too
   const clear = () => {
-    setV({ date: today });
+    setV({});
     setTicks([]);
     setHasVat(false);
     setRound((n) => n + 1);
   };
-  useEffect(() => void drafts.set(draft, { v, ticks, hasVat }), [draft, v, ticks, hasVat]);
+  useEffect(() => {
+    if (Object.values(own).some(Boolean) || ticks.length || hasVat) drafts.set(draft, { v: own, ticks, hasVat });
+    else drafts.delete(draft);
+  }, [draft, own, ticks, hasVat]);
   /** Takes what is typed under the control's name; `drop` forgets figures that followed the old value. */
   const take =
     (...drop: string[]) =>
@@ -391,7 +398,10 @@ export function EntryForm({
       <ActionForm
         action={async (prev, data) => {
           const r = await addEntryAction(institutionId, prev, data);
-          if (r.ok) clear();
+          if (r.ok) {
+            drafts.delete(draft); // here too: a form already left runs no effect
+            clear();
+          }
           return r;
         }}
         keeps

@@ -24,6 +24,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Cause**: the record's way back was always "Students" (phone only; a desktop had none). The browser's own Back already returned to the division (tried on the old code at 375 and 1280 px). The letter and the cards shared `document.read`.
 - **Built**: `?from=` on the links from Divisions and a family, rebuilt by `lib/way-back.ts` from the pages it names, never followed as it came; `letter.read` for the admission letter (ADR-067).
 - **Checked** locally: types, lint, unit tests, the documents, cards, receipt, teachers-class and money-documents integration tests, `divisions.spec` and `letter.spec`; the way back looked at on a phone and a desktop.
+- **PR**: [#399](https://github.com/jaferpilakkal/raiz-erp/pull/399). **Review** 1: Codex (P2), nothing tested the way back through Re-register and its picker; a browser test added, which fails without the hidden field.
 
 ### Accounts, release 5 of 5: the other portals (2 Jan 2027)
 - **Asked**: the owner, 31 Dec: the six changes in the other portals (design §9; circulars by email wait for the client's sending service).

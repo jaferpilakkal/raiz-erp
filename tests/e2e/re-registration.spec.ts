@@ -138,6 +138,16 @@ test("the officer opens Re-register for a child who has left, and chooses the gr
   await expect(page.getByRole("main")).toContainText("Grade 5, 2027–2028");
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  // opened from another page, the way back is kept through Re-register and its picker
+  const record = `/students?${new URLSearchParams({ open: page.url().split("?")[0]!.split("/").pop()!, from: "/divisions?year=2027-2028" })}`;
+  await page.goto(record);
+  await page.getByRole("link", { name: "Re-register", exact: true }).click();
+  await page.getByLabel("Grade and year").selectOption({ label: "Grade 5, 2027–2028, Raiz Learning Centre" });
+  await page.waitForURL(/to=/);
+  await page.getByRole("link", { name: "Students", exact: true }).first().click();
+  await page.getByTestId("opened").getByRole("link", { name: "Divisions" }).click();
+  await expect(page).toHaveURL(/\/divisions\?year=2027-2028$/);
 });
 
 // Y9 (stage 5): the institution admin sees what the night of the last day does.

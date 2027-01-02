@@ -449,12 +449,25 @@ describe("document access: document.read in the enrolment's institution (roadmap
     institutionIds,
   });
 
-  it("staff with the letter's institution and the super admin read it; everyone else gets nothing", async () => {
+  it("officers and admins of the letter's institution read it, never a coordinator (ADR-067)", async () => {
     const [v1] = await letters(lcLetter);
     const read = async (u: ReturnType<typeof staff>, id = v1.id) => (await readDocument(u, id))?.id ?? null;
     expect(await read(staff("admission_officer", [RLC]))).toBe(v1.id);
-    expect(await read(staff("academic_coordinator", [RLC]))).toBe(v1.id);
     expect(await read(staff("super_admin", []))).toBe(v1.id);
+    expect(await read(staff("institution_admin", [RLC]))).toBe(v1.id);
+    for (const role of ["academic_coordinator", "accountant", "hr", "teacher", "transport_coordinator"] as const)
+      expect([role, await read(staff(role, [RLC]))]).toEqual([role, null]);
+    // roles are per institution: an officer elsewhere does not open this one, and one who is both here does
+    const both = (officerAt: string) => ({
+      ...staff("academic_coordinator", [RLC]),
+      grants: [
+        { institutionId: RLC, role: "academic_coordinator" as const },
+        { institutionId: officerAt, role: "admission_officer" as const },
+      ],
+      institutionIds: [RLC, officerAt],
+    });
+    expect(await read(both(RLC))).toBe(v1.id);
+    expect(await read(both(RZG))).toBeNull();
     expect(await read(staff("admission_officer", [RZG]))).toBeNull();
     expect(await read(staff("academic_coordinator", [RZG]))).toBeNull();
     expect(await read(staff("admission_officer", [RLC], false))).toBeNull();

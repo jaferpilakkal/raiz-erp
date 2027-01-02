@@ -95,6 +95,36 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await expect(record.getByTestId("capacity")).toHaveText("2 of 30 allocated");
   await expect(record.getByRole("switch")).toHaveAttribute("aria-checked", "false");
 
+  // a student opened from the roll leads back to this division, on a phone and on a desktop (the owner, 2 Jan 2027)
+  const divisionUrl = new URL(page.url());
+  const here = divisionUrl.searchParams;
+  const opened = page.getByTestId("opened");
+  const backToDivision = opened.getByRole("link", { name: "Divisions" });
+  const atDivision = async () => {
+    await expect(record).toContainText(`Division ${division}`);
+    expect(new URL(page.url()).searchParams.get("division")).toBe(here.get("division"));
+    expect(new URL(page.url()).searchParams.get("grade")).toBe(here.get("grade"));
+  };
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await roll.getByRole("link", { name: names[0]! }).click();
+    await expect(opened).toContainText(names[0]!);
+    await page.reload();
+    await backToDivision.click();
+    await atDivision();
+    await roll.getByRole("link", { name: names[0]! }).click();
+    await expect(opened).toContainText(names[0]!);
+    await page.goBack(); // the browser's own Back
+    await atDivision();
+  }
+  // still there after the switch is opened and a section is saved
+  await roll.getByRole("link", { name: names[0]! }).click();
+  await unlock(page, "Student");
+  await opened.getByRole("button", { name: "Save" }).click();
+  await expect(opened.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await backToDivision.click();
+  await atDivision();
+
   await page.getByRole("button", { name: "Print class list" }).click();
   await expect(page.locator("iframe#print-frame")).toHaveAttribute("src", /^\/print\/divisions\/[0-9a-f-]+$/);
   const printed = page.frameLocator("iframe#print-frame").getByTestId("class-list");
@@ -172,6 +202,26 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await page.goto("/dashboard/academics");
   expect(await kpi(page, "kpi-approved")).toBe(approvedBefore - 2);
   await expect(page.getByTestId("kpi-enrolled")).toHaveCount(0); // Admission's figure; the count itself: divisions.test.ts
+  // from a family's record the way back is that family
+  await signOut(page);
+  await signIn(page, "officer.lc@raiz.test");
+  const db = postgres(process.env.DATABASE_URL!);
+  const [{ familyId }] = await db`select family_id as "familyId" from student where full_name = ${names[0]!}`.finally(
+    () => db.end(),
+  );
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/families/${familyId}`);
+    await page.getByTestId("children").getByRole("link", { name: names[0]! }).click();
+    await page.getByTestId("opened").getByRole("link", { name: "Family" }).click();
+    await expect(page).toHaveURL(new RegExp(`/families/${familyId}$`));
+  }
+  // an address that names anywhere else is not followed
+  await page.goto(
+    `${(await page.getByTestId("children").getByRole("link").first().getAttribute("href"))!.split("&from=")[0]}&from=https://example.test`,
+  );
+  await expect(page.getByTestId("opened")).toContainText(names[0]!);
+  await expect(page.getByTestId("opened").locator("[data-back]")).toHaveAttribute("href", /^\/students\?/);
 });
 
 // Y7 (stage 5): a class of this year goes to one of next year's at once.

@@ -242,7 +242,7 @@ describe("who reads a receipt (decision 12)", () => {
     expect(await readDocument(as("accountant", [RLC]), d.id)).toMatchObject({ id: d.id });
   });
 
-  it("letters and cards are still served under document.read", async () => {
+  it("the letter and the card keep their own rules: the coordinator reads the card only (ADR-067)", async () => {
     const id = await pupil("G");
     const ids: string[] = [];
     for (const kind of ["admission_letter", "id_card"] as const) {
@@ -261,9 +261,11 @@ describe("who reads a receipt (decision 12)", () => {
       ids.push(d!.id);
     }
     for (const docId of ids) {
-      expect(await readDocument(COORDINATOR, docId)).toMatchObject({ id: docId });
       expect(await readDocument(OFFICER, docId)).toMatchObject({ id: docId });
-      expect(await readDocument(as("accountant", [RLC]), docId)).toBeNull(); // no document.read, as before
+      expect(await readDocument(as("accountant", [RLC]), docId)).toBeNull(); // neither permission, as before
     }
+    const [letter, card] = ids as [string, string];
+    expect(await readDocument(COORDINATOR, letter)).toBeNull();
+    expect(await readDocument(COORDINATOR, card)).toMatchObject({ id: card });
   });
 });

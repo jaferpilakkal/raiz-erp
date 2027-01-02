@@ -49,7 +49,8 @@ export const ACTIONS = [
   "institution.settings",
   "sibling.search",
   "student.unlock.details",
-  "document.read",
+  "document.read", // ID and OT cards, the leaving certificate
+  "letter.read", // the admission letter prints the fees, so not the coordinator (ADR-067)
   // Phase 2, fee collection (requirements P2.1, ADR-028)
   "fee.read",
   "fee.collect",
@@ -102,6 +103,7 @@ const officer: Action[] = [
   "student.health",
   "family.manage",
   "document.read",
+  "letter.read",
   "fee.read",
   "fee.collect",
   "fee.adjust",

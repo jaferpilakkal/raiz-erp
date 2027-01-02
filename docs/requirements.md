@@ -538,8 +538,8 @@ Added by engineering (12 Nov 2026):
   letterhead the letter prints the institution's logo, name and address. A change to anything the letter prints makes
   a new version, including the institution's name, address, phone number, logo or letterhead and the names of its program, grade
   or academic year, while that year has not ended (§4.11); each version keeps the letterhead it was made with. The Letter tab opens once the form is
-  approved; Print opens the browser's print dialog for the PDF. Coordinators can download a letter (`document.read`)
-  but do not open the review screens. Logo and letterhead: JPEG, PNG or WebP up to 2 MB, stored as PNG up to 2000 px.
+  approved; Print opens the browser's print dialog for the PDF. Coordinators never open a letter, since it
+  prints the fees (the owner, 2 Jan 2027, ADR-067; `letter.read`), and do not open the review screens; ID and OT cards stay theirs. Logo and letterhead: JPEG, PNG or WebP up to 2 MB, stored as PNG up to 2000 px.
 
 Decided by the owner (23 Nov 2026, after the audit):
 - The two sign-in pages say whose they are, "Staff sign in" and "Parent sign in", and each has a link to the other (the

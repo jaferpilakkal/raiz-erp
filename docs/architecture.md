@@ -75,8 +75,8 @@ On the phone: the app's own defaults (every 75 m, stop detection on) say little 
 10 to 30 seconds set Accuracy highest, Distance 0, Interval 15, Stop detection off. A position sent in the query string
 would stand, with its code, in the host's access log; the app posts it in the body.
 
-**Document download.** `GET /api/documents/[id]` → `requireUser` → `authorize(…, 'document.read', scope of the
-enrolment)` → load snapshot → render PDF (a letter, or one ID or OT card on its card-size page) → stream with
+**Document download.** `GET /api/documents/[id]` → `requireUser` → `authorize(…, 'letter.read' for a letter, 'document.read' for a
+card, scope of the enrolment)` → load snapshot → render PDF (a letter, or one ID or OT card on its card-size page) → stream with
 `Content-Disposition`.
 
 **Lock-switch save.** `LockSection` toggles local state, confirms once, renders inputs; Save calls the section's own workflow

@@ -439,7 +439,7 @@ export default async function DivisionsPage({
                           cell: (r) => (
                             <Link
                               prefetch={false}
-                              href={`/students?open=${r.enrolmentId}#student`}
+                              href={`/students?${new URLSearchParams({ open: r.enrolmentId, from: here })}#student`}
                               className={ROW_LINK}
                             >
                               {r.name}

@@ -98,7 +98,8 @@ test("the PDF opens only for staff with the institution in scope", async ({ page
   expect((await page.request.get("/api/documents/not-a-uuid")).status()).toBe(404);
   await signOut(page);
 
-  await signIn(page, "coordinator@raiz.test"); // Raiz Learning Centre: may read documents, not review forms
-  expect((await page.request.get(v1Url)).status()).toBe(200);
+  await signIn(page, "coordinator@raiz.test"); // Raiz Learning Centre: its cards, never a letter (ADR-067)
+  expect((await page.request.get(v1Url)).status()).toBe(404);
+  expect((await page.request.get(`${v1Url}?download=1`)).status()).toBe(404);
   expect((await page.goto(letterTab))?.status()).toBe(404);
 });

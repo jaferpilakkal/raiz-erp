@@ -25,8 +25,8 @@ async function nextMatch(
     throw new Refused(
       "order",
       bank.matchedTo && month <= bank.matchedTo
-        ? `${formatMonth(month)} is matched already.`
-        : "The months of an account are matched in order.",
+        ? `${formatMonth(month)} is reconciled already.`
+        : "An account is reconciled month by month, in order.",
     );
   const of = { accountId: account, month: `${month}-01` };
   await tx
@@ -48,7 +48,7 @@ export function tickLine(actorId: string, input: TickInput): Promise<BooksResult
     const matchId = await nextMatch(tx, input);
     const { lines } = await matchOf(tx, institutionId, account, month);
     const found = lines.find((l) => l.id === line);
-    if (!found) return fail("not_found", "That line is not in this month's match any more. Reload the page.");
+    if (!found) return fail("not_found", "That line is not in this month's reconciliation any more. Reload the page.");
     if (on && !found.ticked)
       await tx.insert(bankMatchLine).values({ institutionId, matchId, accountId: account, lineId: line });
     if (!on && found.ticked) await tx.delete(bankMatchLine).where(eq(bankMatchLine.lineId, line));
@@ -59,8 +59,7 @@ export function tickLine(actorId: string, input: TickInput): Promise<BooksResult
 /** The month of one account is matched: what is ticked comes to the statement's closing balance, to the fils. */
 export function finishMatch(actorId: string, input: FinishMatchInput, today: string): Promise<BooksResult> {
   const { institutionId, account, month, statement } = input;
-  if (monthEnd(month) >= today)
-    return Promise.resolve(fail("not_over", `${formatMonth(month)} is not over yet: match it once it is.`));
+  if (monthEnd(month) >= today) return Promise.resolve(fail("not_over", `${formatMonth(month)} is not over yet.`));
   return run(actorId, "books", async (tx) => {
     await openBooks(tx, institutionId); // an opening list being saved again is waited for, and then refused
     const matchId = await nextMatch(tx, input);
@@ -124,9 +123,9 @@ export function closeMonth(
     if (month > next.month) return fail("earlier_open", `Close ${formatMonth(next.month)} first.`);
     if (!next.over) return fail("not_over", `${formatMonth(month)} is not over yet.`);
     if (next.openDay) return fail("day_open", `${formatDate(next.openDay)} is not closed yet.`);
-    if (next.toCheck) return fail("to_check", "Something in To check has no note yet.");
+    if (next.toCheck) return fail("to_check", "An unmatched item has no note yet.");
     if (next.unmatched.length)
-      return fail("unmatched", `Not matched yet: ${next.unmatched.map((u) => u.name).join(", ")}.`);
+      return fail("unmatched", `Not reconciled: ${next.unmatched.map((u) => u.name).join(", ")}.`);
     if (next.salaries === "open")
       return fail("salaries_open", `HR has not finalized the salaries of ${formatMonth(month)} yet.`);
 

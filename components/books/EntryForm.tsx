@@ -203,7 +203,7 @@ export function EntryForm({
         return select(ask, label, [
           ...withLeft(choices.money.filter((o) => canBe("into", o) && o.value !== v.money)),
           ...(choices.other ? [{ value: choices.other.id, label: choices.other.name }] : []),
-          { value: TO_CHECK, label: choices.names.to_check ?? "To check" },
+          { value: TO_CHECK, label: choices.names.to_check ?? "Unmatched" },
         ]);
       case "party": {
         const pays = form.pays!;

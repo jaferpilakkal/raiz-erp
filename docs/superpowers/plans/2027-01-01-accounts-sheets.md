@@ -561,7 +561,7 @@ expect(exported.title).toBe("Profit and loss, by payment date");
 
 **Interfaces — Produces:** `Waiting` gains `student: string | null`, `className: string | null`; `settledPayments(q, entryId): Promise<Waiting[]>`, what a settlement covered, read from its lines, so an old one lists its payments too.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 expect(rows[0]).toMatchObject({ day: "2027-01-08", no: "RLC-T3-2027-010", student: "Aisha Example", className: "Grade 2 A", fils: 125000 });
@@ -570,7 +570,7 @@ expect(rows[0]).toMatchObject({ day: "2027-01-08", no: "RLC-T3-2027-010", studen
 // the opened settlement in Entries lists its payments; /accounts/on-its-way?institution=x leads to /accounts/pending?institution=x
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes, compared with picture 10; commit "feat(accounts): pending settlement lists every payment"
+- [x] **Steps 2–5:** run, fails; implement; run, passes, compared with picture 10; commit "feat(accounts): pending settlement lists every payment"
 
 ### Task 13: Add
 
@@ -578,7 +578,7 @@ expect(rows[0]).toMatchObject({ day: "2027-01-08", no: "RLC-T3-2027-010", studen
 
 **Interfaces — Produces:** `markOf(kind: FormKind): "in" | "out" | "between" | "later"`; `journal(lines: Line[], name): { account: string; debit: number | null; credit: number | null }[]`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 expect(Object.values(FORMS).map((f) => f.label)).toEqual(LABELS_TODAY); // groups and names do not change
@@ -587,7 +587,7 @@ expect(totals(journal(lines)).debit).toBe(totals(journal(lines)).credit);
 // every `?form=` link opens its form; on a phone it is two steps, and Back keeps what was typed
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run, passes, compared with pictures 11 and 12; commit "feat(accounts): Add without the grey texts, with a journal entry"
+- [x] **Steps 2–5:** run, fails; implement; run, passes, compared with pictures 11 and 12; commit "feat(accounts): Add without the grey texts, with a journal entry"
 
 ### Task 14: The words everywhere else
 
@@ -595,13 +595,13 @@ expect(totals(journal(lines)).debit).toBe(totals(journal(lines)).credit);
 
 README §5 is the list. `book_entry.what` of an old entry cannot change, so a screen takes its label from the entry's kind (`entryLabel`), never from `what`. In Day close, "Given to <name>" (design §6.2).
 
-- [ ] **Step 1: Write the failing test:** every "Now" of README §5 that is a whole label is read from the README's own table, and looked for in string literals and JSX text of `app/(staff)/accounts`, `components/books`, `lib/books`, `lib/workflows/books`, `lib/db/books`, `lib/portals`; single words that live on elsewhere ("Date", "Has", "Owes", "Into", "Book", "Profit") are matched as a whole literal
+- [x] **Step 1: Write the failing test:** every "Now" of README §5 that is a whole label is read from the README's own table, and looked for in string literals and JSX text of `app/(staff)/accounts`, `components/books`, `lib/books`, `lib/workflows/books`, `lib/db/books`, `lib/portals`; single words that live on elsewhere ("Date", "Has", "Owes", "Into", "Book", "Profit") are matched as a whole literal
 
 ```ts
 expect(found).toEqual([]); // [file, line, word]
 ```
 
-- [ ] **Steps 2–5:** run, fails; implement; run with every `books-*` and Accounts browser test, passes, compared with picture 15 at both widths; commit; documents (`development-guide.md`, `docs/runbooks/uat.md`, the wireframe's notes); pull request 4
+- [x] **Steps 2–5:** run, fails; implement; run with every `books-*` and Accounts browser test, passes, compared with picture 15 at both widths; commit; documents (`development-guide.md`, `docs/runbooks/uat.md`, the wireframe's notes); pull request 4
 
 ---
 

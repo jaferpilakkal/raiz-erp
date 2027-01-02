@@ -25,6 +25,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   then Liabilities and Equity, account by account; "Retained earnings"; `Statement` on the shared `Table` (`group`, `sum`). The trial balance and the balance sheet stay the books' own, the VAT summary on the invoice date.
   The export writes each heading over its lines, and its PDF title names the basis. UAT step 112 rewritten.
 
+### Accounts, release 4 of 5: Pending settlement, Add and the words, branch `claude/vigilant-bohr-r9vpxx` (2 Jan 2027)
+- **Asked**: the owner, 31 Dec and 1 Jan (the entries below): README §1.6, 11 and 13 of `docs/design/accounts-sheets`.
+- **Plan**: Tasks 12 to 14 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. One migration, `20270102002139_accounts_names`: the built-in accounts of both institutions take the new names (the owner, 2 Jan: "the names should change").
+- **Built**: `97775e9` Pending settlement lists every payment by name, each with its tick (`/accounts/on-its-way` leads to `/accounts/pending`); `9095174` Add as a page of forms with their marks, each form with its journal entry, what is typed kept when one goes back; then the words of README §5 on every other Accounts screen, file and refusal, held by `lib/__tests__/accounts-words.test.ts`.
+- **Decided while building**: "Date" stays the head of a list's column, as the approved pictures draw it; the word list changes it on Add's forms. The form's page names the institution for whoever has more than one. Day close says "Opening balance", "Expected cash" and "Given to <name>". The confirmation before a month is closed says "This cannot be undone". The sentence under a ledger saying who owes whom is gone, as the list says.
+- **Checked** locally: types, lint, unit tests, every `books-*` integration file and `online-match`, the browser tests of Accounts, the accountant, the phone and sign-in.
+- **Reviewed** by its author only.
+
 ### Accounts, release 2 of 5: the daily sheet, branch `claude/vigilant-bohr-r9vpxx` (2 Jan 2027)
 - **Asked**: the owner, 31 Dec and 1 Jan (the two entries below): the client's own daily sheet in place of the Accounts dashboard.
 - **Plan**: Tasks 4 to 10 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration: what it needs came with release 1.

@@ -109,7 +109,7 @@ export async function bookList(q: Db | Tx, institutionId: string): Promise<{ tit
     accounts.filter((a) => types.includes(a.type)).map(({ value, label }) => ({ value, label }));
   const counts = ["income", "expense"];
   return [
-    { title: "Money accounts", books: ofType(MONEY) },
+    { title: "Cash & bank", books: ofType(MONEY) },
     { title: "People and suppliers", books: parties.map((p) => ({ value: p.value, label: p.label! })) },
     { title: "Income and expenses", books: ofType(counts) },
     {
@@ -173,8 +173,6 @@ export async function bookOf(q: Db | Tx, institutionId: string, id: string, mont
   return {
     name,
     holdsMoney: !!account && (MONEY as readonly string[]).includes(account.type),
-    /** What the balance of a person's or supplier's book is. */
-    balanceIs: account ? null : sign > 0 ? "what they owe the school" : "what the school owes them",
     party: party?.kind === "outside" ? { name: party.name!, isActive: party.isActive } : null,
     ...bookRows(forward?.fils ?? 0, rows, sign),
   };

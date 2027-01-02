@@ -48,7 +48,7 @@ export default async function ReportsPage({
         <EmptyState>
           {of.length ? (
             <>
-              Accounts starts here on <DateText value={firstDay(of)} />.
+              Accounts starts on <DateText value={firstDay(of)} />
             </>
           ) : (
             <>Accounts not started</>

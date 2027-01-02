@@ -310,7 +310,9 @@ portals" its first line. Content sits in a column with a skip link to it.
 | Leaving without saving | "Cancel", a secondary button beside the primary one; "Close" on a dialog that only informs; a way back is a breadcrumb |
 | Voiding a receipt | "Cancel receipt"; in its dialog "Keep receipt" and "Cancel receipt" (red) |
 | The lock switch | no label; tooltip "Unlock to change" |
-| Accounts (the owner, 1 Jan 2027) | accounting's own words, as on the client's daily sheet: "Pending settlement", "Unmatched", "Receivables", "Payables", "POS", "VAT payable", "VAT receivable", "Closing balance"; the whole list is `docs/design/accounts-sheets/README.md` §5. A screen carries labels and figures, **no sentence that explains it** |
+| Accounts (the owner, 1 Jan 2027) | accounting's own words, as on the client's daily sheet: "Pending settlement", "Unmatched", "Receivables", "Payables", "POS", "VAT payable", "VAT receivable", "Closing balance"; the whole list is `docs/design/accounts-sheets/README.md` §5. A screen carries labels and figures, **no sentence that explains it**: no hint under a field or a form, no line saying what a page does |
+| What a form of Accounts does to the money (on Add) | "Money in", "Money out", "Transfer", "Not paid", each with its mark (`MARK_LOOK`, `components/ui/table`) |
+| An entry's two sides (Accounts) | "Journal entry": "Account", "Debit", "Credit" (`components/books/Journal`) |
 
 ## When something goes wrong
 
@@ -378,7 +380,8 @@ the owner approves what will be built.
 8. A status is a `Badge`: a dot and a word, its role added to `components/ui/status-roles.ts`. A fact is a `Tag`, a count a
    `Count`, a note an `Alert`.
 9. A list is a `Table` straight on the page, in a `ScrollBox`, with its columns' places on a phone (`phone`, "On a phone"); money columns are headed "(AED)", right-aligned, figures
-   only. What can be done with ticked rows is the bar at the foot (`SelectAll`). An empty list says why (`EmptyList`).
+   only. What can be done with ticked rows is the bar at the foot (`SelectAll`); a list
+   whose ticks are the form itself (Pending settlement) gives the column `phone: "select"`. An empty list says why (`EmptyList`).
    Whole dirhams are a column of type `money`; the books keep fils, so a column of Accounts is of type `fils` (two
    decimals, a true minus). A report of many money columns says "Amounts in AED" once, in the table's caption.
 10. Charts are the parts under "Charts": an institution's colour or the status colours, the numbers as text.

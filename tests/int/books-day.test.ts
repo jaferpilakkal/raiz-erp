@@ -191,7 +191,7 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     const p = await page(DAY);
     expect(p.boxes).toHaveLength(1);
     expect(p.boxes[0].rows.map((r) => [r.label, r.fils])).toEqual([
-      ["In the box in the morning", 28_962_00],
+      ["Opening balance", 28_962_00],
       ["Cash received: 3 fee payments", 5775_00],
       ["Cash spent: drinking water", -84_00],
       ["Taken to Example Bank", -20_000_00],

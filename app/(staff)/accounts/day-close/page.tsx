@@ -41,7 +41,7 @@ export default async function DayClosePage({
         <EmptyState>
           {one.goLive ? (
             <>
-              Accounts starts here on <DateText value={one.goLive} />.
+              Accounts starts on <DateText value={one.goLive} />
             </>
           ) : (
             <>Accounts not started</>
@@ -96,7 +96,6 @@ export default async function DayClosePage({
         )}
         {page.before && (
           <Alert tone="info">
-            Days close in order.{" "}
             <Link href={at(page.before)} className={ROW_LINK}>
               Close <DateText value={page.before} /> first
             </Link>
@@ -124,12 +123,7 @@ export default async function DayClosePage({
         <Dialog title={`Flag ${flagging.no}`} closeHref={here} closeButton={false}>
           <DialogForm action={flagReceiptAction.bind(null, one.id)} submit="Flag" closeHref={here}>
             <input type="hidden" name="entryId" value={flagging.id} />
-            <Field
-              label="What is not right"
-              htmlFor="flag-note"
-              hint={`${flagging.collector} sees it in Payments until it is settled.`}
-              required
-            >
+            <Field label="Reason" htmlFor="flag-note" required>
               <Textarea id="flag-note" name="note" required maxLength={300} rows={2} />
             </Field>
           </DialogForm>

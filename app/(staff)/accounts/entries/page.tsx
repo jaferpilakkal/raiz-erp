@@ -256,15 +256,9 @@ export default async function EntriesPage({
                 </tr>
               )
             }
-            empty={
-              <EmptyList what="entries" none="Nothing in the books here." applied={applied} clearHref={clearHref} />
-            }
+            empty={<EmptyList what="entries" none="No entries" applied={applied} clearHref={clearHref} />}
           />
-          {rows.length === MOST && (
-            <p className="text-sm text-muted-foreground">
-              These are the newest {MOST}. Choose a month, or use Export for all of them.
-            </p>
-          )}
+          {rows.length === MOST && <p className="text-sm text-muted-foreground">Newest {MOST}</p>}
         </div>
       )}
       {reversing && (
@@ -281,9 +275,6 @@ export default async function EntriesPage({
             <Field label="Reason" htmlFor="reverse-reason" required>
               <Textarea id="reverse-reason" name="reason" required maxLength={300} rows={2} />
             </Field>
-            <p className="text-sm text-muted-foreground">
-              The opposite entry is added today; this one stays. Then add the right one.
-            </p>
           </DialogForm>
         </Dialog>
       )}

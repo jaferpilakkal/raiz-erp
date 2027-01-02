@@ -35,13 +35,13 @@ type Row = {
   left?: number;
   rest?: boolean;
 };
-const REST: Row = { key: "rest", name: "The rest: the school's own money", side: -1, rest: true };
+const REST: Row = { key: "rest", name: "Opening equity", side: -1, rest: true };
 const BLANK: OpeningRow = { kind: "bills", who: "", person: "", what: "", amount: "", dueOn: "" };
 const KINDS = Object.entries(OPENING_KINDS) as [OpeningKind, (typeof OPENING_KINDS)[OpeningKind]][];
 
 /**
  * The go-live date, the financial year and the opening list; the advances HR has paid out are on it by themselves, and
- * the rest, the school's own money, is worked out as it is typed.
+ * the rest, the opening equity, is worked out as it is typed.
  */
 export function OpeningFields({
   goLive,
@@ -225,8 +225,8 @@ export function OpeningFields({
                 name
               ),
           },
-          { key: "has", header: "Has", type: "fils", cell: (r) => amount(r, 1) },
-          { key: "owes", header: "Owes", type: "fils", cell: (r) => amount(r, -1) },
+          { key: "has", header: "Debit", type: "fils", cell: (r) => amount(r, 1) },
+          { key: "owes", header: "Credit", type: "fils", cell: (r) => amount(r, -1) },
         ]}
         totals={{ name: "Total", has: <Money value={total} bare fils />, owes: <Money value={total} bare fils /> }}
       />

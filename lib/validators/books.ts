@@ -174,7 +174,7 @@ export const entryInput = z
     }
     // both amounts are on the form, whichever was typed: they have to say the same
     if (bill?.beforeVat && d.total && d.total !== d.beforeVat + d.vat)
-      refuse("total", "The amount before VAT and the VAT do not come to the total.");
+      refuse("total", "Amount and VAT do not add up to the total.");
     if (bill?.beforeVat && billTotals(bill).cost <= 0) refuse("deduction", "The deduction takes the whole bill away.");
     const kept = <K extends Ask & keyof typeof d>(a: K) => (asks(a) ? d[a] : undefined);
     return {

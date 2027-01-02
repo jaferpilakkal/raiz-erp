@@ -41,7 +41,7 @@ const entries: List = async (of, q, today, w) => {
     title: "Entries",
     filters: [period(f.month), label(f.category), label(f.account), f.who, ticked(f.tick)],
     chosen: f,
-    columns: ["Date", "Bill / invoice date", "What", "Details", "Person or supplier", "Where it went", "Where it came from", "Amount", "Note", "Saved by", "Saved at"], // prettier-ignore
+    columns: ["Date", "Bill / invoice date", "What", "Details", "Person or supplier", "Debit", "Credit", "Amount", "Note", "Saved by", "Saved at"], // prettier-ignore
     rows: [
       ...rows.map((e) => [
         w.date(e.date),
@@ -85,8 +85,8 @@ const book: List = async (of, q, today, w) => {
   const b = id && (await bookOf(db(), of.id, id, month));
   if (!b) return null;
   return {
-    title: `Book of ${b.name}`,
-    filters: [period(month), b.balanceIs && `Balance: ${b.balanceIs}`],
+    title: `Ledger of ${b.name}`,
+    filters: [period(month)],
     chosen: { of: id, month },
     columns: ["Date", "What", "Details", b.holdsMoney ? "In" : "Added", b.holdsMoney ? "Out" : "Taken off", "Balance"],
     rows: [
@@ -146,8 +146,8 @@ async function reportList(report: ReportName, of: Started[], q: Query, today: st
 
 const LISTS = {
   entries,
-  "owed-to-the-school": owed("owed_to", "Owed to the school"),
-  "owed-by-the-school": owed("owed_by", "Owed by the school"),
+  "owed-to-the-school": owed("owed_to", "Other receivables"),
+  "owed-by-the-school": owed("owed_by", "Payables"),
   book,
 } satisfies Record<string, List>;
 export type BooksList = keyof typeof LISTS;

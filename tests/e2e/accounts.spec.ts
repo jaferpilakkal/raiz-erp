@@ -51,13 +51,13 @@ test("the super admin sets up the accounts and starts the books", async ({ page 
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
   await expect(page).toHaveURL(new RegExp(`institution=${RLC}`));
-  await expect(page.getByText("Accounts has not started here yet.")).toBeVisible();
+  await expect(page.getByText("Accounts not started")).toBeVisible();
 
-  await unlock(page, "Money accounts");
+  await unlock(page, "Cash & bank");
   await page.getByRole("button", { name: "Add bank account" }).click();
   await page.getByLabel("New bank account").fill("Example Bank");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("row", { name: /Example Bank/ })).toContainText("Account transfers land here");
+  await expect(page.getByRole("row", { name: /Example Bank/ })).toContainText("Account transfers");
 
   await unlock(page, "Go-live");
   await page.getByLabel("Accounts starts on").fill(TODAY);
@@ -75,13 +75,13 @@ test("the super admin sets up the accounts and starts the books", async ({ page 
   await page.getByLabel("Deposit paid, who").fill("Ejari, DEWA");
   await page.getByLabel("Deposit paid, amount").fill("12,000.00");
   // the rest and the total follow what is typed
-  await expect(page.getByRole("row", { name: /The rest/ })).toContainText("159,350.00");
+  await expect(page.getByRole("row", { name: /Opening equity/ })).toContainText("159,350.00");
   await expect(page.getByRole("row", { name: /^Total/ })).toContainText("164,400.00");
   await page.getByRole("button", { name: "Save" }).click();
 
   const list = page.getByTestId("opening");
   await expect(list.getByRole("row", { name: /Unpaid bill: Example Bus Company/ })).toContainText("3,150.00");
-  await expect(list.getByRole("row", { name: /The rest/ })).toContainText("159,350.00");
+  await expect(list.getByRole("row", { name: /Opening equity/ })).toContainText("159,350.00");
   await expect(list.getByRole("row", { name: /^Total/ })).toHaveText("Total164,400.00164,400.00");
   await expect(page.getByText("Financial year starts 1 April")).toBeVisible();
 
@@ -384,16 +384,16 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await expect(page.getByTestId("day-state")).toHaveText("Open");
   const box = page.getByTestId("box");
   await expect(box.getByRole("row")).toHaveText([
-    "In the box in the morning0.00",
+    "Opening balance0.00",
     "Cash received: 1 fee payment100.00",
     "Opening balances2,000.00",
-    "The box should hold2,100.00",
+    "Expected cash2,100.00",
   ]);
   await expect(page.getByTestId("collectors").getByRole("row", { name: /Cash/ })).toContainText("100.00");
   // nothing counted: the browser points at it and the day stays open
   const close = page.getByRole("button", { name: /^Close / });
   await close.click();
-  await page.getByLabel("Cash counted in Cash in hand (AED)").fill("2,050.00");
+  await page.getByLabel("Counted cash in Cash in hand (AED)").fill("2,050.00");
   await expect(page.getByTestId("difference")).toHaveText("Short 50.00");
   await page.getByLabel("Reason").fill("Wrong change given");
   await expect(close).toHaveCount(0); // not theirs to close: the count is sent
@@ -401,11 +401,11 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   const receipt = page.getByTestId("day-documents").getByRole("row", { name: new RegExp(no) });
   await receipt.getByRole("link", { name: `Flag ${no}` }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("What is not right").fill("Cash is 50 short");
+  await dialog.getByLabel("Reason").fill("Cash is 50 short");
   await dialog.getByRole("button", { name: "Flag" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(receipt).toContainText("Cash is 50 short");
-  await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00"); // the count is kept
+  await expect(page.getByLabel("Counted cash in Cash in hand (AED)")).toHaveValue("2,050.00"); // the count is kept
   for (const line of await page.getByTestId("day-documents").getByRole("checkbox").all()) await line.check();
   await page.getByRole("button", { name: "Send to super admin" }).click();
   await expect(page.getByText("Sent to super admin.")).toBeVisible();
@@ -418,7 +418,7 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await openPortal(page, "Accounts");
   await page.getByTestId("bell").click();
   await page.getByRole("button", { name: /Cash difference to close: .*, Cash in hand short 50\.00/ }).click();
-  await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00");
+  await expect(page.getByLabel("Counted cash in Cash in hand (AED)")).toHaveValue("2,050.00");
   await expect(page.getByLabel("Reason")).toHaveValue("Wrong change given");
   for (const line of await page.getByTestId("day-documents").getByRole("checkbox").all())
     await expect(line).toBeChecked();
@@ -443,7 +443,7 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await page.goto("/fee-collection/payments");
   await expect(page.getByTestId("flags")).toContainText("Cash is 50 short");
   await page.getByRole("link", { name: `Settle the flag on ${no}` }).click();
-  await dialog.getByLabel("How it was settled").fill("Wrong change, agreed");
+  await dialog.getByLabel("Resolution").fill("Wrong change, agreed");
   await dialog.getByRole("button", { name: "Settle" }).click();
   await expect(page.getByText("Flag settled.")).toBeVisible();
   await expect(page.getByTestId("flags")).toHaveCount(0);
@@ -455,7 +455,7 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   await page.goto("/accounts/pending");
   await page.getByRole("link", { name: `Resolve ${late}` }).click();
   await dialog.getByRole("link", { name: "Choose account" }).click();
-  await dialog.getByLabel("Where the money is").selectOption({ label: "Cash in hand" });
+  await dialog.getByLabel("Account").selectOption({ label: "Cash in hand" });
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("link", { name: `Resolve ${late}` })).toHaveCount(0);
@@ -469,8 +469,7 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
   await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("150.00"); // 3,150 less 3,000 paid
   await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("from go-live");
   await by.getByRole("link", { name: "Example Bus Company" }).click();
-  await expect(page.getByRole("heading", { name: "Book of Example Bus Company", level: 1 })).toBeVisible();
-  await expect(page.getByText("The balance is what the school owes them.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ledger of Example Bus Company", level: 1 })).toBeVisible();
   const book = page.getByTestId("book");
   await expect(book.getByRole("row")).toHaveCount(4); // the heading, brought forward, the opening bill, the payment
   await expect(book.getByRole("row").last()).toContainText("150.00");
@@ -479,13 +478,13 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
   await unlock(page, "Name");
   await page.getByLabel("Name", { exact: true }).fill("Example Bus Company LLC");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "Book of Example Bus Company LLC", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ledger of Example Bus Company LLC", level: 1 })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cash & bank" }).click();
   const accounts = page.getByTestId("money-accounts");
   await expect(accounts.getByRole("row", { name: /Example Bank/ })).toContainText("150,000.00");
   await accounts.getByRole("link", { name: "Example Bank" }).click();
-  await expect(page.getByRole("heading", { name: "Book of Example Bank", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ledger of Example Bank", level: 1 })).toBeVisible();
   await expect(book).toContainText("Drinking water for e2e");
   const download = page.waitForEvent("download");
   await page.getByTestId("export").click();
@@ -506,7 +505,7 @@ test("the bank's lines are ticked against its statement, and the month says what
   await dialog.getByLabel("Amount (AED)").fill("25");
   await dialog.getByRole("button", { name: "Add and tick" }).click();
   await expect(ticked).toContainText("149,975.00");
-  const charge = page.getByRole("checkbox", { name: /^Bank charge of .* is on the statement$/ });
+  const charge = page.getByRole("checkbox", { name: /^Bank charge of .* is matched$/ });
   await expect(charge).toBeChecked();
   const saved = page.waitForResponse((r) => r.request().method() === "POST");
   await charge.click();
@@ -515,9 +514,9 @@ test("the bank's lines are ticked against its statement, and the month says what
   await page.reload();
   await expect(charge).not.toBeChecked(); // kept as it was made
 
-  await page.getByLabel("Statement's closing balance (AED)").fill("150,000.00");
+  await page.getByLabel("Statement balance (AED)").fill("150,000.00");
   await expect(page.getByTestId("difference")).toContainText("0.00, matched");
-  await expect(page.getByTestId("month-checks")).toContainText("Every bank account is matched");
+  await expect(page.getByTestId("month-checks")).toContainText("Banks reconciled");
   await expect(page.getByTestId("month-checks").getByRole("link", { name: /^Close / })).toHaveCount(0);
 });
 

@@ -355,6 +355,9 @@ A short tour:
 - **Letter** tab: the admission letter appeared by itself as v1. Download the PDF or print it. Then go back to Fees,
   switch the 🔒 on, change the books fee and save: the Letter tab now shows v2, and v1 is still in the history.
 - As `admin@raiz.test`: **Masters** → institutions, where the logo and letterhead are set (they print on the letter).
+- Still as the super admin, **Accounts** → Settings starts the books. Then **Add** (pick a form: the journal entry it
+  will save stands beside it) and **Pending settlement**. The words on these screens are the owner's list,
+  `docs/design/accounts-sheets/README.md` §5; `pnpm test` fails if an old one comes back.
 
 One caveat: while a coding session runs the integration tests, the shared local database is reset under you, so
 your sample data changes and you may have to sign in again. The automated browser tests use their own port (3100),

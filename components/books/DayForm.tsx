@@ -19,10 +19,10 @@ import { filsFrom } from "@/lib/books/money";
 import type { DayDocument, DayPage } from "@/lib/db/books/day";
 import { formatDate, formatFils } from "@/lib/format";
 
-/** Why a mode has nothing to hand over. */
+/** Where a mode with nothing to hand over is checked. */
 const CHECKED: Partial<Record<Mode, string>> = {
-  nomod: "Nothing to count: checked when settled",
-  cheque: "Nothing to count: checked when it clears",
+  nomod: "At settlement",
+  cheque: "When cleared",
 };
 const NAME = { fee: "", refund: "Refund ", fee_cancel: "Cancelled " };
 const documentName = (d: { kind: DayDocument["kind"]; no: string }) => `${NAME[d.kind]}${d.no}`;
@@ -91,16 +91,16 @@ export function DayForm({
           ]}
           rows={b.rows.map((r, i) => ({ ...r, id: String(i) }))}
           rowId={(r) => r.id}
-          totals={{ label: "The box should hold", fils: <Money value={b.shouldHold} bare fils /> }}
+          totals={{ label: "Expected cash", fils: <Money value={b.shouldHold} bare fils /> }}
           empty={null}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           {open ? (
-            <Field label="Cash counted (AED)" required>
-              {amount(name, `Cash counted in ${b.name} (AED)`, true)}
+            <Field label="Counted cash (AED)" required>
+              {amount(name, `Counted cash in ${b.name} (AED)`, true)}
             </Field>
           ) : (
-            <Fact label="Cash counted">
+            <Fact label="Counted cash">
               <Money value={b.counted} bare fils />
             </Fact>
           )}
@@ -133,11 +133,7 @@ export function DayForm({
         !c.counted ? (
           {
             span: 2,
-            content: (
-              <span className="text-muted-foreground">
-                {CHECKED[c.mode] ?? "Nothing to count: checked at the bank match"}
-              </span>
-            ),
+            content: <span className="text-muted-foreground">{CHECKED[c.mode] ?? "At bank reconciliation"}</span>,
           }
         ) : open ? (
           <div className="flex justify-end">
@@ -240,7 +236,7 @@ export function DayForm({
           columns={collectors}
           rows={page.collectors}
           rowId={(c) => c.key}
-          empty={<EmptyState>No payments that day.</EmptyState>}
+          empty={<EmptyState>No payments</EmptyState>}
         />
       </Section>
       <Section title="Payments, refunds and cancelled receipts">
@@ -256,7 +252,7 @@ export function DayForm({
             columns={documents}
             rows={page.documents}
             rowId={(d) => d.id}
-            empty={<EmptyState>No payment, refund or cancelled receipt that day.</EmptyState>}
+            empty={<EmptyState>No payments, refunds or cancelled receipts</EmptyState>}
           />
         </div>
       </Section>

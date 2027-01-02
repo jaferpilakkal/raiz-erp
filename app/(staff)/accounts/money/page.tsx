@@ -62,7 +62,7 @@ export default async function MoneyAccountsPage({ searchParams }: { searchParams
                   >
                     {r.name}
                   </Link>
-                  {r.holder && <span className="block text-xs text-muted-foreground">Held by {r.holder}</span>}
+                  {r.holder && <span className="block text-xs text-muted-foreground">Petty cash box ({r.holder})</span>}
                 </>
               ),
             },
@@ -73,7 +73,7 @@ export default async function MoneyAccountsPage({ searchParams }: { searchParams
               type: "fils",
               cell: (r) => r.start,
             },
-            { key: "now", header: "Balance today", phone: "end", type: "fils", cell: (r) => r.now },
+            { key: "now", header: "Balance", phone: "end", type: "fils", cell: (r) => r.now },
           ]}
           totals={{ name: "Total", start: total("start"), now: total("now") }}
           empty={null}

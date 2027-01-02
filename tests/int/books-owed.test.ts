@@ -103,13 +103,13 @@ describe("the books (A7)", () => {
   });
 
   it("reads the cash book line by line, a day's fees as one", async () => {
-    const { rows, closing, balanceIs } = await book(a.account.cash);
+    const { rows, closing } = await book(a.account.cash);
     expect(rows.map((r) => [r.kind, r.receipts, r.fils, r.balance])).toEqual([
       ["opening", undefined, 2000_00, 2000_00],
       ["expense", undefined, -84_00, 1916_00],
       ["fee", 2, 1575_00, 3491_00],
     ]);
-    expect([closing, balanceIs]).toEqual([3491_00, null]);
+    expect(closing).toBe(3491_00);
     expect(rows[1].details).toEqual(["Printer toner", "Utilities - Printer"]);
   });
 
@@ -130,9 +130,8 @@ describe("the books (A7)", () => {
       ["bill", 2310_00, 5460_00],
       ["pay_bill", -3150_00, 2310_00],
     ]);
-    expect(bus.balanceIs).toBe("what the school owes them");
     const club = await book(await party("Community Club Example"));
-    expect([club.closing, club.balanceIs]).toEqual([840_00, "what they owe the school"]);
+    expect(club.closing).toBe(840_00);
     expect((await book(printer)).closing).toBe(2200_00 + 84_00);
     expect((await book(a.account.fees)).closing).toBe(1500_00);
   });
@@ -140,7 +139,7 @@ describe("the books (A7)", () => {
   it("offers every book of these books, and no other", async () => {
     const groups = await bookList(db(), a.id);
     expect(groups.map((g) => g.title)).toEqual([
-      "Money accounts",
+      "Cash & bank",
       "People and suppliers",
       "Income and expenses",
       "Other accounts",
@@ -194,11 +193,11 @@ describe("their exports", () => {
 });
 
 describe("a customer who is a supplier too", () => {
-  it("says who owes whom by the balance, for a customer the school owes more", async () => {
+  it("keeps the balance the way it leans, for a customer the school owes more", async () => {
     const club = await party("Community Club Example");
     const bill = { who: "Community Club Example", category: printer, what: "Posters" };
     await add("bill", { ...bill, date: TODAY, reference: "77", beforeVat: "900" });
-    expect(await book(club)).toMatchObject({ closing: 60_00, balanceIs: "what the school owes them" });
+    expect((await book(club)).closing).toBe(60_00);
     await add("income_later", {
       date: TODAY,
       who: "Community Club Example",
@@ -206,6 +205,6 @@ describe("a customer who is a supplier too", () => {
       beforeVat: "100",
       note: "Hall hire",
     });
-    expect(await book(club)).toMatchObject({ closing: 40_00, balanceIs: "what they owe the school" });
+    expect((await book(club)).closing).toBe(40_00);
   });
 });

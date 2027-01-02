@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { payAdvanceAction } from "@/lib/actions/hr";
 import { journalRows, type Option } from "@/lib/books/forms";
 
-/** Pay out an advance HR added (A6). Before Accounts has started there is no account to choose: only the day counts. */
+/** Pays out an advance HR added (A6). Before Accounts has started there is no account to choose: only the day counts. */
 export function PayAdvanceForm({
   advance,
   accounts,
@@ -26,7 +26,7 @@ export function PayAdvanceForm({
   const [from, setFrom] = useState(accounts.length === 1 ? accounts[0].value : "");
   const account = accounts.find((a) => a.value === from);
   return (
-    <DialogForm action={payAdvanceAction.bind(null, advance.id)} submit="Pay out" closeHref={closeHref}>
+    <DialogForm action={payAdvanceAction.bind(null, advance.id)} submit="Pay" closeHref={closeHref}>
       <DescriptionList
         inline
         items={[

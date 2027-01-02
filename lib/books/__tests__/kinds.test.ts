@@ -30,9 +30,9 @@ describe("what Entries (A3) says of an entry", () => {
   });
 
   it("names a way that exists to put right what Raiz posted (DR-33)", () => {
-    expect(putRight("salary", false)).toBe("Put right by an arrear in HR");
+    expect(putRight("salary", false)).toBe("Use an arrear in HR");
     for (const kind of ["advance", "salary_paid", "refund"] as const)
-      expect(putRight(kind, false)).toBe("Put right by an adjustment entry");
+      expect(putRight(kind, false)).toBe("Use an adjustment entry");
   });
 
   it("says where a payment is put right only while its receipt stands", () => {

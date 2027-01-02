@@ -8,7 +8,6 @@ import { NameFields } from "@/components/NameFields";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Hint } from "@/components/ui/help";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Money } from "@/components/ui/money";
@@ -25,7 +24,7 @@ import {
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
-import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
+import { OPENING_KINDS, ownText, type OpeningKind } from "@/lib/books/opening";
 import { seenOf } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
 import { pickable } from "@/lib/db/books/people";
@@ -35,33 +34,23 @@ import { formatFils, formatYearStart } from "@/lib/format";
 
 type Opening = BooksSetup["opening"][number];
 const isKind = (key: string | null): key is OpeningKind => !!key && Object.hasOwn(OPENING_KINDS, key);
-/** Raiz's own income categories. */
-const OWN_INCOME: Record<string, string> = {
-  fees: "Raiz's own: can be renamed, never switched off. Fee collection posts here. On Receive income it means fees taken outside Raiz.",
-  others: "Raiz's own. A note is required on each entry.",
-};
 const sumOf = (rows: Opening[]) => rows.reduce((s, r) => s + Math.abs(r.fils), 0);
 
 /** A line of the opening list as it is read: "Unpaid bill: Example Bus Company", what it is for under it. */
 function OpeningName({ r }: { r: Opening }) {
-  if (r.key === "opening")
-    return (
-      <span className="inline-flex items-center gap-2">
-        The rest: the school&apos;s own money
-        <Hint label="the rest">Worked out by Raiz: what the school has, less what it owes.</Hint>
-      </span>
-    );
+  if (r.key === "opening") return "Opening equity";
   if (!isKind(r.key)) return r.account;
   const kind = OPENING_KINDS[r.key].label;
+  const what = ownText(r.what, r.key);
   return (
     <>
       {r.who ? `${kind}: ${r.who}` : kind}
-      {(r.dueOn || (r.what && r.what !== kind)) && (
+      {(r.dueOn || what) && (
         <span className="block text-xs text-muted-foreground">
-          {r.what !== kind && r.what}
+          {what}
           {r.dueOn && (
             <>
-              {r.what !== kind && ", "}due <DateText value={r.dueOn} />
+              {what && ", "}due <DateText value={r.dueOn} />
             </>
           )}
         </span>
@@ -95,7 +84,7 @@ export default async function BooksSetupPage({
             kind: r.key,
             who: r.who ?? "",
             person: (OPENING_KINDS[r.key].who === "person" && r.person) || "",
-            what: r.what === OPENING_KINDS[r.key].label ? "" : (r.what ?? ""),
+            what: ownText(r.what, r.key),
             amount: formatFils(Math.abs(r.fils)),
             dueOn: r.dueOn ?? "",
           },
@@ -115,9 +104,9 @@ export default async function BooksSetupPage({
   const banks = s.money.filter((a) => a.type === "bank" && a.isActive);
   const lands = (a: BooksSetup["money"][number]) => {
     if (!a.isActive) return <Tag>Not in use</Tag>;
-    if (a.type === "cash") return "Cash payments land here";
-    if (a.type === "petty_cash") return `Held by ${a.holder}`;
-    return banks.length === 1 ? "Account transfers land here" : "A bank account";
+    if (a.type === "cash") return "Cash payments";
+    if (a.type === "petty_cash") return `Petty cash box (${a.holder})`;
+    return banks.length === 1 ? "Account transfers" : "Bank";
   };
   const unlock = (section: string) => unlockAction.bind(null, "books", section, one.id);
 
@@ -148,8 +137,8 @@ export default async function BooksSetupPage({
                   empty={<EmptyState>No opening balances</EmptyState>}
                   columns={[
                     { key: "name", header: "Opening balance", cell: (r) => <OpeningName r={r} /> },
-                    { key: "has", header: "Has", type: "fils", cell: (r) => (r.fils > 0 ? r.fils : "") },
-                    { key: "owes", header: "Owes", type: "fils", cell: (r) => (r.fils < 0 ? -r.fils : "") },
+                    { key: "has", header: "Debit", type: "fils", cell: (r) => (r.fils > 0 ? r.fils : "") },
+                    { key: "owes", header: "Credit", type: "fils", cell: (r) => (r.fils < 0 ? -r.fils : "") },
                   ]}
                   totals={{
                     name: "Total",
@@ -157,16 +146,9 @@ export default async function BooksSetupPage({
                     owes: <Money value={sumOf(list.filter((r) => r.fils < 0))} bare fils />,
                   }}
                 />
-                <p className="text-sm text-muted-foreground">
-                  Fee payments before this date are not brought in. Fees still owed stay in Fee collection.
-                </p>
               </div>
             ) : (
-              <EmptyState>
-                {manages
-                  ? "Accounts has not started here yet. Add the bank account below first, then choose the day it starts on and type the opening balances."
-                  : "Accounts has not started here yet. A super admin chooses the day it starts on."}
-              </EmptyState>
+              <EmptyState>Accounts not started</EmptyState>
             )
           }
           fields={
@@ -189,36 +171,30 @@ export default async function BooksSetupPage({
 
         <LockSection
           key={`money-${one.id}`}
-          title="Money accounts"
+          title="Cash & bank"
           closed={!manages}
           onUnlock={unlock("money_accounts")}
           onSave={saveMoneyAccountsAction.bind(null, one.id)}
           view={
             <div className="flex flex-col gap-3">
               <Table
-                label="Money accounts"
+                label="Cash & bank"
                 phone="list"
                 rows={s.money}
                 rowId={(a) => a.id}
                 empty={null}
                 columns={[
                   { key: "name", header: "Account", cell: (a) => a.name },
-                  { key: "lands", header: "What it is for", phone: "line", cell: lands },
+                  { key: "lands", header: "Purpose", phone: "line", cell: lands },
                 ]}
               />
-              {banks.length > 1 && (
-                <p className="text-sm text-muted-foreground">
-                  With more than one bank account, an account transfer waits in To check until somebody says which
-                  account it reached.
-                </p>
-              )}
             </div>
           }
           fields={
             <div className="flex flex-col gap-3">
               <Seen value={seenOf(s.money.filter((a) => a.type !== "cash"))} />
               <Table
-                label="Money accounts"
+                label="Cash & bank"
                 rows={s.money.filter((a) => a.type !== "cash")}
                 rowId={(a) => a.id}
                 empty={null}
@@ -294,10 +270,6 @@ export default async function BooksSetupPage({
                   </>
                 }
               />
-              <p className="text-sm text-muted-foreground">
-                A petty-cash box is a small box of cash for daily buying, held by one named person. It is filled by a
-                transfer, each purchase is paid from it, and it is counted like the main cash.
-              </p>
             </div>
           }
         />
@@ -318,7 +290,7 @@ export default async function BooksSetupPage({
                 ))}
               </ul>
             ) : (
-              <EmptyState>No directors yet. A director is a name only, with no login.</EmptyState>
+              <EmptyState>No directors</EmptyState>
             )
           }
           fields={
@@ -349,7 +321,6 @@ export default async function BooksSetupPage({
                   </li>
                 ))}
               </ul>
-              <p className="text-sm text-muted-foreground">One already used is switched off, never deleted.</p>
             </div>
           }
           fields={
@@ -384,18 +355,14 @@ export default async function BooksSetupPage({
                   { key: "name", header: "Category", cell: (c) => c.name },
                   {
                     key: "about",
-                    header: "What it is for",
+                    header: "Purpose",
                     phone: "line",
                     cell: (c) =>
-                      (c.key && OWN_INCOME[c.key]) ||
+                      (c.key && "Built in") ||
                       (c.isActive ? `Added here${c.used ? "" : " · not used yet"}` : <Tag>Not in use</Tag>),
                   },
                 ]}
               />
-              <p className="text-sm text-muted-foreground">
-                One already used is switched off, never deleted. A name has to be unique within its type only, so an
-                income and an expense category may share one.
-              </p>
             </div>
           }
           fields={

@@ -92,7 +92,10 @@ export function saveOpening(actorId: string, input: OpeningInput, today: string)
       .where(and(eq(bankMatch.institutionId, institutionId), isNotNull(bankMatch.finishedAt)))
       .limit(1);
     if (matched)
-      return fail("matched", "A bank month is matched already, so the opening balances stay. Use an adjustment entry.");
+      return fail(
+        "matched",
+        "A bank month is reconciled already, so the opening balances stay. Use an adjustment entry.",
+      );
 
     const lines = await openingLines(tx, input);
     if (!lines) return fail("invalid", "Check the opening balances.");

@@ -103,7 +103,7 @@ export default async function BookPage({
   return (
     <Page template="list">
       <BooksHeader
-        title={`Book of ${book.name}`}
+        title={`Ledger of ${book.name}`}
         {...scope}
         actions={
           <ExportMenu
@@ -112,7 +112,7 @@ export default async function BookPage({
         }
         pick={
           <>
-            <Field label="Book">
+            <Field label="Ledger">
               <Select name="of" defaultValue={id} className="w-auto max-w-72">
                 {groups.map((g) => (
                   <optgroup key={g.title} label={g.title}>
@@ -139,9 +139,8 @@ export default async function BookPage({
         }
       />
       <div className="grid gap-6">
-        {book.balanceIs && <p className="text-sm text-muted-foreground">The balance is {book.balanceIs}.</p>}
         <Table
-          label={`Book of ${book.name}`}
+          label={`Ledger of ${book.name}`}
           testId="book"
           columns={columns}
           rows={rows}

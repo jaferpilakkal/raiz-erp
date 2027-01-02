@@ -13,12 +13,17 @@ describe("what a cash box should hold (A4)", () => {
       move("fee", 1575),
     ]);
     expect(rows).toEqual([
-      { label: "In the box in the morning", fils: 28_962_00 },
+      { label: "Opening balance", fils: 28_962_00 },
       { label: "Cash received: 3 fee payments", fils: 5775_00 },
       { label: "Cash spent: drinking water", fils: -84_00 },
       { label: "Taken to Example Bank", fils: -20_000_00 },
     ]);
     expect(rows.reduce((sum, r) => sum + r.fils, 0)).toBe(14_653_00);
+  });
+
+  it("says whom money was given to, not that it was spent (design §6.2)", () => {
+    const rows = boxRows(0, [{ ...move("to_person", -500, "School buying", "Advances to people"), who: "Khalid Example" }]); // prettier-ignore
+    expect(rows[1]).toEqual({ label: "Given to Khalid Example", fils: -500_00 });
   });
 
   it("names the rest: refunds, cancelled receipts, money in, a reversal, the opening balance", () => {
@@ -33,7 +38,7 @@ describe("what a cash box should hold (A4)", () => {
         move("fee", 100),
       ]).map((r) => [r.label, r.fils / 100]),
     ).toEqual([
-      ["In the box in the morning", 0],
+      ["Opening balance", 0],
       ["Cash received: 1 fee payment", 100],
       ["Cash paid back: 1 refund", -525],
       ["Cash paid back: 1 cancelled receipt", -1260],

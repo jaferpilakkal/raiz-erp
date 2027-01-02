@@ -13,12 +13,14 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   not,
   or,
   sql,
+  type SQL,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { ROLE_LABEL, type Role } from "@/lib/authz";
+import { authorize, ROLE_LABEL, type AuthUser, type Role } from "@/lib/authz";
 import { escapeLike, today } from "@/lib/db/applications";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
@@ -32,8 +34,9 @@ import {
   staffSalaryAllowance,
   userProfile,
 } from "@/lib/db/schema";
+import { formatDate } from "@/lib/format";
 import { FILES_OF, type FilesOf } from "@/lib/hr/labels";
-import type { FindStaffInput, StaffFilters, StaffSection } from "@/lib/validators/hr";
+import type { StaffFilters, StaffSection } from "@/lib/validators/hr";
 
 /** Whose an employment is: how every read joins the two. */
 export const itsPerson = eq(staffMember.id, staffEmployment.staffId);
@@ -271,11 +274,22 @@ export const employmentsOf = (staffId: string, q: Db | Tx = db()) =>
     .orderBy(desc(staffEmployment.joinedOn));
 export type Employment = Awaited<ReturnType<typeof employmentsOf>>[number];
 
-/** The most the find box answers with. */
-export const FOUND = 10;
-/** Somebody either institution employs or employed, by Emirates ID or name, with their latest employment (H4). */
-export async function findPeople({ emiratesId, name }: FindStaffInput, here: string) {
-  const latest = db()
+/** The most people pointed out at once (H4). */
+const SHOWN = 10;
+export type Typed = { name?: string | null; emiratesId?: string | null; email?: string | null; phone?: string | null };
+const oneSpaced = (v: SQL | string) => sql`regexp_replace(lower(trim(${v})), '\\s+', ' ', 'g')`;
+
+/** Somebody either institution employs or employed, with the same name, Emirates ID, email or phone (H4). */
+export async function matching(q: Db | Tx, here: string, typed: Typed, except?: string) {
+  const checks = [
+    ["name", typed.name ? sql`${oneSpaced(sql`${staffMember.fullName}`)} = ${oneSpaced(typed.name)}` : undefined],
+    ["Emirates ID", typed.emiratesId ? eq(staffFile.number, typed.emiratesId) : undefined],
+    ["email", typed.email ? eq(sql`lower(${staffMember.email})`, typed.email.toLowerCase()) : undefined],
+    ["phone", typed.phone ? eq(staffMember.mobile, typed.phone) : undefined],
+  ] as const;
+  const given = checks.flatMap(([what, test]) => (test ? [{ what, test }] : []));
+  if (!given.length) return [];
+  const latest = q
     .selectDistinctOn([staffEmployment.staffId], getTableColumns(staffEmployment))
     .from(staffEmployment)
     .where(isNotNull(staffEmployment.joinedOn))
@@ -286,26 +300,55 @@ export async function findPeople({ emiratesId, name }: FindStaffInput, here: str
       desc(staffEmployment.joinedOn),
     )
     .as("latest");
-  return db()
+  const rows = await q
     .select({
-      staffId: staffMember.id,
+      id: staffMember.id,
       name: staffMember.fullName,
-      emiratesId: staffFile.number,
       employmentId: latest.id,
       institutionId: latest.institutionId,
       institutionName: institution.name,
       joinedOn: sql<string>`${latest.joinedOn}`,
       lastDay: latest.lastDay,
+      hits: sql<boolean[]>`array[${sql.join(
+        given.map((g) => sql`coalesce(${g.test}, false)`),
+        sql`, `,
+      )}]`,
     })
     .from(staffMember)
     .innerJoin(latest, eq(latest.staffId, staffMember.id))
     .innerJoin(institution, eq(institution.id, latest.institutionId))
     .leftJoin(staffFile, and(eq(staffFile.staffId, staffMember.id), eq(staffFile.kind, "emirates_id")))
-    .where(emiratesId ? eq(staffFile.number, emiratesId) : ilike(staffMember.fullName, `%${escapeLike(name ?? "")}%`))
+    .where(and(or(...given.map((g) => g.test)), except ? ne(staffMember.id, except) : undefined))
     .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id))
-    .limit(FOUND);
+    .limit(SHOWN);
+  return rows.map(({ hits, ...r }) => ({ ...r, same: given.flatMap((g, i) => (hits[i] ? [g.what] : [])) }));
 }
-export type Found = Awaited<ReturnType<typeof findPeople>>[number];
+
+/**
+ * Who Raiz knows already, while H4's form is filled: their name, where and since or until when, what is the same, and
+ * where to go: their profile here, or a new employment here once they have left the other. Nothing else of them.
+ */
+export async function samePeople(user: AuthUser, { institutionId, ...typed }: Typed & { institutionId: string }) {
+  if (!authorize(user, "hr.manage", { institutionId }).ok) return [];
+  const day = today();
+  return (await matching(db(), institutionId, typed)).map((p) => ({
+    id: p.id,
+    name: p.name,
+    same: p.same,
+    where: p.lastDay
+      ? `${p.lastDay < day ? "left" : "leaves"} ${p.institutionName} on ${formatDate(p.lastDay)}`
+      : p.joinedOn > day
+        ? `starts at ${p.institutionName} on ${formatDate(p.joinedOn)}`
+        : `employed by ${p.institutionName}`,
+    href:
+      p.institutionId === institutionId
+        ? `/hr/staff/${p.employmentId}`
+        : p.lastDay && p.lastDay < day
+          ? `/hr/staff/new?institution=${institutionId}&person=${p.id}`
+          : null,
+  }));
+}
+export type Same = Awaited<ReturnType<typeof samePeople>>[number];
 
 /** The columns of each section: what its switch opens, its save writes and its `seen` stands for. */
 export const SECTION_COLUMNS = {

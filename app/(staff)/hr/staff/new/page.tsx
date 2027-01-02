@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm } from "@/components/ActionForm";
 import { BooksHeader } from "@/components/books/BooksHeader";
-import { FindStaff } from "@/components/hr/FindStaff";
 import { SalaryFields } from "@/components/hr/SalaryFields";
+import { SamePeople } from "@/components/hr/SamePeople";
 import { BankFields, FileFields, JobFields, PersonFields } from "@/components/hr/StaffFields";
 import { BankView, FilesView, PersonView } from "@/components/hr/StaffViews";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,11 +19,11 @@ import { FILES_OF } from "@/lib/hr/labels";
 
 const GRID = "grid gap-4 sm:grid-cols-2";
 
-/** H4, Add a staff member: first find the person, then one form; only what employing and paying somebody needs is required. */
+/** H4, Add a staff member: one form, which points out whoever Raiz knows already; only what employing and paying somebody needs is required. */
 export default async function AddStaffPage({
   searchParams,
 }: {
-  searchParams: Promise<{ institution?: string | string[]; person?: string | string[]; new?: string | string[] }>;
+  searchParams: Promise<{ institution?: string | string[]; person?: string | string[] }>;
 }) {
   const user = await requireUser();
   const sp = await searchParams;
@@ -32,15 +32,6 @@ export default async function AddStaffPage({
   const { all, one } = scope;
   const known = z.uuid().safeParse(sp.person).success ? await personToStart(sp.person as string) : null;
   if (sp.person !== undefined && !known) notFound();
-  if (!known && sp.new === undefined)
-    return (
-      <Page template="form">
-        <BooksHeader title="Add a staff member" all={all} one={one} />
-        <Section title="Find the person first">
-          <FindStaff key={one.id} one={one} today={today()} />
-        </Section>
-      </Page>
-    );
   const lists = await hrLists(one.id);
   const allowances = lists.filter((l) => l.kind === "allowance" && l.isActive);
   return (
@@ -56,7 +47,7 @@ export default async function AddStaffPage({
         primary
         keeps
         after={
-          <Link href={`/hr/staff/new?institution=${one.id}`} className={buttonVariants({ variant: "secondary" })}>
+          <Link href={`/hr/staff?institution=${one.id}`} className={buttonVariants({ variant: "secondary" })}>
             Cancel
           </Link>
         }
@@ -74,8 +65,11 @@ export default async function AddStaffPage({
                 <BankView m={known.member} />
               </div>
             ) : (
-              <div className={GRID}>
-                <PersonFields />
+              <div className="grid gap-4">
+                <div className={GRID}>
+                  <PersonFields />
+                </div>
+                <SamePeople institutionId={one.id} />
               </div>
             )}
           </Section>

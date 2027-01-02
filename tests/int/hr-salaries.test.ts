@@ -212,7 +212,7 @@ it("nobody starts in a month Accounts has closed, where nobody was paid since (D
     const values = await staffValues(c.id, { joinedOn });
     const salary = { basic: 2200, allowance: {}, newAllowance: null, newAllowanceAmount: null };
     const person = { ...values, email: null, contractType: null, probationEnds: null, contractEnds: null, ministryNo: null }; // prettier-ignore
-    return code(await addStaff(SUPER, { ...person, ...salary, doc: {}, emiratesId: null, expiresOn: {} } as AddStaffInput, null)); // prettier-ignore
+    return code(await addStaff(SUPER, { ...person, ...salary, doc: {}, emiratesId: null, expiresOn: {}, anyway: true } as AddStaffInput, null)); // prettier-ignore
   };
   expect(await starts("2027-09-15")).toBe("ok"); // before HR has finalized anything, every month is open
   await withActor(SUPER, "test", async (tx) => {

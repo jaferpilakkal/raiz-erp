@@ -572,8 +572,7 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     enter only real holidays, and put no test name into a list. Do not press "Join them" under "Once, when HR starts"
     (the super admin sees it): it is done once, with the real staff, and can end logins. The wipe removes every staff
     record, so enter no real staff member before it. The test logins stay: the owner deletes them.
-202. HR → Staff → "Add staff": type "Sara Example" in "Emirates ID or name, searched in both institutions", "Find",
-    "Add a new person". Fill in: date of birth 9 June 1996, gender, nationality, mobile 50 000 0002, emergency contact
+202. HR → Staff → "Add staff": the form opens at once. Fill in: full name "Sara Example", date of birth 9 June 1996, gender, nationality, mobile 50 000 0002, emergency contact
     number 50 000 0003, an email you can open, job title "Office assistant", department "Office", joining date 1 June
     2026, basic salary 6000, Housing allowance 1500, Transport allowance 600, bank "Example Bank", IBAN AE08 0331 2345
     6789 0123 456. Under "Visa" add any test picture, "Visa expires" 15 January 2027. Leave the ministry person number
@@ -581,6 +580,9 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     typed stays. Change the IBAN to AE07 0331 2345 6789 0123 456 and add again. — Sara's profile opens: the salary
     "Total" is 8,100, "now"; the visa shows the days left. On HR → Staff her line shows "No login", the visa's days,
     "no Emirates ID yet" and "no ministry number yet".
+202a. HR → Staff → "Add staff": type "Sara Example" in "Full name" and leave the field. — "Sara Example · employed by
+    Raiz Learning Centre · Same name" shows with "Open the profile" and a "Save anyway" box. Nothing is saved until
+    "Add staff member", which without the box is refused: "Somebody has the same name or phone." Do not save.
 203. HR → Dashboard: read "Needs action", then open the bell. — Both say Sara Example's visa ends on 15 Jan 2027, with
     the days left. The line stays until the visa gets a new date, also after it has been read.
 204. HR, on Sara's profile: "Invite to a login" (**needs mail, B5**; without it steps 204 and 211 are "blocked, B5").
@@ -649,7 +651,7 @@ The school year starts on 1 April 2027. Before that day a teacher has no "My cla
 the timetable, a remark about a child, an absence, report cards and answering parents' leave requests cannot be tried
 now, by the teacher or by the coordinator. Try them with real pupils in the first school week.
 
-301. Super admin, HR → Staff → "Add staff": type a made-up name, "Find", then "Add a new person". Add two made-up
+301. Super admin, HR → Staff → "Add staff": add two made-up
     teachers, each with one of your addresses under "Email", a joining date today or earlier and a made-up salary and
     bank, "Add staff member". (If "Job title" or "Department" has nothing to choose, add the school's real ones in HR →
     HR setup first: they stay after the wipe.) — Both are on the staff list.

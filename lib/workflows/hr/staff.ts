@@ -8,7 +8,7 @@ import { supabaseAdmin } from "@/lib/auth/supabase";
 import { stamp } from "@/lib/books/seen";
 import { db, type Tx } from "@/lib/db/client";
 import { inClosedMonth } from "@/lib/db/hr/salaries";
-import { beforeRaiz, filesIn, filesOf, itsPerson, RECORD, salariesOf, sectionOf, type StaffRecord } from "@/lib/db/hr/staff"; // prettier-ignore
+import { beforeRaiz, filesIn, filesOf, itsPerson, matching, RECORD, salariesOf, sectionOf, type StaffRecord } from "@/lib/db/hr/staff"; // prettier-ignore
 import {
   salaryLine,
   staffEmployment,
@@ -151,7 +151,7 @@ export async function addStaff(
   photo: Buffer | null,
 ): Promise<BooksResult & { id?: string }> {
   const { doc, emiratesId, expiresOn, basic, allowance, newAllowance, newAllowanceAmount, ...columns } = input;
-  const { institutionId, jobTitleId, departmentId, joinedOn, contractType, probationEnds, contractEnds, ministryNo, ...person } = columns; // prettier-ignore
+  const { institutionId, jobTitleId, departmentId, joinedOn, contractType, probationEnds, contractEnds, ministryNo, anyway, ...person } = columns; // prettier-ignore
   const job = { institutionId, jobTitleId, departmentId, joinedOn, contractType, probationEnds, contractEnds, ministryNo }; // prettier-ignore
   const [id, staffId] = [randomUUID(), randomUUID()];
   const stored = await storeFiles(staffId, doc);
@@ -178,6 +178,10 @@ export async function addStaff(
       });
       for (const part of ["person", "employment"] as const)
         await writeFiles(tx, { id, staffId }, part, { emiratesId, expiresOn }, stored.docs);
+      // after the inserts, so that what must be unique is refused in its own words first; the throw takes them back
+      const typed = { name: person.fullName, phone: person.mobile };
+      if (!anyway && (await matching(tx, institutionId, typed, staffId)).length)
+        throw new Refused("same_person", "Somebody has the same name or phone. Tick “Save anyway” for a new person.");
       return done;
     },
     STAFF_REFUSALS,

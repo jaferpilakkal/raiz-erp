@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { DialogForm } from "@/components/books/DialogForm";
 import { PaymentsTable } from "@/components/books/PaymentsTable";
-import { Sides } from "@/components/books/Sides";
+import { Journal } from "@/components/books/Journal";
+import { journalRows } from "@/lib/books/forms";
 import { Dialog } from "@/components/Dialog";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Badge } from "@/components/ui/badge";
@@ -302,7 +303,7 @@ function EntryDetail({
 }) {
   return (
     <div className="grid gap-3">
-      <Sides to={e.to} from={e.from} />
+      <Journal rows={journalRows(e)} />
       {covered.length > 0 && (
         <PaymentsTable
           testId="covered"
@@ -339,7 +340,7 @@ function EntryDetail({
         )}
         {e.hasPhoto && (
           <a href={`/api/books/bill/${e.id}`} target="_blank" rel="noreferrer" className={ROW_LINK}>
-            Bill photo
+            Attachment
           </a>
         )}
         {e.invoiceDate && (

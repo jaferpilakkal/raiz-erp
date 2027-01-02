@@ -67,7 +67,7 @@ const SUM = {
 
 /** What happened, as a mark before an entry on a phone; the entry's own words say the same. */
 export type Mark = { icon: LucideIcon; role: Role };
-const MARK: Record<Role, string> = {
+export const MARK_LOOK: Record<Role, string> = {
   neutral: "bg-status-neutral-soft text-status-neutral-text",
   info: "bg-status-info-soft text-status-info-text",
   warning: "bg-status-warning-soft text-status-warning-text",
@@ -385,7 +385,7 @@ function cells<R>(
         className={`px-3 py-1 ${ALIGN[c.type ?? "text"]} ${c.type === "numeric" || isMoney(c) ? "tabular-nums" : ""}`}
       >
         {mark && place.get(c.key) === "title" && (
-          <span data-icon="" aria-hidden="true" className={`hidden ${MARK[mark.role]}`}>
+          <span data-icon="" aria-hidden="true" className={`hidden ${MARK_LOOK[mark.role]}`}>
             <mark.icon className="size-5" />
           </span>
         )}

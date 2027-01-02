@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, useState, type ChangeEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ChangeEvent, type ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
-import { Sides } from "@/components/books/Sides";
+import { Journal } from "@/components/books/Journal";
 import { Worked } from "@/components/books/Worked";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Button } from "@/components/ui/button";
@@ -15,13 +15,30 @@ import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { addEntryAction } from "@/lib/actions/books";
-import { canBe, categoriesOf, FORMS, formLines, moneyOf, monthsOf, namesOf, needsNote, openOf, payable, payeeOf, personOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
+import { canBe, categoriesOf, FORMS, formLines, moneyOf, journal, monthsOf, namer, namesOf, needsNote, openOf, payable, payeeOf, personOf, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind, type MoneyOption } from "@/lib/books/forms"; // prettier-ignore
 import { filsFrom, withTick } from "@/lib/books/money";
 import { billTotals } from "@/lib/books/rules";
 import { formatFils, formatMonth } from "@/lib/format";
 
+/** What was typed into a form and not saved: going back to Add and opening it again finds it (not the file). */
+const drafts = new Map<string, { v: Record<string, string>; ticks: string[]; hasVat: boolean }>();
+
+/** A part that is seldom needed, folded: it opens, and stays open, once it holds something or must be filled. */
+const Fold = ({ title, open, children }: { title: string; open: boolean; children: ReactNode }) => (
+  <details
+    ref={(el) => {
+      if (el && open) el.open = true;
+    }}
+    onInvalidCapture={(e) => (e.currentTarget.open = true)}
+    className="sm:col-span-2"
+  >
+    <summary className="cursor-pointer py-1 font-semibold text-primary">{title}</summary>
+    <div className="grid gap-x-6 gap-y-4 pt-3 sm:grid-cols-2">{children}</div>
+  </details>
+);
+
 /**
- * One Add form (A2). Everything typed is held in state, so a refused save keeps it; the two sides under it are the
+ * One Add form (A2). Everything typed is held in state, so a refused save keeps it; the journal entry beside it is the
  * lines the server will post, from the same `formLines`.
  */
 export function EntryForm({
@@ -29,16 +46,19 @@ export function EntryForm({
   institutionId,
   today,
   choices,
+  draft,
 }: {
+  /** Whose typed answers these are: one login, one institution, one form. */
+  draft: string;
   kind: FormKind;
   institutionId: string;
   today: string;
   choices: Choices;
 }) {
   const form = FORMS[kind];
-  const [v, setV] = useState<Record<string, string>>({ date: today });
-  const [ticks, setTicks] = useState<string[]>([]);
-  const [hasVat, setHasVat] = useState(false);
+  const [v, setV] = useState<Record<string, string>>(() => drafts.get(draft)?.v ?? { date: today });
+  const [ticks, setTicks] = useState<string[]>(() => drafts.get(draft)?.ticks ?? []);
+  const [hasVat, setHasVat] = useState(() => drafts.get(draft)?.hasVat ?? false);
   const [round, setRound] = useState(0); // a new round empties the photo box too
   const clear = () => {
     setV({ date: today });
@@ -46,6 +66,7 @@ export function EntryForm({
     setHasVat(false);
     setRound((n) => n + 1);
   };
+  useEffect(() => void drafts.set(draft, { v, ticks, hasVat }), [draft, v, ticks, hasVat]);
   /** Takes what is typed under the control's name; `drop` forgets figures that followed the old value. */
   const take =
     (...drop: string[]) =>
@@ -67,7 +88,7 @@ export function EntryForm({
   const amount = v.amount || (form.pays && owed ? formatFils(owed) : "");
   const answers: Answers = { ...chosen, fils: filsFrom(amount) ?? undefined };
   const lines = formLines(kind, answers, choices);
-  const shown = lines && sides(lines, choices, whoOf(kind, answers, choices));
+  const rows = lines ? journal(lines, namer(choices, whoOf(kind, answers, choices))) : [];
   const paysOff = form.pays || (kind === "transfer" && v.to && v.to === choices.other?.id);
   const backTooMuch = kind === "from_supplier" && owed > 0 && beforeVat + bill.vat > owed;
   const tooMuch = paysOff && (answers.fils ?? 0) > owed ? `Not more than ${formatFils(owed)}.` : undefined;
@@ -80,21 +101,14 @@ export function EntryForm({
 
   const offered = payable(kind, choices);
   const parties = [...new Map(offered.flatMap((o) => (payeeOf(o) ? [[payeeOf(o)!, o.who ?? o.what]] : [])))];
-  if (form.pays && !parties.length) return <EmptyState>{form.pays.none}</EmptyState>;
-  if (kind === "paid_for_other" && !choices.other)
-    return <EmptyState>The other institution has not started Accounts yet.</EmptyState>;
+  if (form.pays && !parties.length) return <EmptyState>{kind === "pay_bill" ? "No open bills" : "None"}</EmptyState>;
+  if (kind === "paid_for_other" && !choices.other) return <EmptyState>Accounts not started</EmptyState>;
 
-  const { months: closed, open: openMonth } = choices.vat;
-  if (form.settles && !closed.length)
-    return (
-      <EmptyState>
-        Every closed month is settled. {formatMonth(openMonth)} is not closed yet: close it in Bank match &amp; month
-        close.
-      </EmptyState>
-    );
+  const closed = choices.vat.months;
+  if (form.settles && !closed.length) return <EmptyState>No closed months to settle</EmptyState>;
 
-  const select = (name: Ask, label: string, options: { value: string; label: string }[], hint?: string) => (
-    <Field label={label} required hint={hint}>
+  const select = (name: Ask, label: string, options: { value: string; label: string }[]) => (
+    <Field label={label} required>
       <Select name={name} value={v[name] ?? ""} onChange={take()} required>
         <option value="">Choose</option>
         {options.map((o) => (
@@ -121,9 +135,9 @@ export function EntryForm({
     name: string,
     label: string,
     value: string,
-    props: { error?: string | false; drop?: string[]; optional?: boolean; hint?: string } = {},
+    props: { error?: string | false; drop?: string[]; optional?: boolean } = {},
   ) => (
-    <Field label={`${label} (AED)`} required={!props.optional} error={props.error} hint={props.hint}>
+    <Field label={`${label} (AED)`} required={!props.optional} error={props.error}>
       <Input
         name={name}
         value={value}
@@ -176,9 +190,9 @@ export function EntryForm({
         if (kind !== "expense") return select(ask, label, money);
         return (
           <>
-            {select(ask, label, [...money, ...choices.people], "A money account, or a person who used their own money")}
+            {select(ask, label, [...money, ...choices.people])}
             {personOf(kind, chosen, choices) && (
-              <Worked label="Owes the school now, from Give money to a person only">
+              <Worked label="Balance">
                 <Money value={owed} fils />
               </Worked>
             )}
@@ -244,7 +258,7 @@ export function EntryForm({
                 </fieldset>
               )
             ) : (
-              <Worked label={pays.total}>{v.party ? <Money value={owed} fils /> : "Choose who first"}</Worked>
+              <Worked label={pays.total}>{v.party && <Money value={owed} fils />}</Worked>
             )}
           </>
         );
@@ -267,14 +281,11 @@ export function EntryForm({
                   />
                 ))}
               </div>
-              <span className="text-xs text-muted-foreground">
-                Any closed month not settled yet. {formatMonth(openMonth)} is not closed yet.
-              </span>
             </fieldset>
-            <Worked label="VAT owed in those months">
+            <Worked label="VAT payable">
               <Money value={inMonths("owed")} fils />
             </Worked>
-            <Worked label="VAT to reclaim in those months">
+            <Worked label="VAT receivable">
               <Money value={inMonths("reclaim")} fils />
             </Worked>
             <Worked label={form.settles!}>
@@ -285,18 +296,9 @@ export function EntryForm({
       case "amount":
         return (
           <>
-            {sum("amount", label, amount, { error: tooMuch, hint: form.settles && "As on the return" })}
+            {sum("amount", label, amount, { error: tooMuch })}
             {form.settles && (
-              <Worked
-                label="VAT difference"
-                hint={
-                  gap
-                    ? `${form.moves === "in" ? "Received" : "Paid"} ${gap > 0 ? "more" : "less"} than the books say`
-                    : undefined
-                }
-              >
-                {gap === null ? "Tick the months and type the amount first" : <Money value={Math.abs(gap)} fils />}
-              </Worked>
+              <Worked label="VAT difference">{gap !== null && <Money value={Math.abs(gap)} fils />}</Worked>
             )}
           </>
         );
@@ -305,12 +307,11 @@ export function EntryForm({
           <>
             {sum("beforeVat", label, v.total ? worked(beforeVat) : (v.beforeVat ?? ""), {
               drop: ["vat", "total"],
-              hint: "or type the total",
               error: backTooMuch && `Not more than the bill has left, ${formatFils(owed)} with VAT.`,
             })}
             <div className="grid content-start gap-1 text-sm">
               <Checkbox
-                label="VAT applicable, 5%"
+                label="VAT 5%"
                 checked={hasVat}
                 onChange={(e) => {
                   setHasVat(e.target.checked);
@@ -324,30 +325,25 @@ export function EntryForm({
                   onChange={take()}
                   inputMode="decimal"
                   autoComplete="off"
-                  aria-label="VAT (AED), can be corrected"
+                  aria-label="VAT (AED)"
                   className="tabular-nums"
                 />
               )}
             </div>
-            {sum(
-              "total",
-              `${kind === "income_later" ? "Total to collect" : form.moves === "in" ? "Total received" : "Total"}${hasVat ? ", with VAT" : ""}`,
-              v.total || worked(beforeVat + bill.vat),
-              { drop: ["vat", "beforeVat"], hint: "or type this first" },
-            )}
+            {sum("total", "Total", v.total || worked(beforeVat + bill.vat), { drop: ["vat", "beforeVat"] })}
           </>
         );
       case "extras":
         return (
-          <>
+          <Fold title={label} open={!!(v.deduction || v.extra)}>
             {sum("deduction", "Deduction", v.deduction ?? "", { optional: true })}
-            {text("deductionReason", "Why part of the bill is not paid", !bill.deduction)}
+            {text("deductionReason", "Deduction reason", !bill.deduction)}
             {sum("extra", "Extra charges", v.extra ?? "", { optional: true })}
-            {text("extraReason", "What they are for", !bill.extra)}
+            {text("extraReason", "Charges reason", !bill.extra)}
             <Worked label="Net expense">
               <Money value={billTotals(bill).net} fils />
             </Worked>
-          </>
+          </Fold>
         );
       case "photo":
         return <DocumentUpload docKey="bill" label={label} />;
@@ -365,8 +361,23 @@ export function EntryForm({
             />
           </Field>
         );
-      case "note":
-        return text("note", label, optional && !needsNote(kind, chosen, choices), 300);
+      case "note": {
+        const needed = !optional || needsNote(kind, chosen, choices);
+        return (
+          <Fold title={label} open={needed || !!v.note}>
+            <Input
+              name="note"
+              value={v.note ?? ""}
+              onChange={take()}
+              required={needed}
+              maxLength={300}
+              autoComplete="off"
+              aria-label={label}
+              className="sm:col-span-2"
+            />
+          </Fold>
+        );
+      }
       case "reference":
         return text(ask, label, optional, 60);
       case "what":
@@ -376,34 +387,35 @@ export function EntryForm({
   };
 
   return (
-    <ActionForm
-      action={async (prev, data) => {
-        const r = await addEntryAction(institutionId, prev, data);
-        if (r.ok) clear();
-        return r;
-      }}
-      keeps
-      submit="Save"
-      primary
-      after={
-        <Button type="button" variant="secondary" onClick={clear}>
-          Cancel
-        </Button>
-      }
-    >
-      <input type="hidden" name="form" value={kind} />
-      <datalist id="known-names">
-        {namesOf(kind, choices).map((n) => (
-          <option key={n} value={n} />
-        ))}
-      </datalist>
-      <div key={round} className="grid w-full gap-x-6 gap-y-4 sm:grid-cols-2">
-        {form.fields.map((f) => (
-          <Fragment key={f.ask}>{draw(f)}</Fragment>
-        ))}
-      </div>
-      {form.note && <p className="w-full text-sm text-muted-foreground">{form.note}</p>}
-      <Sides label="What will be saved" to={shown?.to ?? []} from={shown?.from ?? []} />
-    </ActionForm>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,40rem)_18rem]">
+      <ActionForm
+        action={async (prev, data) => {
+          const r = await addEntryAction(institutionId, prev, data);
+          if (r.ok) clear();
+          return r;
+        }}
+        keeps
+        submit="Save"
+        primary
+        after={
+          <Button type="button" variant="secondary" onClick={clear}>
+            Cancel
+          </Button>
+        }
+      >
+        <input type="hidden" name="form" value={kind} />
+        <datalist id="known-names">
+          {namesOf(kind, choices).map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+        <div key={round} className="grid w-full gap-x-6 gap-y-4 sm:grid-cols-2">
+          {form.fields.map((f) => (
+            <Fragment key={f.ask}>{draw(f)}</Fragment>
+          ))}
+        </div>
+      </ActionForm>
+      <Journal rows={rows} />
+    </div>
   );
 }

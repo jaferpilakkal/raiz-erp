@@ -49,7 +49,7 @@ export function AdjustmentForm({
       disabled={!!r[side === "to" ? "from" : "to"]}
       inputMode="decimal"
       autoComplete="off"
-      aria-label={`Row ${i + 1}, ${side === "to" ? "where it went" : "where it came from"}`}
+      aria-label={`Row ${i + 1}, ${side === "to" ? "debit" : "credit"}`}
       className="w-32 text-right tabular-nums"
     />
   );
@@ -70,7 +70,7 @@ export function AdjustmentForm({
       }
     >
       <div className="grid w-full gap-4">
-        <Field label="Date" required hint="In a month that is still open" className="max-w-60">
+        <Field label="Date" required className="max-w-60">
           <DateField name="date" value={date} onChange={(e) => setDate(e.target.value)} max={today} required />
         </Field>
         <Table
@@ -111,8 +111,8 @@ export function AdjustmentForm({
                 </Select>
               ),
             },
-            { key: "to", header: "Where it went", type: "fils", cell: (r) => amount(r, r.i, "to") },
-            { key: "from", header: "Where it came from", type: "fils", cell: (r) => amount(r, r.i, "from") },
+            { key: "to", header: "Debit", type: "fils", cell: (r) => amount(r, r.i, "to") },
+            { key: "from", header: "Credit", type: "fils", cell: (r) => amount(r, r.i, "from") },
             {
               key: "remove",
               header: "",
@@ -143,13 +143,12 @@ export function AdjustmentForm({
             Add a row
           </Button>
           <p role="status" className="text-sm text-muted-foreground">
-            {to !== from && "Both sides have to be equal."}
+            {to !== from && "Debit and credit must be equal."}
           </p>
         </div>
         <Field label="Note" required>
           <Input name="note" value={note} onChange={(e) => setNote(e.target.value)} required maxLength={300} />
         </Field>
-        <p className="text-sm text-muted-foreground">For a correction no form covers.</p>
       </div>
     </ActionForm>
   );

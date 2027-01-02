@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryDay, FORM_GROUPS, FORM_KINDS, FORMS, formLines, moneyOf, needsNote, openOf, personOf, sides, TO_CHECK, whatOf, whoOf, type Answers, type Choices, type FormKind } from "../forms"; // prettier-ignore
+import { entryDay, FORM_GROUPS, FORM_KINDS, FORMS, formLines, journal, markOf, moneyOf, namer, needsNote, openOf, personOf, sides, TO_CHECK, whatOf, whoOf, type Answers, type Choices, type FormKind } from "../forms"; // prettier-ignore
 
 // M17 task 6: under each form, the two sides the wireframe (A2) shows, with its names and figures.
 const choices: Choices = {
@@ -286,7 +286,29 @@ describe("what a form refuses or takes besides", () => {
     expect([from("Sara Example (staff)"), from("Sara Example")]).toEqual(["sara-login", undefined]);
   });
 
-  it("offers a form that pays off open items the words for when there are none", () => {
+  it("offers no open item before the party is chosen", () => {
     for (const kind of FORM_KINDS) if (FORMS[kind].pays) expect(openOf(kind, {}, choices)).toEqual([]);
+  });
+});
+
+describe("Add as it is drawn", () => {
+  it("marks each form by what happens to the money", () => {
+    const marks = (["transfer", "to_person", "from_person", "expense", "bill", "other_income"] as const).map(markOf);
+    expect(marks).toEqual(["between", "between", "between", "out", "later", "in"]);
+  });
+
+  it("shows what it will save as a journal entry whose debit is its credit", () => {
+    const a = { category: "printer", money: "bank", bill };
+    const rows = journal(formLines("expense", a, choices)!, namer(choices));
+    expect(rows).toEqual([
+      { account: "Utilities - Printer", debit: 1000_00, credit: null },
+      { account: "VAT receivable", debit: 50_00, credit: null },
+      { account: "Bank, Example Bank", debit: null, credit: 1050_00 },
+    ]);
+  });
+
+  it("explains nothing under a form", () => {
+    for (const form of Object.values(FORMS)) expect(Object.keys(form)).not.toEqual(expect.arrayContaining(["hint"]));
+    for (const form of Object.values(FORMS)) expect("note" in form).toBe(false);
   });
 });

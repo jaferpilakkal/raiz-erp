@@ -220,7 +220,7 @@ export const adjustmentInput = z.object({
     .default({})
     .transform((rows) => Object.values(rows).map((r) => ({ place: r.place, fils: r.to - r.from })))
     .refine((rows) => rows.length > 1, "Choose two or more accounts.")
-    .refine((rows) => rows.reduce((sum, r) => sum + r.fils, 0) === 0, "Both sides have to be equal."),
+    .refine((rows) => rows.reduce((sum, r) => sum + r.fils, 0) === 0, "Debit and credit must be equal."),
 });
 export type AdjustmentInput = z.output<typeof adjustmentInput>;
 

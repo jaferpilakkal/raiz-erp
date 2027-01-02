@@ -118,42 +118,41 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await openPortal(page, "Accounts");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Add", level: 1 })).toBeVisible();
-  const sides = page.getByTestId("sides");
+  const journal = page.getByTestId("journal").locator("tbody tr");
+  const crumb = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Add" });
 
+  await page.getByRole("link", { name: "Record an expense" }).click();
   // Record an expense: the VAT is worked out, and both sides show before saving
   await page.getByLabel("Category").selectOption({ label: "Utilities - Printer" });
-  await page.getByLabel("Particular").fill("Printer toner");
-  await page.getByLabel("Purchased from").fill("Example Office Supplies");
-  await page.getByLabel("Paid by").selectOption({ label: "Example Bank" });
-  await page.getByLabel("Amount before VAT (AED)").fill("1,000.00");
-  await page.getByLabel("VAT applicable, 5%").check();
-  await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("50.00");
+  await page.getByLabel("Particulars").fill("Printer toner");
+  await page.getByLabel("Supplier").fill("Example Office Supplies");
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount (AED)").fill("1,000.00");
+  await page.getByLabel("VAT 5%").check();
+  await expect(page.getByLabel("VAT (AED)")).toHaveValue("50.00");
   // or the total first: the amount before VAT follows it, and the other way round
-  const [before, total] = [page.getByLabel("Amount before VAT (AED)"), page.getByLabel("Total, with VAT (AED)")];
+  const [before, total] = [page.getByLabel("Amount (AED)"), page.getByLabel("Total (AED)")];
   await expect(total).toHaveValue("1,050.00");
   await total.fill("100");
   await expect(before).toHaveValue("95.24");
-  await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("4.76");
+  await expect(page.getByLabel("VAT (AED)")).toHaveValue("4.76");
   await before.fill("1,000.00");
   await expect(total).toHaveValue("1,050.00");
+  await page.getByText("Deductions and charges").click();
   await page.getByLabel("Deduction (AED)").fill("50");
   await page.getByLabel("Extra charges (AED)").fill("10");
-  await expect(sides.getByRole("listitem")).toHaveText([
-    "Utilities - Printer960.00",
-    "VAT receivable50.00",
-    "Example Bank1,010.00",
-  ]);
+  await expect(journal).toHaveText(["Utilities - Printer960.00", "VAT receivable50.00", "Example Bank1,010.00"]);
   // a missing reason is refused by the form itself, and nothing typed is lost
   await page.getByRole("button", { name: "Save" }).click();
-  await page.getByLabel("Why part of the bill is not paid").fill("Discount at the till");
-  await page.getByLabel("What they are for").fill("Delivery");
+  await page.getByLabel("Deduction reason").fill("Discount at the till");
+  await page.getByLabel("Charges reason").fill("Delivery");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Expense: saved.")).toBeVisible();
-  await expect(page.getByLabel("Particular")).toHaveValue("");
+  await expect(page.getByLabel("Particulars")).toHaveValue("");
 
   // Pay a bill: the supplier's one open bill is ticked and its amount filled in; more than that is refused
-  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Pay a bill" }).click();
-  // by its role: the phone's picker of forms has "supplier" among its names
+  await crumb.click();
+  await page.getByRole("link", { name: "Pay a bill" }).click();
   const supplier = page.getByRole("combobox", { name: "Supplier" });
   await supplier.selectOption({ label: "Example Bus Company" });
   await expect(page.getByRole("checkbox", { name: /August transport/ })).toBeChecked();
@@ -165,42 +164,38 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(page.getByRole("alert").filter({ hasText: "That is more than is open now." })).toBeVisible();
   await expect(supplier).toHaveValue(/.+/); // a refusal keeps what was chosen
   await page.getByLabel("Amount (AED)").fill("3,000");
-  await expect(sides.getByRole("listitem")).toHaveText([
-    "Bills payable: Example Bus Company3,000.00",
-    "Example Bank3,000.00",
-  ]);
+  await expect(journal).toHaveText(["Bills payable: Example Bus Company3,000.00", "Example Bank3,000.00"]);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Bill payment: saved.")).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Repay a person" }).click();
-  await expect(page.getByText("The school owes nobody now.")).toBeVisible();
+  await crumb.click();
+  await page.getByRole("link", { name: "Repay a person" }).click();
+  await expect(page.getByText("None", { exact: true })).toBeVisible();
 
   // Income under Others wants its note; the VAT goes to VAT payable
-  await page
-    .getByRole("navigation", { name: "Forms" })
-    .getByRole("link", { name: "Receive income", exact: true })
-    .click();
+  await crumb.click();
+  await page.getByRole("link", { name: "Receive income", exact: true }).click();
   await page.getByLabel("Category").selectOption({ label: "Others" });
-  await page.getByLabel("Amount before VAT (AED)").fill("1,200");
-  await page.getByLabel("VAT applicable, 5%").check();
+  await page.getByLabel("Amount (AED)").fill("1,200");
+  await page.getByLabel("VAT 5%").check();
   await page.getByLabel("Received into").selectOption({ label: "Example Bank" });
   await expect(page.getByLabel("Note")).toHaveAttribute("required", "");
   await page.getByLabel("Note").fill("Hall hire for a community event");
-  await expect(sides.getByRole("listitem")).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT payable60.00"]);
+  await expect(journal).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT payable60.00"]);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Income received: saved.")).toBeVisible();
 
   // no adjustment entry for them
-  await expect(page.getByRole("link", { name: "Make an adjustment entry" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Adjustment entry" })).toHaveCount(0);
 });
 
 test("an entry opens to both its sides, and is reversed once with a reason", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await page.goto("/accounts/add?form=expense");
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
-  await page.getByLabel("Particular").fill("Drinking water for e2e");
-  await page.getByLabel("Paid by").selectOption({ label: "Example Bank" });
-  await page.getByLabel("Amount before VAT (AED)").fill("84");
+  await page.getByLabel("Particulars").fill("Drinking water for e2e");
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount (AED)").fill("84");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Expense: saved.")).toBeVisible();
 
@@ -209,7 +204,7 @@ test("an entry opens to both its sides, and is reversed once with a reason", asy
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("84.00");
   await entry.getByRole("link", { name: "Expense", exact: true }).click();
-  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText(["Refreshments84.00", "Example Bank84.00"]);
+  await expect(page.getByTestId("journal").locator("tbody tr")).toHaveText(["Refreshments84.00", "Example Bank84.00"]);
   await expect(page.getByTestId("entry-open")).toContainText("saved by");
 
   await entry.getByRole("link", { name: "Reverse" }).click();
@@ -241,13 +236,13 @@ test("the super admin saves an adjustment entry once both sides are equal", asyn
   await signIn(page, "admin@raiz.test");
   await page.goto(`/accounts/add?institution=${RLC}&form=adjustment`);
   await page.getByLabel("Row 1, account").selectOption({ label: "Furniture - Assets" });
-  await page.getByLabel("Row 1, where it went").fill("860.00");
+  await page.getByLabel("Row 1, debit").fill("860.00");
   await page.getByLabel("Row 2, account").selectOption({ label: "Office Items" });
-  await page.getByLabel("Row 2, where it came from").fill("800.00");
+  await page.getByLabel("Row 2, credit").fill("800.00");
   await page.getByLabel("Note").fill("The office items were a table");
-  await expect(page.getByText("Both sides have to be equal.")).toBeVisible();
-  await page.getByLabel("Row 2, where it came from").fill("860.00");
-  await expect(page.getByText("Both sides have to be equal.")).toHaveCount(0);
+  await expect(page.getByText("Debit and credit must be equal.")).toBeVisible();
+  await page.getByLabel("Row 2, credit").fill("860.00");
+  await expect(page.getByText("Debit and credit must be equal.")).toHaveCount(0);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Adjustment entry: saved.")).toBeVisible();
 });
@@ -436,9 +431,9 @@ test("a day is counted, ticked and flagged; with a cash difference the super adm
   // no more money today, cash or bank
   await page.goto(`/accounts/add?form=expense&institution=${RLC}`);
   await page.getByLabel("Category").selectOption({ label: "Refreshments" });
-  await page.getByLabel("Particular").fill("Tape");
-  await page.getByLabel("Paid by").selectOption({ label: "Cash in hand" });
-  await page.getByLabel("Amount before VAT (AED)").fill("10");
+  await page.getByLabel("Particulars").fill("Tape");
+  await page.getByLabel("Paid from").selectOption({ label: "Cash in hand" });
+  await page.getByLabel("Amount (AED)").fill("10");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert").filter({ hasText: / is closed$/ })).toBeVisible();
   await signOut(page);
@@ -676,7 +671,7 @@ test("VAT is paid for a closed month, and the gap to the books settles itself", 
   await page.goto("/accounts");
   await expect(page.getByTestId("vat")).toContainText("Net VAT payable");
   await page.getByRole("link", { name: "Pay VAT" }).click();
-  await expect(page.getByText(/^Every closed month is settled\./)).toBeVisible();
+  await expect(page.getByText("No closed months to settle")).toBeVisible();
 
   // the books began last month, with 1,900.00 of VAT owed and 400.00 to reclaim, and that month is closed
   const before = new Date(`${TODAY.slice(0, 7)}-01T00:00:00Z`);
@@ -692,12 +687,11 @@ test("VAT is paid for a closed month, and the gap to the books settles itself", 
       await tx`delete from ${tx(t)} where institution_id = ${RLC}`;
   });
   await page.reload();
-  await page.getByRole("group", { name: "Months it settles" }).getByRole("checkbox").first().check();
-  await expect(page.getByText("The books say to pay").locator("..")).toContainText("1,500.00");
+  await page.getByRole("group", { name: "Months" }).getByRole("checkbox").first().check();
+  await expect(page.getByText("Net VAT payable").locator("..")).toContainText("1,500.00");
   await page.getByLabel("Amount paid").fill("1,510.00");
-  await expect(page.getByText("Paid more than the books say")).toBeVisible();
   await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
-  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText([
+  await expect(page.getByTestId("journal").locator("tbody tr")).toHaveText([
     "VAT payable1,900.00",
     "VAT difference10.00",
     "VAT receivable400.00",
@@ -774,11 +768,35 @@ test.describe("on a phone", () => {
         0,
       );
     });
-  test("Add fits the width, its forms in a picker", async ({ page }) => {
+  test("Add is two steps, and Back keeps what was typed", async ({ page }) => {
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/add");
-    await page.locator("select[name=form]").selectOption({ label: "Transfer between accounts" });
-    await expect(page.getByRole("heading", { name: "Transfer between accounts", level: 2 })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    expect(await wide()).toBeLessThanOrEqual(0);
+    await page.getByRole("link", { name: "Transfer between accounts" }).click();
+    await expect(page.getByRole("heading", { name: "Transfer between accounts", level: 1 })).toBeVisible();
+    await page.getByLabel("Amount (AED)").fill("123");
+    await page.getByText("Note", { exact: true }).click();
+    await page.getByLabel("Note").fill("Cash to the bank");
+    expect(await wide()).toBeLessThanOrEqual(0);
+    await page.goBack();
+    await page.getByRole("link", { name: "Transfer between accounts" }).click();
+    await expect(page.getByLabel("Amount (AED)")).toHaveValue("123");
+    await expect(page.getByLabel("Note")).toHaveValue("Cash to the bank");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByLabel("Amount (AED)")).toHaveValue("");
+  });
+
+  test("every form link opens its form", async ({ page }) => {
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto("/accounts/add");
+    const links = await page
+      .locator('main a[href*="form="]')
+      .evaluateAll((all) => all.map((a) => [a.getAttribute("href")!, a.textContent!.trim()]));
+    expect(links).toHaveLength(18);
+    for (const [href, label] of links) {
+      await page.goto(href);
+      await expect(page.getByRole("heading", { name: label, level: 1 })).toBeVisible();
+    }
   });
 });

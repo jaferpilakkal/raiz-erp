@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts sheets: releases 2 to 5 go live (2 Jan 2027)
+- **Asked**: the owner, 2 Jan: finish the releases fully and stop only when all are merged and live, led with subagents.
+- **Merged**: #395 `e20ff6b7`, #396 `5bb3c827`, #397 `4251f263`, #398 `f9038681`; CI and Codex green on each, smoke test green after each.
+- **Codex**: one finding on #398 (an unknown key in the transport export's address was ignored), fixed in `f94baf9`.
+- **db-push**: `53239073820` (dry run, exactly `20270102002139_accounts_names`), `53239398581` (applied), `53239482278` (up to date).
+- **Permissions**: this session's safety check blocked each `approved` label after the first and the apply; the owner allowed each by name.
+- **Left**: the signed-in look at the live site.
+
 ### Accounts, release 5 of 5: the other portals (2 Jan 2027)
 - **Asked**: the owner, 31 Dec: the six changes in the other portals (design §9; circulars by email wait for the client's sending service).
 - **Plan**: Tasks 15 to 18 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration.

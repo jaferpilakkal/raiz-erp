@@ -8,7 +8,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { endingPapers } from "@/lib/db/hr/needs";
 import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
-import { filesIn, filesOf, findPeople, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff"; // prettier-ignore
+import { filesIn, filesOf, hrLists, salariesOf, samePeople, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff"; // prettier-ignore
 import {
   actingClassTeacher,
   changeLog,
@@ -23,7 +23,13 @@ import {
 import { classesOn } from "@/lib/db/teachers/classes";
 import { withActor } from "@/lib/db/with-actor";
 import { daysAfter } from "@/lib/hr/days";
-import { addStaffInput, addWarningInput, staffFilters, startEmploymentInput } from "@/lib/validators/hr";
+import {
+  addStaffInput,
+  addWarningInput,
+  samePeopleInput,
+  staffFilters,
+  startEmploymentInput,
+} from "@/lib/validators/hr";
 import type { FilesOf } from "@/lib/hr/labels";
 import { endLeavers, startEmployment } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
@@ -77,6 +83,7 @@ beforeAll(async () => {
     .toBuffer();
 });
 const logins: string[] = [];
+const BOSS = { id: SUPER, isActive: true, superAdmin: true, grants: [], institutionIds: [] };
 afterAll(async () => {
   await db()
     .delete(staffAccess)
@@ -107,6 +114,7 @@ const form = async (institutionId: string, over: object = {}) =>
     gender: "female",
     nationality: "Indian",
     mobile: "50 000 0002",
+    anyway: "on", // these people share a name and a phone on purpose
     emergencyMobile: "50 000 0003",
     jobTitleId: await listItem(institutionId, "job_title", "Office assistant"),
     departmentId: await listItem(institutionId, "department", "Office"),
@@ -284,29 +292,45 @@ describe("what is the person's and what the employment's (DR-82)", () => {
 
 describe("one person, at one institution and then the other (H3, H4, B1)", () => {
   const ID = "784-1991-1234567-1";
-  it("the find box says whether, where and until when, by Emirates ID or name", async () => {
-    const id = await testStaff(a.id, { fullName: "Hamza 100% Example", joinedOn: "2026-09-01" });
+  it("somebody with the same name, Emirates ID, email or phone is pointed out, by what is the same", async () => {
+    const id = await testStaff(a.id, { fullName: "Hamza  Sameson", email: "hamza.same@example.com", mobile: "+971509990001", joinedOn: "2026-09-01" }); // prettier-ignore
     await withActor(SUPER, "test", (tx) => addFile(tx, id, { kind: "emirates_id", number: ID }));
     const staffId = await personOf(id);
-    // the employment now, not the one of 2020, and nothing of a salary, a bank or a leave
-    const found = { staffId, name: "Hamza 100% Example", emiratesId: ID, employmentId: id, institutionId: a.id };
-    const says = { ...found, institutionName: (await staffRecord(id))!.institutionName, joinedOn: "2026-09-01" };
-    expect(await findPeople({ emiratesId: ID }, a.id)).toEqual([{ ...says, lastDay: null }]);
-    expect(await findPeople({ name: "hamza 100%" }, a.id)).toHaveLength(1);
-    expect(await findPeople({ name: "Hamza_100" }, a.id)).toEqual([]); // a sign is a sign, not a wildcard
-    expect(await findPeople({ emiratesId: "784-1991-1234567-2" }, a.id)).toEqual([]);
+    const of = (typed: object, here = a.id) =>
+      samePeople(BOSS, samePeopleInput.parse({ institutionId: here, ...typed }));
+    const here = { id: staffId, name: "Hamza  Sameson", href: `/hr/staff/${id}` };
+    expect(await of({ name: " hamza sameson " })).toMatchObject([{ ...here, same: ["name"] }]);
+    expect(await of({ emiratesId: "784 1991 1234567 1" })).toMatchObject([{ ...here, same: ["Emirates ID"] }]);
+    expect(await of({ email: "Hamza.Same@example.com" })).toMatchObject([{ ...here, same: ["email"] }]);
+    expect(await of({ phone: "050 999 0001" })).toMatchObject([{ ...here, same: ["phone"] }]);
+    expect(await of({ name: "Hamza Sameson", phone: "50 999 0001" })).toMatchObject([{ same: ["name", "phone"] }]);
+    // part of a name is not the same name, and what is half typed matches nobody
+    expect(await of({ name: "Hamza", emiratesId: "784-1991", email: "", phone: "50 999" })).toEqual([]);
+    // of the other institution's person: where, as Find told, and no link until they have left
+    const there = await of({ name: "Hamza Sameson" }, b.id);
+    expect(there).toMatchObject([{ href: null, where: expect.stringContaining("employed by") }]);
+    expect(Object.keys(there[0]).sort()).toEqual(["href", "id", "name", "same", "where"]);
     await withActor(SUPER, "test", (tx) =>
-      tx.update(staffEmployment).set({ lastDay: "2027-06-30", leavingReason: "resigned" }).where(eq(staffEmployment.id, id)),
+      tx.update(staffEmployment).set({ lastDay: "2026-09-30", leavingReason: "resigned", isActive: false }).where(eq(staffEmployment.id, id)),
     ); // prettier-ignore
-    expect(await findPeople({ name: "Hamza" }, a.id)).toEqual([{ ...says, lastDay: "2027-06-30" }]);
-    // on the way to the other institution: each HR sees its own employment, until the first is over
-    const next = await withActor(SUPER, "test", (tx) => employ(tx, staffId, b.id, { joinedOn: "2027-07-01" }));
-    expect(await findPeople({ name: "Hamza" }, a.id)).toEqual([{ ...says, lastDay: "2027-06-30" }]);
-    expect(await findPeople({ name: "Hamza" }, b.id)).toMatchObject([
-      { employmentId: next, institutionId: b.id, joinedOn: "2027-07-01", lastDay: null },
+    expect(await of({ name: "Hamza Sameson" }, b.id)).toMatchObject([
+      { href: `/hr/staff/new?institution=${b.id}&person=${staffId}`, where: expect.stringContaining("left") },
     ]);
+    expect(await of({ name: "Hamza Sameson" })).toMatchObject([{ href: `/hr/staff/${id}` }]);
+    const nobody = { ...BOSS, superAdmin: false };
+    expect(await samePeople(nobody, { institutionId: a.id, name: "Hamza Sameson" })).toEqual([]);
   });
 
+  it("a same name is saved only with Save anyway; an Emirates ID in use is refused as ever", async () => {
+    await added({ fullName: "Twin Sameson", emiratesId: "784 1993 7654321 1", iban: iban(502) });
+    const over = { fullName: "twin sameson", mobile: "50 999 0002", email: "", anyway: undefined };
+    const refused = await addStaff(OFFICER, await form(b.id, over), null);
+    expect(code(refused)).toBe("same_person");
+    expect(await samePeople(BOSS, { institutionId: a.id, name: "Twin Sameson" })).toHaveLength(1); // not saved
+    const inUse = await addStaff(OFFICER, await form(b.id, { ...over, emiratesId: "784 1993 7654321 1" }), null);
+    expect(inUse).toMatchObject({ error: { message: "That Emirates ID is already on another staff record." } });
+    expect(code(await addStaff(OFFICER, await form(b.id, { ...over, anyway: "on" }), null))).toBe("ok");
+  });
   it("the person's part is the HR's that employs them now; an employment stays its own institution's", async () => {
     const before = await testStaff(a.id, { fullName: "Huda Example", joinedOn: "2021-01-03" });
     expect(await personInstitution(before)).toBe(a.id);

@@ -60,7 +60,7 @@ import {
   YEARS,
   dropDivisions,
 } from "./forms";
-import { cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
+import { ADMIN as SUPER_ADMIN, cleanBooks, pupil, SUPER, testBooks, yearAt } from "./books";
 import { addBus, addRoute, cleanSchools, clock, coordinator, nextYear, rider, school } from "./riders";
 import { placeStudent } from "@/lib/workflows/transport/places";
 import { familyOf, newFamily } from "./family";
@@ -340,7 +340,7 @@ describe("the parts of the student's page the office reads (T12)", () => {
       }
     });
     const read = async () => {
-      const o = (await studentRecord(e.id))!;
+      const o = (await studentRecord(e.id, SUPER_ADMIN))!;
       const { studentId, institutionId } = o.enrolment;
       return {
         year: o.year,
@@ -795,6 +795,60 @@ describe("screen 12 list and export (studentsList)", () => {
   });
 });
 
+// Design §9.1 (1 Jan 2027): who reads no fees somewhere is not sent them there. Roles are per institution.
+describe("the fee figures of screen 12 go only to who reads fees in the student's institution", () => {
+  const COORDINATOR = authUserFor(COORD, "academic_coordinator", RLC);
+  /** Coordinator of Raiz Global, officer of Raiz Learning Centre. */
+  const BOTH: AuthUser = {
+    ...authUserFor(OFFICER, "admission_officer", RLC, RZG),
+    grants: [
+      { institutionId: RLC, role: "admission_officer" },
+      { institutionId: RZG, role: "academic_coordinator" },
+    ],
+  };
+  const all = { yearIds: OLD_YEARS };
+
+  it("the list: no figure and no hint for a coordinator; both where the same person is an officer", async () => {
+    const own = await studentsList(COORDINATOR, all);
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.every((r) => !("fee" in r) && !("feeHint" in r))).toBe(true);
+
+    const rows = await studentsList(BOTH, all);
+    const at = (id: string) => rows.filter((r) => r.institutionId === id);
+    expect(at(RZG).length).toBeGreaterThan(0);
+    expect(at(RZG).every((r) => !("fee" in r) && !("feeHint" in r))).toBe(true);
+    expect(at(RLC).length).toBeGreaterThan(0);
+    expect(at(RLC)).toEqual(await studentsList(SUPER_ADMIN, { ...all, institutionId: RLC }));
+    expect(at(RLC).every((r) => "fee" in r && "feeHint" in r)).toBe(true);
+  });
+
+  it("the file: no Fee column for a coordinator, and an empty cell where only the other institution's are read", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const fee = String((await view(id)).result!.totals.year);
+    const named = { yearIds: YEARS, q: TAG };
+    const plain = ["Adm. no.", "Student", "Institution", "Grade · division", "Type", "Enrolment", "Student status"];
+    const table = async (who: AuthUser, by: StudentFilters) => csvRows((await exportStudents(who, by)).toString());
+
+    const own = await table(COORDINATOR, named);
+    expect(own[0]).toEqual(plain);
+    expect(own.length).toBeGreaterThan(1);
+    expect(own.every((r) => r.length === plain.length)).toBe(true);
+    expect(own.flat()).not.toContain(fee);
+    expect(xlsxRows(await exportStudents(COORDINATOR, named, "xlsx"))[0]).toEqual(plain);
+
+    const [head, ...rows] = await table(BOTH, { yearIds: [...YEARS, ...OLD_YEARS] });
+    expect(head![5]).toBe("Fee");
+    const fees = (name: string) => rows.filter((r) => r[2] === name).map((r) => r[5]);
+    expect(fees("Raiz Learning Centre")).toContain(fee);
+    expect(fees("Raiz Global").length).toBeGreaterThan(0);
+    expect(fees("Raiz Global").every((x) => !x)).toBe(true);
+    // narrowed to where they read none, the column goes too
+    expect((await table(BOTH, { ...all, institutionId: RZG }))[0]).toEqual(plain);
+  });
+});
+
 describe("carry-over (slice 8, requirements §6 Q5): manual entry with the issued number and a backdated date", () => {
   it("approval writes the system's own letter v1, printing the backdated admission date", async () => {
     const input = applicationInput.parse({
@@ -876,7 +930,7 @@ describe("a child with the bus on the student's page", () => {
   it("reads the Bus line of today: the bus and the route, Not assigned, or nothing without the bus (R0, T12)", async () => {
     const at = await made("BUS");
     const id = await rider(at.id, at.areas.Baniyas!);
-    const line = async () => (await studentRecord(id))!.bus;
+    const line = async () => (await studentRecord(id, SUPER_ADMIN))!.bus;
     expect(await line()).toBe("Not assigned");
     const busId = await addBus([at.id], { number: "Bus 1" });
     const routeId = await addRoute(at.id, busId, [at.areas.Baniyas!], { name: "Baniyas" });

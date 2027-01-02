@@ -127,22 +127,28 @@ const newAllowanceWhole = (
 
 /** Add a staff member (H4). No role is asked: an admin gives one later, on the profile. */
 export const addStaffInput = z
-  .object({ institutionId: id, ...person.shape, ...job.shape, ...bank.shape, ...salary.shape, ...files.shape })
+  .object({
+    institutionId: id,
+    ...person.shape,
+    ...job.shape,
+    ...bank.shape,
+    ...salary.shape,
+    ...files.shape,
+    /** "Save anyway": a new person although somebody has the same name or phone. */
+    anyway: z.preprocess((v) => v === "on", z.boolean()),
+  })
   .superRefine(datesInOrder)
   .superRefine(newAllowanceWhole);
 export type AddStaffInput = z.output<typeof addStaffInput>;
 
-/** What the find box was given (H4): a whole Emirates ID number, or a name, which is whatever has a letter in it. */
-export const findStaffInput = z
-  .object({ q: need("An Emirates ID or a name").min(2, "Type more of the name") })
-  .transform(({ q }, ctx): { emiratesId?: string; name?: string } => {
-    if (/\p{L}/u.test(q)) return { name: q };
-    const number = emiratesId.safeParse(q);
-    if (number.success) return { emiratesId: number.data };
-    ctx.addIssue({ code: "custom", path: ["q"], message: "Type the whole Emirates ID number, 15 digits, or a name" });
-    return z.NEVER;
-  });
-export type FindStaffInput = z.output<typeof findStaffInput>;
+/** What H4's form holds so far of who the person is; what is not whole yet is left out. */
+export const samePeopleInput = z.object({
+  institutionId: id,
+  name: z.string().trim().max(120).optional().catch(undefined),
+  emiratesId: emiratesId.optional().catch(undefined),
+  email: z.string().trim().max(200).optional().catch(undefined),
+  phone: phone.optional().catch(undefined),
+});
 
 /** A new employment of a person Raiz knows (H4): only what belongs to it is asked. */
 export const startEmploymentInput = z

@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts, release 5 of 5: the other portals (2 Jan 2027)
+- **Asked**: the owner, 31 Dec: the six changes in the other portals (design §9; circulars by email wait for the client's sending service).
+- **Plan**: Tasks 15 to 18 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration.
+- **Built**: a coordinator is sent no fee figure (`2363e23`); HR's Add staff opens the form and points out whoever Raiz knows by name, Emirates ID, email or phone, with "Save anyway" for a same name or phone; Transportation's
+  Students is exported (CSV, Excel, PDF) and printed as its filters show it, recorded in the export log; the app's icon is the word "Raiz" in all four files; "My warnings" shows only when there is one.
+- **Decided while building**: a person pointed out is linked to their profile when employed here, to a new employment once they have left the other institution, and not at all while it still employs them; export and print are on
+  this year's Students only (next year's list has neither); the icon's word is cut from the white logo, which is the only copy of the brand's letters in the repository; the favicon stands on deep purple too; the printed letters
+  and cards are untouched.
+- **Checked** locally: types, lint, unit tests, the integration tests of each task on a fresh database, the browser tests of HR, Transportation and the phone; the icon looked at in 48, 180 and 512 px and inside a round mask.
+- **PR**: not opened yet. Not pushed.
+
 ### Accounts, release 3 of 5: the reports, branch `claude/accounts-reports-release-3` (2 Jan 2027)
 - **Asked**: the owner, 31 Dec and 1 Jan: reports by payment date or invoice date, categories in groups, net profit (`docs/design/accounts-sheets/README.md` §1, line 10).
 - **Plan**: Task 11 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration.

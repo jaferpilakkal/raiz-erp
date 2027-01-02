@@ -40,22 +40,20 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-const find = async (page: Page, q: string) => {
-  await page.getByLabel("Emirates ID or name, searched in both institutions").fill(q);
-  await page.getByRole("button", { name: "Find" }).click();
+/** Add staff (H4) points out whoever Raiz knows as soon as the name is left. */
+const pointedOut = async (page: Page, name: string) => {
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Nationality").focus();
+  return page.getByTestId("same-people");
 };
 
 test("HR adds a staff member, and the profile opens", async ({ page }) => {
   await signIn(page, "hr.lc@raiz.test");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staff" }).click();
   await page.getByRole("link", { name: "Add staff" }).click();
-  // first find the person (H4); what was typed is never in the address
-  const found = page.getByTestId("found");
-  await find(page, NAME);
-  await expect(found).toContainText("No one by this name in either institution.");
+  // the form at once; nobody by this name yet, and what was typed is never in the address
+  await expect(await pointedOut(page, NAME)).toBeEmpty();
   expect(page.url()).not.toContain("Khadija");
-  await found.getByRole("link", { name: "Add a new person" }).click();
-  await page.getByLabel("Full name").fill(NAME);
   await page.getByLabel("Date of birth").fill("1996-06-09");
   await page.getByLabel("Gender").selectOption("Female");
   await page.getByLabel("Nationality").fill("Indian");
@@ -164,6 +162,8 @@ test("HR invites to a login that opens only My page; an admin gives the first ro
   await signIn(page, EMAIL);
   await expect(page).toHaveURL(/\/my$/);
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "My appraisals" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My warnings" })).toHaveCount(0); // none yet
   for (const path of ["/submissions", "/students", "/fee-collection", "/accounts", "/hr", profile, "/masters"])
     expect((await page.goto(path))?.status(), path).toBe(404);
   await page.goto("/my");
@@ -191,14 +191,15 @@ test("HR invites to a login that opens only My page; an admin gives the first ro
   await expect(page.getByRole("listitem").filter({ hasText: "Raiz Global since" })).toBeVisible();
   await page.getByRole("link", { name: "Staff" }).first().click();
   await page.getByRole("link", { name: "Add staff" }).click();
-  await find(page, NAME);
-  await expect(page.getByTestId("found")).toContainText("leaves Raiz Learning Centre on");
+  await expect(await pointedOut(page, NAME)).toContainText("leaves Raiz Learning Centre on");
   await signOut(page);
 
   await signIn(page, "admin@raiz.test"); // HR work at Raiz Global is the super admin's here
   await page.goto("/hr/staff/new?institution=11111111-1111-4111-8111-111111111111");
-  await find(page, NAME);
-  await expect(page.getByTestId("found")).toContainText("starts at Raiz Global on");
+  const same = await pointedOut(page, NAME);
+  await expect(same).toContainText("starts at Raiz Global on");
+  await expect(same).toContainText("Same name");
+  await expect(same.getByLabel("Save anyway")).toBeVisible();
   await page.goto("/hr?institution=11111111-1111-4111-8111-111111111111");
   await page.getByRole("link", { name: new RegExp(`Complete the job and salary of ${NAME}`) }).click();
   await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeVisible();

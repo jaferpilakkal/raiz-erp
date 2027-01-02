@@ -155,7 +155,7 @@ that is wider than the phone.
 | Sign in, Forgot password, Set password frame: the brand purple with the logo, the tagline "Get Rooted with Raiz!", the pupils and the ribbon (on a phone a band above the form) | `components/AuthShell.tsx`, `components/Ribbon.tsx`, `lib/ribbon.ts`, `public/brand/pupils.webp` |
 | An institution's colour and its mark | `lib/institutions.ts`, `components/ui/institution-name.tsx` |
 | A parent page's head (logo, title, the pupils, the ribbon) | `components/ParentHeader.tsx` |
-| Logos, favicon, the pale marks | `public/brand/logo-deep.png` (green and white, for purple), `public/brand/mark-lilac.png` (empty lists), `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `app/icon.png`, `public/brand/mark-watermark.png` |
+| Logos, favicon, the pale marks | `public/brand/logo-deep.png` (green and white, for purple), `public/brand/mark-lilac.png` (empty lists), `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `public/brand/mark-watermark.png`; the app's icon, the word "Raiz" in white on deep purple: `app/icon.png`, `app/apple-icon.png`, `public/brand/app-192.png`, `public/brand/app-512.png` |
 | Display formats that exist today | `lib/format.ts` |
 | Guard test (font wiring, input edge, brand purple, contrast of the token pairs) | `lib/__tests__/design-tokens.test.ts` |
 | Colour guard, run by `pnpm lint` | `scripts/design-colours.mjs` (test: `scripts/__tests__/design-colours.test.ts`) |

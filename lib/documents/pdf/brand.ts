@@ -28,9 +28,8 @@ const png = (path: string) => {
   let bytes: Buffer | undefined;
   return () => (bytes ??= readFileSync(join(process.cwd(), path)));
 };
-/** The green root mark and its white cut, as PNG bytes. Read on first render, not on import: staff pages import this
- * module (via `lib/documents/read.ts`) without ever rendering a PDF. */
-export const markPng = png("app/icon.png");
+/** The root mark's white cut, as PNG bytes. Read on first render, not on import: staff pages import this module (via
+ * `lib/documents/read.ts`) without ever rendering a PDF. */
 export const markWhitePng = png("public/brand/mark-white.png"); // the card previews show the same file
 /** The root mark in purple, drawn pale behind the admission letter as the designer's letterhead page has it. */
 export const watermarkPng = png("public/brand/mark-watermark.png");

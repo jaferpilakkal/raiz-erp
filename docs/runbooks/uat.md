@@ -572,8 +572,7 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     enter only real holidays, and put no test name into a list. Do not press "Join them" under "Once, when HR starts"
     (the super admin sees it): it is done once, with the real staff, and can end logins. The wipe removes every staff
     record, so enter no real staff member before it. The test logins stay: the owner deletes them.
-202. HR → Staff → "Add staff": type "Sara Example" in "Emirates ID or name, searched in both institutions", "Find",
-    "Add a new person". Fill in: date of birth 9 June 1996, gender, nationality, mobile 50 000 0002, emergency contact
+202. HR → Staff → "Add staff": the form opens at once. Fill in: full name "Sara Example", date of birth 9 June 1996, gender, nationality, mobile 50 000 0002, emergency contact
     number 50 000 0003, an email you can open, job title "Office assistant", department "Office", joining date 1 June
     2026, basic salary 6000, Housing allowance 1500, Transport allowance 600, bank "Example Bank", IBAN AE08 0331 2345
     6789 0123 456. Under "Visa" add any test picture, "Visa expires" 15 January 2027. Leave the ministry person number
@@ -581,11 +580,14 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     typed stays. Change the IBAN to AE07 0331 2345 6789 0123 456 and add again. — Sara's profile opens: the salary
     "Total" is 8,100, "now"; the visa shows the days left. On HR → Staff her line shows "No login", the visa's days,
     "no Emirates ID yet" and "no ministry number yet".
+202a. HR → Staff → "Add staff": type "Sara Example" in "Full name" and leave the field. — "Sara Example · employed by
+    Raiz Learning Centre · Same name" shows with "Open the profile" and a "Save anyway" box. Nothing is saved until
+    "Add staff member", which without the box is refused: "Somebody has the same name or phone." Do not save.
 203. HR → Dashboard: read "Needs action", then open the bell. — Both say Sara Example's visa ends on 15 Jan 2027, with
     the days left. The line stays until the visa gets a new date, also after it has been read.
 204. HR, on Sara's profile: "Invite to a login" (**needs mail, B5**; without it steps 204 and 211 are "blocked, B5").
     — The staff list says "My page only". Sara opens the email, sets a password and signs in. — "My page" opens: no
-    slip yet, no appraisal, no warning. The only menu line is "My page". Add `/students`, then `/hr/salaries`, after
+    slip yet, no appraisal, and no "My warnings". The only menu line is "My page". Add `/students`, then `/hr/salaries`, after
     the address. — "Page not found" both times.
 205. HR → Leave → "Add leave": Sara, "Whole days", From 14 December 2026, To 15 December 2026, "Add leave". — It said
     "Counts 2 working days"; the line is "To verify". Add the same dates again. — Refused: "They have leave already
@@ -649,7 +651,7 @@ The school year starts on 1 April 2027. Before that day a teacher has no "My cla
 the timetable, a remark about a child, an absence, report cards and answering parents' leave requests cannot be tried
 now, by the teacher or by the coordinator. Try them with real pupils in the first school week.
 
-301. Super admin, HR → Staff → "Add staff": type a made-up name, "Find", then "Add a new person". Add two made-up
+301. Super admin, HR → Staff → "Add staff": add two made-up
     teachers, each with one of your addresses under "Email", a joining date today or earlier and a made-up salary and
     bank, "Add staff member". (If "Job title" or "Department" has nothing to choose, add the school's real ones in HR →
     HR setup first: they stay after the wipe.) — Both are on the staff list.
@@ -707,6 +709,9 @@ enrolled Grade 7 student without transport.
     Routes." Routes → UAT first: unlock, tick Baniyas as well, Save. — The route lists both areas.
 405. Students → "Place": Route "UAT first, T1, 0 of 1 seats", "Place". — The row shows "UAT first, T1". On the
     Dashboard, "Seats" shows T1 with 1 Student, 1 Seat, "Full".
+405a. Students: choose Bus "T1", then "Export" → "Excel", then "Print". — The file and the printed page hold the one
+    student the table shows, with class, area, pick-up point, bus, trip and route; the page names the institution and
+    "T1".
 406. Students → "Add student": find the `OLD-0042` student, "Find", click the name. Area "Baniyas, AED 330 a month", a
     pick-up and drop point, Route "UAT first, T1, 1 of 1 seats". — "T1 is full. Give a reason to go on." Under "Months"
     click off April to December, leaving January, February and March. — "Transport fees: +AED 990", "January to March, 3
@@ -733,6 +738,9 @@ enrolled Grade 7 student without transport.
     request is made and answered in section V, step 508.
 412. Officer, then coordinator: there is no Transportation tile. Add `/transport`, then `/transport/buses`, after the
     address. — "Page not found" both times.
+412a. On a phone that does not have Raiz yet, or after removing it: add the staff app, then the parents' app, to the home
+    screen. — Both icons are the word "Raiz" in white on deep purple. A phone that had the app keeps the old icon until
+    it is installed again.
 
 Caution: the wipe removes the bus, its crew and routes and the students' places; "Transport zones" in the fee structure
 stay as they are. The transport coordinator's login stays: keep it only if it is the real one.

@@ -119,6 +119,10 @@ describe("roles and the permission table", () => {
       "transport_coordinator",
     ]);
   });
+  it("who reads a form's Activity, which tells of its fee changes, or what a child who left owes reads fees", () => {
+    for (const a of ["application.review", "enrolment.changeStatus"] as const)
+      for (const role of ROLES.filter((r) => can[r].has(a))) expect([role, a, can[role].has("fee.read")]).toEqual([role, a, true]); // prettier-ignore
+  });
   it("coordinator cannot unlock fees, discounts or masters, or correct an approved form (ADR-003, ADR-023)", () => {
     for (const a of ["feePlan.unlock", "discount.unlock", "masters.manage", "application.correct"] as const) {
       expect(authorize(user([at("academic_coordinator")]), a, { institutionId: A })).toMatchObject({

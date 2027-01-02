@@ -35,7 +35,7 @@ import { authorize, may } from "@/lib/authz";
 import { LIST_CAP, today } from "@/lib/db/applications";
 import { gradeDivisions } from "@/lib/db/divisions";
 import { activeAreas } from "@/lib/db/review";
-import { classChoices, enrolmentScope, studentRecord, studentsList } from "@/lib/db/students";
+import { classChoices, enrolmentScope, feesListed, studentRecord, studentsList } from "@/lib/db/students";
 import { absencesOf } from "@/lib/db/teachers/absences";
 import { reportCardsOf } from "@/lib/db/teachers/class-files";
 import { studentRemarksOf } from "@/lib/db/teachers/student";
@@ -134,7 +134,7 @@ export default async function StudentsPage({
   const openStudent = async () => {
     const scope = openId ? await enrolmentScope(openId) : null;
     return scope && authorize(user, "student.unlock.details", { institutionId: scope.institutionId }).ok
-      ? studentRecord(openId!)
+      ? studentRecord(openId!, user)
       : null;
   };
   const [institutions, rows, classes, opened, yearEnd] = await Promise.all([
@@ -297,32 +297,36 @@ export default async function StudentsPage({
                 phone: "hidden",
                 cell: (r) => (r.admissionType ? formatAdmissionType(r.admissionType, { short: true }) : <Empty />),
               },
-              {
-                key: "fee",
-                header: "Fee",
-                phone: "hidden",
-                type: "money",
-                cell: (r) =>
-                  r.fee === null ? null : (
-                    <span className="inline-flex items-center gap-2">
-                      {r.feeHint && (
-                        <Tooltip content={r.feeHint}>
-                          <span tabIndex={0} className="cursor-help" data-testid="fee-tag">
-                            <span aria-hidden="true" className="inline-flex gap-2">
-                              {r.feeHint.split(" · ").map((part) => (
-                                <Badge key={part} role="neutral">
-                                  {part === "discount" ? "Discount" : "Changed"}
-                                </Badge>
-                              ))}
-                            </span>
-                            <span className="sr-only">{r.feeHint}</span>
+              ...(feesListed(user, f.institutionId)
+                ? [
+                    {
+                      key: "fee",
+                      header: "Fee",
+                      phone: "hidden" as const,
+                      type: "money" as const,
+                      cell: (r: Row) =>
+                        r.fee == null ? null : (
+                          <span className="inline-flex items-center gap-2">
+                            {r.feeHint && (
+                              <Tooltip content={r.feeHint}>
+                                <span tabIndex={0} className="cursor-help" data-testid="fee-tag">
+                                  <span aria-hidden="true" className="inline-flex gap-2">
+                                    {r.feeHint.split(" · ").map((part) => (
+                                      <Badge key={part} role="neutral">
+                                        {part === "discount" ? "Discount" : "Changed"}
+                                      </Badge>
+                                    ))}
+                                  </span>
+                                  <span className="sr-only">{r.feeHint}</span>
+                                </span>
+                              </Tooltip>
+                            )}
+                            <Money value={r.fee} bare />
                           </span>
-                        </Tooltip>
-                      )}
-                      <Money value={r.fee} bare />
-                    </span>
-                  ),
-              },
+                        ),
+                    },
+                  ]
+                : []),
               {
                 key: "enrolment",
                 header: "Enrolment",

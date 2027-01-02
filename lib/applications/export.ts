@@ -1,7 +1,7 @@
 import type { AuthUser } from "@/lib/authz";
 import { listApplications, type Filters } from "@/lib/db/applications";
 import { yearTotals } from "@/lib/db/fee-plan";
-import { studentsList, type StudentFilters } from "@/lib/db/students";
+import { feesListed, studentsList, type StudentFilters } from "@/lib/db/students";
 import { yearNames } from "@/lib/db/years";
 import { env } from "@/lib/env";
 import type { ListExport } from "@/lib/export";
@@ -62,9 +62,10 @@ export async function applicationsExport(user: AuthUser, f: Filters): Promise<Li
   };
 }
 
-/** Screen 12's Export: the list's rows and columns, without its cap. */
+/** Screen 12's Export: the list's rows and columns, without its cap; no Fee column for who reads no fees there. */
 export async function studentsExport(user: AuthUser, f: StudentFilters): Promise<ListExport> {
   const [rows, years] = await Promise.all([studentsList(user, f, { limit: null }), yearNames(f.yearIds)]);
+  const fees = feesListed(user, f.institutionId);
   return {
     title: "Students",
     filters: words([
@@ -78,14 +79,23 @@ export async function studentsExport(user: AuthUser, f: StudentFilters): Promise
       f.status && STATUS_LABEL[f.status as keyof typeof STATUS_LABEL],
       f.q && `Search: ${f.q}`,
     ]),
-    columns: ["Adm. no.", "Student", "Institution", "Grade · division", "Type", "Fee", "Enrolment", "Student status"],
+    columns: [
+      "Adm. no.",
+      "Student",
+      "Institution",
+      "Grade · division",
+      "Type",
+      ...(fees ? ["Fee"] : []),
+      "Enrolment",
+      "Student status",
+    ],
     rows: rows.map((r) => [
       r.admissionNo,
       r.studentName,
       r.institutionName,
       `${r.gradeName} · ${r.divisionName ?? "none"}`,
       r.admissionType === "new" ? "New" : r.admissionType === "re_registration" ? "Re-registration" : null,
-      r.fee,
+      ...(fees ? [r.fee ?? null] : []),
       STATUS_LABEL[r.enrolmentStatus],
       STUDENT_STATUS_LABEL[r.studentStatus],
     ]),

@@ -10,7 +10,7 @@ import { appraisalOf } from "@/lib/db/hr/appraisals";
 import { leaveInstitution } from "@/lib/db/hr/leave";
 import { adjustmentInstitution, advanceInstitution, runInstitution } from "@/lib/db/hr/salaries";
 import { personInstitution, staffInstitution } from "@/lib/db/hr/scope";
-import { FOUND, findPeople, type Found } from "@/lib/db/hr/staff";
+import { samePeople, type Same } from "@/lib/db/hr/staff";
 import { emailAfter } from "@/lib/email/after";
 import { fills } from "@/lib/hr/appraisal";
 import { FILES_OF, type FilesOf } from "@/lib/hr/labels";
@@ -25,7 +25,6 @@ import {
   fillAppraisalInput,
   finalizeInput,
   finalizeLastInput,
-  findStaffInput,
   finishAppraisalInput,
   holidaysInput,
   hrListsInput,
@@ -36,6 +35,7 @@ import {
   paidInput,
   payAdvanceInput,
   salaryInput,
+  samePeopleInput,
   sendBackInput,
   staffFilesInput,
   staffInputs,
@@ -100,19 +100,15 @@ async function photoOf(form: FormData): Promise<Buffer | null> {
   return file instanceof File && file.size ? Buffer.from(await file.arrayBuffer()) : null;
 }
 
-export type FindResult = { ok: true; found: Found[]; byName: boolean; more: boolean } | Refused;
-/** Find the person first (H4), in both institutions. What was typed stays out of the address. */
-export async function findStaffAction(
-  institutionId: string,
-  _prev: FindResult | undefined,
-  form: FormData,
-): Promise<FindResult> {
-  const parsed = findStaffInput.safeParse(formToObject(form));
-  if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+/** Who Raiz knows already with what is typed on Add staff (H4), in both institutions. It never enters the address. */
+export async function samePeopleAction(
+  typed: Record<"institutionId" | "name" | "emiratesId" | "email" | "phone", string>,
+): Promise<Same[]> {
+  const parsed = samePeopleInput.safeParse(typed);
+  if (!parsed.success) return [];
   const user = await requireUser();
-  if (!isId(institutionId) || !authorize(user, "hr.manage", { institutionId }).ok) return NOT_FOUND;
-  const found = await findPeople(parsed.data, institutionId);
-  return { ok: true, found, byName: !parsed.data.emiratesId, more: found.length === FOUND };
+  if (!authorize(user, "hr.manage", { institutionId: parsed.data.institutionId }).ok) return [];
+  return samePeople(user, parsed.data);
 }
 
 /** Start an employment here of a person Raiz knows (H4): saved, its profile opens. */

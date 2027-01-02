@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addStaffInput, findStaffInput, holidaysInput, hrListsInput, leaveInput, leavingInput, salaryInput, staffFilters, staffInputs, verifyInput } from "@/lib/validators/hr"; // prettier-ignore
+import { addStaffInput, samePeopleInput, holidaysInput, hrListsInput, leaveInput, leavingInput, salaryInput, staffFilters, staffInputs, verifyInput } from "@/lib/validators/hr"; // prettier-ignore
 
 const ID = "11111111-1111-4111-8111-111111111111";
 // H4's form as it is posted: everything is text
@@ -124,14 +124,13 @@ describe("leave", () => {
 });
 
 describe("finding, moving and an earlier employment", () => {
-  it("the find box takes a whole Emirates ID number or a name", () => {
-    const found = (q: string) => findStaffInput.safeParse({ q });
-    expect(found(" Khadija ").data).toEqual({ name: "Khadija" });
-    expect(found("Khadija 2").data).toEqual({ name: "Khadija 2" });
-    expect(found("خديجة").data).toEqual({ name: "خديجة" });
-    expect(found("784 1996 0000000 1").data).toEqual({ emiratesId: "784-1996-0000000-1" });
-    expect(said(found("784-1996"))).toMatch("the whole Emirates ID number");
-    expect(found("K").success).toBe(false);
+  it("of who is typed on Add staff, only what is whole is looked for", () => {
+    const of = (o: object) => samePeopleInput.parse({ institutionId: ID, ...o });
+    expect(of({ name: " Khadija Example ", emiratesId: "784 1996 0000000 1", phone: "050 000 0002" })).toMatchObject({ name: "Khadija Example", emiratesId: "784-1996-0000000-1", phone: "+971500000002" }); // prettier-ignore
+    expect(of({ emiratesId: "784-1996", phone: "50 0", name: "" })).toMatchObject({
+      emiratesId: undefined,
+      phone: undefined,
+    });
   });
   it("only a move names an institution and may keep the roles", () => {
     const left = { lastDay: "2027-10-15", to: ID, keepsRoles: "on" };

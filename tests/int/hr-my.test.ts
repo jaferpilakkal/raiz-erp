@@ -1,6 +1,6 @@
 import "./setup";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadAuthUser } from "@/lib/auth/profile";
 import type { AuthUser, Role } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -51,6 +51,17 @@ import { authUserFor } from "./users";
 
 // M18 tasks 10 and 11: a person's own slips, the slip's email, the bell, and the daily run (H12; remaining-portals §1.6,
 // §3.7, §3.13; plan decisions 12 and 13).
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
+const { default: MyPage } = await import("@/app/(staff)/my/page");
+
+/** Every `title` the page gives a part. */
+const titles = (node: unknown): string[] => {
+  if (Array.isArray(node)) return node.flatMap(titles);
+  const props = (node as { props?: { title?: unknown; children?: unknown } } | null)?.props;
+  return props ? [...(typeof props.title === "string" ? [props.title] : []), ...titles(props.children)] : [];
+};
+
 const RUN = Date.now();
 const address = (label: string) => `${label}-${RUN}@example.test`;
 const month = monthBefore(today().slice(0, 7));
@@ -166,6 +177,17 @@ describe("the bell (§1.6)", () => {
     await readBellTo(me.id, (await bell(me))[0].at);
     await readBellTo(me.id, slip.at); // an older one opened after it
     expect((await bell(me)).map((i) => i.fresh)).toEqual([false, false]);
+  });
+
+  it("puts My warnings on My page only for a person who has one", async () => {
+    const parts = async (employmentId: string) => {
+      session.user = { ...as("omar", "teacher"), employmentId, fullName: "Test", email: null };
+      return titles(await MyPage({ searchParams: Promise.resolve({}) }));
+    };
+    expect(await parts(omar)).toContain("My warnings"); // warned above
+    const without = await parts(lina);
+    expect(without).toContain("My appraisals");
+    expect(without).not.toContain("My warnings");
   });
 
   it("asks whoever fills in an appraisal, then HR, then them again when it comes back", async () => {

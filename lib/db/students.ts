@@ -1,7 +1,7 @@
 // Screen 12 reads: the students list and the opened student's record (M9a).
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
-import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
+import { authorize, institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { lastLeft } from "@/lib/years";
@@ -88,9 +88,18 @@ export type StudentFilters = {
   q?: string;
 };
 
+const readsFees = (user: AuthUser, institutionId: string) => authorize(user, "fee.read", { institutionId }).ok;
+
+/** Whether the list has a Fee column: the user reads fees in the institution shown, or in one of those they list. */
+export function feesListed(user: AuthUser, institutionId?: string) {
+  const ids = institutionId ? [institutionId] : institutionsFor(user, "student.unlock.details");
+  return ids === null || ids.some((id) => readsFees(user, id));
+}
+
 /**
  * Screen 12: each row is a student's enrolment for the year, in the user's institutions, by name. The screen stops at
- * LIST_CAP rows; `limit: null` (the export) returns every row.
+ * LIST_CAP rows; `limit: null` (the export) returns every row. A row has its fee and the hint only where the user reads
+ * fees: a coordinator is sent neither.
  */
 export async function studentsList(user: AuthUser, f: StudentFilters, opts: { limit?: number | null } = {}) {
   const ids = institutionsFor(user, "student.unlock.details");
@@ -129,10 +138,13 @@ export async function studentsList(user: AuthUser, f: StudentFilters, opts: { li
     .orderBy(asc(student.fullName), asc(student.admissionNo))
     .$dynamic();
   const rows = await (opts.limit === null ? query : query.limit(opts.limit ?? LIST_CAP));
-  const fees = await feesOf(rows.map((r) => r.feePlanId));
-  return rows.map(({ feePlanId, ...r }) => ({ ...r, ...(fees.get(feePlanId) ?? { fee: null, feeHint: null }) }));
+  const fees = await feesOf(rows.filter((r) => readsFees(user, r.institutionId)).map((r) => r.feePlanId));
+  return rows.map(({ feePlanId, ...r }): typeof r & Partial<RowFee> =>
+    readsFees(user, r.institutionId) ? { ...r, ...(fees.get(feePlanId) ?? { fee: null, feeHint: null }) } : r,
+  );
 }
 export type StudentRow = Awaited<ReturnType<typeof studentsList>>[number];
+type RowFee = { fee: number | null; feeHint: string | null };
 
 const group = <T, K>(items: T[], key: (t: T) => K) => {
   const m = new Map<K, T[]>();
@@ -150,7 +162,7 @@ const group = <T, K>(items: T[], key: (t: T) => K) => {
  * no total.
  */
 async function feesOf(planIds: string[]) {
-  const out = new Map<string, { fee: number | null; feeHint: string | null }>();
+  const out = new Map<string, RowFee>();
   if (!planIds.length) return out;
   const [plans, lines, discounts] = await Promise.all([
     db()
@@ -262,9 +274,10 @@ export type RecordData = {
 
 /**
  * The opened student (screen 12): their record in the form's field names, and the enrolment's facts for the header and
- * Change status. The caller has authorized against `institutionId`. Null when unknown.
+ * Change status. The caller has authorized against `institutionId`; the balance is only for who reads fees there. Null
+ * when unknown.
  */
-export async function studentRecord(enrolmentId: string) {
+export async function studentRecord(enrolmentId: string, user: AuthUser) {
   const [r] = await db()
     .select({
       e: enrolment,
@@ -296,7 +309,7 @@ export async function studentRecord(enrolmentId: string) {
     latestDocument(db(), e.id, "id_card"),
     latestDocument(db(), e.id, "ot_card"),
     r.certified ? latestDocument(db(), e.id, "leaving_certificate") : null,
-    e.status === "withdrawn" ? leftBalance(e.id) : null,
+    e.status === "withdrawn" && readsFees(user, e.institutionId) ? leftBalance(e.id) : null,
     // a withdrawal dated ahead keeps the line until the day (gap 20)
     busLine({
       id: e.id,
@@ -356,7 +369,7 @@ export async function studentRecord(enrolmentId: string) {
       medication: s.healthMedication,
       notes: s.healthNotes,
     },
-    /** Withdrawn: what is still owed (above 0) or due back (below 0). */
+    /** Withdrawn: what is still owed (above 0) or due back (below 0); null too for who reads no fees here. */
     balance,
     enrolment: {
       id: e.id,

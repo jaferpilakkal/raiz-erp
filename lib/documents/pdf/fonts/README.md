@@ -44,5 +44,5 @@ for s in Regular SemiBold; do
 done
 ```
 
-`public/brand/mark-white.png` is `app/icon.png` (the root mark) with its colour set to white, keeping its alpha, for the cards'
+`public/brand/mark-white.png` is the root mark with its colour set to white, keeping its alpha, for the cards'
 deep-purple band.

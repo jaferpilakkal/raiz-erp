@@ -261,6 +261,10 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 ### 4.10 Students and status (screen 12)
 - Students list per selected year (institution, grade · division, type, fee total with "discount · differs from
   standard" hint, enrolment status, student status), export, search.
+- **No fees for who reads none** (the owner, 31 Dec 2026): the Fee column, its hint and its place in the export are only for
+  who may read fees in the student's institution (`fee.read`), so not for a coordinator; nor is what a withdrawn child owes.
+  The server does not send the figures. It is checked per institution: a coordinator of one who is an officer in the
+  other sees the other's fees.
 - **Owner, 9 Dec 2026**: the list opens on **Enrolled** ("All statuses" one choice away, kept once chosen); its
   dropdowns apply when chosen, as on every list. A search looks in every status (§4.3, 12 Dec 2026).
 - **Change status** is a normal action (client's "Update student status"): new status, effective date, reason

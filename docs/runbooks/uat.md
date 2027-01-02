@@ -587,7 +587,7 @@ here is December 2026. Whoever has both institutions picks "Raiz Learning Centre
     the days left. The line stays until the visa gets a new date, also after it has been read.
 204. HR, on Sara's profile: "Invite to a login" (**needs mail, B5**; without it steps 204 and 211 are "blocked, B5").
     — The staff list says "My page only". Sara opens the email, sets a password and signs in. — "My page" opens: no
-    slip yet, no appraisal, no warning. The only menu line is "My page". Add `/students`, then `/hr/salaries`, after
+    slip yet, no appraisal, and no "My warnings". The only menu line is "My page". Add `/students`, then `/hr/salaries`, after
     the address. — "Page not found" both times.
 205. HR → Leave → "Add leave": Sara, "Whole days", From 14 December 2026, To 15 December 2026, "Add leave". — It said
     "Counts 2 working days"; the line is "To verify". Add the same dates again. — Refused: "They have leave already
@@ -738,6 +738,9 @@ enrolled Grade 7 student without transport.
     request is made and answered in section V, step 508.
 412. Officer, then coordinator: there is no Transportation tile. Add `/transport`, then `/transport/buses`, after the
     address. — "Page not found" both times.
+412a. On a phone that does not have Raiz yet, or after removing it: add the staff app, then the parents' app, to the home
+    screen. — Both icons are the word "Raiz" in white on deep purple. A phone that had the app keeps the old icon until
+    it is installed again.
 
 Caution: the wipe removes the bus, its crew and routes and the students' places; "Transport zones" in the fee structure
 stay as they are. The transport coordinator's login stays: keep it only if it is the real one.

@@ -611,7 +611,7 @@ expect(found).toEqual([]); // [file, line, word]
 
 **Files:** Modify `lib/db/students.ts` (`studentsList`: `fee` and `feeHint` only where `may(user, "fee.read", institutionId)`), `lib/applications/export.ts`, `app/api/students/export/route.ts`, `app/(staff)/students/page.tsx`, `lib/db/students.ts` `studentRecord` and its activity; Test `tests/int/students.test.ts`, `tests/e2e/students.spec.ts`
 
-- [ ] Failing test: for a coordinator of one institution who is an officer in the other, `rows.filter((r) => r.institutionId === COORDINATED).every((r) => !("fee" in r) && !("feeHint" in r))` and the other's rows have both; the file of a coordinator has no "Fee" column; the page's HTML holds no fee figure. Run, fails; implement; run, passes; commit
+- [x] Failing test: for a coordinator of one institution who is an officer in the other, `rows.filter((r) => r.institutionId === COORDINATED).every((r) => !("fee" in r) && !("feeHint" in r))` and the other's rows have both; the file of a coordinator has no "Fee" column; the page's HTML holds no fee figure. Run, fails; implement; run, passes; commit
 
 ### Task 16: HR, Add staff opens the form
 
@@ -619,7 +619,7 @@ expect(found).toEqual([]); // [file, line, word]
 
 **Interfaces — Produces:** `samePeople(user, { institutionId, name, emiratesId, email, phone }): Promise<{ id: string; name: string; same: ("name" | "Emirates ID" | "email" | "phone")[] }[]>`, which tells of a person under the other institution no more than Find does today.
 
-- [ ] Failing test: each of the four points the person out with a link to a new employment; a same name alone can be saved with "Save anyway"; an Emirates ID in use is refused as today; the address with a person chosen still opens a new employment. Run, fails; implement; run, passes; commit
+- [x] Failing test: each of the four points the person out with a link to a new employment; a same name alone can be saved with "Save anyway"; an Emirates ID in use is refused as today; the address with a person chosen still opens a new employment. Run, fails; implement; run, passes; commit
 
 ### Task 17: Transportation's lists, exported and printed
 
@@ -627,13 +627,13 @@ expect(found).toEqual([]); // [file, line, word]
 
 **Interfaces — Produces:** `type TransportFilter = { gradeId?; divisionId?; areaId?; busId?; routeId? }`; `filtered<T extends TransportStudent>(rows: T[], f: TransportFilter): T[]`; `exportTransportStudents(user, institutionId, f, format): Promise<Buffer | null>` and `printTransportStudents(user, institutionId, f)`, each with a row in `export_log`.
 
-- [ ] Failing test: all 32 combinations of the five filters give in the file and in the print exactly the ids of the screen; a bus chosen lists its students with trip and pick-up; a class chosen shows bus and trips on each line; a login of the other institution gets null. Run, fails; implement; run, passes; commit
+- [x] Failing test: all 32 combinations of the five filters give in the file and in the print exactly the ids of the screen; a bus chosen lists its students with trip and pick-up; a class chosen shows bus and trips on each line; a login of the other institution gets null. Run, fails; implement; run, passes; commit
 
 ### Task 18: The icon, and My warnings
 
 **Files:** Modify `public/brand/app-192.png`, `public/brand/app-512.png`, `app/icon.png`, `app/apple-icon.png` (the same sizes, "Raiz" alone in the brand's letters), `app/(staff)/my/page.tsx`; Test `lib/__tests__/pwa.test.ts`, `tests/int/hr-my.test.ts`, `tests/e2e/hr.spec.ts`
 
-- [ ] Failing test: My page has no heading "My warnings" for a person without one and has it for a person with one; the four files keep their sizes. Run, fails; implement, the icon looked at in 48, 180 and 512 px and inside a round mask; run, passes; commit; documents; pull request 5
+- [x] Failing test: My page has no heading "My warnings" for a person without one and has it for a person with one; the four files keep their sizes. Run, fails; implement, the icon looked at in 48, 180 and 512 px and inside a round mask; run, passes; commit; documents (the pull request is not opened yet)
 
 ---
 

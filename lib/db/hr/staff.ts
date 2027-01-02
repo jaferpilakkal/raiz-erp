@@ -8,7 +8,6 @@ import {
   exists,
   getTableColumns,
   gte,
-  ilike,
   inArray,
   isNotNull,
   isNull,
@@ -21,7 +20,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { authorize, ROLE_LABEL, type AuthUser, type Role } from "@/lib/authz";
-import { escapeLike, today } from "@/lib/db/applications";
+import { today } from "@/lib/db/applications";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   hrListItem,

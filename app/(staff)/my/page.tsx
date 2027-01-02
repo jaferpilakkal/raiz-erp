@@ -226,16 +226,18 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           empty={<EmptyState>None.</EmptyState>}
         />
       </Section>
-      <Section title="My warnings">
-        <Table
-          label="My warnings"
-          testId="my-warnings"
-          rows={warnings}
-          rowId={(w) => w.id}
-          columns={WARNING_COLUMNS}
-          empty={<EmptyState>None.</EmptyState>}
-        />
-      </Section>
+      {warnings.length > 0 && (
+        <Section title="My warnings">
+          <Table
+            label="My warnings"
+            testId="my-warnings"
+            rows={warnings}
+            rowId={(w) => w.id}
+            columns={WARNING_COLUMNS}
+            empty={null}
+          />
+        </Section>
+      )}
     </Page>
   );
 }

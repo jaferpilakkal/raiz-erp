@@ -162,6 +162,8 @@ test("HR invites to a login that opens only My page; an admin gives the first ro
   await signIn(page, EMAIL);
   await expect(page).toHaveURL(/\/my$/);
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "My appraisals" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My warnings" })).toHaveCount(0); // none yet
   for (const path of ["/submissions", "/students", "/fee-collection", "/accounts", "/hr", profile, "/masters"])
     expect((await page.goto(path))?.status(), path).toBe(404);
   await page.goto("/my");

@@ -25,8 +25,7 @@ export async function reverseEntry(
         .select()
         .from(bookEntry)
         .where(and(eq(bookEntry.id, entryId), eq(bookEntry.institutionId, institutionId)));
-      if (!entry || !mayReverse(entry.kind))
-        return fail("not_by_hand", "This entry is not reversed here: it is put right where it came from.");
+      if (!entry || !mayReverse(entry.kind)) return fail("not_by_hand", "This entry cannot be reversed here.");
       if (entry.kind === "adjustment" && !adjusts)
         return fail("super_admin", "An adjustment entry is reversed by the super admin.");
       // one order for both halves, so two reversals never wait for each other

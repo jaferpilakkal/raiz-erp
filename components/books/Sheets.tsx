@@ -123,7 +123,13 @@ export async function Sheets({
       </Section>
 
       {p.by === "day" ? (
-        <Transactions key={p.key} rows={listed} show={asked.show} print={print("transactions", { on: p.key })} />
+        <Transactions
+          key={p.key}
+          rows={listed}
+          show={asked.show}
+          print={print("transactions", { on: p.key })}
+          entries={`/accounts/entries?institution=${of.id}&month=${p.key.slice(0, 7)}`}
+        />
       ) : (
         <>
           <Result result={s.result!} />

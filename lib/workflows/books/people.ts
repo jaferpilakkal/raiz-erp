@@ -2,7 +2,7 @@
 // `fees`: an advance paid out, a month's salaries finalized, the same paid. HR's workflow has authorized the actor; the
 // books' start calls them for what HR did since their first day (`lib/workflows/hr/books.ts`).
 import { and, eq } from "drizzle-orm";
-import { monthEnd } from "@/lib/books/dates";
+import { countsOn, monthEnd } from "@/lib/books/dates";
 import { move, opposite, salary, type Line, type Open, type Place } from "@/lib/books/rules";
 import type { Tx } from "@/lib/db/client";
 import { bookAccount, bookItem, bookLine } from "@/lib/db/schema";
@@ -41,7 +41,8 @@ export async function payOutAdvance(
  * A month's salaries finalized, or one person's last salary: an expense of the month worked, dated `today` or on that
  * month's last day once it is over, but never before the books' first day (DR-75). `gross` is before advances come off,
  * `recovered` what comes off each of them. Returns the Salaries to pay it leaves; null when advances took all of it, and
- * when it was finalized before the books started, which the opening balances hold.
+ * when it was finalized before the books started, which the opening balances hold. With nothing left to pay it shows
+ * on the sheet at once, so it never lands on a closed day; its month stays its invoice date, for the reports (ADR-066).
  */
 export async function postSalaryMonth(
   tx: Tx,
@@ -50,10 +51,12 @@ export async function postSalaryMonth(
 ): Promise<string | null> {
   const b = await openBooks(tx, institutionId);
   if (!b || today < b.goLive) return null;
-  const entryDate = [[today, monthEnd(month)].sort()[0], b.goLive].sort()[1];
+  const own = [[today, monthEnd(month)].sort()[0], b.goLive].sort()[1];
+  const allTaken = recovered.reduce((sum, o) => sum + o.fils, 0) >= gross;
+  const { date: entryDate, late } = countsOn(own, today, allTaken ? b.closedTo : null);
   const entryId = await postEntry(
     tx,
-    { institutionId, kind: "salary", entryDate, what, createdBy },
+    { institutionId, kind: "salary", entryDate, late, invoiceDate: late ? own : null, what, createdBy },
     salary(gross, recovered, { opens: { key: "salaries_to_pay", what } }),
   );
   return itemOf(tx, entryId, "salaries_to_pay");
@@ -70,9 +73,10 @@ export async function postOverpaid(
   const b = await openBooks(tx, institutionId);
   if (!b || date < b.goLive) return;
   const what = "Salary paid beyond the last day";
+  const { date: entryDate, late } = countsOn(date, date, b.closedTo); // tomorrow, when today is closed
   await postEntry(
     tx,
-    { institutionId, kind: "salary", entryDate: date, what, partyId, createdBy },
+    { institutionId, kind: "salary", entryDate, late, invoiceDate: late ? date : null, what, partyId, createdBy },
     move({ key: "salary" }, { opens: { key: "people_owe", what, partyId } }, fils),
   );
 }

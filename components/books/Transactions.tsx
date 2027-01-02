@@ -1,19 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { PrintButton } from "@/components/PrintButton";
 import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { shown, SHOWS, type Show, type Transaction } from "@/lib/books/sheet";
 
 const ALL = "all";
 const OPTIONS = [{ value: ALL, label: "All" }, ...Object.entries(SHOWS).map(([value, label]) => ({ value, label }))];
 
 /** A list of a day's transactions as it is shown: the amount columns of the filter, and their total. */
-export function TransactionsTable({ list: { title, rows, columns, totals } }: { list: ReturnType<typeof shown> }) {
+export function TransactionsTable({
+  list: { title, rows, columns, totals },
+  entries,
+}: {
+  list: ReturnType<typeof shown>;
+  /** Entries on the shown day's month, where a settlement's line opens it. */
+  entries?: string;
+}) {
   return (
     <Table
       label={title}
@@ -41,7 +49,13 @@ export function TransactionsTable({ list: { title, rows, columns, totals } }: { 
           phone: "title",
           cell: (t) => (
             <span className="grid">
-              {t.particulars}
+              {t.opens && entries ? (
+                <Link href={`${entries}&open=${t.id}`} className={ROW_LINK}>
+                  {t.particulars}
+                </Link>
+              ) : (
+                t.particulars
+              )}
               {t.more && <span className="text-xs text-muted-foreground">{t.more}</span>}
             </span>
           ),
@@ -68,7 +82,17 @@ export function TransactionsTable({ list: { title, rows, columns, totals } }: { 
 }
 
 /** The day's transactions with their filter, which the address keeps for a reload, and their print as it is chosen. */
-export function Transactions({ rows, show: first, print }: { rows: Transaction[]; show?: Show; print: string }) {
+export function Transactions({
+  rows,
+  show: first,
+  print,
+  entries,
+}: {
+  rows: Transaction[];
+  show?: Show;
+  print: string;
+  entries: string;
+}) {
   const [show, setShow] = useState(first);
   const choose = (value: string) => {
     const next = value === ALL ? undefined : (value as Show);
@@ -106,7 +130,7 @@ export function Transactions({ rows, show: first, print }: { rows: Transaction[]
         </>
       }
     >
-      <TransactionsTable list={shown(rows, show)} />
+      <TransactionsTable list={shown(rows, show)} entries={entries} />
     </Section>
   );
 }

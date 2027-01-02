@@ -512,7 +512,7 @@ date of receipt UAT-0001 (step 79) and a photo of a made-up bill.
     In "Entries", open the row: "Attachment" opens your photo, and it says who saved it.
 106. A wrong entry. "Add" → "Record an expense": "Refreshments", `Water bottles`, "Paid from" Practice Bank, 84, no
     VAT, "Save". In "Entries" press "Reverse" on it. — "Reverse this entry?"; it cannot be done without a "Reason".
-    Type `Entered twice`, "Reverse". — "Reversed: the opposite entry is dated today." Both rows stay: the first marked
+    Type `Entered twice`, "Reverse". — "Reversed." Both rows stay: the first marked
     "Reversed", the second "Reversal". Neither offers "Reverse", and nothing can be changed or deleted.
 107. A bill owed. "Receivables & payables". — "Payables": Example Bus Company 1,050.00, "from go-live". "Add" →
     "Pay a bill": Supplier Example Bus Company. — The bill is ticked and the amount reads 1,050.00. "Paid from"

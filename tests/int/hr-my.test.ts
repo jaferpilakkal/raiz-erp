@@ -215,7 +215,7 @@ describe("the bell (§1.6)", () => {
   it("tells the accountant of an advance to pay out, and HR once it is paid", async () => {
     const id = await advance(a.id, omar, "500", 1, today().slice(0, 7));
     const [item] = await bell(as("accountant", "accountant"));
-    expect(item).toMatchObject({ text: "Salary advance to pay out: Omar Example, 500.00", href: `/accounts/owed?institution=${a.id}&pay=${id}` }); // prettier-ignore
+    expect(item).toMatchObject({ text: "Salary advance to pay: Omar Example, 500.00", href: `/accounts/owed?institution=${a.id}&pay=${id}` }); // prettier-ignore
     const paidOut = "The advance of 500.00 to Omar Example is paid out";
     expect(texts(await bell(as("hr", "hr")))).not.toContain(paidOut);
     await ok(payAdvance(SUPER, id, payAdvanceInput.parse({ date: today() })));

@@ -115,7 +115,9 @@ export function profitAndLoss(
   };
   const side = (type: "income" | "expense", group: string, sign: 1 | -1): ReportRow[] => {
     const own = ofType(sums, type);
-    const without = ofType(counted, type).map((s) => ({ ...s, fils: minus(s.fils) }));
+    // what is settled with the government stands where it does in `own`, so only VAT is left between the two
+    const moved = counted.map((s) => ({ ...s, ...(s.settled && SETTLED[s.settled]) }));
+    const without = ofType(moved, type).map((s) => ({ ...s, fils: minus(s.fils) }));
     const name = group.toLowerCase();
     return [
       ...byAccount(own)

@@ -108,7 +108,7 @@ export async function AcademicsToday({
           phone="list"
           rows={needs}
           rowId={(n) => n.key}
-          empty={<EmptyState>Nothing waits for you.</EmptyState>}
+          empty={<EmptyState>None</EmptyState>}
           columns={[
             {
               key: "when",

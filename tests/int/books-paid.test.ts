@@ -2,7 +2,7 @@ import "./setup";
 import { and, desc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FormKind } from "@/lib/books/forms";
-import { entry, move, type Line } from "@/lib/books/rules";
+import { cashDifference, entry, move, type Line } from "@/lib/books/rules";
 import type { Basis, Tick } from "@/lib/books/reports";
 import { formChoices } from "@/lib/db/books/add";
 import { resultSums } from "@/lib/db/books/reports";
@@ -233,5 +233,41 @@ describe("the two dates", () => {
       { month: "2026-12", owed: 0, reclaim: 5_00 }, // what the books opened with
       { month: "2027-01", owed: 0, reclaim: 50_00 + 3_00 },
     ]);
+  });
+});
+
+describe("what the books must still count to the fils (audit of 2 Jan 2027)", () => {
+  const late = (d: number) => feb(20 + d);
+
+  it("an adjustment naming one open bill in two rows counts all of it", async () => {
+    const bill = { who: "Example Twice", category: category["Office Items"], beforeVat: "1000", vat: "50" };
+    await add("bill", "", { ...bill, invoiceDate: late(1), what: "Desks" });
+    const desks = (await open("Desks")).item;
+    const rows = [
+      [{ item: desks }, 300_00],
+      [{ item: desks }, 750_00],
+      [{ account: bank }, -1050_00],
+    ] as const;
+    await post(
+      "adjustment",
+      late(2),
+      "Desks",
+      rows.map(([at, fils]): Line => ({ at, fils })),
+    );
+    expect(await counts(late(2))).toEqual({ "Office Items": [100000, 5000] });
+  });
+
+  it("an expense found later and set against a cash difference keeps its VAT in its category", async () => {
+    await withActor(SUPER, "test", (tx) =>
+      postEntry(
+        tx,
+        { institutionId: a.id, kind: "cash_difference", entryDate: late(3), what: "Cash difference", createdBy: SUPER },
+        cashDifference({ key: "cash" }, -105_00, "Cash difference, 23 Feb"),
+      ),
+    );
+    const short = (await formChoices(db(), a.id)).money.find((m) => m.label === "Cash difference, 23 Feb")!;
+    await add("expense", late(4), { money: short.value, category: category["Office Items"], what: "Tape", beforeVat: "100", vat: "5" }); // prettier-ignore
+    expect(await counts(late(4))).toMatchObject({ "Office Items": [10000, 500] });
+    expect(Object.keys(await counts(late(4)))).toHaveLength(2); // and the shortage gone, with no row for VAT alone
   });
 });

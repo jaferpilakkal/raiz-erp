@@ -265,7 +265,7 @@ test("an entry opens to both its sides, and is reversed once with a reason", asy
   await entry.getByRole("link", { name: "Reverse" }).click();
   await dialog.getByLabel("Reason").fill("Entered twice");
   await dialog.getByRole("button", { name: "Reverse" }).click();
-  await expect(page.getByText("Reversed: the opposite entry is dated today.")).toBeVisible();
+  await expect(page.getByText("Reversed.")).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(entry).toHaveCount(2); // the entry, marked, and its opposite
@@ -548,7 +548,7 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
   const download = page.waitForEvent("download");
   await page.getByTestId("export").click();
   await page.getByTestId("export-xlsx").click();
-  expect((await download).suggestedFilename()).toBe("book.xlsx");
+  expect((await download).suggestedFilename()).toBe("ledger.xlsx");
 });
 
 test("the bank's lines are ticked against its statement, and the month says what it waits for", async ({ page }) => {

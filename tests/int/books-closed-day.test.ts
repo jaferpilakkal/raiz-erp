@@ -1,7 +1,7 @@
 import "./setup";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { nextDay } from "@/lib/books/dates";
+import { monthEnd, nextDay } from "@/lib/books/dates";
 import { entry, type Line } from "@/lib/books/rules";
 import type { FormKind } from "@/lib/books/forms";
 import { formChoices } from "@/lib/db/books/add";
@@ -11,6 +11,8 @@ import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, bookParty } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { formatDate } from "@/lib/format";
+import { payOutAdvance, postOverpaid, postSalaryMonth } from "@/lib/workflows/books/people";
+import { partyNamed } from "@/lib/workflows/books/party";
 import { postEntry } from "@/lib/workflows/books/post";
 import { ago, balance, cleanBooks, close, closeMonthOf, entries, paid, pupil, SUPER, testBooks, TODAY, type TestBooks } from "./books"; // prettier-ignore
 import { authUserFor } from "./users";
@@ -164,5 +166,41 @@ describe("a closed day", () => {
     expect(await firstBusyDay(db(), c.id, ago(70), TODAY)).toBeNull();
     expect((await dayPage(c.id, ago(70), TODAY)).day).toBe(TODAY);
     await cleanBooks([c.id]);
+  });
+});
+
+// HR's two entries that move no money still change a sheet, so neither lands on a closed day.
+describe("salaries on a closed day", () => {
+  const LAST = monthEnd(ago(Number(TODAY.slice(8))).slice(0, 7));
+  let c: TestBooks;
+  let partyId: string;
+  const by = () => ({ institutionId: c.id, createdBy: SUPER });
+  const salaryEntries = () =>
+    db()
+      .select({ day: bookEntry.entryDate, late: bookEntry.late, invoiced: bookEntry.invoiceDate })
+      .from(bookEntry)
+      .where(and(eq(bookEntry.institutionId, c.id), eq(bookEntry.kind, "salary")))
+      .orderBy(bookEntry.createdAt);
+  beforeAll(async () => {
+    c = await testBooks("CLS", ago(70));
+    partyId = await withActor(SUPER, "test", (tx) => partyNamed(tx, c.id, "Ahmed Example"));
+  });
+  afterAll(() => cleanBooks([c.id]));
+
+  it("puts a last salary that advances took whole on an open day, and keeps its month for the reports", async () => {
+    await close(c, LAST);
+    await withActor(SUPER, "test", async (tx) => {
+      const paid = { ...by(), partyId, fils: 500_00, from: { key: "cash" as const }, date: TODAY };
+      const advance = (await payOutAdvance(tx, paid))!;
+      const recovered = [{ item: advance, fils: 500_00 }];
+      await postSalaryMonth(tx, { ...by(), month: LAST.slice(0, 7), what: "Ahmed", gross: 500_00, recovered }, TODAY);
+    });
+    expect(await salaryEntries()).toEqual([{ day: TODAY, late: true, invoiced: LAST }]);
+  });
+
+  it("puts money paid too much on tomorrow when today is closed", async () => {
+    await close(c, TODAY);
+    await withActor(SUPER, "test", (tx) => postOverpaid(tx, { ...by(), partyId, fils: 100_00, date: TODAY }));
+    expect((await salaryEntries()).at(-1)).toEqual({ day: nextDay(TODAY), late: true, invoiced: TODAY });
   });
 });

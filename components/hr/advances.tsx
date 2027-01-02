@@ -10,7 +10,7 @@ export const ADVANCE_COLUMNS: Column<AdvanceRow>[] = [
   { key: "amount", header: "Amount", phone: "tile", type: "fils", cell: (a) => a.fils },
   {
     key: "over",
-    header: "Taken back over",
+    header: "Deduction period",
     phone: "line",
     cell: ({ months, first }) =>
       months === 1 ? `1 month, ${formatMonth(first)}` : `${months} months, from ${formatMonth(first)}`,

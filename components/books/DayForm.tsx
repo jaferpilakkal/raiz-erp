@@ -14,7 +14,7 @@ import { Money } from "@/components/ui/money";
 import { Section } from "@/components/ui/section";
 import { Table, type Column } from "@/components/ui/table";
 import { closeDayAction } from "@/lib/actions/books";
-import { differenceText, type Mode } from "@/lib/books/day";
+import { differenceText, stillCounted, type Mode } from "@/lib/books/day";
 import { filsFrom } from "@/lib/books/money";
 import type { DayDocument, DayPage } from "@/lib/db/books/day";
 import { formatDate, formatFils } from "@/lib/format";
@@ -52,9 +52,10 @@ export function DayForm({
 }) {
   const open = !page.closed;
   const sent = page.count?.input;
+  const counted = stillCounted(sent?.box ?? {}, page.boxes);
   const [typed, setTyped] = useState<Record<string, string>>(() =>
     Object.fromEntries([
-      ...Object.entries(sent?.box ?? {}).map(([id, b]) => [`box.${id}.counted`, formatFils(b.counted)]),
+      ...Object.entries(counted).map(([id, b]) => [`box.${id}.counted`, formatFils(b.counted)]),
       ...Object.entries(sent?.handed ?? {}).flatMap(([id, by]) =>
         Object.entries(by).map(([mode, fils]) => [`handed.${id}.${mode}`, formatFils(fils!)]),
       ),
@@ -112,7 +113,7 @@ export function DayForm({
           {open && <input type="hidden" name={`box.${b.id}.shown`} value={b.shouldHold} />}
           {open && !!difference && (
             <Field label="Reason" required className="sm:col-span-2">
-              <Input name={`box.${b.id}.reason`} defaultValue={sent?.box[b.id]?.reason} required maxLength={300} />
+              <Input name={`box.${b.id}.reason`} defaultValue={counted[b.id]?.reason} required maxLength={300} />
             </Field>
           )}
           {b.reason && <Fact label="Reason">{b.reason}</Fact>}

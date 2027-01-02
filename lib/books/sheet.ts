@@ -97,6 +97,8 @@ export type Transaction = {
   reference: string;
   particulars: string;
   more?: string;
+  /** A settlement: its line opens its entry, with the payments it covered. */
+  opens?: boolean;
   mode: string;
 } & Record<Show, number | null>;
 

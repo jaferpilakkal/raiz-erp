@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxRows, collectorRows, differenceText, type BoxMove, type Received } from "../day";
+import { boxRows, collectorRows, differenceText, stillCounted, type BoxMove, type Received } from "../day";
 
 const move = (kind: BoxMove["kind"], aed: number, what = "", other: string | null = null): BoxMove => ({ kind, what, other, fils: aed * 100 }); // prettier-ignore
 
@@ -71,5 +71,13 @@ describe("each collector's receipts by mode", () => {
       { key: "l cash", collectorId: "l", collector: "Lina Example", mode: "cash", fils: 1575_00, counted: true },
       { key: "l account_transfer", collectorId: "l", collector: "Lina Example", mode: "account_transfer", fils: 3150_00, counted: false }, // prettier-ignore
     ]);
+  });
+});
+
+describe("a count sent to the super admin", () => {
+  it("fills in only the boxes whose expected cash has not moved since", () => {
+    const sent = { cash: { counted: 100_00, shown: 150_00 }, petty: { counted: 20_00, shown: 20_00 } };
+    const boxes = [{ id: "cash", shouldHold: 350_00 }, { id: "petty", shouldHold: 20_00 }, { id: "new", shouldHold: 0 }]; // prettier-ignore
+    expect(stillCounted(sent, boxes)).toEqual({ petty: sent.petty });
   });
 });

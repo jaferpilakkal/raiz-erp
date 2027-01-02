@@ -15,6 +15,7 @@ const ACCOUNTS = [
   "lib/workflows/books",
   "lib/db/books",
   "lib/db/bell.ts",
+  "components/Bell.tsx",
   "lib/portals",
   "lib/validators/books.ts",
   "lib/actions/books.ts",
@@ -23,6 +24,8 @@ const ACCOUNTS = [
 const ADD = ["app/(staff)/accounts/add", "components/books/EntryForm.tsx", "lib/books/forms.ts"];
 /** A menu's old name is wrong wherever it stands. */
 const EVERYWHERE = ["app", "components", "lib"];
+/** Said by other portals too, and old there as well. */
+const ANYWHERE = new Set(["Nothing waits for you", "Taken back over", "switched off, never deleted"]);
 
 /** What the table writes with an example in it, by what of it the code would hold. */
 const EXAMPLES: Record<string, string> = {
@@ -30,6 +33,8 @@ const EXAMPLES: Record<string, string> = {
   "Days close in order. Close 11 Jan 2027 first.": "Days close in order",
   "(Collector) sees it in Payments until it is settled.": "in Payments until it is settled",
   "Held by (name)": "Held by",
+  "Salary advances to pay out": "advance to pay out",
+  "Nobody owes the school now. The school owes nobody now. Nothing waits for you.": "Nothing waits for you",
   "HR has finalized the salaries of Dec 2026": "HR has finalized the salaries",
   "The month can be closed from …, once all …": "The month can be closed from",
   "A payout that matches no payment, a chargeback, money the provider holds back …": "matches no payment",
@@ -39,6 +44,9 @@ const EXAMPLES: Record<string, string> = {
 const NOT_A_TEXT = /^(and the (line|note) under|Only some of them)/;
 /** Words that live on inside others: only a text that is the word alone is the old one. */
 const ALONE = new Set(["Date", "Has", "Owes", "Into", "Book", "Profit", "Pay out", "Bank match", "Paid by"]);
+
+/** What opening rows saved before the rename are still called (lib/books/opening.ts). */
+const KEPT = /^(Card|Nomod) money on its way$|^Cheque on its way$/;
 
 const plain = (s: string) => s.replace(/’/g, "'").replace(/&amp;/g, "&").replace(/&apos;/g, "'").replace(/\s+/g, " ").trim(); // prettier-ignore
 
@@ -99,12 +107,12 @@ describe("the words of Accounts", () => {
   });
 
   it("has no old word left on a screen, in a file or in a refusal", () => {
-    const menu = words.filter((w) => w.group === "Menu");
+    const menu = words.filter((w) => w.group === "Menu" || [...ANYWHERE].some((a) => w.word.includes(a)));
     const look = (paths: string[], list: typeof words) =>
       code(paths).flatMap((file) =>
         texts(file).flatMap(([line, text]) =>
-          list
-            .filter(({ word }) => (ALONE.has(word) ? text === word : text.includes(word)))
+          (KEPT.test(text) ? [] : list)
+            .filter(({ word }) => (ALONE.has(word) ? text === word : text.toLowerCase().includes(word.toLowerCase())))
             .filter(({ word }) => word !== "Date" || ADD.some((a) => file.startsWith(a)))
             .map(({ word }) => `${file}:${line} ${word}`),
         ),

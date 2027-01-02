@@ -316,12 +316,12 @@ are shown everywhere; the accounting group is shown only in the reports.
 | Group | Accounts |
 |---|---|
 | **Money** | Cash in hand · each bank account · Petty cash (one per box, if used) |
-| **Money on its way** | Card waiting (POS) · Nomod waiting (counter and payment link) · Cheques waiting · To check |
-| **Owed to the school** | Owed by customers (one per customer) · Owed by people (one per person: a director's or staff member's personal use, salary advances) · Owed by the other institution · Deposits paid (Ejari, DEWA, a supplier's deposit) · Paid in advance (rent paid ahead) · VAT to reclaim |
-| **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · Salaries to pay (one per salary run) · VAT owed |
-| **School's own money** | Opening balances (Retained earnings are worked out for the reports, never posted, §2.11) |
+| **Pending settlement** | POS · Nomod (counter and payment link) · Cheques · Unmatched |
+| **Owed to the school** | Customers (one per customer) · Advances to people (one per person: a director's or staff member's personal use, salary advances) · Due from the other institution · Deposits paid (Ejari, DEWA, a supplier's deposit) · Prepaid expenses (rent paid ahead) · VAT receivable |
+| **Owed by the school** | Bills payable (one per supplier) · People to repay (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Due to the other institution · Salaries payable (one per salary run) · VAT payable |
+| **School's own money** | Opening equity (Retained earnings are worked out for the reports, never posted, §2.11) |
 | **Income** | Income categories, a list per institution like the expense categories: Fees and Others (a note is required) are Raiz's own, and more are added in Setup (the owner, 18 Dec 2026, overriding the client's "no more are added" of 11 Dec). Fees can be renamed but never switched off: Fee collection posts to it. |
-| **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short · VAT difference (VAT paid or refunded, more or less than the books say, §2.5) |
+| **Expenses** | The client's categories (§2.4) · POS & Nomod charges · Bank charges · Cash over/short · VAT difference (VAT paid or refunded, more or less than the books say, §2.5) |
 
 ### 2.4 Expense categories
 - **Per institution,** seeded from the client's list:
@@ -331,9 +331,9 @@ are shown everywhere; the accounting group is shown only in the reports.
   Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer ·
   Utilities - Recharges · Utilities - Water & Electricity · Rent · Donation · Miscellaneous
 
-- **Raiz Global Expenses / Raiz Learning Centre Expenses** are replaced by "Owed by the other institution" (§2.7,
-  case 4; the owner, 13 Dec 2026). That leaves 25 categories from the client's list, plus the four Raiz needs: Card
-  and Nomod fees, Bank charges, Cash over/short, VAT difference.
+- **Raiz Global Expenses / Raiz Learning Centre Expenses** are replaced by "Due from the other institution" (§2.7,
+  case 4; the owner, 13 Dec 2026). That leaves 25 categories from the client's list, plus the four Raiz needs: POS
+  & Nomod charges, Bank charges, Cash over/short, VAT difference.
 - Electronics and Furniture stay expense categories: there is no fixed-asset register (§10). The outside accountant
   can spread a large one with an adjustment entry (§2.10).
 - The accountant can add and rename categories behind the 🔒 switch. One already used is switched off, never deleted.
@@ -345,8 +345,8 @@ The **Add** button groups the forms by what the accountant means to do (the owne
 Money in of 12 Dec; the way Zoho Books, Xero and QuickBooks put sales and expenses apart from other money). Income and
 Expenses come first and stand out; Other transactions are second; VAT and Accounting adjustments sit apart (VAT in a
 group of its own, the client, 18 Dec 2026). Every form's name
-starts with a verb; its entries are listed under the name of what happened ("Pay a bill" makes "Bill paid"):
-Income received · Income to collect · Owed income received · Expense · Bill · Bill paid · Person repaid · Money back
+starts with a verb; its entries are listed under the name of what happened ("Pay a bill" makes "Bill payment"):
+Income received · Income to collect · Owed income received · Expense · Bill · Bill payment · Person repaid · Money back
 from supplier · Transfer · Money given to a person · Money back from a person · Deposit paid · Deposit back · Deposit
 taken · Deposit returned · Paid for the other institution · VAT paid · VAT refund received · Adjustment entry, in the
 menu's order.
@@ -359,8 +359,8 @@ menu's order.
 | **VAT** · settling VAT with the government, after the return is filed | Pay VAT to the government · Receive a VAT refund |
 | **Accounting adjustments** · manual changes to the books | Make an adjustment entry (super admin only) |
 
-Not on Add, each on its own screen: settling a payout (On its way, §2.6), bank charges and interest (Month close, §2.9),
-Reverse (Entries), opening balances (Setup). Rare cases with no form (paying a supplier in advance, giving back income
+Not on Add, each on its own screen: settling a payout (Pending settlement, §2.6), bank charges and interest (Month close, §2.9),
+Reverse (Entries), opening balances (Settings). Rare cases with no form (paying a supplier in advance, giving back income
 other than a fee) are an adjustment entry.
 
 "A person" is a staff member or a director. Directors are on no other list, so the super admin adds each one once in
@@ -369,21 +369,21 @@ owner's drawings and owner's contribution; here it stays as Give money to a pers
 
 | Form | What it records |
 |---|---|
-| **Record an expense** | Date · particular · purchased from · category · paid by (a money account, or a person who paid with their own money: what they owe the school from Give money to a person is taken off first, never a salary advance or an opening debt, and the rest goes to Owed to that person; the owner, 18 Dec 2026) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
-| **Record a bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid by". The expense counts on the bill date; the bill sits in Bills owed. |
+| **Record an expense** | Payment date and bill date · particular · supplier · category · paid from (a money account, or a person who paid with their own money: what they owe the school from Give money to a person is taken off first, never a salary advance or an opening debt, and the rest goes to People to repay; the owner, 18 Dec 2026) · amount · VAT 5% (correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · attachment. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT receivable, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
+| **Record a bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid from". The expense counts on the bill date; the bill sits in Bills payable. |
 | **Pay a bill** | One or more open bills of a supplier, the amount (all or part), the account and date. |
-| **Receive income** | Date · income category · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT owed) · received into · note (required for Others; Fees means fees taken outside Raiz, which never reach the student's fees). |
-| **Record income to collect later** | Customer, income category, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income on its date; the total with VAT sits in Owed by customers. |
+| **Receive income** | Date · income category · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT payable) · received into · note (required for Others; Fees means fees taken outside Raiz, which never reach the student's fees). |
+| **Record income to collect later** | Customer, income category, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income on its date; the total with VAT sits in Customers. |
 | **Receive income owed** | One or more open items of a customer, the amount, the account and date. |
 | **Transfer between accounts** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. Also to the other institution, to settle what is owed between them (§2.7, case 4). |
-| **Give money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from and the date. An advance is never an expense: the expense is the month's pay before the advance comes off, when the month is paid. |
+| **Give money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Advances to people. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from and the date. An advance is never an expense: the expense is the month's pay before the advance comes off, when the month is paid. |
 | **Get money back from a person** | The person, amount, into which account. Picking the person shows what they owe now, and the amount cannot be more. Lowers what they owe, however it is paid back. There is no separate people page: who owes what is in the Owed report (§2.12) and on the dashboard (owner, 12 Dec 2026). |
 | **Repay a person** | Pays back what the school owes a person who paid an expense (Record an expense, paid by a person): the person, amount, from which account, date. Picking the person shows what the school owes them, and the amount cannot be more. |
 | **Pay a deposit / Get a deposit back** | A deposit the school gives: Ejari, DEWA, a supplier's. Not an expense; sits in Deposits paid until it comes back. |
 | **Take a deposit / Return a deposit** | A deposit the school is given by a vendor, a staff member or anyone else (the owner, 13 Dec 2026; none from parents): who gave it, what for, amount, account, date. Not income; sits in Deposits held until returned. Returning shows what is held, and the amount cannot be more. A deposit the school keeps is moved to Others by an adjustment entry (§2.10). |
 | **Pay for the other institution** | §2.7, case 4; the other institution's accountant sees it to check (audit DR-80). |
-| **Get money back from a supplier** | The supplier, the expense category it comes off, amount before VAT, VAT, a note and the credit note's photo; into a money account, or off an open bill of that supplier. The category and VAT to reclaim go down (the owner, 18 Dec 2026). |
-| **Pay VAT to the government / Receive a VAT refund** | After the return is filed outside Raiz (the client, 18 Dec 2026): the months it settles, ticked one by one from the closed months not settled yet (one month, a quarter, or several quarters at once); Raiz shows those months' VAT owed, VAT to reclaim and the difference; the amount paid or received is **typed as on the return**, whatever the books say; the account, the date, a note and the return's photo. The ticked months are settled whole: their VAT owed and VAT to reclaim go to nothing, and the gap between the books and the amount typed is the VAT difference (an expense when more is paid, income when less). Including VAT (§2.12), the payment counts as an expense and the refund as income; without VAT, only the VAT difference does. |
+| **Get money back from a supplier** | The supplier, the expense category it comes off, amount before VAT, VAT, a note and the credit note's photo; into a money account, or off an open bill of that supplier. The category and VAT receivable go down (the owner, 18 Dec 2026). |
+| **Pay VAT to the government / Receive a VAT refund** | After the return is filed outside Raiz (the client, 18 Dec 2026): the months it settles, ticked one by one from the closed months not settled yet (one month, a quarter, or several quarters at once); Raiz shows those months' VAT payable, VAT receivable and the difference; the amount paid or received is **typed as on the return**, whatever the books say; the account, the date, a note and the return's photo. The ticked months are settled whole: their VAT payable and VAT receivable go to nothing, and the gap between the books and the amount typed is the VAT difference (an expense when more is paid, income when less). Including VAT (§2.12), the payment counts as an expense and the refund as income; without VAT, only the VAT difference does. |
 | **Make an adjustment entry** | §2.10, super admin only. |
 
 Reverse (any entry made by hand: adds the opposite entry today, the original stays; entries made by Raiz are put right
@@ -407,17 +407,17 @@ zero, and every debt is an open item paid off by its own form, as today; what th
    (the second posts to Others today). Fee collection keeps posting to Fees by its key, and bank interest to Others;
    reports and the dashboard already sum by type.
 4. **Record an expense, paid by a person.** The same lines as today's "A person paid for the school": the category and
-   VAT to reclaim on one side, the person on the other. What that person owes the school from Give money to a person is
+   VAT receivable on one side, the person on the other. What that person owes the school from Give money to a person is
    taken off first; a salary advance, or a debt from the opening balances, never is, since HR takes those back from
-   salary by their item. The rest opens in Owed to that person, which Repay a person pays off. "A person paid for the
+   salary by their item. The rest opens in People to repay, which Repay a person pays off. "A person paid for the
    school" is no longer a form; its kind stays in the database for what was entered before.
 5. **Get money back from a supplier** is a new kind of entry (a migration adds it): the exact opposite of Record an
-   expense, the category and VAT to reclaim down, against a money account or an open bill of that supplier, never more
+   expense, the category and VAT receivable down, against a money account or an open bill of that supplier, never more
    than the bill has left. It can be reversed like any form.
 6. **Unchanged:** Pay a bill, Repay a person, Receive income owed, the deposit and person forms, the transfer, Reverse
    (refused once something was paid against the entry), closed months, and who may make an adjustment entry.
 7. **Figures including VAT** (the client, 18 Dec 2026). The books stay as they are: each entry still puts its VAT in VAT
-   owed or VAT to reclaim, so both keep growing until a month is settled. The figures shown add the VAT back: an
+   owed or VAT receivable, so both keep growing until a month is settled. The figures shown add the VAT back: an
    entry's VAT lines count with that entry's one income or expense category (a fee with Fees, a refund with Refund, a
    supplier's money back with its category). The sums read lines by entry, by category and month; the reports and
    the dashboard sum by type today, and gain that join. An adjustment entry with VAT across several categories shows
@@ -430,9 +430,9 @@ zero, and every debt is an open item paid off by its own form, as today; what th
 9. **Settling VAT.** Two new kinds of entry and one table (a migration): each settlement names its months, and the
    database lets a month be settled by one entry only, unless that entry is reversed (reversing frees its months). Only
    closed months can be ticked, and a closed month takes nothing new (its trigger), so a settled month's VAT can never
-   change. The lines: VAT owed down by what those months owe, VAT to reclaim down by what they hold, the money
+   change. The lines: VAT payable down by what those months owe, VAT receivable down by what they hold, the money
    account by the amount typed, and the gap to VAT difference, a new account Raiz sets up for each institution (it can
-   be renamed, never switched off). The opening VAT from Setup counts in the first month. The VAT summary leaves out
+   be renamed, never switched off). The opening VAT from Settings counts in the first month. The VAT summary leaves out
    settlement lines and shows which entry settled each month. The gap is settled there and then (the owner, 18 Dec 2026:
    no separate income for what is reclaimed, no adjustment entry for the gap). A cause found later, such as a bill
    never entered, is entered in an open month with its VAT tick off, since the VAT difference already holds its VAT;
@@ -441,25 +441,24 @@ zero, and every debt is an open item paid off by its own form, as today; what th
 ### 2.6 What Raiz posts by itself ⚙
 | Event | Entry |
 |---|---|
-| **Fee payment** in Fee collection (counter or Nomod link) | Fees income (before VAT) and VAT owed, against the money account for its mode: cash → Cash in hand; account transfer → the bank (with two banks, chosen at the day close); POS → Card waiting; Nomod → Nomod waiting; cheque → Cheques waiting; other → chosen at the day close. |
+| **Fee payment** in Fee collection (counter or Nomod link) | Fees income (before VAT) and VAT payable, against the money account for its mode: cash → Cash in hand; account transfer → the bank (with two banks, chosen at the day close); POS → POS; Nomod → Nomod; cheque → Cheques; other → chosen at the day close. |
 | **Receipt cancelled** | The opposite entry, dated the day of the cancel, so a closed day never changes. |
-| **Refund** paid in Fee collection | Refund (expense) and VAT owed reduced, against the account it was paid from. Checked at the day close. |
+| **Refund** paid in Fee collection | Refund (expense) and VAT payable reduced, against the account it was paid from. Checked at the day close. |
 | **Salary month, or one person's last salary, finalized** in HR (§3.6) | Salary expense for the month's pay (after unpaid leave and deductions, before advances come off); each advance recovered lowers Owed by that person; the net goes to Salaries to pay. Dated in the month worked: the day of Finalize, or that month's last day when Finalize comes after it. The accountant sees the salary sheet behind it, read-only. |
 | **The same marked Paid** by the accountant, in Receivables & payables (the owner, 1 Jan 2027) | Salaries to pay goes down, and so does each account they pick, on the day paid. No expense: it was counted at Finalize. |
 | **Cash difference** at the day close | Cash over/short, with the reason (§2.8). |
-| **Payout settled** | Card or Nomod waiting goes down by the payments covered, the bank goes up by what arrived, and the gap is a Card and Nomod fees expense. |
+| **Settlement** | POS or Nomod goes down by the payments covered, the bank goes up by what arrived, and the gap is a POS & Nomod charges expense. |
 | **Paid for the other institution** | The matching entry in the other institution's books (§2.7, case 4). |
 
-**Settling card and Nomod money.** When a payout shows in the bank, the accountant opens **Settle**, picks the
+**Settling card and Nomod money.** When a payout shows in the bank, the accountant opens **Nomod settlement** or **POS settlement**, picks the
 payments it covers (Raiz suggests them by date), and types the amount that arrived and the date. Raiz books the gap
-as the provider's fee. A payout that matches nothing, a chargeback, or money the provider holds back goes to **To
-check** with a note, and stays there until it is sorted. The dashboard shows how long money has waited; it turns red
+as the provider's fee. A payout that matches nothing, a chargeback, or money the provider holds back goes to **Unmatched** with a note, and stays there until it is sorted. The dashboard shows how long money has waited; it turns red
 after a set number of days (default 5).
 
 ### 2.7 Cases that will come up
 1. **Cheques** (rare; the owner, 13 Dec 2026, in place of "no cheques" of 24 Nov): Fee collection gains a **Cheque**
    mode, built with Accounts. Until then a cheque is recorded as **Other**, with a note. A cheque received waits in
-   Cheques waiting and is settled into the bank when it clears. A bounced cheque reverses its payment in Fee collection
+   Cheques and is settled into the bank when it clears. A bounced cheque reverses its payment in Fee collection
    (the receipt is cancelled), so the fee is owed again. Money from a cheque that has not cleared cannot be carried to
    another term or refunded, so its receipt can always be cancelled.
    **A post-dated cheque counts on its own date:** the payment is recorded that day, not when the cheque is handed
@@ -469,9 +468,9 @@ after a set number of days (default 5).
 3. **Rent paid a year ahead:** counted in full when paid, or spread by month with adjustment entries; the outside
    accountant decides.
 4. **One institution paying for the other:** the payer enters **Paid for the other institution** with the other's
-   category; Raiz writes "Owed by the other institution" in the payer's books and the expense plus "Owed to the other
+   category; Raiz writes "Due from the other institution" in the payer's books and the expense plus "Due to the other
    institution" in the other's books. The institution that owes settles it with a **Transfer** back to the one that
-   paid: the money leaves the owing institution's account and waits in the other's To check until its accountant moves it
+   paid: the money leaves the owing institution's account and waits in the other's Unmatched until its accountant moves it
    with a Transfer from there to the account it reached; both balances go down. Combined reports leave out what they owe each other.
 5. **Petty cash:** a small box of cash for daily buying, held by one named person. Each box is its own money account:
    - topped up by a transfer from cash or the bank, which is not an expense;
@@ -480,7 +479,7 @@ after a set number of days (default 5).
 
    There is none at the start; the super admin adds a box when the school wants one and picks its holder from the directors and the staff (the
    owner, 1 Jan 2027). A box whose holder was typed before that keeps the name until somebody is picked.
-6. **A card chargeback, or money the provider holds back:** To check until sorted.
+6. **A card chargeback, or money the provider holds back:** Unmatched until sorted.
 7. **Bank interest or charges** seen only on the statement: added at the bank match (§2.9).
 8. **Wrong account picked** (entered as cash, but the bank paid): reversed and entered again.
 9. **Personal use by a director or staff member,** of cash or the company card: Give money to a person; paid back by any
@@ -498,14 +497,14 @@ after a set number of days (default 5).
 - **Each payment, refund and cancelled receipt of the day** is ticked, or flagged with a note. A flag shows to the
   collector and the admins until a note or a cancelled receipt settles it.
 - **A cash-box difference** needs a reason, and **only the super admin closes such a day** (the owner, 1 Jan 2027, ADR-066). Anybody else's
-  count is sent to them as it was typed (**Send to super admin**): their bell and Needs action show it, and the day opens with the
+  count is sent to them as it was typed (**Send to super admin**): their bell and Tasks show it, and the day opens with the
   counts, ticks and reasons filled in. It stays open until they close it, or until a new count matches. On the close Raiz books the
   difference to Cash over/short, so the cash book matches the box from the next day. The admin sees every difference in one list, with who closed the day.
 - The open account choices (a second bank, mode Other) are made here.
 - **Closed** by the accountant or an admin when the cash matches; a closed day is read-only. Each petty-cash box has the same count.
 - **Nothing that moves money can be dated in a closed day** (a database rule, like the month's; the owner, 1 Jan 2027, ADR-066, before it
   only cash): cash, bank, money on its way, an expense a person paid, a salary, an adjustment. A bill or income still owed moves none and
-  can be. A cash purchase found later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid by" offers
+  can be. A cash purchase found later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid from" offers
   **Cash difference, 13 Oct** in place of the cash box, up to the amount still open: the purchase takes the place of the
   shortage, and the cash book does not go down twice. **A cash fee recorded late is the same the other way round:** if
   the closed day it was received on booked a surplus, Raiz posts the fee against that surplus ⚙, up to the amount still
@@ -513,16 +512,16 @@ after a set number of days (default 5).
 - Income counts on the day paid, so a fee paid on Tuesday is in Tuesday's close and Tuesday's count, whatever day the
   money reaches the bank. Cash taken to the bank the next day is a transfer.
 
-### 2.9 Bank match and month close
-- **Bank match (each bank account, each month):** the accountant types the statement's closing balance, ticks the
+### 2.9 Bank reconciliation and month close
+- **Bank reconciliation (each bank account, each month):** the accountant types the statement's closing balance, ticks the
   entries the statement shows, and adds what only the statement has (bank charges, interest, a card surcharge) as
   entries. A line the statement does not show yet (a transfer made on the last day) stays unticked and moves to the
   next month's match. An entry made after the month for something its statement already shows (a charge found late) stands under "After"
-  the month's last day, and can be ticked there. The month's match is done when Raiz's balance of ticked lines, carried on from the last match,
+  the month's last day, and can be ticked there. The month's match is done when the book balance, carried on from the last match,
   equals the statement's. Uploading the statement and matching it by itself comes later (§2.14).
 - **Month close** is open once:
   - every day in the month is closed;
-  - nothing from the month is left in To check without a note;
+  - nothing from the month is left in Unmatched without a note;
   - every bank account is matched for the month;
   - once HR runs the salaries: the month's are finalized, last salaries included, so a salary never meets a closed month.
 - Card, Nomod and cheque money still waiting at month end can stay waiting; it is settled in the next month.
@@ -554,9 +553,9 @@ after a set number of days (default 5).
   - **account balances** (cash in hand, petty cash boxes, cash advances by person; bank; Nomod, POS, Cheques, Unmatched). Part of the cash in hand
     can be kept as **reserved cash**, and part of a bank account as **on hold**: an amount, a date and a note behind "Update", on an open day, up to what the
     account holds. It only splits the balance: no total moves, and Day close still counts all of the cash;
-  - **other receivables** and **payables**, **fees due by term** (Total, Collected, Due, with Discount and Waived; read from Fee collection, never
+  - **other receivables** and **payables**, **fees due by term** (Total, Collected, Due; read from Fee collection, never
     copied), **income by payment mode**, **VAT** paid and collected, and the year's income and expenses month by month;
-  - **Tasks** first, in place of Needs action: salaries and advances to pay, days not closed, a count waiting for the super admin, Unmatched, payouts
+  - **Tasks** (first when all institutions are shown): salaries and advances to pay, days not closed, a count waiting for the super admin, Unmatched, payouts
     waiting more than 5 days, bills due within 7 days, people's balances open over 30 days, bank accounts not matched and months not closed, entries
     the other institution made here;
   - **Print**: the sheet with its parts on one A4 page where it fits, or a day's filtered transactions. Each print is recorded in the export log.
@@ -712,7 +711,7 @@ day is paid in full, probation included (owner, 13 Dec 2026).
      removes the advance.
    - Finalizing makes each person's **salary slip** (PDF), the bank's **WPS salary file** and an Excel sheet.
 4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"; **pressed by the accountant, not HR, since 1 Jan 2027**, the owner):
-   - a finalized run stands under **Salaries to pay** in Accounts, Receivables & payables, and in the accountant's bell and Needs action, with the
+   - a finalized run stands under **Salaries to pay** in Accounts, Receivables & payables, and in the accountant's bell and Tasks, with the
      last day the law allows. Once the bank has sent the salaries (the same day or the 1st), the accountant presses **Paid**, picks the account the money left (one for the bank file and, when
      somebody is paid by hand, one for that money) and the date
      (today by default);
@@ -732,7 +731,7 @@ months, with no interest.
 
 | Step | Who | What Raiz does | In the books |
 |---|---|---|---|
-| **Add advance** | HR | state **To pay out**; the accountant's bell and Needs action show it | nothing yet |
+| **Add advance** | HR | state **To pay out**; the accountant's bell and Tasks show it | nothing yet |
 | **Pay out** | Accountant | asks the account and date; state **Paid out**; HR's bell and the draft show it | the account goes down; **Owed by that person** goes up |
 | **Finalize** | HR | takes off this month's part; refused while the advance is still To pay out; state **Recovered** once nothing is left | Salary expense for the month's pay before the advance comes off; **Owed by that person** goes down by the part; the net waits in Salaries to pay |
 | **Paid** | Accountant | nothing more on the advance | Salaries to pay goes down, the bank too |

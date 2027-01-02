@@ -138,7 +138,6 @@ export default async function HrSetupPage({
           fields={
             <>
               <Seen value={seenOf(lists)} />
-              <p className="text-sm text-muted-foreground">One already used is switched off, never deleted.</p>
               <div className="grid gap-6 lg:grid-cols-2">
                 {kinds.map(([kind, label]) => (
                   <div key={kind} className="grid content-start gap-2">

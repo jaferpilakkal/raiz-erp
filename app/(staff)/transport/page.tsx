@@ -73,7 +73,7 @@ export default async function TransportPage({
               phone="list"
               rows={d.needs}
               rowId={(n) => n.key}
-              empty={<EmptyState>Nothing waits for you.</EmptyState>}
+              empty={<EmptyState>None</EmptyState>}
               columns={[
                 {
                   key: "what",

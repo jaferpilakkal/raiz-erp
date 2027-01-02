@@ -116,7 +116,7 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
       const books = await openBooks(tx, institutionId);
       if (!books) return refused("books_not_started");
       const c = await formChoices(tx, institutionId);
-      if (needsNote(kind, input, c) && !input.note) return fail("no_note", "Say in the note what it is for.");
+      if (needsNote(kind, input, c) && !input.note) return fail("no_note", "Enter the note.");
       const partyId = await partyFor(tx, input, c);
       const lines = formLines(kind, input, c, partyId ?? undefined);
       const asksWho = FORMS[kind].fields.some((f) => ["who", "person", "party", "other"].includes(f.ask));

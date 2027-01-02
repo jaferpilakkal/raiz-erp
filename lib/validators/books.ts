@@ -280,14 +280,14 @@ export type AccountChoiceInput = z.output<typeof accountChoiceInput>;
 export const flagInput = z.object({
   institutionId: id,
   entryId: id,
-  note: text(300, "Say what is not right."),
+  note: text(300, "Enter the reason."),
 });
 export type FlagInput = z.output<typeof flagInput>;
 
 export const settleFlagInput = z.object({
   institutionId: id,
   flagId: id,
-  note: text(300, "Say how it was settled."),
+  note: text(300, "Enter the resolution."),
 });
 export type SettleFlagInput = z.output<typeof settleFlagInput>;
 
@@ -322,12 +322,12 @@ export const finishMatchInput = z.object({
   statement: z
     .string()
     .trim()
-    .min(1, "Enter the statement's closing balance.")
+    .min(1, "Enter the statement balance.")
     // an account may be overdrawn
     .transform((s, ctx) => {
       const n = filsFrom(s.replace(/^[-−]/, ""));
       if (n !== null) return /^[-−]/.test(s) ? 0 - n : n;
-      ctx.addIssue({ code: "custom", message: "Enter the statement's closing balance in dirhams, like 220,235.50" });
+      ctx.addIssue({ code: "custom", message: "Enter the statement balance in dirhams, like 220,235.50" });
       return z.NEVER;
     }),
 });

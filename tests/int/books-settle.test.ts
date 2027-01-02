@@ -2,6 +2,7 @@ import "./setup";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { isLate } from "@/lib/books/waiting";
+import { transactions } from "@/lib/db/books/sheet";
 import { pendingOf, settledPayments } from "@/lib/db/books/waiting";
 import { db } from "@/lib/db/client";
 import { bookAccount, division, enrolment } from "@/lib/db/schema";
@@ -123,6 +124,9 @@ describe("Pending settlement (A5)", () => {
     expect(await last()).toEqual({ "Example Bank": 4137, card_fees: 63, card_waiting: -4200 });
     expect(await settle("card_waiting", "4,137.00", both)).toBe("settled"); // sent twice
     expect(await balance(a, "card_waiting")).toBe(1575);
+    // its line on the day's list opens it (design §5.6)
+    const day = await transactions(db(), { id: a.id, name: "BKW", goLive: GO_LIVE, yearMonth: 4 }, TODAY);
+    expect(day.find((t) => t.type === "Settlement")).toMatchObject({ opens: true });
     // what it covered stays in Entries
     expect(await covered()).toMatchObject([
       { day: ago(3), no: no.card1, student: "Aisha Example", className: "Grade 7 A", fils: 2100_00 },

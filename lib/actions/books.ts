@@ -134,7 +134,7 @@ export async function reverseEntryAction(
   const r = await guarded("accounts.use", reverseInput, institutionId, form, (id, d, user) =>
     reverseEntry(id, d, today(), authorize(user, "accounts.manage", d).ok),
   );
-  return r.ok ? { ok: true, message: "Reversed: the opposite entry is dated today." } : r;
+  return r.ok ? { ok: true, message: "Reversed." } : r;
 }
 
 /** Day close (A4). What was entered during the count comes with the refusal, so the figures are looked at again. */
@@ -216,7 +216,7 @@ export async function finishMatchAction(
   const r = await guarded("accounts.use", finishMatchInput, institutionId, form, (id, d) =>
     finishMatch(id, d, today()),
   );
-  return r.ok ? { ok: true, message: `${formatMonth(String(form.get("month")))} is matched.` } : r;
+  return r.ok ? { ok: true, message: `${formatMonth(String(form.get("month")))} is reconciled.` } : r;
 }
 export async function addBankLineAction(
   institutionId: string,

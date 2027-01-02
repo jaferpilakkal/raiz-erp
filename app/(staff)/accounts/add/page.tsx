@@ -95,6 +95,7 @@ export default async function AddPage({
         ) : (
           <AdjustmentForm
             key={one.id}
+            draft={`${user.id} ${one.id}`}
             institutionId={one.id}
             today={today()}
             {...await adjustmentPlaces(db(), one.id)}

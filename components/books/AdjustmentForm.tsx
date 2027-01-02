@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
@@ -17,21 +17,32 @@ import { filsFrom } from "@/lib/books/money";
 type Row = { n: number; place: string; to: string; from: string };
 const blank = (n: number): Row => ({ n, place: "", to: "", from: "" });
 
+/** As EntryForm's: what was typed and not saved is found again after going back to Add. */
+const drafts = new Map<string, { rows: Row[]; date: string; note: string }>();
+
 /** An adjustment entry (A2, the super admin's): two or more accounts, saved only when both sides are equal. */
 export function AdjustmentForm({
+  draft,
   institutionId,
   today,
   accounts,
   items,
 }: {
+  /** Whose typed answers these are: one login, one institution. */
+  draft: string;
   institutionId: string;
   today: string;
   accounts: Option[];
   items: Option[];
 }) {
-  const [rows, setRows] = useState([blank(0), blank(1)]);
-  const [date, setDate] = useState(today);
-  const [note, setNote] = useState("");
+  const [rows, setRows] = useState(() => drafts.get(draft)?.rows ?? [blank(0), blank(1)]);
+  const [date, setDate] = useState(() => drafts.get(draft)?.date ?? today);
+  const [note, setNote] = useState(() => drafts.get(draft)?.note ?? "");
+  useEffect(() => {
+    const typed = note || date !== today || rows.some((r) => r.place || r.to || r.from);
+    if (typed) drafts.set(draft, { rows, date, note });
+    else drafts.delete(draft);
+  }, [draft, rows, date, note, today]);
   const clear = () => {
     setRows([blank(0), blank(1)]);
     setDate(today);

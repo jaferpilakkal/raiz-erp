@@ -14,7 +14,7 @@ export function Bell({
   openItem,
   below = false,
   title,
-  empty = "Nothing waits for you.",
+  empty = "None",
 }: {
   items: { key: string; text: string; when: string; fresh: boolean }[];
   openItem: (key: string) => Promise<void>;

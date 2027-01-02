@@ -40,7 +40,7 @@ const asEntered = (of: ReportOf[], day: SQL, { from, to, tick }: { from: string;
  */
 const asPaid = (of: ReportOf[], o: { from: string; to: string; tick?: Tick }) => sql`
   step as (
-    select l.item_id, l.entry_id, e.entry_date as day, coalesce(u.kind, e.kind) = 'opening' as opens, l.account_id,
+    select l.item_id, l.entry_id, l.id as line, e.entry_date as day, coalesce(u.kind, e.kind) = 'opening' as opens, l.account_id,
       l.amount_fils as fils, first_value(l.entry_id) over posted as source_id, first_value(l.amount_fils) over posted as whole,
       sum(l.amount_fils) over (posted rows unbounded preceding) as after
     from book_line l join book_entry e on e.id = l.entry_id join book_item i on i.id = l.item_id
@@ -61,14 +61,14 @@ const asPaid = (of: ReportOf[], o: { from: string; to: string; tick?: Tick }) =>
   ), share as ( -- what waits of the content up to each of its lines
     select item_id, account_id, id, round(upto * -whole / sum) as upto from content where sum <> 0
   ), part as (
-    select s.entry_id, s.source_id, s.day, c.account_id, c.item_id, c.id,
+    select s.entry_id, s.line, s.source_id, s.day, c.account_id, c.item_id, c.id,
       round(c.upto * (s.after - s.fils) / s.whole) - round(c.upto * s.after / s.whole) as upto
     from step s join share c on c.item_id = s.item_id where s.day between ${o.from} and ${o.to}
   ), line as (
     select *, false as start from (${asEntered(of, sql`e.entry_date`, o)}) own
     union all
     select entry_id, source_id, day, account_id,
-      upto - coalesce(lag(upto) over (partition by item_id, entry_id order by id), 0), false
+      upto - coalesce(lag(upto) over (partition by item_id, line order by id), 0), false
     from part where ${o.tick ? vatTick(o.tick, sql`source_id`, sql`null::uuid`) : sql`true`}
     ${
       o.tick
@@ -103,10 +103,14 @@ export function counted(of: ReportOf[], o: { from: string; to: string; basis: Ba
       where e.id = n.entry_id and v.kind in ('vat_paid', 'vat_refunded')) as settled
     from line n join book_account a on a.id = n.account_id
     where n.fils <> 0 and (n.start or a.type in ('income', 'expense') or a.key in ('vat_owed', 'vat_reclaim'))
-  ), category as (
-    select l.entry_id as source_id, min(l.account_id::text)::uuid as account_id, count(distinct l.account_id) > 1 as several
-    from book_line l join book_account a on a.id = l.account_id and a.type in ('income', 'expense')
-    where l.entry_id in (select source_id from worth where settled is null) group by l.entry_id
+  ), category as ( -- a cash difference standing in for money is no category of its own
+    select source_id, min(account_id::text)::uuid as account_id, count(distinct account_id) > 1 as several
+    from (
+      select l.entry_id as source_id, l.account_id, a.key is not distinct from 'cash_over_short' as difference,
+        bool_or(a.key is distinct from 'cash_over_short') over (partition by l.entry_id) as others
+      from book_line l join book_account a on a.id = l.account_id and a.type in ('income', 'expense')
+      where l.entry_id in (select source_id from worth where settled is null)
+    ) c where not (difference and others) group by source_id
   ), counted as (
     select entry_id, source_id, day, account_id, case when start then case key when 'customers' then 'income' else 'expense' end
         else type::text end as type,

@@ -1,3 +1,5 @@
+import { transactions } from "@/lib/db/books/sheet";
+import { formatDate } from "@/lib/format";
 import "./setup";
 import { eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
@@ -471,6 +473,9 @@ describe("a closed day", () => {
     const fields = { category: printer, what: "Two dates", beforeVat: "100", money: bank, invoiceDate: ago(6) };
     expect(await add(a, "expense", fields)).toBe("ok");
     expect((await rows(a)).at(-1)).toMatchObject({ entryDate: TODAY, invoiceDate: ago(6), invoiceCountsOn: ago(6) });
+    // the bill's own date stands on the day's list (design §5.6)
+    const list = await transactions(db(), { id: a.id, name: "A", goLive: ago(60), yearMonth: 4 }, TODAY);
+    expect(list.at(-1)!.more).toContain(`Bill ${formatDate(ago(6))}`);
     expect(await add(a, "expense", { ...fields, invoiceDate: ago(-1) })).toBe("after_today");
     expect(await add(a, "paid_for_other", { ...fields, category: theirCleaning })).toBe("ok");
     expect((await rows(a)).at(-1)).toMatchObject({ entryDate: TODAY, invoiceDate: ago(6) });

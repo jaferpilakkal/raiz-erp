@@ -292,7 +292,9 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
   });
 
   it("a refund is income with the VAT in it, and only the difference without", async () => {
+    const before = (await rows("profit-and-loss")).get("VAT on expenses");
     await settle("vat_refunded", "100.00"); // the return came out the other way round
+    expect((await rows("profit-and-loss")).get("VAT on expenses")).toEqual(before);
     expect((await settled()).text).toEqual(["VAT refund received 14 Oct 2027", "month open"]);
     expect((await rows("profit-and-loss")).get("VAT refund")).toEqual([0, 100, 100]);
     const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));

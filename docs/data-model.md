@@ -888,8 +888,8 @@ where it came from. Every table is audited and has RLS on with no policy.
   by `key`; the others come from Setup. `by_item`: each of its lines names an open item. What an account is never
   changes; its name, its holder and whether it is in use do. An account is never deleted (trigger). A name is used once among
   the income categories, once among the expense categories and once among all other accounts. The built-in names are accounting's own words
-  since ADR-066 ("VAT payable", "Bills payable", "POS"), set by `book_account_names(institution)` for each new institution; the keys did not change. The two
-  institutions on the live site keep the old names until the owner says yes to renaming them. `holder_id`: who
+  since ADR-066 ("VAT payable", "Bills payable", "POS"), set by `book_account_names(institution)` for each new institution; the keys did not change. Both
+  institutions on the live site took the new names on 2 Jan 2027 (`20270102002139_accounts_names`). `holder_id`: who
   holds a petty cash box, a `book_party` of a director or of somebody on the staff; `holder` is their name, and alone on a box from before they were picked.
 - **book_party**: who owes the school or is owed by it (`outside`, `director`, `staff`, `institution`). Staff and the other
   institution take their name from their own record; a staff party is the person, who may be employed by the other
@@ -914,7 +914,7 @@ where it came from. Every table is audited and has RLS on with no policy.
   not ticked stays for the next month. **month_close**: a closed month.
 - **vat_settled_month**: a closed month whose VAT an entry of the kind `vat_paid` or `vat_refunded` settled, as the return was filed.
   One live row per institution and month (partial unique index); `freed_by` is the entry that reversed it, and the month can be
-  settled again. The entry takes the month's VAT owed and VAT to reclaim to zero, moves the money typed as on the return, and puts
+  settled again. The entry takes the month's VAT payable and VAT receivable to zero, moves the money typed as on the return, and puts
   the gap in the category **VAT difference** (`vat_difference`, made for every institution). A return of exactly nothing is not
   an entry: its months are ticked with the next return.
 
@@ -934,7 +934,7 @@ the books are started: the start brings in the payments, cancels, refunds, advan
 day. The opening list takes the advances HR had paid out by then, with what is left of each, and `salary_advance.item_id` names
 that debt, so it is one debt however it is paid back; until the day comes the list follows what HR pays out and takes back. A
 month finalized before the start and paid after it comes off the Salaries to pay of the list that name that month, then those that
-name none, and what the list lacks comes off Opening balances. A month from before the start, finalized after it, counts on the
+name none, and what the list lacks comes off Opening equity. A month from before the start, finalized after it, counts on the
 first day. A receipt from before the start, cancelled after it, gives its money and VAT back on the day of the cancel. Payments
 imported from the sheet never post: the import refuses a row dated on or after the go-live, and the books never start on or
 before such a row.

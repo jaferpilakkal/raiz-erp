@@ -57,6 +57,13 @@ export function collectorRows(received: Received[]): CollectorRow[] {
   );
 }
 
+/** What of a count sent to the super admin still holds: a box whose expected cash has moved since is counted again. */
+export const stillCounted = <C extends { shown: number }>(
+  sent: Record<string, C>,
+  boxes: { id: string; shouldHold: number }[],
+): Record<string, C> =>
+  Object.fromEntries(boxes.flatMap((b) => (sent[b.id]?.shown === b.shouldHold ? [[b.id, sent[b.id]]] : [])));
+
 /** "Short 50.00", "Over 50.00" or "Matches": what was counted less what it should be. */
 export const differenceText = (fils: number) =>
   fils === 0 ? "Matches" : `${fils < 0 ? "Short" : "Over"} ${formatFils(Math.abs(fils))}`;

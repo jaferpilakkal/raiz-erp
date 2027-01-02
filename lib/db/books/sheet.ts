@@ -9,7 +9,7 @@ import { settlementOf, WAITING_KEYS } from "@/lib/books/waiting";
 import type { Db, Tx } from "@/lib/db/client";
 import { dayClose } from "@/lib/db/schema";
 import type { PaymentMode } from "@/lib/documents/receipt";
-import { formatClass } from "@/lib/format";
+import { formatClass, formatDate } from "@/lib/format";
 import { counted, inHand, opens } from "./counted";
 import { resultSums } from "./reports";
 import type { Started } from "./scope";
@@ -204,6 +204,8 @@ type Fact = {
   student: string | null;
   grade: string | null;
   division: string | null;
+  /** The day its bill or invoice is dated: its own, or that of what it pays. */
+  dated: string | null;
   /** The numbers of the bills and invoices it is about, and how many payments a settlement covers. */
   references: string[] | null;
   covers: number;
@@ -267,6 +269,9 @@ export async function transactions(q: Db | Tx, of: Started, day: string): Promis
     where l.entry_id = e.id and ${select}`;
   const facts = await q.execute<Fact>(sql`
     select e.id, e.kind, b.kind as base, b.what, b.note, b.purchased_from as supplier,
+      coalesce(b.invoice_date, (select coalesce(o.invoice_date, o.entry_date) from book_line l
+        join book_line g on g.item_id = l.item_id join book_entry o on o.id = g.entry_id
+        where l.entry_id = e.id and o.kind in ('bill', 'income_later') limit 1))::text as dated,
       coalesce(t.name, s.full_name, other.name) as who, pupil.full_name as student, g.name as grade, d.name as division,
       (select array_agg(distinct i.reference) ${itemsOf(sql`i.reference is not null and a.type not in ('waiting', 'to_check')`)}) as references,
       (select count(distinct i.id)::int ${itemsOf(sql`a.type = 'waiting'`)}) as covers,
@@ -288,11 +293,15 @@ export async function transactions(q: Db | Tx, of: Started, day: string): Promis
     const f = factOf.get(id)!;
     const { more, ...said } = about(f);
     const undone = f.kind === "reversal" ? entryLabel(f.base) : undefined;
+    // a salary's invoice date is only the month it counts in for the reports
+    const dated = f.dated && f.dated !== day && f.base !== "salary";
+    const bill = dated ? `${amounts.income ? "Invoice" : "Bill"} ${formatDate(f.dated!)}` : undefined;
     return {
       id,
       type: entryLabel(f.kind),
       ...said,
-      more: undone ?? more,
+      more: [undone ?? more, bill].filter(Boolean).join(", ") || undefined,
+      ...(f.base === "settle" && { opens: true }),
       mode: modeOf(f, mode),
       income: amounts.income || null,
       expenses: amounts.expenses || null,

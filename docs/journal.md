@@ -31,7 +31,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Built**: `97775e9` Pending settlement lists every payment by name, each with its tick (`/accounts/on-its-way` leads to `/accounts/pending`); `9095174` Add as a page of forms with their marks, each form with its journal entry, what is typed kept when one goes back; then the words of README §5 on every other Accounts screen, file and refusal, held by `lib/__tests__/accounts-words.test.ts`.
 - **Decided while building**: "Date" stays the head of a list's column, as the approved pictures draw it; the word list changes it on Add's forms. The form's page names the institution for whoever has more than one. Day close says "Opening balance", "Expected cash" and "Given to <name>". The confirmation before a month is closed says "This cannot be undone". The sentence under a ledger saying who owes whom is gone, as the list says.
 - **Checked** locally: types, lint, unit tests, every `books-*` integration file and `online-match`, the browser tests of Accounts, the accountant, the phone and sign-in.
-- **Reviewed** by its author only.
+- **Reviewed** by a reader who did not write it: nothing critical; fixed in `b2ca708`: a reopened Add form kept an old date, Resolve did not carry the unmatched amount to the form (money could be counted twice), the old words of UAT step 108, and small ones.
 
 ### Accounts, release 2 of 5: the daily sheet, branch `claude/vigilant-bohr-r9vpxx` (2 Jan 2027)
 - **Asked**: the owner, 31 Dec and 1 Jan (the two entries below): the client's own daily sheet in place of the Accounts dashboard.

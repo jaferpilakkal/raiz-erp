@@ -212,6 +212,12 @@ type Fact = {
   /** The accounts its money left and reached, each once. */
   places: { name: string; place: string; fils: number }[] | null;
 };
+/** What an entry's other date is, where it is not a bill's or an invoice's. */
+const DATE_WORD: Partial<Record<EntryKind, string>> = {
+  from_supplier: "Credit note",
+  bank_charge: "Bank date",
+  bank_interest: "Bank date",
+};
 /** Whose settlement it is, by what the entry says; the first three are what one said until January 2027. */
 const PROVIDER = new Map([
   ["Nomod payout", PENDING.nomod_waiting!],
@@ -269,9 +275,14 @@ export async function transactions(q: Db | Tx, of: Started, day: string): Promis
     where l.entry_id = e.id and ${select}`;
   const facts = await q.execute<Fact>(sql`
     select e.id, e.kind, b.kind as base, b.what, b.note, b.purchased_from as supplier,
-      coalesce(b.invoice_date, (select coalesce(o.invoice_date, o.entry_date) from book_line l
-        join book_line g on g.item_id = l.item_id join book_entry o on o.id = g.entry_id
-        where l.entry_id = e.id and o.kind in ('bill', 'income_later') limit 1))::text as dated,
+      coalesce(b.invoice_date::text, (
+        -- or that of what it pays: each item's first entry, when that is the bill, the invoice or the expense itself
+        select string_agg(distinct y.day::text, ',' order by y.day::text)
+        from (select (select coalesce(o.invoice_date, o.entry_date) from book_line g join book_entry o on o.id = g.entry_id
+              where g.item_id = l.item_id and o.id <> e.id and o.kind in ('bill', 'income_later', 'expense', 'person_paid')
+              and not exists (select 1 from book_line h join book_entry f on f.id = h.entry_id
+                where h.item_id = g.item_id and f.created_at < o.created_at)) as day
+          from book_line l where l.entry_id = e.id and l.item_id is not null) y)) as dated,
       coalesce(t.name, s.full_name, other.name) as who, pupil.full_name as student, g.name as grade, d.name as division,
       (select array_agg(distinct i.reference) ${itemsOf(sql`i.reference is not null and a.type not in ('waiting', 'to_check')`)}) as references,
       (select count(distinct i.id)::int ${itemsOf(sql`a.type = 'waiting'`)}) as covers,
@@ -294,8 +305,9 @@ export async function transactions(q: Db | Tx, of: Started, day: string): Promis
     const { more, ...said } = about(f);
     const undone = f.kind === "reversal" ? entryLabel(f.base) : undefined;
     // a salary's invoice date is only the month it counts in for the reports
-    const dated = f.dated && f.dated !== day && f.base !== "salary";
-    const bill = dated ? `${amounts.income ? "Invoice" : "Bill"} ${formatDate(f.dated!)}` : undefined;
+    const word = DATE_WORD[f.base] ?? (amounts.income ? "Invoice" : "Bill");
+    const others = f.base === "salary" ? [] : (f.dated?.split(",") ?? []).filter((d) => d !== day);
+    const bill = others.map((d) => `${word} ${formatDate(d)}`).join(", ");
     return {
       id,
       type: entryLabel(f.kind),

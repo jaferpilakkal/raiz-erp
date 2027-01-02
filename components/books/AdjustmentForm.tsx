@@ -68,7 +68,10 @@ export function AdjustmentForm({
     <ActionForm
       action={async (prev, data) => {
         const r = await addAdjustmentAction(institutionId, prev, data);
-        if (r.ok) clear();
+        if (r.ok) {
+          drafts.delete(draft); // here too: a form already left runs no effect
+          clear();
+        }
         return r;
       }}
       keeps

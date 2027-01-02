@@ -476,6 +476,21 @@ describe("a closed day", () => {
     // the bill's own date stands on the day's list (design §5.6)
     const list = await transactions(db(), { id: a.id, name: "A", goLive: ago(60), yearMonth: 4 }, TODAY);
     expect(list.at(-1)!.more).toContain(`Bill ${formatDate(ago(6))}`);
+    // several bills paid at once name each one's date, and so does a person repaid for one
+    const day = async () => (await transactions(db(), { id: a.id, name: "A", goLive: ago(60), yearMonth: 4 }, TODAY)).at(-1)!.more; // prettier-ignore
+    const late = { who: "Example Two Dates", category: printer, beforeVat: "10", date: "" };
+    expect(await add(a, "bill", { ...late, what: "First of two", invoiceDate: ago(8) })).toBe("ok");
+    expect(await add(a, "bill", { ...late, what: "Second of two", invoiceDate: ago(7) })).toBe("ok");
+    const [one, two] = [await open(a, "First of two"), await open(a, "Second of two")];
+    const both = { party: one.partyId!, [`item.${one.item}`]: "on", [`item.${two.item}`]: "on", money: bank };
+    expect(await add(a, "pay_bill", { ...both, amount: "20" })).toBe("ok");
+    expect(await day()).toContain(`Bill ${formatDate(ago(8))}, Bill ${formatDate(ago(7))}`);
+    const person = (await formChoices(db(), a.id)).money.find((m) => m.label.includes("Khalid"))!.value;
+    const own = { category: printer, what: "Own money bill", beforeVat: "10", money: person, invoiceDate: ago(9) };
+    expect(await add(a, "expense", own)).toBe("ok");
+    const owed = await open(a, "Own money bill");
+    expect(await add(a, "repay_person", { party: owed.partyId!, money: bank, amount: "10" })).toBe("ok");
+    expect(await day()).toContain(`Bill ${formatDate(ago(9))}`);
     expect(await add(a, "expense", { ...fields, invoiceDate: ago(-1) })).toBe("after_today");
     expect(await add(a, "paid_for_other", { ...fields, category: theirCleaning })).toBe("ok");
     expect((await rows(a)).at(-1)).toMatchObject({ entryDate: TODAY, invoiceDate: ago(6) });

@@ -323,7 +323,7 @@ function EntryDetail({
       <MetaList>
         {e.kind === "salary" && (
           <Link
-            href={`/hr/salaries?${new URLSearchParams({ institution: institutionId, month: e.date.slice(0, 7) })}`}
+            href={`/hr/salaries?${new URLSearchParams({ institution: institutionId, month: (e.invoiceDate ?? e.date).slice(0, 7) })}`}
             className={ROW_LINK}
           >
             Salary sheet

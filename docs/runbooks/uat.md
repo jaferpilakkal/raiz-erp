@@ -709,6 +709,9 @@ enrolled Grade 7 student without transport.
     Routes." Routes → UAT first: unlock, tick Baniyas as well, Save. — The route lists both areas.
 405. Students → "Place": Route "UAT first, T1, 0 of 1 seats", "Place". — The row shows "UAT first, T1". On the
     Dashboard, "Seats" shows T1 with 1 Student, 1 Seat, "Full".
+405a. Students: choose Bus "T1", then "Export" → "Excel", then "Print". — The file and the printed page hold the one
+    student the table shows, with class, area, pick-up point, bus, trip and route; the page names the institution and
+    "T1".
 406. Students → "Add student": find the `OLD-0042` student, "Find", click the name. Area "Baniyas, AED 330 a month", a
     pick-up and drop point, Route "UAT first, T1, 1 of 1 seats". — "T1 is full. Give a reason to go on." Under "Months"
     click off April to December, leaving January, February and March. — "Transport fees: +AED 990", "January to March, 3

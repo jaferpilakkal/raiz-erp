@@ -67,3 +67,26 @@ export const tripTimesInput = z
 export type TripTimesInput = z.output<typeof tripTimesInput>;
 
 export const removeBusInput = z.object({ busId: z.uuid() });
+
+/** Students' address (R2), as its file and its print take it: anything malformed narrows nothing. */
+export const transportListParams = z
+  .object({
+    institution: z.uuid(),
+    grade: z.uuid().optional().catch(undefined),
+    division: z.uuid().optional().catch(undefined),
+    area: z.uuid().optional().catch(undefined),
+    bus: z.uuid().optional().catch(undefined),
+    route: z.uuid().optional().catch(undefined),
+    tab: z.string().optional().catch(undefined),
+  })
+  .transform(({ institution, grade, division, area, bus, route, tab }) => ({
+    institutionId: institution,
+    filter: {
+      gradeId: grade,
+      divisionId: division,
+      areaId: area,
+      busId: bus,
+      routeId: route,
+      unassigned: tab === "unassigned",
+    },
+  }));

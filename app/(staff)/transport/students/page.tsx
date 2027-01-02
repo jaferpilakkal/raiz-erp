@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { LinkPending } from "@/components/LinkPending";
+import { PrintButton } from "@/components/PrintButton";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { NextYearStudents } from "@/components/transport/NextYearStudents";
 import { PlaceWindow } from "@/components/transport/PlaceWindow";
@@ -10,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { EmptyList } from "@/components/ui/empty-state";
+import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
 import { FilterBar, type Applied } from "@/components/ui/filter-bar";
 import { Page } from "@/components/ui/page";
@@ -22,29 +24,51 @@ import { hrScope } from "@/lib/db/hr/scope";
 import { reregYears } from "@/lib/db/reregistration";
 import { transportStudents, type TransportStudent } from "@/lib/db/transport/students";
 import { formatClass, formatGrade, formatYear } from "@/lib/format";
+import { filtered, known, type TransportFilter } from "@/lib/transport/filter";
 
 /** What each filter narrows by; `text` names the option. In the order of R2. */
 const FILTERS: {
   name: string;
+  key: keyof Omit<TransportFilter, "unassigned">;
   label: string;
   all: string;
   of: (s: TransportStudent) => [value: string, text: string, order?: number] | null;
 }[] = [
   {
     name: "grade",
+    key: "gradeId",
     label: "Grade",
     all: "All grades",
     of: (s) => [s.gradeId, formatGrade(s.gradeName), s.gradeSequence],
   },
   {
     name: "division",
+    key: "divisionId",
     label: "Division",
     all: "All divisions",
     of: (s) => (s.divisionId ? [s.divisionId, formatClass(s.gradeName, s.divisionName), s.gradeSequence] : null),
   },
-  { name: "area", label: "Area", all: "All areas", of: (s) => (s.areaId ? [s.areaId, s.areaName!] : null) },
-  { name: "bus", label: "Bus", all: "All buses", of: (s) => s.place && [s.place.busId, s.place.busNumber] },
-  { name: "route", label: "Route", all: "All routes", of: (s) => s.place && [s.place.routeId, s.place.routeName] },
+  {
+    name: "area",
+    key: "areaId",
+    label: "Area",
+    all: "All areas",
+    of: (s) => (s.areaId ? [s.areaId, s.areaName!] : null),
+  },
+  {
+    name: "bus",
+    key: "busId",
+    label: "Bus",
+    all: "All buses",
+    of: (s) => s.place && [s.place.busId, s.place.busNumber],
+  },
+  {
+    name: "route",
+    key: "routeId",
+    label: "Route",
+    all: "All routes",
+    of: (s) => s.place && [s.place.routeId, s.place.routeName],
+  },
 ];
 
 /** R2, Students: everyone marked "transport required", from approval until they leave. */
@@ -82,11 +106,15 @@ export default async function TransportStudentsPage({
   const rows = await transportStudents(one.id);
   const unassigned = param("tab") === "unassigned";
 
+  const given = known(rows, {
+    ...Object.fromEntries(FILTERS.map((f) => [f.key, param(f.name)])),
+    unassigned,
+  });
   const chosen: Record<string, string> = {};
   const applied: Applied[] = [];
   const filters = FILTERS.map((f) => {
     // a division is offered within the chosen grade only
-    const from = f.name === "division" && chosen.grade ? rows.filter((r) => r.gradeId === chosen.grade) : rows;
+    const from = f.name === "division" && given.gradeId ? rows.filter((r) => r.gradeId === given.gradeId) : rows;
     const found = new Map(
       from.flatMap((r) => {
         const o = f.of(r);
@@ -96,17 +124,15 @@ export default async function TransportStudentsPage({
     const options = [...found].sort(
       ([, a], [, b]) => a.order - b.order || a.text.localeCompare(b.text, "en", { numeric: true }),
     );
-    // a value left in the address that no child has any more narrows nothing
-    const value = found.has(param(f.name) ?? "") ? param(f.name)! : "";
+    const value = given[f.key] ?? "";
     if (value) {
       chosen[f.name] = value;
       applied.push({ name: f.name, text: found.get(value)!.text });
     }
     return { ...f, options, value };
   });
-  const shown = rows.filter(
-    (r) => !(unassigned && r.place) && filters.every((f) => !f.value || f.of(r)?.[0] === f.value),
-  );
+  const shown = filtered(rows, given);
+  const taken = new URLSearchParams({ institution: one.id, ...(unassigned ? { tab: "unassigned" } : {}), ...chosen });
 
   const href = (more: Record<string, string> = {}, tab = unassigned) =>
     `/transport/students?${new URLSearchParams({
@@ -128,9 +154,13 @@ export default async function TransportStudentsPage({
           one={one}
           keep={unassigned ? { tab: "unassigned" } : {}}
           actions={
-            <AddLink prefetch={false} href={`/transport/students/add?institution=${one.id}`}>
-              Add student
-            </AddLink>
+            <>
+              <ExportMenu href={`/api/transport/students/export?${taken}`} />
+              <PrintButton href={`/print/transport-students?${taken}`} variant="secondary" />
+              <AddLink prefetch={false} href={`/transport/students/add?institution=${one.id}`}>
+                Add student
+              </AddLink>
+            </>
           }
         />
         <Tabs

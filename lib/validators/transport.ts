@@ -68,9 +68,10 @@ export type TripTimesInput = z.output<typeof tripTimesInput>;
 
 export const removeBusInput = z.object({ busId: z.uuid() });
 
-/** Students' address (R2), as its file and its print take it: anything malformed narrows nothing. */
+/** Students' address (R2), as its file and its print take it. A malformed value narrows nothing, but a key it does
+ * not know is refused: a misspelled filter must not list more students than were asked for. */
 export const transportListParams = z
-  .object({
+  .strictObject({
     institution: z.uuid(),
     grade: z.uuid().optional().catch(undefined),
     division: z.uuid().optional().catch(undefined),
@@ -78,6 +79,7 @@ export const transportListParams = z
     bus: z.uuid().optional().catch(undefined),
     route: z.uuid().optional().catch(undefined),
     tab: z.string().optional().catch(undefined),
+    format: z.string().optional().catch(undefined),
   })
   .transform(({ institution, grade, division, area, bus, route, tab }) => ({
     institutionId: institution,

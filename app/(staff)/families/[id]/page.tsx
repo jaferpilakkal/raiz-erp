@@ -109,7 +109,10 @@ export default async function FamilyPage({
               header: "Child",
               cell: (c) =>
                 authorize(user, "student.unlock.details", { institutionId: c.institutionId }).ok ? (
-                  <Link href={`/students?open=${c.enrolmentId}#student`} className={ROW_LINK}>
+                  <Link
+                    href={`/students?${new URLSearchParams({ open: c.enrolmentId, from: here })}#student`}
+                    className={ROW_LINK}
+                  >
                     {c.name}
                   </Link>
                 ) : (

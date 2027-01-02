@@ -19,6 +19,7 @@ export function OpenRecord({
   id,
   back,
   chosen = true,
+  everyWidth = false,
   testId,
   className = "",
   children,
@@ -29,6 +30,8 @@ export function OpenRecord({
   back?: { href: string; label: string };
   /** False while the page shows a first record nobody picked: a phone then shows the list. */
   chosen?: boolean;
+  /** The way back leads to another page than the list beside the record, so a desktop shows it too. */
+  everyWidth?: boolean;
   testId?: string;
   className?: string;
   children: ReactNode;
@@ -41,7 +44,16 @@ export function OpenRecord({
       className={`grid min-w-0 scroll-mt-[calc(var(--bar)+1rem)] gap-5 ${className}`}
     >
       {back && (
-        <Link prefetch={false} href={back.href} data-back="" className="md:hidden">
+        <Link
+          prefetch={false}
+          href={back.href}
+          data-back=""
+          className={
+            everyWidth
+              ? "md:flex md:items-center md:gap-1 md:justify-self-start md:text-sm md:text-primary md:[&_svg]:size-4"
+              : "md:hidden"
+          }
+        >
           <ChevronLeft aria-hidden="true" className="size-6 shrink-0" />
           <span className="truncate">{back.label}</span>
           <LinkPending />

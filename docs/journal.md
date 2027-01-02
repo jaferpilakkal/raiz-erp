@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Back to the division, and no admission letter for a coordinator (2 Jan 2027)
+- **Asked**: the owner, 2 Jan: back from a student opened in Divisions showed the whole students list; "Should coordinators be stopped from opening admission letters too?" "Yes".
+- **Branch**: `claude/back-and-letters`.
+- **Cause**: the record's way back was always "Students" (phone only; a desktop had none). The browser's own Back already returned to the division (tried on the old code at 375 and 1280 px). The letter and the cards shared `document.read`.
+- **Built**: `?from=` on the links from Divisions and a family, rebuilt by `lib/way-back.ts` from the pages it names, never followed as it came; `letter.read` for the admission letter (ADR-067).
+- **Checked** locally: types, lint, unit tests, the documents, cards, receipt, teachers-class and money-documents integration tests, `divisions.spec` and `letter.spec`; the way back looked at on a phone and a desktop.
+- **PR**: [#399](https://github.com/jaferpilakkal/raiz-erp/pull/399). **Review** 1: Codex (P2), nothing tested the way back through Re-register and its picker; a browser test added, which fails without the hidden field.
+
 ### Accounts, release 5 of 5: the other portals (2 Jan 2027)
 - **Asked**: the owner, 31 Dec: the six changes in the other portals (design §9; circulars by email wait for the client's sending service).
 - **Plan**: Tasks 15 to 18 of `docs/superpowers/plans/2027-01-01-accounts-sheets.md`. No migration.
@@ -27,7 +35,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   this year's Students only (next year's list has neither); the icon's word is cut from the white logo, which is the only copy of the brand's letters in the repository; the favicon stands on deep purple too; the printed letters
   and cards are untouched.
 - **Checked** locally: types, lint, unit tests, the integration tests of each task on a fresh database, the browser tests of HR, Transportation and the phone; the icon looked at in 48, 180 and 512 px and inside a round mask.
-- **PR**: not opened yet. Not pushed.
+- **PR**: [#398](https://github.com/jaferpilakkal/raiz-erp/pull/398). **Merged** 2 Jan as `f9038681`; smoke test green. No migration. Release 4's (`20270102002139_accounts_names`) was applied by `db-push` runs `53239073820`, `53239398581`, `53239482278`.
 
 ### Accounts, release 3 of 5: the reports, branch `claude/accounts-reports-release-3` (2 Jan 2027)
 - **Asked**: the owner, 31 Dec and 1 Jan: reports by payment date or invoice date, categories in groups, net profit (`docs/design/accounts-sheets/README.md` §1, line 10).

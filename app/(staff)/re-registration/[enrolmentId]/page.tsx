@@ -16,6 +16,7 @@ import { today } from "@/lib/db/applications";
 import { answerPage, canComeBack, comebacks, officeChild } from "@/lib/db/reregistration";
 import { enrolmentScope } from "@/lib/db/students";
 import { formatGrade, formatYear } from "@/lib/format";
+import { wayBack } from "@/lib/way-back";
 
 export const metadata: Metadata = { title: "Re-registration | Raiz" };
 
@@ -46,8 +47,9 @@ export default async function OfficeReRegisterPage({
   )
     notFound();
 
+  const from = wayBack(sp.from)?.href; // where the student's record was opened from: its way back is kept
   const back = left
-    ? { label: "Students", href: `/students?${new URLSearchParams({ open: enrolmentId })}` }
+    ? { label: "Students", href: `/students?${new URLSearchParams({ open: enrolmentId, ...(from && { from }) })}` }
     : child.waits && may(user, "yearend.decide")
       ? { label: "Year end", href: `/students/year-end?${new URLSearchParams({ institution: scope.institutionId })}` }
       : { label: "Re-registration", href: "/re-registration" };
@@ -67,6 +69,7 @@ export default async function OfficeReRegisterPage({
   );
   const picker = left && (
     <PickerForm>
+      {from && <input type="hidden" name="from" value={from} />}
       <Field label="Grade and year">
         <Select name="to" defaultValue={to ?? ""}>
           <option value="">Choose…</option>

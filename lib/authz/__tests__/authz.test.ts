@@ -64,6 +64,14 @@ describe("roles and the permission table", () => {
       expect([role, can[role].has("refund.request")]).toEqual([role, admin(role) || role === "admission_officer"]);
     }
   });
+  it("the admission letter prints the fees: officers and the admins open it, no coordinator (ADR-067)", () => {
+    for (const role of ROLES)
+      expect([role, can[role].has("letter.read")]).toEqual([
+        role,
+        ["super_admin", "admission_officer", "institution_admin"].includes(role),
+      ]);
+    expect(can.academic_coordinator.has("document.read")).toBe(true); // ID and OT cards stay theirs
+  });
   it("the books are kept by the accountant and the admins, each in their own institution (plan M17, decision 13)", () => {
     for (const role of ROLES)
       expect([role, can[role].has("accounts.use")]).toEqual([

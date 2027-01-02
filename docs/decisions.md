@@ -2064,3 +2064,16 @@ the days after it wait, so the month does too: that is the owner's rule. Entries
 
 **Alternatives.** Refusing the accountant's close without keeping the count: the super admin would have to count the cash again. Booking the difference at once
 and asking for a yes afterwards: a second state for an entry, in books whose rows never change.
+
+## ADR-067 — A coordinator never opens an admission letter (2 Jan 2027)
+
+**Status:** Accepted (the owner, 2 Jan 2027) · changes ADR-028's last point
+
+**Context.** ADR-028 left the letter and the cards under one permission, `document.read`, which the coordinator holds. The
+letter prints the fees, which a coordinator is not shown anywhere else, and they could open its PDF by its address. The
+owner was asked "Should coordinators be stopped from opening admission letters too?" and answered "Yes".
+
+**Decision.** A new action, `letter.read`, is what the admission letter is read under: the admission officer, the
+institution admin and the super admin hold it. `document.read` keeps the ID and OT cards and the leaving certificate. As
+every role (ADR-040) it is per institution, so a person who is coordinator and officer reads the letters of the
+institutions where they are officer. Families read their own child's letter as before.

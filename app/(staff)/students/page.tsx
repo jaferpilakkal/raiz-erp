@@ -45,6 +45,7 @@ import { pickYears } from "@/lib/db/years";
 import { signedUrl } from "@/lib/documents/read";
 import { DocumentsSection, documentUrls } from "@/components/DocumentsSection";
 import { parseStudentFilters } from "@/lib/validators/students";
+import { wayBack } from "@/lib/way-back";
 import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
 import { Tag } from "@/components/ui/tag";
@@ -357,7 +358,8 @@ export default async function StudentsPage({
         <Opened
           key={opened.enrolment.id}
           o={opened}
-          backHref={`/students?${qs({})}`}
+          from={wayBack(sp.from)}
+          listHref={`/students?${qs({})}`}
           canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok}
           canHealth={authorize(user, "student.health", opened.enrolment).ok}
           canReRegister={authorize(user, "rereg.manage", opened.enrolment).ok}
@@ -377,7 +379,8 @@ export default async function StudentsPage({
 
 async function Opened({
   o,
-  backHref,
+  from,
+  listHref,
   canChange,
   canMove,
   canHealth,
@@ -385,8 +388,10 @@ async function Opened({
   transportLink,
 }: {
   o: NonNullable<Awaited<ReturnType<typeof studentRecord>>>;
+  /** The page the record was opened from, when it was not this list. */
+  from: ReturnType<typeof wayBack>;
   /** The list, as it was narrowed. */
-  backHref: string;
+  listHref: string;
   canChange: boolean;
   /** An Enrolled student, and a user who places students (ADR-022): the Division section shows. */
   canMove: boolean;
@@ -413,7 +418,7 @@ async function Opened({
   const save = (section: RecordSection) => saveRecordAction.bind(null, id, section);
   const unlock = (section: RecordSection) => unlockAction.bind(null, "enrolment", section, id);
   return (
-    <OpenRecord id="student" testId="opened" back={{ href: backHref, label: "Students" }}>
+    <OpenRecord id="student" testId="opened" back={from ?? { href: listHref, label: "Students" }} everyWidth={!!from}>
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div
           className="flex min-w-0 flex-col gap-1 max-md:w-full max-md:items-center max-md:text-center max-md:[&_ul]:justify-center"
@@ -489,7 +494,10 @@ async function Opened({
             />
           )}
           {comesBack && (
-            <Link href={`/re-registration/${id}`} className={buttonVariants({ variant: "secondary" })}>
+            <Link
+              href={`/re-registration/${id}${from ? `?${new URLSearchParams({ from: from.href })}` : ""}`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
               Re-register
             </Link>
           )}

@@ -4,7 +4,8 @@ import { MONEY_KINDS, readDocument } from "@/lib/documents/read";
 import { headNotAllowed, letterOrCardPdf, moneyResponse, pdfResponse } from "@/lib/documents/response";
 
 /**
- * GET a document version as a PDF (ADR-008): signed-in staff with `document.read` in the enrolment's institution.
+ * GET a document version as a PDF (ADR-008): signed-in staff who may read it in the enrolment's institution
+ * (`letter.read` for a letter, `document.read` for a card or certificate).
  * A letter, or one ID or OT card on its own page (the "Allocated" dialog's Print). A malformed, unknown or
  * out-of-scope id is the same 404. `?download=1` saves it; otherwise it opens (Print).
  * A money document (receipt, refund letter, credit note) is read under fee collection's scope and each serve is recorded: `?via=print|download`

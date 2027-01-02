@@ -1,7 +1,7 @@
 // The reports (A9), worked out from the sums of the books' lines: plus is where money or value went, minus where it came
 // from, and everything adds up to zero. Pure: no I/O. The screen and the export read the same rows.
 import { formatDate, formatMonth } from "@/lib/format";
-import { monthEnd, nextMonth, yearStart } from "./dates";
+import { monthEnd, nextMonth, yearName, yearStart } from "./dates";
 import { FORMS } from "./forms";
 
 /** The reports of A9, by the name in their address. */
@@ -45,14 +45,28 @@ export const includingVat = (sums: Sum[]): Sum[] =>
 export const TICKS = { with: "With VAT", no: "No VAT" } as const;
 export type Tick = keyof typeof TICKS;
 
-/** `text` stands in the amounts' place: what became of each month's VAT. */
-export type ReportRow = { label: string; fils: (number | null)[]; total?: boolean; small?: boolean; text?: string[] };
+/** What a profit and loss counts by: the day the money moved, or the date on the invoice or bill. */
+export const BASES = { payment: "Payment date", invoice: "Invoice date" } as const;
+export type Basis = keyof typeof BASES;
+
+export type ReportRow = {
+  label: string;
+  fils: (number | null)[];
+  /** The heading it stands under. */
+  group?: string;
+  /** What its group comes to, or the whole report; a balance sheet has two such. */
+  total?: "group" | "report";
+  small?: boolean;
+  /** In the amounts' place: what became of each month's VAT. */
+  text?: string[];
+};
 export type Report = { columns: string[]; rows: ReportRow[] };
 
-// in the order the reports list them
-const TYPES: AccountType[] = ["cash", "bank", "petty_cash", "waiting", "to_check", "owed_to", "owed_by", "own", "income", "expense"]; // prettier-ignore
+// in the order the reports list them; income and expenses of a profit and loss go by amount instead
+const TYPES: AccountType[] = ["cash", "petty_cash", "bank", "waiting", "to_check", "owed_to", "owed_by", "own", "income", "expense"]; // prettier-ignore
 const total = (sums: { fils: number }[]) => sums.reduce((t, s) => t + s.fils, 0);
 const ofType = (sums: Sum[], ...types: AccountType[]) => sums.filter((s) => types.includes(s.type));
+const netLabel = (fils: (number | null)[]) => (fils.at(-1)! < 0 ? "Net loss" : "Net profit");
 /** −0 is 0: an amount turned round never prints as minus nothing. */
 const minus = (fils: number) => 0 - fils;
 
@@ -84,7 +98,7 @@ export function monthColumns(from: string, to: string): { month: string; label: 
 }
 
 /**
- * Income and expenses by category and month, with the VAT inside them told apart below; the sums are those of the days
+ * Income and expenses by category and month, each with its total and the VAT inside it; the sums are those of the days
  * asked about. `onlyExpenses`: they are some of the expenses, so there is no profit to show.
  */
 export function profitAndLoss(
@@ -99,29 +113,26 @@ export function profitAndLoss(
     const each = months.map((m) => sign * total(of.filter((s) => s.month === m.month)) + 0);
     return months.length > 1 ? [...each, sign * total(of) + 0] : each;
   };
-  const group = (type: "income" | "expense", label: string, sign: 1 | -1): ReportRow[] => [
-    ...byAccount(ofType(sums, type))
-      .map((a) => ({ label: a.name, fils: read(a.sums, sign) }))
-      .filter((r) => r.fils.some((f) => f !== 0)),
-    { label, fils: read(ofType(sums, type), sign), total: true },
-  ];
-  const inside = (type: "income" | "expense", label: string, sign: 1 | -1): ReportRow[] => {
+  const side = (type: "income" | "expense", group: string, sign: 1 | -1): ReportRow[] => {
+    const own = ofType(sums, type);
     const without = ofType(counted, type).map((s) => ({ ...s, fils: minus(s.fils) }));
-    return withoutVat ? [] : [{ label, fils: read([...ofType(sums, type), ...without], sign), small: true }];
+    const name = group.toLowerCase();
+    return [
+      ...byAccount(own)
+        .map((a) => ({ label: a.name, fils: read(a.sums, sign), group }))
+        .filter((r) => r.fils.some((f) => f !== 0))
+        .sort((a, b) => b.fils.at(-1)! - a.fils.at(-1)!), // the largest of the whole time first
+      { label: `Total ${name}`, fils: read(own, sign), group, total: "group" },
+      ...(withoutVat ? [] : [{ label: `VAT on ${name}`, fils: read([...own, ...without], sign), group, small: true }]),
+    ];
   };
-  const expenses = group("expense", "Expenses", 1);
-  const insideExpenses = inside("expense", "VAT inside expenses", 1);
+  const expenses = side("expense", "Expenses", 1);
+  const net = read(ofType(sums, "income", "expense"), -1);
   return {
     columns: [...months.map((m) => m.label), ...(months.length > 1 ? ["Total"] : [])],
     rows: onlyExpenses
-      ? [...expenses, ...insideExpenses]
-      : [
-          ...group("income", "Income", -1),
-          ...expenses,
-          { label: "Profit", fils: read(ofType(sums, "income", "expense"), -1), total: true },
-          ...inside("income", "VAT inside income", -1),
-          ...insideExpenses,
-        ],
+      ? expenses
+      : [...side("income", "Income", -1), ...expenses, { label: netLabel(net), fils: net, total: "report" }],
   };
 }
 
@@ -136,7 +147,7 @@ const between = (sums: Sum[]) =>
   );
 /** An institution a report is about: when its books started, and the month its financial year starts in. */
 export type ReportOf = { id: string; name: string; goLive?: string; yearMonth?: number };
-const KEPT = "Profit kept from earlier years";
+const KEPT = "Retained earnings";
 /** Income and expenses of the years before the one `on` is in, each institution's by its own year: decision 11, nothing is posted at the year's end. */
 function isEarlier(on: string, institutions: ReportOf[]) {
   const from = new Map(institutions.map((i) => [i.id, yearStart(on, i.yearMonth).slice(0, 7)]));
@@ -162,45 +173,60 @@ export function trialBalance(sums: Sum[], on: string, institutions: ReportOf[]):
       {
         label: "Total",
         fils: [total(open.filter((b) => b.fils > 0)), minus(total(open.filter((b) => b.fils < 0)))],
-        total: true,
+        total: "report",
       },
     ],
   };
 }
 
-/** What the school has, what it owes and its own money on the day; several institutions side by side and together. */
+/**
+ * Assets, then liabilities and equity, account by account on the day; several institutions side by side and together,
+ * without what they owe each other.
+ */
 export function balanceSheet(sums: Sum[], on: string, institutions: ReportOf[]): Report {
   const several = institutions.length > 1;
   const earlier = isEarlier(on, institutions);
   const shared = several ? between(sums) : 0;
-  const row = (label: string, of: Sum[], sign: 1 | -1, owedBetween: number | null, strong?: true): ReportRow => {
+  const read = (of: Sum[], sign: 1 | -1) => {
     const each = institutions.map((i) => sign * total(of.filter((s) => s.institutionId === i.id)) + 0);
-    return {
-      label,
-      fils: several ? [...each, owedBetween, each.reduce((t, f) => t + f, 0) + (owedBetween ?? 0)] : each,
-      ...(strong && { total: true }),
-    };
+    if (!several) return each;
+    const both = of.some((s) => s.key === "other_owes" || s.key === "owe_other") ? minus(shared) : null;
+    return [...each, both, each.reduce((t, f) => t + f, 0) + (both ?? 0)];
   };
-  const has = ofType(sums, "cash", "bank", "petty_cash", "waiting", "owed_to");
-  const kept = sums.filter(earlier);
+  const lines = (of: Sum[], sign: 1 | -1) =>
+    byAccount(of)
+      .map((a) => ({ label: a.name, fils: read(a.sums, sign) }))
+      .filter((r) => r.fils.some((f) => f));
+  const group = (name: string, of: Sum[], sign: 1 | -1, rows = lines(of, sign)): ReportRow[] =>
+    rows.length
+      ? [
+          ...rows.map((r) => ({ ...r, group: name })),
+          { label: `Total ${name.toLowerCase()}`, fils: read(of, sign), group: name, total: "group" },
+        ]
+      : [];
+  const whole = (label: string, of: Sum[], sign: 1 | -1): ReportRow => ({ label, fils: read(of, sign), total: "report" }); // prettier-ignore
+
+  const assets = ofType(sums, "cash", "bank", "petty_cash", "waiting", "owed_to");
+  const own = ofType(sums, "own");
+  const counts = ofType(sums, "income", "expense");
+  const kept = read(counts.filter(earlier), -1);
+  const net = read(counts.filter((s) => !earlier(s)), -1); // prettier-ignore
+  // two institutions whose years differ have no one name for the year
+  const years = new Set(institutions.map((i) => yearName(on, i.yearMonth)));
   return {
     columns: several ? [...institutions.map((i) => i.name), "Owed to each other", "Together"] : ["Amount"],
     rows: [
-      row("Money: cash and bank", ofType(sums, "cash", "bank", "petty_cash"), 1, null),
-      row("Money on its way", ofType(sums, "waiting"), 1, null),
-      row("Owed to the school, with VAT to reclaim", ofType(sums, "owed_to"), 1, minus(shared)),
-      row("What the school has", has, 1, minus(shared), true),
-      row("Owed by the school, with VAT and To check", ofType(sums, "owed_by", "to_check"), -1, minus(shared)),
-      row("Opening balances", ofType(sums, "own"), -1, null),
-      ...(total(kept) || kept.length ? [row(KEPT, kept, -1, null)] : []),
-      row("Profit this year", ofType(sums, "income", "expense").filter((s) => !earlier(s)), -1, null), // prettier-ignore
-      row(
-        "What it owes and its own money",
-        sums.filter((s) => !has.includes(s)),
-        -1,
-        minus(shared),
-        true,
-      ),
+      ...group("Cash and bank", ofType(assets, "cash", "bank", "petty_cash"), 1),
+      ...group("Pending settlement", ofType(assets, "waiting"), 1),
+      ...group("Receivables", ofType(assets, "owed_to"), 1),
+      whole("Total assets", assets, 1),
+      ...group("Liabilities", ofType(sums, "to_check", "owed_by"), -1),
+      ...group("Equity", [...own, ...counts], -1, [
+        ...lines(own, -1),
+        ...(kept.some((f) => f) ? [{ label: KEPT, fils: kept }] : []),
+        { label: [netLabel(net), ...(years.size === 1 ? years : [])].join(", "), fils: net },
+      ]),
+      whole("Total liabilities and equity", sums.filter((s) => !assets.includes(s)), -1), // prettier-ignore
     ],
   };
 }
@@ -227,8 +253,8 @@ function settledIn(month: string, states: VatState[], institutions: ReportOf[]) 
 }
 
 /**
- * VAT owed against VAT to reclaim by month, for whoever files the return, and which months are settled; the sums leave
- * out what was paid of it.
+ * VAT on income against VAT on expenses by month, for whoever files the return, and which months are settled; the sums
+ * leave out what was paid of it.
  */
 export function vatSummary(
   sums: Sum[],
@@ -242,15 +268,9 @@ export function vatSummary(
   return {
     columns: months.map((m) => m.label),
     rows: [
-      { label: "VAT owed, on fees and other income, less refunds", fils: read(sums.filter((s) => s.key === "vat_owed"), -1) }, // prettier-ignore
-      {
-        label: "VAT to reclaim, on bills",
-        fils: read(
-          sums.filter((s) => s.key === "vat_reclaim"),
-          1,
-        ),
-      },
-      { label: "Difference", fils: read(sums, -1), total: true },
+      { label: "VAT on income", fils: read(sums.filter((s) => s.key === "vat_owed"), -1) }, // prettier-ignore
+      { label: "VAT on expenses", fils: read(sums.filter((s) => s.key === "vat_reclaim"), 1) }, // prettier-ignore
+      { label: "Difference", fils: read(sums, -1), total: "report" },
       { label: "Settled", fils: [], text: months.map((m) => settledIn(m.month, states, institutions)) },
     ],
   };
@@ -258,8 +278,7 @@ export function vatSummary(
 
 /** A profit and loss of one time as its two sides and what is left: the last figure of each row, which is the whole of it. */
 export function sidesOf(result: Report): { income: ReportRow[]; expenses: ReportRow[]; net: number } {
-  const rows = result.rows.map((r) => ({ ...r, fils: r.fils.slice(-1) }));
-  const at = rows.findIndex((r) => r.total) + 1;
-  const rest = rows.slice(at).filter((r) => !r.small);
-  return { income: rows.slice(0, at), expenses: rest.slice(0, -1), net: rest.at(-1)!.fils[0]! };
+  const rows = result.rows.filter((r) => !r.small).map((r) => ({ ...r, fils: r.fils.slice(-1) }));
+  const side = (group: string) => rows.filter((r) => r.group === group);
+  return { income: side("Income"), expenses: side("Expenses"), net: rows.at(-1)!.fils[0]! };
 }

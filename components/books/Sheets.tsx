@@ -241,7 +241,7 @@ function Result({ result }: { result: Report }) {
       </div>
       <p
         data-testid="net"
-        className="mt-4 flex min-h-11 items-center justify-between border-y-2 border-primary px-3 text-base font-semibold text-brand-deep"
+        className="mt-4 flex min-h-11 items-center justify-between border-y-2 border-primary px-3 text-base font-semibold text-brand-deep max-md:px-0"
       >
         <span>{net < 0 ? "Net loss" : "Net profit"}</span>
         <Money value={net} bare fils />

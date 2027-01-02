@@ -8,6 +8,7 @@ import { move, type Place } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
 import { tasks, underSheet } from "@/lib/db/books/dashboard";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
+import { sheet } from "@/lib/db/books/sheet";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, exportLog, institution, salaryAdvance } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -15,6 +16,7 @@ import { entryInput, parseReportQuery } from "@/lib/validators/books";
 import { addEntry } from "@/lib/workflows/books/entries";
 import { postEntry } from "@/lib/workflows/books/post";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
+import { PDFDocument } from "pdf-lib";
 import { ADMIN, cleanBooks, closeMonthOf, SUPER, testBooks, type TestBooks } from "./books";
 import { DAY, fictionalMonth, GO_LIVE } from "./fictional-month";
 import { cleanStaff, testStaff } from "./staff";
@@ -33,7 +35,9 @@ const { GET } = await import("@/app/api/books/[list]/export/route");
 let school: TestBooks;
 let other: TestBooks;
 let of: { id: string; name: string }[];
-const days = (q: Record<string, string> = {}) => parseReportQuery(q, DAY, [{ goLive: GO_LIVE, yearMonth: 4 }]);
+/** By invoice date, as the wireframe's figures are, unless the query says otherwise. */
+const days = (q: Record<string, string> = {}) =>
+  parseReportQuery({ basis: "invoice", ...q }, DAY, [{ goLive: GO_LIVE, yearMonth: 4 }]);
 const aed = (fils: (number | null)[]) => fils.map((f) => f && f / 100);
 const rows = async (report: Exclude<ReportName, "day-close-history">, about = of.slice(0, 1), q = days()) =>
   new Map((await reportOf(db(), report, about, q)).rows.map((r) => [r.label, aed(r.fils)]));
@@ -120,8 +124,22 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));
     for (const [name, [a, b]] of Object.entries({ ...INCOME, ...EXPENSES }))
       expect(plain.get(name)).toEqual([a, b, a + b]);
-    expect(plain.get("Profit")).toEqual(PROFIT);
+    expect(plain.get("Net profit")).toEqual(PROFIT);
     expect([...plain.keys()].filter((k) => k.startsWith("VAT"))).toEqual([]);
+  });
+
+  it("opens by payment date, and is then what the sheets of its months say", async () => {
+    expect(parseReportQuery({}, DAY, [{ goLive: GO_LIVE, yearMonth: 4 }])).toEqual(days({ basis: "payment" }));
+    const r = await rows("profit-and-loss", undefined, days({ basis: "payment" }));
+    const [sep, oct] = MONTHS as [string, number, number][];
+    expect(r.get("Total income")).toEqual([sep![1], oct![1], sep![1] + oct![1]]);
+    expect(r.get("Total expenses")).toEqual([sep![2], oct![2], sep![2] + oct![2]]);
+    for (const [n, [month]] of [sep!, oct!].entries()) {
+      const [from, to] = [`${month}-01`, n ? DAY : "2027-09-30"];
+      const s = await sheet(db(), started(0), { by: "month", key: month, label: "", title: "", from, to, ends: to });
+      const all = (row: "income" | "expenses") => s.rows[row].reduce((t, f) => t + f, 0) / 100;
+      expect([all("income"), 0 - all("expenses")]).toEqual([r.get("Total income")![n], r.get("Total expenses")![n]]);
+    }
   });
 
   it("the expenses with their VAT tick on, and those with it off", async () => {
@@ -129,12 +147,12 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     const [on, off] = [await of("with"), await of("no")];
     // a refund, the salaries and the bank's own fees have no tick
     const ticked = Object.keys(VAT_IN).filter((k) => !["Fees", "Others", "Refund"].includes(k));
-    expect([...on.keys()].sort()).toEqual([...ticked, "Expenses", "VAT inside expenses"].sort());
-    expect(on.get("VAT inside expenses")).toEqual([221, 84, 305]);
+    expect([...on.keys()].sort()).toEqual([...ticked, "Total expenses", "VAT on expenses"].sort());
+    expect(on.get("VAT on expenses")).toEqual([221, 84, 305]);
     expect([...off.keys()]).toContain("Rent");
-    for (const k of ["Salary", "Refund", "POS & Nomod charges", "Income", "Profit"])
+    for (const k of ["Salary", "Refund", "POS & Nomod charges", "Total income", "Net profit"])
       expect([on.has(k), off.has(k)]).toEqual([false, false]);
-    expect(off.get("VAT inside expenses")).toEqual([0, 0, 0]);
+    expect(off.get("VAT on expenses")).toEqual([0, 0, 0]);
   });
 
   it("an adjustment entry over several categories has its VAT on a line of its own", async () => {
@@ -153,7 +171,7 @@ describe("the wireframe's September and October 2027 (A9)", () => {
       [0, 7.5, 7.5],
       [25, 50, 75],
     ]);
-    expect(r.get("Expenses")![1]).toBe(WITH_VAT.Expenses[1] + 157.5);
+    expect(r.get("Total expenses")![1]).toBe(WITH_VAT["Total expenses"]![1] + 157.5);
     const input = { institutionId: school.id, entryId: id, reason: "Example" };
     expect(await reverseEntry(SUPER, input, DAY, true)).toEqual({ ok: true });
     expect((await rows("profit-and-loss")).has(own)).toBe(false);
@@ -169,6 +187,13 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     expect([...(await rows("vat-summary")).values()]).toEqual([...VAT, []]);
   });
 
+  it("the VAT summary, the trial balance and the balance sheet are the same under both bases", async () => {
+    for (const report of ["vat-summary", "trial-balance", "balance-sheet"] as const)
+      expect(await reportOf(db(), report, of, days({ basis: "payment" }))).toEqual(
+        await reportOf(db(), report, of, days({ basis: "invoice" })),
+      );
+  });
+
   it("the day closes, with the one that was short", async () => {
     const closed = await closedDays(db(), of.slice(0, 1), days());
     expect(closed).toHaveLength(42);
@@ -180,7 +205,7 @@ describe("the wireframe's September and October 2027 (A9)", () => {
 
   it("the profit is kept from 1 April on", async () => {
     const r = await rows("trial-balance", undefined, { ...days(), on: "2028-04-01" });
-    expect(r.get("Profit kept from earlier years")).toEqual([null, PROFIT[2]]);
+    expect(r.get("Retained earnings")).toEqual([null, PROFIT[2]]);
     expect(r.has("Fees")).toBe(false);
   });
 
@@ -244,8 +269,8 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
     const plus = await rows("profit-and-loss");
     expect(plus.get("VAT paid to the government")).toEqual([0, 8_300, 8_300]);
     expect(plus.has("VAT difference")).toBe(false);
-    const [sep, oct, total] = WITH_VAT.Profit!;
-    expect(plus.get("Profit")).toEqual([sep, oct - 8_300, total - 8_300]);
+    const [sep, oct, total] = WITH_VAT["Net profit"]!;
+    expect(plus.get("Net profit")).toEqual([sep, oct - 8_300, total - 8_300]);
     const plain = await rows("profit-and-loss", undefined, days({ vat: "without" }));
     expect(plain.get("VAT difference")).toEqual([0, 11, 11]);
     expect(plain.has("VAT paid to the government")).toBe(false);
@@ -262,7 +287,7 @@ describe("September's VAT settled with the government (E2, E3, E5)", () => {
   it("reversed, nothing is left of it and the month waits again", async () => {
     await back();
     expect((await settled()).text).toEqual(["not yet", "month open"]);
-    expect((await rows("profit-and-loss")).get("Profit")).toEqual(WITH_VAT.Profit);
+    expect((await rows("profit-and-loss")).get("Net profit")).toEqual(WITH_VAT["Net profit"]);
     expect(await year()).toEqual({ vat: { payable: 12_735_00, receivable: 705_00 }, year: [income, expenses] });
   });
 
@@ -296,13 +321,26 @@ describe("a report's export", () => {
   it("has the screen's rows, and is in the export log", async () => {
     session.user = authUserFor(SUPER, "accountant", school.id);
     const r = await get("profit-and-loss", { institution: school.id, format: "csv" });
-    expect(r.headers.get("content-disposition")).toContain("profit-and-loss.csv");
+    expect(r.headers.get("content-disposition")).toContain("profit-and-loss-by-payment-date.csv");
     const lines = (await r.text()).split(/\r?\n/);
     expect(lines[0]).toContain("Sep 2027,1 to 14 Oct 2027,Total");
-    expect(lines).toContain("Profit,74026.50,68775.00,142801.50");
+    expect(lines).toContain("Income,,,"); // the heading over its categories
+    expect(lines).toContain("Net profit,73186.50,10576.00,83762.50");
     const [log] = await db().select().from(exportLog).where(eq(exportLog.what, "book_profit_and_loss")).orderBy(desc(exportLog.at)); // prettier-ignore
-    expect(log.filters).toEqual({ from: GO_LIVE, to: DAY, institutionId: school.id, format: "csv" });
+    expect(log.filters).toEqual({ from: GO_LIVE, to: DAY, basis: "payment", institutionId: school.id, format: "csv" });
     expect((await get("day-close-history", { institution: school.id })).status).toBe(200);
+  });
+
+  it("names the basis of a profit and loss: in the file's name, and in the PDF's title", async () => {
+    session.user = authUserFor(SUPER, "accountant", school.id);
+    for (const basis of ["payment", "invoice"])
+      for (const format of ["csv", "xlsx"]) {
+        const r = await get("profit-and-loss", { institution: school.id, basis, format });
+        expect(r.headers.get("content-disposition")).toContain(`profit-and-loss-by-${basis}-date.${format}`);
+      }
+    const pdf = await get("profit-and-loss", { institution: school.id, format: "pdf" });
+    const doc = await PDFDocument.load(await pdf.arrayBuffer(), { updateMetadata: false });
+    expect(doc.getTitle()).toBe("Profit and loss, by payment date");
   });
 
   it("of all institutions together is the super admin's alone", async () => {

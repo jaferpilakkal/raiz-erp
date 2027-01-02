@@ -5,7 +5,7 @@ import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { AGES, type Age } from "@/lib/books/owed";
 import { BYS, type By } from "@/lib/books/period";
-import { REPORTS, TICKS, type ReportName, type Tick } from "@/lib/books/reports";
+import { BASES, REPORTS, TICKS, type Basis, type ReportName, type Tick } from "@/lib/books/reports";
 import { billTotals } from "@/lib/books/rules";
 import { SHOWS, type Show } from "@/lib/books/sheet";
 import { WAITING_KEYS } from "@/lib/books/waiting";
@@ -345,8 +345,9 @@ export type CloseMonthInput = z.output<typeof closeMonthInput>;
 // a blank or unknown value (an "All" picker sends "") is dropped, never an error: the page and its export read alike
 const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
 const tick = picked(z.enum(Object.keys(TICKS) as [Tick, ...Tick[]]));
-/** What a switch between Including VAT and Without VAT sends when it is set to the second. */
+/** What the choice of VAT, included or excluded, sends for the second. */
 export const WITHOUT = "without";
+const basis = picked(z.enum(Object.keys(BASES) as [Basis, ...Basis[]]));
 const entryQuery = z.object({
   month: picked(z.union([z.literal("all"), month])),
   category: picked(id),
@@ -395,6 +396,7 @@ export function parseReportQuery(
     from: from > to ? to : from,
     to,
     on: day("on", today),
+    basis: basis.parse(sp.basis) ?? "payment",
     withoutVat: sp.vat === WITHOUT,
     tick: tick.parse(sp.tick),
   };

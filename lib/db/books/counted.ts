@@ -1,11 +1,9 @@
 // Income and expenses out of the books' lines, by either of their two dates (design README §3). The sheets, the
 // dashboard and the profit and loss all read this one fragment, so they cannot differ.
 import { sql, type SQL } from "drizzle-orm";
-import type { ReportOf, Tick } from "@/lib/books/reports";
+import type { Basis, ReportOf, Tick } from "@/lib/books/reports";
 import { vatTick } from "./entries";
 
-/** By the day the money moved, or by the date on the invoice or bill. */
-export type Basis = "payment" | "invoice";
 /** The day the entry `e` counts on by invoice date; one without an invoice counts on its own. */
 export const INVOICED = sql`coalesce(e.invoice_counts_on, e.entry_date)`;
 /** The account `a` holds money, or stands for it while it is on its way. */

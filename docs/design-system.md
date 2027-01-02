@@ -121,7 +121,7 @@ but its columns' places and the few choices below. Never `overflow-x-auto` as th
 | Part | On a phone |
 |---|---|
 | `Section` | a white surface under its title in ink, without a line; `bare` where what it holds has surfaces of its own (figures, cards) |
-| `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row; `cards` gives each its own surface. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pill` (a second status, under the facts), `pair` (label and value; the default), `tile` (three small ones to a row), `more` (a line of its own once the switch of `tiles` is on), `actions` (last), `hidden` (what the entry's own page says, or the tab). A row whose name is a link (`ROW_LINK`) opens wherever it is pressed |
+| `Table` | up to three columns stay a table whose words wrap; more become a **list**, an entry for each row; `cards` gives each its own surface. `phone` on a column says where it stands: `title` (left out, the first column), `end` (the end of the title's line: a status or the amount that matters), `line` (small facts under it, without a label), `pill` (a second status, under the facts), `pair` (label and value; the default), `tile` (three small ones to a row), `more` (a line of its own once the switch of `tiles` is on), `actions` (last), `hidden` (what the entry's own page says, or the tab). A row whose name is a link (`ROW_LINK`) opens wherever it is pressed. A statement's `group` is said over its entries as a day is, without its band, and a `sum` row stands apart |
 | `DescriptionList`, `Val` | the label left, its value right; a label of more than 24 letters may wrap, and an item that is a sentence is `long`, its value under the label; what is empty is named in one line under them ("Nothing entered: ...") |
 | `FilterBar` | the search box with the Filters icon beside it (without a search, a button with the word); the filters in a `Sheet`, what is on as chips that each come off. One or two filters without a search stay on the page |
 | `Sheet` | what comes up from the foot, with its grabber, title and cross; on a computer its content stands on the page as if the sheet were not there |
@@ -173,6 +173,7 @@ the component set:
 |---|---|---|
 | `LockSection` | `components/LockSection.tsx` | the lock switch's section (the product rule): a label with its line and the switch at the line's end; a box appears round it only while it is unlocked |
 | `Ribbon` | `components/Ribbon.tsx` | the ribbon (Shapes, above) |
+| `Statement` | `components/books/Statement.tsx` | a statement of Accounts on the shared `Table`: each group's heading, lines and total, then what the whole comes to between two lines. The profit and loss and the balance sheet of Reports and the profit and loss under a sheet; with `head` the columns are named |
 | `Dialog` | `components/Dialog.tsx` | a modal shown from the URL. One that informs ends in Close, with another action at the other end of that line (`footer`); one with a form has no Close (`closeButton={false}`): its button and its way out stand side by side |
 | `Disclosure` | `components/Disclosure.tsx` | a button that shows a panel under it (Request info, Reject, New division) |
 | `PickerForm` | `components/PickerForm.tsx` | the form round `ScopeBar` and `FilterBar` that reloads on change |
@@ -194,6 +195,9 @@ same left edge: a narrower page is left-aligned in the content column, never cen
 
 Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the parent pages (`/apply`, `/apply/done`)
 and the print pages. A document preview (letter, cards, statement) is a Record tab with a sheet.
+
+**A statement** is a `Table` with `group` (the heading a row stands under: a band over its rows) and `sum` (a row that is
+what its `group` comes to, in bold, or what the whole `report` comes to, between two lines).
 
 ### Charts
 

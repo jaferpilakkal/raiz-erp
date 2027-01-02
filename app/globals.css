@@ -537,16 +537,20 @@
     & td {
       padding-block: 0.75rem;
     }
+    & > caption {
+      padding: 0.75rem var(--pad) 0;
+    }
     & > thead :is(tr, th) {
       border: 0;
     }
     & > thead th {
       padding-top: 0.75rem;
     }
-    & > tbody:last-child > tr:last-child {
+    & > tbody:last-child > tr:last-child:not(.border-y-2) {
       border-bottom: 0;
     }
-    & > tfoot > tr {
+    & > tfoot > tr,
+    & > tbody > tr[data-band] {
       background: transparent;
     }
     /* what and how much: the amount says its own currency, so no heading stands over the two */
@@ -921,7 +925,7 @@
     & > tbody > tr:not(.bg-accent) {
       background-color: var(--card);
     }
-    & > tbody > tr:first-child {
+    & > tbody > :is(tr:first-child, tr[data-band] + tr) {
       border-top-left-radius: var(--corner);
       border-top-right-radius: var(--corner);
     }
@@ -992,6 +996,18 @@
         font-weight: 600;
         color: var(--muted-foreground);
       }
+    }
+
+    /* a statement's group is named over its entries as a day is, so its band goes; what the whole comes to stands apart */
+    & > tbody > tr[data-band] {
+      display: none;
+    }
+    & > tbody:has(> tr[data-band])::before {
+      left: var(--pad);
+      color: var(--color-brand-deep);
+    }
+    & > tbody[data-day] + tbody:not([data-day]) {
+      margin-top: 1rem;
     }
 
     /* many short figures an entry has, each month's say, wait until they are asked for (`tiles` on Table) */

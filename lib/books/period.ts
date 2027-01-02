@@ -2,7 +2,7 @@
 // each cut to the days there are, from the books' first day to today. Pure: no I/O.
 import { termSpan, type FeeYear, type Term } from "@/lib/fees/terms";
 import { formatDate, formatMonth } from "@/lib/format";
-import { monthEnd, nextDay, nextMonth, yearStart } from "./dates";
+import { monthEnd, nextDay, nextMonth, yearName, yearStart } from "./dates";
 
 export const BYS = { day: "Day", month: "Month", quarter: "Quarter", term: "Term", year: "Year" } as const;
 export type By = keyof typeof BYS;
@@ -53,7 +53,7 @@ export function periodsOf(by: Exclude<By, "day">, { today, goLive, yearMonth, ye
         label: {
           month: a,
           quarter: `Q${(n % 4) + 1}, ${sameYear ? a.slice(0, 3) : a}–${z}`,
-          year: sameYear ? from.slice(0, 4) : `${from.slice(0, 4)}–${last.slice(0, 4)}`,
+          year: yearName(`${from}-01`, yearMonth),
         }[by],
         from: `${from}-01`,
         to: monthEnd(last),

@@ -17,6 +17,12 @@ export function yearStart(day: string, month = 4): string {
   return `${Number(day.slice(0, 4)) - (day.slice(4) < first ? 1 : 0)}${first}`;
 }
 
+/** What the financial year a day is in is called: "2027–2028", or "2027" where it is the calendar's. */
+export function yearName(day: string, month = 4): string {
+  const first = Number(yearStart(day, month).slice(0, 4));
+  return month === 1 ? `${first}` : `${first}–${first + 1}`;
+}
+
 /**
  * The day something Raiz posts by itself counts on (plan M17, decision 4): its own day while that is open, else today,
  * marked late; tomorrow when today is closed too. Days close in order, so `closedTo`, the last closed day, says it all.

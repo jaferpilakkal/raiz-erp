@@ -606,13 +606,19 @@ test("the reports read the same books, and all institutions together is the supe
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" }).click();
   await expect(page.getByRole("heading", { name: "Reports", level: 1 })).toBeVisible();
   const report = page.getByTestId("report");
-  await expect(report.getByRole("row", { name: /^Profit/ })).toBeVisible();
-  await expect(report.getByRole("row", { name: /^VAT inside/ })).toHaveCount(2);
-  await page.getByLabel("Figures").selectOption("Without VAT");
-  await expect(report.getByRole("row", { name: /^VAT inside/ })).toHaveCount(0);
+  // it opens by payment date, each side under its heading with its total, then what is left
+  await expect(page.getByText("By payment date")).toBeVisible();
+  for (const name of ["Income", "Total income", "Expenses", "Total expenses"])
+    await expect(report.getByRole("row", { name: new RegExp(`^${name}`) })).toBeVisible();
+  await expect(report.getByRole("row", { name: /^Net (profit|loss)/ })).toBeVisible();
+  await expect(report.getByRole("row", { name: /^VAT on/ })).toHaveCount(2);
+  await page.getByLabel("Basis").selectOption("Invoice date");
+  await expect(page.getByText("By invoice date")).toBeVisible();
+  await page.getByRole("combobox", { name: "VAT", exact: true }).selectOption("Excluded");
+  await expect(report.getByRole("row", { name: /^VAT on/ })).toHaveCount(0);
   await page.getByLabel("VAT on the expense").selectOption("With VAT");
-  await expect(report.getByRole("row", { name: /^Expenses/ })).toBeVisible();
-  await expect(report.getByRole("row", { name: /^Profit/ })).toHaveCount(0);
+  await expect(report.getByRole("row", { name: /^Total expenses/ })).toBeVisible();
+  await expect(report.getByRole("row", { name: /^Net/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Trial balance" }).click();
   await expect(page.getByRole("heading", { name: "Trial balance" })).toBeVisible();
   const [debit, credit] = await report.getByRole("row", { name: /^Total/ }).getByRole("cell").allInnerTexts().then((t) => t.slice(1)); // prettier-ignore
@@ -622,6 +628,9 @@ test("the reports read the same books, and all institutions together is the supe
   await page.getByTestId("export").click();
   await page.getByTestId("export-xlsx").click();
   expect((await download).suggestedFilename()).toBe("trial-balance.xlsx");
+  await page.getByRole("link", { name: "VAT summary" }).click();
+  await expect(report.getByRole("table")).toHaveCount(1);
+  await expect(report.getByRole("row", { name: /^Settled/ })).toBeVisible();
   await page.getByRole("link", { name: "Day close history" }).click();
   await expect(report.getByRole("row").nth(1)).toContainText("Cash in hand: Short 50.00");
   await expect(page.getByText("All institutions")).toHaveCount(0);
@@ -632,7 +641,15 @@ test("the reports read the same books, and all institutions together is the supe
   await page.getByLabel("Institution").selectOption({ label: "All institutions" });
   await expect(page).toHaveURL(/institution=all/);
   await expect(page.getByRole("heading", { name: "Balance sheet" })).toBeVisible();
-  await expect(report).toContainText("What the school has");
+  const whole = async (name: string) =>
+    (
+      await report
+        .getByRole("row", { name: new RegExp(`^${name}`) })
+        .getByRole("cell")
+        .allInnerTexts()
+    ).slice(1);
+  expect(await whole("Total assets")).toEqual(await whole("Total liabilities and equity"));
+  await expect(report.getByRole("row", { name: /^Total (cash and bank|liabilities|equity)/ })).toHaveCount(4);
 });
 
 test("VAT is paid for a closed month, and the gap to the books settles itself", async ({ page }) => {
